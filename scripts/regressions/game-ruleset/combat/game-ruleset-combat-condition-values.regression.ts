@@ -38,6 +38,11 @@
  *   - A hit, a charge, a lasting area, an aura, what a condition does to whoever hits its holder or is hit by
  *     them, and an item used outside a fight read it alike, and a concentration holds what a success put on.
  *   - A result that could never put the condition on is refused.
+ *
+ * And on the sheet:
+ *   - The fight starts from the sheet's number and writes every change of it back, whatever made it, and
+ *     what an aura or the fight itself keeps on never reaches the sheet.
+ *   - The fight's end, its summary and the recap; a check, an item and a member with no sheet.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -54,6 +59,7 @@ import {
   liftRulesetFightEffects,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  readRulesetLive,
   RULESET_MOVE_OPTION,
   rowsFromCatalogEntry,
   rulesetActiveConditions,
@@ -90,6 +96,7 @@ import {
   type RulesetCombatRoller,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { rulesetCombatRecapLines } from "../../../../packages/client/src/lib/ruleset-combat-bridge.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-condition-values-"));
 const previousDataDir = process.env.DATA_DIR;
@@ -3811,6 +3818,259 @@ try {
       });
     accepted(sweeping());
     refused(sweeping(["failure"]), /a weapon an action strikes with or what it calls rolls no save/);
+  }
+  // ── The number on the sheet, and in the story.
+  {
+    // The spells the others point at a foe, pointed at whoever casts them.
+    const rules = accepted(
+      fightDocument((d) => {
+        for (const id of ["fright", "fright-3", "drain", "remedy", "slow-me-1"])
+          spellOf(d, id).mechanics.targets = "self";
+      }),
+    );
+    const live = (state: RulesetEncounterState, id = "hero") => who(state, id).sheet!.live;
+    /** The number their sheet holds it at, or nothing where it does not hold it. */
+    const onSheet = (state: RulesetEncounterState, condition: string, definition = rules) => {
+      const { build, live: stored } = who(state, "hero").sheet!;
+      return readRulesetLive(definition, build, stored).conditions.find((one) => one.id === condition)?.points;
+    };
+    /** The fight and the sheet say the same. */
+    const both = (state: RulesetEncounterState, condition: string, definition = rules) => {
+      const said = onSheet(state, condition, definition);
+      const held = rulesetCombatConditions(definition, who(state, "hero")).includes(condition);
+      assert.equal(held ? rulesetConditionPoints(definition, who(state, "hero"), condition) : undefined, said);
+      if (entryOf(state, condition, "hero")) assert.equal(entryOf(state, condition, "hero")!.points, said);
+      return said;
+    };
+    const onSelf = (state: RulesetEncounterState, label: string, definition = rules) =>
+      use(state, label, { at: "hero", definition }).state;
+    const ending = (state: RulesetEncounterState, definition = rules) => endTurn(state, "hero", definition).state;
+
+    // Walked in with on the sheet: that number is the one the fight reads, counts down, and writes back.
+    {
+      const state = open(rules, {
+        conditions: ["frightened", "slowed"],
+        conditionPoints: { frightened: 3, slowed: 2 },
+      });
+      assert.equal(both(state, "frightened"), 3);
+      assert.equal(who(state, "hero").budgets.action, 1);
+      const active = rulesetActiveConditions(rules, rules.combat!, who(state, "hero"), state);
+      assert.equal(active.find((one) => one.condition === "frightened")!.modifiers![0]!.flat, -3);
+      const ended = endTurn(state, "hero");
+      assert.deepEqual(eventsOf(ended.events, "frightened"), [{ reason: "lowered", active: true, points: 2 }]);
+      assert.equal(both(ended.state, "frightened"), 2);
+      const last = ending(ended.state);
+      assert.equal(both(last, "frightened"), 1);
+      assert.equal(both(ending(last), "frightened"), undefined);
+      assert.deepEqual(live(ending(last)), { conditions: ["slowed"], conditionPoints: { slowed: 2 } });
+      // A higher one over it, and it is what is left as that runs out.
+      const over = ending(onSelf(open(rules, { conditions: ["drained"], conditionPoints: { drained: 1 } }), "drain"));
+      assert.equal(both(over, "drained"), 2);
+      const under = onSelf(open(rules, { conditions: ["slowed"], conditionPoints: { slowed: 3 } }), "slow me 2 for 1");
+      assert.equal(both(under, "slowed"), 3, "a lower one changes nothing");
+    }
+
+    // Put on, left, raised, taken over by one beneath, and cured: each is written.
+    {
+      let state = onSelf(open(rules), "slow me 1");
+      assert.equal(both(state, "slowed"), 1);
+      state = onSelf(state, "slow me 2 for 1");
+      assert.equal(both(state, "slowed"), 2);
+      assert.deepEqual(live(state).conditionPoints, { slowed: 2 });
+      state = onSelf(state, "slow me 1");
+      assert.equal(both(state, "slowed"), 2, "a lower one put on again");
+      assert.equal(both(onSelf(state, "remedy"), "slowed"), undefined);
+      assert.equal("conditionPoints" in live(onSelf(state, "remedy")), false);
+      state = ending(state);
+      assert.equal(both(state, "slowed"), 1, "what waited takes over");
+      // Off, and on again: where it was is forgotten.
+      const again = onSelf(onSelf(onSelf(open(rules), "fright 3"), "remedy"), "fright");
+      assert.equal(both(again, "frightened"), 1);
+      // Let go of, as its caster concentrates on something else.
+      const held = onSelf(onSelf(open(rules), "slow me 1"), "slow me 2 held");
+      assert.equal(both(held, "slowed"), 2);
+      assert.equal(both(onSelf(held, "weary me"), "slowed"), 1);
+    }
+
+    // Where a zone suppresses the spell that raised it, what is left counts, whatever the sheet is at.
+    {
+      const state = onSelf(open(rules, { conditions: ["slowed"] }), "slow me 2 for 1");
+      const hushed = { catalogs: new Set(["spells"]) };
+      assert.equal(both(state, "slowed"), 2);
+      assert.equal(rulesetConditionPoints(rules, who(state, "hero"), "slowed", hushed), 1);
+    }
+
+    // What an aura or the fight itself keeps on is no part of the sheet, and hides nothing the sheet holds.
+    {
+      const still = accepted(
+        fightDocument((d) => void (conditionOf(d, "slowed").value.decreases = { at: "turn-end", by: 1 })),
+      );
+      const near = open(still, { conditions: ["slowed"], conditionPoints: { slowed: 3 } }, true);
+      Object.assign(who(near, "friend"), { side: "party", x: 1 });
+      who(near, "friend").tracked.push({ condition: "menacing", rounds: null });
+      let state = endTurn(near, "fighter", still).state;
+      assert.equal(entryOf(state, "slowed", "hero")?.aura, "friend");
+      assert.equal(rulesetConditionPoints(still, who(state, "hero"), "slowed"), 3);
+      state = ending(state, still);
+      assert.equal(both(state, "slowed", still), 2, "the sheet's own counts down under an aura");
+      state = ending(ending(state, still), still);
+      assert.equal(onSheet(state, "slowed", still), undefined);
+      assert.equal(entryOf(state, "slowed", "hero")?.aura, "friend", "and the aura holds it after");
+
+      const kept = open(rules);
+      who(kept, "hero").tracked.push({ condition: "slowed", rounds: null, kept: true });
+      // As high as the one kept on, it is on the sheet for as long as it lasts beneath it.
+      const same = onSelf(kept, "slow me 1 for 1");
+      assert.deepEqual([onSheet(same, "slowed"), onSheet(ending(same), "slowed")], [1, undefined]);
+      const raised = onSelf(kept, "slow me 2 for 1");
+      assert.equal(both(raised, "slowed"), 2);
+      const back = ending(raised);
+      assert.equal(entryOf(back, "slowed", "hero")?.kept, true);
+      assert.equal(rulesetConditionPoints(rules, who(back, "hero"), "slowed"), 1);
+      assert.equal(onSheet(back, "slowed"), undefined);
+    }
+
+    // As the fight ends: what counts down goes, and the rest stays at what is left of it.
+    {
+      let state = onSelf(onSelf(onSelf(open(rules), "fright 3"), "drain"), "slow me 1");
+      state = onSelf(state, "slow me 2 for 3");
+      for (const id of ["fighter", "friend"]) who(state, id).defeated = true;
+      const summed = () => rulesetEncounterSummary(rules, state).party.find((one) => one.id === "hero")!;
+      const after = { conditions: ["drained", "slowed"], conditionPoints: { drained: 2, slowed: 1 } };
+      const said = () => ({ conditions: [...summed().conditions].sort(), conditionPoints: summed().conditionPoints });
+      assert.deepEqual(said(), after);
+      liftRulesetFightEffects(rules, state);
+      assert.deepEqual(said(), after);
+      assert.deepEqual(live(state), { conditions: ["drained", "slowed"], conditionPoints: { drained: 2 } });
+      const lines = rulesetCombatRecapLines(rules, rulesetEncounterSummary(rules, state)).join("\n");
+      assert.match(lines, /^Still affected: Hero \(Drained 2, Slowed 1\)\./m);
+      assert.match(lines, /^Party on .*\(Drained 2, Slowed 1\)/m);
+      // The next fight starts where that left it.
+      assert.equal(both(open(rules, live(state)), "drained"), 2);
+      // One that holds no number says nothing of one.
+      const plain = rulesetEncounterSummary(rules, open(rules, { conditions: ["off_guard"] })).party[0]!;
+      assert.deepEqual([plain.conditions, "conditionPoints" in plain], [["off_guard"], false]);
+    }
+
+    // A check outside a fight: the same penalties, named with the number, and of one kind only the worst.
+    {
+      const outside = accepted(
+        fightDocument((d) => {
+          conditionOf(d, "off_guard").modifiers = [{ to: "checks", flat: -2, kind: "status" }];
+        }),
+      );
+      const changed = (conditionPoints?: Record<string, number>) =>
+        rulesetCheckEffects(
+          rulesetCheckSources(outside, rulesetSheetBuildSchema.parse({ abilities: {}, fields: {} }), {
+            conditions: ["off_guard", "frightened"],
+            ...(conditionPoints ? { conditionPoints } : {}),
+          }),
+          { type: "skill", id: "arcana", label: "Arcana" },
+        ).modifiers.map((one) => [one.from, one.modifier.flat]);
+      assert.deepEqual(changed({ frightened: 3 }), [["Frightened 3", -3]]);
+      assert.deepEqual(changed({ frightened: 1 }), [["Off guard", -2]]);
+      assert.deepEqual(changed(), [["Off guard", -2]], "a sheet saved with no number holds it at 1");
+    }
+
+    // An item used in the story: the higher number stays, its days with it.
+    {
+      const ruled = accepted(
+        fightDocument((d) => {
+          d.items = { categories: [{ id: "gear", label: "Gear" }] };
+          const tonic = (id: string, applies: Record<string, unknown>) => ({
+            id,
+            label: id,
+            item: {
+              category: "gear",
+              stack: 1,
+              use: { kind: "buff", budget: "action", targets: "self", applies: [applies] },
+            },
+          });
+          d.catalogs.push({
+            id: "gear",
+            label: "Gear",
+            holds: "items",
+            entries: [
+              tonic("drains", { condition: "drained", value: 2, duration: "instant" }),
+              tonic("drains-by-level", { condition: "drained", value: { field: "level" }, duration: "instant" }),
+              tonic("drains-for-a-day", { condition: "drained", duration: "until-dispelled", lastsDays: { const: 1 } }),
+              tonic("guards", { condition: "off_guard", duration: "instant" }),
+            ],
+          });
+        }),
+      );
+      const book = rulesetItemBook(ruled, { gear: ruled.catalogs!.find((one) => one.id === "gear")!.entries! });
+      const drink = (item: string, stored: Record<string, unknown> = {}) => {
+        const used = useRulesetItemOutsideFight({
+          definition: ruled,
+          itemOf: book.itemOf,
+          stacks: [{ id: "s", name: item, quantity: 1, item: `gear/${item}` }] as never,
+          stackId: "s",
+          user: {
+            name: "Hero",
+            build: rulesetSheetBuildSchema.parse({ abilities: {}, fields: { level: 3, hp_max: 80 } }),
+            live: stored,
+          },
+          roll: dice(),
+        });
+        assert.ok(used.ok, JSON.stringify(used));
+        return [used.live, used.said.parts.map((part) => part.label)];
+      };
+      const drained = (points?: number) => ({
+        conditions: ["drained"],
+        ...(points ? { conditionPoints: { drained: points } } : {}),
+      });
+      assert.deepEqual(drink("drains"), [drained(2), ["Drained 2"]]);
+      assert.deepEqual(drink("drains", drained(1)), [drained(2), ["Drained 2"]]);
+      assert.deepEqual(drink("drains", drained(4)), [drained(4), ["Drained 4"]]);
+      assert.deepEqual(drink("drains-by-level"), [drained(3), ["Drained 3"]]);
+      assert.deepEqual(drink("drains-for-a-day"), [{ ...drained(), dayClocks: { drained: 1 } }, ["Drained 1"]]);
+      assert.deepEqual(drink("drains-for-a-day", drained(2)), [drained(2), ["Drained 2"]], "no clock of a lower one");
+      assert.deepEqual(drink("guards"), [{ conditions: ["off_guard"] }, ["Off guard"]]);
+    }
+
+    // The Game Master is told of the number, and of the conditions that hold one, only where some do.
+    {
+      const { buildGmFormatReminder } = await import("../../../../packages/server/src/services/game/gm-prompts.js");
+      const told = (ruleset: Rules) =>
+        buildGmFormatReminder({ hasSceneModel: true, ruleset, rulesetSheetBlocks: ["Hero"] } as never)
+          .split("\n")
+          .filter((line) => line.includes('op="condition"'));
+      const plain = '- [sheet: who="Name" op="condition" condition="Condition" state="on|off"]';
+      assert.deepEqual(told(accepted(doc())), [plain]);
+      const [line, ...more] = told(rules);
+      assert.deepEqual(more, []);
+      assert.ok(line!.startsWith(plain), line);
+      assert.match(line!, /value="2"/);
+      assert.match(line!, /Frightened \(up to 4\)/);
+      assert.doesNotMatch(line!, /Off guard/);
+    }
+
+    // A member who is a creature with no sheet keeps the number it came in holding.
+    {
+      const { rulesetFightLiveStates } =
+        await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+      const [bestiary] = rules.catalogs!;
+      const state = createRulesetEncounter({
+        definition: rules,
+        bestiary: { [bestiary!.id]: bestiary!.entries! },
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          {
+            id: "hound",
+            name: "Hound",
+            side: "party",
+            creature: { catalogId: bestiary!.id, entryId: bestiary!.entries![0]!.id },
+            live: { conditions: ["drained", "off_guard"], conditionPoints: { drained: 3 } },
+          },
+          { id: "fighter", name: "Fighter", side: "enemy", block: block() },
+        ],
+      } as any);
+      assert.equal(points(state, "drained", "hound"), 3);
+      const saved = rulesetFightLiveStates({ encounter: state } as never).hound!;
+      assert.deepEqual([saved.conditions, saved.conditionPoints], [["drained", "off_guard"], { drained: 3 }]);
+    }
   }
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;

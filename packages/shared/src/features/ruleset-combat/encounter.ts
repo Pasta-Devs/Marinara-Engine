@@ -54,7 +54,9 @@ import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetLiveConditionPoints,
   rulesetLiveWornOff,
+  rulesetPointsHeld,
   rulesetItemNeedsMet,
   rulesetItemsMeetingNeeds,
   rulesetTrackHealth,
@@ -62,6 +64,7 @@ import {
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
 import {
+  rulesetConditionAt,
   rulesetSaveAgainstMatches,
   type RulesetSaveAgainst,
   rulesetItemGateCheck,
@@ -577,16 +580,9 @@ export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): R
   return [top];
 }
 
-/** A condition's number as it may be held (1.857): whole, and from 1 to the most it goes to. Anything
- *  that is no number is the 1 a condition is put on at when nothing says more. */
-export function rulesetPointsHeld(value: { max: number }, points: unknown): number {
-  return typeof points === "number" && Number.isFinite(points)
-    ? Math.max(1, Math.min(value.max, Math.trunc(points)))
-    : 1;
-}
-
 /** The number this combatant holds a condition at (1.857), 1 where none is stored. Undefined for a
- *  condition that holds none. */
+ *  condition that holds none. A sheet that holds the condition says it: the fight writes every change
+ *  there, and what an aura spreads over it never reaches the sheet. */
 export function rulesetConditionPoints(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
@@ -596,11 +592,13 @@ export function rulesetConditionPoints(
 ): number | undefined {
   const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
   if (!value) return undefined;
-  const entry = combatant.tracked
-    .filter((one) => one.condition === condition)
-    .flatMap(rulesetHeldEntries)
-    .find((one) => !(one.catalog && hush?.catalogs.has(one.catalog)));
-  return rulesetPointsHeld(value, entry?.points);
+  const entries = combatant.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
+  const counts = entries.filter((one) => !(one.catalog && hush?.catalogs.has(one.catalog)));
+  const live = combatant.sheet?.live;
+  // What a zone suppresses is on the sheet as well, so beside it what is left to count says the number.
+  if (live?.conditions?.includes(condition) && (counts.length === entries.length || !counts.length))
+    return rulesetLiveConditionPoints(value, live, condition);
+  return rulesetPointsHeld(value, counts[0]?.points);
 }
 
 /** Every condition on this combatant. A party member's are the sheet's own, so one they walked into
@@ -886,19 +884,6 @@ function brokenCommand<T extends RulesetCombatCondition>(entry: T): T {
   return broken;
 }
 
-/** A condition as it stands at the number it is held at (1.857): what is written for each point of it is
- *  a plain change here, so whatever reads a modifier or a budget reads the one number. */
-function atPoints(entry: RulesetCombatCondition, points: number): RulesetActiveCondition {
-  const times = <T extends { perValue?: number; flat?: number }>({ perValue, ...change }: T) =>
-    perValue === undefined ? change : { ...change, flat: perValue * points };
-  return {
-    ...entry,
-    points,
-    ...(entry.modifiers ? { modifiers: entry.modifiers.map(times) } : {}),
-    ...(entry.budgets ? { budgets: entry.budgets.map(times) } : {}),
-  };
-}
-
 export function rulesetActiveConditions(
   definition: RulesetDefinition,
   combat: RulesetCombat,
@@ -966,7 +951,7 @@ function activeConditions(
   const conditions = (combat.conditions ?? []).flatMap((written): RulesetActiveCondition[] => {
     if (!active.has(written.condition)) return [];
     const points = rulesetConditionPoints(definition, combatant, written.condition, hush);
-    const given = points === undefined ? written : atPoints(written, points);
+    const given = points === undefined ? written : rulesetConditionAt(written, points);
     // Its commands being broken (1.644): it stops nothing.
     const entry =
       defying?.actorId === combatant.id && defying.conditions.has(given.condition) ? brokenCommand(given) : given;
@@ -8098,7 +8083,9 @@ function openCrashes(
       events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason: "immune" });
       continue;
     }
-    combatant.tracked.push({ condition, rounds: null });
+    // At the number a sheet that has it already holds it at (1.857).
+    const points = rulesetConditionPoints(definition, combatant, condition);
+    combatant.tracked.push({ condition, rounds: null, ...(points !== undefined ? { points } : {}) });
     if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: true });
     events.push({ type: "condition", targetId: combatant.id, condition, active: true, reason: "applied" });
   }
@@ -9033,8 +9020,13 @@ function keepCardLive(combat: RulesetCombat, combatant: RulesetCombatant, stored
   const live = readStoredLive(stored);
   const conditions = [...new Set((live.conditions ?? []).filter((one) => typeof one === "string"))];
   for (const condition of conditions) {
-    if (!combatant.tracked.some((entry) => entry.condition === condition))
-      combatant.tracked.push({ condition, rounds: null });
+    if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    combatant.tracked.push({
+      condition,
+      rounds: null,
+      ...(value ? { points: rulesetLiveConditionPoints(value, live, condition) } : {}),
+    });
   }
   const pool = "pool" in combat.health ? combat.health.pool : undefined;
   const value = pool !== undefined ? live.pools?.[pool]?.value : undefined;

@@ -2789,9 +2789,15 @@ export function rulesetFightLiveStates(fight: RulesetFightState): RulesetLiveSta
       const conditions = combatant.cardLive.conditions.filter((condition) =>
         combatant.tracked.some((entry) => entry.condition === condition),
       );
+      // At the number each is held at (1.857), as a sheet keeps it: nothing said is 1.
+      const points = conditions.flatMap((condition) => {
+        const at = combatant.tracked.find((entry) => entry.condition === condition)?.points ?? 1;
+        return at > 1 ? [[condition, at] as const] : [];
+      });
       const pool = combatant.cardLive.pool;
       live[normalizeCharacterLookupName(combatant.name)] = {
         ...(conditions.length ? { conditions } : {}),
+        ...(points.length ? { conditionPoints: Object.fromEntries(points) } : {}),
         ...(pool !== undefined && combatant.health
           ? { pools: { [pool]: { value: combatant.defeated ? 0 : Math.max(0, combatant.health.value) } } }
           : {}),

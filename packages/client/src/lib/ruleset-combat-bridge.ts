@@ -15,6 +15,7 @@ import {
   applyCombatResultToLive,
   combatSkillsFromSheet,
   normalizeCharacterLookupName,
+  rulesetConditionSaid,
   rulesetSheetBuildsByName,
   seedCombatantFromSheet,
   sheetOpsFromCombatResult,
@@ -72,6 +73,11 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
       ? (definition.sheet.live.tracks.find((track) => track.id === health.track)?.label ?? health.track)
       : (definition.sheet.live.pools.find((pool) => pool.id === health.pool)?.label ?? health.pool);
   const conditionLabel = new Map(definition.sheet.live.conditions.map((entry) => [entry.id, entry.label]));
+  /** Some of a member's conditions by name, each with the number it is at where it holds one (1.857). */
+  const said = (member: RulesetEncounterSummary["party"][number], conditions: string[]) =>
+    conditions
+      .map((id) => rulesetConditionSaid({ label: conditionLabel.get(id) ?? id, points: member.conditionPoints?.[id] }))
+      .join(", ");
   // Dead outranks everything. Stable outranks dying, because a member who has stopped slipping is not
   // still on the clock, and both outrank plain "down": the ruleset's own dying rule is what put them there.
   const standing = (member: RulesetEncounterSummary["party"][number]) =>
@@ -85,7 +91,7 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
       member.left ? "left the fight" : "",
       standing(member),
       member.temp > 0 ? `${member.temp} temporary` : "",
-      member.conditions.length > 0 ? member.conditions.map((id) => conditionLabel.get(id) ?? id).join(", ") : "",
+      said(member, member.conditions),
     ].filter(Boolean);
     const suffix = notes.length > 0 ? ` (${notes.join("; ")})` : "";
     return `${member.name}: ${member.health}/${member.maxHealth} ${healthLabel}${suffix}`;
@@ -131,14 +137,7 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
     member.conditions.filter((id) => id !== dyingCondition);
   const lingering = members.filter((member) => lingeringOf(member).length > 0);
   if (lingering.length > 0) {
-    const who = lingering
-      .map(
-        (member) =>
-          `${member.name} (${lingeringOf(member)
-            .map((id) => conditionLabel.get(id) ?? id)
-            .join(", ")})`,
-      )
-      .join("; ");
+    const who = lingering.map((member) => `${member.name} (${said(member, lingeringOf(member))})`).join("; ");
     lines.push(
       `Still affected: ${who}. These stay until you take them off. Decide whether the fiction ends one, and write [sheet: who="Name" op="condition" condition="Name" state="off"] when it does.`,
     );

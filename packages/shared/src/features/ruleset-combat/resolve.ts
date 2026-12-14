@@ -32,10 +32,12 @@ import {
 import {
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetLiveConditionPoints,
   rulesetLiveWithDayClock,
   rulesetLiveWithWardsOff,
   rulesetLiveWithDaySave,
   rulesetLiveWithWornFrom,
+  rulesetPointsHeld,
   rulesetRecoverPicks,
   type RulesetLiveState,
   type RulesetSheetOp,
@@ -193,7 +195,6 @@ import {
   rulesetAllEntries,
   rulesetConditionPoints,
   rulesetHeldEntries,
-  rulesetPointsHeld,
   rulesetRestacked,
 } from "./encounter.js";
 import {
@@ -4095,8 +4096,14 @@ function holdsNumber(ctx: RulesetCombatContext, condition: string): boolean {
 }
 
 /** Holds a condition by exactly these entries (1.857), highest first. What it kept off healing, and the
- *  temporary points it gave, stay with the condition, on whichever of them counts now. */
-function holdEntries(target: RulesetCombatant, condition: string, entries: RulesetTrackedCondition[]): void {
+ *  temporary points it gave, stay with the condition, on whichever of them counts now. The holder's sheet
+ *  is at the same number, and holds nothing where only an aura or the fight itself keeps it on. */
+function holdEntries(
+  definition: RulesetDefinition,
+  target: RulesetCombatant,
+  condition: string,
+  entries: RulesetTrackedCondition[],
+): void {
   const was = target.tracked.find((entry) => entry.condition === condition);
   const now = rulesetRestacked(entries);
   const top = now[0];
@@ -4108,15 +4115,32 @@ function holdEntries(target: RulesetCombatant, condition: string, entries: Rules
   }
   if (was) target.tracked = target.tracked.flatMap((entry) => (entry === was ? now : [entry]));
   else target.tracked.push(...now);
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  const live = target.sheet?.live;
+  if (!value || !live) return;
+  const own = top && rulesetHeldEntries(top).find((one) => !heldByFight(one));
+  const had = live.conditions?.includes(condition) ? rulesetLiveConditionPoints(value, live, condition) : 0;
+  const points = own ? rulesetPointsHeld(value, own.points) : 0;
+  if (points !== had)
+    writeRulesetSheet(definition, target, { op: "condition", condition, active: true, value: points });
+}
+
+/** Whether an aura or the fight holds this one on, and not its holder: it is never on a sheet. */
+function heldByFight(entry: RulesetTrackedCondition): boolean {
+  return !!entry.aura || !!entry.lingering || !!entry.kept;
 }
 
 /** A condition with a number that its holder carries on their sheet and the fight keeps nothing of yet
- *  (1.857), tracked with no clock: it waits beneath a higher one and counts down as any other does. */
+ *  (1.857), tracked with no clock at the number it is at there: it waits beneath a higher one and counts
+ *  down as any other does. What the fight keeps on waits beneath it, and an aura puts its own on again. */
 function trackCarried(definition: RulesetDefinition, target: RulesetCombatant, condition: string): void {
-  if (!definition.combat?.conditions?.find((one) => one.condition === condition)?.value) return;
-  if (!target.sheet?.live.conditions?.includes(condition)) return;
-  if (target.tracked.some((entry) => entry.condition === condition)) return;
-  target.tracked.push({ condition, rounds: null });
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  const live = target.sheet?.live;
+  if (!value || !live?.conditions?.includes(condition)) return;
+  const entries = target.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
+  if (!entries.every(heldByFight)) return;
+  const carried = { condition, rounds: null, points: rulesetLiveConditionPoints(value, live, condition) };
+  holdEntries(definition, target, condition, [carried, ...entries.filter((one) => one.kept)]);
 }
 
 /** What ends with one entry while others still hold its condition (1.857): what was put on with it to last
@@ -4159,7 +4183,7 @@ function settleEntries(
     removeCondition(ctx, target, top.condition, reason);
     return;
   }
-  holdEntries(target, top.condition, left);
+  holdEntries(ctx.definition, target, top.condition, left);
   for (const one of entries) if (ended.has(one)) entryEnded(ctx, target, one, reason);
   const points = rulesetConditionPoints(ctx.definition, target, top.condition);
   if (points === was || points === undefined || target.defeated) return;
@@ -4356,7 +4380,9 @@ function applyConditionId(
   const left = remainingOf !== undefined ? rulesetConditionLeft(ctx.state, target, remainingOf) : undefined;
   if (left !== undefined && left < 1) return;
   trackCarried(ctx.definition, target, condition);
-  if (target.sheet) writeRulesetSheet(ctx.definition, target, { op: "condition", condition, active: true });
+  // One with a number goes on the sheet with what holds it (1.857), below.
+  if (target.sheet && !holdsNumber(ctx, condition))
+    writeRulesetSheet(ctx.definition, target, { op: "condition", condition, active: true });
   // Paid high enough to have no clock (1.482): Bestow Curse from a 9th-level slot.
   // So many times over, rolled now (1.625): a Potion of Growth's 1d4 hours.
   const times =
@@ -4490,7 +4516,7 @@ function applyConditionId(
   const replaced = entries && before ? rulesetHeldEntries(before).filter((one) => !entries.includes(one)) : [];
   const stacks = rule?.stacks && before ? Math.min(rule.stacks, (before.stacks ?? 1) + 1) : undefined;
   if (stacks !== undefined) putOn.stacks = stacks;
-  if (entries) holdEntries(target, condition, entries);
+  if (entries) holdEntries(ctx.definition, target, condition, entries);
   else {
     target.tracked = target.tracked.filter((entry) => entry.condition !== condition);
     target.tracked.push(putOn);
@@ -11276,7 +11302,7 @@ export function liftRulesetFightEffects(
   const keep = (combatant: RulesetCombatant, top: RulesetTrackedCondition, left: RulesetTrackedCondition[]) => {
     const went = rulesetHeldEntries(top).filter((one) => !left.includes(one));
     const was = rulesetConditionPoints(definition, combatant, top.condition);
-    holdEntries(combatant, top.condition, left);
+    holdEntries(definition, combatant, top.condition, left);
     const points = rulesetConditionPoints(definition, combatant, top.condition);
     if (points !== undefined && points !== was && (!combatant.defeated || combatant.away))
       events.push({
@@ -11443,6 +11469,16 @@ function keptPastFight(combatant: RulesetCombatant, entry: RulesetTrackedConditi
     !entry.concentration &&
     (entry.source === undefined || entry.source === combatant.id)
   );
+}
+
+/** The number a condition they hold once the fight is over is left at (1.857): where the fight's end
+ *  takes some of what holds it, the highest of the rest. */
+function pointsPastFight(definition: RulesetDefinition, combatant: RulesetCombatant, condition: string) {
+  const held = combatant.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
+  const stays = held.filter((one) => !endsWithFight(definition, one));
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  if (value && stays.length && stays.length < held.length) return rulesetPointsHeld(value, stays[0]!.points);
+  return rulesetConditionPoints(definition, combatant, condition);
 }
 
 /** The conditions somebody holds once the fight is over: none `liftRulesetFightEffects` takes off as
@@ -20699,6 +20735,13 @@ export function rulesetEncounterSummary(
       .filter((combatant) => combatant.side === "party")
       .map((combatant) => {
         const now = health(combatant);
+        const conditions = rulesetConditionsPastFight(definition, combatant);
+        const points = Object.fromEntries(
+          conditions.flatMap((condition) => {
+            const at = pointsPastFight(definition, combatant, condition);
+            return at === undefined ? [] : [[condition, at]];
+          }),
+        );
         return {
           id: combatant.id,
           name: combatant.name,
@@ -20709,7 +20752,8 @@ export function rulesetEncounterSummary(
           dying: combatant.dying,
           stable: combatant.stable,
           ...(combatant.defeated ? { dead: true as const } : {}),
-          conditions: rulesetConditionsPastFight(definition, combatant),
+          conditions,
+          ...(Object.keys(points).length ? { conditionPoints: points } : {}),
           ...(combatant.away?.left ? { left: true as const } : {}),
           ...(combatant.calledBy !== undefined && !combatant.calledKept ? { called: true as const } : {}),
         };

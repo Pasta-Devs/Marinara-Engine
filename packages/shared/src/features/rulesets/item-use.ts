@@ -22,6 +22,7 @@ import type {
   RulesetDefinition,
   RulesetItemRechargeRule,
   RulesetSheetBuild,
+  RulesetValueRef,
 } from "../../schemas/ruleset.schema.js";
 import { applyRulesetFightItemChanges } from "../ruleset-combat/ammo.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
@@ -31,7 +32,7 @@ import {
   rulesetMoreUsesOf,
   rulesetOwnUsesMax,
 } from "../ruleset-combat/dice.js";
-import { rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
+import { rulesetAppliedValueRef, rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
 import {
   rollRulesetCheckModifiers,
   rulesetCheckEffects,
@@ -48,9 +49,11 @@ import {
   raiseRulesetLiveAbilities,
   readRulesetLive,
   readRulesetWoundPenalty,
+  rulesetConditionSaid,
   rulesetLiveWithDayClock,
   rulesetLiveWithWornFrom,
   rulesetItemNeedsMet,
+  rulesetPointsHeld,
   rulesetRecoverPicks,
   type RulesetLiveState,
   type RulesetSheetOp,
@@ -312,6 +315,24 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     live = result.live;
     return result.now;
   };
+  /** Puts a condition on its user, or says nothing where it cannot go on. One that holds a number
+   *  (1.857) keeps the higher of the two, and where that is what was held the use changed nothing. */
+  const putOn = (condition: string, value?: RulesetValueRef | number): { label: string; kept: boolean } | undefined => {
+    const most = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+    const read = () => readRulesetLive(definition, user.build, live).conditions.find((one) => one.id === condition);
+    const held = most && read()?.points;
+    const points = most && rulesetPointsHeld(most, value === undefined ? 1 : sheetValue(rulesetAppliedValueRef(value)));
+    const kept = held !== undefined && points !== undefined && held > points;
+    const op = {
+      op: "condition",
+      condition,
+      active: true,
+      ...(points !== undefined ? { value: points } : {}),
+    } as const;
+    if (!kept && !write(op)) return undefined;
+    const now = read();
+    return { label: now ? rulesetConditionSaid(now) : condition, kept };
+  };
   const rolled = (amount: { dice?: string; flat?: number } | undefined) => {
     if (!amount) return null;
     const dice = amount.dice ? parseRulesetCombatDice(amount.dice) : null;
@@ -407,7 +428,11 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, false)) {
       // Read off the user as it applies (1.167), what came before it included.
       if (applies.when && !sheetWithin(applies.when)) continue;
-      if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
+      const put = putOn(applies.condition, applies.value);
+      if (!put) continue;
+      parts.push({ kind: "condition", label: put.label });
+      // A higher number it already held stays as long as it would have.
+      if (put.kept) continue;
       // Kept on while the item is worn (1.664), by its stack.
       const needs = gameInventoryWearNeeds(item);
       if (applies.whileItemWorn && (needs.equipped || needs.bound))
@@ -425,10 +450,6 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
         if (days >= 1) live = rulesetLiveWithDayClock(live, applies.condition, days, resting);
       }
-      const label =
-        definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-        applies.condition;
-      parts.push({ kind: "condition", label });
     }
   }
 
@@ -523,11 +544,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     } else if (saveSaid) parts.push({ kind: "harm", amount: 0, rolls: dealt?.rolls ?? [], save: saveSaid });
     for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, saved, band)) {
       if (applies.when && !sheetWithin(applies.when)) continue;
-      if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-      const label =
-        definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-        applies.condition;
-      parts.push({ kind: "condition", label });
+      const put = putOn(applies.condition, applies.value);
+      if (put) parts.push({ kind: "condition", label: put.label });
     }
   }
 
@@ -561,8 +579,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         harms.push(`${label} ${now}`);
       }
       for (const condition of again.conditions ?? []) {
-        if (!write({ op: "condition", condition, active: true })) continue;
-        harms.push(definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition);
+        const put = putOn(condition);
+        if (put) harms.push(put.label);
       }
     }
     againSaid = { save: save?.label ?? again.save.save, ...rolled, harms };

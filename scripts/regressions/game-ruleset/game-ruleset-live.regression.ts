@@ -23,6 +23,7 @@ import {
   rowsFromCatalogEntry,
   RULESET_LIVE_MAX_BYTES,
   rulesetLiveStatesSchema,
+  rulesetLiveWornOff,
   rulesetSheetBuildSchema,
   serializeSheetCommandTag,
   SHEET_COMMAND_NOW_MAX_LENGTH,
@@ -1083,6 +1084,133 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
     gmVerbSchema.safeParse({ name: "sheets", description: "Not the built-in", effect: "event" }).success,
     true,
   );
+}
+
+// ── A condition that holds a number (1.857) ──
+// Set, lowered and kept by the same command a plain condition is put on with, saved only where it is
+// above 1, and gone with the condition.
+{
+  const document = JSON.parse(exampleText);
+  const declared = (id: string) =>
+    document.combat.conditions.find((one: { condition: string }) => one.condition === id) as Record<string, unknown>;
+  declared("frightened").value = { max: 4 };
+  document.rests[1].clear = { ...document.rests[1].clear, conditions: "all" };
+  document.rests[1].puts = [{ condition: "frightened" }];
+  const parsed = parseRulesetDefinition(document);
+  assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
+  const valued = parsed.definition;
+  const at = (points?: number, more: string[] = []) => ({
+    conditions: ["frightened", ...more],
+    ...(points ? { conditionPoints: { frightened: points } } : {}),
+  });
+  const set = (stored: unknown, value?: number, active = true) => {
+    const { live, now } = applied(valued, fighter, stored, {
+      op: "condition",
+      condition: "Frightened",
+      active,
+      ...(value === undefined ? {} : { value }),
+    });
+    return [live, now];
+  };
+  assert.deepEqual(set(undefined), [at(), "Frightened 1 on"], "at 1 where none is said");
+  assert.deepEqual(set(undefined, 2), [at(2), "Frightened 2 on"]);
+  assert.deepEqual(set(at(3), 2), [at(2), "Frightened 2 on"], "exactly what is said, so lower too");
+  assert.deepEqual(set(at(3), 1), [at(), "Frightened 1 on"]);
+  assert.deepEqual(set(at(3)), [at(3), "Frightened 3 on"], "left where it is");
+  assert.deepEqual(set(at(3), 9), [at(4), "Frightened 4 on"]);
+  assert.deepEqual(set(at(3), 0), [{}, "Frightened off"]);
+  assert.deepEqual(set(undefined, 0), [{}, "Frightened off"]);
+  assert.deepEqual(set(at(3), 2, false), [{}, "Frightened off"]);
+  assert.deepEqual(set(set(at(3), undefined, false)[0]), [at(), "Frightened 1 on"], "never the old number");
+  for (const value of [-1, 2.5, Number.NaN])
+    assert.equal(
+      refusal(valued, fighter, at(3), { op: "condition", condition: "frightened", active: true, value }),
+      "bad-amount",
+    );
+  // One that holds no number takes none, in this ruleset and in one with none at all.
+  for (const definition of [valued, fiveE]) {
+    const prone = applied(definition, fighter, undefined, {
+      op: "condition",
+      condition: "prone",
+      active: true,
+      value: 0,
+    });
+    assert.deepEqual([prone.live, prone.now], [{ conditions: ["prone"] }, "Prone on"]);
+  }
+  // Another change to the sheet keeps it, and a rest that takes it off and puts it on starts it over.
+  assert.deepEqual(
+    applied(valued, fighter, at(3), { op: "condition", condition: "prone", active: true }).live,
+    at(3, ["prone"]),
+  );
+  assert.deepEqual(applied(valued, fighter, at(3), { op: "rest", rest: "long" }).live.conditionPoints, undefined);
+  assert.deepEqual(
+    rulesetLiveWornOff({ ...at(3), wornFrom: { frightened: "ring" } }, new Set()).live,
+    { conditions: [] },
+    "nor with the item that kept it on",
+  );
+
+  // What is stored and no number it can hold is read as none, and goes with the next change.
+  const shown = (stored: unknown, definition = valued) =>
+    readRulesetLive(definition, fighter, stored).conditions.filter(
+      (entry) => entry.active || entry.points !== undefined,
+    );
+  const held = (points: number) => [{ id: "frightened", label: "Frightened", active: true, points, max: 4 }];
+  assert.deepEqual(shown(at()), held(1), "a sheet saved before it could hold one");
+  assert.deepEqual(shown(at(2)), held(2));
+  assert.deepEqual(shown(at(9)), held(4));
+  for (const junk of ["2", 0, -1, 2.5, null, {}]) {
+    const stored = { conditions: ["frightened"], conditionPoints: { frightened: junk } };
+    assert.deepEqual(shown(stored), held(1), JSON.stringify(junk));
+    assert.deepEqual(set(stored)[0], at(), JSON.stringify(junk));
+  }
+  for (const conditionPoints of ["2", [2], null, { prone: 2, hexed: 2, blinded: 2, frightened: 3 }]) {
+    const stored = { conditions: ["frightened", "prone", "hexed"], conditionPoints };
+    const points =
+      Array.isArray(conditionPoints) || typeof conditionPoints !== "object" || !conditionPoints ? undefined : 3;
+    assert.deepEqual(set(stored)[0], at(points, ["prone", "hexed"]), JSON.stringify(conditionPoints));
+  }
+  assert.deepEqual(
+    readRulesetLive(fiveE, fighter, at(2)).conditions.find((entry) => entry.id === "frightened"),
+    {
+      id: "frightened",
+      label: "Frightened",
+      active: true,
+    },
+  );
+  // The store takes it as it is written, and not what no sheet writes.
+  assert.deepEqual(rulesetLiveStatesSchema.parse({ tam: at(2) }), { tam: at(2) });
+  for (const junk of ["2", 0, 2.5])
+    assert.equal(
+      rulesetLiveStatesSchema.safeParse({ tam: { conditionPoints: { frightened: junk } } }).success,
+      false,
+      JSON.stringify(junk),
+    );
+
+  // The Game Master's tag.
+  const read = (body: string) => parseSheetCommandTagBody(`op="condition" condition="Frightened" ${body}`).op;
+  const op = { op: "condition", condition: "Frightened", active: true } as const;
+  assert.deepEqual(read(`state="on" value="2"`), { ...op, value: 2 });
+  assert.deepEqual(read(`value=" 0 "`), { ...op, value: 0 });
+  assert.deepEqual(read(`state="on"`), op);
+  assert.deepEqual(read(`state="off" value="2"`), { ...op, active: false });
+  assert.deepEqual(read(`state="off" value="lots"`), { ...op, active: false });
+  for (const bad of ["lots", "2.5", ""]) assert.equal(read(`state="on" value="${bad}"`), null, bad);
+  assert.equal(
+    serializeSheetCommandTag({ who: "Tam", op: { ...op, value: 2 }, raw: "" }, { ok: true, now: "Frightened 2 on" }),
+    `[sheet: who="Tam" op="condition" condition="Frightened" state="on" value="2" result="ok" now="Frightened 2 on"]`,
+  );
+  const told = applySheetCommandTags(
+    `[sheet: op="condition" condition="frightened" state="on" value="3"] [sheet: op="condition" condition="frightened" state="on"]`,
+    { definition: valued, cards: [{ name: "Tam", build: fighter }], playerName: "Tam", live: {} },
+  );
+  assert.deepEqual(told.live, { tam: at(3) });
+  assert.equal(told.content.match(/now="Frightened 3 on"/g)?.length, 2);
+
+  // And the party's sheets, as the Game Master reads them.
+  const block = (definition: RulesetDefinition) =>
+    renderRulesetSheetBlock(definition, { name: "Tam", build: fighter }, at(2, ["prone"]));
+  assert.match(block(valued), /^Conditions: (Prone, Frightened 2|Frightened 2, Prone)$/m);
+  assert.match(block(fiveE), /^Conditions: (Prone, Frightened|Frightened, Prone)$/m);
 }
 
 // ── The tag scan stays cheap on a hostile reply ──
