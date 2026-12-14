@@ -160,6 +160,24 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
     },
     "roleplay",
   );
+  const twoAtOnce = conversationPromptHistoryContent(
+    {
+      role: "assistant",
+      content: `${before}\n\n*She puts it away.*`,
+      extra: {
+        roleplayCommandActivity: ["First.", "Second."].map((message, index) => ({
+          command: { type: "dm", character: "Raven", message },
+          raw: `[dm: character="Raven" message="${message}"]`,
+          contentOffset: before.length,
+          contentAnchor: before,
+          dm: { chatId: "convo", messageId: `m${index}`, characterName: "Raven" },
+        })),
+      },
+    },
+    "roleplay",
+  );
+  assert.ok(twoAtOnce.indexOf("First.") < twoAtOnce.indexOf("Second."), twoAtOnce);
+  assert.ok(twoAtOnce.indexOf("Second.") < twoAtOnce.indexOf("She puts it away"), twoAtOnce);
   const cleaned = history.replace(new RegExp(CLEAN_HTML_FIND_REGEX, "g"), "");
   assert.equal(
     cleaned,

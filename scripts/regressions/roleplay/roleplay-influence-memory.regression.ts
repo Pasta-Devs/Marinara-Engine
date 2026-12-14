@@ -435,6 +435,49 @@ const promptOf = () => [
   assert.ok(!block.includes("on my way, five minutes"));
 }
 
+// --- Many hidden rows after the DM: the search still finds it, so the old text stays out.
+{
+  const store = makeStore();
+  const hidden = Array.from({ length: 12 }, (_, index) => ({
+    id: `h${index}`,
+    role: "assistant",
+    characterId: "raven",
+    content: `hidden ${index}`,
+    extra: { hiddenFromAI: true },
+  }));
+  const rows = [
+    { id: "old", role: "user", characterId: null, content: "an older, unrelated text", extra: {} },
+    {
+      id: "dm1",
+      role: "assistant",
+      characterId: "raven",
+      content: "the DM",
+      extra: { roleplayDmOrigin: { sourceChatId: "rp" } },
+    },
+    ...hidden,
+    { id: "a1", role: "assistant", characterId: "raven", content: "see you there", extra: {} },
+  ];
+  store.listMessages = async (chatId: string) => (chatId === "dm" ? rows : []);
+  store.influences.push({ id: "t2", content: "Coming.", sourceChatId: "dm", anchorMessageId: "a1", used: false });
+  const finalMessages = promptOf();
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: "dm",
+    isSceneChat: false,
+    chatId: "rp",
+    chats: store,
+    finalMessages,
+    influenceMode: "queue",
+    personaName: "Ylli",
+    characterName,
+  });
+  const block = finalMessages.at(-1)!.content;
+  assert.match(block, /\[Raven\]: the DM/);
+  assert.match(block, /\[Raven\]: see you there/);
+  assert.ok(!block.includes("an older, unrelated text"), block);
+  assert.ok(!block.includes("hidden 0"), block);
+}
+
 // --- Saved records that lost their shape are dropped, not shown.
 assert.deepEqual(
   getRoleplayConnectedInfluences({ connectedInfluences: [{ id: 1 }, null, { id: "a", content: " " }] }),

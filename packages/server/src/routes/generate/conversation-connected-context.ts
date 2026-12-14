@@ -1,11 +1,14 @@
-import type { WrapFormat } from "@marinara-engine/shared";
+import { getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
-import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+import { parseExtra, parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+
+const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) =>
+  getRoleplayStoryInfluence(parseExtra(message.extra)) !== null;
 
 type ConnectedChatRow = {
   id: string;
@@ -86,7 +89,8 @@ export async function resolveConversationConnectedChatContext(args: {
 
   if (connectedChat && connectedChat.mode === "roleplay") {
     const rpMessages = await args.chats.listMessages(connectedChat.id);
-    const recentRp = rpMessages.slice(-20);
+    // The card for what this Conversation passed on is no Roleplay message; the Conversation already knows it.
+    const recentRp = rpMessages.filter((message) => !isRoleplayStoryInfluenceRow(message)).slice(-20);
 
     const rpCharIds: string[] =
       typeof connectedChat.characterIds === "string"

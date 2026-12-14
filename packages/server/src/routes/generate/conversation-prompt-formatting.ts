@@ -115,11 +115,13 @@ export function conversationPromptHistoryContent(
     // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
     // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
     const sentDms = getRoleplayDirectMessages(extra)
-      .map(({ activity, command, dm }) => ({
+      .map(({ activity, command, dm, index }) => ({
+        index,
         offset: Math.min(getRoleplayCommandContentOffset(content, activity), content.length),
         text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, 4000)}\n[End of text message]`,
       }))
-      .sort((a, b) => b.offset - a.offset);
+      // Inserted from the end; at the same place the later DM goes first, so the earlier one ends up before it.
+      .sort((a, b) => b.offset - a.offset || b.index - a.index);
     for (const { offset, text } of sentDms) {
       const before = content.slice(0, offset).trimEnd();
       const after = content.slice(offset).trimStart();

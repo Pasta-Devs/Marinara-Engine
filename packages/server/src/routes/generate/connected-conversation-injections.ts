@@ -160,9 +160,12 @@ export async function injectConnectedConversationPromptBlocks(args: {
         const messages = await rowsOf(row.sourceChatId as string);
         const at = messages.findIndex((message) => message.id === row.anchorMessageId);
         if (at < 0) continue;
-        // A reply thread to this Roleplay's DM starts at that DM: older texts are another conversation.
+        // A reply thread to this Roleplay's DM starts at that DM: older texts are another conversation. Look back
+        // until the DM or until the excerpt is full; hidden rows don't count toward either.
+        const shown = (message: (typeof messages)[number]) =>
+          (message.role === "user" || message.role === "assistant") && !isMessageHiddenFromAI(message);
         let threadStart = 0;
-        for (let index = at; index >= Math.max(0, at - 10); index--) {
+        for (let index = at, seen = 0; index >= 0 && seen < INFLUENCE_EXCERPT_MESSAGES; index--) {
           const extra = parseJsonRecord(messages[index]!.extra);
           if (
             parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === chatId ||
@@ -171,13 +174,12 @@ export async function injectConnectedConversationPromptBlocks(args: {
             threadStart = index;
             break;
           }
+          if (shown(messages[index]!)) seen++;
         }
         const excerpt: string[] = [];
         for (const message of messages
           .slice(threadStart, at + 1)
-          .filter(
-            (message) => (message.role === "user" || message.role === "assistant") && !isMessageHiddenFromAI(message),
-          )
+          .filter(shown)
           .slice(-INFLUENCE_EXCERPT_MESSAGES)) {
           const body = stripConversationPromptTimestamps(String(message.content ?? "")).trim();
           if (!body) continue;
