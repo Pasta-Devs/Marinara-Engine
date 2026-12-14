@@ -880,33 +880,30 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
   page,
   request,
 }, testInfo) => {
-  // Agents defaults are kept per kind; restore the text one, not the image one.
+  // Defaults are kept per kind (image, video, audio, decision); restore the text one.
+  const ownKinds = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
   const flagged = (flag: string) =>
     connectionRows(request).then((rows) =>
-      rows.find(
-        (row) =>
-          (row[flag] === true || row[flag] === "true") &&
-          row.provider !== "image_generation" &&
-          row.provider !== "video_generation",
-      ),
+      rows.find((row) => (row[flag] === true || row[flag] === "true") && !ownKinds.has(String(row.provider))),
     );
   const previousMain = await flagged("isDefault");
   const previousAgents = await flagged("defaultForAgents");
   const { main, other, cleanup, suffix } = await setup(page, request, testInfo, "dark");
-  // Automatic summaries live in a conversation chat's settings.
-  const created = await request.post("/api/chats", {
-    data: { name: `Summary picker ${suffix}`, mode: "conversation", characterIds: [] },
-  });
-  expect(created.ok()).toBeTruthy();
-  const chat = (await created.json()) as { id: string };
+  let chat: { id: string } | null = null;
   const summaryConnectionId = async () => {
-    const saved = (await (await request.get(`/api/chats/${chat.id}`)).json()) as { metadata?: unknown };
+    const saved = (await (await request.get(`/api/chats/${chat!.id}`)).json()) as { metadata?: unknown };
     const metadata = (
       typeof saved.metadata === "string" ? JSON.parse(saved.metadata || "{}") : (saved.metadata ?? {})
     ) as { summaryConnectionId?: string | null };
     return metadata.summaryConnectionId ?? null;
   };
   try {
+    // Automatic summaries live in a conversation chat's settings.
+    const created = await request.post("/api/chats", {
+      data: { name: `Summary picker ${suffix}`, mode: "conversation", characterIds: [] },
+    });
+    expect(created.ok()).toBeTruthy();
+    chat = (await created.json()) as { id: string };
     expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
     expect(
       (await request.patch(`/api/connections/${other.id}`, { data: { defaultForAgents: true } })).ok(),
@@ -978,7 +975,7 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
     await expect(picker.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
     await capture(page, testInfo, "summary-picker-follows-local-model");
   } finally {
-    await request.delete(`/api/chats/${chat.id}`);
+    if (chat) await request.delete(`/api/chats/${chat.id}`);
     await cleanup();
     if (previousMain) await request.patch(`/api/connections/${previousMain.id}`, { data: { isDefault: true } });
     if (previousAgents) {
