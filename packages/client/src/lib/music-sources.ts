@@ -9,8 +9,10 @@
 // reads `promptTemplates` for the option with that id, so the package ships its prompt beside its source.
 // ──────────────────────────────────────────────
 import {
+  BUILT_IN_MUSIC_PLAYER_SOURCES,
   MUSIC_PACKAGE_SOURCE_ID_PATTERN,
   isBuiltInMusicPlayerSource,
+  isPackageMusicPlayerSource,
   musicPackageSourceId,
   type MusicPlayerSource,
 } from "@marinara-engine/shared";
@@ -86,11 +88,35 @@ export function registerMusicSource(packageId: string, source: PackageMusicSourc
   if (existing && existing.packageId !== packageId) {
     throw new Error(`Music source "${source.id}" is already registered by package ${existing.packageId}.`);
   }
-  registry.set(playerSource, { ...source, packageId, playerSource });
+  // Keep the package's own object: a class instance's methods live on its prototype, which a spread would drop, and
+  // each call runs with that object as `this`, so its state and private fields stay its own. A call that throws is
+  // logged, so a package's error cannot end the generation stream or the render that called it.
+  const guarded =
+    <A extends unknown[]>(name: string, call: (...args: A) => void) =>
+    (...args: A) => {
+      try {
+        call(...args);
+      } catch (error) {
+        console.warn(`Music source "${playerSource}" failed in ${name}().`, error);
+      }
+    };
+  const entry: PackageMusicSourceEntry = {
+    id: source.id,
+    label: source.label,
+    packageId,
+    playerSource,
+    play: guarded("play", (intent: PackageMusicIntent) => source.play(intent)),
+    stop: guarded("stop", () => source.stop()),
+    setVolume: guarded("setVolume", (volume: number) => source.setVolume?.(volume)),
+    setMuted: guarded("setMuted", (muted: boolean) => source.setMuted?.(muted)),
+    setActive: guarded("setActive", (active: boolean, chatId: string | null) => source.setActive?.(active, chatId)),
+    setScene: guarded("setScene", (scene: PackageMusicScene) => source.setScene?.(scene)),
+  };
+  registry.set(playerSource, entry);
   notify();
   return () => {
-    const current = registry.get(playerSource);
-    if (current?.packageId !== packageId) return;
+    // Only this registration's own entry: an older handle must not remove the registration that replaced it.
+    if (registry.get(playerSource) !== entry) return;
     registry.delete(playerSource);
     notify();
   };
@@ -107,6 +133,17 @@ export function listMusicSources(): PackageMusicSourceEntry[] {
   return [...registry.values()].sort((left, right) => left.label.localeCompare(right.label));
 }
 
+/**
+ * The players that can show, in the picker's order. TopBar and AppShell mount the Engine's own players only while Music
+ * DJ is installed, so without it the registered package sources are the only choice.
+ */
+export function availableMusicSources(musicDjInstalled: boolean): MusicPlayerSource[] {
+  return [
+    ...(musicDjInstalled ? BUILT_IN_MUSIC_PLAYER_SOURCES : []),
+    ...listMusicSources().map((entry) => entry.playerSource),
+  ];
+}
+
 export function subscribeMusicSources(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -118,6 +155,49 @@ export function playPackageMusic(value: string | null | undefined, intent: unkno
   if (!source) return false;
   source.play(intent && typeof intent === "object" && !Array.isArray(intent) ? (intent as PackageMusicIntent) : {});
   return true;
+}
+
+/**
+ * Deliver Music DJ's `local_music_control` result. The server chose its provider and prompt from `submittedSource`, the
+ * player the request went out with, so a result that arrives after the user switched players is dropped instead of
+ * reaching the new one. A package source gets it through playPackageMusic; the Custom player through `playLocal`.
+ */
+export function deliverMusicDjControl(
+  submittedSource: string,
+  currentSource: string,
+  intent: unknown,
+  playLocal: () => void,
+): void {
+  if (currentSource !== submittedSource) return;
+  if (isPackageMusicPlayerSource(currentSource)) playPackageMusic(currentSource, intent);
+  else playLocal();
+}
+
+let ownedSource: { entry: PackageMusicSourceEntry; chatId: string | null; volume: number } | null = null;
+
+/**
+ * Hand the active package source its chat and volume (0 to 100; 0 is mute). AppShell alone calls this, so the desktop
+ * and phone players only draw controls and a layout change never switches the source off. `entry` is null while the
+ * player is off or plays something else: the source that played is then told so and stopped, which also silences a
+ * source without setActive.
+ */
+export function syncActivePackageMusic(
+  entry: PackageMusicSourceEntry | null,
+  chatId: string | null,
+  volume: number,
+): void {
+  const previous = ownedSource?.entry === entry ? ownedSource : null;
+  if (ownedSource && !previous) {
+    ownedSource.entry.setActive?.(false, null);
+    ownedSource.entry.stop();
+  }
+  ownedSource = entry ? { entry, chatId, volume } : null;
+  if (!entry) return;
+  const muted = volume <= 0;
+  const wasMuted = previous ? previous.volume <= 0 : null;
+  if (!previous || previous.chatId !== chatId) entry.setActive?.(true, chatId);
+  if (!previous || previous.volume !== volume) entry.setVolume?.(Math.max(0, Math.min(100, volume)) / 100);
+  if (wasMuted !== muted) entry.setMuted?.(muted);
 }
 
 export function stopPackageMusic(value: string | null | undefined): void {

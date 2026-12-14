@@ -15,6 +15,15 @@ import {
   resolveEffectiveAgentSettings,
 } from "../../../packages/server/src/services/generation/agent-resolution.js";
 import { normalizeCustomMusicSource } from "../../../packages/client/src/components/chat/AgentAddSetupFields.js";
+import {
+  availableMusicSources,
+  deliverMusicDjControl,
+  getPackageMusicSource,
+  playPackageMusic,
+  registerMusicSource,
+  syncActivePackageMusic,
+  type PackageMusicSource,
+} from "../../../packages/client/src/lib/music-sources.js";
 import { executeToolCalls } from "../../../packages/server/src/services/tools/tool-executor.js";
 import {
   buildElevenLabsTextInput,
@@ -638,6 +647,186 @@ cases.push(
         getAgentFallbackPrompt("spotify", { musicProvider: "spotify" }),
         "a package provider without a shipped template falls back to the default Music DJ prompt",
       );
+    },
+  },
+);
+
+/** A plain package source that writes each call into `calls`, with only the methods named in `methods`. */
+function recordingMusicSource(
+  id: string,
+  calls: string[],
+  methods: Array<"setVolume" | "setMuted" | "setActive"> = [],
+): PackageMusicSource {
+  const source: PackageMusicSource = {
+    id,
+    label: id,
+    play: (intent) => calls.push(`${id}.play:${JSON.stringify(intent)}`),
+    stop: () => calls.push(`${id}.stop`),
+  };
+  if (methods.includes("setVolume")) source.setVolume = (volume) => calls.push(`${id}.volume:${volume}`);
+  if (methods.includes("setMuted")) source.setMuted = (muted) => calls.push(`${id}.muted:${muted}`);
+  if (methods.includes("setActive")) {
+    source.setActive = (active, chatId) => calls.push(`${id}.active:${active}:${chatId}`);
+  }
+  return source;
+}
+
+cases.push(
+  {
+    name: "A package music source registered as a class instance keeps its prototype methods and private state",
+    run() {
+      class CalmSource {
+        readonly id = "regression-class";
+        readonly label = "Calm";
+        #intents: unknown[] = [];
+        play(intent: unknown) {
+          this.#intents.push(intent);
+        }
+        stop() {
+          this.#intents = [];
+        }
+        get intents() {
+          return this.#intents;
+        }
+      }
+      const calm = new CalmSource();
+      const unregister = registerMusicSource("regression-package", calm);
+      try {
+        assert.equal(playPackageMusic("package:regression-class", { mood: "calm" }), true);
+        assert.deepEqual(calm.intents, [{ mood: "calm" }], "play runs on the instance itself");
+        getPackageMusicSource("package:regression-class")?.stop();
+        assert.deepEqual(calm.intents, [], "stop reaches the same instance");
+      } finally {
+        unregister();
+      }
+    },
+  },
+  {
+    name: "An earlier unregister handle leaves the registration of the same id that replaced it",
+    run() {
+      const first = registerMusicSource("regression-package", {
+        ...recordingMusicSource("regression-calm", []),
+        label: "First",
+      });
+      const second = registerMusicSource("regression-package", {
+        ...recordingMusicSource("regression-calm", []),
+        label: "Second",
+      });
+      try {
+        first();
+        assert.equal(getPackageMusicSource("package:regression-calm")?.label, "Second");
+        assert.throws(
+          () => registerMusicSource("regression-other-package", recordingMusicSource("regression-calm", [])),
+          /already registered by package regression-package/,
+          "another package still cannot take the id",
+        );
+      } finally {
+        second();
+      }
+      assert.equal(getPackageMusicSource("package:regression-calm"), null, "the current handle still unregisters");
+    },
+  },
+  {
+    name: "A package source's play error is logged, not thrown into the generation stream",
+    run() {
+      const unregister = registerMusicSource("regression-package", {
+        id: "regression-broken",
+        label: "Broken",
+        play() {
+          throw new Error("synth failed");
+        },
+        stop() {},
+      });
+      const originalWarn = console.warn;
+      const warnings: unknown[][] = [];
+      console.warn = (...args: unknown[]) => void warnings.push(args);
+      try {
+        assert.doesNotThrow(() => playPackageMusic("package:regression-broken", { mood: "tense" }));
+        assert.doesNotThrow(() =>
+          deliverMusicDjControl("package:regression-broken", "package:regression-broken", {}, () => {}),
+        );
+        assert.equal(warnings.length, 2);
+        assert.match(String((warnings[0]?.[1] as Error | undefined)?.message), /synth failed/);
+      } finally {
+        console.warn = originalWarn;
+        unregister();
+      }
+    },
+  },
+  {
+    name: "Music DJ's result reaches only the player the request went out with",
+    run() {
+      const calls: string[] = [];
+      const unregisterA = registerMusicSource("regression-package", recordingMusicSource("regression-a", calls));
+      const unregisterB = registerMusicSource("regression-package", recordingMusicSource("regression-b", calls));
+      const playLocal = () => calls.push("local");
+      try {
+        deliverMusicDjControl("package:regression-a", "package:regression-b", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("package:regression-a", "custom", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("custom", "package:regression-a", { path: "music/calm.mp3" }, playLocal);
+        assert.deepEqual(calls, [], "a result for a player the user has left is dropped");
+        deliverMusicDjControl("package:regression-a", "package:regression-a", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("custom", "custom", { path: "music/calm.mp3" }, playLocal);
+        assert.deepEqual(calls, ['regression-a.play:{"mood":"calm"}', "local"]);
+      } finally {
+        unregisterA();
+        unregisterB();
+      }
+    },
+  },
+  {
+    name: "Without Music DJ only package sources are offered, since the Engine's own players do not mount",
+    run() {
+      const unregister = registerMusicSource("regression-package", recordingMusicSource("regression-only", []));
+      try {
+        assert.deepEqual(availableMusicSources(false), ["package:regression-only"]);
+        assert.deepEqual(availableMusicSources(true), ["spotify", "youtube", "custom", "package:regression-only"]);
+      } finally {
+        unregister();
+      }
+      assert.deepEqual(availableMusicSources(false), [], "with no package source there is no player to fall back to");
+    },
+  },
+  {
+    name: "One owner activates, mutes and stops a package source, including one without setActive or setVolume",
+    run() {
+      const calls: string[] = [];
+      const unregisterQuiet = registerMusicSource(
+        "regression-package",
+        recordingMusicSource("regression-quiet", calls, ["setMuted"]),
+      );
+      const unregisterLoud = registerMusicSource(
+        "regression-package",
+        recordingMusicSource("regression-loud", calls, ["setActive", "setVolume"]),
+      );
+      const quiet = getPackageMusicSource("package:regression-quiet");
+      const loud = getPackageMusicSource("package:regression-loud");
+      const step = (entry: typeof quiet, chatId: string | null, volume: number) => {
+        calls.length = 0;
+        syncActivePackageMusic(entry, chatId, volume);
+        return [...calls];
+      };
+      try {
+        assert.deepEqual(step(quiet, "chat-1", 70), ["regression-quiet.muted:false"]);
+        assert.deepEqual(step(quiet, "chat-1", 70), [], "the same state again sends nothing, whoever asks");
+        assert.deepEqual(step(quiet, "chat-1", 0), ["regression-quiet.muted:true"], "mute reaches setMuted");
+        assert.deepEqual(step(quiet, "chat-1", 40), ["regression-quiet.muted:false"], "so does unmute");
+        assert.deepEqual(
+          step(loud, "chat-1", 40),
+          ["regression-quiet.stop", "regression-loud.active:true:chat-1", "regression-loud.volume:0.4"],
+          "the replaced source is stopped even without setActive",
+        );
+        assert.deepEqual(step(loud, "chat-2", 40), ["regression-loud.active:true:chat-2"]);
+        assert.deepEqual(
+          step(null, "chat-2", 40),
+          ["regression-loud.active:false:null", "regression-loud.stop"],
+          "turning the player off deactivates and stops the source",
+        );
+      } finally {
+        syncActivePackageMusic(null, null, 0);
+        unregisterQuiet();
+        unregisterLoud();
+      }
     },
   },
 );

@@ -715,7 +715,7 @@ import { isDiceRollResult } from "../lib/dice-roll-result";
 import { getMapId, useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useUIStore } from "../stores/ui.store";
-import { getPackageMusicSource } from "../lib/music-sources";
+import { deliverMusicDjControl } from "../lib/music-sources";
 import {
   applyRecentMessageContentEditsToData,
   chatKeys,
@@ -2364,14 +2364,11 @@ export function useGenerate() {
                   }
                 }
 
-                // Drive the active player: a package's registered source takes the same control payload as the
-                // Custom local player, and only when no package source is active does the local player read it.
+                // Drive the player this request went out with: a package's registered source takes the same control
+                // payload as the Custom local player. A result for a player the user has left since is dropped.
                 if (result.resultType === "local_music_control") {
                   const d = result.data as Record<string, unknown>;
-                  const packageSource = getPackageMusicSource(useUIStore.getState().musicPlayerSource);
-                  if (packageSource) {
-                    packageSource.play(d);
-                  } else {
+                  deliverMusicDjControl(musicPlayerSource, useUIStore.getState().musicPlayerSource, d, () => {
                     const action = d.action as string;
                     if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
                       setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
@@ -2391,7 +2388,7 @@ export function useGenerate() {
                         mood: (d.mood as string) ?? "",
                       });
                     }
-                  }
+                  });
                 }
               }
 
@@ -4070,6 +4067,7 @@ export function useGenerate() {
         let retryAgentEventGenerationId: string | null = null;
         const failedRetryFailures: Array<ReturnType<typeof toAgentFailure>> = [];
         const retryDebugMode = useUIStore.getState().debugMode;
+        const retryMusicPlayerSource = useUIStore.getState().musicPlayerSource;
         for await (const event of api.streamEvents(
           "/generate/retry-agents",
           {
@@ -4094,7 +4092,7 @@ export function useGenerate() {
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
             ...(options?.cyoaGuidance ? { cyoaGuidance: options.cyoaGuidance } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,
-            musicPlayerSource: useUIStore.getState().musicPlayerSource,
+            musicPlayerSource: retryMusicPlayerSource,
             lorebookKeeperBackfill: options?.lorebookKeeperBackfill === true,
             customLorebookBackfill: options?.customLorebookBackfill === true,
             ...(options?.forMessageId ? { forMessageId: options.forMessageId } : {}),
@@ -4237,10 +4235,7 @@ export function useGenerate() {
                 }
                 if (result.resultType === "local_music_control" && shouldApplyVisibleResult) {
                   const d = result.data as Record<string, unknown>;
-                  const packageSource = getPackageMusicSource(useUIStore.getState().musicPlayerSource);
-                  if (packageSource) {
-                    packageSource.play(d);
-                  } else {
+                  deliverMusicDjControl(retryMusicPlayerSource, useUIStore.getState().musicPlayerSource, d, () => {
                     const action = d.action as string;
                     if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
                       setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
@@ -4260,7 +4255,7 @@ export function useGenerate() {
                         mood: (d.mood as string) ?? "",
                       });
                     }
-                  }
+                  });
                 }
                 if (result.resultType === "background_change" && shouldApplyVisibleResult) {
                   const bg = result.data as { chosen?: string | null; generated?: boolean };

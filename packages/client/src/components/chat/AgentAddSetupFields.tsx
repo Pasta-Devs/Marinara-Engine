@@ -29,6 +29,7 @@ import {
 } from "../../hooks/use-knowledge-sources";
 import { api } from "../../lib/api-client";
 import { showAlertDialog } from "../../lib/app-dialogs";
+import { getPackageMusicSource } from "../../lib/music-sources";
 import { cn } from "../../lib/utils";
 import {
   DEFAULT_SPRITE_DISPLAY_MODES,
@@ -1137,7 +1138,9 @@ function MusicDjSetupFields({
           ? localizeUi("ui.agents.agenteditor.spotify")
           : value.musicProvider === "youtube"
             ? localizeUi("ui.chat.youtubeplayer.youtube")
-            : localizeUi("settings.notifications.customSound.status.custom")}
+            : value.musicProvider === "custom"
+              ? localizeUi("settings.notifications.customSound.status.custom")
+              : (getPackageMusicSource(value.musicProvider)?.label ?? value.musicProvider.replace(/^package:/, ""))}
         .
       </p>
       {value.musicProvider === "spotify" ? (
@@ -1231,6 +1234,10 @@ function MusicDjSetupFields({
       ) : value.musicProvider === "youtube" ? (
         <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
           {localizeUi("ui.chat.musicdjsetupfields.youtubeModeUsesTheMusicDjAgentSSaved")}
+        </p>
+      ) : value.musicProvider !== "custom" ? (
+        <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+          {localizeUi("ui.chat.chatsettingsdrawer.packageMusicModePlaysFromTheActivePackage")}
         </p>
       ) : (
         <div className="space-y-2 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">

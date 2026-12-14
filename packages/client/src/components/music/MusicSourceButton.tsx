@@ -4,9 +4,10 @@ import { cn } from "../../lib/utils";
 import { Play } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { isBuiltInMusicPlayerSource } from "@marinara-engine/shared";
+import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import {
+  availableMusicSources,
   getPackageMusicSource,
-  listMusicSources,
   musicSourcesVersion,
   subscribeMusicSources,
 } from "../../lib/music-sources";
@@ -48,10 +49,14 @@ export function MusicSourceGlyph({ source, className }: { source: MusicPlayerSou
 export function MusicSourceButton({ source, className }: { source: MusicPlayerSource; className?: string }) {
   const { t: localizeUi } = useUiTranslation();
   const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
+  const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
+  const musicDjInstalled = installedCapabilities.some(
+    (capability) => capability.id === "spotify" && capability.status === "active",
+  );
   useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
-  const packageSources = listMusicSources().map((entry) => entry.playerSource);
-  const sourceOrder: MusicPlayerSource[] = ["spotify", "youtube", "custom", ...packageSources];
-  const nextSource = sourceOrder[(sourceOrder.indexOf(source) + 1) % sourceOrder.length] ?? "spotify";
+  // Only players that mount: without Music DJ, a package source cycles to the next package source, never to a built-in.
+  const sourceOrder = availableMusicSources(musicDjInstalled);
+  const nextSource = sourceOrder[(sourceOrder.indexOf(source) + 1) % sourceOrder.length] ?? source;
   const labelFor = (value: MusicPlayerSource) => {
     if (value === "spotify") return "Spotify";
     if (value === "youtube") return "YouTube";
@@ -68,6 +73,7 @@ export function MusicSourceButton({ source, className }: { source: MusicPlayerSo
   return (
     <button
       type="button"
+      disabled={nextSource === source}
       onClick={(event) => {
         event.stopPropagation();
         setMusicPlayerSource(nextSource);

@@ -13,9 +13,11 @@ import {
   getPackageMusicSource,
   musicSourcesVersion,
   subscribeMusicSources,
+  syncActivePackageMusic,
   type PackageMusicSourceEntry,
 } from "../../lib/music-sources";
 import { cn } from "../../lib/utils";
+import { Slider } from "../ui/Slider";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import {
@@ -41,34 +43,36 @@ function useActivePackageMusicSource(): PackageMusicSourceEntry | null {
   return getPackageMusicSource(source);
 }
 
+/**
+ * The active source's lifecycle, mounted once by AppShell: it hands the source its chat and volume, and stops the one
+ * that played when the player turns off or another source takes over. The players below only draw controls, so a
+ * layout change (the phone widget unmounting as the window widens) never switches the source off.
+ */
+export function usePackageMusicLifecycle() {
+  const entry = useActivePackageMusicSource();
+  const enabled = useUIStore((s) => s.musicPlayerEnabled);
+  const chatId = useChatStore((s) => s.activeChatId);
+  const volume = useUIStore((s) => s.packageMusicPlayerVolume);
+  useEffect(() => {
+    syncActivePackageMusic(enabled ? entry : null, chatId, volume);
+  }, [enabled, entry, chatId, volume]);
+}
+
 export function PackageMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const { t: localizeUi } = useUiTranslation();
   const entry = useActivePackageMusicSource();
   const source = useUIStore((s) => s.musicPlayerSource);
   const enabled = useUIStore((s) => s.musicPlayerEnabled);
-  const chatId = useChatStore((s) => s.activeChatId);
   const playerVolume = useUIStore((s) => s.packageMusicPlayerVolume);
   const setPlayerVolume = useUIStore((s) => s.setPackageMusicPlayerVolume);
   const desktopViewport = useMatchMedia(MD_UP_QUERY);
   const prevVolumeRef = useRef(70);
   const active = enabled && !!entry;
 
-  // The source seeds its music per chat, so it learns which chat plays and when playback turns off.
-  useEffect(() => {
-    if (!entry) return;
-    entry.setActive?.(active, active ? chatId : null);
-  }, [entry, active, chatId]);
-  useEffect(
-    () => () => {
-      entry?.setActive?.(false, null);
-    },
-    [entry],
-  );
-
+  // Unmute returns to the last level heard. The source itself hears the volume through usePackageMusicLifecycle.
   useEffect(() => {
     if (playerVolume > 0) prevVolumeRef.current = playerVolume;
-    entry?.setVolume?.(Math.max(0, Math.min(100, playerVolume)) / 100);
-  }, [entry, playerVolume]);
+  }, [playerVolume]);
 
   if (!active || !entry) return null;
   if (!mobile && !desktopViewport) return null;
@@ -107,13 +111,12 @@ export function PackageMusicPlayer({ mobile = false }: { mobile?: boolean } = {}
       >
         <VolumeIcon size="0.75rem" />
       </button>
-      <input
-        type="range"
+      <Slider
         min={0}
         max={100}
         step={1}
         value={playerVolume}
-        onChange={(event) => setPlayerVolume(Number(event.target.value))}
+        onChange={setPlayerVolume}
         className="mari-local-music-volume-slider w-full"
         title={localizeUi("ui.music.packagemusicplayer.volume")}
         aria-label={localizeUi("ui.music.packagemusicplayer.volume")}
