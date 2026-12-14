@@ -43,6 +43,11 @@
  *   - The fight starts from the sheet's number and writes every change of it back, whatever made it, and
  *     what an aura or the fight itself keeps on never reaches the sheet.
  *   - The fight's end, its summary and the recap; a check, an item and a member with no sheet.
+ *
+ * And of opponents:
+ *   - A number is worth what it raises, and one already held as high is worth nothing; a list with a result
+ *     for each band is worth each result by its chance, a success included.
+ *   - A guard with a change for each point turns a blow aside by what it raises.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -70,6 +75,7 @@ import {
   rulesetCheckEffects,
   rulesetCheckSources,
   rulesetCombatant,
+  rulesetCombatantRole,
   rulesetCombatConditions,
   rulesetCombatOptions,
   rulesetConditionPoints,
@@ -86,6 +92,7 @@ import {
   rulesetOptionTargets,
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
+  rulesetSaveResults,
   rulesetSheetBuildSchema,
   rulesetStandingAtStart,
   rulesetSyncAbilities,
@@ -4165,6 +4172,275 @@ try {
       assert.equal(points(state, "drained", "hound"), 3);
       const saved = rulesetFightLiveStates({ encounter: state } as never).hound!;
       assert.deepEqual([saved.conditions, saved.conditionPoints], [["drained", "off_guard"], { drained: 3 }]);
+    }
+  }
+
+  // ── What opponents make of a number.
+  {
+    const { createCombatDirector } =
+      await import("../../../../packages/server/src/services/game/combat-director.service.js");
+    const { directedRulesetView, pickRulesetChoice, rankRulesetChoices, rulesetEffectWorth, syncRulesetCombatants } =
+      await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+    type Action = NonNullable<ReturnType<typeof who>["actions"]>[number];
+    const held = (condition: string, at: number) =>
+      open(rules, { conditions: [condition], conditionPoints: { [condition]: at } });
+    /** Something the fighter does at a range, with nothing of its own but what it puts on. */
+    const act = (state: RulesetEncounterState, applies: unknown[], extra: Record<string, unknown> = {}) =>
+      ({
+        ...structuredClone(who(state).actions.find((one) => one.id === "cow")!),
+        id: "scare",
+        label: "Scare",
+        range: { normal: 100 },
+        applies,
+        ...extra,
+      }) as Action;
+    const worth = (state: RulesetEncounterState, applies: unknown[], extra?: Record<string, unknown>, at = "hero") =>
+      rulesetEffectWorth(rules, rules.combat!, state, who(state), act(state, applies, extra), who(state, at))!;
+    const put = (condition: string, value: number, extra: Record<string, unknown> = {}) => ({
+      condition,
+      value,
+      duration: "instant",
+      ...extra,
+    });
+
+    // Worth what it raises: more for a higher number, less where some of it is held, and nothing for as
+    // much or less, whatever is listed first.
+    for (const condition of ["frightened", "slowed", "clumsy"]) {
+      const none = [1, 2, 3].map((value) => worth(open(), [put(condition, value)]));
+      assert.ok(none[0]! > 0 && none[1]! > none[0]! && none[2]! > none[1]!, `${condition}: ${none}`);
+      const one = [1, 2, 3].map((value) => worth(held(condition, 1), [put(condition, value)]));
+      assert.ok(one[0] === 0 && one[1]! > 0 && one[2]! > one[1]! && one[2]! < none[2]!, `${condition}: ${one}`);
+      assert.deepEqual(
+        [1, 2].map((value) => worth(held(condition, 2), [put(condition, value)])),
+        [0, 0],
+      );
+      for (const list of [
+        [put(condition, 1), put(condition, 3)],
+        [put(condition, 3), put(condition, 1)],
+      ])
+        assert.equal(worth(open(), list), none[2], `${condition} twice in one list is its higher number`);
+    }
+    // A condition beside it that holds no number is not put on again either.
+    assert.equal(
+      worth(held("frightened", 2), [put("frightened", 2), { condition: "off_guard", duration: "instant" }]),
+      worth(open(), [{ condition: "off_guard", duration: "instant" }]),
+    );
+
+    // The fear spell by its four results: each as likely as the faces that bring it, and worth what that
+    // result puts on, never all of them at once.
+    {
+      const state = open();
+      const save = { save: "wis_save", difficulty: 14, onSuccess: "negates" };
+      const own = who(state, "hero").saves.wis_save ?? 0;
+      const faces = [0, 0, 0, 0];
+      for (let face = 1; face <= 20; face++) {
+        const margin = face + own - 14;
+        faces[margin >= 10 ? 0 : margin >= 0 ? 1 : margin >= -9 ? 2 : 3]!++;
+      }
+      const results = rulesetSaveResults(rules, state, who(state), act(state, fear(), { save }), who(state, "hero"));
+      assert.deepEqual(
+        bands.map((band) =>
+          Math.round(20 * results.filter((one) => one.band?.id === band.id).reduce((sum, one) => sum + one.chance, 0)),
+        ),
+        faces,
+      );
+      const [, made, failed, worst] = [
+        0,
+        worth(state, [put("frightened", 1)]),
+        worth(state, [put("frightened", 2)]),
+        worth(state, [put("frightened", 3), { condition: "fleeing", duration: { rounds: 1 } }]),
+      ];
+      const expected = (faces[1]! * made + faces[2]! * failed + faces[3]! * worst) / 20;
+      assert.ok(Math.abs(worth(state, fear(), { save }) - expected) < 1e-9);
+      // The menu's chance to fail is the chance of the two results that are failures.
+      who(state).actions.push(act(state, fear(), { save }));
+      assert.equal(
+        rulesetSaveFailChances(rules, state, "fighter", "scare", ["hero"]).hero,
+        (faces[2]! + faces[3]!) / 20,
+      );
+      // At frightened 1 a success is worth nothing more, and the rest less.
+      const scared = held("frightened", 1);
+      assert.ok(worth(scared, fear(), { save }) < expected && worth(scared, fear(), { save }) > 0);
+      assert.equal(worth(held("frightened", 4), fear().slice(0, 3), { save }), 0);
+
+      // Sure to make it, what a success puts on is still worth something; without it, nothing.
+      const sure = open();
+      who(sure, "hero").saves.wis_save = 40;
+      assert.ok(worth(sure, fear(), { save }) === 0, "a critical success every time");
+      who(sure, "hero").saves.wis_save = 15;
+      assert.ok(worth(sure, fear(), { save }) > 0);
+      assert.equal(worth(sure, fear().slice(1), { save }) < worth(sure, fear(), { save }), true);
+      // One who turns a failure into a success lands on the plain one, and one of their side lets it in.
+      const boss = open();
+      Object.assign(who(boss, "friend"), {
+        side: "party",
+        block: { ...who(boss, "friend").block, legendaryResistance: 1 },
+      });
+      const spared = rulesetSaveResults(rules, boss, who(boss), act(boss, fear(), { save }), who(boss, "friend"));
+      assert.ok(
+        spared.every((one) => one.saved) && Math.abs(spared.reduce((sum, one) => sum + one.chance, 0) - 1) < 1e-9,
+      );
+      const let_in = rulesetSaveResults(
+        rules,
+        state,
+        who(state),
+        act(state, fear(), { save: { ...save, alliesMayFail: true } }),
+        who(state, "friend"),
+      );
+      assert.deepEqual(let_in, [{ saved: false, chance: 1 }]);
+      // With no results named, the weighing is the plain one: as likely as the save is to fail.
+      const plain = [put("frightened", 2)];
+      const lands = (14 - 1 - own) / 20;
+      assert.ok(Math.abs(worth(state, plain, { save }) - worth(state, plain) * lands) < 1e-9);
+    }
+
+    // Which it picks: a weak blow over frightened 1 on somebody at frightened 2, and not the other way round.
+    {
+      const pick = (state: RulesetEncounterState) => {
+        const fighter = who(state);
+        fighter.actions = [
+          act(state, [put("frightened", 1)]),
+          { ...structuredClone(fighter.actions.find((one) => one.id === "bow")!), range: { normal: 100 } },
+        ];
+        state.combatants = state.combatants.filter((one) => one.id !== "friend");
+        state.order = state.order.filter((id) => id !== "friend");
+        state.turn = state.order.indexOf("fighter");
+        const unit = (id: string, side: string) => ({
+          id,
+          name: id,
+          side,
+          hp: 80,
+          maxHp: 80,
+          attack: 8,
+          defense: 6,
+          speed: 6,
+          level: 5,
+          skills: [],
+          aiHints: { proficiency: "master", temperament: "disciplined" },
+        });
+        const director = createCombatDirector({
+          id: "fight",
+          anchor: "anchor",
+          style: "ruleset",
+          party: [unit("hero", "player")],
+          enemies: [unit("fighter", "enemy")],
+          gm: false,
+          difficulty: "normal",
+          seed: 3,
+        } as never);
+        return pickRulesetChoice(rules, director, state, "fighter")?.option.id;
+      };
+      assert.equal(pick(open()), "scare");
+      assert.equal(pick(held("frightened", 2)), "bow");
+    }
+
+    // A held spell is let go for another at the worth of what it raises above what else holds them.
+    {
+      const unit = (id: string, side: string) => ({
+        id,
+        name: id,
+        side,
+        hp: 80,
+        maxHp: 80,
+        attack: 8,
+        defense: 6,
+        speed: 6,
+        level: 5,
+        skills: [],
+        aiHints: { proficiency: "master", temperament: "disciplined" },
+      });
+      const score = (holds: boolean) => {
+        const state = holds ? use(open(), "slow 2 held").state : open();
+        // Somebody else's slowed 3 over it.
+        const beneath = entryOf(state, "slowed");
+        who(state).tracked = [
+          { condition: "slowed", rounds: null, points: 3, source: "other", ...(beneath ? { beneath: [beneath] } : {}) },
+        ];
+        state.turn = state.order.indexOf("hero");
+        who(state, "hero").budgets.action = 3;
+        const director = createCombatDirector({
+          id: "fight",
+          anchor: "anchor",
+          style: "ruleset",
+          party: [unit("hero", "player")],
+          enemies: [unit("fighter", "enemy"), unit("friend", "enemy")],
+          gm: false,
+          difficulty: "normal",
+          seed: 3,
+        } as never);
+        const menu = rulesetCombatOptions(rules, state, "hero").filter((one) => one.label === "slow 1 held");
+        const ranked = rankRulesetChoices(rules, director, state, "hero", 50, menu);
+        return ranked.find((one) => one.candidate.targetId === "friend")!.score;
+      };
+      assert.equal(score(true), score(false), "a lower number beneath another is nothing to keep");
+    }
+
+    // A guard that raises a defense for each point of it: worth what it adds over what is held, and a
+    // creature that has one is read as one that turns blows aside.
+    {
+      const guarded = accepted(
+        fightDocument((d) => {
+          d.sheet.live.conditions.push({ id: "bracing", label: "Bracing" });
+          d.combat.conditions.push({
+            condition: "bracing",
+            value: { max: 4 },
+            modifiers: [{ to: "defense", perValue: 1, kind: "circumstance" }],
+          });
+        }),
+      );
+      const deflects = (value: number, stored: Record<string, unknown> = {}) => {
+        const state = open(guarded, stored);
+        who(state, "hero").actions.push({
+          ...act(state, [{ condition: "bracing", value, duration: { rounds: 1 }, endsAfter: "attacked" }]),
+          id: "parry",
+          budget: "reaction",
+          reaction: { on: "hit" },
+          targets: { side: "self", count: 1 },
+        } as any);
+        const { defense } = rulesetDefenseAgainst(guarded, guarded.combat!, state, who(state, "hero"), who(state));
+        // A hit by one, so a defense two higher turns it aside.
+        const struck = use(state, "Bow", { by: "fighter", at: "hero", faces: [defense + 1 - 9], definition: guarded });
+        assert.ok(struck.state.window, "the hit is held for an answer");
+        return rulesetAnswerDeflects(guarded, struck.state, who(struck.state, "hero"), "parry");
+      };
+      const at = (points: number) => ({ conditions: ["bracing"], conditionPoints: { bracing: points } });
+      assert.equal(deflects(2), true);
+      assert.equal(deflects(1), false);
+      assert.equal(deflects(3, at(1)), true, "it adds the two it raises");
+      assert.equal(deflects(2, at(1)), false, "one more is not enough");
+      assert.equal(deflects(2, at(2)), null, "and no more than is held changes no defense");
+      const state = open(guarded);
+      const role = (definition: Rules) => rulesetCombatantRole(who(state), definition);
+      who(state).actions = [
+        { ...who(state).actions.find((one) => one.id === "sword")! },
+        { ...act(state, [put("bracing", 2)]), reaction: { on: "hit" } } as Action,
+      ];
+      assert.equal(role(guarded), "bulwark");
+    }
+
+    // What the screen and the Game Master are told somebody holds carries the number apart from its name.
+    {
+      const state = held("frightened", 2);
+      who(state, "friend").tracked.push({ condition: "off_guard", rounds: 3 });
+      const unit = (id: string) => ({ id, name: id, hp: 1, maxHp: 1 });
+      const director = {
+        style: "ruleset",
+        party: [unit("hero")],
+        enemies: [unit("fighter"), unit("friend")],
+        round: 1,
+        rulesetFight: { encounter: state, controllers: {}, bosses: [], events: [], adjustments: [] },
+      } as any;
+      const shown = (id: string) =>
+        directedRulesetView(rules, director)!
+          .combatants.find((one) => one.id === id)!
+          .conditions.map(({ id: condition, label, points: number, rounds }) => [condition, label, number, rounds]);
+      assert.deepEqual(shown("hero"), [["frightened", "Frightened", 2, undefined]]);
+      assert.deepEqual(shown("friend"), [["off_guard", "Off guard", undefined, 3]]);
+      syncRulesetCombatants(rules, director);
+      assert.deepEqual(
+        director.party[0].statusEffects.map((one: { name: string }) => one.name),
+        ["Frightened 2"],
+      );
     }
   }
 } finally {

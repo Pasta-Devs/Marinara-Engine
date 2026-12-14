@@ -293,6 +293,7 @@ import {
   rulesetActionAvailable,
   rulesetSheetWithin,
   rulesetSheetValue,
+  rulesetAppliedPoints,
   rulesetFailedChanceLive,
   rulesetAimLegal,
   rulesetAimedCells,
@@ -3907,19 +3908,6 @@ function stillOn(holder: RulesetCombatant, entry: RulesetTrackedCondition): bool
   return rulesetAllEntries(holder).includes(entry);
 }
 
-/** The number an applied condition says it goes on at (1.857): one written out, or one read off the sheet
- *  of whoever puts it on. Nothing where none is written, or there is no sheet to read it off. */
-function appliedNumber(
-  ctx: RulesetCombatContext,
-  giver: RulesetCombatant | undefined,
-  value: RulesetCombatApplies["value"],
-): number | undefined {
-  if (value === undefined) return undefined;
-  const ref = rulesetAppliedValueRef(value);
-  if (typeof ref === "object" && "const" in ref && typeof ref.const === "number") return ref.const;
-  return giver && rulesetSheetValue(ctx.definition, giver, ref);
-}
-
 type RulesetConditionRule = NonNullable<RulesetCombat["conditions"]>[number];
 
 /** Conditions an action may take off one entry at a time (1.857). */
@@ -4434,7 +4422,7 @@ function applyConditionId(
   const startsNext = !!source && !clock && rulesetOnOwnTurn(ctx.state, source) && ctx.ticking !== source.id;
   const rule = ctx.combat.conditions?.find((one) => one.condition === condition);
   // The number it goes on at (1.857), read off whoever puts it on.
-  const points = rule?.value && rulesetPointsHeld(rule.value, appliedNumber(ctx, giver, applies.value));
+  const points = rulesetAppliedPoints(ctx.definition, giver, { condition, value: applies.value });
   const putOn: RulesetTrackedCondition = {
     condition,
     // Where it was put on from (1.457), for a behavior measured from there: Symbol of Fear's glyph.

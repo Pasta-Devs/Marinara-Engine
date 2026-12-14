@@ -64,6 +64,12 @@ import {
   rulesetHitChances,
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
+  rulesetSaveResults,
+  rulesetAppliedPoints,
+  rulesetAppliesOn,
+  rulesetConditionPoints,
+  rulesetConditionSaid,
+  rulesetHeldEntries,
   rulesetSequenceForecastAgainst,
   rulesetAimCells,
   rulesetAnswerDeflects,
@@ -2917,7 +2923,7 @@ export function syncRulesetCombatants(definition: RulesetDefinition, state: Comb
     // Somebody away from the fight is not dead: what they had stays theirs.
     unit.hp = combatant.defeated && !combatant.away ? 0 : Math.min(unit.maxHp, Math.max(0, Math.floor(health.value)));
     unit.statusEffects = conditionsOf(definition, combatant).map((condition) => ({
-      name: condition.label,
+      name: rulesetConditionSaid(condition),
       modifier: 0,
       stat: "hp" as const,
       turnsLeft: Math.min(100, Math.max(0, condition.rounds ?? 0)),
@@ -2958,7 +2964,7 @@ function conditionsOf(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
   state?: RulesetEncounterState,
-): Array<{ id: string; label: string; rounds?: number; trait?: true; icons?: string[] }> {
+): DirectedRulesetCombatant["conditions"] {
   const declared = new Map(definition.sheet.live.conditions.map((entry) => [entry.id, entry.label]));
   const tracked = new Map(combatant.tracked.map((entry) => [entry.condition, entry.rounds]));
   // And what a zone they stand in puts on them while they stay (1.179).
@@ -2978,9 +2984,11 @@ function conditionsOf(
   return [...ids].map((id) => {
     const rounds = tracked.get(id);
     const icons = rulesetConditionIcons(definition, id);
+    const points = rulesetConditionPoints(definition, combatant, id);
     return {
       id,
       label: declared.get(id) ?? id,
+      ...(points !== undefined ? { points } : {}),
       ...(typeof rounds === "number" ? { rounds } : {}),
       ...(put.has(id) ? {} : { trait: true as const }),
       ...(icons.length ? { icons } : {}),
@@ -3133,7 +3141,8 @@ function projectCombatant(
       const name = source.item
         ? source.condition
         : (definition.sheet.live.conditions.find((one) => one.id === source.condition)?.label ?? source.condition);
-      return [{ name, facts: rulesetItemEffectFacts(definition, { modifiers }) }];
+      const points = source.points !== undefined ? { points: source.points } : {};
+      return [{ name, ...points, facts: rulesetItemEffectFacts(definition, { modifiers }) }];
     }),
     budgets: { ...combatant.budgets },
     down: combatant.down,
@@ -3981,7 +3990,11 @@ function rulesetCandidates(
         const action = actor.actions.find((one) => one.id === option.id);
         const puts = [...(action?.applies ?? []), ...(action?.appliesSelf ?? [])];
         const onSelf = option.targets.side === "self" || (action?.appliesSelf ?? []).length > 0;
-        if (onSelf && puts.some((one) => holds.includes(one.condition))) own.splice(index, 1);
+        // A higher number of it (1.857) is no waste.
+        const raises = (one: RulesetCombatApplies) =>
+          (rulesetAppliedPoints(definition, actor, one) ?? 0) >
+          (rulesetConditionPoints(definition, actor, one.condition) ?? 0);
+        if (onSelf && puts.some((one) => holds.includes(one.condition) && !raises(one))) own.splice(index, 1);
       }
   }
   // A bolt along a line (1.190) catches whoever stands between its wielder and the target, friend or
@@ -4930,8 +4943,12 @@ function rulesetAfterPrice(
   if (option.targets.side !== "self") return 0;
   const action = actor.actions.find((one) => one.id === option.id);
   let levels = 0;
+  // Once each, where one is listed for each result of a save (1.857).
+  const listed = new Set<string>();
   for (const applied of action?.applies ?? []) {
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
+    if (applied.on && listed.has(applied.condition)) continue;
+    listed.add(applied.condition);
     const rule = definition.combat?.conditions?.find((one) => one.condition === applied.condition);
     for (const track of rule?.onEnd?.tracks ?? []) levels += Math.max(0, track.by);
   }
@@ -6241,6 +6258,114 @@ function rulesetSideDeals(encounter: RulesetEncounterState, side: string, damage
   );
 }
 
+/** What a target gains by an applied condition, for weighing it: the condition as it changes them and how
+ *  long it lasts. */
+interface RulesetGained {
+  rule?: RulesetCombatCondition;
+  lasts: RulesetCombatApplies["duration"];
+  /** The number it goes on at and the number held before it (1.857), 0 where it was not held. */
+  points?: { from: number; to: number };
+}
+
+/**
+ * What one condition of an action's list changes on a target, or nothing where they hold it already.
+ *
+ * One that holds a number (1.857) is worth only how far it raises the number held: whole where it was
+ * not held, only what is written for each point (`perValue`) where it was, and nothing at an equal or a
+ * lower one. Listed twice, the higher number is the one that counts. One that counts down lasts no longer
+ * than its number takes to run out.
+ */
+function rulesetGained(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  applied: RulesetCombatApplies,
+  target: RulesetCombatant,
+  held: ReadonlySet<string>,
+): RulesetGained | undefined {
+  const rule = combat.conditions?.find((one) => one.condition === applied.condition);
+  const lasts = rulesetLasting(action, applied);
+  if (!rule?.value) return held.has(applied.condition) ? undefined : { ...(rule ? { rule } : {}), lasts };
+  const to = rulesetAppliedPoints(definition, actor, applied) ?? 1;
+  const from = held.has(applied.condition) ? (rulesetConditionPoints(definition, target, applied.condition) ?? 1) : 0;
+  if (to <= from) return undefined;
+  const list = action.applies ?? [];
+  const at = list.indexOf(applied);
+  const passed = list.some((other, index) => {
+    if (index === at || other.condition !== applied.condition || !rulesetSheetWithin(definition, actor, other.when))
+      return false;
+    const points = rulesetAppliedPoints(definition, actor, other) ?? 1;
+    return points > to || (points === to && index < at);
+  });
+  if (passed) return undefined;
+  const down = rule.value.decreases;
+  const turns = down ? Math.ceil(to / down.by) : Infinity;
+  const rounds = typeof lasts === "object" && !lasts.untilDispelled ? lasts.rounds : Infinity;
+  // `perValue` stays beside the number it comes to, so what is written for each point can be told apart.
+  const each = <T extends { perValue?: number; flat?: number }>(change: T): T =>
+    change.perValue === undefined ? change : { ...change, flat: change.perValue * (to - from) };
+  const raised = from > 0;
+  return {
+    rule: {
+      ...(raised
+        ? {
+            condition: rule.condition,
+            // Broken by harm, the higher number is lost with the rest of it.
+            effects: rule.effects?.filter((effect) => effect === "ends-on-damage"),
+            ...(rule.endsWhen ? { endsWhen: rule.endsWhen } : {}),
+          }
+        : rule),
+      modifiers: rule.modifiers?.filter((one) => !raised || one.perValue !== undefined).map(each),
+      budgets: rule.budgets?.filter((one) => !raised || one.perValue !== undefined).map(each),
+    } as RulesetCombatCondition,
+    lasts: down ? { rounds: Math.min(turns, rounds) } : lasts,
+    points: { from, to },
+  };
+}
+
+/** The share of a turn a condition's number takes from its holder or gives them (1.857): what it changes
+ *  of their budgets, of all they have. Only what is written for each point: a plain change of a budget
+ *  has no worth of its own. */
+function rulesetBudgetShare(
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  rule: RulesetCombatCondition | undefined,
+): number {
+  const change = (rule?.budgets ?? []).reduce(
+    (sum, one) => sum + (one.perValue === undefined ? 0 : (one.flat ?? 0)),
+    0,
+  );
+  const whole = combat.economy.budgets.reduce((sum, one) => sum + one.count, 0);
+  return Math.max(-1, Math.min(1, change / Math.max(1, whole)));
+}
+
+/**
+ * An action whose list names results of its save (`on`, 1.857), as each result leaves it, and how likely
+ * that is: what goes on then, and no save left to make. Undefined for a list that names none, which goes
+ * on as likely as its save is to fail.
+ */
+function rulesetByResult(
+  definition: RulesetDefinition,
+  encounter: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction | undefined,
+  target: RulesetCombatant,
+): Array<{ chance: number; action: RulesetCombatAction }> | undefined {
+  if (!action?.applies?.some((one) => one.on)) return undefined;
+  return rulesetSaveResults(definition, encounter, actor, action, target).map(({ saved, band, chance }) => {
+    const { save: _save, dismisses, ...rest } = action;
+    const applies = rulesetAppliesOn(definition.resolution.outcomes, action.applies, saved, band);
+    return {
+      chance,
+      action: {
+        ...rest,
+        ...(dismisses && !saved ? { dismisses } : {}),
+        applies: applies.map(({ on: _on, ...applied }) => applied),
+      } as RulesetCombatAction,
+    };
+  });
+}
+
 /**
  * What an action is worth by what it puts on a target, read off the ruleset's own conditions: what
  * their effects and behaviours do, how long they last, the chance it lands, and how much the target
@@ -6259,6 +6384,13 @@ export function rulesetEffectWorth(
   asHarm = false,
 ): number | undefined {
   if (!action) return undefined;
+  const results = rulesetByResult(definition, encounter, actor, action, target);
+  if (results)
+    return results.reduce(
+      (sum, one) =>
+        sum + one.chance * (rulesetEffectWorth(definition, combat, encounter, actor, one.action, target, asHarm) ?? 0),
+      0,
+    );
   const foe = asHarm || target.side !== actor.side;
   // Nothing put on an opponent already down holds them any further (a
   // legendary Frightening Gaze spent twice on an unconscious hero).
@@ -6271,13 +6403,21 @@ export function rulesetEffectWorth(
   const held = new Set(rulesetCombatConditions(definition, target));
   for (const applied of action.applies) {
     worth ??= 0;
-    if (held.has(applied.condition)) continue;
+    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    if (!gained) continue;
     // One its user's sheet does not put on, or one that goes with a condition the target holds (5e's
     // Rage's damage, Mindless Rage beside raging), comes of nothing new (Ulfgar raged again while raging, for a Mindless Rage his level never gives).
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
-    if (applied.endsWith !== undefined && held.has(applied.endsWith)) continue;
+    // Unless that one's number is raised with it (1.857): it goes with the higher one.
+    const goesWith = action.applies.find((one) => one !== applied && one.condition === applied.endsWith);
+    if (
+      applied.endsWith !== undefined &&
+      held.has(applied.endsWith) &&
+      !(goesWith && rulesetGained(definition, combat, actor, action, goesWith, target, held))
+    )
+      continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
-    const rule = combat.conditions?.find((one) => one.condition === applied.condition);
+    const { rule } = gained;
     let each = 0;
     // One they get up from on their own turn (prone): gone before they act, so it is worth only the
     // move it costs them and the blows their side takes before then (re-test 10: a lone sentinel
@@ -6322,13 +6462,24 @@ export function rulesetEffectWorth(
     // One that only touches ability checks is nothing in a fight (a cleric spent
     // six actions on Guidance: a priest's legendary actions on it);
     // one spent the first time it adds (1.792) is worth half.
-    each += Math.min(
-      0.3,
-      counted.reduce(
-        (sum, modifier) => sum + (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1),
-        0,
-      ),
-    );
+    const littles = (modifiers: typeof counted) =>
+      Math.min(
+        0.3,
+        modifiers.reduce(
+          (sum, modifier) => sum + (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1),
+          0,
+        ),
+      );
+    each += littles(counted);
+    if (gained.points) {
+      // What is written for each point (1.857) is worth that much at its first, and half as much again for
+      // each further one.
+      const { from, to } = gained.points;
+      const further = from === 0 ? (to - 1) / 2 : (to - from) / 2 - 1;
+      each += littles(counted.filter((modifier) => modifier.perValue !== undefined)) * further;
+      // And the part of a turn it takes, as a turn taken away is worth.
+      each += Math.max(0, rulesetBudgetShare(combat, rule) * (foe ? -1 : 1));
+    }
     // An aura it gives off to its own side (5e's Leadership): what it puts on each friend in reach.
     if (!foe) {
       const perCell = combat.distance?.perCell;
@@ -6357,7 +6508,7 @@ export function rulesetEffectWorth(
     // Ended by its holder's next attack (a Potion of Invisibility): one turn of it, whatever it says
     // (cloud class re-test round 2: drunk on the first turn beside its foes).
     const once = !foe && !!applied.endsWhenHolder?.attacks;
-    worth += Math.min(1.2, each) * rulesetDurationWorth(once ? { rounds: 1 } : rulesetLasting(action, applied));
+    worth += Math.min(1.2, each) * rulesetDurationWorth(once ? { rounds: 1 } : gained.lasts);
   }
   if (worth === undefined) return undefined;
   const lands = action.save && foe ? rulesetFailChance(definition, combat, encounter, actor, target, action.save) : 1;
@@ -6454,17 +6605,23 @@ function rulesetLingeringHarm(
   target: RulesetCombatant,
 ): number {
   if (!action?.applies?.length || target.side === actor.side || target.down) return 0;
+  const results = rulesetByResult(definition, encounter, actor, action, target);
+  if (results)
+    return results.reduce(
+      (sum, one) => sum + one.chance * rulesetLingeringHarm(definition, combat, encounter, actor, one.action, target),
+      0,
+    );
   const held = new Set(rulesetCombatConditions(definition, target));
   let harmed = 0;
   for (const applied of action.applies) {
-    if (held.has(applied.condition)) continue;
+    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    if (!gained) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
-    const harm = combat.conditions?.find((one) => one.condition === applied.condition)?.harms;
+    const harm = gained.rule?.harms;
     if (!harm || (harm.at !== "turn-start" && harm.at !== "turn-end")) continue;
     const dice = harm.dice ? parseRulesetCombatDice(harm.dice) : null;
     const amount = (dice ? rulesetSafeAverage(dice) : 0) + (harm.flat ?? 0);
-    const turns =
-      applied.checkEnds || applied.saveEnds ? 1.5 : Math.max(1, rulesetTurnsTaken(rulesetLasting(action, applied)));
+    const turns = applied.checkEnds || applied.saveEnds ? 1.5 : Math.max(1, rulesetTurnsTaken(gained.lasts));
     harmed += amount * turns;
   }
   if (harmed <= 0) return 0;
@@ -6500,14 +6657,21 @@ function rulesetDeniedHarm(
   own = false,
 ): number {
   if (!action?.applies?.length || (target.side === actor.side) !== own || target.down) return 0;
+  const results = rulesetByResult(definition, encounter, actor, action, target);
+  if (results)
+    return results.reduce(
+      (sum, one) => sum + one.chance * rulesetDeniedHarm(definition, combat, encounter, actor, one.action, target, own),
+      0,
+    );
   const best = Math.max(0, ...target.actions.map((one) => rulesetSafeAverage(one.damage)));
   if (best <= 0) return 0;
   const held = new Set(rulesetCombatConditions(definition, target));
   let turns = 0;
   for (const applied of action.applies) {
-    if (held.has(applied.condition) || !rulesetSheetWithin(definition, actor, applied.when)) continue;
+    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    if (!gained || !rulesetSheetWithin(definition, actor, applied.when)) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
-    const rule = combat.conditions?.find((one) => one.condition === applied.condition);
+    const { rule } = gained;
     const effects = rule?.effects ?? [];
     // A turn kept to walking and the standard actions (Turn Undead's, Fear's) harms nobody either,
     // less surely where one with nowhere to walk has its turn back (Turn
@@ -6515,7 +6679,7 @@ function rulesetDeniedHarm(
     const kept = rule?.behavior?.only ? (rule.behavior.onlyWhenStuck === "any" ? 0.6 : 0.8) : 0;
     const share = effects.includes("cannot-act") ? 1 : Math.max(effects.includes("cannot-harm") ? 0.8 : 0, kept);
     if (share <= 0) continue;
-    const taken = share * rulesetTurnsTaken(rulesetLasting(action, applied)) * (rulesetBreaksOnHarm(rule) ? 0.6 : 1);
+    const taken = share * rulesetTurnsTaken(gained.lasts) * (rulesetBreaksOnHarm(rule) ? 0.6 : 1);
     turns = Math.max(turns, taken);
   }
   if (turns <= 0) return 0;
@@ -6564,22 +6728,29 @@ function rulesetFollowUpWorth(
   target: RulesetCombatant,
 ): number {
   if (!action?.applies?.length || target.side === actor.side || target.down) return 0;
+  const results = rulesetByResult(definition, encounter, actor, action, target);
+  if (results)
+    return results.reduce(
+      (sum, one) => sum + one.chance * rulesetFollowUpWorth(definition, combat, encounter, actor, one.action, target),
+      0,
+    );
   const held = new Set(rulesetCombatConditions(definition, target));
   const now = rulesetCombatEffects(definition, combat, target, encounter);
   let crits = false;
   let advantage = false;
   let turns = 0;
   for (const applied of action.applies) {
-    if (held.has(applied.condition) || !rulesetSheetWithin(definition, actor, applied.when)) continue;
+    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    if (!gained || !rulesetSheetWithin(definition, actor, applied.when)) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
-    const rule = combat.conditions?.find((one) => one.condition === applied.condition);
+    const { rule } = gained;
     const effects = rule?.effects ?? [];
     const critical = effects.includes("attacks-from-adjacent-critical") && !now.has("attacks-from-adjacent-critical");
     const easier = effects.includes("attacks-against-advantage") && !now.has("attacks-against-advantage");
     if (!critical && !easier) continue;
     crits ||= critical;
     advantage ||= easier;
-    turns = Math.max(turns, rulesetTurnsTaken(rulesetLasting(action, applied)) * (rulesetBreaksOnHarm(rule) ? 0.3 : 1));
+    turns = Math.max(turns, rulesetTurnsTaken(gained.lasts) * (rulesetBreaksOnHarm(rule) ? 0.3 : 1));
   }
   if (turns <= 0) return 0;
   const near = (one: RulesetCombatant) =>
@@ -6662,6 +6833,12 @@ function rulesetBoostWorth(
   target: RulesetCombatant,
 ): number {
   if (!action?.applies?.length || target.side !== actor.side || target.down) return 0;
+  const results = rulesetByResult(definition, encounter, actor, action, target);
+  if (results)
+    return results.reduce(
+      (sum, one) => sum + one.chance * rulesetBoostWorth(definition, combat, encounter, actor, one.action, target),
+      0,
+    );
   const foes = encounter.combatants.filter(
     (one) => one.side !== target.side && rulesetCombatStanding(one) && !one.object,
   );
@@ -6687,9 +6864,9 @@ function rulesetBoostWorth(
   let worth = 0;
   for (const applied of action.applies) {
     // Only what its maker's sheet puts on: one rage's damage for its level, not all three.
-    if (held.has(applied.condition) || !rulesetSheetWithin(definition, actor, applied.when)) continue;
-    const rule = combat.conditions?.find((one) => one.condition === applied.condition);
-    if (!rule) continue;
+    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    if (!gained?.rule || !rulesetSheetWithin(definition, actor, applied.when)) continue;
+    const { rule } = gained;
     let adds = 0;
     let keeps = 0;
     for (const modifier of rule.modifiers ?? []) {
@@ -6723,7 +6900,7 @@ function rulesetBoostWorth(
     }
     // Ended by their next attack (a Potion of Invisibility), it lasts their one blow and the foes'
     // turns before it, whatever it says (cloud class re-test round 2: drunk on the first turn).
-    const turns = once ? 1 : rulesetTurnsHeld(rulesetLasting(action, applied));
+    const turns = once ? 1 : rulesetTurnsHeld(gained.lasts);
     // Kept off only once a foe can get at them: a turn of it goes by first with none in a walk.
     const kept = Math.max(0, turns - (near ? 0 : 1));
     worth += (turns * adds) / Math.max(1, foeMean) + (kept * keeps) / Math.max(1, ownMean);
@@ -9017,9 +9194,9 @@ function rulesetHeldWorth(
   // boss read as one on the caster herself, let go to hold a bandit.
   const holding = encounter.combatants
     .filter((one) =>
-      one.tracked.some(
-        (entry) => entry.source === actor.id && entry.concentration && entry.action?.includes(held.actionId),
-      ),
+      one.tracked
+        .flatMap(rulesetHeldEntries)
+        .some((entry) => entry.source === actor.id && entry.concentration && entry.action?.includes(held.actionId)),
     )
     .map((one) => one.id);
   const on = (holding.length > 0 ? holding : (held.targets ?? [actor.id]))
@@ -9031,6 +9208,7 @@ function rulesetHeldWorth(
   const worthOn = (list: RulesetCombatant[]) =>
     list.reduce((sum, one) => {
       const bare: RulesetCombatant = { ...one, tracked: one.tracked.filter((entry) => !puts.has(entry.condition)) };
+      for (const condition of puts) rulesetLeaveRest(definition, one, bare, condition, actor.id, held.actionId);
       return sum + (rulesetEffectWorth(definition, combat, encounter, actor, action, bare) ?? 0.4);
     }, 0);
   // Help on its own side is worth little to keep (Shield of Faith is no reason to keep Spirit
@@ -9039,6 +9217,36 @@ function rulesetHeldWorth(
   const foes = on.filter((one) => one.side !== actor.side);
   const friends = on.filter((one) => one.side === actor.side);
   return worthOn(foes) + (friends.length > 0 ? Math.min(0.4, worthOn(friends)) : 0);
+}
+
+/** Puts back on `bare` what else holds a condition with a number (1.857) on somebody a held spell put it
+ *  on, so letting the spell go is weighed by the number that leaves. Nothing for one with no number. */
+function rulesetLeaveRest(
+  definition: RulesetDefinition,
+  holder: RulesetCombatant,
+  bare: RulesetCombatant,
+  condition: string,
+  by: string,
+  actionId: string,
+): void {
+  if (!definition.combat?.conditions?.some((one) => one.condition === condition && one.value)) return;
+  const [top, ...beneath] = holder.tracked
+    .filter((entry) => entry.condition === condition)
+    .flatMap(rulesetHeldEntries)
+    .filter((entry) => !(entry.source === by && entry.concentration && entry.action?.includes(actionId)))
+    .map(({ beneath: _beneath, ...entry }) => entry);
+  if (top) bare.tracked.push({ ...top, ...(beneath.length ? { beneath } : {}) });
+  const live = holder.sheet?.live;
+  if (!holder.sheet || !live?.conditions?.includes(condition)) return;
+  const { [condition]: _points, ...points } = bare.sheet!.live.conditionPoints ?? {};
+  bare.sheet = {
+    ...bare.sheet!,
+    live: {
+      ...bare.sheet!.live,
+      conditions: (bare.sheet!.live.conditions ?? []).filter((one) => top || one !== condition),
+      conditionPoints: { ...points, ...(top?.points ? { [condition]: top.points } : {}) },
+    },
+  };
 }
 
 /** What getting a friend back on their feet is worth over anything else it could do. */

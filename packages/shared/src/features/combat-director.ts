@@ -219,15 +219,17 @@ export interface DirectedRulesetCombatant {
   cover?: number;
   /** `trait` marks one only what they are or carry keeps on them for the whole fight (a halfling's
    *  Lucky, a worn ring's): it is listed, never badged, so it does not hide what the fight did.
-   *  `icons`: the art icons it may be drawn with (1.338), first found first, for a token's badge. */
-  conditions: Array<{ id: string; label: string; rounds?: number; trait?: true; icons?: string[] }>;
+   *  `icons`: the art icons it may be drawn with (1.338), first found first, for a token's badge.
+   *  `points`: the number it is held at (1.857), where it holds one, apart from its label so a language
+   *  can place it. */
+  conditions: Array<{ id: string; label: string; points?: number; rounds?: number; trait?: true; icons?: string[] }>;
   /** What a standard action left them doing until their next turn: dodging, hidden, disengaged or
    *  with something readied. Not conditions, so a screen names them in its own words. */
   stances?: Array<"dodging" | "hidden" | "disengaged" | "readied" | "praying">;
   /** All active typed defenses, including exceptions (Capability API 1.132). */
   hides?: Pick<RulesetCheckSource, "resist" | "vulnerable" | "immune" | "conditionImmunities">;
   /** Active damage dealt/taken sources (Capability API 1.133), also read by the Game Master. */
-  damageModifiers?: Array<{ name: string; facts: RulesetItemEffectFact[] }>;
+  damageModifiers?: Array<{ name: string; points?: number; facts: RulesetItemEffectFact[] }>;
   /** What is left of each budget this turn, keyed by budget id. */
   budgets: Record<string, number>;
   down: boolean;
