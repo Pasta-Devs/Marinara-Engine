@@ -194,6 +194,23 @@ const promptOf = () => [
   assert.match(unlinkedBlock, /- Raven is waiting outside./);
   assert.ok(!unlinkedBlock.includes("hurry up"), "no texts once the chats are no longer linked");
   assert.deepEqual(kept.influences, saved, "the swipe keeps the record");
+
+  // Saved as texts in the story: the swipe keeps that wording though the link is gone.
+  const inStory = saved.map((row) => ({ ...row, inWorld: true }));
+  const unlinkedInWorld = promptOf();
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: null,
+    isSceneChat: false,
+    chatId: "rp",
+    chats: store,
+    finalMessages: unlinkedInWorld,
+    influenceMode: "replay",
+    replayExtra: { connectedInfluences: inStory },
+  });
+  const storyBlock = unlinkedInWorld.find((message) => message.content.includes("<story_texts>"))?.content ?? "";
+  assert.match(storyBlock, /- Raven is waiting outside./, "replayed in-world wording");
+  assert.ok(!unlinkedInWorld.some((message) => message.content.includes("<ooc_influences>")));
 }
 
 // --- Peek shows the queue and uses up nothing; impersonate and continue take none.

@@ -12671,6 +12671,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
             const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
             if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
+            // Whether the message that keeps them was saved; with split parts that is the first part.
+            let influencesOwnerSaved: boolean | null = null;
             extraUpdate.generationReplay = buildGenerationReplay(input);
             // Every group reply retains this request's intent, even after other replies or system notes follow it.
             extraUpdate.lorebookGenerationTriggers = [...lorebookGenerationTriggers];
@@ -12779,6 +12781,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   continuesAfterSceneBreak: true,
                   ...(outputTranslationConfig ? { automaticTranslationSource: part.content } : {}),
                 });
+                if (index === 0) influencesOwnerSaved = savedPart != null;
                 // The live reply keeps showing the rest, so the part appears above it without a repeat. While a
                 // rewrite agent holds the reply, the live reply stays empty until the rewrite arrives.
                 sendSseEvent(reply, {
@@ -12847,7 +12850,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   ? await chats.updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex, extraUpdate)
                   : await chats.updateMessageExtra(savedMsg.id, extraUpdate);
             }
-            if (influencesUsed && refreshedMsg) {
+            if (influencesUsed && (influencesOwnerSaved ?? refreshedMsg != null)) {
               // Only the first reply of the turn owns them. A failed reply never gets here, and a reply deleted before
               // its record was saved leaves them queued too.
               connectedInfluenceUse = null;

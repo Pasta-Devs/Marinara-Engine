@@ -3366,9 +3366,15 @@ export function useGenerate() {
                 linkedChatRecordsChanged = true;
                 invalidateCurrentMessagesIfSafe();
               } else if (actionData.action === "dm_failed") {
-                if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
+                if (actionData.sourceChatId === params.chatId) {
+                  linkedChatRecordsChanged = true;
+                  invalidateCurrentMessagesIfSafe();
+                }
               } else if (actionData.action === "dm_posted") {
-                if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
+                if (actionData.sourceChatId === params.chatId) {
+                  linkedChatRecordsChanged = true;
+                  invalidateCurrentMessagesIfSafe();
+                }
                 if (typeof actionData.chatId === "string") {
                   qc.invalidateQueries({ queryKey: chatKeys.all });
                   if (actionData.chatId === params.chatId) {

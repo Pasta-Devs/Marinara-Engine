@@ -135,6 +135,11 @@ export async function injectConnectedConversationPromptBlocks(args: {
       }
     } else if (mode === "replay") {
       rows = getRoleplayConnectedInfluences(args.replayExtra ?? {});
+      if (replayWithoutLink && rows.length > 0) {
+        // No link to ask any more: the swipe keeps the wording and name the replaced reply saved.
+        inWorld = rows.some((row) => row.inWorld);
+        linkedName = rows.find((row) => row.sourceChatName)?.sourceChatName ?? linkedName;
+      }
     }
     if (chatMode === "roleplay") influences = rows;
 
