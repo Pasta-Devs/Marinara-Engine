@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows起動
 
-**既存の仕組み。** 書き込みリースは`file-backed-store.ts`の`readBootId()`でOS起動を識別し、毎回PowerShell（Windowsで約1.5～2秒）と`reg.exe`による識別照会を実行します。
+**既存の仕組み。** 書き込みリースは`platform/writer-lease.ts`の`readBootId()`でOS起動を識別し、毎回PowerShell（Windowsで約1.5～2秒）と`reg.exe`による識別照会を実行します。
 
 **追加内容。**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`は正確な結果をOS起動ごとに`DATA_DIR/.writer-boot-id.json`へキャッシュします（`db/writer-boot-id-cache.ts`）。`LOCALAPPDATA`には書きません。
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`は正確な結果をOS起動ごとに`DATA_DIR/.writer-boot-id.json`へキャッシュします（`platform/writer-boot-id-cache.ts`）。`LOCALAPPDATA`には書きません。
 - 常時有効：`reg.exe`とPowerShellに`windowsHide`を渡し、コンソールなしの起動でウィンドウが一瞬表示されるのを防ぎます。他の影響はありません。
 
 **変わらない点。** リース処理と照会自体は同じで、無効なら毎回照会します。
@@ -177,7 +177,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **既存の仕組み。** `packages/server/src/index.ts`は`shutdown(signal)`でSIGINT、SIGTERM、Windows以外のSIGHUPを処理し、重複をwarn付きで無視します。8秒の`armShutdownDeadline`を設定し、全ランタイム停止を待ってから`closeDB()`を呼びます。この順序は維持します。
 
-**追加内容。** `index.ts`と`app.ts`で使う`lib/shutdown-signals.ts`、`lib/shutdown-steps.ts`：
+**追加内容。** `index.ts`と`app.ts`で使う`platform/shutdown-signals.ts`、`lib/shutdown-steps.ts`：
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`：Ctrl+Breakとコンソール閉鎖でも同じ正常終了を実行し、Windowsの約5秒に収まる期限を使います。
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`：最初から1.5秒超の2回目のCtrl+Cで強制終了します。

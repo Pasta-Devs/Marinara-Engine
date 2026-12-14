@@ -158,11 +158,11 @@ Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi (z wyjątkiem 
 
 ### A4b. Start Windows
 
-**Stan obecny.** Dzierżawa identyfikuje start systemu przez `readBootId()` w `file-backed-store.ts`, uruchamiające PowerShell przy każdym starcie (około 1,5–2 s w Windows) i zapytanie tożsamości `reg.exe`.
+**Stan obecny.** Dzierżawa identyfikuje start systemu przez `readBootId()` w `platform/writer-lease.ts`, uruchamiające PowerShell przy każdym starcie (około 1,5–2 s w Windows) i zapytanie tożsamości `reg.exe`.
 
 **Dodatki.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` zapisuje dokładny wynik dla danego uruchomienia systemu w `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Nic w `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` zapisuje dokładny wynik dla danego uruchomienia systemu w `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Nic w `LOCALAPPDATA`.
 - Zawsze aktywne: `reg.exe` i PowerShell dostają `windowsHide`; start bez konsoli nie powoduje mignięcia okna. Bez innych skutków.
 
 **Bez zmian.** Logika dzierżawy i zapytanie; po wyłączeniu odpytywanie przy każdym starcie.
@@ -177,7 +177,7 @@ Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi (z wyjątkiem 
 
 **Stan obecny.** `packages/server/src/index.ts` obsługuje SIGINT, SIGTERM i poza Windows SIGHUP przez `shutdown(signal)`, ignoruje powtórzenia z warn, ustawia 8-sekundowe `armShutdownDeadline` i czeka na wszystkie runtime przed `closeDB()`. Kolejność zostaje.
 
-**Dodatki.** `lib/shutdown-signals.ts` i `lib/shutdown-steps.ts`, używane przez `index.ts`/`app.ts`:
+**Dodatki.** `platform/shutdown-signals.ts` i `lib/shutdown-steps.ts`, używane przez `index.ts`/`app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break i zamknięcie konsoli wykonują to samo łagodne zamknięcie w około 5 s dostępnych w Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: drugie Ctrl+C ponad 1,5 s po pierwszym wymusza wyjście.

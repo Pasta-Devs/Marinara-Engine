@@ -158,11 +158,11 @@ Todos estes comportamentos dependem de variáveis desligadas por padrão (exceto
 
 ### A4b. Inicialização no Windows
 
-**O que existe.** A concessão identifica a inicialização do sistema com `readBootId()` em `file-backed-store.ts`, executando PowerShell a cada início (cerca de 1,5 a 2 s no Windows) e uma consulta de identidade `reg.exe`.
+**O que existe.** A concessão identifica a inicialização do sistema com `readBootId()` em `platform/writer-lease.ts`, executando PowerShell a cada início (cerca de 1,5 a 2 s no Windows) e uma consulta de identidade `reg.exe`.
 
 **O que é adicionado.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda o resultado exato por inicialização do sistema em `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Nada em `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda o resultado exato por inicialização do sistema em `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Nada em `LOCALAPPDATA`.
 - Sempre ativo: `reg.exe` e PowerShell recebem `windowsHide`, evitando flashes de janela ao iniciar sem console. Nenhum outro efeito.
 
 **O que fica igual.** Lógica da concessão e consulta; desligada, consulta a cada início.
@@ -177,7 +177,7 @@ Todos estes comportamentos dependem de variáveis desligadas por padrão (exceto
 
 **O que existe.** `packages/server/src/index.ts` trata SIGINT, SIGTERM e SIGHUP fora do Windows com `shutdown(signal)`, ignora repetições com warn, arma `armShutdownDeadline` de 8 s e aguarda todos os runtimes antes de `closeDB()`. A ordem é preservada.
 
-**O que é adicionado.** `lib/shutdown-signals.ts` e `lib/shutdown-steps.ts`, usados por `index.ts` e `app.ts`:
+**O que é adicionado.** `platform/shutdown-signals.ts` e `lib/shutdown-steps.ts`, usados por `index.ts` e `app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break e fechamento do console fazem o mesmo encerramento ordenado dentro dos cerca de 5 s permitidos pelo Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: segundo Ctrl+C mais de 1,5 s após o primeiro força a saída.

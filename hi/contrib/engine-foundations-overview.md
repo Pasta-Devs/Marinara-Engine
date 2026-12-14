@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows शुरुआत
 
-**मौजूदा व्यवस्था।** write lease `file-backed-store.ts` के `readBootId()` से OS boot पहचानता है, हर बार PowerShell (Windows पर लगभग 1.5 से 2 सेकंड) और `reg.exe` पहचान जांच चलाता है।
+**मौजूदा व्यवस्था।** write lease `platform/writer-lease.ts` के `readBootId()` से OS boot पहचानता है, हर बार PowerShell (Windows पर लगभग 1.5 से 2 सेकंड) और `reg.exe` पहचान जांच चलाता है।
 
 **नई चीज़ें।**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` हर OS boot का सटीक परिणाम `DATA_DIR/.writer-boot-id.json` में cache करता है (`db/writer-boot-id-cache.ts`)। `LOCALAPPDATA` में कुछ नहीं लिखता।
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` हर OS boot का सटीक परिणाम `DATA_DIR/.writer-boot-id.json` में cache करता है (`platform/writer-boot-id-cache.ts`)। `LOCALAPPDATA` में कुछ नहीं लिखता।
 - हमेशा सक्रिय: `reg.exe`/PowerShell को `windowsHide` देते हैं, इसलिए बिना कंसोल शुरू होने पर विंडो नहीं चमकती। कोई अन्य प्रभाव नहीं।
 
 **अपरिवर्तित।** lease logic और जांच समान; बंद होने पर हर शुरुआत में जांच।
@@ -177,7 +177,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **मौजूदा व्यवस्था।** `packages/server/src/index.ts`, `shutdown(signal)` से SIGINT/SIGTERM और Windows के बाहर SIGHUP संभालता है। दोहराव warn देकर अनदेखा करता है, 8 सेकंड `armShutdownDeadline` तय करता है और सभी runtime रुकने के बाद `closeDB()` करता है। क्रम बना रहता है।
 
-**नई चीज़ें।** `index.ts`/`app.ts` में उपयोग होने वाले `lib/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
+**नई चीज़ें।** `index.ts`/`app.ts` में उपयोग होने वाले `platform/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break और कंसोल बंद करने पर वही साफ़ shutdown, Windows के लगभग 5 सेकंड में।
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: पहले Ctrl+C के 1.5 सेकंड से अधिक बाद दूसरा आने पर मजबूर exit।

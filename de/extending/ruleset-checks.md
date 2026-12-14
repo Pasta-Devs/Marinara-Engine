@@ -359,6 +359,8 @@ Mit einem Pool, der mit `by: "total"` gelesen wird, drückt ein System mit feste
 
 Der Datensatz nennt den Bereich mit `outcome="Critical success"`, die Würfelkarte zeigt ihn anstelle des einfachen Worts, und der Game Master lernt die Bereiche und ihren `text` kennen und wird angewiesen, den Bereich zu erzählen. Ein als Paket ausgelieferter Regelsatz, der Bereiche deklariert, braucht Capability API 1.135.
 
+Ein Kampf kann dieselben Bereiche für seine Angriffe und Rettungswürfe lesen, mit `combat.attackRoll.outcomes: "resolution"` und `onSuccess: "basic"` bei einem Rettungswurf. Siehe [Vier Erfolgsgrade](ruleset-combat.md#four-degrees-of-success).
+
 ## Proben, die auf ihre eigene Art würfeln
 
 Manche Spiele würfeln die meisten Proben auf eine Art und einige wenige auf eine andere: Ein Spiel alter Schule würfelt mit einem d20 unter einen Attributswert, die Diebesfertigkeiten aber mit einem d100 und Open Doors mit einem d6. `resolution.overrides` benennt diese Proben und die Auflösungsschlüssel, mit denen sie stattdessen würfeln. Capability API 1.140.

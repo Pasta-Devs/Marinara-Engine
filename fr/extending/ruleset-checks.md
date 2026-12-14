@@ -359,6 +359,8 @@ Une réserve lue avec `by: "total"` est la façon dont un système à difficult�
 
 Le registre nomme la bande avec `outcome="Critical success"`, la carte des dés l'affiche à la place du simple mot, et le Game Master apprend les bandes et leur `text`, avec la consigne de raconter la bande. Un ensemble en package qui déclare des bandes nécessite Capability API 1.135.
 
+Un combat peut lire les mêmes bandes pour ses attaques et ses sauvegardes, avec `combat.attackRoll.outcomes: "resolution"` et `onSuccess: "basic"` sur une sauvegarde. Voir [Quatre degrés de réussite](ruleset-combat.md#four-degrees-of-success).
+
 ## Les tests qui se lancent à leur façon
 
 Certains jeux lancent la plupart des tests d'une façon et quelques-uns d'une autre : un jeu à l'ancienne lance un d20 sous une valeur d'attribut, mais les compétences d'un voleur sur un d100 et Open Doors sur un d6. `resolution.overrides` nomme ces tests et les clés de résolution avec lesquelles ils se lancent à la place. Capability API 1.140.

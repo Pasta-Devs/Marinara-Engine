@@ -357,6 +357,33 @@ Alle UI-Komponenten arbeiten mit kontrollierten Props (value plus onChange) und 
 
 **Ganzseitige Editoren verwenden `EditorHeader`.** Er zeigt Zurück, die Icon-Kachel, den Namen, optionale Abschnitts-Tabs, die Aktionen und Schließen in einem von zwei Layouts an. Mit `nav` (Abschnitts-Tabs) richten die Dichteregeln von `mari-editor-header--with-nav` alle Größen an den Tabs aus. Ohne diesen Parameter erhalten die Aktionen auf Smartphones eine eigene Zeile, und Speichern zeigt dort nur sein Icon. Der Name, der Inhalt der Kachel und die Schaltflächen sind Slots, damit jeder Editor sein eigenes Namensfeld und seine eigenen Bedienelemente behält. Erstelle Kopfbereich-Schaltflächen mit `EditorSaveButton` und `EditorHeaderAction`: Ihr Label ist immer zugleich Tooltip und barrierefreier Name. Ergänze dort einen Slot oder einen Bestandteil, statt in einem Editor einen eigenen Kopfbereich zu bauen.
 
+### Welches gemeinsame Element du verwendest
+
+Nutze diese Bausteine, bevor du ein eigenes Steuerelement oder einen eigenen Helfer schreibst: Eine eigene Kopie verpasst die Fehlerbehebungen der gemeinsamen Version. Die Pfade liegen unter `packages/client/src/`.
+
+| Zweck | Verwende | Quelle |
+| --- | --- | --- |
+| Ein Dialog oder ein Einschub von unten auf dem Handy | `Modal`, mit `footer` für seine Schaltflächen | `components/ui/Modal.tsx` |
+| Bestätigung, Eingabe, Hinweis oder eine kurze Auswahl | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| Ein Menü oder kleines Panel neben einer Schaltfläche oder einem Feld | `Popover`, mit `MenuItems` für Menüzeilen | `components/ui/Popover.tsx` |
+| Escape, Klicks außerhalb und Zurück für eine Ebene | `useDismiss` | `hooks/use-dismiss.ts` |
+| Ein Wert aus einer festen Liste | `Select` (siehe [Auswahlfelder und Dropdowns](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| Ein Suchfeld | `SearchInput` | `components/ui/SearchInput.tsx` |
+| Ein Panel mit Feldern und Titel in einem Editor | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| Eine von wenigen Auswahlmöglichkeiten als Reihe von Schaltflächen | `AgentSettingsSegmentedControl` (`variant="joined"` für eine umrandete Reihe) | `components/chat/AgentSettingsControls.tsx` |
+| Eine leere Liste in der Seitenleiste | `EmptyState` | `components/ui/EmptyState.tsx` |
+| Die Kopfzeile eines Bibliotheksordners | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| Ein Zahlenfeld | `DraftNumberInput`: behält den eingegebenen Text und übernimmt ihn beim Verlassen des Feldes oder mit Enter | `components/ui/DraftNumberInput.tsx` |
+| Eine Ladeanzeige | `Spinner` | `components/ui/Spinner.tsx` |
+| Eine Schaltfläche in Seitenleiste, Panel oder Werkzeugleiste | `.mari-chrome-control`, mit Modifikatoren wie `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
+| Ein Textfeld in derselben Oberfläche | `.mari-chrome-field` (`--compact` für die geringe Höhe) | `styles/globals.css` |
+| Schaltflächen in der Fußzeile eines `Modal` oder in einem Einschub auf dem Handy | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| Eine Toast-Meldung für eine fehlgeschlagene Aktion | `toastError(error, fallback)` | `lib/error-text.ts` |
+| Eine Media Query in einer Komponente | `useMatchMedia`, mit einer benannten Abfrage wie `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
+| Das Lesen einer ausgewählten oder abgelegten Datei | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+Ein Löschen fragt zuerst mit `showConfirmDialog({ ..., tone: "destructive" })` nach, nie mit dem `confirm()` des Browsers.
+
 ## API-Client (`lib/api-client.ts`)
 
 Die gesamte Kommunikation mit dem Server läuft über das `api`-Objekt:
@@ -378,9 +405,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 Fehler werfen `ApiError` – dieses Objekt trägt die Eigenschaften `status` und `message`.
 
+<a id="pickers-and-dropdowns"></a>
+
 ## Auswahlfelder und Dropdowns
 
-Jedes Steuerelement zur Auswahl eines Werts öffnet ein gemeinsames Auswahlfenster. Ändere die Darstellung, die Zeilen oder die Breite nur in den gemeinsamen Komponenten unten, nie in einer einzelnen Funktion. Verwende weder ein natives `<select>` noch eine eigene Liste in einem Popover. Beides gibt es in der App nicht mehr.
+Jedes Steuerelement zur Auswahl eines Werts öffnet ein gemeinsames Auswahlfenster. Ändere die Darstellung, die Zeilen oder die Breite nur in den gemeinsamen Komponenten unten, nie in einer einzelnen Funktion. Verwende weder ein natives `<select>` noch eine eigene Liste in einem Popover.
 
 | Ebene | Datei | Zuständigkeit |
 | --- | --- | --- |
@@ -398,7 +427,7 @@ So fügst du eine Auswahl hinzu:
 - **Mehrere Einträge:** `PickerListField`. Escape und Klicks außerhalb schließen das Fenster. Eine Auswahl lässt es offen.
 - **Ein Steuerelement ohne Feld** (etwa eine Schaltfläche für eine kurze Auswahl wie "Link to Conversation"): `useFieldWindow` für Öffnungszustand und Fokus, `PickerWindow` an der Schaltfläche und darin `PickerFolderList` oder einzelne `PickRow`-Zeilen.
 
-Die Verbindungs- und Modellauswahl (`ConnectionSelect` / `ModelPicker`) hat noch ihr eigenes Fenster. Symbolgalerien (`StatIconPicker`), Autovervollständigung für Tags sowie Kontext- und Aktionsmenüs haben eigene Oberflächen und zählen nicht als Auswahlfelder.
+Noch nicht auf der gemeinsamen Auswahl: die Verbindungs- und Modellauswahl (`ConnectionSelect` / `ModelPicker`, ein eigenes Fenster) und das Statusmenü des Lorebook-Eintrags (`LorebookEntryRow.tsx`, das sein Menü selbst platziert). Andere Steuerelemente mit eigenen Oberflächen zählen nicht als Auswahlfelder: Symbolgalerien (`StatIconPicker`), Autovervollständigung für Tags sowie Kontext- und Aktionsmenüs.
 
 **Tests.** Ein `Select`-Auslöser hat `role="combobox"` und enthält seinen Wert in `data-value`. Sein Fenster ist ein `dialog` mit dem Feldnamen. Zeilen tragen `data-pick-row`. Bei Einzelauswahl hat die gewählte Zeile `aria-current="true"`. Zeilen einer Mehrfachauswahl haben `aria-pressed`. `e2e/select-field.ts` enthält `chooseOption` und `pickerLabels`. Sie ersetzen Playwrights `selectOption` für die früheren nativen Auswahlfelder.
 

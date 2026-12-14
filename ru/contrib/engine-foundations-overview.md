@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Запуск Windows
 
-**Текущее состояние.** Аренда определяет загрузку ОС через `readBootId()` в `file-backed-store.ts`, запускающий PowerShell каждый раз (около 1,5–2 с в Windows), плюс запрос идентичности `reg.exe`.
+**Текущее состояние.** Аренда определяет загрузку ОС через `readBootId()` в `platform/writer-lease.ts`, запускающий PowerShell каждый раз (около 1,5–2 с в Windows), плюс запрос идентичности `reg.exe`.
 
 **Дополнения.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` кеширует точный результат на одну загрузку ОС в `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Ничего в `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` кеширует точный результат на одну загрузку ОС в `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Ничего в `LOCALAPPDATA`.
 - Всегда активно: `reg.exe` и PowerShell получают `windowsHide`; запуск без консоли больше не вызывает мигание окна. Других эффектов нет.
 
 **Без изменений.** Логика аренды и проверка; при отключении проверка при каждом запуске.
@@ -177,7 +177,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **Текущее состояние.** `packages/server/src/index.ts` обрабатывает SIGINT, SIGTERM и вне Windows SIGHUP через `shutdown(signal)`, игнорирует повторы с warn, включает 8-секундный `armShutdownDeadline` и ждет все среды выполнения перед `closeDB()`. Порядок сохраняется.
 
-**Дополнения.** `lib/shutdown-signals.ts` и `lib/shutdown-steps.ts`, используемые `index.ts`/`app.ts`:
+**Дополнения.** `platform/shutdown-signals.ts` и `lib/shutdown-steps.ts`, используемые `index.ts`/`app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break и закрытие консоли выполняют то же корректное завершение в пределах примерно 5 с Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: второе Ctrl+C позднее 1,5 с после первого принудительно завершает процесс.

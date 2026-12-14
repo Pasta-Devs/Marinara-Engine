@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "48de661f54220d580617eac51cb9df2bac21643d",
+  "sourceCommit": "fe968341a488dc92d781972d77b7409443c88a7b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -259,8 +259,8 @@
     },
     {
       "path": "contrib/engine-foundations-overview.md",
-      "sha256": "b7c136ce80bd0e1256653ad94ff92eb0b8dfecea05560b21de858e2d4f7f9d81",
-      "bytes": 35779
+      "sha256": "3b575f172012fcfc632cefd0716ae8a099a8b49ecf5f8ea8da19d3e792dbe9db",
+      "bytes": 35794
     },
     {
       "path": "conversation/calls.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "d451e42676e8be7e81bd8d60d02345c451018f3ea35f320f1dd9b570f61846ed",
-      "bytes": 73247
+      "sha256": "ac9322535fc66ea235a29959cdddc621d67ab6b9cf9765c9a575831bde106cb3",
+      "bytes": 76382
     },
     {
       "path": "development/game-combat-ai.md",
@@ -444,13 +444,13 @@
     },
     {
       "path": "extending/ruleset-checks.md",
-      "sha256": "f6d3c356c00d93f71a151d810a020536e1fad9faab823649b31e3396e10e111e",
-      "bytes": 53620
+      "sha256": "18b51f2e24e2444dde644098ee24307a8fc4a078c7ddd8efbbb44f5f16551162",
+      "bytes": 53889
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "2d434dfebcab7ca65f7a0044b2a6cafeda60da86c3dd2a3bfd1724f40926f9d6",
-      "bytes": 165872
+      "sha256": "5496ed1f9c4bd921cb4161c51222439b84d49594e9945faa0ab1aae0723c21ab",
+      "bytes": 188046
     },
     {
       "path": "extending/ruleset-items.md",
@@ -464,8 +464,8 @@
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "9e33538946a2340d08c9a6c54a9f9ca4c19bcb108ba81719e2e54929942ed9c4",
-      "bytes": 623527
+      "sha256": "88fb4b427878753b2d3f66b101531d097d7d4291c82820facc1b9ab8f3d51387",
+      "bytes": 623902
     },
     {
       "path": "extending/ruleset-sheets.md",

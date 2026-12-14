@@ -360,6 +360,8 @@ Genesys는 특성과 기술 등급으로 풀을 만든 뒤 반대 주사위를 �
 
 기록은 `outcome="Critical success"`로 구간 이름을 남기고, 주사위 카드는 일반 단어 대신 이를 표시하며, Game Master는 구간과 그 `text`를 배우고 구간에 맞게 서술하라는 안내를 받습니다. 구간을 선언한 패키지 규칙 집합은 Capability API 1.135가 필요합니다.
 
+전투도 공격과 내성에 같은 구간을 읽게 할 수 있습니다. `combat.attackRoll.outcomes: "resolution"`을 쓰고 내성에 `onSuccess: "basic"`을 두면 됩니다. [성공 네 등급](ruleset-combat.md#four-degrees-of-success)을 참고하세요.
+
 ## 자체 방식으로 굴리는 판정
 
 어떤 게임은 대부분의 판정을 한 방식으로, 일부는 다른 방식으로 굴립니다. 고전 게임은 능력치 점수 이하로 d20을 굴리지만 도적 기술은 d100으로, Open Doors는 d6으로 굴립니다. `resolution.overrides`는 그런 판정과 대신 쓸 해결 방식 키를 지정합니다. Capability API 1.140.

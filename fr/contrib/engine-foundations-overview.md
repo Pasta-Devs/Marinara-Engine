@@ -158,11 +158,11 @@ Tous ces changements utilisent des variables désactivées par défaut, sauf `ST
 
 ### A4b. Démarrage Windows
 
-**Existant.** Le bail identifie le démarrage système via `readBootId()` dans `file-backed-store.ts`, avec PowerShell à chaque lancement (environ 1,5 à 2 s sous Windows) et une requête d'identité `reg.exe`.
+**Existant.** Le bail identifie le démarrage système via `readBootId()` dans `platform/writer-lease.ts`, avec PowerShell à chaque lancement (environ 1,5 à 2 s sous Windows) et une requête d'identité `reg.exe`.
 
 **Ajouts.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` conserve le résultat exact par démarrage système dans `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Rien sous `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` conserve le résultat exact par démarrage système dans `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Rien sous `LOCALAPPDATA`.
 - Toujours actif : `reg.exe` et PowerShell reçoivent `windowsHide` ; un serveur lancé sans console ne fait plus clignoter de fenêtre. Aucun autre effet.
 
 **Ce qui reste identique.** Logique du bail et sonde ; désactivée, sonde à chaque lancement.
@@ -177,7 +177,7 @@ Tous ces changements utilisent des variables désactivées par défaut, sauf `ST
 
 **Existant.** `packages/server/src/index.ts` traite SIGINT, SIGTERM et SIGHUP hors Windows avec `shutdown(signal)`, ignore les répétitions avec warn, arme `armShutdownDeadline` de 8 s et attend tous les runtimes avant `closeDB()`. Cet ordre reste.
 
-**Ajouts.** `lib/shutdown-signals.ts` et `lib/shutdown-steps.ts`, utilisés par `index.ts` et `app.ts` :
+**Ajouts.** `platform/shutdown-signals.ts` et `lib/shutdown-steps.ts`, utilisés par `index.ts` et `app.ts` :
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` : Ctrl+Break et fermeture de console effectuent le même arrêt propre, dans les quelque 5 s accordées par Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT` : un second Ctrl+C plus de 1,5 s après le premier force la sortie.

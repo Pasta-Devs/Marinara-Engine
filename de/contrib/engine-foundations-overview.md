@@ -158,11 +158,11 @@ Alle Verhaltensänderungen hier sind Umgebungsoptionen, die standardmäßig aus 
 
 ### A4b. Windows-Start
 
-**Bisheriger Stand.** Die Schreibsperre erkennt den Betriebssystemstart mit `readBootId()` in `file-backed-store.ts`: PowerShell bei jedem Start (etwa 1,5 bis 2 s unter Windows) plus Identitätsabfrage mit `reg.exe`.
+**Bisheriger Stand.** Die Schreibsperre erkennt den Betriebssystemstart mit `readBootId()` in `platform/writer-lease.ts`: PowerShell bei jedem Start (etwa 1,5 bis 2 s unter Windows) plus Identitätsabfrage mit `reg.exe`.
 
 **Ergänzungen.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`: Exaktes Abfrageergebnis pro Betriebssystemstart in `DATA_DIR/.writer-boot-id.json` zwischenspeichern (`db/writer-boot-id-cache.ts`). Keine Daten unter `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`: Exaktes Abfrageergebnis pro Betriebssystemstart in `DATA_DIR/.writer-boot-id.json` zwischenspeichern (`platform/writer-boot-id-cache.ts`). Keine Daten unter `LOCALAPPDATA`.
 - Immer aktiv: `reg.exe` und PowerShell erhalten `windowsHide`. Serverstarts ohne Konsole lassen kein Fenster mehr aufblitzen; sonst keine Änderung.
 
 **Unverändert.** Sperrlogik und Abfrage selbst; ohne Einstellung weiterhin Abfrage bei jedem Start.
@@ -177,7 +177,7 @@ Alle Verhaltensänderungen hier sind Umgebungsoptionen, die standardmäßig aus 
 
 **Bisheriger Stand.** `packages/server/src/index.ts` behandelt SIGINT, SIGTERM und außerhalb Windows SIGHUP mit `shutdown(signal)`, ignoriert Wiederholungen mit Warnung, aktiviert die 8-s-Frist `armShutdownDeadline` und wartet vor `closeDB()` auf alle Laufzeitstopps. Diese Reihenfolge bleibt.
 
-**Ergänzungen.** `lib/shutdown-signals.ts` und `lib/shutdown-steps.ts`, genutzt von `index.ts` und `app.ts`:
+**Ergänzungen.** `platform/shutdown-signals.ts` und `lib/shutdown-steps.ts`, genutzt von `index.ts` und `app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break und Schließen der Konsole führen dieselbe geordnete Beendigung aus, innerhalb der etwa 5 s von Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: Ein zweites Ctrl+C mehr als 1,5 s nach dem ersten erzwingt das Beenden.

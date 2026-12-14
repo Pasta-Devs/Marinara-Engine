@@ -359,6 +359,8 @@ Una reserva leída `by: "total"` es como expresa sus resultados un sistema de di
 
 El registro nombra la franja con `outcome="Critical success"`, la tarjeta de dados la muestra en lugar de la palabra simple, y al Game Master se le enseñan las franjas y su `text` y se le indica que narre la franja. Un conjunto empaquetado que declara franjas necesita Capability API 1.135.
 
+Un combate puede leer las mismas franjas para sus ataques y salvaciones, con `combat.attackRoll.outcomes: "resolution"` y `onSuccess: "basic"` en una salvación. Consulta [Cuatro grados de éxito](ruleset-combat.md#four-degrees-of-success).
+
 ## Pruebas que tiran a su manera
 
 Algunos juegos tiran la mayoría de las pruebas de una forma y unas pocas de otra: un juego de la vieja escuela tira un d20 por debajo de una puntuación de atributo, pero las habilidades de un ladrón con un d100 y Open Doors con un d6. `resolution.overrides` nombra esas pruebas y las claves de resolución con las que tiran en su lugar. Capability API 1.140.
