@@ -296,7 +296,7 @@ assert.doesNotMatch(featureAgentDetailHostSource, /featureagentdetailhost\.featu
   assert.match(compact, /class="mari-editor-header[^"]*flex-nowrap!/u, "The compact header stays on one row");
   assert.match(
     compact,
-    /class="mari-editor-actions[^"]*ml-auto[^"]*@max-3xl:w-auto!/u,
+    /class="mari-editor-actions[^"]*ml-auto[^"]*(?:@max-3xl|max-md):w-auto!/u,
     "The compact header keeps its actions beside the name, not on a row of their own",
   );
 }

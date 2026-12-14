@@ -585,12 +585,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
           ),
         );
       // A caller with onToken hears the model's own text (shown or not), so the deadline waits for that: raw bytes
-      // such as SSE keepalive comments are not output. Without onToken (or with keepalive-only tokens), any data
-      // from the model counts.
-      const pending =
-        options.onToken && !options.onTokenKeepaliveOnly
-          ? call()
-          : withLlmRequestActivityListener(() => deadline.met(), call);
+      // such as SSE keepalive comments are not output. Without onToken, any data from the model counts.
+      const pending = options.onToken ? call() : withLlmRequestActivityListener(() => deadline.met(), call);
       pending.catch(() => undefined);
       const result = await Promise.race([pending, deadline.expired]);
       deadline.met();

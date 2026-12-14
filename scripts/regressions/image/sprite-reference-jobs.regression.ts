@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   buildFullBodyReferenceContract,
   spriteReferenceRoleNotes,
-} from "../../../packages/server/src/routes/sprites.routes.js";
+} from "../../../packages/server/src/services/sprites/sprite-prompts.js";
 
 assert.equal(
   spriteReferenceRoleNotes(["likeness", "style"], false),

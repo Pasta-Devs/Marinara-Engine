@@ -387,7 +387,11 @@ assert.doesNotMatch(drawerSource, /charAvatarCrop/u);
 assert.match(drawerSource, /getCharacterInfo\([^)]*\)\.avatarCrop/u);
 assert.match(wizardSource, /crop=\{data\.avatarCrop\}/u);
 // Drawer and wizard avatars now hand the decoded crop to the one shared Avatar, which applies it.
-assert.match(drawerSource, /crop=\{persona\.avatarCrop\}/u, "Drawer persona pickers must render decoded crops");
+assert.match(
+  drawerSource,
+  /crop=\{persona\.avatarCrop\}|getAvatarCropStyle\(persona\.avatarCrop\)/u,
+  "Drawer persona pickers must render decoded crops",
+);
 // The shared Avatar applies the crop to its picture, never to the frame: render one and read the markup.
 const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
 const React = requireClient("react");

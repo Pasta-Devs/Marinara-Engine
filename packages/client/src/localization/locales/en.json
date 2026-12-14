@@ -1707,7 +1707,7 @@
   "chat.settingsProfile.builder.apply": "Apply",
   "chat.settingsProfile.builder.applyFailed_one": "Could not update {{count}} chat.",
   "chat.settingsProfile.builder.applyFailed_other": "Could not update {{count}} chats.",
-  "chat.settingsProfile.builder.applyNeedsSave": "Save your changes first. Apply uses the saved profile.",
+  "chat.settingsProfile.builder.applyNeedsSave": "Save your changes first. Apply uses the saved chat setup.",
   "chat.settingsProfile.builder.applyTo_one": "Apply to {{count}} chat",
   "chat.settingsProfile.builder.applyTo_other": "Apply to {{count}} chats",
   "chat.settingsProfile.builder.chooseAgents": "Choose agents",

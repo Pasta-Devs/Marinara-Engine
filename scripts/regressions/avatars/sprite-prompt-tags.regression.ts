@@ -10,7 +10,7 @@ import {
   buildSpriteTagPrompt,
   compileSpritePrompt,
   spriteConnectionTakesTags,
-} from "../../../packages/server/src/routes/sprites.routes.js";
+} from "../../../packages/server/src/services/sprites/sprite-prompts.js";
 import {
   applySpriteBackgroundInstruction,
   selectSpriteChromaMatte,
