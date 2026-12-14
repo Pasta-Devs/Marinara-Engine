@@ -24,7 +24,7 @@ Si ça n'a pas marché : **Illustrator Settings** s'affiche seulement quand Illu
 Tous ces réglages sont dans **Illustrator Settings** et s'appliquent seulement au chat actuel.
 
 - **Selfie model** : le compte d'image qui dessine l'image. La valeur par défaut est **None (selfies disabled)**.
-- **Prompt Model** : le modèle de texte qui écrit la description de l'image. La valeur par défaut est **Agent default** : le modèle propre à l'Illustrator, sinon ton modèle Agents, sinon le modèle du chat. Le champ indique le modèle qu'il va utiliser.
+- **Prompt Model** : le modèle de texte qui écrit la description de l'image. La valeur par défaut est **Agent default** (valeur par défaut de l'agent) : le modèle propre à l'Illustrator, sinon ton modèle Agents, sinon le modèle du chat. Le champ indique le modèle qu'il va utiliser.
 - **Image Style** : un ensemble enregistré de mots de style artistique, comme "anime". La valeur par défaut est le style par défaut des Style Profiles dans Advanced settings. Voir [Profils de style d'image](../media/style-profiles.md).
 - **Images Per Generation** : combien de variantes faire pour chaque illustration ou selfie.
 - **Resolution** : la taille de l'image. Il s'affiche seulement après que tu as défini **Selfie model**. La valeur par défaut est 896x1152.
