@@ -534,12 +534,14 @@ export function ConnectionSwitcherBody({
    * shows the dice in its own header; with it the dice sits in the Now strip.
    */
   shuffle?: { active: boolean; onToggle?: () => void };
-  /** Follow Main: the host follows the Main model; absent where there is no such state (Professor Mari). */
+  /** Follow the default: the host follows Main (or `rowId`); absent where there is no such state (Professor Mari). */
   followDefault?: {
     active: boolean;
     onSelect: () => Promise<void>;
     label?: string;
     /** The unset state is its own row, not the Main model. */ own?: boolean;
+    /** The Model the unset state runs on when it is not Main (a job that follows the Agents default). */
+    rowId?: string;
   };
   /** The slot's saved Model kind; without it the picker lists chat Models. */
   kind?: ConnectionPickerKind;
@@ -774,10 +776,12 @@ export function ConnectionSwitcherBody({
   );
   const catalogOf = (group: SwitcherGroup | undefined) => (group ? catalogs[groups.indexOf(group)] : undefined);
 
-  const mainRow = rows.find((row) => isConnectionFlagTrue(row.isDefault));
+  // What the host runs on while it follows its default: Main, unless the host names another Model.
+  const defaultRowId = followDefault?.rowId;
+  const defaultRow = rows.find((row) => (defaultRowId ? row.id === defaultRowId : isConnectionFlagTrue(row.isDefault)));
   const currentId = current?.connectionId ?? null;
   const currentRow = currentId ? rows.find((row) => row.id === currentId) : undefined;
-  const nowRow = currentRow ?? (followDefault?.active && !followDefault.own ? mainRow : undefined);
+  const nowRow = currentRow ?? (followDefault?.active && !followDefault.own ? defaultRow : undefined);
   const currentGroup = nowRow ? groupOfRow.get(nowRow.id) : undefined;
   // A catalog pick runs on the Model the chat already uses when it is in that Connection, else on its first one.
   const anchorOf = useCallback(
@@ -1020,15 +1024,15 @@ export function ConnectionSwitcherBody({
       ? localEntry
       : currentRow && current
         ? entryOfRow(currentRow, currentGroup, current.model ? current : undefined)
-        : followDefault?.active && !followDefault.own && mainRow
-          ? entryOfRow(mainRow, groupOfRow.get(mainRow.id))
+        : followDefault?.active && !followDefault.own && defaultRow
+          ? entryOfRow(defaultRow, groupOfRow.get(defaultRow.id))
           : null;
   const nowRuns = nowEntry && nowEntry !== localEntry ? runsKey(nowEntry.choice, rows) : null;
   // Catalog choices name a model on an anchor row. Saved Models keep their own identity and tuning,
   // even when another saved Model under the same Connection has the same provider model id.
   const matchesNow = (choice: ChatModelChoice) =>
     sameChoice(choice, current) ||
-    (!!followDefault?.active && !followDefault.own && choice.connectionId === mainRow?.id && !choice.model) ||
+    (!!followDefault?.active && !followDefault.own && choice.connectionId === defaultRow?.id && !choice.model) ||
     (!!choice.model && !!nowRuns && runsKey(choice, rows) === nowRuns);
   const isNow = (entry: Entry) => matchesNow(entry.choice);
   const leads = (group: SwitcherGroup | undefined, model: string, facts?: CachedModelFacts) =>
@@ -1540,13 +1544,13 @@ export function ConnectionSwitcherBody({
     }
   }, [catalogBrowse, groups, anchorOf, loadCatalog, catalogQueryClient]);
 
-  // The Main model and where it runs, for the "Use default" tooltip.
-  const mainVia = mainRow ? viaName(mainRow.provider, mainRow.model) : null;
-  const mainLine = mainRow
+  // The default's Model and where it runs, for the "Use default" tooltip.
+  const defaultVia = defaultRow ? viaName(defaultRow.provider, defaultRow.model) : null;
+  const defaultLine = defaultRow
     ? [
-        rowLabel(mainRow),
-        groupOfRow.get(mainRow.id)?.name,
-        mainVia && t("connections.accounts.section.via", { service: mainVia }),
+        rowLabel(defaultRow),
+        groupOfRow.get(defaultRow.id)?.name,
+        defaultVia && t("connections.accounts.section.via", { service: defaultVia }),
       ]
         .filter(Boolean)
         .join(" · ")
@@ -2429,7 +2433,7 @@ export function ConnectionSwitcherBody({
           data-switcher-default
           aria-pressed={followDefault.active}
           disabled={busy}
-          title={mainLine || followDefault.label || t("connections.switcher.useDefaultNone")}
+          title={defaultLine || followDefault.label || t("connections.switcher.useDefaultNone")}
           onClick={pickDefault}
           className={cn(FOOTER_BUTTON, followDefault.active && FOOTER_BUTTON_ON)}
         >

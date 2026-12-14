@@ -171,6 +171,7 @@ export function useConnectionChoices({
   return {
     ...view,
     defaultText,
+    inheritedRow,
     local,
     missing,
     current,
@@ -371,6 +372,7 @@ export function ConnectionSelect({
             value={value}
             onChange={(next) => (next !== (valueRef.current || null) ? onChangeRef.current(next) : undefined)}
             defaultText={choices.defaultText}
+            defaultRowId={choices.inheritedRow?.id}
             includeDefault={!required}
             fallback={fallback}
             includeLocalSidecar={includeLocalSidecar}

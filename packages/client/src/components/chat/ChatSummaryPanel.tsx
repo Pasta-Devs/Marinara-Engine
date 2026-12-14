@@ -52,11 +52,9 @@ import {
 import { toast } from "sonner";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
-import { useConnections } from "../../hooks/use-connections";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import {
-  type APIConnection,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   CHAT_SUMMARY_OUTPUT_TOKENS,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
@@ -70,7 +68,6 @@ import {
   type ChatSummaryEntry,
   type ChatSummaryPromptSettings,
   type ChatSummaryPromptTemplate,
-  isChatProvider,
 } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -142,9 +139,6 @@ interface SummaryBatchRunState {
   currentStart: number | null;
   currentEnd: number | null;
 }
-type SummaryConnectionOption = Pick<APIConnection, "id" | "name" | "provider" | "model"> & {
-  defaultForAgents?: boolean | string | null;
-};
 
 const MIN_SUMMARY_MESSAGES = 5;
 const MAX_SUMMARY_MESSAGES = CHAT_SUMMARY_BATCH_MAX_MESSAGES;
@@ -230,22 +224,6 @@ function clampAutomaticSummaryInterval(value: unknown): number {
   const parsed = typeof value === "number" ? value : typeof value === "string" ? Number.parseInt(value, 10) : NaN;
   if (!Number.isFinite(parsed)) return DEFAULT_AUTOMATIC_SUMMARY_INTERVAL;
   return Math.max(MIN_AUTOMATIC_SUMMARY_INTERVAL, Math.min(MAX_AUTOMATIC_SUMMARY_INTERVAL, Math.trunc(parsed)));
-}
-
-function isSummaryConnectionOption(value: unknown): value is SummaryConnectionOption {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.id === "string" &&
-    typeof record.name === "string" &&
-    typeof record.model === "string" &&
-    typeof record.provider === "string" &&
-    isChatProvider(record.provider)
-  );
-}
-
-function isDefaultAgentConnection(connection: SummaryConnectionOption): boolean {
-  return connection.defaultForAgents === true || connection.defaultForAgents === "true";
 }
 
 function formatSummaryHeading(value: string): string {
@@ -431,7 +409,6 @@ export function ChatSummaryPanel({
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
-  const { data: connectionsData } = useConnections();
   const updateSummaryEntry = useUpdateSummaryEntry();
   const deleteSummaryEntry = useDeleteSummaryEntry();
   const toggleSummaryEntry = useToggleSummaryEntry();
@@ -699,18 +676,8 @@ export function ChatSummaryPanel({
   const selectedActionPending =
     entryMutationPending || toggleSummaryEntry.isPending || combiningEntries || generateSummary.isPending;
   const automaticSummariesOn = automaticSummaryEnabled;
-  const summaryConnections = useMemo(
-    () => (connectionsData ?? []).filter(isSummaryConnectionOption),
-    [connectionsData],
-  );
-  const defaultAgentConnection = summaryConnections.find(isDefaultAgentConnection) ?? null;
   const selectedSummaryConnectionId =
     typeof summaryConnectionId === "string" && summaryConnectionId.trim() ? summaryConnectionId.trim() : "";
-  const defaultConnectionLabel = defaultAgentConnection
-    ? localizeUi("chat.summary.connection.agentDefaultNamed", {
-        name: defaultAgentConnection.name,
-      })
-    : localizeUi("chat.summary.connection.agentDefaultFallback");
 
   useEffect(() => {
     if (!automaticIntervalFocused.current) {
@@ -2156,7 +2123,8 @@ export function ChatSummaryPanel({
                 job={localizeUi("connections.picker.job.summary")}
                 value={selectedSummaryConnectionId || null}
                 onChange={handleSummaryConnectionChange}
-                defaultLabel={defaultConnectionLabel}
+                defaultLabel={localizeUi("chat.summary.connection.agentDefaultFallback")}
+                inherits="agents"
                 aria-label={localizeUi("ui.chat.summarypopover.summaryConnection_febe5c4")}
               />
             </fieldset>
