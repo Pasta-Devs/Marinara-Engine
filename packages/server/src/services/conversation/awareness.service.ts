@@ -279,6 +279,9 @@ export async function buildAwarenessBlock(
     new Date(data.messages[data.messages.length - 1]!.createdAt).getTime();
   const chatsByRecency = [...chatMessages.values()].sort((a, b) => lastMessageTime(b) - lastMessageTime(a));
   const today = new Date();
+  // Bursts from an earlier day than today carry a date header, dated by their first line that is kept.
+  const dateHeaderFor = (msg: MessageRow) =>
+    isSameZonedLogicalDay(new Date(msg.createdAt), today, timeZone) ? [] : [`[${fmtDate(msg.createdAt, timeZone)}]`];
   let keptMessages = 0;
   let windowMessages = 0;
   for (const data of chatsByRecency) windowMessages += data.messages.length;
@@ -299,10 +302,6 @@ export async function buildAwarenessBlock(
     let reachedBudget = false;
     for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
       const burst = bursts[burstIndex]!;
-      // Bursts from an earlier day than today carry a date header.
-      const dateHeader = isSameZonedLogicalDay(new Date(burst[0]!.createdAt), today, timeZone)
-        ? []
-        : [`[${fmtDate(burst[0]!.createdAt, timeZone)}]`];
       const messageLines = burst.map((msg) => {
         const senderName =
           msg.role === "user"
@@ -314,11 +313,15 @@ export async function buildAwarenessBlock(
       });
 
       // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
+      // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
       let kept: string[] = [];
+      let dateHeader: string[] = [];
       for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
         const candidate = [messageLines[messageIndex]!, ...kept];
-        if (!fits([...dateHeader, ...candidate, ...bodyLines])) break;
+        const candidateHeader = dateHeaderFor(burst[messageIndex]!);
+        if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
         kept = candidate;
+        dateHeader = candidateHeader;
       }
 
       // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.

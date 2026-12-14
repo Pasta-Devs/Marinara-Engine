@@ -32,6 +32,7 @@ try {
   const characterNames = new Map([
     ["char-rin", "Rin"],
     ["char-mio", "Mio"],
+    ["char-ren", "Ren"],
   ]);
   const conversationChat = (id: string, name: string, lastMessageAt: string, characterId = "char-rin") => ({
     id,
@@ -145,6 +146,43 @@ try {
     assert.ok(block.indexOf("OLDCHAT") > 0 && block.indexOf("FIRST") > 0 && block.indexOf("SECOND") > 0);
     assert.ok(block.indexOf("FIRST") < block.indexOf("SECOND"), "lines stay chronological");
     assert.ok(block.indexOf("Chat: Chat B") < block.indexOf("Chat: Morning check-in"), "most recent chat first");
+  }
+
+  {
+    // A burst that crosses midnight and is cut keeps only today's message: no header dated yesterday above it.
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    await db
+      .insert(chats)
+      .values([
+        conversationChat("ren-a", "Chat A", todayStart.toISOString(), "char-ren"),
+        conversationChat("ren-b", "Chat B", todayStart.toISOString(), "char-ren"),
+      ]);
+    await db.insert(messages).values([
+      {
+        id: "ren-b-1",
+        chatId: "ren-b",
+        role: "user",
+        content: `BEFOREMIDNIGHT ${"late night talk ".repeat(120)}`,
+        createdAt: at(23, 59),
+      },
+      { id: "ren-b-2", chatId: "ren-b", role: "user", content: "AFTERMIDNIGHT", createdAt: todayStart.toISOString() },
+    ]);
+    const block = await buildAwarenessBlock(
+      db,
+      "ren-a",
+      ["char-ren"],
+      characterNames,
+      "Kai",
+      "What happened last night, and today?",
+      300,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.match(block, /AFTERMIDNIGHT/);
+    assert.doesNotMatch(block, /BEFOREMIDNIGHT/, "the older half of the burst is over the budget");
+    const yesterdayHeader = `[${pad(yesterday.getUTCDate())}.${pad(yesterday.getUTCMonth() + 1)}.${yesterday.getUTCFullYear()}]`;
+    assert.equal(block.includes(yesterdayHeader), false, "the date header follows the first kept message");
   }
 
   await db._fileStore.close();
