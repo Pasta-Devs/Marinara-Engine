@@ -91,6 +91,12 @@ try {
       false,
       "a Roleplay turn before the last check-in leaves the chain capped",
     );
+    // The new chain's first check-in counts from zero, so the chat isn't capped again straight away.
+    autonomy.setFollowedChatUserContact(chatId, now - 5 * HOUR);
+    autonomy.recordAssistantActivity(chatId, "a");
+    assert.equal(state.autonomousMessages.get("a")?.count, 1, "the check-in after a Roleplay turn starts at one");
+    autonomy.recordAssistantActivity(chatId, "a");
+    assert.equal(state.autonomousMessages.get("a")?.count, 2, "later check-ins in that chain keep counting");
     autonomy.clearChatActivity(chatId);
   }
 

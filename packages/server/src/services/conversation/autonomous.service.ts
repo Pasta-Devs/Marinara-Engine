@@ -257,7 +257,9 @@ export function recordAssistantActivity(chatId: string, characterId?: string, me
       existing.lastMessageRole = "assistant";
     }
     if (characterId) {
-      const prev = existing.autonomousMessages.get(characterId);
+      const stored = existing.autonomousMessages.get(characterId);
+      // A followed Roleplay turn after the last check-in ended that chain (#10811): count from zero again.
+      const prev = stored && stored.lastSentAt >= (existing.followedChatUserContactAt ?? 0) ? stored : undefined;
       existing.autonomousMessages.set(characterId, {
         count: (prev?.count ?? 0) + 1,
         lastSentAt: now,
