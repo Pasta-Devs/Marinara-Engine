@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { useUIStore, type ConversationMessageStyle } from "../../stores/ui.store";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
+import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { useTranslate } from "../../hooks/use-translate";
@@ -249,6 +250,10 @@ export const ConversationMessage = memo(function ConversationMessage({
     typeof extra.conversationCallEvent === "object" &&
     !Array.isArray(extra.conversationCallEvent)
       ? (extra.conversationCallEvent as Record<string, unknown>)
+      : null;
+  const roleplayDmContext =
+    isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
+      ? (extra.roleplayDmContext as { sourceChatName?: unknown })
       : null;
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
@@ -1089,6 +1094,21 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // System message
   if (isSystem) {
+    if (roleplayDmContext) {
+      return (
+        <RoleplayDmContextCard
+          sourceChatName={
+            typeof roleplayDmContext.sourceChatName === "string" ? roleplayDmContext.sourceChatName : null
+          }
+          text={message.content}
+          messageRef={msgRef}
+          className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+          showActions={showActions}
+          onClick={handleMobileTap}
+          onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+        />
+      );
+    }
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
       const duration = formatCallDuration(conversationCallEvent.durationMs);

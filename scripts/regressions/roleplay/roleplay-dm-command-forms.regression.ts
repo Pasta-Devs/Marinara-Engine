@@ -99,3 +99,130 @@ for (const size of [1, 2, 3, 7, 1000]) {
 }
 
 console.log("roleplay-dm-command-forms: ok");
+
+// The DM chat keeps the Roleplay message the DM answered as a context row, not as a message in the user's name.
+{
+  const { handleRoleplayDmCommand } =
+    await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
+  type Row = { id: string; role: string; content: string; characterId: string | null; extra: Record<string, unknown> };
+  const chatsById: Record<string, Record<string, unknown>> = {
+    rp: { id: "rp", name: "Story clock test RP", mode: "roleplay", connectedChatId: "convo" },
+    convo: { id: "convo", name: "Story clock test DMs", mode: "conversation" },
+  };
+  const rows: Row[] = [];
+  let nextId = 0;
+  const chats = {
+    getById: async (id: string) => (chatsById[id] as never) ?? null,
+    list: async () => Object.values(chatsById) as never,
+    listMessages: async (chatId: string) =>
+      rows.filter((row) => (row as never as { chatId: string }).chatId === chatId),
+    create: async () => null,
+    createMessage: async (input: { chatId: string; role: string; characterId: string | null; content: string }) => {
+      const row = { id: `m${++nextId}`, ...input, extra: {}, createdAt: new Date().toISOString() };
+      rows.push(row);
+      return row;
+    },
+    updateMessageExtra: async (id: string, partial: Record<string, unknown>) => {
+      const row = rows.find((candidate) => candidate.id === id)!;
+      row.extra = { ...row.extra, ...partial };
+    },
+    patchMetadata: async () => {},
+    markAutonomousUnread: async () => {},
+    remove: async () => {},
+  };
+  const actions: Array<Record<string, unknown>> = [];
+  const send = () =>
+    handleRoleplayDmCommand({
+      command: { type: "dm", character: "Raven", message: "You're annoying.", resolvedCharacterId: "raven" },
+      chatId: "rp",
+      sourceChat: chatsById.rp as never,
+      messageId: "reply",
+      allChatMessages: [{ id: "u1", role: "user", content: "ooc request: could you send a dm?" }],
+      chats,
+      sendAssistantAction: (data) => actions.push(data),
+    });
+  await send();
+  assert.deepEqual(
+    rows.map(({ role, content }) => ({ role, content })),
+    [
+      { role: "system", content: "ooc request: could you send a dm?" },
+      { role: "assistant", content: "You're annoying." },
+    ],
+  );
+  assert.deepEqual(rows[0]!.extra.roleplayDmContext, {
+    sourceChatId: "rp",
+    sourceChatName: "Story clock test RP",
+    sourceUserMessageId: "u1",
+  });
+  assert.equal(actions.at(-1)?.contextMessageId, rows[0]!.id);
+  // A swipe of the same reply posts the DM again but not a second context row.
+  await send();
+  assert.deepEqual(
+    rows.map(({ role }) => role),
+    ["system", "assistant", "assistant"],
+  );
+  // A user row copied before this change still counts as the context, so it isn't added next to it.
+  rows.splice(0, rows.length, { ...rows[0]!, role: "user" });
+  await send();
+  assert.deepEqual(
+    rows.map(({ role }) => role),
+    ["user", "assistant"],
+  );
+}
+
+// The Conversation prompt labels the row as Roleplay context, not as the user's own line.
+{
+  const { prepareConversationPromptHistory, roleplayDmContextPromptLine } =
+    await import("../../../packages/server/src/routes/generate/conversation-history-runtime.js");
+  const extra = {
+    roleplayDmContext: { sourceChatId: "rp", sourceChatName: "Story clock test RP", sourceUserMessageId: "u1" },
+  };
+  const line =
+    '(Context from the roleplay "Story clock test RP", not a message in this chat. Fel wrote there: ooc request: could you send a dm?)';
+  assert.equal(
+    roleplayDmContextPromptLine({ role: "system", content: "ooc request: could you send a dm?", extra }, "Fel"),
+    line,
+  );
+  assert.equal(roleplayDmContextPromptLine({ role: "user", content: "hi", extra }, "Fel"), null);
+  assert.equal(roleplayDmContextPromptLine({ role: "system", content: "Raven has joined the chat." }, "Fel"), null);
+
+  const createdAt = "2026-07-15T17:00:00.000Z";
+  const chatMessages = [
+    { id: "ctx", role: "system", content: "ooc request: could you send a dm?", createdAt, extra },
+    { id: "dm", role: "assistant", content: "You're annoying.", characterId: "raven", createdAt },
+  ];
+  const prepared = await prepareConversationPromptHistory({
+    finalMessages: [
+      { id: "ctx", role: "system", content: "ooc request: could you send a dm?", contextKind: "history" },
+      { id: "dm", role: "assistant", content: "You're annoying.", contextKind: "history" },
+    ],
+    chatMessages,
+    scopedMessages: chatMessages,
+    chatMeta: {},
+    chatId: "convo",
+    chats: {
+      async patchMetadata() {},
+    },
+    chars: {
+      async getById() {
+        return null;
+      },
+    },
+    characterIds: ["raven"],
+    allCharacterIds: ["raven"],
+    convoCharInfo: [{ name: "Raven" }],
+    convoCharNames: ["Raven"],
+    personaName: "Fel",
+    nowInstant: new Date("2026-07-15T18:00:00.000Z"),
+    promptTimeZone: "UTC",
+    wrapFormat: "xml",
+    connection: { provider: "openai", apiKey: "", model: "regression-model" },
+    connectionId: "regression-connection",
+    baseUrl: "https://example.invalid/v1",
+  } as never);
+  const promptText = prepared.finalMessages.map((message) => message.content).join("\n");
+  assert.ok(promptText.includes(line), promptText);
+  assert.ok(!/Fel: ooc request/u.test(promptText), promptText);
+}
+
+console.log("roleplay-dm-command-forms: context row ok");

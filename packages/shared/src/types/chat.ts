@@ -1186,6 +1186,11 @@ export interface MessageExtra {
   } | null;
   /** Stored for generation context but hidden from the visible chat transcript */
   hiddenFromUser?: boolean;
+  /**
+   * A system row in a Conversation that shows the Roleplay message a `[dm]` command answered. The row's content is
+   * that message; the card and the prompt label it as Roleplay context, not as something the user wrote here.
+   */
+  roleplayDmContext?: { sourceChatId: string; sourceChatName: string | null; sourceUserMessageId: string } | null;
   /** When true, the visible message is excluded from future AI prompt context */
   hiddenFromAI?: boolean;
   /** User bookmark shown in chat tools. Never sent to the model. */
