@@ -2755,8 +2755,9 @@ whenever the scene changes. The source is `{ id, label, play(intent), stop() }` 
 `setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package keeps
 the audio and the player state; the Engine only shows the shared mini player and forwards what the user
 chose. `registerMusicSource` returns an unregister function; registering the same id again from the same
-package replaces it, and another package registering it is refused. Feature-detect the function for
-older Engines.
+package replaces it, and another package registering it is refused. When the user turns the player off
+or picks another source, the Engine calls `setActive(false)` and then `stop()`. An error thrown by a source
+method is logged rather than passed on. Feature-detect the function for older Engines.
 
 For a generated `{ tag, path }` returned by the Engine, play it with
 `player.playMusic(tag, { [tag]: { path } })`. Generation/provider selection stays server-side; packages
