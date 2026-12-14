@@ -386,6 +386,12 @@ assert.equal(
   "Meet at 10:30:45, std::vector:: too.",
 );
 assert.deepEqual(buildTTSVoiceRequests("😂👍!!\n\nsticker:kekw:", emojiDefaults), [], "nothing to synthesize");
+assert.equal(cleanTTSInputText("😂 `hidden` !!", emojiDefaults), "", "what is left once code goes is no speech");
+assert.deepEqual(
+  prefixLines("<code>\nLilya: do not read this\n</code>\nVisible."),
+  [["Visible.", "mira-voice"]],
+  "a name line inside a non-speech block does not split the block open",
+);
 assert.equal(
   cleanTTSInputText("Hi 👋 sticker:cat: there", { ...emojiDefaults, skipEmojis: false }),
   "Hi 👋 sticker:cat: there",

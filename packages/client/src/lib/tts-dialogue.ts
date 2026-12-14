@@ -436,10 +436,15 @@ const VN_TTS_LINE_PREFIX_RE =
 const VN_TTS_METADATA_TAG_RE =
   /\[(?:main|side|extra|action|thought|whisper(?::[^\]\r\n]+)?|neutral|happy|sad|angry|surprised|scared|disgusted|thinking|laughing|crying|blushing|smirk|embarrassed|determined|confused|sleepy|custom)\]/gi;
 
-function stripTTSMarkup(value: string, preserveSpeakerTags = false): string {
-  const withoutNonSpeechBlocks = value
+/** Comments and whole blocks that are never speech, such as code and styles. */
+function stripTTSNonSpeechBlocks(value: string): string {
+  return value
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(style|script|template|code|pre|svg|math)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
+}
+
+function stripTTSMarkup(value: string, preserveSpeakerTags = false): string {
+  const withoutNonSpeechBlocks = stripTTSNonSpeechBlocks(value);
 
   if (!preserveSpeakerTags) return withoutNonSpeechBlocks.replace(/<[^>]+>/g, " ");
   return withoutNonSpeechBlocks.replace(/<(?!\/?speaker(?:=|\s|>))[^>]+>/gi, " ");
@@ -463,14 +468,9 @@ const TTS_EMOJI_SHORTCODE_RE = /(?<![\p{L}\p{N}_:])(?::[a-z0-9_]+:)+(?![\p{L}\p{
 const TTS_EMOJI_RE =
   /[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}](?:\uFE0F|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D[\p{Extended_Pictographic}\p{Regional_Indicator}])*/gu;
 
-/** Emojis, emoji shortcodes and stickers out of speech. What stood only around them, such as "👍." or "😂!!", is no
- *  speech either, so nothing is synthesized for an emoji-only or sticker-only message. */
+/** Emojis, emoji shortcodes and stickers out of speech. */
 function skipTTSEmojis(value: string): string {
-  const skipped = value
-    .replace(TTS_STICKER_TOKEN_RE, " ")
-    .replace(TTS_EMOJI_SHORTCODE_RE, " ")
-    .replace(TTS_EMOJI_RE, " ");
-  return skipped === value || /[\p{L}\p{N}]/u.test(skipped) ? skipped : "";
+  return value.replace(TTS_STICKER_TOKEN_RE, " ").replace(TTS_EMOJI_SHORTCODE_RE, " ").replace(TTS_EMOJI_RE, " ");
 }
 
 /** Filter complete blocks before speaker extraction or line chunking can split them. */
@@ -517,7 +517,8 @@ export function filterTTSText(value: string, options: TTSReadOptions = {}): stri
  */
 export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): string {
   const markupFree = stripTTSMarkup(filterTTSText(value, options));
-  let cleaned = (options.skipEmojis ? skipTTSEmojis(markupFree) : markupFree)
+  const emojiFree = options.skipEmojis ? skipTTSEmojis(markupFree) : markupFree;
+  let cleaned = emojiFree
     .replace(VN_TTS_LINE_PREFIX_RE, "")
     .replace(/`[^`\n]*`/g, " ")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
@@ -537,10 +538,13 @@ export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): 
   if (!(options.preserveEmotionIndicators ?? options.roleplaySpeakerExtractorEmotionsEnabled)) {
     cleaned = cleaned.replace(/\[[a-z_]+:[^\]]*\]/gi, "").replace(VN_TTS_METADATA_TAG_RE, " ");
   }
-  return cleaned
+  cleaned = cleaned
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
+  // What stood only around skipped emojis, such as "👍." or "😂 `code` !!", is no speech either, so nothing is
+  // synthesized for an emoji-only or sticker-only message. The check runs on the cleaned line, after code and markup.
+  return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(cleaned) ? cleaned : "";
 }
 
 const DEFAULT_TTS_CHUNK_CHAR_LIMIT = 900;
@@ -660,7 +664,8 @@ export function buildTTSVoiceRequests(
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
 ): TTSVoiceRequest[] {
-  const normalized = filterTTSText(decodeEncodedSpeakerTags(text), config);
+  // Whole non-speech blocks go first, so a "Name:" line inside one cannot split it open and get read.
+  const normalized = stripTTSNonSpeechBlocks(filterTTSText(decodeEncodedSpeakerTags(text), config));
   const hasSpeakerTags = /<speaker="[^"]*">/i.test(normalized);
   const shouldExtractUtterances = config.dialogueOnly || hasSpeakerTags;
   // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments).
