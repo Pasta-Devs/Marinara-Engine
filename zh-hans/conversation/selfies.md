@@ -24,7 +24,7 @@
 以下设置都位于 **Illustrator Settings** 中，且只对当前聊天生效。
 
 - **Selfie model**：负责绘制图片的图像账号。默认值为 **None (selfies disabled)**。
-- **Prompt Model**：撰写图片描述的文本模型。默认值为 **Agent default**：优先用 Illustrator 自己的模型，否则用 Agents 模型，再否则用聊天的模型。该字段会显示实际将使用的模型。
+- **Prompt Model**：撰写图片描述的文本模型。默认值为 **Agent default**(智能体默认值)：优先用 Illustrator 自己的模型，否则用 Agents 模型，再否则用聊天的模型。该字段会显示实际将使用的模型。
 - **Image Style**：一组保存好的画风词，例如 “anime”。默认值为高级设置中风格方案的默认风格。参见[图像风格方案](../media/style-profiles.md)。
 - **Images Per Generation**：每次生成时，为每张插图或自拍制作多少个变体。
 - **Resolution**：图片尺寸。只有设置了 **Selfie model** 之后才会显示。默认值为 896x1152。
