@@ -224,6 +224,8 @@ export interface MarinaraHostV1 {
     readonly FloatingWindow: typeof import("../components/ui/FloatingWindow").FloatingWindow;
     /** Capability API 1.851. The shared `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). */
     readonly HelpTooltip: typeof import("../components/ui/HelpTooltip").HelpTooltip;
+    /** Capability API 1.859. The shared point-anchored right-click menu (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `targetDocument`). */
+    readonly ContextMenu: typeof import("../components/ui/ContextMenu").ContextMenu;
   };
   readonly data: { readonly emojiCatalog: typeof import("./emoji-catalog.generated") };
   /** The module namespace of lib/api-client.ts (api, ApiError, getApiErrorMessage, ...). */
