@@ -86,6 +86,10 @@ assert.equal(dm('Hi <dm: character="Raven" message="oops').text, 'Hi <dm: charac
   const both = await reply('A <dm character="Raven" /> B [dm: character="Raven" message="hi"] C');
   assert.equal(both.text, "A  B  C");
   assert.equal(both.commands.length, 1);
+  // The empty one is removed where it stands, not where the same text first appears inside the real DM.
+  const quoted = await reply('Use <dm character="Raven" message="Type [dm:] later" /> then [dm:]');
+  assert.equal(quoted.text, "Use  then");
+  assert.equal(quoted.commands[0]!.message, "Type [dm:] later");
 }
 
 // The reply path resolves the target and strips the tag; a cardless target gets the visible fallback.
@@ -354,4 +358,13 @@ console.log("roleplay-dm-command-forms: context row ok");
   const parsed = parseRoleplayCommands(text);
   assert.equal(parsed.content, "\nA  B\n");
   assert.equal(text.slice(parsed.roll!.start, parsed.roll!.end), '[roll: dice="1d20"]');
+}
+
+// The wrapper is dropped around a DM but never from its values, which the DM parser reads later.
+{
+  const text = '<commands>\n[dm: character="Raven" message="Use <commands> for the list."]\n</commands>';
+  assert.equal(
+    parseRoleplayCommands(text).content,
+    '\n[dm: character="Raven" message="Use <commands> for the list."]\n',
+  );
 }

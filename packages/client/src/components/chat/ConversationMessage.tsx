@@ -1107,6 +1107,20 @@ export const ConversationMessage = memo(function ConversationMessage({
           showActions={showActions}
           onClick={handleMobileTap}
           onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+          selection={
+            multiSelectMode && onToggleSelect
+              ? {
+                  selected: !!isSelected,
+                  onToggle: () =>
+                    onToggleSelect({
+                      messageId: message.id,
+                      orderIndex: messageOrderIndex ?? 0,
+                      checked: !isSelected,
+                      shiftKey: false,
+                    }),
+                }
+              : undefined
+          }
         />
       );
     }

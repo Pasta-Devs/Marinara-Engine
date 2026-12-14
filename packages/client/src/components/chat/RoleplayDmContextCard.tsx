@@ -2,6 +2,10 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from "re
 import { Theater, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import {
+  MESSAGE_SELECTION_CHECKBOX_CLASS,
+  MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
+} from "./message-selection-styles";
 
 /**
  * The Roleplay message a character's DM answered, shown in the DM Conversation as context rather than as a message
@@ -16,6 +20,7 @@ export function RoleplayDmContextCard({
   showActions,
   onClick,
   onDelete,
+  selection,
 }: {
   sourceChatName: string | null;
   text: string;
@@ -25,6 +30,8 @@ export function RoleplayDmContextCard({
   showActions: boolean;
   onClick?: (event: MouseEvent<HTMLDivElement>) => void;
   onDelete?: () => void;
+  /** Multi-select: the same keyboard checkbox as a message bubble. */
+  selection?: { selected: boolean; onToggle: () => void };
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [expanded, setExpanded] = useState(false);
@@ -70,6 +77,37 @@ export function RoleplayDmContextCard({
           </button>
         )}
         <div className="flex items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/90 px-4 py-3 text-left shadow-sm">
+          {selection && (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={selection.selected}
+              aria-label={
+                selection.selected
+                  ? localizeUi("ui.chat.chatmessage.deselectMessage")
+                  : localizeUi("ui.chat.chatmessage.selectMessage")
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                selection.onToggle();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === " " || event.key === "Enter") {
+                  event.preventDefault();
+                  selection.onToggle();
+                }
+              }}
+              className={cn(
+                MESSAGE_SELECTION_CHECKBOX_CLASS,
+                "flex shrink-0 items-center justify-center",
+                selection.selected && MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
+              )}
+            >
+              {selection.selected && (
+                <span className="text-xs font-bold text-[var(--marinara-chat-chrome-panel-bg)]">✓</span>
+              )}
+            </button>
+          )}
           <Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-[var(--foreground)]">{title}</div>

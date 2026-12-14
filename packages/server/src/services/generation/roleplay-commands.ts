@@ -17,7 +17,12 @@ import {
   type RoleplayWhisperRecipient,
   type WrapFormat,
 } from "@marinara-engine/shared";
-import { directMessageTagStart, parseQuotedParam, readDirectMessageTag } from "../conversation/character-commands.js";
+import {
+  directMessageSpans,
+  directMessageTagStart,
+  parseQuotedParam,
+  readDirectMessageTag,
+} from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { parseExtra } from "./prompt-attachments.js";
@@ -36,8 +41,15 @@ const MAX_COMMAND_LENGTH = 32_000;
 /** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
 const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
 
+/** Drop the wrapper from reply text, never from inside a DM's values (the DM parser reads those later). */
 function stripCommandsWrapper(text: string): string {
-  return text.replace(COMMANDS_WRAPPER, "");
+  let out = "";
+  let cursor = 0;
+  for (const span of directMessageSpans(text)) {
+    out += text.slice(cursor, span.start).replace(COMMANDS_WRAPPER, "") + text.slice(span.start, span.end);
+    cursor = span.end;
+  }
+  return out + text.slice(cursor).replace(COMMANDS_WRAPPER, "");
 }
 
 export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey {

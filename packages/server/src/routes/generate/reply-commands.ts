@@ -118,7 +118,11 @@ export async function parseRoleplayDmReplyCommands(
   }
 
   // A recognized DM with no character or message was hidden while streaming, so it stays out of the saved text too.
-  let nextResponse = parsed.ignored.reduce((reply, raw) => reply.replace(raw, ""), text);
+  // By position, last first: the same text may also sit inside a real command's value.
+  let nextResponse = parsed.ignored.reduceRight(
+    (reply, span) => reply.slice(0, span.start) + reply.slice(span.end),
+    text,
+  );
   if (parsed.commands.length === 0) {
     return {
       text: nextResponse.replace(/\n{3,}/g, "\n\n").trim(),

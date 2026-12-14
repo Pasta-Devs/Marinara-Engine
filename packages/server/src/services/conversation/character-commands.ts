@@ -1726,12 +1726,10 @@ export function readDirectMessageTag(
 }
 
 /** Parse Roleplay-only direct-message commands without enabling the wider Conversation command set. */
-export function parseDirectMessageCommands(content: string): {
-  cleanContent: string;
-  commands: DirectMessageCommand[];
-  /** Recognized `[dm …]` / `<dm …>` text with no character or message: removed like a command, never sent. */
-  ignored: string[];
-} {
+/** Where each `[dm …]` / `<dm …>` command sits in `content`, in order; one quoted inside another is part of it. */
+export function directMessageSpans(
+  content: string,
+): Array<{ start: number; end: number; params: string; body?: string }> {
   const found: Array<{ start: number; end: number; params: string; body?: string }> = [];
   for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
     found.push({ start: match.index, end: match.index + match[0].length, params: match[1]! });
@@ -1744,21 +1742,32 @@ export function parseDirectMessageCommands(content: string): {
     } else start = directMessageTagStart(content, start + 1);
   }
   found.sort((a, b) => a.start - b.start);
-
-  const commands: DirectMessageCommand[] = [];
-  const ignored: string[] = [];
-  let cleanContent = "";
-  let cursor = 0;
+  const spans: typeof found = [];
   for (const match of found) {
     // A bracket command quoted inside a tag's value (or the reverse) is part of that command.
-    if (match.start < cursor) continue;
+    if (match.start >= (spans.at(-1)?.end ?? 0)) spans.push(match);
+  }
+  return spans;
+}
+
+export function parseDirectMessageCommands(content: string): {
+  cleanContent: string;
+  commands: DirectMessageCommand[];
+  /** Recognized `[dm …]` / `<dm …>` with no character or message: removed like a command, never sent. */
+  ignored: Array<{ start: number; end: number }>;
+} {
+  const commands: DirectMessageCommand[] = [];
+  const ignored: Array<{ start: number; end: number }> = [];
+  let cleanContent = "";
+  let cursor = 0;
+  for (const match of directMessageSpans(content)) {
     const raw = content.slice(match.start, match.end);
     const character = parseQuotedParam(match.params, "character");
     const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
       commands.push({ type: "dm", character, message: cleanMessage, raw });
-    } else ignored.push(raw);
+    } else ignored.push({ start: match.start, end: match.end });
     cleanContent += content.slice(cursor, match.start);
     cursor = match.end;
   }
