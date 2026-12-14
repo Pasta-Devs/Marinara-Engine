@@ -135,6 +135,7 @@ import {
   rulesetStepTimes,
   rulesetItemCallRoll,
   rulesetNoteFight,
+  rulesetAllEntries,
 } from "./encounter.js";
 import {
   rulesetAirborne,
@@ -1528,11 +1529,12 @@ export function rulesetDefenseAgainst(
   );
   const guards = modifiers
     .filter(({ modifier }) => modifier.atLeast === undefined)
-    .map(({ condition, level, derived, item, modifier }) => ({
+    .map(({ condition, level, derived, item, points, modifier }) => ({
       condition,
       ...(level !== undefined ? { level } : {}),
       ...(derived ? { derived } : {}),
       ...(item ? { item } : {}),
+      ...(points !== undefined ? { points } : {}),
       value: modifier.flat ?? 0,
     }));
   // What a dropped item gave it is gone with it (1.266): a shield let fall.
@@ -1552,12 +1554,13 @@ export function rulesetDefenseAgainst(
     if (value !== undefined && (!floor || value > floor.value)) floor = { value, from: one };
   }
   if (floor && floor.value > defense) {
-    const { condition, level, derived, item } = floor.from;
+    const { condition, level, derived, item, points } = floor.from;
     guards.push({
       condition,
       ...(level !== undefined ? { level } : {}),
       ...(derived ? { derived } : {}),
       ...(item ? { item } : {}),
+      ...(points !== undefined ? { points } : {}),
       value: floor.value - defense,
     });
     defense = floor.value;
@@ -3015,7 +3018,9 @@ export function rulesetSheetValue(
 export function rulesetSustainedOn(actor: RulesetCombatant, of: string, combatant: RulesetCombatant): boolean {
   return (
     !combatant.defeated &&
-    combatant.tracked.some((entry) => entry.source === actor.id && entry.action?.[0] === of && entry.rounds !== null)
+    rulesetAllEntries(combatant).some(
+      (entry) => entry.source === actor.id && entry.action?.[0] === of && entry.rounds !== null,
+    )
   );
 }
 
@@ -3868,7 +3873,7 @@ export function rulesetAgainstHere(
 
 /** Whether this combatant carries this condition, put on by this source (1.189). */
 export function rulesetMarkedBy(combatant: RulesetCombatant, condition: string, sourceId: string): boolean {
-  return combatant.tracked.some((entry) => entry.condition === condition && entry.source === sourceId);
+  return rulesetAllEntries(combatant).some((entry) => entry.condition === condition && entry.source === sourceId);
 }
 
 /** What one blow's harm is worth on average. A sum is its dice and flat part; in a pool fight each

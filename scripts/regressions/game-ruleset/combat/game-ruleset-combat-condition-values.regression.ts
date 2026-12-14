@@ -14,6 +14,13 @@
  *     an item file; an author's own id or map key called `kind`, `on` or `value`, a band's `on` and a
  *     readied `on` are not read as the new keys.
  *   - A ruleset without the keys parses as before.
+ *
+ * And in a fight:
+ *   - The worked examples' attack, AC and Reflex, with fixed dice, and slowed's actions.
+ *   - Put on again: the higher counts, a lower one that outlasts it waits beneath, the longer of two
+ *     equal ones stays, a cure takes all of it and a concentration only its own.
+ *   - What is stored with no number or a bad one, what a sheet and an aura hold, and the fight's end.
+ *   - A condition that holds no number is stored and told as before.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -22,11 +29,28 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  advanceRulesetTurn,
+  applyRulesetCombatChoice,
+  createRulesetEncounter,
+  currentRulesetActor,
   eachRulesetConditionValue857,
+  liftRulesetFightEffects,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  rowsFromCatalogEntry,
+  rulesetActiveConditions,
   rulesetAppliedValueRef,
   rulesetCatalogEntryIssues,
+  rulesetCombatant,
+  rulesetCombatConditions,
+  rulesetCombatOptions,
+  rulesetConditionPoints,
+  rulesetDefenseAgainst,
+  rulesetEncounterSummary,
+  rulesetSheetBuildSchema,
+  type RulesetCombatEvent,
+  type RulesetCombatRoller,
+  type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-condition-values-"));
@@ -777,10 +801,525 @@ try {
   };
   assert.deepEqual(found(doc()), []);
   assert.deepEqual(found(valued()).filter((one) => /^combat\.conditions\.\d+\.value$/.test(one)).length, 2);
+
+  // ── The number in a fight.
+  type Rules = ReturnType<typeof accepted>;
+  type Put = { condition: string; value?: unknown; duration?: unknown; [key: string]: unknown };
+  /** A spell of the hero's that puts one condition on whoever it is pointed at, with no roll. */
+  const puts = (id: string, applies: Put, extra: Record<string, unknown> = {}) => ({
+    id: id.replaceAll(" ", "-"),
+    label: id,
+    rows: [{ list: "spells", values: { name: id, level: 1, prepared: true } }],
+    mechanics: { kind: "debuff", range: 60, applies: [{ duration: "instant", ...applies }], ...extra },
+  });
+  const spells = [
+    ...[1, 2, 3, 4].map((value) => puts(`fright ${value}`, { condition: "frightened", value })),
+    puts("fright 1 for 6", { condition: "frightened", value: 1, duration: { rounds: 6 } }),
+    puts("fright", { condition: "frightened" }),
+    puts("slow 1", { condition: "slowed", value: 1 }),
+    puts("slow 2", { condition: "slowed", value: 2 }),
+    puts("slow 2 for 1", { condition: "slowed", value: 2, duration: { rounds: 1 } }),
+    puts("slow 1 for 6", { condition: "slowed", value: 1, duration: { rounds: 6 } }),
+    puts("slow 1 for 2", { condition: "slowed", value: 1, duration: { rounds: 2 } }),
+    puts("slow 1 of mine", { condition: "slowed", value: 1, duration: { rounds: 1, of: "source" } }),
+    puts("slow 9", { condition: "slowed", value: { const: 9 } }),
+    puts("slow 0", { condition: "slowed", value: { const: 0 } }),
+    puts("slow by level", { condition: "slowed", value: { field: "level" } }),
+    puts("slow 2 held", { condition: "slowed", value: 2, duration: { rounds: 10 } }, { concentration: true }),
+    puts("slow 1 held", { condition: "slowed", value: 1, duration: { rounds: 10 } }, { concentration: true }),
+    puts("slow 1 until it attacks", { condition: "slowed", value: 1, endsAfter: "own-attack" }),
+    puts("ward", { condition: "warded" }, { concentration: true }),
+    puts("off guard", { condition: "off_guard" }),
+    puts("clumsy", { condition: "clumsy", value: 1 }),
+    puts("quicken", { condition: "quickened" }),
+    puts("drain", { condition: "drained", value: 2 }),
+    puts("heartened", { condition: "heartened", value: { const: 3 } }, { targets: "self" }),
+    puts("slow me 1", { condition: "slowed", value: 1 }, { targets: "self" }),
+    puts("slow me 2 for 1", { condition: "slowed", value: 2, duration: { rounds: 1 } }, { targets: "self" }),
+    puts(
+      "burst",
+      { condition: "fleeing" },
+      { kind: "debuff", targets: "enemy", save: { save: "dex_save", onSuccess: "negates" } },
+    ),
+    puts("dread", { condition: "dread" }),
+    puts("menace", { condition: "menacing" }),
+    puts("remedy", { condition: "fleeing" }, { ends: { conditions: ["slowed", "frightened"] } }),
+  ];
+  const fightDocument = (edit?: (d: Record<string, any>) => void) =>
+    valued((d) => {
+      // The action economy of three actions a turn, and no `on`: which results put a condition on is not read here.
+      d.combat.economy.budgets.find((one: { id: string }) => one.id === "action").count = 3;
+      delete wailing(d).applies;
+      wailing(d).applies = [{ condition: "fleeing", duration: "instant" }];
+      for (const [id, label] of [
+        ["off_guard", "Off guard"],
+        ["clumsy", "Clumsy"],
+        ["quickened", "Quickened"],
+        ["drained", "Drained"],
+        ["warded", "Warded"],
+        ["heartened", "Heartened"],
+        ["dread", "Dread"],
+        ["menacing", "Menacing"],
+      ])
+        d.sheet.live.conditions.push({ id, label });
+      d.combat.conditions.push(
+        { condition: "off_guard", modifiers: [{ to: "defense", flat: -2, kind: "circumstance" }] },
+        {
+          condition: "clumsy",
+          value: { max: 4 },
+          modifiers: [
+            { to: "attacks", perValue: -1, blow: "ranged", kind: "status" },
+            { to: "saves", perValue: -1, saves: ["dex_save"], kind: "status" },
+            { to: "defense", perValue: -1, kind: "status" },
+          ],
+        },
+        { condition: "quickened", budgets: [{ budget: "action", flat: 1 }] },
+        { condition: "drained", value: { max: 4 }, modifiers: [{ to: "saves", perValue: -1, saves: ["con_save"] }] },
+        { condition: "warded", effects: [] },
+        // A condition with no number of its own keeps reading its applier's.
+        { condition: "heartened", temporary: { at: "turn-start", value: true } },
+        // One that puts another on as it goes on, and one that spreads another.
+        { condition: "dread", alsoApplies: ["frightened"] },
+        { condition: "menacing", auras: [{ distance: 10, side: "allies", conditions: ["slowed"] }] },
+      );
+      d.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: structuredClone(spells) });
+      edit?.(d);
+    });
+  const rules = accepted(fightDocument());
+  const dice = (...faces: number[]): RulesetCombatRoller => {
+    let index = 0;
+    return (sides) => {
+      assert.ok(index < faces.length, `the script ran out of dice (a d${sides} was asked for)`);
+      return faces[index++]!;
+    };
+  };
+  const block = (extra: Record<string, unknown> = {}) =>
+    ({
+      health: 200,
+      defense: 18,
+      initiativeModifier: 0,
+      speed: 30,
+      saves: { dex_save: 7, wis_save: 3 },
+      actions: [
+        { id: "sword", name: "Sword", budget: "action", toHit: 9, reach: 5, damage: { flat: 1 } },
+        { id: "bow", name: "Bow", budget: "action", toHit: 9, range: { normal: 100 }, damage: { flat: 1 } },
+        {
+          id: "cow",
+          name: "Cow",
+          budget: "action",
+          applies: [{ condition: "frightened", value: 2, duration: "instant" }],
+        },
+      ],
+      ...extra,
+    }) as any;
+  const open = (definition: Rules = rules, live: Record<string, unknown> = {}, grid = false) => {
+    const entries = definition.catalogs!.find((one) => one.id === "spells")!.entries!;
+    return createRulesetEncounter({
+      definition,
+      bestiary: { spells: entries },
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        {
+          id: "hero",
+          name: "Hero",
+          side: "party",
+          build: rulesetSheetBuildSchema.parse({
+            abilities: { str: 10, dex: 20, con: 10, int: 16, wis: 10, cha: 10 },
+            fields: { level: 2, ac: 18, speed: 30, hp_max: 80, spellcasting_ability: "int" },
+            lists: {
+              spells: spells.flatMap((one) => rowsFromCatalogEntry("spells", one as any).map((row) => row.row)),
+            },
+          }),
+          live,
+          catalogs: { spells: entries },
+        },
+        { id: "fighter", name: "Fighter", side: "enemy", block: block() },
+        { id: "friend", name: "Friend", side: "enemy", block: block() },
+      ],
+      ...(grid
+        ? {
+            board: {
+              grid: { width: 12, height: 1, tiles: [Array(12).fill("plains")] },
+              placements: { hero: { x: 0, y: 0 }, fighter: { x: 4, y: 0 }, friend: { x: 5, y: 0 } },
+            },
+          }
+        : {}),
+    } as any);
+  };
+  const who = (state: RulesetEncounterState, id = "fighter") => rulesetCombatant(state, id)!;
+  const entryOf = (state: RulesetEncounterState, condition: string, id = "fighter") =>
+    who(state, id).tracked.find((one) => one.condition === condition);
+  const points = (state: RulesetEncounterState, condition: string, id = "fighter", definition = rules) =>
+    entryOf(state, condition, id) ? rulesetConditionPoints(definition, who(state, id), condition) : undefined;
+  /** What holds it, the value that counts first: each one's number and rounds. */
+  const pile = (state: RulesetEncounterState, condition: string, id = "fighter") => {
+    const top = entryOf(state, condition, id);
+    return top ? [top, ...(top.beneath ?? [])].map((one) => [one.points, one.rounds]) : [];
+  };
+  const eventsOf = (events: RulesetCombatEvent[], condition: string) =>
+    events.flatMap((event) =>
+      event.type === "condition" && event.condition === condition
+        ? [{ reason: event.reason, active: event.active, ...("points" in event ? { points: event.points } : {}) }]
+        : [],
+    );
+  /** One use of what somebody has, on their own turn, with a full turn's actions to spend. */
+  const use = (
+    state: RulesetEncounterState,
+    label: string,
+    { by = "hero", at = "fighter", faces = [] as number[], definition = rules, fresh = true } = {},
+  ) => {
+    if (fresh) {
+      state.turn = state.order.indexOf(by);
+      who(state, by).budgets.action = 3;
+    }
+    const option = rulesetCombatOptions(definition, state, by).find((one) => one.label === label);
+    assert.ok(option, `${by} has ${label}`);
+    const step = applyRulesetCombatChoice(
+      definition,
+      state,
+      { actorId: by, optionId: option.id, targetIds: [at] },
+      dice(...faces),
+    );
+    assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
+    return step;
+  };
+  const cast = (state: RulesetEncounterState, ...labels: string[]) =>
+    labels.reduce((now, label) => use(now, label).state, state);
+  /** Their turn ended, as if it were theirs now. */
+  const endTurn = (state: RulesetEncounterState, id = "fighter", definition = rules) => {
+    const next = structuredClone(state);
+    next.turn = next.order.indexOf(id);
+    return advanceRulesetTurn(definition, next, () => 10);
+  };
+  /** Round the order until it is their turn. */
+  const toTurn = (state: RulesetEncounterState, id = "fighter", definition = rules) => {
+    let now = endTurn(state, currentRulesetActor(state)!.id, definition).state;
+    for (let step = 0; step < 4 && currentRulesetActor(now)!.id !== id; step++)
+      now = endTurn(now, currentRulesetActor(now)!.id, definition).state;
+    assert.equal(currentRulesetActor(now)!.id, id);
+    return now;
+  };
+  /** The fighter's attack bonus, AC and Reflex as the dice read them. */
+  const numbers = (state: RulesetEncounterState, weapon = "Sword", definition = rules) => {
+    const swing = use(structuredClone(state), weapon, { by: "fighter", at: "hero", faces: [10], definition });
+    const attack = swing.events.find((one) => one.type === "attack")!;
+    assert.equal(attack.type, "attack");
+    const save = use(structuredClone(state), "burst", { faces: [10], definition }).events.find(
+      (one) => one.type === "save",
+    );
+    return [
+      attack.type === "attack" ? attack.total - 10 : 0,
+      rulesetDefenseAgainst(definition, definition.combat!, state, who(state), who(state, "hero")).defense,
+      save?.type === "save" ? save.total - 10 : 0,
+    ];
+  };
+
+  // The worked examples: a fighter with +9 to hit, AC 18 and Reflex +7.
+  {
+    assert.deepEqual(numbers(open()), [9, 18, 7]);
+    const two = use(open(), "fright 2");
+    assert.deepEqual(eventsOf(two.events, "frightened"), [{ reason: "applied", active: true, points: 2 }]);
+    assert.deepEqual(numbers(two.state), [7, 16, 5]);
+    const one = endTurn(two.state);
+    assert.deepEqual(eventsOf(one.events, "frightened"), [{ reason: "lowered", active: true, points: 1 }]);
+    assert.deepEqual(numbers(one.state), [8, 17, 6]);
+    const gone = endTurn(one.state);
+    assert.deepEqual(eventsOf(gone.events, "frightened"), [{ reason: "expired", active: false }]);
+    assert.deepEqual(numbers(gone.state), [9, 18, 7]);
+    assert.equal(entryOf(gone.state, "frightened"), undefined);
+    // Put on again: the higher stays, and they never add.
+    assert.deepEqual(numbers(cast(open(), "fright 1", "fright 2")), [7, 16, 5]);
+    const lower = use(cast(open(), "fright 2"), "fright 1");
+    assert.deepEqual(numbers(lower.state), [7, 16, 5]);
+    assert.deepEqual(eventsOf(lower.events, "frightened"), [{ reason: "already", active: false }]);
+    // Clumsy 1, melee and ranged.
+    const clumsy = cast(open(), "clumsy");
+    assert.deepEqual(numbers(clumsy), [9, 17, 6]);
+    assert.deepEqual(numbers(clumsy, "Bow"), [8, 17, 6]);
+    // Two kinds add.
+    assert.deepEqual(numbers(cast(open(), "fright 1", "off guard")), [8, 15, 6]);
+    // Only the holder's own turns count it down.
+    assert.equal(points(endTurn(two.state, "friend").state, "frightened"), 2);
+    assert.equal(points(endTurn(two.state, "hero").state, "frightened"), 2);
+  }
+
+  // The log's numbers: each bonus names the value it came from, and one from a condition with none does not.
+  {
+    const swing = use(cast(open(), "fright 2", "off guard"), "Sword", { by: "fighter", at: "hero", faces: [10] });
+    const attack = swing.events.find((one) => one.type === "attack");
+    assert.ok(attack?.type === "attack");
+    assert.deepEqual(attack.bonuses, [{ condition: "frightened", points: 2, value: -2 }]);
+    const state = cast(open(), "fright 2", "off guard");
+    const { guards } = rulesetDefenseAgainst(rules, rules.combat!, state, who(state), who(state, "hero"));
+    assert.deepEqual(
+      [...guards].sort((a, b) => a.condition.localeCompare(b.condition)),
+      [
+        { condition: "frightened", points: 2, value: -2 },
+        { condition: "off_guard", value: -2 },
+      ],
+    );
+    // A save rolled, and the difficulty of theirs: every reader takes the number from the one list.
+    const active = rulesetActiveConditions(rules, rules.combat!, who(state), state).find(
+      (one) => one.condition === "frightened",
+    )!;
+    assert.equal(active.points, 2);
+    assert.ok(active.modifiers!.every((one) => one.flat === -2 && one.perValue === undefined));
+    // The ruleset itself is left as it was written.
+    assert.equal(conditionOf(rules as any, "frightened").modifiers[0].perValue, -1);
+  }
+
+  // Slowed takes its action off as a turn starts.
+  {
+    const slowed = toTurn(cast(open(), "slow 1"));
+    assert.equal(who(slowed).budgets.action, 2);
+    assert.equal(who(toTurn(cast(open(), "slow 2"))).budgets.action, 1);
+    assert.equal(who(toTurn(cast(open(), "slow 1", "quicken"))).budgets.action, 3);
+    // Gained in the middle of their turn, that turn is left alone and the next is not.
+    const midway = toTurn(open(), "hero");
+    assert.equal(who(midway, "hero").budgets.action, 3);
+    const later = use(midway, "slow me 1", { at: "hero", fresh: false }).state;
+    assert.equal(points(later, "slowed", "hero"), 1);
+    assert.equal(who(later, "hero").budgets.action, 2, "only what the spell itself cost");
+    const next = endTurn(later, "hero").state;
+    assert.equal(who(toTurn(next, "hero"), "hero").budgets.action, 2, "and the next turn is one short");
+    // Held as the fight opens, from the sheet: the first turn is a short one.
+    const opened = open(rules, { conditions: ["slowed"] });
+    assert.equal(who(opened, "hero").budgets.action, 2);
+    assert.equal(who(toTurn(opened, "hero"), "hero").budgets.action, 2);
+    // Never below none.
+    assert.equal(who(toTurn(cast(open(), "slow 9"))).budgets.action, 0);
+    // One that ends as the turn starts takes nothing from it.
+    const counted = accepted(
+      fightDocument((d) => void (conditionOf(d, "slowed").value.decreases = { at: "turn-start", by: 1 })),
+    );
+    const two = use(open(counted), "slow 2", { definition: counted }).state;
+    const first = toTurn(two, "fighter", counted);
+    assert.equal(points(first, "slowed", "fighter", counted), 1);
+    assert.equal(who(first).budgets.action, 2);
+    assert.equal(who(toTurn(first, "fighter", counted)).budgets.action, 3);
+  }
+
+  // Slowed 2 for 1 round over slowed 1 for 6: slowed 2, then slowed 1 for the other 5.
+  {
+    for (const order of [
+      ["slow 1 for 6", "slow 2 for 1"],
+      ["slow 2 for 1", "slow 1 for 6"],
+    ]) {
+      const both = cast(open(), ...order);
+      assert.deepEqual(
+        pile(both, "slowed"),
+        [
+          [2, 1],
+          [1, 6],
+        ],
+        order.join(", "),
+      );
+      assert.equal(who(both).tracked.filter((one) => one.condition === "slowed").length, 1);
+      const first = toTurn(both);
+      assert.equal(who(first).budgets.action, 1);
+      const ended = endTurn(first);
+      assert.deepEqual(eventsOf(ended.events, "slowed"), [{ reason: "lowered", active: true, points: 1 }]);
+      assert.deepEqual(pile(ended.state, "slowed"), [[1, 5]]);
+      assert.equal("beneath" in entryOf(ended.state, "slowed")!, false);
+      let now = ended.state;
+      for (let round = 0; round < 4; round++) now = endTurn(now).state;
+      assert.deepEqual(pile(now, "slowed"), [[1, 1]]);
+      assert.deepEqual(eventsOf(endTurn(now).events, "slowed"), [{ reason: "expired", active: false }]);
+    }
+    // What waits says what was put on.
+    assert.deepEqual(eventsOf(use(cast(open(), "slow 2 for 1"), "slow 1 for 6").events, "slowed"), [
+      { reason: "applied", active: true, points: 1 },
+    ]);
+  }
+
+  // Frightened 3 over frightened 1, and the reverse: the 1 never outlasts the 3, so nothing waits.
+  {
+    for (const order of [
+      ["fright 1", "fright 3"],
+      ["fright 3", "fright 1"],
+    ])
+      assert.deepEqual(pile(cast(open(), ...order), "frightened"), [[3, null]], order.join(", "));
+    // One with rounds under one without counts down beside it, and both are gone together.
+    const timed = cast(open(), "fright 2", "fright 1 for 6");
+    assert.deepEqual(pile(timed, "frightened"), [[2, null]]);
+  }
+
+  // The same number twice: the longer stays.
+  {
+    assert.deepEqual(pile(cast(open(), "slow 1 for 2", "slow 1 for 6"), "slowed"), [[1, 6]]);
+    assert.deepEqual(pile(cast(open(), "slow 1 for 6", "slow 1 for 2"), "slowed"), [[1, 6]]);
+    assert.deepEqual(pile(cast(open(), "slow 1 for 6", "slow 1"), "slowed"), [[1, null]]);
+    assert.deepEqual(pile(cast(open(), "slow 1", "slow 1 for 6"), "slowed"), [[1, null]]);
+    assert.deepEqual(eventsOf(use(cast(open(), "slow 1"), "slow 1").events, "slowed"), [
+      { reason: "already", active: false },
+    ]);
+    // A clock on somebody else's turns cannot be weighed against the holder's, so neither is dropped.
+    assert.deepEqual(pile(cast(open(), "slow 1 for 2", "slow 1 of mine"), "slowed").length, 2);
+    const used = cast(open(), "slow 2 for 1", "slow 1 until it attacks");
+    assert.equal(pile(used, "slowed").length, 2);
+    // What waits ends by its own terms too: used up, it does not come back.
+    const swung = use(used, "Sword", { by: "fighter", at: "hero", faces: [10] }).state;
+    assert.deepEqual(pile(swung, "slowed"), [[2, 1]]);
+  }
+
+  // Beneath a source's own clock: the waiting one runs down on its caster's turns.
+  {
+    const both = cast(open(), "slow 2", "slow 1 of mine");
+    assert.equal(pile(both, "slowed").length, 1, "nothing outlasts no clock");
+    const timed = cast(open(), "slow 2 for 1", "slow 1 of mine");
+    assert.equal(pile(timed, "slowed").length, 2);
+    // Put on in the caster's own turn, its one round is their next turn.
+    const passed = endTurn(endTurn(timed, "hero").state, "hero").state;
+    assert.deepEqual(pile(passed, "slowed"), [[2, 1]]);
+  }
+
+  // A cure takes off all of it, and so does a removal of any other kind.
+  {
+    const cured = use(cast(open(), "slow 1 for 6", "slow 2 for 1"), "remedy");
+    assert.equal(entryOf(cured.state, "slowed"), undefined);
+    assert.deepEqual(eventsOf(cured.events, "slowed"), [{ reason: "cured", active: false }]);
+  }
+
+  // Concentration ends only what it holds.
+  {
+    const lowerHeld = cast(open(), "slow 1 held", "slow 2 for 1");
+    assert.equal(pile(lowerHeld, "slowed").length, 2);
+    assert.equal(who(lowerHeld, "hero").concentrating?.label, "slow 1 held");
+    const letGo = use(lowerHeld, "ward");
+    assert.deepEqual(pile(letGo.state, "slowed"), [[2, 1]]);
+    assert.deepEqual(eventsOf(letGo.events, "slowed"), []);
+    // The other way about, the one it does not hold takes over.
+    const higherHeld = use(cast(open(), "slow 2 held", "slow 1"), "ward");
+    assert.deepEqual(pile(higherHeld.state, "slowed"), [[1, null]]);
+    assert.deepEqual(eventsOf(higherHeld.events, "slowed"), [{ reason: "lowered", active: true, points: 1 }]);
+    // Put on beneath a higher one, it holds somebody, so the spell is kept up.
+    const beneath = cast(open(), "slow 2 for 1", "slow 1 held");
+    assert.equal(who(beneath, "hero").concentrating?.label, "slow 1 held");
+    assert.equal(pile(beneath, "slowed").length, 2);
+    // Cured beneath the other, the spell holds nobody and ends.
+    assert.equal(who(use(beneath, "remedy").state, "hero").concentrating, null);
+  }
+
+  // The number is whole, and from 1 to the most the condition holds.
+  {
+    assert.equal(points(cast(open(), "slow 9"), "slowed"), 3);
+    assert.equal(points(cast(open(), "slow 0"), "slowed"), 1);
+    assert.equal(points(cast(open(), "slow by level"), "slowed"), 2, "read off the caster's sheet");
+    assert.equal(points(cast(open(), "fright"), "frightened"), 1, "1 where none is given");
+    // A creature with no sheet puts on the number written for it.
+    const cowed = use(open(), "Cow", { by: "friend", at: "hero" }).state;
+    assert.equal(points(cowed, "frightened", "hero"), 2);
+    // What a condition puts on with it is at 1.
+    assert.equal(points(cast(open(), "dread"), "frightened"), 1);
+  }
+
+  // An entry stored with no number, or with a bad one, is read safely.
+  {
+    const read = (stored: Record<string, unknown>) => {
+      const state = open();
+      who(state).tracked.push({ condition: "frightened", rounds: null, ...stored } as any);
+      const now = JSON.parse(JSON.stringify(state)) as RulesetEncounterState;
+      assert.doesNotThrow(() => endTurn(now));
+      return points(now, "frightened");
+    };
+    assert.equal(read({}), 1);
+    assert.equal(read({ points: "many" }), 1);
+    assert.equal(read({ points: -4 }), 1);
+    assert.equal(read({ points: 99 }), 4);
+    assert.equal(read({ points: 2.9 }), 2);
+    assert.equal(read({ points: 3, beneath: "none" }), 3);
+    assert.equal(read({ points: 3, beneath: [null, 7, { condition: "slowed", rounds: 1 }] }), 3);
+    const state = open();
+    who(state).tracked.push({ condition: "frightened", rounds: null });
+    assert.deepEqual(numbers(state), [8, 17, 6]);
+    assert.equal(entryOf(endTurn(state).state, "frightened"), undefined);
+    assert.equal(rulesetConditionPoints(rules, who(state), "off_guard"), undefined);
+    // Saved and read back, what waits is still there.
+    const both = cast(open(), "slow 1 for 6", "slow 2 for 1");
+    const back = JSON.parse(JSON.stringify(both)) as RulesetEncounterState;
+    assert.deepEqual(pile(endTurn(back).state, "slowed"), [[1, 5]]);
+  }
+
+  // On a sheet with nothing tracked: 1, which waits beneath a higher one and counts down as any other.
+  {
+    const state = open(rules, { conditions: ["slowed"] });
+    const higher = use(state, "slow me 2 for 1", { at: "hero" }).state;
+    assert.deepEqual(
+      pile(higher, "slowed", "hero").map(([, rounds]) => rounds),
+      [1, null],
+    );
+    const back = endTurn(higher, "hero");
+    assert.deepEqual(eventsOf(back.events, "slowed"), [{ reason: "lowered", active: true, points: 1 }]);
+    assert.ok(rulesetCombatConditions(rules, who(back.state, "hero")).includes("slowed"));
+    const frightened = endTurn(open(rules, { conditions: ["frightened"] }), "hero");
+    assert.deepEqual(eventsOf(frightened.events, "frightened"), [{ reason: "expired", active: false }]);
+    assert.equal(rulesetCombatConditions(rules, who(frightened.state, "hero")).includes("frightened"), false);
+  }
+
+  // An aura's: not counted down while it holds, under nothing, and what outlasts it is left as it parts.
+  {
+    const still = accepted(
+      fightDocument((d) => {
+        conditionOf(d, "slowed").value.decreases = { at: "turn-end", by: 1 };
+      }),
+    );
+    const near = use(open(still, {}, true), "menace", { at: "friend", definition: still }).state;
+    assert.equal(entryOf(near, "slowed")?.aura, "friend");
+    const ended = endTurn(near, "fighter", still);
+    assert.equal(entryOf(ended.state, "slowed")?.aura, "friend");
+    assert.deepEqual(eventsOf(ended.events, "slowed"), []);
+
+    const spread = use(open(rules, {}, true), "menace", { at: "friend" }).state;
+    const over = cast(spread, "slow 1 for 6");
+    assert.equal(pile(over, "slowed").length, 2);
+    who(over, "friend").defeated = true;
+    const parted = endTurn(over, "hero").state;
+    assert.equal(entryOf(parted, "slowed")?.aura, undefined);
+    assert.deepEqual(pile(parted, "slowed"), [[1, 6]]);
+    // A higher one takes its place, and the aura is back as that ends.
+    const above = cast(spread, "slow 2 for 1");
+    assert.deepEqual(pile(above, "slowed"), [[2, 1]]);
+    assert.equal(entryOf(endTurn(above).state, "slowed")?.aura, "friend");
+  }
+
+  // At the end of a fight: what counts down goes, as what has a clock does, and the rest stays.
+  {
+    const ended = cast(open(), "fright 3", "drain", "slow 1", "slow 2 for 1");
+    const events = liftRulesetFightEffects(rules, ended);
+    assert.equal(entryOf(ended, "frightened"), undefined);
+    assert.deepEqual(eventsOf(events, "frightened"), [{ reason: "expired", active: false }]);
+    assert.deepEqual(pile(ended, "drained"), [[2, null]]);
+    assert.deepEqual(pile(ended, "slowed"), [[1, null]], "what has no clock takes over from what had one");
+    assert.deepEqual(eventsOf(events, "slowed"), [{ reason: "lowered", active: true, points: 1 }]);
+    // On a sheet too, and the summary of a fight that is over says the same.
+    const party = use(open(rules, { conditions: ["frightened", "slowed"] }), "slow me 2 for 1", { at: "hero" }).state;
+    const listed = (state: RulesetEncounterState) =>
+      rulesetEncounterSummary(rules, state).party.find((one) => one.id === "hero")!.conditions;
+    for (const id of ["fighter", "friend"]) who(party, id).defeated = true;
+    assert.deepEqual(listed(party), ["slowed"]);
+    liftRulesetFightEffects(rules, party);
+    assert.deepEqual(rulesetCombatConditions(rules, who(party, "hero")), ["slowed"]);
+  }
+
+  // Nothing is added to a condition that holds no number, or to what it says: the older `value` is as it was.
+  {
+    const put = use(open(), "heartened", { at: "hero" });
+    const entry = entryOf(put.state, "heartened", "hero")!;
+    assert.equal(entry.value, 3);
+    assert.equal("points" in entry || "beneath" in entry, false);
+    assert.deepEqual(eventsOf(put.events, "heartened"), [{ reason: "applied", active: true }]);
+    const started = endTurn(put.state, "friend");
+    const gave = started.events.find((one) => one.type === "temporary");
+    assert.ok(gave?.type === "temporary" && gave.amount === 3);
+    const again = use(put.state, "heartened", { at: "hero" });
+    assert.deepEqual(eventsOf(again.events, "heartened"), [{ reason: "applied", active: true }]);
+    assert.equal("value" in entryOf(cast(open(), "slow 2"), "slowed")!, false, "the condition's number is stored once");
+  }
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
   rmSync(dataDir, { recursive: true, force: true });
 }
 
-console.log("combat condition values: parse checks and the 1.857 gate passed");
+console.log("combat condition values: parse checks, the 1.857 gate and the number in a fight passed");

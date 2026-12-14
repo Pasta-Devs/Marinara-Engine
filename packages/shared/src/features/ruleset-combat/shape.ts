@@ -7,7 +7,7 @@
  * shape ends and the rest of the blow carries on. Everything it took the place of is given back as
  * it ends.
  */
-import { createRulesetEncounter } from "./encounter.js";
+import { createRulesetEncounter, rulesetHeldEntries, rulesetRestacked } from "./encounter.js";
 import type { RulesetCombat, RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import { evaluateRulesetSheetLive } from "../rulesets/live-state.js";
 import { resolveRulesetValueRef, roundRulesetNumber, rulesetAbilityModifier } from "../rulesets/sheet-math.js";
@@ -231,7 +231,11 @@ export function rulesetLeaveShape(target: RulesetCombatant): RulesetShaped | nul
   delete target.shape;
   // What the form kept on goes with it.
   if (shape.keptOn?.length)
-    target.tracked = target.tracked.filter((entry) => !(entry.kept && shape.keptOn!.includes(entry.condition)));
+    target.tracked = target.tracked.flatMap((entry) =>
+      shape.keptOn!.includes(entry.condition)
+        ? rulesetRestacked(rulesetHeldEntries(entry).filter((one) => !one.kept))
+        : [entry],
+    );
   // The form's own actions, and the shape's way back, go with it; what was kept was always theirs.
   const own = new Set((shape.was.actions ?? []).map((one) => one.id));
   const keptUses = Object.fromEntries(Object.entries(target.uses).filter(([id]) => own.has(id)));

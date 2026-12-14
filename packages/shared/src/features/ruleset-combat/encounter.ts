@@ -156,6 +156,7 @@ import type {
   RulesetStatBlockAction,
   RulesetStatBlock,
   RulesetTeleport,
+  RulesetTrackedCondition,
 } from "./types.js";
 
 /** The dice of a catalog entry's `amount`, which the schema already holds to `<count>d<sides>`. */
@@ -546,6 +547,55 @@ export function writeRulesetSheet(
   return true;
 }
 
+/** A tracked condition and what waits beneath it (1.857), the one that counts first. Read off a stored
+ *  fight, so anything beneath that is no entry of the same condition is passed over. */
+export function rulesetHeldEntries(entry: RulesetTrackedCondition): RulesetTrackedCondition[] {
+  if (!Array.isArray(entry.beneath)) return [entry];
+  return [entry, ...entry.beneath.filter((one) => one?.condition === entry.condition)];
+}
+
+/** Every entry on this combatant, each after what waits beneath it (1.857): taken off in this order, one
+ *  that ends with the entry above it never takes over first. */
+export function rulesetAllEntries(combatant: RulesetCombatant): RulesetTrackedCondition[] {
+  return combatant.tracked.flatMap((entry) => (entry.beneath ? rulesetHeldEntries(entry).reverse() : [entry]));
+}
+
+/** What is left of one condition once some of its entries are gone (1.857), highest first: the first of
+ *  them with the rest beneath it, as `tracked` holds it, or nothing where none is left. */
+export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): RulesetTrackedCondition[] {
+  const [top, ...beneath] = entries;
+  if (!top) return [];
+  for (const one of entries) delete one.beneath;
+  if (beneath.length) top.beneath = beneath;
+  return [top];
+}
+
+/** A condition's number as it may be held (1.857): whole, and from 1 to the most it goes to. Anything
+ *  that is no number is the 1 a condition is put on at when nothing says more. */
+export function rulesetPointsHeld(value: { max: number }, points: unknown): number {
+  return typeof points === "number" && Number.isFinite(points)
+    ? Math.max(1, Math.min(value.max, Math.trunc(points)))
+    : 1;
+}
+
+/** The number this combatant holds a condition at (1.857), 1 where none is stored. Undefined for a
+ *  condition that holds none. */
+export function rulesetConditionPoints(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  condition: string,
+  /** What the zones they stand in suppress (1.521), whose entries do not count. */
+  hush?: { catalogs: Set<string> } | null,
+): number | undefined {
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  if (!value) return undefined;
+  const entry = combatant.tracked
+    .filter((one) => one.condition === condition)
+    .flatMap(rulesetHeldEntries)
+    .find((one) => !(one.catalog && hush?.catalogs.has(one.catalog)));
+  return rulesetPointsHeld(value, entry?.points);
+}
+
 /** Every condition on this combatant. A party member's are the sheet's own, so one they walked into
  *  the fight with counts from the first turn and one the fight applied is still there afterwards. */
 export function rulesetCombatConditions(
@@ -556,7 +606,7 @@ export function rulesetCombatConditions(
 ): string[] {
   // Put on only by entries of a catalog suppressed here (1.521): a spell's, in an antimagic field.
   const tracked = hush?.catalogs.size
-    ? combatant.tracked.filter(
+    ? rulesetAllEntries(combatant).filter(
         (entry) =>
           !(entry.catalog && hush.catalogs.has(entry.catalog)) ||
           combatant.tracked.some(
@@ -829,6 +879,19 @@ function brokenCommand<T extends RulesetCombatCondition>(entry: T): T {
   return broken;
 }
 
+/** A condition as it stands at the number it is held at (1.857): what is written for each point of it is
+ *  a plain change here, so whatever reads a modifier or a budget reads the one number. */
+function atPoints(entry: RulesetCombatCondition, points: number): RulesetActiveCondition {
+  const times = <T extends { perValue?: number; flat?: number }>({ perValue, ...change }: T) =>
+    perValue === undefined ? change : { ...change, flat: perValue * points };
+  return {
+    ...entry,
+    points,
+    ...(entry.modifiers ? { modifiers: entry.modifiers.map(times) } : {}),
+    ...(entry.budgets ? { budgets: entry.budgets.map(times) } : {}),
+  };
+}
+
 export function rulesetActiveConditions(
   definition: RulesetDefinition,
   combat: RulesetCombat,
@@ -893,8 +956,10 @@ function activeConditions(
         ]
       : [];
   });
-  const conditions = (combat.conditions ?? []).flatMap((given): RulesetActiveCondition[] => {
-    if (!active.has(given.condition)) return [];
+  const conditions = (combat.conditions ?? []).flatMap((written): RulesetActiveCondition[] => {
+    if (!active.has(written.condition)) return [];
+    const points = rulesetConditionPoints(definition, combatant, written.condition, hush);
+    const given = points === undefined ? written : atPoints(written, points);
     // Its commands being broken (1.644): it stops nothing.
     const entry =
       defying?.actorId === combatant.id && defying.conditions.has(given.condition) ? brokenCommand(given) : given;
@@ -1527,6 +1592,8 @@ export type RulesetActiveCondition = RulesetCombatCondition & {
   defeats?: true;
   /** What standing in a zone does (1.179), named for the zone. */
   zone?: true;
+  /** The number it is held at (1.857), each `perValue` of it already turned into a `flat`. */
+  points?: number;
 };
 
 /** The levels of the holder's own tracks, and of their derived values, that are reached. A sheet has
@@ -1614,6 +1681,8 @@ export interface RulesetConditionModifier {
   level?: number;
   derived?: true;
   item?: true;
+  /** The number the condition is held at (1.857), where it holds one. */
+  points?: number;
   modifier: NonNullable<RulesetCombatCondition["modifiers"]>[number];
 }
 
@@ -1679,6 +1748,7 @@ export function rulesetConditionModifiers(
         ...(entry.level !== undefined ? { level: entry.level } : {}),
         ...(entry.derived ? { derived: entry.derived } : {}),
         ...(entry.item ? { item: entry.item } : {}),
+        ...(entry.points !== undefined ? { points: entry.points } : {}),
         modifier,
       }));
   });
@@ -8307,7 +8377,11 @@ export function rulesetSyncAuras(
   if (!combat?.conditions?.some((entry) => entry.auras)) {
     // A ruleset that had auras and lost them leaves nothing spread behind.
     for (const target of state.combatants) {
-      if (target.tracked.some((entry) => entry.aura)) target.tracked = target.tracked.filter((entry) => !entry.aura);
+      if (target.tracked.some((entry) => entry.aura)) {
+        target.tracked = target.tracked.flatMap((entry) =>
+          entry.aura ? rulesetRestacked(rulesetHeldEntries(entry).slice(1)) : [entry],
+        );
+      }
     }
     return changes;
   }
@@ -8349,7 +8423,10 @@ export function rulesetSyncAuras(
         entry.clock = "turn-start";
         continue;
       }
-      target.tracked = target.tracked.filter((one) => one !== entry);
+      // What others put on beneath it (1.857) is no part of the aura, so it stays, and nothing came off.
+      const left = rulesetRestacked(rulesetHeldEntries(entry).slice(1));
+      target.tracked = target.tracked.flatMap((one) => (one === entry ? left : [one]));
+      if (left.length) continue;
       changes.push({ targetId: target.id, condition: entry.condition, active: false, sourceId: entry.aura });
     }
     for (const [condition, sourceId] of want) {

@@ -347,6 +347,8 @@ export interface RulesetConditionBonus {
   derived?: true;
   /** Set on what an item added, whose `condition` is then the stack's name. */
   item?: true;
+  /** The number the condition was held at (1.857), where it holds one. */
+  points?: number;
   value: number;
   rolls?: number[];
   /** Added after the roll fell short (1.249). */
@@ -2143,6 +2145,12 @@ export interface RulesetTrackedCondition {
   /** The temporary points it last gave that its holder still had the most of (1.274), lost as it
    *  ends where its rule says so. */
   gaveTemp?: number;
+  /** The number a condition with a `value` is held at (1.857), read as 1 where there is none. Not
+   *  `value` above, which is what its applier gave a condition that holds none. */
+  points?: number;
+  /** The same condition as put on by others at this number or a lower one (1.857), highest first: each
+   *  may outlast this entry, and the first of them takes over as this one runs out. */
+  beneath?: RulesetTrackedCondition[];
 }
 
 /** Healing an amend adds (1.421), its sheet value read as the fight began. */
@@ -3642,6 +3650,8 @@ export type RulesetCombatEvent =
         | "harmed"
         | "shaken"
         | "cured"
+        /** Still on, at a lower number (1.857): `points` is what it fell to. */
+        | "lowered"
         /** Put on again, one more of it (1.189): `stacks` is how many there are now. */
         | "stacked"
         /** Gone because its source put it on somebody else (1.189). */
@@ -3667,6 +3677,8 @@ export type RulesetCombatEvent =
         /** Slipped free of by its holder (1.486): Freedom of Movement. */
         | "slipped";
       stacks?: number;
+      /** The number it holds now (1.857), as one that holds a number goes on or is lowered. */
+      points?: number;
     }
   /** A number that attacks move: what came off it or went on it, why, and what it is now. A style
    *  that takes carries the damage dice that decided it, as a damage event does. */

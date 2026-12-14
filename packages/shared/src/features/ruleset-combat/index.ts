@@ -185,6 +185,7 @@ export {
   rulesetSymbolSpendBudget,
   rulesetSymbolSpendStanding,
   rulesetConditionModifiers,
+  rulesetConditionPoints,
   rulesetDamageInEffect,
   rulesetSizeRank,
   rulesetAuraDistance,
