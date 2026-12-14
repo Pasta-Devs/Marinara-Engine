@@ -111,6 +111,8 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 没有单独配声的角色会使用名字匹配的角色卡的声音，比如 AU 副本对应的原版卡。否则就使用共用声音。参见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
 
+以聊天中某个角色或你的用户角色的名字加冒号开头的一行，例如 `Lilya: I was hoping you'd stop by!`，会用该角色的声音朗读，名字和冒号不会读出来。角色的 **Convo Display Name**(对话显示名称) 也是如此。
+
 ### 旁白声音
 
 旁白是不属于任何单个角色的文字，比如场景描写或游戏主持人的台词。
@@ -175,11 +177,12 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 ### 文本过滤和情绪提示
 
-这些过滤选项同时适用于手动朗读和自动朗读，包括 Game 旁白和 Roleplay 说话人提取。默认跳过代码块，另外两项默认关闭。
+这些过滤选项同时适用于手动朗读和自动朗读，包括 Game 旁白和 Roleplay 说话人提取。默认跳过代码块、emoji 和贴纸，另外两项默认关闭。
 
 - **Skip text inside HTML and custom tags**(跳过 HTML 及自定义标签内的文字)：移除被标签包围的文字，例如隐藏的 `<simulation>...</simulation>` 块。用于选择声音的说话人标签会保留。
 - **Skip fenced code blocks**(跳过围栏代码块)。
 - **Skip text inside square brackets**(跳过方括号内的文字)。
+- **Skip emojis and stickers**(跳过 emoji 和贴纸)：去掉 emoji、`:wave:` 这样的 emoji 短代码和贴纸。只有 emoji 或贴纸的消息不会被朗读。
 
 开启 **Roleplay speaker extractor** 后，会显示 **Enable emotion indicators**(启用情绪提示)。它会添加朗读提示，不改动对白的字词。启用情绪提示后，即使开启了 **Skip text inside square brackets**，方括号里的文字也会发送给语音服务，其中可能包含备注。要让方括号里的备注不被朗读，就关闭情绪提示，并保持跳过选项开启。较长的一行被拆开时，`[Low, steady voice, restrained urgency]` 这样的朗读提示会保持完整。已知的说话人和场景标签仍会移除。每条提示怎么用，由语音模型决定。如果 **Voice** 工作选有模型，且 **Game narration** 和情绪提示都开启时，Game 的场景、队伍和战斗对白也可以带有朗读提示。
 
@@ -190,7 +193,7 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 - 点击 **Speak** 朗读这条消息。获取音频期间，按钮会显示加载状态。
 - 开启 **Roleplay speaker extractor** 时，在 Roleplay 回复上点击 **Speak**，会先让提取器判断每一行由谁说出，除非自动朗读已经判断过。这会多发一次请求，等待期间按钮会显示加载状态。
 - 播放时再点一次即可停止。提示文字是 **Stop speaking**。
-- 没有可朗读文字的消息（比如只有一张图片）会显示 **No dialogue to speak**，并保持禁用。
+- 没有可朗读文字的消息（比如只有一张图片，或者开启 **Skip emojis and stickers** 时只有 emoji 和贴纸）会显示 **No dialogue to speak**，并保持禁用。开启 **Roleplay speaker extractor** 时，只有 emoji 或贴纸的 Roleplay 回复上的 **Speak** 仍然可用，但不会朗读任何内容。
 
 消息朗读时，会出现 **Pause speaking**(暂停朗读)、**Resume speaking**(继续朗读) 和 **Restart speaking**(重新朗读) 按钮。喇叭图标按钮会打开 **Line volume**(单条音量) 滑块，范围是 0% 到 100%，默认 50。它与 Game Mode 的混音器和 Conversation 的通话音量相互独立。
 

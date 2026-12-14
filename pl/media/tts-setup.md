@@ -111,6 +111,8 @@ Głos postaci możesz też wybrać na zakładce **Voice** w **Character Editor**
 
 Postać bez własnego głosu korzysta z głosu karty o pasującej nazwie, na przykład oryginału kopii AU. W przeciwnym razie używa wspólnego głosu. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
 
+Kwestia zaczynająca się od imienia postaci z czatu lub twojej persony i dwukropka, na przykład `Lilya: I was hoping you'd stop by!`, jest odczytywana głosem tej postaci, a imię i dwukropek są pomijane. Tak samo działa **Convo Display Name** (nazwa wyświetlana w trybie Conversation) postaci.
+
 ### Głos narratora
 
 Narracja to tekst, którego nie wypowiada żadna konkretna postać, na przykład opis sceny albo kwestie mistrza gry.
@@ -175,11 +177,12 @@ Gdy nic nie czyta odpowiedzi, każdy dźwięk odtwarza się, gdy tylko jest goto
 
 ### Filtry tekstu i wskazówki dotyczące emocji
 
-Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narracji Game i rozpoznawania mówców w trybie Roleplay. Bloki kodu są domyślnie pomijane. Pozostałe dwa filtry są początkowo wyłączone.
+Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narracji Game i rozpoznawania mówców w trybie Roleplay. Bloki kodu, emoji i naklejki są domyślnie pomijane. Pozostałe dwa filtry są początkowo wyłączone.
 
 - **Skip text inside HTML and custom tags** (pomijaj tekst wewnątrz znaczników HTML i własnych znaczników): usuwa zawartość znaczników, na przykład ukryty blok `<simulation>...</simulation>`. Znaczniki mówców używane do wyboru głosów zostają.
 - **Skip fenced code blocks** (pomijaj ogrodzone bloki kodu).
 - **Skip text inside square brackets** (pomijaj tekst w nawiasach kwadratowych).
+- **Skip emojis and stickers** (pomijaj emoji i naklejki): pomija emoji, kody skrótu emoji, takie jak `:wave:`, oraz naklejki. Wiadomość złożona wyłącznie z emoji lub naklejek nie jest odczytywana.
 
 Włącz **Roleplay speaker extractor**, aby zobaczyć opcję **Enable emotion indicators** (włącz oznaczenia emocji). Dodaje ona wskazówki dotyczące głosu bez zmiany słów kwestii. Gdy oznaczenia emocji są włączone, tekst w nawiasach kwadratowych trafia do usługi syntezy mowy nawet przy włączonej opcji **Skip text inside square brackets**. Dotyczy to także notatek. Aby notatki w nawiasach nie były odczytywane, wyłącz oznaczenia emocji i zostaw pomijanie włączone. Wskazówki takie jak `[Low, steady voice, restrained urgency]` pozostają w całości, gdy długa kwestia jest dzielona. Znane oznaczenia mówców i scen nadal są usuwane. O tym, jak wykorzystać daną wskazówkę, decyduje model mowy. Gdy zadanie **Voice** ma wybrany model, a **Game narration** i oznaczenia emocji są włączone, wskazówki mogą też trafiać do dialogów w scenach, w drużynie i podczas walki w trybie Game Mode.
 
@@ -190,7 +193,7 @@ Gdy zadanie **Voice** ma wybrany model, pod każdą wiadomością postaci lub na
 - Kliknij **Speak**, żeby odczytać wiadomość. W czasie pobierania dźwięku przycisk pokazuje stan wczytywania.
 - Gdy opcja **Roleplay speaker extractor** jest włączona, **Speak** przy odpowiedzi w trybie Roleplay najpierw ustala przez rozpoznawanie mówców, kto wypowiada każdą kwestię, chyba że zrobiło to już automatyczne odtwarzanie. To jedno dodatkowe żądanie, a w czasie oczekiwania przycisk pokazuje stan wczytywania.
 - Kliknij go ponownie w trakcie odtwarzania, żeby przerwać. Podpowiedź brzmi wtedy **Stop speaking**.
-- Wiadomość bez tekstu do odczytania, na przykład sam obrazek, pokazuje **No dialogue to speak** i pozostaje nieaktywna.
+- Wiadomość bez tekstu do odczytania, na przykład sam obrazek albo same emoji i naklejki przy włączonej opcji **Skip emojis and stickers**, pokazuje **No dialogue to speak** i pozostaje nieaktywna. Gdy opcja **Roleplay speaker extractor** jest włączona, przycisk **Speak** przy odpowiedzi w trybie Roleplay złożonej tylko z emoji lub naklejek pozostaje aktywny, ale niczego nie odczytuje.
 
 W trakcie odczytywania wiadomości pojawiają się przyciski **Pause speaking**, **Resume speaking** i **Restart speaking**. Przycisk z ikoną głośnika otwiera suwak **Line volume** w zakresie od 0 do 100 procent (domyślnie 50). Ta głośność jest niezależna od miksera w trybie Game Mode i od głośności rozmowy w trybie Conversation.
 

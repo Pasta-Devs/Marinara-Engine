@@ -74,7 +74,7 @@ In den **Advanced Parameters** eines Chats werden standardmäßig nur **Max Outp
 
 ## Standardwerte
 
-Das sind die Werte, die der Editor anzeigt, nicht immer die, die gesendet werden. Ohne Preset beginnt die Generierung mit 4.096 Ausgabe-Tokens, bevor Konto- und Chat-Überschreibungen greifen. Eine aktive Szene kann 8.192 verwenden. Die Zeile **Effective** (wirksamer Wert) zeigt den aufgelösten Wert.
+Das sind die Werte, die der Editor anzeigt, nicht immer die, die gesendet werden. Ohne Preset beginnt die Generierung mit 4.096 Ausgabe-Tokens, bevor Konto- und Chat-Überschreibungen greifen. Die Zeile **Effective** (wirksamer Wert) zeigt den aufgelösten Wert.
 
 | Parameter | Startwert | Standardmäßig gesendet |
 | --- | --- | --- |
@@ -162,10 +162,11 @@ Marinara löst jeden Parameter über diese Liste auf. Spätere Punkte überschre
 1. Die **Parameters** des Presets oder die eingebauten Standardwerte, wenn kein Preset genutzt wird. Die Ausgabe beginnt bei 4.096 Tokens, weil Presets keine Ausgabelimits setzen können. In Roleplay hat die Preset-Überschreibung eines Kontos Vorrang vor dem im Chat gewählten Preset.
 2. Die **Chat defaults** des Kontos.
 3. Die **Advanced Parameters** dieses Chats.
-4. Modusregeln. Ein aktiver Szenen-Chat setzt die Ausgabe auf 8.192, Reasoning auf **Maximum** und Verbosity auf **High**. Game nutzt die gespeicherten Konto- und Chat-Parameter, ohne Sampling, Reasoning oder eine Mindestgröße für die Ausgabe zu erzwingen.
-5. Ausgabelimits. Game wendet das bekannte Ausgabelimit des Modells an, und **Max output tokens override** des Kontos begrenzt Anfragen in jedem Modus. Der verfügbare Kontext kann das Budget weiter verringern.
+4. Ausgabelimits. Game wendet das bekannte Ausgabelimit des Modells an, und **Max output tokens override** des Kontos begrenzt Anfragen in jedem Modus. Der verfügbare Kontext kann das Budget weiter verringern.
 
-Die Zeile **Effective** neben einem Parameter zeigt den Wert, der sich durchsetzt, und aus welcher Schicht er stammt, zum Beispiel **Effective: 16384 · this chat** oder **Effective: 4096 · output token cap**, wenn ein Limit des Kontos greift. Ein ausgeschalteter Send-Schalter erscheint als **not sent**. Dienste können trotzdem Parameter verlangen oder nicht unterstützte Werte anpassen. Custom Parameters und die Anpassung an den Kontext können die endgültige Anfrage verändern. Das Zurücksetzen der Chat-Parameter entfernt nur die Überschreibung dieses Chats (Punkt 3). Der Wert kommt dann aus den **Chat defaults** des Kontos, falls gesetzt, sonst aus dem Preset. Modusregeln und Ausgabelimits (Punkte 4 und 5) gelten danach weiterhin.
+Die Zeile **Effective** neben einem Parameter zeigt den Wert, der sich durchsetzt, und aus welcher Schicht er stammt, zum Beispiel **Effective: 16384 · this chat** oder **Effective: 4096 · output token cap**, wenn ein Limit des Kontos greift. Ein ausgeschalteter Send-Schalter erscheint als **not sent**. Dienste können trotzdem Parameter verlangen oder nicht unterstützte Werte anpassen. Custom Parameters und die Anpassung an den Kontext können die endgültige Anfrage verändern. Das Zurücksetzen der Chat-Parameter entfernt nur die Überschreibung dieses Chats (Punkt 3). Der Wert kommt dann aus den **Chat defaults** des Kontos, falls gesetzt, sonst aus dem Preset. Ausgabelimits (Punkt 4) gelten danach weiterhin.
+
+Kein Modus setzt eigene Werte obendrauf. Eine [Szene](../roleplay/scenes.md) folgt diesen Schichten wie jeder Roleplay-Chat. Game nutzt die gespeicherten Konto- und Chat-Parameter, ohne Sampling, Reasoning oder eine Mindestgröße für die Ausgabe zu erzwingen.
 
 <a id="parameters-for-agents"></a>
 
@@ -182,6 +183,8 @@ In Roleplay gelten **Reasoning Effort** des Chats und der zugehörige Send-Schal
 - **Platz zum Nachdenken:** Speichert das Konto einen Reasoning Effort, oder läuft der Agent auf Gemini 4 Argon, Carbon, Hydrogen oder Neon, gibt Marinara zusätzlich zu **Max Output Tokens** des Agenten Platz zum Nachdenken – innerhalb der Ausgabegrenze des Kontos, des Modelllimits und des freien Kontexts. Ein eigener Endpunkt bekommt diesen Platz auch dann, wenn er die Stufe nicht sendet.
 
 Installierte Agentenpakete folgen denselben Kontowerten. Ein Wert, den das Konto speichert und sendet, ersetzt die Vorgabe des Pakets; alles, was nicht gesetzt ist, behält die eigene Einstellung des Pakets. Sind **Reasoning Effort** oder **Max Output Tokens** im Konto ausgeschaltet, werden sie nicht gesendet, auch wenn das Paket sie anfordert. Temperature und Verbosity sind anfangs ausgeschaltet, daher bleibt bei ihnen der eigene Wert des Pakets.
+
+Das Planen einer Szene und die Zusammenfassung, die **End Scene** (Szene beenden) schreibt, folgen den Kontowerten auf dieselbe Weise. Die Planung behält ihr eigenes Limit von 16.384 Ausgabe-Tokens, sofern das Konto kein größeres speichert. Ein kleiner gespeicherter Wert für **Max Output Tokens** schneidet den Plan also nicht ab.
 
 ## Manche Modelle ignorieren manche Parameter
 

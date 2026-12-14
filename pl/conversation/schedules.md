@@ -81,6 +81,8 @@ Otwórz **Advanced timing** wewnątrz sekcji **Tuning**, aby zobaczyć trzy kole
 - **Delay while you're away**: dodatkowe minuty, zanim postać odpowie, gdy jej status to **Away**. Zostaw puste, aby losowo czekać od 1 do 3 minut. Możesz ustawić od 0 do 120.
 - **Delay while you're busy**: to samo, gdy jej status to **Busy**. Zostaw puste, aby losowo czekać od 2 do 5 minut. Możesz ustawić od 0 do 120.
 
+Odpowiedź na wzmiankę `@mention` również czeka przez te opóźnienia, więc przy 0 postać odpowiada od razu. Gdy pole jest puste, odpowiedź na `@mention` przychodzi szybciej: oczekiwanie trwa od 5 do 15 sekund przy statusie **Away** i od 30 do 90 sekund przy statusie **Busy**.
+
 ### Wspólny czas: połącz harmonogramy postaci
 
 Połącz postacie, które spędzają razem dzień, na przykład współlokatorów, członków drużyny lub parę. **Schedule AI** zaplanuje tydzień tej postaci z uwzględnieniem harmonogramu pozostałych. Samo połączenie nie zmienia harmonogramu drugiej postaci.

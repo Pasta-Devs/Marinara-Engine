@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "20fc9845dc1dc84d4a9b089d09b78ea7e35ca7305087f524f4437ede05ed9c9e",
-      "bytes": 19809
+      "sha256": "55ae29196c4c30b9ed52b7c8cce1ba40a362f5a3dc2160a25917231ab067a816",
+      "bytes": 20137
     },
     {
       "path": "conversation/selfies.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "6d4c53d4aecc0ff1a2a25daade4c4fb49342b347bd25e45f8854fd915b7327bf",
-      "bytes": 35093
+      "sha256": "2a0aa8da5256bec099b7f0a124fdf8e518046db7854d17df7583c913fe2e0758",
+      "bytes": 36005
     },
     {
       "path": "prompts/conditional-prompts.md",
@@ -699,8 +699,8 @@
     },
     {
       "path": "prompts/generation-parameters.md",
-      "sha256": "bc1baab2d8fbc4c2346fffb4a3c834d0eda5c93fce7476163b6328c28dc67b06",
-      "bytes": 26935
+      "sha256": "5653bf8b7bdb3c1291f2d804ce48e6360586c454bfead2657018f0389462f0ff",
+      "bytes": 27313
     },
     {
       "path": "prompts/macros.md",

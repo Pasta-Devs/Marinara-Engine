@@ -111,6 +111,8 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 
 개인 목소리가 없는 캐릭터는 AU 사본의 원본처럼 이름이 일치하는 카드의 목소리를 씁니다. 그런 카드도 없으면 공용 목소리를 씁니다. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 
+`Lilya: I was hoping you'd stop by!`처럼 채팅에 있는 캐릭터나 내 페르소나의 이름과 콜론으로 시작하는 줄은 그 캐릭터의 목소리로 읽으며, 이름과 콜론은 읽지 않습니다. 캐릭터의 **Convo Display Name**(대화(콘보) 표시 이름)도 같은 방식으로 작동합니다.
+
 ### 내레이터 목소리
 
 서술은 어느 한 캐릭터가 말하는 것이 아닌 글입니다. 장면 묘사나 게임 마스터의 대사가 여기에 해당합니다.
@@ -175,11 +177,12 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 
 ### 텍스트 필터와 감정 지시
 
-이 필터는 Game 서술과 Roleplay 화자 추출을 포함해 수동 재생과 자동 재생에 모두 적용됩니다. 코드 블록은 기본적으로 건너뜁니다. 나머지 두 필터는 꺼진 상태로 시작합니다.
+이 필터는 Game 서술과 Roleplay 화자 추출을 포함해 수동 재생과 자동 재생에 모두 적용됩니다. 코드 블록, 이모지, 스티커는 기본적으로 건너뜁니다. 나머지 두 필터는 꺼진 상태로 시작합니다.
 
 - **Skip text inside HTML and custom tags**(HTML 및 사용자 지정 태그 안의 텍스트 건너뛰기): 숨겨진 `<simulation>...</simulation>` 블록처럼 태그로 둘러싼 텍스트를 제거합니다. 목소리를 고르는 데 쓰는 화자 태그는 남습니다.
 - **Skip fenced code blocks**(코드 블록 건너뛰기).
 - **Skip text inside square brackets**(대괄호 안의 텍스트 건너뛰기).
+- **Skip emojis and stickers**(이모지와 스티커 건너뛰기): 이모지, `:wave:` 같은 이모지 숏코드, 스티커를 뺍니다. 이모지나 스티커만 있는 메시지는 읽지 않습니다.
 
 **Roleplay speaker extractor**를 켜면 **Enable emotion indicators**(감정 표시기 활성화)가 나타납니다. 이 옵션은 대사의 단어를 바꾸지 않고 목소리 지시를 더합니다. 감정 표시기를 켜면 **Skip text inside square brackets**가 켜져 있어도 대괄호 안의 텍스트가 음성 서비스로 갑니다. 여기에는 메모가 섞일 수 있습니다. 대괄호 안의 메모를 음성에서 빼려면 감정 표시기는 끄고 대괄호 건너뛰기는 켜 두세요. `[Low, steady voice, restrained urgency]` 같은 지시는 긴 대사를 나눌 때도 끊기지 않습니다. 앱이 아는 화자 표시와 장면 표시는 계속 제거됩니다. 각 지시를 어떻게 쓸지는 음성 모델이 정합니다. **Voice** 작업에 모델이 있고 **Game narration**, 감정 표시기가 모두 켜져 있으면 Game의 장면 대사, 파티 대사, 전투 대사에도 지시가 들어갈 수 있습니다.
 
@@ -190,7 +193,7 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 - **Speak**를 클릭하면 메시지를 읽습니다. 음성을 받아 오는 동안 버튼이 로딩 상태로 표시됩니다.
 - **Roleplay speaker extractor**가 켜져 있으면 Roleplay 답변에서 **Speak**를 클릭할 때 먼저 추출기에 각 줄의 화자를 묻습니다. 자동 재생이 이미 물었다면 다시 묻지 않습니다. 요청이 한 번 더 들어가며, 기다리는 동안에는 버튼이 로딩 상태로 표시됩니다.
 - 재생 중에 다시 클릭하면 멈춥니다. 툴팁에는 **Stop speaking**(말하기 중지)이라고 표시됩니다.
-- 이미지만 있는 메시지처럼 읽을 글이 없는 메시지에는 **No dialogue to speak**(말할 대사 없음)가 표시되고, 버튼은 비활성화된 채로 남습니다.
+- 이미지만 있는 메시지나, **Skip emojis and stickers**가 켜져 있을 때 이모지와 스티커만 있는 메시지처럼 읽을 글이 없는 메시지에는 **No dialogue to speak**(말할 대사 없음)가 표시되고, 버튼은 비활성화된 채로 남습니다. **Roleplay speaker extractor**가 켜져 있으면 이모지나 스티커만 있는 Roleplay 답변에서 **Speak**가 활성화된 채로 남지만, 아무것도 읽지 않습니다.
 
 메시지를 읽는 동안에는 **Pause speaking**(말하기 일시 중지), **Resume speaking**(말하기 재개), **Restart speaking**(말하기 다시 시작) 버튼이 나타납니다. 스피커 아이콘 버튼을 누르면 0에서 100퍼센트(기본값 50) 범위의 **Line volume**(대사 음량) 슬라이더가 열립니다. 이 음량은 Game Mode 믹서, Conversation 통화 음량과 별개입니다.
 

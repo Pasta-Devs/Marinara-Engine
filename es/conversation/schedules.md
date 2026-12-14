@@ -81,6 +81,8 @@ Abre **Advanced timing** dentro de **Tuning** para tres controles más.
 - **Delay while you're away**: minutos extra antes de que el personaje responda mientras su estado es **Away**. Déjalo en blanco para un tiempo aleatorio de 1 a 3 minutos. Puedes usar de 0 a 120.
 - **Delay while you're busy**: lo mismo mientras su estado es **Busy**. Déjalo en blanco para un tiempo aleatorio de 2 a 5 minutos. Puedes usar de 0 a 120.
 
+Una respuesta por `@mention` también espera estos retrasos, así que con 0 el personaje responde al instante. Si dejas un campo en blanco, la respuesta por `@mention` llega antes: de 5 a 15 segundos mientras su estado es **Away**, y de 30 a 90 segundos mientras es **Busy**.
+
 <a id="shared-time-link-characters-schedules"></a>
 
 ### Tiempo compartido para vincular horarios de personajes
