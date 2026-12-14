@@ -1234,6 +1234,15 @@
     pointer-events: auto;
   }
 
+  /* The Trackers window and the trackers popped out of it show the cue only while a tracker in that window is in
+     Edit mode, as the Tracker panel's grip does (owner, Dec 13). The edges still resize; keyboard focus on the
+     corner handle still shows it. */
+  .mari-window[data-resize-grip="edit-only"]:not(:has([data-tracker-editing]))
+    .mari-window__resize-handle:not(:focus-visible)
+    .mari-window__resize-grip {
+    display: none;
+  }
+
   .mari-window__resize-handle:is(:hover, :focus-visible) .mari-window__resize-grip {
     border-color: var(
       --mari-widget-custom-border-solid,
@@ -5313,6 +5322,42 @@ html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="b
    areas don't overlap, so a tap on refresh never turns lock mode on. */
 :root[data-marinara-touch-device="true"] .mari-hud-head-tools {
   gap: 1.75rem;
+}
+
+/* The Trackers window's section headers (World state, Present Characters, Inventory...): the tracker's own buttons,
+   pop-out and the open/close arrow sit at one even pitch, the same in every row, so the columns line up down the
+   window. The tracker's buttons came in their own box with its own gap and sizes (20 or 24 px) and pop-out had no gap
+   before it, so Edit and pop-out sat close together (owner, Dec 13). One box size and one gap for all of them;
+   on touch screens the gap keeps their 44 px hit areas apart. */
+.mari-window[data-tracker-window] .mari-drawer__header {
+  --mari-trk-head-gap: 0.25rem;
+}
+:root[data-marinara-touch-device="true"] .mari-window[data-tracker-window] .mari-drawer__header {
+  --mari-trk-head-gap: 1.25rem;
+}
+.mari-window[data-tracker-window] .mari-drawer__actions {
+  gap: var(--mari-trk-head-gap);
+}
+.mari-window[data-tracker-window]
+  .mari-drawer__actions
+  :is(.mari-tracker-drawer-tools, .mari-tracker-drawer-tools > span) {
+  display: contents;
+}
+.mari-window[data-tracker-window] .mari-drawer__actions button {
+  display: inline-flex;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+/* The arrow (0.75rem) after the header's 0.5rem gap: this margin puts its middle one pitch after pop-out's. */
+.mari-window[data-tracker-window] .mari-drawer__header > .mari-drawer__arrow {
+  margin-left: calc(var(--mari-trk-head-gap) - 0.125rem);
 }
 
 /* Tailwind v4 preflight does not restore italic/bold for semantic elements.

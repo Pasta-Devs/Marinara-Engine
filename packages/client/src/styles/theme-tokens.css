@@ -197,7 +197,7 @@
    picture does. A theme can restyle the plate (--mari-top-bar-plate), not remove the controls. */
 :root[data-mari-top-bar-art]
   [data-component="TopBar"]
-  :is([role="tab"], button, a, .ov-tab, .ov-mark):not([aria-selected="true"], [aria-pressed="true"], .is-active) {
+  :is([role="tab"], button, a, .ov-tab):not([aria-selected="true"], [aria-pressed="true"], .is-active) {
   background-color: var(--mari-top-bar-plate, color-mix(in srgb, var(--background) 78%, transparent));
   border-radius: var(--mari-top-bar-plate-radius, 0.5rem);
 }
@@ -223,9 +223,14 @@
   > :is(button, a):not([aria-selected="true"], [aria-pressed="true"], .is-active) {
   background-color: transparent;
 }
-/* The logo is a picture, not a button: its plate reaches out to the size of the icon buttons. */
-:root[data-mari-top-bar-art] [data-component="TopBar"] .ov-mark {
-  box-shadow: 0 0 0 0.25rem var(--mari-top-bar-plate, color-mix(in srgb, var(--background) 78%, transparent));
+/* The logo's plate is the Home button's own (the rule above, the size of the icon buttons), not a plate spread round
+   the picture, which covered the button's hover light and its ring on Home (owner, Dec 13). The hover light is
+   laid over that plate. */
+:root[data-mari-top-bar-art] [data-component="TopBar"] .ov-mark-btn:is(:hover, :focus-visible) {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--ov-accent) 16%, transparent),
+    color-mix(in srgb, var(--ov-accent) 16%, transparent)
+  );
 }
 
 /* Appearance > Hide line under names: the user's choice beats a theme's line (important in a layer

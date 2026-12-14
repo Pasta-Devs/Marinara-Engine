@@ -3077,6 +3077,7 @@ function TrackerPanelResizeGrip({
   const min = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.compact - 40;
   const max = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.expanded + 40;
   const clamp = (value: number) => Math.max(min, Math.min(max, value));
+  const [dragging, setDragging] = useState(false);
   const step = (direction: 1 | -1) => {
     const widths = Object.values(TRACKER_PANEL_SIZE_PROFILE_WIDTHS).sort((a, b) => a - b);
     const next =
@@ -3096,8 +3097,10 @@ function TrackerPanelResizeGrip({
       title={label}
       tabIndex={0}
       data-tracker-resize-grip={edge}
+      data-dragging={dragging ? "" : undefined}
+      // The Library sidebar's pulley (globals.css .mari-sidebar-resize), so every width handle looks the same.
       className={cn(
-        "mari-tracker-resize-grip group absolute inset-y-0 z-10 flex w-3 cursor-ew-resize touch-none items-center justify-center outline-none",
+        "mari-tracker-resize-grip mari-sidebar-resize absolute inset-y-0 z-10 cursor-ew-resize outline-none",
         edge === "left" ? "left-0" : "right-0",
       )}
       onKeyDown={(event) => {
@@ -3114,12 +3117,14 @@ function TrackerPanelResizeGrip({
         const startX = event.clientX;
         const startWidth = width;
         let last = startWidth;
+        setDragging(true);
         const move = (moveEvent: PointerEvent) => {
           const delta = moveEvent.clientX - startX;
           last = clamp(edge === "right" ? startWidth + delta : startWidth - delta);
           onDrag(last);
         };
         const end = () => {
+          setDragging(false);
           target.removeEventListener("pointermove", move);
           target.removeEventListener("pointerup", end);
           target.removeEventListener("pointercancel", end);
@@ -3129,11 +3134,6 @@ function TrackerPanelResizeGrip({
         target.addEventListener("pointerup", end);
         target.addEventListener("pointercancel", end);
       }}
-    >
-      <span
-        aria-hidden="true"
-        className="h-12 w-1 rounded-full bg-[var(--marinara-app-accent-solid)]/55 transition-colors group-hover:bg-[var(--marinara-app-accent-solid)] group-focus-visible:bg-[var(--marinara-app-accent-solid)]"
-      />
-    </div>
+    />
   );
 }

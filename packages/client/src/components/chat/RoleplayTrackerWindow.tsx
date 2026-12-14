@@ -8,7 +8,7 @@
 // World State's window keeps its date, time and weather in view as a banner.
 // Beholder's launcher gets a control window of its own (a bubble), Tracker Panel or not.
 // ──────────────────────────────────────────────
-import { TrackerDrawerToolsHost } from "./tracker-drawer-tools";
+import { TrackerDrawerEditing, TrackerDrawerToolsHost } from "./tracker-drawer-tools";
 import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
@@ -203,6 +203,13 @@ function useRememberedDrawer(id: string, defaultOpen: boolean) {
   return [open, useCallback((next: boolean) => setExpanded(key, next), [key, setExpanded])] as const;
 }
 
+/** Marks the Trackers window (and, through the drawer host, each tracker popped out of it): its corner resize grip
+ *  shows only while a tracker in it is in Edit mode, as on the Tracker panel (globals.css). Kept stable for the
+ *  drawer host's memo. */
+const TRACKER_WINDOW_ROOT_ATTRIBUTES = { "data-tracker-window": "", "data-resize-grip": "edit-only" } as const;
+/** On a tracker drawer while the tracker in it is in Edit mode; follows the drawer into its popped-out window. */
+const TRACKER_DRAWER_EDITING_ATTRIBUTES = { "data-tracker-editing": "true" } as const;
+
 function TrackerDrawer({
   id,
   title,
@@ -231,9 +238,11 @@ function TrackerDrawer({
   // tracker-drawer-tools.tsx). Only one of the two is mounted at a time.
   const [inlineTools, setInlineTools] = useState<HTMLElement | null>(null);
   const [windowTools, setWindowTools] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
   return (
     <Drawer
       id={id}
+      rootAttributes={editing ? TRACKER_DRAWER_EDITING_ATTRIBUTES : undefined}
       title={title}
       icon={icon}
       summary={summary}
@@ -254,9 +263,11 @@ function TrackerDrawer({
       {/* The drawer (or its popped-out window) already shows the tracker's name: the panel keeps only its actions,
           and those move into the header above. */}
       <TrackerDrawerToolsHost.Provider value={windowTools ?? inlineTools}>
-        <div data-tracker-drawer-body="" className="mari-trk-drawer-body">
-          {children(() => setOpen(false))}
-        </div>
+        <TrackerDrawerEditing.Provider value={setEditing}>
+          <div data-tracker-drawer-body="" className="mari-trk-drawer-body">
+            {children(() => setOpen(false))}
+          </div>
+        </TrackerDrawerEditing.Provider>
       </TrackerDrawerToolsHost.Provider>
     </Drawer>
   );
@@ -396,6 +407,7 @@ function TrackerWindow({
       headerClassName="marinara-chat-popover__header"
       titleClassName="marinara-chat-popover__title text-xs font-semibold leading-tight"
       ignoreOutsidePointer={ignoreTrackerWindowOutsidePointer}
+      rootAttributes={TRACKER_WINDOW_ROOT_ATTRIBUTES}
     >
       <TrackerLockProvider {...tracker.lockProviderProps}>
         <div

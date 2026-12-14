@@ -1,4 +1,4 @@
-import { TrackerHeadTools } from "../../../components/chat/tracker-drawer-tools";
+import { TrackerHeadTools, useReportTrackerEditing } from "../../../components/chat/tracker-drawer-tools";
 import { useState } from "react";
 import { Lock, Pencil, RefreshCw, Sparkles, Unlock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -43,6 +43,7 @@ export function TrackerWindowCharacters({
   // One Edit switch (as in the Tracker panel) instead of separate add and delete modes: in a window's title bar
   // every button costs title room. Editing shows the add and remove buttons on each card and Add character.
   const [editing, setEditing] = useState(false);
+  useReportTrackerEditing(editing);
   const addMode = editing;
   const deleteMode = editing;
   const {
