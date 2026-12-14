@@ -194,7 +194,9 @@ try {
       conversationChat("zoe-a", "Chat A", at(23, 0), "char-zoe"),
       {
         ...conversationChat("zoe-b", "Chat B", at(16, 48), "char-zoe"),
+        // Days start at midnight here, so "yesterday" is the same day by the calendar and by the chat's clock.
         metadata: JSON.stringify({
+          dayRolloverHour: 0,
           daySummaries: {
             [yesterdayKey]: { summary: "DAYSUMMARY Kai and Zoe planned the call.", keyDetails: ["call at nine"] },
           },
@@ -237,7 +239,10 @@ try {
       conversationChat("ivy-a", "Chat A", at(23, 0), "char-ivy"),
       {
         ...conversationChat("ivy-b", "Chat B", at(16, 48), "char-ivy"),
-        metadata: JSON.stringify({ daySummaries: { [yesterdayKey]: { summary: "IVYSUMMARY", keyDetails: [] } } }),
+        metadata: JSON.stringify({
+          dayRolloverHour: 0,
+          daySummaries: { [yesterdayKey]: { summary: "IVYSUMMARY", keyDetails: [] } },
+        }),
       },
     ]);
     await db
