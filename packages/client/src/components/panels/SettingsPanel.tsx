@@ -1526,12 +1526,20 @@ export function SettingsPanel() {
     const stopWatching = () => {
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
+      document.removeEventListener("focusin", cancelForDialog);
     };
     const cancelOutsideFocus = (event: FocusEvent) => {
       if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
       stopWatching();
       setSearchJump(null);
     };
+    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
+    // section has loaded, past the loading check further down, so this listens from the start.
+    const cancelForDialog = (event: FocusEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
+      cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForDialog);
     let frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
