@@ -57,7 +57,7 @@ Para desenhar uma imagem em outro estilo sem mudar a escolha do chat, digite `/i
 
 ## Escolha o modelo do prompt
 
-O **Prompt Model** é o modelo de texto que escreve o prompt de imagem. Ele não desenha. Escolha-o na lista **Prompt Model** do cartão. O padrão é **Main chat model** (modelo principal do chat), que reaproveita o modelo do seu chat. Escolha outro modelo de texto se quiser que outro modelo escreva os prompts.
+O **Prompt Model** é o modelo de texto que escreve o prompt de imagem. Ele não desenha. Escolha-o na lista **Prompt Model** do cartão. O padrão é **Agent default**: o modelo próprio do Illustrator, se você deu um a ele; senão, o seu modelo de Agents; senão, o modelo do chat. As imagens de cena do Game Mode usam o modelo de cena, depois o modelo do chat e depois o seu modelo de Agents. O campo mostra o modelo que será usado, e as selfies, os vídeos e as imagens do compositor usam o mesmo. Escolha outro modelo de texto se quiser que outro modelo escreva os prompts.
 
 O modelo de imagem que desenha a imagem é o que você definiu em **Antes de começar**.
 
