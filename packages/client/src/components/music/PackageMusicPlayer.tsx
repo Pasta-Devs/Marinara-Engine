@@ -56,6 +56,8 @@ export function usePackageMusicLifecycle() {
   useEffect(() => {
     syncActivePackageMusic(enabled ? entry : null, chatId, volume);
   }, [enabled, entry, chatId, volume]);
+  // AppShell unmounts behind the recovery screen while the page stays open: stop the source there too.
+  useEffect(() => () => syncActivePackageMusic(null, null, 0), []);
 }
 
 export function PackageMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) {

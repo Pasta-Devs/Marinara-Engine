@@ -2368,7 +2368,7 @@ export function useGenerate() {
                 // payload as the Custom local player. A result for a player the user has left since is dropped.
                 if (result.resultType === "local_music_control") {
                   const d = result.data as Record<string, unknown>;
-                  deliverMusicDjControl(musicPlayerSource, useUIStore.getState().musicPlayerSource, d, () => {
+                  deliverMusicDjControl(musicPlayerSource, useUIStore.getState(), d, () => {
                     const action = d.action as string;
                     if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
                       setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
@@ -4235,7 +4235,7 @@ export function useGenerate() {
                 }
                 if (result.resultType === "local_music_control" && shouldApplyVisibleResult) {
                   const d = result.data as Record<string, unknown>;
-                  deliverMusicDjControl(retryMusicPlayerSource, useUIStore.getState().musicPlayerSource, d, () => {
+                  deliverMusicDjControl(retryMusicPlayerSource, useUIStore.getState(), d, () => {
                     const action = d.action as string;
                     if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
                       setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));

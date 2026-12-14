@@ -160,17 +160,19 @@ export function playPackageMusic(value: string | null | undefined, intent: unkno
 /**
  * Deliver Music DJ's `local_music_control` result. The server chose its provider and prompt from `submittedSource`, the
  * player the request went out with, so a result that arrives after the user switched players is dropped instead of
- * reaching the new one. A package source gets it through playPackageMusic; the Custom player through `playLocal`.
+ * reaching the new one. A package source gets it through playPackageMusic, and only while the player is on: its `play`
+ * makes sound at once, and a source turned off mid-generation was already stopped. The Custom player gets it through
+ * `playLocal`, which only records the pick.
  */
 export function deliverMusicDjControl(
   submittedSource: string,
-  currentSource: string,
+  current: { musicPlayerSource: string; musicPlayerEnabled: boolean },
   intent: unknown,
   playLocal: () => void,
 ): void {
-  if (currentSource !== submittedSource) return;
-  if (isPackageMusicPlayerSource(currentSource)) playPackageMusic(currentSource, intent);
-  else playLocal();
+  if (current.musicPlayerSource !== submittedSource) return;
+  if (!isPackageMusicPlayerSource(submittedSource)) playLocal();
+  else if (current.musicPlayerEnabled) playPackageMusic(submittedSource, intent);
 }
 
 let ownedSource: { entry: PackageMusicSourceEntry; chatId: string | null; volume: number } | null = null;

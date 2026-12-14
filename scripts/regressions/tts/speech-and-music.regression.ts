@@ -743,7 +743,12 @@ cases.push(
       try {
         assert.doesNotThrow(() => playPackageMusic("package:regression-broken", { mood: "tense" }));
         assert.doesNotThrow(() =>
-          deliverMusicDjControl("package:regression-broken", "package:regression-broken", {}, () => {}),
+          deliverMusicDjControl(
+            "package:regression-broken",
+            { musicPlayerSource: "package:regression-broken", musicPlayerEnabled: true },
+            {},
+            () => {},
+          ),
         );
         assert.equal(warnings.length, 2);
         assert.match(String((warnings[0]?.[1] as Error | undefined)?.message), /synth failed/);
@@ -761,12 +766,43 @@ cases.push(
       const unregisterB = registerMusicSource("regression-package", recordingMusicSource("regression-b", calls));
       const playLocal = () => calls.push("local");
       try {
-        deliverMusicDjControl("package:regression-a", "package:regression-b", { mood: "calm" }, playLocal);
-        deliverMusicDjControl("package:regression-a", "custom", { mood: "calm" }, playLocal);
-        deliverMusicDjControl("custom", "package:regression-a", { path: "music/calm.mp3" }, playLocal);
-        assert.deepEqual(calls, [], "a result for a player the user has left is dropped");
-        deliverMusicDjControl("package:regression-a", "package:regression-a", { mood: "calm" }, playLocal);
-        deliverMusicDjControl("custom", "custom", { path: "music/calm.mp3" }, playLocal);
+        deliverMusicDjControl(
+          "package:regression-a",
+          { musicPlayerSource: "package:regression-b", musicPlayerEnabled: true },
+          { mood: "calm" },
+          playLocal,
+        );
+        deliverMusicDjControl(
+          "package:regression-a",
+          { musicPlayerSource: "custom", musicPlayerEnabled: true },
+          { mood: "calm" },
+          playLocal,
+        );
+        deliverMusicDjControl(
+          "custom",
+          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: true },
+          { path: "music/calm.mp3" },
+          playLocal,
+        );
+        deliverMusicDjControl(
+          "package:regression-a",
+          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: false },
+          { mood: "calm" },
+          playLocal,
+        );
+        assert.deepEqual(calls, [], "a result for a player the user has left or turned off is dropped");
+        deliverMusicDjControl(
+          "package:regression-a",
+          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: true },
+          { mood: "calm" },
+          playLocal,
+        );
+        deliverMusicDjControl(
+          "custom",
+          { musicPlayerSource: "custom", musicPlayerEnabled: true },
+          { path: "music/calm.mp3" },
+          playLocal,
+        );
         assert.deepEqual(calls, ['regression-a.play:{"mood":"calm"}', "local"]);
       } finally {
         unregisterA();
