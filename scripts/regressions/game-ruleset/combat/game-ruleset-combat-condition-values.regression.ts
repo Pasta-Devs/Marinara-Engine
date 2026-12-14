@@ -447,7 +447,9 @@ try {
   refused(valued(putOn({ value: 0 })), wholeNumber);
   refused(valued(putOn({ value: -1 })), wholeNumber);
   refused(valued(putOn({ value: 101 })), wholeNumber);
-  refused(valued(putOn({ value: 1.5 })), /Invalid input/);
+  refused(valued(putOn({ value: 2.5 })), wholeNumber);
+  // What is no number at all is not told to be one: a reference off a sheet may have been meant.
+  refused(valued(putOn({ value: { abilityMod: 3 } })), /Invalid input/);
   refused(valued(putOn({ value: 5 })), /"frightened" holds a value of 4 at most, not 5/);
   refused(valued(putOn({ value: 1, condition: "blinded" })), /"blinded" holds no value/);
   refused(valued(putOn({ on: [] })), /Too small/);
@@ -803,12 +805,51 @@ try {
       },
     ],
   ];
+  // What an item's use does to a roll it is named on, in each of the places an item writes a use.
+  const plainUse = { kind: "heal", budget: "action", amount: { flat: 1 } };
+  const steadies = {
+    ...plainUse,
+    contextual: { modifiers: [{ to: "checks", flat: 1, kind: "item" }] },
+  };
+  const itemUses: [string, Record<string, unknown>][] = [
+    ["use", { use: steadies }],
+    [
+      "useTable",
+      {
+        use: { ...plainUse, rollsTable: true },
+        useTable: [
+          { weight: 1, label: "Nothing" },
+          { weight: 1, label: "Steady", use: steadies },
+        ],
+      },
+    ],
+    ["moreUses", { use: plainUse, moreUses: [{ label: "Steady", use: steadies }] }],
+  ];
+  for (const [where, item] of itemUses)
+    fileCarriers.push([
+      `the kind of what an item's ${where} does to a roll`,
+      { id: "charm", label: "Charm", item: { category: "gear", ...item } },
+    ]);
   for (const [what, entry] of fileCarriers) {
     const files = new Map([["catalogs/extra.json", { schemaVersion: 1, catalog: "extra", entries: [entry] }]]);
     assert.match(gate(856, doc(), files) ?? "", /capabilityApi 1\.859/, `${what} in a file is gated`);
     assert.doesNotMatch(gate(859, doc(), files) ?? "", /1\.859/, `${what} in a file installs at 1.859`);
   }
   // Written inline in a catalog of the ruleset itself.
+  for (const [where, item] of itemUses) {
+    const document = doc((d) => {
+      d.items = { categories: [{ id: "gear", label: "Gear" }], slots: [{ id: "hands", label: "Hands", count: 2 }] };
+      d.catalogs.push({
+        id: "gear",
+        label: "Gear",
+        holds: "items",
+        entries: [{ id: "charm", label: "Charm", item: { category: "gear", ...item } }],
+      });
+    });
+    accepted(document);
+    assert.match(gate(858, document) ?? "", /capabilityApi 1\.859/, `inline, an item's ${where} is gated`);
+    assert.doesNotMatch(gate(859, document) ?? "", /1\.859/, `inline, an item's ${where} installs at 1.859`);
+  }
   {
     const document = doc(
       (d) =>

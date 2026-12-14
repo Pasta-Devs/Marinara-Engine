@@ -5839,6 +5839,10 @@ export interface RulesetDestroysUpTo {
   when?: { value: RulesetValueRef; atLeast?: number; atMost?: number };
 }
 
+/** What a number an action puts a condition on at may be (1.859): said of one that is out of range or no
+ *  whole number, as the union it is in would say only that the input is invalid. */
+const CONDITION_VALUE_RANGE = "A condition's value is a whole number from 1 to 100";
+
 const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
   .object({
     condition: sheetId,
@@ -6062,7 +6066,11 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
     /** A number read off the sheet of whoever applies it, fixed as it goes on (Capability API
      *  1.274), for the condition's `temporary` to give: 5e's Heroism, its caster's spellcasting
      *  modifier. */
-    value: z.union([rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>, z.number().int()]).optional(),
+    value: z
+      .union([rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>, z.number().int()], {
+        error: (issue) => (typeof issue.input === "number" ? CONDITION_VALUE_RANGE : undefined),
+      })
+      .optional(),
     /** Put on only when its action's save lands in one of these result bands (Capability API 1.859), a
      *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
      *  success. Without it, as before, on a failed save. */
@@ -6118,7 +6126,7 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["value"],
-        message: "A condition's value is a whole number from 1 to 100",
+        message: CONDITION_VALUE_RANGE,
       });
     }
     if (applies.endsOnTarget?.includes(applies.condition)) {
@@ -25759,6 +25767,12 @@ export function eachRulesetConditionValue859(document: unknown, visit: (path: (s
       each(item.requires, [...at, "item", "requires"], (row, where) =>
         modifiers(plain(row)?.otherwise, [...where, "otherwise"]),
       );
+      // Each place an item writes a use.
+      const use = (holder: unknown, where: (string | number)[]) =>
+        modifiers(plain(plain(holder)?.use)?.contextual, [...where, "use", "contextual"]);
+      use(item, [...at, "item"]);
+      each(item.useTable, [...at, "item", "useTable"], use);
+      each(item.moreUses, [...at, "item", "moreUses"], use);
     }
   };
   const root = plain(document);
