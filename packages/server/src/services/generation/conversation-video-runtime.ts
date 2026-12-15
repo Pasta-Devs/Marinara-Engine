@@ -7,6 +7,7 @@ import {
   type GeneratedSceneVideo,
   type VideoReferenceImage,
   bytesToBase64,
+  sliceTextToLength,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -161,7 +162,9 @@ export async function generateConversationVideo(args: {
   // The selfie writer takes a short context; the end of the conversation is the moment the clip shows.
   const selfieContext =
     args.context?.trim() ||
-    (recent ? `The latest moment of this conversation:\n${recent.slice(-SELFIE_CONTEXT_MAX_CHARS)}` : "");
+    (recent
+      ? `The latest moment of this conversation:\n${sliceTextToLength(recent, SELFIE_CONTEXT_MAX_CHARS, true)}`
+      : "");
 
   let prompt = args.promptOverride?.trim() ?? "";
   if (!prompt) {

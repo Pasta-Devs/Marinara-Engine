@@ -38,6 +38,7 @@ import {
   type AdvancedMemorySettings,
   type AdvancedMemoryStatus,
   type PreparedAdvancedMemory,
+  sliceTextToLength,
 } from "@marinara-engine/shared";
 import type { DB } from "../db/connection.js";
 import { and, eq } from "../db/file-query.js";
@@ -5630,21 +5631,26 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     let windowLength = visible.slice(windowStart).reduce((length, message) => length + message.content.length + 1, 0);
     while (spanStart > 0 && windowStart > spanStart && windowLength < 6000)
       windowLength += visible[--windowStart]!.content.length + 1;
-    const query = visible
-      .slice(windowStart)
-      .map((message) => message.content)
-      .join("\n")
-      .slice(-6000);
+    const query = sliceTextToLength(
+      visible
+        .slice(windowStart)
+        .map((message) => message.content)
+        .join("\n"),
+      6000,
+      true,
+    );
     const queryWords = recallTerms(query);
-    const cueTexts = queryMessages.length ? queryMessages.map((message) => message.content.slice(-6000)) : [query];
+    const cueTexts = queryMessages.length
+      ? queryMessages.map((message) => sliceTextToLength(message.content, 6000, true))
+      : [query];
     const cueQueries = cueTexts.map(recallTerms);
     // Embeddings compare each of those user messages alone, never the window (#7699). Joined, the local embedder cut
     // them off at 512 wordpieces, and long story turns made every scene look alike: on a synthetic archive, an
     // unrelated question lifted every scene over the 0.45 floor below and a paraphrase reached a 24-scene shortlist
     // far less often. A record scores its best match; see bestOverQueries for the long turns among them.
     const vectorQueries = queryMessages.length
-      ? queryMessages.map((message) => message.content.slice(0, 6000) || query)
-      : [visible.at(-1)?.content.slice(0, 6000) || query];
+      ? queryMessages.map((message) => sliceTextToLength(message.content, 6000) || query)
+      : [sliceTextToLength(visible.at(-1)?.content ?? "", 6000) || query];
     const recallDiagnostics: AdvancedMemoryDecisionDiagnostics | undefined =
       ctx.settings.decisionEnabled && !input.readOnly
         ? {
