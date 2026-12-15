@@ -1577,7 +1577,7 @@ function renderRulesetSheetSection(
     (track.levels || track.boxes) && track.kinds ? [{ ...track, kinds: track.kinds }] : [],
   );
   const plainTracks = ruleset.sheet.live.tracks.filter((track) => !track.levels && !track.boxes);
-  // The conditions that hold a number (1.859), by the most each goes to. Nothing is said without one.
+  // The conditions that hold a number (1.860), by the most each goes to. Nothing is said without one.
   const numbered = ruleset.sheet.live.conditions.flatMap((condition) => {
     const value = ruleset.combat?.conditions?.find((one) => one.condition === condition.id)?.value;
     return value ? [`${condition.label} (up to ${value.max})`] : [];

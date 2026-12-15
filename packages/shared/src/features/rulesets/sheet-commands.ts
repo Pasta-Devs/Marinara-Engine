@@ -634,7 +634,7 @@ export function applySheetCommandTags(
   const rewritten = content.replace(createSheetCommandTagRegex(), (_match, rawBody: string) => {
     const body = rawBody ?? "";
     const parsed = parseSheetCommandTagBody(body);
-    // A `value` says something only of a condition that holds a number (1.859): on any other it is not
+    // A `value` says something only of a condition that holds a number (1.860): on any other it is not
     // part of the command, nor of its record.
     const numbered = parsed.op?.op === "condition" && rulesetConditionHoldsNumber(ctx.definition, parsed.op.condition);
     if (parsed.op?.op === "condition" && !numbered) delete parsed.op.value;

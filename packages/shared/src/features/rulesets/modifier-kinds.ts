@@ -1,4 +1,4 @@
-// Game Mode rulesets: which modifiers of one kind count (Capability API 1.859)
+// Game Mode rulesets: which modifiers of one kind count (Capability API 1.860)
 
 /**
  * The entries that count toward one number: of each kind only the best bonus and the worst penalty, the

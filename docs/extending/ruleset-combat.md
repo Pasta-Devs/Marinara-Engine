@@ -379,7 +379,7 @@ same keys for a d20 system:
     (Capability API 1.129): Dominate Person's applies is
     `{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`,
     which rolls once per blow at the applying action's stored DC without needing `saveWhenDamaged`.
-  - `value` (Capability API 1.859): the number a condition holds, such as frightened 2. It is
+  - `value` (Capability API 1.860): the number a condition holds, such as frightened 2. It is
     `{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`, and `decreases` is optional. See
     [Conditions with a value](#conditions-with-a-value).
   - The action economy (Capability API 1.76), as Haste and Slow change it:
@@ -487,7 +487,7 @@ same keys for a d20 system:
     never below 1 (Capability API 1.115). A health track of boxes has no maximum to halve. Health
     above the halved maximum is lost as the fight begins, and healing never goes past it.
 
-  A flat modifier may also carry `kind`, and a condition that holds a `value` may write `perValue` in place of `flat` (and in a `budgets` entry). Both are Capability API 1.859: see [Conditions with a value](#conditions-with-a-value).
+  A flat modifier may also carry `kind`, and a condition that holds a `value` may write `perValue` in place of `flat` (and in a `budgets` entry). Both are Capability API 1.860: see [Conditions with a value](#conditions-with-a-value).
 
   A modifier to `checks` may name its own `skills`, and one to `saves` its own `saves`, which narrow
   it in place of the condition's. Either may roll twice with `mode: "advantage"` or
@@ -1947,7 +1947,7 @@ The sword is not marked `nimble`, so it takes the ordinary step for the third at
 
 ### Conditions with a value
 
-Some conditions hold a number: frightened 2 puts a -2 on rolls, and slowed 1 takes one action from a turn. Give the condition a `value` and the fight keeps the number, counts it down and shows it. A ruleset that writes none of the keys below plays as it did. They need Capability API 1.859, and a package that ships any of them declares it.
+Some conditions hold a number: frightened 2 puts a -2 on rolls, and slowed 1 takes one action from a turn. Give the condition a `value` and the fight keeps the number, counts it down and shows it. A ruleset that writes none of the keys below plays as it did. They need Capability API 1.860, and a package that ships any of them declares it.
 
 This example is for a made-up system. Dread holds a number up to 4 and drops by 1 as its holder's turn ends. Mire takes an action for each point. Both are conditions the sheet lists, and `action` is the first budget in `combat.economy`.
 

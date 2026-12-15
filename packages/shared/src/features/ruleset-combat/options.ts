@@ -1663,7 +1663,7 @@ export interface RulesetBonusDice {
   dice: Array<{ count: number; sides: number; sign: 1 | -1 }>;
 }
 
-/** `modifiers` is everything that reaches this one roll, so kinds (1.859) are counted here as
+/** `modifiers` is everything that reaches this one roll, so kinds (1.860) are counted here as
  *  `rollBonuses` counts them for the roll itself. */
 export function rulesetBonusDice(modifiers: readonly RulesetConditionModifier[]): RulesetBonusDice {
   const bonus: RulesetBonusDice = { flat: 0, dice: [] };
@@ -3041,7 +3041,7 @@ export function rulesetSheetValue(
   return Number.isFinite(value) ? Math.trunc(value) : undefined;
 }
 
-/** The number a condition goes on at (1.859): the one written out, or one read off the sheet of whoever
+/** The number a condition goes on at (1.860): the one written out, or one read off the sheet of whoever
  *  puts it on, 1 with neither. Undefined for a condition that holds none. */
 export function rulesetAppliedPoints(
   definition: RulesetDefinition,
@@ -3757,7 +3757,7 @@ export function rulesetDamageModifiers(
       const { condition, level, item, modifier } = entry;
       // Only a fall's own damage (1.413): Slow Fall.
       if (modifier.falls) return false;
-      // Had already this turn, it hides no other of its kind (1.859).
+      // Had already this turn, it hides no other of its kind (1.860).
       if (modifier.kind && modifier.oncePer && !taken && !rulesetOncePerTurnLeft(state, holder, entry)) return false;
       if (unrolled && !modifier.alsoUnrolled) return false;
       if (modifier.attacks && modifier.attacks !== "any" && modifier.attacks !== (weapon ? "weapon" : "spell"))
@@ -3783,7 +3783,7 @@ export function rulesetDamageModifiers(
   );
 }
 
-/** The changes to one blow's damage that count (1.859), dealt or taken but never the two together: kinds
+/** The changes to one blow's damage that count (1.860), dealt or taken but never the two together: kinds
  *  compete within the damage type a change names, so a typed one hides none that names no type. */
 export function rulesetDamageKindsCounted(modifiers: readonly RulesetConditionModifier[]): RulesetConditionModifier[] {
   return rulesetKindsCounted(modifiers, ({ modifier: { kind, flat, damageType } }) => ({
@@ -5054,7 +5054,7 @@ export function rulesetSaveFailChances(
 }
 
 /**
- * Each result an action's save can have on one target, and its chance (1.859): what `rulesetAppliesOn`
+ * Each result an action's save can have on one target, and its chance (1.860): what `rulesetAppliesOn`
  * reads to say which conditions go on, for weighing a list that names results (`on`). The band is left
  * out where the fight settles the save with no roll of its own: a plain success or failure. Its chances
  * add up to 1, and those of the failures are what `rulesetSaveFailChances` gives. With no save to make,
@@ -6964,7 +6964,7 @@ export function rulesetAnswerDeflects(
   if (!target) return null;
   const applied = new Set((action.applies ?? []).map((entry) => entry.condition));
   const active = new Set(rulesetCombatConditions(definition, target));
-  // One that holds a number (1.859) changes it only by going on higher, and takes the place of itself.
+  // One that holds a number (1.860) changes it only by going on higher, and takes the place of itself.
   const raised = new Map<string, number>();
   for (const entry of action.applies ?? []) {
     const points = rulesetAppliedPoints(definition, actor, entry);
@@ -6984,7 +6984,7 @@ export function rulesetAnswerDeflects(
   if (held.roll.natural) return false;
   const attacker = window.resume?.kind === "action" ? rulesetCombatant(state, window.resume.actorId) : undefined;
   const blow = attacker && window.resume?.kind === "action" ? actionOf(attacker, window.resume.optionId) : undefined;
-  // What it adds beside what they hold already (1.859): a bonus no better than one of its kind adds nothing.
+  // What it adds beside what they hold already (1.860): a bonus no better than one of its kind adds nothing.
   const reaches = (modifier: RulesetConditionModifier["modifier"]) =>
     defenseModifierReaches(modifier, state, target, attacker, blow);
   const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>

@@ -73,7 +73,7 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
       ? (definition.sheet.live.tracks.find((track) => track.id === health.track)?.label ?? health.track)
       : (definition.sheet.live.pools.find((pool) => pool.id === health.pool)?.label ?? health.pool);
   const conditionLabel = new Map(definition.sheet.live.conditions.map((entry) => [entry.id, entry.label]));
-  /** Some of a member's conditions by name, each with the number it is at where it holds one (1.859). */
+  /** Some of a member's conditions by name, each with the number it is at where it holds one (1.860). */
   const said = (member: RulesetEncounterSummary["party"][number], conditions: string[]) =>
     conditions
       .map((id) => rulesetConditionSaid({ label: conditionLabel.get(id) ?? id, points: member.conditionPoints?.[id] }))

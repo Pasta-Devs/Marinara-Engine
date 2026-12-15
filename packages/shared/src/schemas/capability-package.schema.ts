@@ -1720,13 +1720,13 @@ const capabilityPackageManifestBaseSchema = z
 //        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
 //        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
 //        only when it cannot work without it. No permission.
-// 1.859: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
+// 1.860: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
 //        (a whole number up to `max`, counted down by `decreases`), `perValue` on its modifiers and
 //        budgets, a whole-number `value` and `on` (the result bands that put it on) on a condition an
 //        action applies, and `kind` on a modifier of a condition, a level or an item, so changes of one
 //        kind do not add up. Not a soft seam: an Engine that cannot read them refuses the whole ruleset
-//        file, so a package that ships any declares 1.859. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 859 } as const);
+//        file, so a package that ships any declares 1.860. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 860 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

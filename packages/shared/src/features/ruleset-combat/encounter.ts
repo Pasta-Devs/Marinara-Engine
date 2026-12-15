@@ -558,20 +558,20 @@ export function writeRulesetSheet(
   return true;
 }
 
-/** A tracked condition and what waits beneath it (1.859), the one that counts first. Read off a stored
+/** A tracked condition and what waits beneath it (1.860), the one that counts first. Read off a stored
  *  fight, so anything beneath that is no entry of the same condition is passed over. */
 export function rulesetHeldEntries(entry: RulesetTrackedCondition): RulesetTrackedCondition[] {
   if (!Array.isArray(entry.beneath)) return [entry];
   return [entry, ...entry.beneath.filter((one) => one?.condition === entry.condition)];
 }
 
-/** Every entry on this combatant, each after what waits beneath it (1.859): taken off in this order, one
+/** Every entry on this combatant, each after what waits beneath it (1.860): taken off in this order, one
  *  that ends with the entry above it never takes over first. */
 export function rulesetAllEntries(combatant: RulesetCombatant): RulesetTrackedCondition[] {
   return combatant.tracked.flatMap((entry) => (entry.beneath ? rulesetHeldEntries(entry).reverse() : [entry]));
 }
 
-/** What is left of one condition once some of its entries are gone (1.859), highest first: the first of
+/** What is left of one condition once some of its entries are gone (1.860), highest first: the first of
  *  them with the rest beneath it, as `tracked` holds it, or nothing where none is left. */
 export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): RulesetTrackedCondition[] {
   const [top, ...beneath] = entries;
@@ -581,7 +581,7 @@ export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): R
   return [top];
 }
 
-/** The number this combatant holds a condition at (1.859), 1 where none is stored. Undefined for a
+/** The number this combatant holds a condition at (1.860), 1 where none is stored. Undefined for a
  *  condition that holds none. A sheet that holds the condition says it: the fight writes every change
  *  there, and what an aura spreads over it never reaches the sheet. */
 export function rulesetConditionPoints(
@@ -602,7 +602,7 @@ export function rulesetConditionPoints(
   return rulesetPointsHeld(value, counts[0]?.points);
 }
 
-/** The entry for a condition with a number that a sheet holds before the fight has put it on (1.859). */
+/** The entry for a condition with a number that a sheet holds before the fight has put it on (1.860). */
 export function rulesetCarriedEntry(
   value: { max: number },
   live: RulesetLiveState,
@@ -1600,7 +1600,7 @@ export type RulesetActiveCondition = RulesetCombatCondition & {
   defeats?: true;
   /** What standing in a zone does (1.179), named for the zone. */
   zone?: true;
-  /** The number it is held at (1.859), each `perValue` of it already turned into a `flat`. */
+  /** The number it is held at (1.860), each `perValue` of it already turned into a `flat`. */
   points?: number;
 };
 
@@ -1689,7 +1689,7 @@ export interface RulesetConditionModifier {
   level?: number;
   derived?: true;
   item?: true;
-  /** The number the condition is held at (1.859), where it holds one. */
+  /** The number the condition is held at (1.860), where it holds one. */
   points?: number;
   modifier: NonNullable<RulesetCombatCondition["modifiers"]>[number];
 }
@@ -1701,7 +1701,7 @@ export interface RulesetConditionModifier {
  * that names one of them (an item's gate), since its contests roll the fight's own checks; a change
  * that only rolls twice adds nothing here.
  *
- * Every one of them, those of one kind (1.859) included: a caller narrows the list to its own roll first
+ * Every one of them, those of one kind (1.860) included: a caller narrows the list to its own roll first
  * and then counts kinds with `rulesetKindsCounted`, so what the roll never reaches hides nothing.
  */
 export function rulesetConditionModifiers(
@@ -6697,7 +6697,7 @@ export function rulesetMovementAllowance(
       !ignoring?.has(condition) && !(kept.has(condition) && ((modifier.flat ?? 0) < 0 || (modifier.times ?? 1) < 1)),
   );
   let speed = base;
-  // Of one kind only the best and the worst count (1.859).
+  // Of one kind only the best and the worst count (1.860).
   for (const { modifier } of rulesetKindsCounted(changes, (one) => one.modifier)) speed += modifier.flat ?? 0;
   for (const { modifier } of changes) speed *= modifier.times ?? 1;
   // Bearing more than it carries at its full pace (1.641): half speed, or the speed it keeps then
@@ -8441,7 +8441,7 @@ export function rulesetSyncAuras(
         entry.clock = "turn-start";
         continue;
       }
-      // What others put on beneath it (1.859) is no part of the aura, so it stays, and nothing came off.
+      // What others put on beneath it (1.860) is no part of the aura, so it stays, and nothing came off.
       const left = rulesetRestacked(rulesetHeldEntries(entry).slice(1));
       target.tracked = target.tracked.flatMap((one) => (one === entry ? left : [one]));
       if (left.length) continue;

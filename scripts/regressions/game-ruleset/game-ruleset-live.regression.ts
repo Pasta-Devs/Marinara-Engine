@@ -1086,7 +1086,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   );
 }
 
-// ── A condition that holds a number (1.859) ──
+// ── A condition that holds a number (1.860) ──
 // Set, lowered and kept by the same command a plain condition is put on with, saved only where it is
 // above 1, and gone with the condition.
 {

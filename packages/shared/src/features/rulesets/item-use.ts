@@ -317,7 +317,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     return result.now;
   };
   /** Puts a condition on its user and names it, or says nothing where it cannot go on. `timed` is for
-   *  what may have a clock of its own outside a fight. One that holds a number (1.859) always may, and
+   *  what may have a clock of its own outside a fight. One that holds a number (1.860) always may, and
    *  keeps the higher of the two with its clock, or of two at one number the longer. */
   const putOn = (
     applies: Pick<NonNullable<typeof use.applies>[number], "condition" | "value" | "lastsDays" | "whileItemWorn">,
@@ -452,7 +452,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         parts.push({ kind: "raise", amount: raise.by, label: ability?.label ?? id, now: String(scores[id]) });
       }
     }
-    // Nothing is rolled here, so where results put different things on (1.859), a plain failure's go on.
+    // Nothing is rolled here, so where results put different things on (1.860), a plain failure's go on.
     for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, false)) {
       // Read off the user as it applies (1.167), what came before it included.
       if (applies.when && !sheetWithin(applies.when)) continue;
@@ -495,7 +495,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      // A basic save (1.855), and one whose results put different things on (1.859), reads only its band, as
+      // A basic save (1.855), and one whose results put different things on (1.860), reads only its band, as
       // a fight's save does: by the margin and the kept die's natural, never the check's own natural success
       // (a natural 20 short of the DC fails).
       const { resolution } = definition;

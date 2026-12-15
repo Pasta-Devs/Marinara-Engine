@@ -610,7 +610,7 @@ try {
     assert.deepEqual(immune && immune.type === "condition" && [immune.targetId, immune.reason], ["rats", "immune"]);
   }
 
-  // ── Crashed as it opens with the condition on their sheet already, at a number (1.859): that number ──
+  // ── Crashed as it opens with the condition on their sheet already, at a number (1.860): that number ──
   {
     const numbered = variantOf((doc) => {
       delete doc.combat.initiative.plus;

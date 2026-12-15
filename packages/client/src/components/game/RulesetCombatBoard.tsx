@@ -1112,7 +1112,7 @@ export function RulesetCombatBoard({
                                 </span>
                               }
                             />
-                            {/* The number it is held at (1.859), beside its mark. */}
+                            {/* The number it is held at (1.860), beside its mark. */}
                             {condition.points !== undefined && (
                               <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white ring-1 ring-white/50">
                                 {condition.points}

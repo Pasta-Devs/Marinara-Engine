@@ -74,7 +74,7 @@ function logLine(event: DirectedRulesetView["events"][number]["event"], nameOf: 
     case "heal":
       return `${nameOf(event.targetId)} heals ${event.amount} (${event.health}/${event.maxHealth})`;
     case "condition":
-      // One that holds a number (1.859): the one that counts now, whatever the event did to it.
+      // One that holds a number (1.860): the one that counts now, whatever the event did to it.
       if (event.points !== undefined)
         return `${nameOf(event.targetId)} is now ${event.condition} ${event.under ?? event.points}`;
       return `${nameOf(event.targetId)} ${event.active ? "is now" : "is no longer"} ${event.condition}`;

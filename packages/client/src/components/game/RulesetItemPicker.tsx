@@ -212,7 +212,7 @@ function rulesetItemUseSaveText(
       ? t("ui.game.gameinventory.useSaveOf", { save: save.save, difficulty: save.difficulty })
       : t("ui.game.gameinventory.useSave", { save: save.save });
   if (save.onSuccess === "half") return t("ui.game.gameinventory.useSaveHalf", { save: saved });
-  // One that still puts something on (1.859) keeps off the damage alone.
+  // One that still puts something on (1.860) keeps off the damage alone.
   if (save.onSuccess === "negates" && save.puts)
     return damage ? t("ui.game.gameinventory.useSaveAvoids", { save: saved }) : saved;
   if (save.onSuccess === "negates") return t("ui.game.gameinventory.useSaveNegates", { save: saved });

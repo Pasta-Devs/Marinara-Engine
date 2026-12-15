@@ -1470,7 +1470,7 @@ export function rulesetBasicSaveShare(saved: boolean, critical: boolean): number
 }
 
 /**
- * What a save puts on (Capability API 1.859): an entry with `on` where the band the save landed in is one it
+ * What a save puts on (Capability API 1.860): an entry with `on` where the band the save landed in is one it
  * names, a success too, and an entry without one where the save failed. A save made or failed some other way
  * than its band says (a Legendary Resistance, a friend who lets it in), or with no roll, is a plain success
  * or failure, as it is for the damage of a basic save.

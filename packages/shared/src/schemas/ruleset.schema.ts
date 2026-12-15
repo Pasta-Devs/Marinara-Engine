@@ -233,7 +233,7 @@ export const rulesetValueRefSchema = z
   });
 
 export type RulesetValueRef = z.infer<typeof rulesetValueRefSchema>;
-/** The value an applied condition carries as a reference: a plain whole number (Capability API 1.859) is
+/** The value an applied condition carries as a reference: a plain whole number (Capability API 1.860) is
  *  the constant it says, and a reference is as it was. */
 export function rulesetAppliedValueRef(value: RulesetValueRef | number): RulesetValueRef {
   return typeof value === "number" ? { const: value } : value;
@@ -5805,9 +5805,9 @@ export interface RulesetCatalogApplies {
   raisesMax?: { dice?: string; flat?: number; perStep?: number };
   destroysUpTo?: RulesetDestroysUpTo[];
   /** A number read off the sheet of whoever applies it (1.274), or, for a condition that holds a
-   *  `value`, the whole number it goes on at (1.859). */
+   *  `value`, the whole number it goes on at (1.860). */
   value?: RulesetValueRef | number;
-  /** The result bands (`resolution.outcomes.tiers` ids) of the action's save that put it on (1.859). */
+  /** The result bands (`resolution.outcomes.tiers` ids) of the action's save that put it on (1.860). */
   on?: string[];
   lastsDays?: RulesetLastsDays;
   whileItemWorn?: true;
@@ -5839,7 +5839,7 @@ export interface RulesetDestroysUpTo {
   when?: { value: RulesetValueRef; atLeast?: number; atMost?: number };
 }
 
-/** What a number an action puts a condition on at may be (1.859): said of one that is out of range or no
+/** What a number an action puts a condition on at may be (1.860): said of one that is out of range or no
  *  whole number, as the union it is in would say only that the input is invalid. */
 const CONDITION_VALUE_RANGE = "A condition's value is a whole number from 1 to 100";
 
@@ -6071,7 +6071,7 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
         error: (issue) => (typeof issue.input === "number" ? CONDITION_VALUE_RANGE : undefined),
       })
       .optional(),
-    /** Put on only when its action's save lands in one of these result bands (Capability API 1.859), a
+    /** Put on only when its action's save lands in one of these result bands (Capability API 1.860), a
      *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
      *  success. Without it, as before, on a failed save. */
     on: uniqueIds(8).optional(),
@@ -13453,10 +13453,10 @@ const combatModifierBaseSchema = z
      *  attacks and spells deal an extra 1d8 necrotic damage to the target". */
     alsoUnrolled: z.literal(true).optional(),
     flat: z.number().int().min(-100).max(100).optional(),
-    /** A flat change times the value its condition holds (Capability API 1.859): `-1` under frightened
+    /** A flat change times the value its condition holds (Capability API 1.860): `-1` under frightened
      *  2 is -2. Only a condition that declares a `value` takes it. */
     perValue: z.number().int().min(-100).max(100).optional(),
-    /** The kind of change it is (Capability API 1.859), a name the ruleset picks: on any one number the
+    /** The kind of change it is (Capability API 1.860), a name the ruleset picks: on any one number the
      *  best bonus and the worst penalty of each kind count, and changes of different kinds, or of none,
      *  add. A flat or `perValue` change only. */
     kind: sheetId.optional(),
@@ -13737,7 +13737,7 @@ const combatModifierBaseSchema = z
 export interface RulesetCombatModifierDeclaration extends z.infer<typeof combatModifierBaseSchema> {}
 const combatModifierSchema: z.ZodType<RulesetCombatModifierDeclaration, unknown> = combatModifierBaseSchema;
 
-/** `perValue` multiplies the value of the condition that holds the modifier (Capability API 1.859), so a
+/** `perValue` multiplies the value of the condition that holds the modifier (Capability API 1.860), so a
  *  level, an item or an applied effect, which hold none, take only a flat change. */
 function modifiersTakeNoPerValue(
   holder: string,
@@ -13755,7 +13755,7 @@ function modifiersTakeNoPerValue(
   });
 }
 
-/** The number a combat condition holds (Capability API 1.859): a whole number from 1 to `max`, and what
+/** The number a combat condition holds (Capability API 1.860): a whole number from 1 to `max`, and what
  *  counts it down as its holder's turn starts or ends. */
 export interface RulesetConditionValue {
   max: number;
@@ -15472,7 +15472,7 @@ const combatConditionSchema = z
           .object({
             budget: sheetId,
             flat: z.number().int().min(-10).max(10).optional(),
-            /** That much for each of the condition's `value` (Capability API 1.859): slowed 2 with `-1`
+            /** That much for each of the condition's `value` (Capability API 1.860): slowed 2 with `-1`
              *  takes two actions. One of `flat` and `perValue`. */
             perValue: z.number().int().min(-10).max(10).optional(),
           })
@@ -15484,7 +15484,7 @@ const combatConditionSchema = z
       .min(1)
       .max(4)
       .optional(),
-    /** The number it holds (Capability API 1.859): put on, it is a whole number from 1 to `max`, 1 where
+    /** The number it holds (Capability API 1.860): put on, it is a whole number from 1 to `max`, 1 where
      *  nothing says more, counted down by `decreases`. A modifier's or budget's `perValue` is for each
      *  of it. Put on again, the higher number stays and numbers never add. */
     value: conditionValueSchema.optional(),
@@ -20213,7 +20213,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
   }
 
-  // The conditions an action puts on, against the ruleset's own (1.859). Inline catalogs are read entry by
+  // The conditions an action puts on, against the ruleset's own (1.860). Inline catalogs are read entry by
   // entry in rulesetCatalogEntryIssues.
   conditionValueIssues(def, { combat: { conditions: def.combat?.conditions } }, (path, message) =>
     issue(path, message),
@@ -25735,14 +25735,14 @@ function eachRulesetApplied(
   }
 }
 
-/** Every use of the keys of Capability API 1.859 in a ruleset or a catalog file: `value` on a combat
+/** Every use of the keys of Capability API 1.860 in a ruleset or a catalog file: `value` on a combat
  *  condition, `perValue` and `kind` on the modifiers of a condition, a level, an item and an applied
  *  effect and `perValue` on a condition's budget, and a whole-number `value` or an `on` on a condition an
  *  action puts on. Read by position, never by key name alone: only the objects that accept the keys are
  *  looked at, because a field, a budget or a map may use the same names as ids the author chose, and an
  *  applied `value` that is a reference (1.274) is not new. `visit` gets the path of the key. The import
  *  check and the package gate read these alike. */
-export function eachRulesetConditionValue859(document: unknown, visit: (path: (string | number)[]) => void): void {
+export function eachRulesetConditionValue860(document: unknown, visit: (path: (string | number)[]) => void): void {
   const plain = (value: unknown): Record<string, unknown> | undefined =>
     value !== null && typeof value === "object" && !Array.isArray(value)
       ? (value as Record<string, unknown>)
@@ -25796,7 +25796,7 @@ export function eachRulesetConditionValue859(document: unknown, visit: (path: (s
   });
 }
 
-/** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.859) goes on a
+/** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.860) goes on a
  *  condition that declares one, no higher than its `max`; `raisesMax` goes on one that declares none, as
  *  several may hold such a condition and each would raise it; `on` names the result bands of the save of the
  *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
