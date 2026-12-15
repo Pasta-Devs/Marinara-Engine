@@ -16021,7 +16021,7 @@ const combatCheckSchema = z.object({ id: sheetId, label, value: rulesetValueRefS
 
 /** A condition a contest's result puts on. `rounds` gives it a clock; without one it lasts until
  *  something ends it. `value` (Capability API 1.862) is the number it goes on at, for a condition that
- *  holds one (frightened 2). */
+ *  holds one (a condition held at 2). */
 const contestAppliesSchema = z
   .object({
     condition: sheetId,

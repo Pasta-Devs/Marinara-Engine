@@ -1832,7 +1832,7 @@ Contests are Capability API 1.43 for a packaged ruleset.
 
 In some systems the target of a trip or a threat rolls nothing. The one acting makes a check against a number built from the target's own save or check, and the check has four possible results. Write `defenderDc` in place of `defender` or `difficulty`. In a fight that reads four results, say what a critical success does with `onCriticalWin` and what a critical failure does with `onCriticalLoss`. Every key in this part needs Capability API 1.862, `value` and `damage` included.
 
-This example is a trip and a threat in the 2e style. The sheet has the saves `reflex` and `will`, `combat.checks` has `athletics` and `intimidation`, `frightened` is a condition with a `value`, and the fight reads four results as in [Four degrees of success](#four-degrees-of-success):
+This example is a trip and a threat in the 2e style. The sheet has the saves `reflex` and `will`, `combat.checks` has `athletics` and `intimidation`, `frightened` is a condition with a `value`, the fight reads four results as in [Four degrees of success](#four-degrees-of-success), and `combat.distance` is set, since Demoralize's `reach` needs it:
 
 ```json
 "contests": [
@@ -1872,7 +1872,7 @@ The DC is 10 plus the target's bonus on that save. A fighter with Athletics +7 t
 | 7   | 14    | Failure          | Nothing                                          |
 | 1   | 8     | Critical failure | The fighter falls prone                          |
 
-The total of 8 misses by 7, which is a failure, and the natural 1 moves it down one band. Trip is a `strike` contest, so a second attack in the same turn takes the -5 of `multipleAttack`: the same 8 on the die then totals 10, a failure. The log prints the roll and the band: "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
+The total of 8 misses by 7, which is a failure, and the natural 1 moves it down one band. Trip is a `strike` contest, so a second attack in the same turn takes the -5 of `multipleAttack`: a die of 8 on the second attack totals 10, a failure. The log prints the roll and the band: "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
 
 - **`defenderDc`** is `{ "save": <save id> }` or `{ "check": <id in combat.checks> }`, with an optional `base` from 0 to 100 (10 when left out). The DC is `base` plus the target's number for that save or check at the moment of the contest. A target with no number for it counts 0.
 - **What the DC counts.** The target's flat condition modifiers to that save or check count, and modifiers of one kind count as in [Numbers of one kind](#numbers-of-one-kind). Nothing that belongs to a roll counts, because the target makes none: dice added to a roll, advantage or disadvantage, a bonus held back for after a roll, cover, and failing a save without rolling.
