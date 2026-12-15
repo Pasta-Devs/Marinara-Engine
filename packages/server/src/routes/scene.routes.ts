@@ -35,6 +35,7 @@ import {
   resolveGameContentBoundaries,
   resolveGameRatingGuidelines,
   sliceTextToLength,
+  normalizeSceneSummaryPromptSettings,
   resolveSceneSummaryPrompt,
   SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
 } from "@marinara-engine/shared";
@@ -759,6 +760,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
+    const summarySettings = await appSettings.get(SCENE_SUMMARY_PROMPT_SETTINGS_KEY);
     const summaryPrompt: ChatMessage[] = [
       {
         role: "system",
@@ -788,7 +790,7 @@ export async function sceneRoutes(app: FastifyInstance) {
           sceneText,
           ``,
           // The Scene Summary prompt saved in the End Scene window, or the built-in default.
-          resolveSceneSummaryPrompt(await appSettings.get(SCENE_SUMMARY_PROMPT_SETTINGS_KEY)),
+          resolveSceneSummaryPrompt(summarySettings),
         ].join("\n"),
       },
     ];
@@ -799,7 +801,10 @@ export async function sceneRoutes(app: FastifyInstance) {
     );
 
     let result: ChatCompletionResult;
-    const summaryMaxTokens = provider.maxTokensOverrideValue ?? 1024;
+    // About two tokens a word, so a long word limit is not cut off by the 1,024 default.
+    const summaryMaxTokens =
+      provider.maxTokensOverrideValue ??
+      Math.max(1024, normalizeSceneSummaryPromptSettings(summarySettings).maxWords * 2);
     try {
       result = await provider.chatComplete(summaryPrompt, {
         model: conn.model,

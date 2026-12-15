@@ -23,6 +23,7 @@ const { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentDefinitions } =
 const app = await buildApp();
 const requests: Array<{
   messages: Array<{ content: string }>;
+  max_tokens?: number;
   max_completion_tokens?: number;
   reasoning_effort?: string;
   verbosity?: string;
@@ -1027,6 +1028,7 @@ try {
       ),
     "the scene summary keeps the old instructions by default",
   );
+  assert.equal(requests.at(-1)!.max_tokens, 1024, "the default word limit keeps the 1,024-token summary");
   const returned = await api("GET", `/api/chats/${origin.id}/messages`);
   assert.ok(
     returned.at(-1).content.startsWith("*Scene persona and Alice returned"),
@@ -1117,6 +1119,16 @@ try {
     "the scene summary uses the saved instructions and word limit",
   );
   assert.ok(!savedSummaryRequest.includes("vivid but concise"), "the saved instructions replace the default ones");
+  // A long word limit raises the 1,024-token default, so the summary is not cut off.
+  await api("PUT", "/api/app-settings/scene-summary-prompts", { value: JSON.stringify({ maxWords: 1500 }) });
+  const longScene = await api("POST", "/api/scene/create", {
+    originChatId: origin.id,
+    plan: { ...plan, characterIds: [ids[1]] },
+    initiatorCharId: ids[1],
+  });
+  await api("POST", "/api/scene/conclude", { sceneChatId: longScene.chatId, connectionId: conn.id });
+  assert.ok(requests.at(-1)!.messages.at(-1)!.content.includes("(max 1500 words)"), "the default asks for 1500 words");
+  assert.equal(requests.at(-1)!.max_tokens, 3000, "a 1500-word summary gets 3,000 tokens");
 } finally {
   mock.timers.reset();
   await new Promise<void>((resolve) => provider.close(() => resolve()));
