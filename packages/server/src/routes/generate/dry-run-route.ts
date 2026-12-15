@@ -1137,10 +1137,13 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       parameterLayers: [connectionParams, chatParams],
       extraReserveTokens: ephemeralDryRunTokens,
     });
-    const summaryVisibleMessages = mappedMessages.filter(
-      (message): message is (typeof mappedMessages)[number] & { id: string } =>
-        typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
-    );
+    const summaryVisibleMessages =
+      promptParts?.includeHistory === false
+        ? []
+        : mappedMessages.filter(
+            (message): message is (typeof mappedMessages)[number] & { id: string } =>
+              typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
+          );
     const activeChatSummary = advancedMemoryEnabled
       ? null
       : await resolveRoleplayChatSummaryForPrompt({

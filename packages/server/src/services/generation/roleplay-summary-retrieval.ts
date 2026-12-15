@@ -38,6 +38,11 @@ const MESSAGE_OVERHEAD_TOKENS = 4;
  * When "Hide summarised messages" is on, the window is bounded by the configured recent tail (matching
  * `capSummarizedHistory` so both paths always select the same summaries); otherwise it is bounded by
  * `contextBudgetTokens` (when finite, with <= 0 meaning no history is guaranteed to fit).
+ *
+ * ponytail: estimates the sent window before prompt assembly using a 75% pre-assembly context budget
+ * (or the configured tail when hiding is on). Ceiling: on very tight contexts where fixed prompt content
+ * trims away messages that looked in-budget (or trims inside the configured tail), those messages' recaps
+ * will not be re-added after fitting; upgrade path is an iterative post-assembly pass like memory-recall-context.ts.
  */
 export function buildRoleplaySummaryHistoryContext(args: {
   allMessages: ReadonlyArray<{ id: string }>;

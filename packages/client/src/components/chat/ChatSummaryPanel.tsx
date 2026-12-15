@@ -410,7 +410,7 @@ export function ChatSummaryPanel({
   const batchEntryRangesRef = useRef<ChatSummaryBatchEntryRange[]>([]);
   const generateSummary = useGenerateSummary();
   const updateMeta = useUpdateChatMetadata({ serialize: true });
-  const pendingTailSaveRef = useRef<Promise<unknown> | null>(null);
+  const pendingTailSaveRef = useRef<{ chatId: string; promise: Promise<unknown> } | null>(null);
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -1732,8 +1732,8 @@ export function ChatSummaryPanel({
                 // Writes per-chat metadata only — never the global ui.store.
                 onChange={(checked) => {
                   const pendingTail = pendingTailSaveRef.current;
-                  if (checked && pendingTail) {
-                    void pendingTail
+                  if (checked && pendingTail && pendingTail.chatId === chatId) {
+                    void pendingTail.promise
                       .then(() => {
                         updateMeta.mutate({ id: chatId, hideSummarisedMessages: true });
                       })
@@ -1753,15 +1753,16 @@ export function ChatSummaryPanel({
                     min={SUMMARY_TAIL_MESSAGES.MIN}
                     value={summaryTail}
                     onCommit={(value) => {
-                      const save = updateMeta.mutateAsync({
+                      const promise = updateMeta.mutateAsync({
                         id: chatId,
                         summaryTailMessages: value,
                       });
-                      pendingTailSaveRef.current = save;
-                      void save
+                      const entry = { chatId, promise };
+                      pendingTailSaveRef.current = entry;
+                      void promise
                         .catch(() => undefined)
                         .finally(() => {
-                          if (pendingTailSaveRef.current === save) pendingTailSaveRef.current = null;
+                          if (pendingTailSaveRef.current === entry) pendingTailSaveRef.current = null;
                         });
                     }}
                     className="w-16 rounded-md bg-[var(--secondary)] px-2 py-1 text-right text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
