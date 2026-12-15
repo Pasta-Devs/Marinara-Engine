@@ -1730,7 +1730,10 @@ const capabilityPackageManifestBaseSchema = z
 //        action applies, and `kind` on a modifier of a condition, a level or an item, so changes of one
 //        kind do not add up. Not a soft seam: an Engine that cannot read them refuses the whole ruleset
 //        file, so a package that ships any declares 1.860. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 860 } as const);
+// 1.861: a package's client script may compile and run WebAssembly (#10847): the page policy allows
+//        'wasm-unsafe-eval', and eval() and new Function() stay refused. A package that needs it declares
+//        1.861 so an older Engine, which refuses WebAssembly, does not install it. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 861 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
