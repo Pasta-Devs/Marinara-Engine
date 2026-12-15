@@ -1315,6 +1315,46 @@ try {
       );
     }
 
+    // ── What the log says of a contest rolled against a DC ──
+    {
+      const t = ((key: string, params: Record<string, unknown> = {}) =>
+        (english[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(params[name] ?? ""))) as never;
+      const state = opened(four);
+      const view = { combatants: state.combatants.map((one) => ({ id: one.id, name: one.name })) } as never;
+      const line = (definition: RulesetDefinition, event: RulesetCombatEvent) =>
+        rulesetCombatEventLine(event, rulesetCombatNames(definition, view, t), t);
+      const saveLabel = four.sheet.saves.find((one) => one.id === "dex_save")!.label;
+      const bands = [
+        [[18, 4], 25, "Critical success", "succeeds"],
+        [[8], 15, "Success", "succeeds"],
+        [[7], 14, "Failure", "fails"],
+        [[1], 8, "Critical failure", "fails"],
+      ] as const;
+      for (const [faces, total, band, ending] of bands) {
+        const { contest } = tripped(opened(four), ...faces);
+        assert.equal(
+          line(four, contest),
+          `Fighter tries Trip on Target: ${faces[0]} + 7 = ${total} with Athletics against ${saveLabel} DC 15, ${band}: ${ending}.`,
+        );
+      }
+      // A check names its own label.
+      const { contest } = tripped(opened(four), 8);
+      const checked = { ...contest, against: { kind: "check" as const, id: "notice" } };
+      assert.match(line(four, checked) ?? "", /against Perception DC 15, Success: succeeds\.$/);
+      // A fight that reads two results has no band to name, only the DC it was rolled against.
+      const { band: _band, ...plain } = contest;
+      assert.equal(
+        line(four, plain),
+        `Fighter tries Trip on Target: 8 + 7 = 15 with Athletics against ${saveLabel} DC 15, and succeeds.`,
+      );
+      // Without what it was rolled against, a number to meet reads as it always has.
+      const { against: _against, band: _unbanded, ...fixed } = contest;
+      assert.equal(
+        line(four, fixed),
+        "Fighter tries Trip on Target: 8 + 7 = 15 with Athletics against DC 15, and succeeds.",
+      );
+    }
+
     // ── The odds, the menu and opponents ──
     const contestAt = (definition: RulesetDefinition, state: RulesetEncounterState, id: string) => {
       const action = who(state, "fighter").actions.find((one) => one.id === `contest:${id}`)!;

@@ -42,6 +42,8 @@ export interface RulesetCombatNames {
   /** The label of a derived value a level reads. */
   derived: (id: string) => string;
   tier: (id: string) => string;
+  /** One of the result bands the ruleset's outcomes name, by id. */
+  band: (id: string) => string;
   /** One of the ways an attack may be made where initiative is a number attacks move. */
   style: (id: string) => string;
   /** What this ruleset calls the number an attack is rolled against: "AC", "Guard", whatever the
@@ -115,6 +117,7 @@ export function rulesetCombatNames(
     track: lookup(definition.sheet.live.tracks),
     derived: lookup(definition.sheet.derived),
     tier: lookup(definition.combat?.threat?.tiers),
+    band: lookup(definition.resolution.outcomes?.tiers),
     style: lookup(definition.combat?.initiative.resource?.styles),
     defense: text(rulesetValueLabel(definition, definition.combat?.defense)),
     symbol: lookup(definition.resolution.kind === "symbol-pool" ? definition.resolution.symbols : []),
@@ -720,6 +723,31 @@ export function rulesetCombatEventLine(
           check: attacker.check,
           dc: event.escapeDc,
         });
+      }
+      // Rolled against the target's own save or check (1.862): what it was, with its number, and the
+      // ruleset's own label for the result band where the fight reads four.
+      if (event.difficulty !== undefined && event.against) {
+        const against = event.against.kind === "save" ? names.save(event.against.id) : names.check(event.against.id);
+        const won = event.winner === "actor";
+        return key(
+          event.band === undefined
+            ? won
+              ? "contestAgainstWon"
+              : "contestAgainstLost"
+            : won
+              ? "contestAgainstBandWon"
+              : "contestAgainstBandLost",
+          {
+            actor: names.combatant(event.actorId),
+            target: names.combatant(event.targetId),
+            label: event.label,
+            roll: attacker.roll,
+            check: attacker.check,
+            against,
+            dc: event.difficulty,
+            ...(event.band === undefined ? {} : { band: names.band(event.band) }),
+          },
+        );
       }
       // A treatment against its own number (1.193): nobody else rolled.
       if (event.difficulty !== undefined) {
