@@ -494,6 +494,21 @@ try {
   };
   accepted(valued(charging({ save: "wis_save", difficulty: 15, onSuccess: "none" })));
   refused(valued(charging(undefined)), /rolls one/);
+  // Where a failed save of the action drops or slays, a charge's failure bands put nothing on either, whichever
+  // save it rolls.
+  const felling = (charge: Record<string, unknown>) => (d: Record<string, any>) => {
+    Object.assign(claw(d), {
+      save: { save: "wis_save", difficulty: 15, onSuccess: "none" },
+      dropsOnFailedSave: true,
+      charge: {
+        atLeast: 10,
+        applies: [{ condition: "frightened", value: 2, on: ["failure"], duration: "instant" }],
+        ...charge,
+      },
+    });
+  };
+  refused(valued(felling({})), /drops or slays whoever rolled it/);
+  refused(valued(felling({ save: { save: "wis_save", difficulty: 12, onSuccess: "none" } })), /drops or slays/);
   // Two entries for one condition may not name the same band.
   refused(
     valued((d) => {
@@ -2656,6 +2671,8 @@ try {
     // Two penalties of one kind that cancel its bonus on paper: only the worse counts, so it still adds 2.
     const status = (flat: number) => ({ to: "defense", flat, kind: "status" });
     assert.equal(guard(null, [{ to: "defense", flat: 5 }, status(-3), status(-2)]), true);
+    // Its penalty no worse than one they hold already adds nothing, so its bonus is all it gives.
+    assert.equal(guard(status(-5), [{ to: "defense", flat: 5 }, status(-5)]), true);
   }
 
   // A check outside a fight counts them over conditions, levels and items at once, after its own narrowing.
@@ -4580,6 +4597,17 @@ try {
                 },
               },
               tonic("guards", { condition: "off_guard", duration: "instant" }),
+              tonic("drains-for-none", {
+                condition: "drained",
+                value: 2,
+                duration: "until-dispelled",
+                lastsDays: { dice: "1d4-4" },
+              }),
+              tonic("guards-for-none", {
+                condition: "off_guard",
+                duration: "until-dispelled",
+                lastsDays: { dice: "1d4-4" },
+              }),
               tonic("guards-for-a-day", {
                 condition: "off_guard",
                 duration: "until-dispelled",
@@ -4590,7 +4618,7 @@ try {
         }),
       );
       const book = rulesetItemBook(ruled, { gear: ruled.catalogs!.find((one) => one.id === "gear")!.entries! });
-      const drink = (item: string, stored: Record<string, unknown> = {}) => {
+      const drink = (item: string, stored: Record<string, unknown> = {}, faces: number[] = []) => {
         const used = useRulesetItemOutsideFight({
           definition: ruled,
           itemOf: book.itemOf,
@@ -4601,7 +4629,7 @@ try {
             build: rulesetSheetBuildSchema.parse({ abilities: {}, fields: { level: 3, hp_max: 80 } }),
             live: stored,
           },
-          roll: dice(),
+          roll: dice(...faces),
         });
         assert.ok(used.ok, JSON.stringify(used));
         return [used.live, used.said.parts.map((part) => part.label)];
@@ -4630,6 +4658,8 @@ try {
       // as 1 does, and last longer when nobody rests.
       const restful = { ...drained(2), ...days(2), dayRests: { drained: 7 } };
       assert.deepEqual(drink("drains-two-for-a-day", restful)[0], restful);
+      // Rolled for no days, it keeps the clock it has, as one that holds no number does.
+      assert.deepEqual(drink("drains-for-none", { ...drained(2), ...days(3) }, [1])[0], { ...drained(2), ...days(3) });
       const weekly = { ...drained(2), ...days(14), dayRests: { drained: 7 } };
       assert.deepEqual(drink("drains-two-for-a-day", weekly)[0], weekly, "2 resting days beat 1");
       assert.deepEqual(drink("drains", { ...drained(2), ...days(9) })[0], drained(2));
@@ -4647,6 +4677,7 @@ try {
       const guarded = (count: number) => ({ conditions: ["off_guard"], dayClocks: { off_guard: count } });
       assert.deepEqual(drink("guards-for-a-day", guarded(9))[0], guarded(1));
       assert.deepEqual(drink("guards", guarded(9))[0], guarded(9));
+      assert.deepEqual(drink("guards-for-none", guarded(3), [1])[0], guarded(3));
     }
 
     // A number from the Game Master that is no number is refused, and the reply read again refuses it still.

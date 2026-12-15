@@ -339,19 +339,26 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     } as const;
     if (!write(op)) return undefined;
     if (!timed && !most) return said();
-    if (most) live = rulesetLiveWithoutClocks(live, condition);
+    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass.
+    const ref = applies.lastsDays;
+    // Rolled as it goes on (1.756), resting days counting more.
+    const days =
+      ref === undefined
+        ? undefined
+        : ref === "midnight"
+          ? 1
+          : typeof ref === "object" && "dice" in ref
+            ? (rolled(ref)?.total ?? 0)
+            : sheetValue(ref);
+    // What it rolled no days for leaves the clock it has, as for a condition that holds no number.
+    if (most && !(days !== undefined && days < 1)) live = rulesetLiveWithoutClocks(live, condition);
     // Kept on while the item is worn (1.664), by its stack.
     const needs = gameInventoryWearNeeds(item);
     if (applies.whileItemWorn && (needs.equipped || needs.bound))
       live = rulesetLiveWithWornFrom(live, condition, stack.id);
-    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass.
-    if (applies.lastsDays !== undefined) {
-      const ref = applies.lastsDays;
-      // Rolled as it goes on (1.756), resting days counting more.
-      const days =
-        ref === "midnight" ? 1 : typeof ref === "object" && "dice" in ref ? (rolled(ref)?.total ?? 0) : sheetValue(ref);
+    if (days !== undefined && days >= 1) {
       const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
-      if (days >= 1) live = rulesetLiveWithDayClock(live, condition, days, resting);
+      live = rulesetLiveWithDayClock(live, condition, days, resting);
     }
     if (
       held === points &&

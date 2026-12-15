@@ -25685,8 +25685,9 @@ interface RulesetAppliedSite {
   key: string;
   rollsSave: boolean;
   failedBy: boolean;
-  /** The object that key is on. */
+  /** The object that key is on, and for a charge's, the action it charges, whose drop or slay it keeps. */
   holder: Record<string, unknown>;
+  outer?: Record<string, unknown>;
 }
 
 /** Every condition an action puts on inside `value`: an object with a `condition` and a `duration`
@@ -25730,6 +25731,7 @@ function eachRulesetApplied(
           rollsSave: node.save !== undefined || engulfs || charges || (failedBy && holder?.parent.save !== undefined),
           failedBy,
           holder: node,
+          ...(holder?.key === "charge" ? { outer: holder.parent } : {}),
         }),
       );
     }
@@ -25857,7 +25859,9 @@ function conditionValueIssues(
         (holder.appliesToCalled || (!holder.area && holder.amount === undefined && holder.damage === undefined)))
     )
       add(on, '"on" reads the result of a save, and a weapon an action strikes with or what it calls rolls no save');
-    const fells = holder.dropsOnFailedSave || (holder.slaysOnFailedSave && holder.slaysHealthAtMost === undefined);
+    const fells = [holder, site.outer].some(
+      (one) => one && (one.dropsOnFailedSave || (one.slaysOnFailedSave && one.slaysHealthAtMost === undefined)),
+    );
     for (const band of applied.on) {
       const tier = typeof band === "string" ? tiers.get(band) : undefined;
       if (tiers.size > 0 && !tier) add(on, `"${String(band)}" is not one of the bands of resolution.outcomes.tiers`);

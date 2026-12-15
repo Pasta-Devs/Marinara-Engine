@@ -5077,6 +5077,8 @@ export function rulesetSaveResults(
   // Of two saves to choose from (1.724), the better is thrown.
   const better = save.or && (target.saves[save.or] ?? 0) > (target.saves[save.save] ?? 0) ? save.or : save.save;
   // Weighed one target at a time, so it is aimed at them alone unless it covers an area, as the fight reads it.
+  // ponytail: scoring reads one target at a time, so an action aimed at two or more without an area is scored
+  // as if each were alone; pass the chosen target count through scoring to weigh it as the fight does.
   const thrown = saveThrowOf(definition, combat, state, actor, action, { ...save, save: better }, target, !action.area);
   if ("saved" in thrown) return [{ saved: thrown.saved, chance: 1 }];
   const { sides } = combat.attackRoll.dice;
@@ -6986,8 +6988,6 @@ export function rulesetAnswerDeflects(
   // What it adds beside what they hold already (1.860): a bonus no better than one of its kind adds nothing.
   const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>
     sum(rulesetKindsCounted(modifiers, (one) => one));
-  if (counted(given) === 0) return null;
-  if (held.roll.natural) return false;
   const attacker = window.resume?.kind === "action" ? rulesetCombatant(state, window.resume.actorId) : undefined;
   const blow = attacker && window.resume?.kind === "action" ? actionOf(attacker, window.resume.optionId) : undefined;
   const reaches = (modifier: RulesetConditionModifier["modifier"]) =>
@@ -7001,6 +7001,10 @@ export function rulesetAnswerDeflects(
       ...kept.map(({ modifier }) => modifier),
       ...given.filter((modifier) => !modifier.kind || reaches(modifier)),
     ]) - counted(own.map(({ modifier }) => modifier));
+  // Nothing to take where it changes nothing and adds nothing; one that adds what they hold already is
+  // still an answer, only one that cannot turn the hit aside.
+  if (gain === 0 && counted(given) === 0) return null;
+  if (held.roll.natural) return false;
   return held.roll.total < rulesetDefenseAgainst(definition, combat, state, target, attacker, blow).defense + gain;
 }
 
