@@ -261,10 +261,28 @@ export const ConversationMessage = memo(function ConversationMessage({
     isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
       ? (extra.roleplayDmContext as { sourceChatName?: unknown; sourceChatId?: unknown })
       : null;
-  const turnGameResult =
-    isSystem && extra.turnGameResult && typeof extra.turnGameResult === "object" && !Array.isArray(extra.turnGameResult)
-      ? (extra.turnGameResult as TurnGameResultRecord)
-      : null;
+  const turnGameResult = useMemo<TurnGameResultRecord | null>(() => {
+    if (
+      !isSystem ||
+      !extra.turnGameResult ||
+      typeof extra.turnGameResult !== "object" ||
+      Array.isArray(extra.turnGameResult)
+    ) {
+      return null;
+    }
+    const candidate = extra.turnGameResult as Record<string, unknown>;
+    if (candidate.status !== "finished" && candidate.status !== "resigned") return null;
+    const gameType = typeof candidate.gameType === "string" ? candidate.gameType.trim() : "";
+    const gameLabel = typeof candidate.gameLabel === "string" ? candidate.gameLabel.trim() : "";
+    if (!gameType && !gameLabel) return null;
+    return {
+      gameType,
+      gameLabel,
+      status: candidate.status,
+      winnerName: typeof candidate.winnerName === "string" ? candidate.winnerName : null,
+      resignedBy: typeof candidate.resignedBy === "string" ? candidate.resignedBy : null,
+    };
+  }, [isSystem, extra.turnGameResult]);
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
   const {

@@ -57,7 +57,9 @@ export function TurnGameResultCard({
   const { ref, clamped } = useClamped(text, expanded);
 
   const gameLabel =
-    result.gameLabel?.trim() || result.gameType?.trim() || localizeUi("ui.chat.turngameresult.fallbackGame");
+    (typeof result.gameLabel === "string" && result.gameLabel.trim()) ||
+    (typeof result.gameType === "string" && result.gameType.trim()) ||
+    localizeUi("ui.chat.turngameresult.fallbackGame");
   const winnerName =
     typeof result.winnerName === "string" && result.winnerName.trim() ? result.winnerName.trim() : null;
   const resignedBy =
