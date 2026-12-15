@@ -12978,8 +12978,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Individual group mode: generate one response per character
           sendProgress("generating");
           let runningMessages = [...finalMessages];
+          // Exchange turns leave @mention handoffs to the exchange reply chain, which counts and caps the replies.
           const routeCharacterMentions =
-            !input.continueMessageId && (chatMode === "conversation" || chatMode === "roleplay");
+            !input.continueMessageId &&
+            (chatMode === "conversation" || chatMode === "roleplay") &&
+            !isExchangeIntent(input.autonomousIntentKey);
 
           if (generationGuideInstruction) {
             runningMessages.push({ role: "system", content: generationGuideInstruction });

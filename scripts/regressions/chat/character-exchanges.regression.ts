@@ -52,6 +52,21 @@ try {
     assert.equal(due.reason, "character_exchange");
     assert.deepEqual([...due.characterIds].sort(), ["a", "b"], "every due character is ordered, opener first");
 
+    // Someone to talk to: one other character must be around, but need not be due.
+    seed("alone", 10 * HOUR, 10 * HOUR - 1000);
+    const dnd = { status: "dnd" as const, createdAt: new Date().toISOString() };
+    assert.equal(
+      autonomy.checkExchangeOpener("alone", { a: schedule(), b: schedule() }, { statusOverrides: { b: dnd } })
+        .shouldTrigger,
+      false,
+      "an opener with nobody else around stays quiet",
+    );
+    const notDue = autonomy.checkExchangeOpener("alone", {
+      a: schedule(),
+      b: { ...schedule(), inactivityThresholdMinutes: 100 * 60 },
+    });
+    assert.deepEqual(notDue.characterIds, ["a"], "an available character who isn't due still counts as company");
+
     seed("recent", 10 * HOUR, 30 * 60 * 1000);
     assert.equal(
       autonomy.checkExchangeOpener("recent", { a: schedule(), b: schedule() }).shouldTrigger,

@@ -726,6 +726,8 @@ export function checkExchangeOpener(
   const scheduleNow = opts.scheduleNow ?? actualNow;
 
   const due: Array<{ id: string; weight: number }> = [];
+  // An opener needs someone to talk to: at least one other character who is around, due or not.
+  let available = 0;
   for (const [charId, schedule] of Object.entries(characterSchedules)) {
     const { status } = getEffectiveCurrentStatus(
       schedule,
@@ -735,12 +737,13 @@ export function checkExchangeOpener(
       scheduleNow,
     );
     if (status === "offline" || status === "dnd") continue;
+    available++;
     // 0 means this character never messages unprompted.
     if (!(schedule.inactivityThresholdMinutes > 0) || !(schedule.talkativeness > 0)) continue;
     if (quietMs < schedule.inactivityThresholdMinutes * 60 * 1000 * slowdown) continue;
     due.push({ id: charId, weight: schedule.talkativeness });
   }
-  if (due.length === 0) return noTrigger;
+  if (due.length === 0 || available < 2) return noTrigger;
 
   // Weighted order by Talkativeness: the first is the opener, the rest are fallbacks if the limit stops it.
   const random = opts.random ?? Math.random;

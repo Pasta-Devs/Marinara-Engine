@@ -1817,6 +1817,11 @@ export async function conversationRoutes(app: FastifyInstance) {
     for (const busyId of sceneBusyCharIds) {
       delete filteredSchedules[busyId];
     }
+    // Paused members don't answer, as for the opener.
+    const activeIds = new Set(resolveActiveCharacterIds(characterIds, meta, { allowEmpty: true }));
+    for (const id of Object.keys(filteredSchedules)) {
+      if (!activeIds.has(id)) delete filteredSchedules[id];
+    }
     const messages = await chats.listMessages(chatId);
     initializeActivityFromMessages(
       chatId,

@@ -199,6 +199,8 @@ export function useBackgroundAutonomousPolling() {
             ): Promise<string | undefined> => {
               const savedMessages = new Map<string, Message>();
               let produced = false;
+              // An error after a saved message still shows that message, but no reply follows it.
+              let streamFailed = false;
               try {
                 if (!mountedRef.current) return;
                 const currentUserStatus = useUIStore.getState().userStatus;
@@ -238,7 +240,8 @@ export function useBackgroundAutonomousPolling() {
                     const streamEvent = event as { type: string; data?: unknown };
                     const eventType = streamEvent.type;
                     if (eventType === "error") {
-                      throw new Error("Background autonomous generation failed");
+                      streamFailed = true;
+                      break;
                     } else if (eventType === "message_saved") {
                       const savedMessage = streamEvent.data as Message;
                       if (savedMessage?.id && savedMessage.chatId === chat.id) {
@@ -344,7 +347,7 @@ export function useBackgroundAutonomousPolling() {
 
                 // Show a global toast so the user knows even from a different chat
                 toast(`${charName} sent you a message`, { icon: "💬" });
-                return lastAssistant.characterId ?? characterId;
+                return streamFailed ? undefined : (lastAssistant.characterId ?? characterId);
               } catch {
                 // generation failed — non-critical
               } finally {

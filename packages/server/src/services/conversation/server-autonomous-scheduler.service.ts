@@ -293,6 +293,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       clearGenerationInProgress(chatId, claimedAt);
       recordFailureBackoff(chatId, result.error);
       logger.warn("[autonomous-scheduler] Generate failed for chat %s: %s", chatId, result.error);
+      // A message saved before the failure is still new to the user.
+      if (result.saved) await chats.markAutonomousUnread(chatId, { characterId });
       return false;
     }
     if (!result.done) {
@@ -392,7 +394,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       const nextId = exchange.shouldTrigger ? exchange.characterIds?.[0] : null;
       if (!nextId) return;
       const current = await chats.getById(chatId);
-      if (!current) {
+      // The browser may have taken over while the exchange check ran.
+      if (!current || stopped || getRecentAutonomousClientPresence(chatId, RECENT_CLIENT_PRESENCE_MS)) {
         clearGenerationInProgress(chatId, exchange.generationStartedAt);
         return;
       }

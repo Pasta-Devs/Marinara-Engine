@@ -2868,7 +2868,7 @@ export function createChatsStorage(db: DB) {
       const resolvedTimestamp = resolveTimestamps(timestampOverrides).createdAt;
       const explicitTimestamp = normalizeTimestampOverrides(timestampOverrides)?.createdAt;
       const chatRows = await db
-        .select({ lastMessageAt: chats.lastMessageAt, metadata: chats.metadata })
+        .select({ lastMessageAt: chats.lastMessageAt })
         .from(chats)
         .where(eq(chats.id, input.chatId))
         .limit(1);
@@ -2903,10 +2903,10 @@ export function createChatsStorage(db: DB) {
       await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
       // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
       // comes through here, whichever route sent it.
-      // Most chats have nothing to reset, so the row read above decides whether to write; the reset itself reads the
-      // count again inside the metadata queue. The message is already saved, so a failed reset only logs: throwing
-      // here would invite a retry that saves it twice.
-      if (input.role === "user" && hasExchangeRunsSinceUserMessage(chatRows[0]?.metadata)) {
+      // The count is read inside the metadata queue: an opener saved just before this message must not survive the
+      // reset. The message is already saved, so a failed reset only logs: throwing here would invite a retry that
+      // saves it twice.
+      if (input.role === "user") {
         await this.patchMetadata(
           input.chatId,
           // The key stays in a literal so the metadata-namespace guard can read it.

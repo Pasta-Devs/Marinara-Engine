@@ -192,6 +192,19 @@ export async function resolveConversationPresenceRuntime(args: {
     respondingConvoCharInfo = respondingConvoCharInfo
       .filter((character) => effectiveStatus(character) !== "dnd")
       .sort((a, b) => Number(b.charId === groupExchangeOpenerId) - Number(a.charId === groupExchangeOpenerId));
+    // Nobody left to talk with: end quietly instead of saving an exchange with one speaker.
+    if (respondingConvoCharInfo.length < 2) {
+      args.writeSse({ type: "done" });
+      args.endSse();
+      return buildPresenceResult({
+        ended: true,
+        convoCharInfo,
+        convoCharNames,
+        charNameList,
+        respondingCharacterIds: [],
+        args,
+      });
+    }
   }
   // A conversation with no character at all is answered as a plain assistant: there is nobody whose presence
   // could hold the reply back, and ending here sent the player nothing at all.

@@ -98,6 +98,7 @@ export function useAutonomousMessaging(
     };
 
     const poll = async () => {
+      if (cancelled) return;
       // Skip API calls while tab is hidden to prevent a burst of requests on return.
       // Server-side inactivity tracking is unaffected; the next visible poll picks up correctly.
       if (document.hidden) {
@@ -149,6 +150,10 @@ export function useAutonomousMessaging(
           const delayMs = isExchange
             ? 0
             : (await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId, characterId })).delayMs;
+          if (cancelled) {
+            releaseClaim(result.generationStartedAt);
+            return;
+          }
 
           if (delayMs > 0) {
             busyGenerationStartedAtRef.current = result.generationStartedAt;
@@ -242,6 +247,8 @@ export function useAutonomousMessaging(
         if (produced) {
           // Re-sort sidebar so this chat floats to the top
           qc.invalidateQueries({ queryKey: chatKeys.list() });
+          // The open chat's metadata carries the unseen exchange count, which AppShell clears once it shows up.
+          qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
           // Fire notification callback
           onAutonomousMessageRef.current?.(characterId);
         }
@@ -314,6 +321,8 @@ export function useAutonomousMessaging(
     };
 
     const schedulePoll = () => {
+      // A finished generation from an earlier effect must not replace the newer effect's timer.
+      if (cancelled) return;
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       pollTimerRef.current = setTimeout(poll, 30_000); // Poll every 30 seconds
     };
