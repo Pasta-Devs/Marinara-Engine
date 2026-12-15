@@ -1025,3 +1025,11 @@ Reused panel glosses include **Float Chats**(让 Chats 浮动), **Browse agents*
 Wardrobe prose distinguishes long authored 正文 from the short Description; the established **Prose** gloss remains (文字描述). Technical card library is 库, field 字段, an app agent's own save 存档, portable profile archive 档案, tracker paint 追踪器配色, and turn 回合. Keyword limits are 每回合每个人/每个角色, never 每条回复. A negative outfit tag joins the card's 负向标签.
 
 Device-local settings reuse **Roleplay Avatars**(Roleplay 头像), **Message avatar scale**(消息头像缩放), **Text & Scale**(文字与缩放) and **Settings → Appearance → Roleplay**(设置 → 外观 → Roleplay). The new linked sections in `characters/creating-and-editing-characters.md` and `characters/personas.md` have explicit `dress-a-character-with-the-wardrobe` and `move-a-card-between-characters-and-personas` anchors respectively; existing API 1.840/1.838 anchors remain with their original headings.
+
+## Scene Summary Prompt, Content Security Policy and Capability API 1.858 (2026-12-15, #10837, #10859, #10860, #10839)
+
+- `roleplay/scenes.md`: `ui/zh-Hans.json` has no `chat.sceneSummary.*` value yet, so **Scene Summary Prompt**(场景摘要提示词), **Save as template**(另存为模板) and **Maximum words**(最大词数) are coined; recheck them when the UI pack ships those keys. **Built-in default**(内置默认值) and **Delete template**(删除模板) reuse `chats/guided-and-impersonate.md`, and **Restore defaults**(恢复默认值) reuses `prompts/presets.md`. The new window is the **End Scene** 窗口, like the **Memories for This Chat** 窗口; *200 words* is 200 个词. `## 更改场景摘要的写法` takes no anchor; nothing links it.
+- `development/optional-agent-packages.md`: *Content Security Policy* is 内容安全策略（Content Security Policy）, the English in full-width parentheses on first use, like 试运行（dry run）. The bare CSP in `development/multiplayer.md` and `development/personal-extensions.md` stays. WebAssembly stays Latin, as in `TROUBLESHOOTING.md`.
+- `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` sits above `### Capability API 1.858：像 Speak 那样清理语音文本`, which `### 包音频` links. *Clean* and *cleanup* are 清理, *speech text* is 语音文本. The unbolded Speak takes the pack's (朗读) once, as Speak(朗读), then runs bare.
+
+These are translation choices, not a new native-reader review.

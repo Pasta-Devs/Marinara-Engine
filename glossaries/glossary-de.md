@@ -1307,3 +1307,11 @@ These are translation choices, not a new native-reader review.
 - Floating-panel additions reuse **Browse agents** *(Agenten durchsuchen)* from `home/welcome.md` and **Float Chats** *(Chats schweben lassen)* from `home/tutorial.md`. In `connections/organizing-connections.md`, **Jobs** keeps *(Aufgaben)*, moved to its new first mention. Editor warning labels **Keep editing**, **Discard** and **Save & close** stay bare, as in `prompts/presets.md`.
 
 Accepted in the independent AI-assisted review for this catchup. Current guide precedents take priority over older UI-coverage notes where shipped labels now exist.
+
+## Scene Summary Prompt, Content Security Policy and clean speech text (2026-12-15, #10837, #10839, #10859, #10860)
+
+- `ui/de.json` has no `chat.sceneSummary.*` value yet. **Scene Summary Prompt** (Prompt für die Szenenzusammenfassung), **Save as template** (als Vorlage speichern) and **Maximum words** (maximale Wortzahl) are coined; `agents/hierarchical-maps.md` still runs the Maps label **Save as template** bare. **Restore defaults** (Standardwerte wiederherstellen) takes the `presets.builtIn.restoreDefaults` value. Recheck them when the UI pack ships those keys.
+- The summary **End Scene** writes is **die Szenenzusammenfassung** (`roleplay/scenes.md`), the same word as Advanced Memory Recall's scene summaries in `agents/memory.md`, because English uses *scene summary* for both.
+- `development/optional-agent-packages.md`: *Content Security Policy* stays English and feminine, **die Content Security Policy**, where English spells it out; the short form stays **die CSP** (`development/multiplayer.md`). *The Engine page* is **die Engine-Webseite**. *Speech text* is **der Sprechtext**, *tag content* „Tag-Inhalte“, *scene tags* „Szenen-Tags“; *to clean* and *cleanup* are **bereinigen** and **die Bereinigung**, as for Card CSS.
+
+These are translation choices, not a new native-reader review.

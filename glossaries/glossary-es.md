@@ -731,3 +731,11 @@ New glosses accepted in the independent AI-assisted review for #10070, #10079 an
 | **Transformation** | (Transformación) | `characters/creating-and-editing-characters.md:245` |
 | **Wardrobe** | (Vestuario) | `agents/built-in-agents.md:198` |
 | **Wardrobe instruction** | (Instrucción de vestuario) | `agents/built-in-agents.md:198` |
+
+## Scene Summary Prompt, speech cleanup and Content Security Policy (2026-12-15, #10837, #10839, #10859, #10860)
+
+- `ui/es.json` has no `chat.sceneSummary.*` value yet, so **Scene Summary Prompt** (Prompt de resumen de escena), **Save as template** (Guardar como plantilla) and **Maximum words** (Máximo de palabras) are coined in `roleplay/scenes.md`; recheck them when the UI pack ships those keys. **Built-in default** (Predeterminado integrado), **Delete template** (Eliminar la plantilla) and **Restore defaults** (Restaurar valores predeterminados) reuse the existing `ui/es.json` values.
+- *Content Security Policy* stays English in prose, unbolded, with the first-use gloss (política de seguridad de contenido), like `API key (clave de API)`.
+- *Speech text* is **el texto de voz**: `### Capability API 1.858: limpiar el texto de voz como lo hace Speak`, under `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` in `development/optional-agent-packages.md`.
+
+These are translation choices, not a new native-reader review.

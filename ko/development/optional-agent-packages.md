@@ -19,6 +19,8 @@ Marinara Engine의 기본 배포본은 선택 설치 에이전트와 기능 구�
 
 패키지는 버전이 매겨진 Marinara Capability API를 대상으로 만듭니다. 엔진의 비공개 소스 경로를 가져다 쓰면 안 됩니다.
 
+클라이언트 진입점은 엔진 페이지의 Content Security Policy(콘텐츠 보안 정책) 아래에서 실행됩니다. 이 정책은 WebAssembly를 컴파일하고 실행하는 것은 허용하지만 `eval()`과 `new Function()`은 거부합니다. WebAssembly를 쓰는 패키지는 Capability API 1.861을 선언합니다. 이전 엔진은 WebAssembly를 거부하기 때문입니다.
+
 클라이언트 기능 요소는 `lang`, `dir` 속성과 `capabilityProps.localization` 객체를 통해 엔진이 선택한 UI
 언어를 전달받습니다. 패키지가 소유한 인터페이스는 자체 언어 파일을 유지하고, 없으면 패키지에 포함된 영어로
 대체합니다. 엔진은 패키지의 프롬프트나 패키지가 정한 기계용 값을 번역하지 않습니다. 언어를 바꿀 때는 기존
@@ -1325,6 +1327,19 @@ if (item) {
 
 1.838 이전에는 `data`가 평면 페르소나 행이었습니다(`data.appearance`, JSON 텍스트인 `data.tags`). 레코드 필드와 `data.extensions.<key>`를 우선해 두 형태를 모두 읽으면, 패키지 버전 하나로 이전 Engine과 새 Engine 모두에서 동작합니다. 쓰기(`createPersona`, `updatePersona`)가 받는 필드는 이전과 같습니다.
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: Speak와 같은 방식으로 음성 텍스트 정리하기
+
+`services.tts.ttsService.cleanSpeechText(text)`는 한 줄의 텍스트를 사용자가 저장한 TTS 설정으로 정리해, 그 줄에서 읽어야 할 텍스트를 반환합니다. Speak와 자동 재생은 모든 줄을 같은 정리 과정으로 처리하므로, `speak`나 `speakSequence`로 자기 줄을 직접 읽어 주는 패키지도 사용자가 그곳에서 건너뛰도록 고른 것(괄호 안의 텍스트, 태그 내용, 코드 블록 등)을 똑같이 건너뛰고 마크다운과 장면 태그를 뺍니다. 읽을 것이 남지 않으면 `""`를 반환하므로 그 줄은 건너뛰세요.
+
+- 동기식입니다. Speak가 이미 불러온 설정을 읽으며 서버를 호출하지 않습니다. 설정을 불러오기 전에는 기본 설정이 적용됩니다.
+- 결과는 합성을 위한 한 줄짜리 일반 텍스트입니다. 화면에는 원래 텍스트를 계속 표시하세요.
+- 텍스트만 정리합니다. **Only read dialogues**(대사만)에 쓸 대사를 골라내지 않고, 답변을 화자별로 나누거나 목소리를 고르지도 않습니다. 이런 일은 Speak가 따로 합니다. **Only read dialogues**가 켜져 있어도 `cleanSpeechText('She walks. "Hello."')`는 서술을 그대로 반환하므로, 서술을 읽어 주는 패키지는 서술을 건너뛸지 직접 정합니다.
+- 정리한 텍스트를 `prepareAudio`와 나중의 `speak`나 `speakSequence`에 모두 전달하세요. 캐시는 `cacheKey`만으로 클립을 찾으므로, 원본 텍스트로 클립을 준비하면 정리된 줄 대신 그 클립이 재생됩니다.
+
+권한은 필요 없습니다. 이전 Engine에는 이 메서드가 없으므로 `typeof ttsService.cleanSpeechText === "function"`을 확인하고, 자체 정리 방식을 대체 수단으로 유지하세요. 패키지가 이 메서드 없이 동작할 수 없을 때만 1.858을 선언하세요.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: 음성 클립 미리 준비하기
@@ -1756,6 +1771,8 @@ Capability API **1.381**부터 `__MARINARA_HOST__.services.audio`는 Engine이 �
 특정 연결이 필요한 패키지는 재생 전에 저장된 ID를 검증하세요.
 
 줄이 재생되기 전에 음성 클립을 만들려면 [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead)를 참고하세요.
+
+줄을 읽어 주기 전에 Speak와 같은 방식으로 텍스트를 정리하려면 [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does)을 참고하세요.
 
 - `createPlayer()`는 `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

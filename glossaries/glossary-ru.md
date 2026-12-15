@@ -998,3 +998,11 @@ Precedents from `characters/creating-and-editing-characters.md` (Wardrobe), `cha
 Keep the established glosses **Send Avatar References** (отправлять аватары как образцы), **Reference pictures go to** (кому отправлять изображения-образцы), **None** (нет) and **Undo** (отменить). The three-item keyword cap uses **каждый раз / за раз**, following the existing every-turn convention outside Game Mode; this creates no new **каждый ход** precedent.
 
 The earlier 132-of-9,123 UI coverage measurement describes its historical snapshot, not the current shipped catalog. Recheck the specifically absent keys above when their translations ship; docs typography still takes precedence (`е`, en dashes and straight quotes). These are translation choices checked through AI-assisted independent review, not a native-human review.
+
+## Scene Summary Prompt, speech-text cleanup and Content Security Policy (2026-12-15, #10837, #10859, #10860, #10839)
+
+- `ui/ru.json` has no `chat.sceneSummary.*` value yet, so **Scene Summary Prompt** (промпт сводки сцены) and **Maximum words** (максимум слов) are coined in `roleplay/scenes.md`, after the pack's **сводка сцены** (`agents/memory.md`) and **Max output** (максимум вывода); recheck them when the UI pack ships those keys. The section's other labels keep their existing pack glosses.
+- *Content Security Policy* is spelled out in Latin behind the carrier **политика** (`под политикой Content Security Policy страницы движка`, carrier noun, §2). The older bare **CSP** in `development/multiplayer.md` (feminine) and `development/personal-extensions.md` (masculine) is left as is.
+- `development/optional-agent-packages.md` gains `### Capability API 1.858: очистка текста для озвучивания так же, как у кнопки Speak` under `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>`. *Speech text* is **текст для озвучивания**; cleaned and raw text are **очищенный** and **необработанный текст**. English's unbolded *Speak* is read as the button: **кнопка Speak**, unbolded and unglossed, the carrier `media/tts-setup.md` uses (кнопка **Speak**).
+
+These are translation choices, not a new native-reader review.

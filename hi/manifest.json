@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "3f63cd7dd8b284609393ee5db8e8e7c55609f5e62ab92c50d1941fe8aaa167d6",
-      "bytes": 438145
+      "sha256": "03757fc1400cdd54bc5682fa10b8d7701373aab7e6ef64895c66f5f416ab779c",
+      "bytes": 442909
     },
     {
       "path": "development/overworld-games.md",
@@ -434,8 +434,8 @@
     },
     {
       "path": "extending/ruleset-catalogs.md",
-      "sha256": "2aab252ed3bd0df98692b5a37ce1bf9a93d44fff42887cc2903e3b01d9289381",
-      "bytes": 36000
+      "sha256": "04ba45d8e4b54993e6892d3b86a53b6c1fdb6bcad7af9f13f9a5e147c43fb2a9",
+      "bytes": 36282
     },
     {
       "path": "extending/ruleset-character-builder.md",
@@ -449,13 +449,13 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "cc0b3836cbf1b0f9d35e1c2793288b293ff9552e42ad54e9d7ed752964c2b3aa",
-      "bytes": 324018
+      "sha256": "62710cdb192484229de9baaffde3d0134b92bc7c14ca79704bc1e88ed8adf128",
+      "bytes": 324184
     },
     {
       "path": "extending/ruleset-items.md",
-      "sha256": "1792951b3ec6945f93fbdb943f293a31d185d81744489bebbcf7ab3c7e15d60a",
-      "bytes": 168626
+      "sha256": "5e300b2b335b848382b0279a9e4843cdc21d3ae330c57bb4ef9b08dcedce9ec8",
+      "bytes": 168696
     },
     {
       "path": "extending/ruleset-layers-and-translations.md",
@@ -464,8 +464,8 @@
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "c0713c520c26a9dd58254866ce2b5e638dcfd6d159dac89e6bc0c4e5eab6cace",
-      "bytes": 1022906
+      "sha256": "0efd12e86e4a29a695d775921d1a91d487feb6788c48d23f304cf917ef477019",
+      "bytes": 1023474
     },
     {
       "path": "extending/ruleset-sheets.md",
@@ -754,8 +754,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "147fc7886c1114c8c2c3fd56b526595741d7d32f1fa70084322f1297a4a6fcf4",
-      "bytes": 13612
+      "sha256": "e276051b0fb250d72e3397ce561c21889d985791ff166e95da2d25674a5996db",
+      "bytes": 17041
     },
     {
       "path": "settings/settings-overview.md",

@@ -19,6 +19,8 @@ Ein Agent-Paket kann einen oder mehrere deklarative Agenten beisteuern, dazu opt
 
 Pakete richten sich nach einer versionierten Marinara-Capability-API. Private Quellpfade der Engine dürfen sie nicht importieren.
 
+Client-Einstiegspunkte laufen unter der Content Security Policy der Engine-Webseite. Sie erlaubt ihnen, WebAssembly zu kompilieren und auszuführen, lehnt aber `eval()` und `new Function()` ab. Ein Paket, das WebAssembly nutzt, deklariert Capability API 1.861, weil ältere Engines WebAssembly ablehnen.
+
 Client-seitige Capability-Elemente erhalten die in der Engine gewählte UI-Sprache über ihre Attribute `lang` und `dir` sowie über
 das Objekt `capabilityProps.localization`. Paketeigene Oberflächen bringen eigene Sprachdateien mit und fallen sonst auf das
 Englisch des Pakets zurück; die Engine übersetzt weder Paket-Prompts noch maschinenlesbare Werte aus dem Paket. Ein Sprachwechsel
@@ -1334,6 +1336,19 @@ if (item) {
 
 Vor 1.838 war `data` die flache Persona-Zeile (`data.appearance`, `data.tags` als JSON-Text). Lies beide Formen und bevorzuge die Datensatzfelder und `data.extensions.<key>`, damit eine Paketversion auf älteren und neueren Engines funktioniert. Die Schreibaufrufe (`createPersona`, `updatePersona`) nehmen dieselben Felder wie zuvor.
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: Sprechtext so bereinigen wie Speak
+
+`services.tts.ttsService.cleanSpeechText(text)` liefert den Text einer Zeile so, wie er gesprochen werden soll: bereinigt nach den gespeicherten Text-to-Speech-Einstellungen des Nutzers. Speak und die automatische Wiedergabe schicken jede Zeile durch dieselbe Bereinigung. Ein Paket, das seine eigenen Zeilen mit `speak` oder `speakSequence` vertont, überspringt damit alles, was der Nutzer dort ausgeschlossen hat, etwa Text in eckigen Klammern, Tag-Inhalte und Codeblöcke, und lässt Markdown und Szenen-Tags weg. Bleibt nichts zu sagen, liefert die Methode `""`; überspring diese Zeile dann.
+
+- Die Methode ist synchron. Sie liest die Einstellungen, die Speak schon geladen hat, und ruft nie den Server auf. Bis diese geladen sind, gelten die Standardeinstellungen.
+- Das Ergebnis ist reiner Text in einer einzigen Zeile, für die Synthese bestimmt. Zeig weiterhin den Originaltext an.
+- Sie bereinigt nur Text. Sie sucht keine Dialoge für **Only read dialogues** (nur Dialoge vorlesen) heraus, teilt eine Antwort nicht nach Sprechern auf und wählt keine Stimmen; das erledigt Speak getrennt. Ist **Only read dialogues** eingeschaltet, liefert `cleanSpeechText('She walks. "Hello."')` trotzdem die Erzählung. Ein Paket, das Erzählung vertont, entscheidet also selbst, ob es sie überspringt.
+- Übergib den bereinigten Text sowohl an `prepareAudio` als auch an das spätere `speak` oder `speakSequence`. Der Cache findet einen Clip allein über seinen `cacheKey`, ein aus dem Rohtext vorbereiteter Clip würde also anstelle der bereinigten Zeile abgespielt.
+
+Dafür ist keine Berechtigung nötig. Ältere Engines haben die Methode nicht, prüfe also `typeof ttsService.cleanSpeechText === "function"` und behalte deine eigene Bereinigung als Fallback. Deklariere 1.858 nur, wenn das Paket ohne sie nicht funktioniert.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: Sprachclips vorab erstellen
@@ -1806,6 +1821,8 @@ Ist die gespeicherte Auswahl selbst nicht verfügbar, startet die Wiedergabe nic
 Pakete, die eine bestimmte Verbindung brauchen, sollten die gespeicherte ID vor der Wiedergabe prüfen.
 
 Wie du Sprachclips erstellst, bevor ihre Zeilen abgespielt werden, steht unter [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
+
+Wie du den Text einer Zeile vor dem Vertonen so bereinigst wie Speak, steht unter [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
 
 - `createPlayer()` liefert einen unabhängigen Player mit `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

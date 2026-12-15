@@ -19,6 +19,8 @@ Marinara Engine 的基础发行版不编译、也不附带任何可选的智能�
 
 包面向的是带版本号的 Marinara 能力 API，不允许从引擎导入私有源码路径。
 
+客户端入口点运行在 Engine 页面的内容安全策略（Content Security Policy）之下：它允许编译和运行 WebAssembly，但会拒绝 `eval()` 和 `new Function()`。使用 WebAssembly 的包要声明 Capability API 1.861，因为旧版 Engine 会拒绝 WebAssembly。
+
 客户端的能力组件通过自身的 `lang`、`dir` 属性和 `capabilityProps.localization` 对象拿到 Engine 当前选中的界面语言。包自带的界面维护自己的语言文件，缺失时回退到包内的英文；Engine 不翻译包的提示词，也不翻译包自己写死的机器可读值。切换语言时复用现有的 `marinara-capability-props` 事件，已安装的界面无需重启 Engine 就能重新渲染。
 
 ### 共享的连接选择器
@@ -1297,6 +1299,19 @@ if (item) {
 
 1.838 之前，`data` 是扁平的用户角色行（`data.appearance`，`data.tags` 为 JSON 文本）。两种形态都要读取，优先使用记录字段和 `data.extensions.<key>`，这样同一个包版本就能在较旧和较新的 Engine 上运行。写入（`createPersona`、`updatePersona`）接受的字段与以前相同。
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858：像 Speak 那样清理语音文本
+
+`services.tts.ttsService.cleanSpeechText(text)` 返回一句台词经用户保存的语音合成设置清理之后，应当朗读出来的文本。Speak(朗读) 和自动朗读会让每句台词都经过同样的清理，因此用 `speak` 或 `speakSequence` 为自己的台词配音的包，也会跳过用户在设置里选择跳过的内容，例如方括号里的文字、标签内的文字和代码块，并去掉 Markdown 和场景标签。没有剩下可朗读的内容时，它返回 `""`，这时就跳过这句台词。
+
+- 它是同步的。它读取 Speak 已经加载的设置，从不调用服务器。设置加载完成之前，使用默认设置。
+- 结果是供合成使用的单行纯文本。界面上继续显示原文。
+- 它只清理文本。它不会为 **Only read dialogues**(只朗读对白) 挑出对白，也不会把一条回复拆分给各个说话人或选择声音；这些由 Speak 另外处理。开启 **Only read dialogues** 时，`cleanSpeechText('She walks. "Hello."')` 仍会返回旁白，所以为旁白配音的包要自己决定是否跳过它。
+- 把清理后的文本同时传给 `prepareAudio` 和之后的 `speak` 或 `speakSequence`。缓存只凭 `cacheKey` 查找片段，因此用原始文本准备的片段会代替清理后的台词播放。
+
+不需要任何权限。旧版 Engine 没有这个方法，因此请检查 `typeof ttsService.cleanSpeechText === "function"`，并保留你自己的清理逻辑作为回退。只有包离不开它时，才声明 1.858。
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835：提前准备语音片段
@@ -1714,6 +1729,8 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 未知、已删除、被隔离或不属于语音的 `audioConnectionId` 会被忽略，并执行正常的语音解析：先使用已保存的语音选择，再尝试默认/回退连接，最后使用旧设置。如果已保存的语音选择本身不可用，就会拒绝播放，而不会借用另一个连接。要求使用特定连接的包应在播放前验证保存的 ID。
 
 如需在台词播放前生成语音片段，请参阅 [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead)。
+
+如需在配音前像 Speak 那样清理台词文本，请参阅 [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does)。
 
 - `createPlayer()` 返回独立的播放器，具有 `unlock()`、`playMusic(tag, assets?)`、`stopMusic(immediate?)`、`playSfx(tag, assets?, loopCount?)`、`setVolumes({ music, sfx })`、`setMuted(boolean)` 和 `dispose()`。音量范围是 0 到 1。`assets` 是以标签为键的记录，条目格式为 `{ path: string, url?: string }`；路径使用现有的 Game 素材服务器，`url` 则可指向包自己的素材。播放复用 Engine 的交叉淡化、自动播放重试和音效池。开始播放音频时，在用户操作中直接调用 `unlock()`；浏览器的自动播放规则仍然适用。
 - 为已挂载的包界面保留一个播放器，卸载时调用 `dispose()`。这会永久停止该播放器的音频，释放其上下文和手势监听器，并使之后的调用不再生效。它不会停止 Game 或另一个包的播放器。界面重新挂载时，创建新播放器。

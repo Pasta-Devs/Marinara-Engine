@@ -912,3 +912,11 @@ Precedents from the #10404 sync of `characters/library-organization.md` and the 
 - New linked sections keep `dress-a-character-with-the-wardrobe` and `move-a-card-between-characters-and-personas` as English anchors. A new earlier occurrence of Chat Settings, Original or Delete takes the file's existing gloss, and later occurrences remain bare, following the 2026-10-31 placement rule.
 
 These are translation choices checked by an independent AI-assisted reviewer, not a native-human review.
+
+## End Scene window, Content Security Policy and cleanSpeechText (2026-12-15, #10837, #10859, #10860, #10839)
+
+- `roleplay/scenes.md` (#10859): the **End Scene** window reads new `chat.sceneSummary.*` keys that have no `ui/ko.json` value, so a Korean UI shows them in English and they run bare (§5 rule 6): **Scene Summary Prompt**, **Save as template**, **Maximum words**, **Delete template**, **Restore defaults**. The last two stay bare although other controls ship 템플릿 삭제 and 기본값 복원 (`chats/guided-and-impersonate.md`, `prompts/presets.md`): unlike the 2026-11-01 sibling-key glosses, the gloss follows the control's own key. **Built-in default** takes (내장된 기본값 사용), the `ui.chat.summarypopover.builtInDefault` string the window reuses, not the impersonate (내장된 기본값). Recheck when the keys ship.
+- `development/optional-agent-packages.md` (#10860): Content Security Policy(콘텐츠 보안 정책), unbolded like `Text to Speech(음성 합성)` in prose, then 이 정책; WebAssembly stays Latin, as in `TROUBLESHOOTING.md`. "older Engines refuse it" is read as refusing WebAssembly: 이전 엔진은 WebAssembly를 거부하기 때문입니다.
+- Capability API 1.858 (#10839): *clean* (speech text) is 정리하다, Speak's *cleanup* 정리 과정 and a package's own 자체 정리 방식; the heading's *speech text* is 음성 텍스트. Speak stays unbolded and unglossed, as in the English.
+
+§A-2 applies to the new labels: **Scene Summary Prompt**를 (프롬프트), **Save as template**을 and **Delete template**은 (템플릿), **Restore defaults**는 (디폴츠), **Built-in default**(내장된 기본값 사용)를 (디폴트). These are translation choices, not a new native-reader review.

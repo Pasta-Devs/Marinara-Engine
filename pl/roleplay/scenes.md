@@ -40,11 +40,23 @@ W scenie nad polem wiadomości znajduje się pasek, który decyduje o jej losie.
 | Przycisk | Co robi |
 | --- | --- |
 | **Back to conversation** (powrót do czatu Conversation) | Przenosi z powrotem do czatu Conversation, z którego wyszła scena. Scena zostaje otwarta. Widoczny tylko wtedy, gdy scena ma czat źródłowy. |
-| **End Scene** (zakończenie sceny) | Zapisuje podsumowanie i kończy scenę. Kliknij **Yes** (tak) przy pytaniu **End and save summary?**. |
-| **Discard** (odrzucenie) | Usuwa scenę i niczego nie zapisuje. Kliknij **Yes** przy pytaniu **Discard scene?**. |
+| **End Scene** (zakończenie sceny) | Zapisuje podsumowanie i kończy scenę. Najpierw otwiera okno **End Scene**. |
+| **Discard** (odrzucenie) | Usuwa scenę i niczego nie zapisuje. Kliknij **Yes** (tak) przy pytaniu **Discard scene?**. |
 | **Convert** (przekształcenie) | Zamienia scenę w osobny, samodzielny czat Roleplay. Opis niżej. |
 
-**End Scene** pokazuje **Saving...**, zapisuje krótkie podsumowanie w czacie Conversation jako wspomnienie i przenosi cię tam z powrotem. **Discard** niczego nie zachowuje. Oba przyciski usuwają scenę z twojego czatu Conversation.
+Żeby zakończyć scenę, kliknij **End Scene** w oknie **End Scene**. Przycisk pokazuje **Saving...**, gdy Marinara zapisuje krótkie podsumowanie w czacie Conversation jako wspomnienie, a potem przenosi cię tam z powrotem. **Cancel** zostawia scenę otwartą. **Discard** niczego nie zachowuje. Zakończenie i odrzucenie sceny usuwają ją z twojego czatu Conversation.
+
+## Zmień sposób pisania podsumowania sceny
+
+Podsumowanie powstaje według promptu **Scene Summary Prompt** (prompt podsumowania sceny), czyli instrukcji wysyłanych do modelu po wiadomościach sceny. Domyślnie prosi on o żywe, ale zwięzłe podsumowanie liczące najwyżej 200 słów. Te ustawienia dotyczą każdej sceny i są niezależne od promptów **Chat Summary** (podsumowanie czatu) w trybie Roleplay. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md#chat-summary-roleplay).
+
+1. Na pasku sceny kliknij **End Scene**.
+2. Kliknij **Save as template** (zapisanie jako szablon), wpisz nazwę, a potem kliknij **Save as template** w oknie, które się otworzy. Wbudowanego promptu domyślnego nie da się zmienić, więc edytujesz własną kopię.
+3. Edytuj tekst pod nagłówkiem **Scene Summary Prompt**. Zmiany zapisują się, gdy klikniesz poza polem.
+4. Wpisz liczbę w polu **Maximum words** (maksymalna liczba słów). `{{maxWords}}` w instrukcjach zostaje zastąpione tą liczbą.
+5. Kliknij **End Scene**, żeby od razu utworzyć podsumowanie, albo **Cancel**. W obu przypadkach twoje ustawienia pozostają zapisane.
+
+Żeby przełączyć prompt, wybierz zapisany szablon albo **Built-in default** (wbudowany domyślny) z listy rozwijanej obok nagłówka **Scene Summary Prompt**. **Delete template** (usunięcie szablonu) usuwa wybrany szablon. **Restore defaults** (przywrócenie wartości domyślnych) przywraca wbudowany prompt domyślny i limit 200 słów, a twoje szablony zachowuje.
 
 ## Sklonuj scenę od wybranej wiadomości
 

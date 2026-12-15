@@ -40,11 +40,23 @@ Dentro de una escena, una barra encima del cuadro de mensaje decide qué pasa co
 | Botón | Qué hace |
 | --- | --- |
 | **Back to conversation** (Volver a la conversación) | Vuelve al chat de Conversation que inició la escena. La escena sigue abierta. Solo aparece cuando hay una conversación de origen. |
-| **End Scene** (Terminar escena) | Guarda un resumen y termina la escena. Haz clic en **Yes** en **End and save summary?** (¿Terminar y guardar el resumen?). |
+| **End Scene** (Terminar escena) | Guarda un resumen y termina la escena. Primero se abre la ventana **End Scene**. |
 | **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Yes** en **Discard scene?** (¿Descartar la escena?). |
 | **Convert** (Convertir) | Convierte la escena en un Roleplay independiente propio. Consulta más abajo. |
 
-**End Scene** muestra **Saving...**, escribe un resumen corto en la conversación como una memoria y te devuelve allí. **Discard** no conserva nada. Ambos quitan la escena de tu conversación.
+Para terminar la escena, haz clic en **End Scene** en la ventana **End Scene**. El botón muestra **Saving...** mientras Marinara escribe un resumen corto en la conversación como una memoria, y luego te devuelve allí. **Cancel** mantiene la escena abierta. **Discard** no conserva nada. Tanto terminar como descartar quitan la escena de tu conversación.
+
+## Cambiar cómo se escribe el resumen de la escena
+
+El resumen sigue el **Scene Summary Prompt** (Prompt de resumen de escena): las instrucciones que se envían al modelo después de los mensajes de la escena. De forma predeterminada pide un resumen vívido pero conciso de 200 palabras como máximo. Estos ajustes se aplican a todas las escenas y son independientes de los prompts de **Chat Summary** de Roleplay. Consulta [Memoria](../agents/memory.md#chat-summary-roleplay).
+
+1. En la barra de escena, haz clic en **End Scene**.
+2. Haz clic en **Save as template** (Guardar como plantilla), escribe un nombre y luego haz clic en **Save as template** en el cuadro que se abre. El predeterminado integrado no se puede cambiar, así que editas tu propia copia.
+3. Edita el texto debajo de **Scene Summary Prompt**. Los cambios se guardan cuando haces clic fuera del campo.
+4. Escribe un número en **Maximum words** (Máximo de palabras). `{{maxWords}}` en las instrucciones se convierte en este número.
+5. Haz clic en **End Scene** para escribir el resumen ahora, o en **Cancel**. Tus ajustes quedan guardados en ambos casos.
+
+Para cambiar de prompt, elige una plantilla guardada o **Built-in default** (Predeterminado integrado) en la lista junto a **Scene Summary Prompt**. **Delete template** (Eliminar la plantilla) quita la plantilla seleccionada. **Restore defaults** (Restaurar valores predeterminados) vuelve al predeterminado integrado y a 200 palabras, y conserva tus plantillas.
 
 ## Clonar una escena a partir de un mensaje
 

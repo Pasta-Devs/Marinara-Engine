@@ -19,6 +19,8 @@ Pakiet agenta może wnosić jednego lub kilku deklaratywnych agentów oraz opcjo
 
 Pakiety celują w wersjonowane API możliwości aplikacji Marinara Engine. Nie mogą importować prywatnych ścieżek źródłowych silnika.
 
+Klienckie punkty wejścia podlegają zasadom Content Security Policy strony aplikacji Marinara Engine, które pozwalają im kompilować i uruchamiać WebAssembly, ale odrzucają `eval()` i `new Function()`. Pakiet korzystający z WebAssembly deklaruje Capability API 1.861, bo starsze wersje silnika odrzucają WebAssembly.
+
 Klienckie elementy możliwości dostają wybrany w aplikacji język interfejsu przez atrybuty `lang` i `dir` oraz przez
 obiekt `capabilityProps.localization`. Interfejsy należące do pakietu mają własne pliki językowe i wracają do angielskiego
 z pakietu; Marinara Engine nie tłumaczy promptów pakietu ani wartości maszynowych zapisanych w pakiecie. Zmiana języka
@@ -1325,6 +1327,19 @@ if (item) {
 
 Przed 1.838 `data` było płaskim wierszem persony (`data.appearance`, `data.tags` jako tekst JSON). Czytaj oba kształty, preferując pola rekordu i `data.extensions.<key>`, żeby jedna wersja pakietu działała na starszych i nowszych wersjach Engine. Zapisy (`createPersona`, `updatePersona`) przyjmują te same pola co dawniej.
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: czyszczenie tekstu mowy tak jak w funkcji Speak
+
+`services.tts.ttsService.cleanSpeechText(text)` zwraca tekst kwestii, który ma zostać wypowiedziany po oczyszczeniu go przez zapisane ustawienia syntezy mowy użytkownika. Funkcja Speak i automatyczne odtwarzanie przepuszczają każdą kwestię przez to samo czyszczenie, więc pakiet, który sam odtwarza głos swoich kwestii przez `speak` lub `speakSequence`, pomija to, co użytkownik wybrał tam do pominięcia, na przykład tekst w nawiasach, zawartość tagów i bloki kodu, oraz usuwa formatowanie markdown i tagi scen. Gdy nie zostaje nic do powiedzenia, metoda zwraca `""`, więc pomiń taką kwestię.
+
+- Działa synchronicznie. Odczytuje ustawienia, które funkcja Speak już wczytała, i nigdy nie wywołuje serwera. Dopóki się nie wczytają, obowiązują ustawienia domyślne.
+- Wynikiem jest zwykły tekst w jednym wierszu, przeznaczony do syntezy. Nadal pokazuj oryginalny tekst.
+- Metoda tylko czyści tekst. Nie wyodrębnia dialogów na potrzeby **Only read dialogues** (czytanie tylko dialogów), nie dzieli też odpowiedzi między mówców ani nie wybiera głosów; funkcja Speak robi to osobno. Przy włączonym **Only read dialogues** `cleanSpeechText('She walks. "Hello."')` nadal zwraca narrację, więc pakiet, który odtwarza głos narracji, sam decyduje, czy ją pominąć.
+- Przekaż oczyszczony tekst zarówno do `prepareAudio`, jak i do późniejszego `speak` lub `speakSequence`. Pamięć podręczna znajduje klip wyłącznie po jego `cacheKey`, więc klip przygotowany z surowego tekstu zostałby odtworzony zamiast oczyszczonej kwestii.
+
+Nie wymaga żadnego uprawnienia. Starsze wersje silnika nie mają tej metody, więc sprawdź `typeof ttsService.cleanSpeechText === "function"` i zachowaj własne czyszczenie jako rozwiązanie zapasowe. Zadeklaruj wersję 1.858 tylko wtedy, gdy pakiet nie może bez niej działać.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: przygotowanie klipów głosowych z wyprzedzeniem
@@ -1785,6 +1800,8 @@ mowy jest niedostępne, odtwarzanie jest odrzucane zamiast korzystać z innego p
 wymagające konkretnego połączenia powinny sprawdzać zapisany identyfikator przed odtwarzaniem.
 
 Jak tworzyć klipy głosowe, zanim ich kwestie zostaną odtworzone, opisuje [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
+
+Jak oczyścić tekst kwestii tak jak funkcja Speak, zanim odtworzysz jej głos, opisuje [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
 
 - `createPlayer()` zwraca niezależny odtwarzacz z metodami `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

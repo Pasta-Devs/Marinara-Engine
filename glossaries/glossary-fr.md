@@ -736,3 +736,12 @@ New glosses accepted in the independent AI-assisted review for #10070, #10079 an
 | **Show White Raven in Sprites** | (afficher White Raven dans Sprites) | `characters/creating-and-editing-characters.md:271` |
 | **Wardrobe** | (garde-robe) | `agents/built-in-agents.md:198` |
 | **Wardrobe instruction** | (consigne de garde-robe) | `agents/built-in-agents.md:198` |
+
+## Scene Summary prompt, Content Security Policy, Capability API 1.858 (2026-12-15, #10837, #10859, #10860, #10839)
+
+- `roleplay/scenes.md`: `ui/fr.json` has no `chat.sceneSummary.*` value yet, so **Scene Summary Prompt** (prompt de résumé de scène), after **Summary Prompt** (prompt de résumé) in `agents/memory.md`, and **Maximum words** (nombre maximal de mots) are coined; recheck them when the UI pack ships those keys. The template labels reuse the pack's glosses, and a template stays **le modèle**.
+- The **Yes** (oui) gloss moved from the **End Scene** row to the **Discard** row, because English dropped End Scene's confirmation; the new **End Scene** window runs bare after the table's button gloss.
+- `development/optional-agent-packages.md`: *Content Security Policy* stays English with a first-use gloss, feminine after *politique* (an exception to §6.1): **la Content Security Policy (politique de sécurité du contenu)**. WebAssembly stays English, masculine: *du WebAssembly* for the code, bare for the technology (*utilise WebAssembly*).
+- New anchor `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` above `### Capability API 1.858 : nettoyer le texte à lire comme le fait Speak`, linked from `### Audio des paquets`. *Speech text* is **le texte à lire** / **à prononcer**, the cleanup **le nettoyage**; Speak runs bare and unbolded, as in the English.
+
+These are translation choices, not a new native-reader review.

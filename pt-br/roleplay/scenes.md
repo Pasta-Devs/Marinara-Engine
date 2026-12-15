@@ -40,11 +40,23 @@ Dentro de uma cena, uma barra acima da caixa de mensagem decide o que acontece c
 | Botão | O que faz |
 | --- | --- |
 | **Back to conversation** (voltar para a conversa) | Volta ao chat de Conversation que começou a cena. A cena continua aberta. Só aparece quando existe uma conversa de origem. |
-| **End Scene** (encerrar a cena) | Salva um resumo e encerra a cena. Clique em **Yes** (sim) em **End and save summary?**. |
-| **Discard** (descartar) | Exclui a cena e não salva nada. Clique em **Yes** em **Discard scene?**. |
+| **End Scene** (encerrar a cena) | Salva um resumo e encerra a cena. Abre primeiro a janela **End Scene**. |
+| **Discard** (descartar) | Exclui a cena e não salva nada. Clique em **Yes** (sim) em **Discard scene?**. |
 | **Convert** (converter) | Transforma a cena em um Roleplay independente. Veja abaixo. |
 
-**End Scene** mostra **Saving...**, escreve um resumo curto na conversa como uma lembrança e leva você de volta para lá. **Discard** não guarda nada. Os dois tiram a cena da sua conversa.
+Para encerrar a cena, clique em **End Scene** na janela **End Scene**. O botão mostra **Saving...** enquanto Marinara escreve um resumo curto na conversa como uma lembrança e, depois, leva você de volta para lá. **Cancel** mantém a cena aberta. **Discard** não guarda nada. Tanto encerrar quanto descartar tiram a cena da sua conversa.
+
+## Mudar como o resumo da cena é escrito
+
+O resumo segue o **Scene Summary Prompt** (prompt do resumo da cena): as instruções enviadas ao modelo depois das mensagens da cena. Por padrão, ele pede um resumo vívido, mas conciso, de no máximo 200 palavras. Essas configurações valem para todas as cenas e são separadas dos prompts do **Chat Summary** (resumo do chat) do Roleplay. Veja [Memory Recall e resumos do chat](../agents/memory.md#chat-summary-roleplay).
+
+1. Na barra da cena, clique em **End Scene**.
+2. Clique em **Save as template** (salvar como modelo), digite um nome e depois clique em **Save as template** na caixa que se abre. O padrão embutido não pode ser alterado, então você edita a sua própria cópia.
+3. Edite o texto abaixo de **Scene Summary Prompt**. As mudanças são salvas quando você clica fora do campo.
+4. Digite um número em **Maximum words** (máximo de palavras). `{{maxWords}}` nas instruções vira esse número.
+5. Clique em **End Scene** para escrever o resumo agora, ou em **Cancel**. As suas configurações continuam salvas de qualquer jeito.
+
+Para trocar de prompt, escolha um modelo salvo ou **Built-in default** (padrão embutido) na lista ao lado de **Scene Summary Prompt**. **Delete template** (excluir o modelo) remove o modelo selecionado. **Restore defaults** (restaurar os padrões) volta ao padrão embutido e a 200 palavras, e mantém os seus modelos.
 
 ## Clonar uma cena a partir de uma mensagem
 

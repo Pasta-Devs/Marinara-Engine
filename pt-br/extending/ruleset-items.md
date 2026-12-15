@@ -540,7 +540,7 @@ Suas `currencies` são o dinheiro do grupo. Uma moeda é um item nas bolsas, uma
 - `group`: o equipamento que um personagem pega uma vez de cada grupo (o de uma classe e o de um antecedente). Pegar o mesmo grupo de novo é uma escolha que o jogador faz na caixa de diálogo, e se soma ao que já está na bolsa. Um equipamento sem grupo é um grupo próprio, nunca igual a um grupo de mesmo nome.
 - `fits` lê a ficha sem o estado vivo, como faz a carga. Ele só ordena a lista.
 - Pegar é tudo ou nada: um equipamento pesado demais para quem vai levá-lo é recusado por inteiro, e a caixa de diálogo diz quanto ele pesa em relação ao que a pessoa ainda consegue carregar. Um item que uma camada tira da partida fica de fora e é nomeado, assim como uma lista cujos itens ela tira todos; moedas de um tipo que uma camada retira são pagas na maior moeda restante de mesmo valor, e a caixa de diálogo as mostra assim. Um equipamento do qual não sobra nada é recusado, para que nunca seja marcado como pego por nada. Um serviço nunca é oferecido numa lista.
-- A importação verifica todo item (num catálogo incluído no arquivo; um catálogo num arquivo próprio é verificado quando o equipamento é pego), moeda, item simples e referência de `fits`, recusa um serviço e recusa uma contagem que precisaria de mais pilhas do que uma bolsa aceita de uma vez.
+- A importação verifica todo item (inclusive o de um catálogo num arquivo próprio, quando o pacote é instalado ou o arquivo de pacote é importado), moeda, item simples e referência de `fits`, recusa um serviço e recusa uma contagem que precisaria de mais pilhas do que uma bolsa aceita de uma vez.
 
 <a id="markets"></a>
 
