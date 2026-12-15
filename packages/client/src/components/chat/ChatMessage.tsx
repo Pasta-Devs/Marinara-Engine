@@ -4600,7 +4600,14 @@ export const ChatMessage = memo(function ChatMessage({
             x={messageContextMenu.menu.x}
             y={messageContextMenu.menu.y}
             targetDocument={messageContextMenu.menu.targetDocument}
-            items={buildMessageActionItems(roleplayTtsControls)}
+            items={buildMessageActionItems(roleplayTtsControls).filter(
+              (item) =>
+                item.id !== "edit" &&
+                item.id !== "reasoning" &&
+                item.id !== "storedGuidance" &&
+                (item.id !== "regenerate" || Boolean(onRegenerate)) &&
+                (item.id !== "delete" || Boolean(onDelete)),
+            )}
             onClose={messageContextMenu.close}
           />
         )}
@@ -4808,7 +4815,14 @@ export const ChatMessage = memo(function ChatMessage({
               x={messageContextMenu.menu.x}
               y={messageContextMenu.menu.y}
               targetDocument={messageContextMenu.menu.targetDocument}
-              items={buildMessageActionItems(roleplayTtsControls)}
+              items={buildMessageActionItems(roleplayTtsControls).filter(
+                (item) =>
+                  item.id !== "edit" &&
+                  item.id !== "reasoning" &&
+                  item.id !== "storedGuidance" &&
+                  (item.id !== "regenerate" || Boolean(onRegenerate)) &&
+                  (item.id !== "delete" || Boolean(onDelete)),
+              )}
               onClose={messageContextMenu.close}
             />
           )}
