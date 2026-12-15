@@ -33,6 +33,7 @@ import {
   gameContentBoundariesBlock,
   resolveGameContentBoundaries,
   resolveGameRatingGuidelines,
+  sliceTextToLength,
 } from "@marinara-engine/shared";
 import type {
   SceneCreateRequest,
@@ -128,7 +129,7 @@ function normalizeScenePromptPreferences(value: unknown): ScenePromptPreferences
     record.tense === "past" || record.tense === "present" || record.tense === "future" ? record.tense : null;
   if (!pov || !tense) return null;
   const extraInstructions =
-    typeof record.extraInstructions === "string" ? record.extraInstructions.trim().slice(0, 2000) : "";
+    typeof record.extraInstructions === "string" ? sliceTextToLength(record.extraInstructions.trim(), 2000) : "";
   return { pov, tense, extraInstructions };
 }
 
@@ -397,7 +398,10 @@ export async function sceneRoutes(app: FastifyInstance) {
         lorebookIds: Array.isArray(context.lorebookIds)
           ? context.lorebookIds.filter((id): id is string => typeof id === "string")
           : [],
-        notes: typeof context.notes === "string" && context.notes.trim() ? context.notes.trim().slice(0, 8000) : null,
+        notes:
+          typeof context.notes === "string" && context.notes.trim()
+            ? sliceTextToLength(context.notes.trim(), 8000)
+            : null,
         history: async (limit) => transcript.slice(-limit),
       };
     }
@@ -563,9 +567,11 @@ export async function sceneRoutes(app: FastifyInstance) {
       origin.chat?.id,
     );
     const initiatorName = initiatorCharId ? await getCharacterName(chars, initiatorCharId) : "User";
-    const historyText = (await origin.history(30, { persona: personaName, character: initiatorName }))
-      .join("\n\n")
-      .slice(-3000);
+    const historyText = sliceTextToLength(
+      (await origin.history(30, { persona: personaName, character: initiatorName })).join("\n\n"),
+      3000,
+      true,
+    );
 
     // Store scene metadata on the new chat (single write)
     // Inherit lorebooks from the origin
@@ -1234,7 +1240,7 @@ export async function sceneRoutes(app: FastifyInstance) {
           ``,
           ...(origin.notes ? [`<origin_context>`, origin.notes, `</origin_context>`, ``] : []),
           `Recent conversation:`,
-          historyText.slice(-2000),
+          sliceTextToLength(historyText, 2000, true),
         ].join("\n"),
       },
       {
@@ -1407,7 +1413,7 @@ export async function sceneRoutes(app: FastifyInstance) {
 
     const fullPlan: SceneFullPlan = {
       name: (() => {
-        const raw = String(parsed.name || (prompt || "A new scene").slice(0, 50));
+        const raw = String(parsed.name || sliceTextToLength(prompt || "A new scene", 50));
         return raw.startsWith("Scene:") ? raw : `Scene: ${raw}`;
       })(),
       description: String(parsed.description || prompt),

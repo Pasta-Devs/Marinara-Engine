@@ -273,6 +273,41 @@ try {
   }
   unregisterLight();
 
+  // Half an emoji never reaches the planner or the stored scene context (#10849). Each length below puts a cut
+  // inside a pair: "Fan: " and the odd "!" put the 2000 and 3000 transcript tails on low halves, and the leading
+  // "!" puts the 8000 notes, 2000 extra instructions and 50 name heads on high halves.
+  const halfEmoji = /[\uD800-\uDFFF\uFFFD]/u;
+  const unregisterEmoji = registerCapabilitySceneOrigin("emoji-pkg", {
+    getContext: async () => ({
+      characterIds: [creator.id],
+      personaId: persona.id,
+      connectionId: conn.id,
+      transcript: [{ speaker: "Fan", content: `${"💖".repeat(1600)}!` }],
+      notes: `!${"💖".repeat(4100)}`,
+    }),
+  });
+  const emojiOrigin = { packageId: "emoji-pkg", originId: "hearts" };
+  providerContent = JSON.stringify({ ...plan, name: undefined });
+  const emojiPlan = await api("POST", "/api/scene/plan", {
+    packageOrigin: emojiOrigin,
+    prompt: `!${"💖".repeat(30)}`,
+    promptPreferences: { pov: "second_person", tense: "present", extraInstructions: `!${"💖".repeat(1100)}` },
+  });
+  const plannerPrompt = requests.at(-1)!.messages.map((m) => m.content);
+  for (const content of plannerPrompt) assert.ok(!halfEmoji.test(content), "The planner prompt has no half emoji");
+  assert.ok(plannerPrompt.join("\n").includes(`\n${"💖".repeat(999)}!`), "The planner still gets the transcript tail");
+  assert.ok(!halfEmoji.test(emojiPlan.plan.name), "A name cut from the request keeps whole emoji");
+  const emojiScene = await api("POST", "/api/scene/create", {
+    packageOrigin: emojiOrigin,
+    plan: emojiPlan.plan,
+    initiatorCharId: creator.id,
+  });
+  const emojiContext = (await api("GET", `/api/chats/${emojiScene.chatId}`)).metadata.sceneConversationContext;
+  assert.ok(!halfEmoji.test(emojiContext), "The stored scene context has no half emoji");
+  assert.ok(emojiContext.endsWith(`\n${"💖".repeat(1499)}!`), "The stored context keeps the transcript tail");
+  await api("POST", "/api/scene/abandon", { sceneChatId: emojiScene.chatId });
+  unregisterEmoji();
+
   // A provider that never answers cannot hang a scene route.
   const unregisterSlow = registerCapabilitySceneOrigin("slow-pkg", {
     getContext: () => new Promise(() => undefined),

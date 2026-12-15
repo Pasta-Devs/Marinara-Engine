@@ -395,6 +395,7 @@ import {
   rulesetPurseText,
   leadingSceneBreak,
   splitAtSceneBreaks,
+  sliceTextToLength,
   type RoleplayCommandActivity,
   type RulesetDefinition,
   type RulesetItemBook,
@@ -7573,11 +7574,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const file = getFilePageSource(fileId);
                   return file ? [file] : [];
                 });
-                const query = agentContext.recentMessages
-                  .slice(-4)
-                  .map((message) => message.content)
-                  .join("\n")
-                  .slice(-4000);
+                const query = sliceTextToLength(
+                  agentContext.recentMessages
+                    .slice(-4)
+                    .map((message) => message.content)
+                    .join("\n"),
+                  4000,
+                  true,
+                );
                 // A model on record as refusing pictures gets none, and so no page that is only a picture: those
                 // are left out of the search, so they take no place from a page with words.
                 const refusesPictures = writerRejectsPictures(
