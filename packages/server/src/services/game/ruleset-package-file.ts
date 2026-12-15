@@ -24,7 +24,7 @@ import {
   RULESET_LOCALE_MAX_FILES,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
-  rulesetWithCatalogsInline,
+  parseRulesetWithCatalogFiles,
   rulesetShapeIssue,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_MAX_BYTES,
@@ -255,7 +255,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   }
   // Then the whole ruleset with its catalog files read in, as the install reads it: what names an entry,
   // a counter or a hang-on's row in another file. An issue inside a file's entries points into that file.
-  const whole = parseRulesetDefinition(rulesetWithCatalogsInline(rulesetJson.value, (file) => documents.get(file)));
+  const whole = parseRulesetWithCatalogFiles(rulesetJson.value, (file) => documents.get(file));
   if (!whole.ok)
     return refused(
       ...whole.issues.slice(0, 10).map((issue) => {

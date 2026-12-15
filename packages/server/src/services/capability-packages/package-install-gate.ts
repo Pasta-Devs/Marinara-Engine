@@ -22,9 +22,8 @@ import {
   eachRulesetBasicSave,
   isRulesetCatalogAssetPath,
   isRulesetLocaleAssetPath,
-  parseRulesetDefinition,
+  parseRulesetWithCatalogFiles,
   rulesetFakeIssue,
-  rulesetWithCatalogsInline,
   type CapabilityCatalogPackage,
   type PackagedAgentDefinition,
   type RulesetCatalogItem,
@@ -13387,7 +13386,7 @@ function capabilityPackageInstallIssueFor(
   // reads every ruleset package whole, catalog files in, through readRulesetPackageFile before this gate.)
   if (carriesCreatureSpellcasting || carriesHangsOnRows388(ruleset, pools)) {
     // The references can only be checked once the catalog files are beside their headers.
-    const parsed = parseRulesetDefinition(rulesetWithCatalogsInline(ruleset, (asset) => catalogDocuments?.get(asset)));
+    const parsed = parseRulesetWithCatalogFiles(ruleset, (asset) => catalogDocuments?.get(asset));
     if (!parsed.ok) return parsed.issues.slice(0, 5).join("; ");
   }
   // Sizes and escape DCs, 1.103: new keys on the strict combat block, contest, creature and applies.

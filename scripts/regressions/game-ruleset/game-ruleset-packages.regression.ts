@@ -491,40 +491,51 @@ try {
     const byLabel = spends("Second Breath", (docs) => (tricksRow(docs, "second-breath").values.name = "Breaths"));
     assert.ok(byLabel.ok, JSON.stringify(byLabel).slice(0, 300));
     assert.ok(!spends("Rgae", scaledCounter).ok, "a name no counter answers to");
-    // A catalog file of no entries reads, without the `feeds` an inline one of rows needs, and names
-    // nothing: beside it, a counter no entry writes and a name into it are still refused.
-    const withEmptyFile = (header: Record<string, unknown>, edit?: (docs: Docs) => void) =>
-      readRulesetPackageFile(
-        fileOf(
-          packageDocs((docs) => {
-            docs.ruleset.catalogs.push({
-              id: "homebrew",
-              label: "Homebrew",
-              asset: "catalogs/homebrew.json",
-              ...header,
-            });
-            docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
-            edit?.(docs);
-          }),
-        ),
-      );
+    // A catalog file of no entries reads and installs, without the `feeds` an inline one of rows needs, and
+    // names nothing: beside it, a counter no entry writes and a name into it are still refused, on import
+    // and on a catalog install alike.
+    const emptyFileDocs = (header: Record<string, unknown>, edit?: (docs: Docs) => void) =>
+      packageDocs((docs) => {
+        docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", asset: "catalogs/homebrew.json", ...header });
+        docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
+        edit?.(docs);
+      });
+    const namesIntoEmpty: Array<[string, (docs: Docs) => void, RegExp]> = [
+      [
+        "a usesOf no counter answers to",
+        (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Rgae"),
+        /mechanics\.usesOf: No entry writes a counter named "Rgae"/,
+      ],
+      [
+        "a creature carrying what it lacks",
+        (docs) => (warden(docs).creature.inventory = [{ item: "homebrew/lamp" }]),
+        /inventory\.0\.item: Unknown entry "homebrew\/lamp"/,
+      ],
+      [
+        "an ignoresSurpriseWith entry it lacks",
+        (docs) => (knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "homebrew/nope"),
+        /mechanics\.ignoresSurpriseWith: No entry "homebrew\/nope" with mechanics to use/,
+      ],
+    ];
     for (const header of [{}, { feeds: ["tricks"] }, { holds: "items" }]) {
-      const emptyFile = withEmptyFile(header);
-      assert.ok(emptyFile.ok, JSON.stringify(emptyFile).slice(0, 300));
-      const misspelt = withEmptyFile(header, (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Rgae"));
-      assert.ok(
-        !misspelt.ok && /mechanics\.usesOf: No entry writes a counter named "Rgae"/.test(misspelt.issues.join()),
-        `${JSON.stringify(header)}: ${JSON.stringify(misspelt).slice(0, 300)}`,
+      const emptyFile = emptyFileDocs(header);
+      const emptyRead = readRulesetPackageFile(fileOf(emptyFile));
+      assert.ok(emptyRead.ok, `${JSON.stringify(header)}: ${JSON.stringify(emptyRead).slice(0, 300)}`);
+      assert.equal(
+        getCapabilityPackageInstallIssue(
+          catalogFile(emptyFile).manifest as never,
+          emptyFile.ruleset,
+          new Map(Object.entries(emptyFile.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
+        ),
+        null,
+        JSON.stringify(header),
       );
+      for (const [name, edit, issue] of namesIntoEmpty) {
+        const docs = emptyFileDocs(header, edit);
+        await assert.rejects(install(docs), issue, `installed beside ${JSON.stringify(header)}: ${name}`);
+        assert.match(refusal(fileOf(docs)), issue, `read beside ${JSON.stringify(header)}: ${name}`);
+      }
     }
-    const carriesNothing = withEmptyFile(
-      { holds: "items" },
-      (docs) => (warden(docs).creature.inventory = [{ item: "homebrew/lamp" }]),
-    );
-    assert.ok(
-      !carriesNothing.ok && /inventory\.0\.item: Unknown entry "homebrew\/lamp"/.test(carriesNothing.issues.join()),
-      JSON.stringify(carriesNothing).slice(0, 300),
-    );
     // A borrowed bestiary writes no rows, so a wrong counter is refused beside it; a borrowed catalog of
     // rows may write any, so there the name is left to the game.
     const borrowing = (holds: "creatures" | "rows", usesOf: string) => {

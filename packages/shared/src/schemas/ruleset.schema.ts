@@ -22219,25 +22219,44 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
-/** A ruleset document with each catalog file's entries written inline in place of its `asset`, so that
- *  `parseRulesetDefinition` checks every name pointing into a catalog file, as it does an inline
- *  catalog's. `catalogFile` gives a file's parsed JSON by its asset path; a file it lacks has no entries. */
-export function rulesetWithCatalogsInline(ruleset: unknown, catalogFile: (asset: string) => unknown): unknown {
+/** A ruleset document parsed with each catalog file's entries written inline in place of its `asset`, so
+ *  that every name pointing into a catalog file is checked, as an inline catalog's is. `catalogFile` gives
+ *  a file's parsed JSON by its asset path; a file it lacks has no entries. */
+export function parseRulesetWithCatalogFiles(
+  ruleset: unknown,
+  catalogFile: (asset: string) => unknown,
+): RulesetParseResult {
   if (!ruleset || typeof ruleset !== "object" || !Array.isArray((ruleset as { catalogs?: unknown }).catalogs))
-    return ruleset;
-  const catalogs = (ruleset as { catalogs: unknown[] }).catalogs.map((header) => {
+    return parseRulesetDefinition(ruleset);
+  // A file of no entries is read in empty, so a name into it is refused. Only one of rows with no `feeds`
+  // stays its header, since written inline it would need them, and is read empty once the ruleset parses.
+  const emptyFiles = new Set<number>();
+  const catalogs = (ruleset as { catalogs: unknown[] }).catalogs.map((header, index) => {
     if (!header || typeof header !== "object" || typeof (header as { asset?: unknown }).asset !== "string")
       return header;
     const { asset, ...inline } = header as { asset: string };
     const file = catalogFile(asset);
     const entries = file && typeof file === "object" ? (file as { entries?: unknown }).entries : undefined;
-    // A file of no entries is read in empty, so a name into it is refused. Only one of rows with no
-    // `feeds` stays its header, since written inline it would need them; it writes no rows either way.
     const { holds = "rows", feeds } = inline as { holds?: unknown; feeds?: unknown };
-    if (Array.isArray(entries) && entries.length === 0 && holds === "rows" && feeds === undefined) return header;
+    if (Array.isArray(entries) && entries.length === 0 && holds === "rows" && feeds === undefined) {
+      emptyFiles.add(index);
+      return header;
+    }
     return { ...inline, entries: entries ?? [] };
   });
-  return { ...ruleset, catalogs };
+  const parsed = parseRulesetDefinition({ ...ruleset, catalogs });
+  if (!parsed.ok || emptyFiles.size === 0) return parsed;
+  // The whole ruleset's checks again, with those catalogs read in as having no entries.
+  const issues: string[] = [];
+  const ctx = {
+    addIssue: (found: z.IssueData) => issues.push(`${(found.path ?? []).join(".") || "(root)"}: ${found.message}`),
+    path: [],
+  } as unknown as z.RefinementCtx;
+  const catalogsRead = parsed.definition.catalogs?.map((one, index) =>
+    emptyFiles.has(index) ? { ...one, asset: undefined, entries: [] } : one,
+  );
+  refineRulesetDefinition({ ...parsed.definition, catalogs: catalogsRead }, ctx);
+  return issues.length ? { ok: false, issues: issues.slice(0, 40) } : parsed;
 }
 
 // Catalog helpers
