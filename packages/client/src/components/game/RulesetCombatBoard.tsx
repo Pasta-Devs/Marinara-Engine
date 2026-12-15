@@ -8,7 +8,7 @@
 // It looks like the Tactical style's board on purpose, out of the same palettes, textures and token
 // shapes (`lib/tactical-board-look.ts`), because it IS the same battlefield: the same generator,
 // the same terrain and the same deployment. What it does with it is the ruleset's.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Flag, Skull, Sword, Zap } from "lucide-react";
 import {
   creatureArtVariant,
@@ -1102,16 +1102,23 @@ export function RulesetCombatBoard({
                     {marked.length > 0 && !combatant.defeated && (
                       <span className="absolute -left-1.5 -top-1.5 flex items-center gap-px">
                         {marked.slice(0, 2).map((condition) => (
-                          <ArtIcon
-                            key={condition.id}
-                            ids={condition.icons ?? []}
-                            className="h-3.5 w-3.5 rounded-sm bg-black/70 ring-1 ring-white/60"
-                            fallback={
+                          <Fragment key={condition.id}>
+                            <ArtIcon
+                              ids={condition.icons ?? []}
+                              className="h-3.5 w-3.5 rounded-sm bg-black/70 ring-1 ring-white/60"
+                              fallback={
+                                <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white ring-1 ring-white/50">
+                                  {condition.label.slice(0, 3)}
+                                </span>
+                              }
+                            />
+                            {/* The number it is held at (1.860), beside its mark. */}
+                            {condition.points !== undefined && (
                               <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white ring-1 ring-white/50">
-                                {condition.label.slice(0, 3)}
+                                {condition.points}
                               </span>
-                            }
-                          />
+                            )}
+                          </Fragment>
                         ))}
                         {marked.length > 2 && (
                           <span className="rounded-[3px] bg-black/75 px-[2px] text-[0.45rem] font-bold leading-tight text-white">

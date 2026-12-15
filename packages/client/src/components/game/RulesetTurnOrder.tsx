@@ -21,6 +21,7 @@ import { RulesetSpendToggle } from "./RulesetSpendToggle";
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { rulesetCombatNames, type RulesetCombatNames } from "../../lib/ruleset-combat-log";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import { initialsOf } from "../../lib/tactical-board-look";
 import { rulesetHealthPercent } from "../../lib/ruleset-combat-board";
 import { cn } from "../../lib/utils";
@@ -385,9 +386,7 @@ function RulesetCombatantDetail({
           {combatant.conditions.map((condition) => (
             <span key={condition.id} className={CHIP}>
               <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-3.5 w-3.5" />
-              {typeof condition.rounds === "number"
-                ? t("game.combat.ruleset.status.conditionRounds", { label: condition.label, rounds: condition.rounds })
-                : condition.label}
+              {rulesetConditionName(condition, t)}
             </span>
           ))}
           {combatant.concentrating && (
@@ -434,7 +433,9 @@ function RulesetCombatantDetail({
       ))}
       {combatant.damageModifiers?.map((source, index) => (
         <p key={`damage-${index}`} className="m-0">
-          <span className="font-semibold text-[var(--foreground)]">{source.name}.</span>{" "}
+          <span className="font-semibold text-[var(--foreground)]">
+            {rulesetConditionName({ label: source.name, points: source.points }, t)}.
+          </span>{" "}
           {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
         </p>
       ))}

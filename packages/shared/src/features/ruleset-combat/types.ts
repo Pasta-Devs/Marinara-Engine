@@ -275,8 +275,12 @@ export interface RulesetCombatApplies {
   raisesMax?: { dice?: string; flat?: number; perStep?: number };
   /** A creature of one of these threat tiers or below is destroyed in its place (1.266). */
   destroysUpTo?: Array<{ tier: string; when?: RulesetSheetBounds }>;
-  /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274). */
-  value?: RulesetValueRef;
+  /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274), or
+   *  the whole number a condition that holds a `value` goes on at (1.860). */
+  value?: RulesetValueRef | number;
+  /** The result bands of its action's save that put it on (1.860), a success among them. Without it, it goes
+   *  on as that save fails. */
+  on?: string[];
   /** Days it lasts, off its applier's sheet as it goes on (1.663): no clock in the fight. */
   lastsDays?: RulesetLastsDays;
   /** Put on by an item's use, it ends once that item is no longer worn (1.664). */
@@ -344,6 +348,8 @@ export interface RulesetConditionBonus {
   derived?: true;
   /** Set on what an item added, whose `condition` is then the stack's name. */
   item?: true;
+  /** The number the condition was held at (1.860), where it holds one. */
+  points?: number;
   value: number;
   rolls?: number[];
   /** Added after the roll fell short (1.249). */
@@ -1369,6 +1375,11 @@ export interface RulesetCombatAction {
   save?: RulesetCombatSaveRider;
   /** The source's own save difficulty, for a save-ends on an action with no save of its own. */
   saveDifficulty?: number;
+  /** How far the saves it calls for are moved while a step is resolved (1.328). Never in a fight
+   *  between steps. The step's end takes it off every save on the action, so whatever sets a save, or
+   *  damage or conditions that hold one, on an action already there must move it by this first, and
+   *  whatever copies one off it into anything else must take this off (`rulesetSavesMoved`). */
+  savesMoved?: number;
   applies?: RulesetCombatApplies[];
   /** What it puts on its own user as it is made (1.307): Sunbeam's mote. */
   appliesSelf?: RulesetCombatApplies[];
@@ -2046,6 +2057,9 @@ export interface RulesetTrackedCondition {
   whileHeld?: { holderId: string; condition: string };
   /** Removed once the action that opened its window finishes (1.131). */
   thisAction?: true;
+  /** Brought into the fight on its holder's sheet, at a number (1.860). `clocked` where the sheet says
+   *  what takes it off, days or an item or a save, which stays there for when the fight is over. */
+  carried?: { clocked?: true };
   condition: string;
   /** The point it was put on from (1.457), where its behavior is measured `from` there: a zone's
    *  middle. */
@@ -2140,6 +2154,12 @@ export interface RulesetTrackedCondition {
   /** The temporary points it last gave that its holder still had the most of (1.274), lost as it
    *  ends where its rule says so. */
   gaveTemp?: number;
+  /** The number a condition with a `value` is held at (1.860), read as 1 where there is none. Not
+   *  `value` above, which is what its applier gave a condition that holds none. */
+  points?: number;
+  /** The same condition as put on by others at this number or a lower one (1.860), highest first: each
+   *  may outlast this entry, and the first of them takes over as this one runs out. */
+  beneath?: RulesetTrackedCondition[];
 }
 
 /** Healing an amend adds (1.421), its sheet value read as the fight began. */
@@ -3639,6 +3659,8 @@ export type RulesetCombatEvent =
         | "harmed"
         | "shaken"
         | "cured"
+        /** Still on, at a lower number (1.860): `points` is what it fell to. */
+        | "lowered"
         /** Put on again, one more of it (1.189): `stacks` is how many there are now. */
         | "stacked"
         /** Gone because its source put it on somebody else (1.189). */
@@ -3664,6 +3686,11 @@ export type RulesetCombatEvent =
         /** Slipped free of by its holder (1.486): Freedom of Movement. */
         | "slipped";
       stacks?: number;
+      /** The number it holds (1.860): the one it went on at or was lowered to, or with "already" the one
+       *  held, which what would have gone on did not raise. */
+      points?: number;
+      /** The higher number it went on beneath (1.860), which is the one that counts until it is over. */
+      under?: number;
     }
   /** A number that attacks move: what came off it or went on it, why, and what it is now. A style
    *  that takes carries the damage dice that decided it, as a damage event does. */
@@ -4851,6 +4878,8 @@ export interface RulesetEncounterSummary {
      *  last death save was told to the Game Master as "down", and it stood him up). */
     dead?: true;
     conditions: string[];
+    /** The number each of them that holds one is at (1.860). */
+    conditionPoints?: Record<string, number>;
     /** Gone from the fight alive, by a teleport that leaves it (1.279). */
     left?: true;
     /** Called into the fight (a summon) and kept by no sheet: no member of the story's party. */

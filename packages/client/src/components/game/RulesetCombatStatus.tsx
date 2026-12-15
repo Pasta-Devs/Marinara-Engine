@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { rulesetCombatLogLines, rulesetCombatNames, rulesetFightNoteText } from "../../lib/ruleset-combat-log";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import { rulesetDistanceText } from "../../lib/ruleset-combat-board";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { cn } from "../../lib/utils";
@@ -145,14 +146,7 @@ export function RulesetCombatStatus({
                 ...(combatant.stances ?? []).map((stance) => t(`game.combat.ruleset.stance.${stance}`)),
                 ...combatant.conditions
                   .filter((condition) => !condition.trait)
-                  .map((condition) =>
-                    typeof condition.rounds === "number"
-                      ? t("game.combat.ruleset.status.conditionRounds", {
-                          label: condition.label,
-                          rounds: condition.rounds,
-                        })
-                      : condition.label,
-                  ),
+                  .map((condition) => rulesetConditionName(condition, t)),
               ];
               const state = combatant.left
                 ? t("game.combat.ruleset.status.left")
@@ -213,7 +207,8 @@ export function RulesetCombatStatus({
                       key={`damage-${index}`}
                       className="mt-0.5 block text-[0.65rem] text-[var(--muted-foreground)]"
                     >
-                      {source.name}: {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
+                      {rulesetConditionName({ label: source.name, points: source.points }, t)}:{" "}
+                      {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
                     </span>
                   ))}
                   {combatant.conditions.length > 0 && (
@@ -243,7 +238,7 @@ export function RulesetCombatStatus({
                   {traits.length > 0 && (
                     <span className="mt-0.5 block text-[0.65rem] italic text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.traits", {
-                        list: traits.map((condition) => condition.label).join(", "),
+                        list: traits.map((condition) => rulesetConditionName(condition, t)).join(", "),
                       })}
                     </span>
                   )}

@@ -54,7 +54,10 @@ import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetLiveConditionLasts,
+  rulesetLiveConditionPoints,
   rulesetLiveWornOff,
+  rulesetPointsHeld,
   rulesetItemNeedsMet,
   rulesetItemsMeetingNeeds,
   rulesetTrackHealth,
@@ -62,6 +65,7 @@ import {
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
 import {
+  rulesetConditionAt,
   rulesetSaveAgainstMatches,
   type RulesetSaveAgainst,
   rulesetItemGateCheck,
@@ -72,6 +76,7 @@ import {
 } from "../rulesets/check-effects.js";
 import { rulesetItemGateDifficulty, rulesetItemGateLabel } from "../rulesets/item-book.js";
 import { rulesetCatalogEntriesByRef } from "../rulesets/scaled-rows.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import { rulesetPlanMemo, withRulesetPlanMemo } from "../rulesets/plan-memo.js";
 import {
   lookupStepTable,
@@ -123,7 +128,13 @@ import {
 } from "./grid.js";
 import { rulesetCombatAdvantage, rulesetCombatIsPool, rulesetPoolDie, throwRulesetCombatPool } from "./pool.js";
 import { rulesetActionItemIndex, rulesetDroppedItems, rulesetHeldDrawPlan, rulesetHeldReady } from "./ammo.js";
-import { rulesetMountLoad, rulesetPaidLevel, rulesetReactionsAt, rulesetSheetWithin } from "./options.js";
+import {
+  rulesetMountLoad,
+  rulesetPaidLevel,
+  rulesetReactionsAt,
+  rulesetSavesMoved,
+  rulesetSheetWithin,
+} from "./options.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
 import type {
@@ -156,6 +167,7 @@ import type {
   RulesetStatBlockAction,
   RulesetStatBlock,
   RulesetTeleport,
+  RulesetTrackedCondition,
 } from "./types.js";
 
 /** The dice of a catalog entry's `amount`, which the schema already holds to `<count>d<sides>`. */
@@ -546,6 +558,85 @@ export function writeRulesetSheet(
   return true;
 }
 
+/** A tracked condition and what waits beneath it (1.860), the one that counts first. Read off a stored
+ *  fight, so anything beneath that is no entry of the same condition is passed over. */
+export function rulesetHeldEntries(entry: RulesetTrackedCondition): RulesetTrackedCondition[] {
+  if (!Array.isArray(entry.beneath)) return [entry];
+  return [entry, ...entry.beneath.filter((one) => one?.condition === entry.condition)];
+}
+
+/** Every entry on this combatant, each after what waits beneath it (1.860): taken off in this order, one
+ *  that ends with the entry above it never takes over first. */
+export function rulesetAllEntries(combatant: RulesetCombatant): RulesetTrackedCondition[] {
+  return combatant.tracked.flatMap((entry) => (entry.beneath ? rulesetHeldEntries(entry).reverse() : [entry]));
+}
+
+/** What is left of one condition once some of its entries are gone (1.860), highest first: the first of
+ *  them with the rest beneath it, as `tracked` holds it, or nothing where none is left. */
+export function rulesetRestacked(entries: readonly RulesetTrackedCondition[]): RulesetTrackedCondition[] {
+  const [top, ...beneath] = entries;
+  if (!top) return [];
+  for (const one of entries) delete one.beneath;
+  if (beneath.length) top.beneath = beneath;
+  return [top];
+}
+
+/** The number this combatant holds a condition at (1.860), 1 where none is stored. Undefined for a
+ *  condition that holds none. A sheet that holds the condition says it: the fight writes every change
+ *  there, and what an aura spreads over it never reaches the sheet. */
+export function rulesetConditionPoints(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  condition: string,
+  /** What the zones they stand in suppress (1.521), whose entries do not count. */
+  hush?: { catalogs: Set<string> } | null,
+): number | undefined {
+  const value = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+  if (!value) return undefined;
+  const entries = combatant.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
+  const counts = entries.filter((one) => !(one.catalog && hush?.catalogs.has(one.catalog)));
+  const live = combatant.sheet?.live;
+  // What a zone suppresses is on the sheet as well, so beside it what is left to count says the number.
+  if (live?.conditions?.includes(condition) && (counts.length === entries.length || !counts.length))
+    return rulesetLiveConditionPoints(value, live, condition);
+  return rulesetPointsHeld(value, counts[0]?.points);
+}
+
+/** Of a condition held by `top` and what waits beneath it, the entry that counts: the top one, or where a
+ *  zone its holder stands in suppresses that (1.521), the highest left beneath it (1.860). Its source is
+ *  whose the condition is. */
+function countedEntry(
+  top: RulesetTrackedCondition,
+  hush: { catalogs: Set<string> } | null | undefined,
+): RulesetTrackedCondition {
+  return rulesetHeldEntries(top).find((one) => !(one.catalog && hush?.catalogs.has(one.catalog))) ?? top;
+}
+
+/** The source of the entry of a condition that counts on this combatant. */
+function countedSource(
+  combatant: RulesetCombatant,
+  condition: string,
+  hush: { catalogs: Set<string> } | null,
+): string | undefined {
+  const top = combatant.tracked.find((one) => one.condition === condition);
+  return top && countedEntry(top, hush).source;
+}
+
+/** The entry for a condition with a number that a sheet holds before the fight has put it on (1.860). */
+export function rulesetCarriedEntry(
+  value: { max: number },
+  live: RulesetLiveState,
+  condition: string,
+): RulesetTrackedCondition {
+  const clocked = rulesetLiveConditionLasts(live, condition) !== Infinity;
+  return {
+    condition,
+    rounds: null,
+    points: rulesetLiveConditionPoints(value, live, condition),
+    carried: clocked ? { clocked } : {},
+  };
+}
+
 /** Every condition on this combatant. A party member's are the sheet's own, so one they walked into
  *  the fight with counts from the first turn and one the fight applied is still there afterwards. */
 export function rulesetCombatConditions(
@@ -556,7 +647,7 @@ export function rulesetCombatConditions(
 ): string[] {
   // Put on only by entries of a catalog suppressed here (1.521): a spell's, in an antimagic field.
   const tracked = hush?.catalogs.size
-    ? combatant.tracked.filter(
+    ? rulesetAllEntries(combatant).filter(
         (entry) =>
           !(entry.catalog && hush.catalogs.has(entry.catalog)) ||
           combatant.tracked.some(
@@ -588,8 +679,9 @@ function sourceInSight(
   combatant: RulesetCombatant,
   condition: string,
   state: RulesetEncounterState | undefined,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   const grid = state?.board?.grid;
   if (!sourceId || !state || !grid) return true;
   const source = rulesetCombatant(state, sourceId);
@@ -648,8 +740,9 @@ function sourceWithin(
   state: RulesetEncounterState | undefined,
   combat: RulesetCombat,
   distance: number,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   if (!sourceId || !state?.board || !combat.distance) return true;
   const source = rulesetCombatant(state, sourceId);
   if (!source || !rulesetPositionOf(combatant) || !rulesetPositionOf(source)) return true;
@@ -893,8 +986,10 @@ function activeConditions(
         ]
       : [];
   });
-  const conditions = (combat.conditions ?? []).flatMap((given): RulesetActiveCondition[] => {
-    if (!active.has(given.condition)) return [];
+  const conditions = (combat.conditions ?? []).flatMap((written): RulesetActiveCondition[] => {
+    if (!active.has(written.condition)) return [];
+    const points = rulesetConditionPoints(definition, combatant, written.condition, hush);
+    const given = points === undefined ? written : rulesetConditionAt(written, points);
     // Its commands being broken (1.644): it stops nothing.
     const entry =
       defying?.actorId === combatant.id && defying.conditions.has(given.condition) ? brokenCommand(given) : given;
@@ -919,11 +1014,11 @@ function activeConditions(
     )
       return [];
     const gate = entry.whileSourceInSight;
-    if (!gate || sourceInSight(definition, combatant, entry.condition, state)) return [entry];
+    if (!gate || sourceInSight(definition, combatant, entry.condition, state, hush)) return [entry];
     // Or near enough, seen or not (1.275): Antipathy's 60 feet.
     if (
       entry.orSourceWithin !== undefined &&
-      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin)
+      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin, hush)
     )
       return [entry];
     // Out of sight: `true` takes the whole condition off, and a list takes off only what it names,
@@ -1527,6 +1622,8 @@ export type RulesetActiveCondition = RulesetCombatCondition & {
   defeats?: true;
   /** What standing in a zone does (1.179), named for the zone. */
   zone?: true;
+  /** The number it is held at (1.860), each `perValue` of it already turned into a `flat`. */
+  points?: number;
 };
 
 /** The levels of the holder's own tracks, and of their derived values, that are reached. A sheet has
@@ -1614,6 +1711,8 @@ export interface RulesetConditionModifier {
   level?: number;
   derived?: true;
   item?: true;
+  /** The number the condition is held at (1.860), where it holds one. */
+  points?: number;
   modifier: NonNullable<RulesetCombatCondition["modifiers"]>[number];
 }
 
@@ -1623,6 +1722,9 @@ export interface RulesetConditionModifier {
  * whatever the roll is for. A change to checks narrowed to some skills reaches a fight only on a check
  * that names one of them (an item's gate), since its contests roll the fight's own checks; a change
  * that only rolls twice adds nothing here.
+ *
+ * Every one of them, those of one kind (1.860) included: a caller narrows the list to its own roll first
+ * and then counts kinds with `rulesetKindsCounted`, so what the roll never reaches hides nothing.
  */
 export function rulesetConditionModifiers(
   definition: RulesetDefinition,
@@ -1679,6 +1781,7 @@ export function rulesetConditionModifiers(
         ...(entry.level !== undefined ? { level: entry.level } : {}),
         ...(entry.derived ? { derived: entry.derived } : {}),
         ...(entry.item ? { item: entry.item } : {}),
+        ...(entry.points !== undefined ? { points: entry.points } : {}),
         modifier,
       }));
   });
@@ -1894,7 +1997,7 @@ function gateAbility(target: RulesetCheckTarget | null | undefined): string | un
 
 /** How this combatant's own side of a contest is thrown: the check effects of their conditions and
  *  their changes to checks that roll twice, cancelling each other out as they do on an attack. What is
- *  narrowed to some skills stays out, since a contest rolls the fight's own checks. A ruleset that never
+ *  narrowed to some skills counts only where the check is read off one of them. A ruleset that never
  *  rolls twice keeps its single throw. */
 export function rulesetCheckMode(
   definition: RulesetDefinition,
@@ -6560,7 +6663,7 @@ export function rulesetConditionEconomy(
   const economy: RulesetConditionEconomy = { budgets: new Map(), grants: [], exclusive: [] };
   for (const entry of rulesetActiveConditions(definition, combat, combatant, state)) {
     for (const change of entry.budgets ?? []) {
-      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + change.flat);
+      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + (change.flat ?? 0));
     }
     if (entry.grants) economy.grants.push(entry.grants);
     if (entry.exclusive) economy.exclusive.push(entry.exclusive);
@@ -6616,7 +6719,8 @@ export function rulesetMovementAllowance(
       !ignoring?.has(condition) && !(kept.has(condition) && ((modifier.flat ?? 0) < 0 || (modifier.times ?? 1) < 1)),
   );
   let speed = base;
-  for (const { modifier } of changes) speed += modifier.flat ?? 0;
+  // Of one kind only the best and the worst count (1.860).
+  for (const { modifier } of rulesetKindsCounted(changes, (one) => one.modifier)) speed += modifier.flat ?? 0;
   for (const { modifier } of changes) speed *= modifier.times ?? 1;
   // Bearing more than it carries at its full pace (1.641): half speed, or the speed it keeps then
   // (1.660), a Broom of Flying's 30 feet.
@@ -6648,7 +6752,10 @@ function speedKeptOff(
   );
   if (!catalogs.size) return kept;
   const fromMagic = new Map<string, boolean>();
-  for (const entry of combatant.tracked) {
+  const hush = rulesetSuppressedOn(state, combatant);
+  for (const top of combatant.tracked) {
+    // Where a zone suppresses the one on top (1.860), the one that counts says whose it is.
+    const entry = countedEntry(top, hush);
     const magic = !!entry.catalog && catalogs.has(entry.catalog);
     fromMagic.set(entry.condition, (fromMagic.get(entry.condition) ?? true) && magic);
   }
@@ -8017,7 +8124,13 @@ function openCrashes(
       events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason: "immune" });
       continue;
     }
-    combatant.tracked.push({ condition, rounds: null });
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    const live = combatant.sheet?.live;
+    combatant.tracked.push(
+      value && live?.conditions?.includes(condition)
+        ? rulesetCarriedEntry(value, live, condition)
+        : { condition, rounds: null, ...(value ? { points: 1 } : {}) },
+    );
     if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: true });
     events.push({ type: "condition", targetId: combatant.id, condition, active: true, reason: "applied" });
   }
@@ -8307,7 +8420,11 @@ export function rulesetSyncAuras(
   if (!combat?.conditions?.some((entry) => entry.auras)) {
     // A ruleset that had auras and lost them leaves nothing spread behind.
     for (const target of state.combatants) {
-      if (target.tracked.some((entry) => entry.aura)) target.tracked = target.tracked.filter((entry) => !entry.aura);
+      if (target.tracked.some((entry) => entry.aura)) {
+        target.tracked = target.tracked.flatMap((entry) =>
+          entry.aura ? rulesetRestacked(rulesetHeldEntries(entry).slice(1)) : [entry],
+        );
+      }
     }
     return changes;
   }
@@ -8349,7 +8466,10 @@ export function rulesetSyncAuras(
         entry.clock = "turn-start";
         continue;
       }
-      target.tracked = target.tracked.filter((one) => one !== entry);
+      // What others put on beneath it (1.860) is no part of the aura, so it stays, and nothing came off.
+      const left = rulesetRestacked(rulesetHeldEntries(entry).slice(1));
+      target.tracked = target.tracked.flatMap((one) => (one === entry ? left : [one]));
+      if (left.length) continue;
       changes.push({ targetId: target.id, condition: entry.condition, active: false, sourceId: entry.aura });
     }
     for (const [condition, sourceId] of want) {
@@ -8469,10 +8589,12 @@ export function rulesetSyncAbilities(
     for (const action of combatant.actions) {
       const now = fresh.actions.find((one) => one.id === action.id);
       if (!now) continue;
+      // Read as written, and moved as the action is while a step of the fight is resolved (1.328).
+      const by = action.savesMoved ?? 0;
       if (now.toHit !== undefined) action.toHit = now.toHit;
-      if (now.damage) action.damage = now.damage;
+      if (now.damage) action.damage = rulesetSavesMoved(now.damage, by);
       if (now.heal) action.heal = now.heal;
-      if (now.save) action.save = now.save;
+      if (now.save) action.save = rulesetSavesMoved(now.save, by);
     }
     changed.push(combatant.id);
   }
@@ -8943,8 +9065,13 @@ function keepCardLive(combat: RulesetCombat, combatant: RulesetCombatant, stored
   const live = readStoredLive(stored);
   const conditions = [...new Set((live.conditions ?? []).filter((one) => typeof one === "string"))];
   for (const condition of conditions) {
-    if (!combatant.tracked.some((entry) => entry.condition === condition))
-      combatant.tracked.push({ condition, rounds: null });
+    if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    combatant.tracked.push({
+      condition,
+      rounds: null,
+      ...(value ? { points: rulesetLiveConditionPoints(value, live, condition) } : {}),
+    });
   }
   const pool = "pool" in combat.health ? combat.health.pool : undefined;
   const value = pool !== undefined ? live.pools?.[pool]?.value : undefined;

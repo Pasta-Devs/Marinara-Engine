@@ -62,6 +62,7 @@ import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { RulesetSheetEditor } from "../rulesets/RulesetSheetEditor";
 import { stalePartySheet, useSavePartySheet } from "../../hooks/use-party-sheet";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
+import { rulesetConditionName } from "../../lib/ruleset-condition-name";
 import {
   rulesetListRowsShown,
   rulesetPoolLevels,
@@ -242,12 +243,15 @@ function RulesetSheetConditions({
   editable,
   cardName,
   onToggle,
+  onSet,
 }: {
   definition: RulesetDefinition;
   conditions: ResolvedRulesetLive["conditions"];
   editable: boolean;
   cardName: string;
   onToggle: (condition: string, active: boolean) => void;
+  /** Sets the number of one that holds a number (1.860); 0 takes it off. */
+  onSet: (condition: string, value: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const text = useRulesetText();
@@ -271,28 +275,55 @@ function RulesetSheetConditions({
       <p className={`mari-ruleset-sheet__heading ${labelClass}`}>{localizeUi("game.ruleset.sheet.conditions")}</p>
       {active.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
-          {active.map((condition) => (
-            <span
-              key={condition.id}
-              className={`${chipClass} inline-flex items-center gap-1 border-[var(--primary)] bg-[var(--accent)] text-[var(--foreground)]`}
-            >
-              <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-4 w-4" />
-              {text(condition.label)}
-              {editable && (
+          {active.map((condition) => {
+            const name = rulesetConditionName({ label: text(condition.label), points: condition.points }, localizeUi);
+            const { points, max } = condition;
+            const step = (by: 1 | -1) =>
+              editable &&
+              max !== undefined &&
+              points !== undefined && (
                 <button
                   type="button"
-                  onClick={() => onToggle(condition.id, false)}
-                  aria-label={localizeUi("game.ruleset.sheet.removeConditionAria", {
-                    name: text(condition.label),
-                    who: cardName,
-                  })}
-                  className="-mr-1 rounded-full p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
+                  onClick={() => onSet(condition.id, points + by)}
+                  disabled={points + by > max}
+                  aria-label={localizeUi(
+                    by < 0 ? "game.ruleset.sheet.trackDownAria" : "game.ruleset.sheet.trackUpAria",
+                    {
+                      name,
+                      who: cardName,
+                    },
+                  )}
+                  className={stepButtonClass}
                 >
-                  <X size={10} aria-hidden="true" />
+                  {by < 0 ? <Minus size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
                 </button>
-              )}
-            </span>
-          ))}
+              );
+            return (
+              <span
+                key={condition.id}
+                className={`${chipClass} inline-flex items-center gap-1 border-[var(--primary)] bg-[var(--accent)] text-[var(--foreground)]`}
+              >
+                <ArtIcon ids={rulesetConditionIcons(definition, condition.id)} className="h-4 w-4" />
+                {/* A number is read out again as it changes, where its buttons can change it. */}
+                {max !== undefined && editable ? <span aria-live="polite">{name}</span> : name}
+                {step(-1)}
+                {step(1)}
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => onToggle(condition.id, false)}
+                    aria-label={localizeUi("game.ruleset.sheet.removeConditionAria", {
+                      name: text(condition.label),
+                      who: cardName,
+                    })}
+                    className="-mr-1 rounded-full p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
+                  >
+                    <X size={10} aria-hidden="true" />
+                  </button>
+                )}
+              </span>
+            );
+          })}
         </div>
       ) : (
         <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -1324,6 +1355,7 @@ export function GameRulesetSheet({
                 editable={!settled}
                 cardName={cardName}
                 onToggle={(condition, active) => apply({ op: "condition", condition, active })}
+                onSet={(condition, value) => apply({ op: "condition", condition, active: true, value })}
               />
 
               {keptCalls.length > 0 && (

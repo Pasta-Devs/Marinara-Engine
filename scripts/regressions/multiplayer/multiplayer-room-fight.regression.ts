@@ -233,6 +233,53 @@ try {
     assert.equal(fight.waitingOn, null);
     assert.deepEqual(fight.log, ["Round 2", "Corwin's turn", "Cinder Hound uses Bite on Corwin: 16 against 14, hit"]);
 
+    // A condition that holds a number is named with it, and one held as high already has not ended.
+    const scared = (reason: string, points: number, under?: number) => ({
+      seq: 5,
+      event: { type: "condition", targetId: "corwin", condition: "frightened", active: true, reason, points, under },
+    });
+    const numbered = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        combatants: [
+          combatant("corwin", "Corwin", "party", {
+            conditions: [{ id: "frightened", label: "Frightened", points: 2 }],
+          }),
+        ],
+        events: [scared("applied", 2), scared("already", 2), scared("applied", 1, 2)],
+      }),
+    )!;
+    assert.deepEqual(numbered.combatants[0]!.conditions, ["Frightened 2"]);
+    assert.deepEqual(numbered.log, Array(3).fill("Corwin is now frightened 2"));
+    // A name as long as a name may be is cut to leave room for its number, and one with none as before.
+    const long = "L".repeat(80);
+    const named = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        combatants: [
+          combatant("corwin", "Corwin", "party", {
+            conditions: [
+              { id: "frightened", label: long, points: 12 },
+              { id: "blessed", label: long },
+            ],
+          }),
+        ],
+      }),
+    )!;
+    assert.deepEqual(named.combatants[0]!.conditions, [`${"L".repeat(77)} 12`, long]);
+    // Nor is a character of two units cut in half.
+    const spiral = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        combatants: [
+          combatant("corwin", "Corwin", "party", {
+            conditions: [{ id: "frightened", label: `${"a".repeat(76)}\u{1F300}`, points: 12 }],
+          }),
+        ],
+      }),
+    )!;
+    assert.deepEqual(spiral.combatants[0]!.conditions, [`${"a".repeat(76)} 12`]);
+
     // Someone else's turn: no menu, and the room says whom it waits on.
     const theirs = projectMultiplayerFight(
       "anchor_1",

@@ -2,6 +2,7 @@ import {
   MULTIPLAYER_LIMITS,
   RULESET_MOVE_OPTION,
   multiplayerFightSchema,
+  rulesetConditionSaid,
   type DirectedCombatView,
   type DirectedRulesetOption,
   type DirectedRulesetView,
@@ -73,6 +74,9 @@ function logLine(event: DirectedRulesetView["events"][number]["event"], nameOf: 
     case "heal":
       return `${nameOf(event.targetId)} heals ${event.amount} (${event.health}/${event.maxHealth})`;
     case "condition":
+      // One that holds a number (1.860): the one that counts now, whatever the event did to it.
+      if (event.points !== undefined)
+        return `${nameOf(event.targetId)} is now ${event.condition} ${event.under ?? event.points}`;
       return `${nameOf(event.targetId)} ${event.active ? "is now" : "is no longer"} ${event.condition}`;
     default:
       return null;
@@ -146,7 +150,12 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
           defeated: one.defeated,
           conditions: one.conditions
             .slice(0, 8)
-            .map((condition) => condition.label.trim().slice(0, 80))
+            .map((condition) => {
+              // The name is cut, never the number after it, nor a character of two units before it.
+              if (condition.points === undefined) return condition.label.trim().slice(0, 80);
+              const label = condition.label.trim().slice(0, 80 - ` ${condition.points}`.length);
+              return rulesetConditionSaid({ ...condition, label: label.replace(/[\uD800-\uDBFF]$/, "") }).trim();
+            })
             .filter(Boolean),
           player: player ? shortName(player.name) : null,
           mine: yours.has(one.id),

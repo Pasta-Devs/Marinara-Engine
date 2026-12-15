@@ -24,9 +24,13 @@ import {
   type RulesetSheetBuild,
   type RulesetValueRef,
   sheetFieldMatchTexts,
+  rulesetPutsFacts,
+  rulesetPutsOnSuccess,
+  type RulesetPutsFact,
 } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { rulesetPoolGroupLabel } from "./ruleset-sheet-view";
+import { rulesetConditionName } from "./ruleset-condition-name";
 
 /** Moved to shared so a fight holds an invented creature to the same match the picker opens on. */
 export { sheetFieldMatchTexts } from "@marinara-engine/shared";
@@ -470,6 +474,26 @@ const TARGET_KEYS: Readonly<Record<"self" | "ally" | "enemy" | "any", string>> =
   any: "game.ruleset.catalog.targets.any",
 });
 
+/** What each result of a save puts on, and at which number (1.860): "Success: Frightened 1; Failure:
+ *  Frightened 2". What names no result goes on only a failed save once others name theirs, and says so.
+ *  `w` puts the ruleset's own words in the player's language. */
+export function rulesetPutsText(
+  puts: readonly RulesetPutsFact[],
+  t: TFunction,
+  w: (english: string) => string = (english) => english,
+): string {
+  const byResult = puts.some(({ result }) => result);
+  return puts
+    .map(({ result, conditions }) => {
+      const named = conditions
+        .map(({ label, points }) => rulesetConditionName({ label: w(label), points }, t))
+        .join(", ");
+      if (result) return t("game.ruleset.catalog.mechanics.byResult", { result: w(result), conditions: named });
+      return byResult ? t("game.ruleset.catalog.mechanics.onFailedSave", { conditions: named }) : named;
+    })
+    .join("; ");
+}
+
 const SAVE_KEYS: Readonly<Record<"none" | "half" | "negates" | "basic", string>> = Object.freeze({
   none: "game.ruleset.catalog.mechanics.saveNone",
   half: "game.ruleset.catalog.mechanics.saveHalf",
@@ -495,6 +519,8 @@ export type CatalogMechanicsLabels = {
   value?: (ref: RulesetValueRef) => string;
   /** Condition id to the name the sheet shows, for a cure that ends some (1.176). */
   conditions?: Readonly<Record<string, string>>;
+  /** What an entry puts on by number and result (1.860), and whether a made save still puts something on. */
+  puts?: (applies: RulesetCatalogMechanics["applies"]) => { facts?: RulesetPutsFact[]; onSuccess: boolean };
   /** The ruleset's own words (a damage type, a sense) in the player's language (1.806). */
   text?: (english: string) => string;
 };
@@ -531,7 +557,11 @@ export function catalogMechanicsLabels(
   );
   const defaultBudget =
     spent.size > 1 ? undefined : budgets[[...spent][0] ?? definition.combat?.economy.budgets[0]?.id ?? ""];
-  return { units, saves, pools, budgets, ...(defaultBudget ? { defaultBudget } : {}), value, conditions, text };
+  const puts: CatalogMechanicsLabels["puts"] = (applies) => ({
+    facts: rulesetPutsFacts(definition, applies),
+    onSuccess: rulesetPutsOnSuccess(definition, applies),
+  });
+  return { units, saves, pools, budgets, ...(defaultBudget ? { defaultBudget } : {}), value, conditions, puts, text };
 }
 
 /** Dice and a flat adjustment read as one die expression (`1d8+3`), which every system writes the
@@ -700,10 +730,22 @@ export function formatCatalogMechanics(
     parts.push(t("game.ruleset.catalog.mechanics.targetsPerStep", { count: mechanics.targetsPerCostStep }));
   }
 
+  const puts = labels.puts?.(mechanics.applies);
   if (mechanics.save) {
     const save = labels.saves[mechanics.save.save] ?? mechanics.save.save;
-    parts.push(t(SAVE_KEYS[mechanics.save.onSuccess], { save }));
+    const { onSuccess } = mechanics.save;
+    parts.push(
+      puts?.onSuccess && (onSuccess === "negates" || onSuccess === "none")
+        ? t(
+            onSuccess === "negates" && mechanics.amount
+              ? "game.ruleset.catalog.mechanics.saveResultDamage"
+              : "game.ruleset.catalog.mechanics.saveResult",
+            { save },
+          )
+        : t(SAVE_KEYS[onSuccess], { save }),
+    );
   }
+  if (puts?.facts) parts.push(rulesetPutsText(puts.facts, t, w));
   // A ray rolled for each target (1.468).
   if (mechanics.rays) {
     parts.push(

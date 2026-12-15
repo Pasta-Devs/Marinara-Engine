@@ -36,6 +36,10 @@ export interface ParsedSheetCommandTag {
   op: RulesetSheetOp | null;
   /** The value the Game Master said it leaves, as they wrote it. */
   claimed?: string;
+  /** The `value` of a condition command that puts one on, as written, where it says no whole number: it is
+   *  left out of `op`. Only the ruleset says whether that condition takes one (1.860), so whoever applies it
+   *  judges. */
+  badValue?: string;
 }
 
 /** Longest name a `who=` may carry, the same ceiling the check tag uses. */
@@ -186,7 +190,13 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const condition = values.get("condition")?.trim();
     const active = readState(values.get("state"));
     if (!condition || active === null) return parsed;
-    return { ...parsed, op: { op: "condition", condition, active } };
+    // The number it is set to (1.860), which says nothing of one that comes off.
+    const value = active && values.has("value") ? readInteger(values.get("value")) : undefined;
+    return {
+      ...parsed,
+      op: { op: "condition", condition, active, ...(typeof value === "number" ? { value } : {}) },
+      ...(value === null ? { badValue: values.get("value") ?? "" } : {}),
+    };
   }
   if (name === "state") {
     // `state=` names the state here; on a condition it is on or off. The op decides which.
@@ -342,7 +352,7 @@ export type SheetCommandTagOutcome = { ok: true; now: string } | { ok: false; re
  *  Engine read and did, never spliced out of what the model wrote — so a forged `result=` cannot
  *  survive a round trip, and an unreadable body keeps only a sanitized copy of itself. */
 export function serializeSheetCommandTag(
-  input: { sheet?: string; who?: string; op: RulesetSheetOp | null; raw: string },
+  input: { sheet?: string; who?: string; op: RulesetSheetOp | null; raw: string; badValue?: string },
   outcome: SheetCommandTagOutcome,
 ): string {
   const parts: string[] = [];
@@ -387,6 +397,11 @@ export function serializeSheetCommandTag(
     } else if (op.op === "condition") {
       attribute("condition", op.condition);
       attribute("state", op.active ? "on" : "off");
+      if (op.active && Number.isInteger(op.value)) attribute("value", String(op.value));
+      // A refused number is kept as written, so the record read again is refused again, not put on at 1. One
+      // that cleaning would turn into a number is written as one that is none.
+      else if (op.active && input.badValue !== undefined)
+        attribute("value", readInteger(sanitizeSheetTagValue(input.badValue)) === null ? input.badValue : "?");
     } else if (op.op === "state") {
       attribute("state", op.state);
       attribute("value", op.value);
