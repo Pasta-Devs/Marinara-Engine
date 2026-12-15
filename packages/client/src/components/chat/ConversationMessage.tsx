@@ -14,12 +14,14 @@ import {
   parseGroupedSpeakerSegments,
   type Message,
   type MessageReaction,
+  type TurnGameResultRecord,
 } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { useUIStore, type ConversationMessageStyle } from "../../stores/ui.store";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
+import { TurnGameResultCard } from "./TurnGameResultCard";
 import { ConversationPassedToCards } from "./LinkedChatCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -258,6 +260,10 @@ export const ConversationMessage = memo(function ConversationMessage({
   const roleplayDmContext =
     isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
       ? (extra.roleplayDmContext as { sourceChatName?: unknown; sourceChatId?: unknown })
+      : null;
+  const turnGameResult =
+    isSystem && extra.turnGameResult && typeof extra.turnGameResult === "object" && !Array.isArray(extra.turnGameResult)
+      ? (extra.turnGameResult as TurnGameResultRecord)
       : null;
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
@@ -1193,6 +1199,34 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // System message
   if (isSystem) {
+    if (turnGameResult) {
+      return (
+        <TurnGameResultCard
+          result={turnGameResult}
+          text={message.content}
+          messageId={message.id}
+          messageRef={msgRef}
+          className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+          showActions={showActions}
+          onClick={handleMobileTap}
+          onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+          selection={
+            multiSelectMode && onToggleSelect
+              ? {
+                  selected: !!isSelected,
+                  onToggle: () =>
+                    onToggleSelect({
+                      messageId: message.id,
+                      orderIndex: messageOrderIndex ?? 0,
+                      checked: !isSelected,
+                      shiftKey: false,
+                    }),
+                }
+              : undefined
+          }
+        />
+      );
+    }
     if (roleplayDmContext) {
       return (
         <RoleplayDmContextCard
