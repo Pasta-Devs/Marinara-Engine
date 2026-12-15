@@ -316,6 +316,7 @@ export {
   rulesetContestHolder,
   rulesetEscapeDc,
   rulesetContestDc,
+  rulesetContestResults,
   rulesetCostSteps,
   rulesetPaidLevel,
   rulesetCriticalFromAdjacent,

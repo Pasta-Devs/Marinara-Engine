@@ -32,6 +32,7 @@ import {
   rulesetCombatOptions,
   rulesetConditionPoints,
   rulesetContestChance,
+  rulesetContestResults,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
   type RulesetCombatChoice,
@@ -1312,6 +1313,153 @@ try {
         ["band" in wrestled, "against" in wrestled, wrestled.winner, wrestled.defender.rolls],
         [false, false, "actor", [1]],
       );
+    }
+
+    // ── The odds, the menu and opponents ──
+    const contestAt = (definition: RulesetDefinition, state: RulesetEncounterState, id: string) => {
+      const action = who(state, "fighter").actions.find((one) => one.id === `contest:${id}`)!;
+      return { action, contest: action.contest! };
+    };
+    const odds = (definition: RulesetDefinition, state: RulesetEncounterState, id: string, at = "target") => {
+      const { action, contest } = contestAt(definition, state, id);
+      const args = [definition, definition.combat!, who(state, "fighter"), who(state, at), contest, state] as const;
+      return {
+        results: rulesetContestResults(...args, action),
+        chance: rulesetContestChance(...args, action),
+      };
+    };
+    const shares = (results: ReturnType<typeof rulesetContestResults>) =>
+      Object.fromEntries((results ?? []).map((one) => [one.id, Math.round(one.chance * 1e6) / 1e6]));
+    const near = (actual: number | null | undefined, expected: number, what: string) =>
+      assert.ok(actual != null && Math.abs(actual - expected) < 1e-9, `${what}: ${actual} is not ${expected}`);
+
+    // +7 against DC 15 on a d20: 18-20 a critical success, 8-17 a success, 2-7 a failure, and a 1 (a failure
+    // by 7) moved down to a critical failure.
+    {
+      const { results, chance } = odds(four, opened(four), "trip");
+      assert.deepEqual(shares(results), {
+        critical_success: 0.15,
+        success: 0.5,
+        failure: 0.3,
+        critical_failure: 0.05,
+      });
+      assert.deepEqual(Object.fromEntries(results!.map((one) => [one.id, [one.success, one.critical]])), {
+        critical_success: [true, true],
+        success: [true, false],
+        failure: [false, false],
+        critical_failure: [false, true],
+      });
+      near(
+        results!.reduce((sum, one) => sum + one.chance, 0),
+        1,
+        "the four results add up",
+      );
+      near(chance, 0.65, "the chance to win is both successes");
+      // The menu says the same.
+      const option = rulesetCombatOptions(four, opened(four), "fighter").find((one) => one.id === "contest:trip")!;
+      assert.equal(option.forecast?.hitChance, 0.65);
+    }
+    // The second strike of the turn at -5: a 20 (a success by 7) is moved up, 13-19 succeed, 4-12 fail, and
+    // 1-3 are critical failures.
+    {
+      const first = tripped(opened(four), 7).step.state;
+      const { results, chance } = odds(four, first, "trip");
+      assert.deepEqual(shares(results), {
+        critical_success: 0.05,
+        success: 0.35,
+        failure: 0.45,
+        critical_failure: 0.15,
+      });
+      near(chance, 0.4, "the second strike's chance");
+      const option = rulesetCombatOptions(four, first, "fighter").find((one) => one.id === "contest:trip")!;
+      assert.equal(option.forecast?.hitChance, 0.4);
+    }
+    // A target with no number for the save counts 0: DC 10, the same as the roll.
+    {
+      const { results, chance } = odds(four, opened(four), "trip", "blank");
+      assert.deepEqual(shares(results), {
+        critical_success: 0.4,
+        success: 0.5,
+        failure: 0.05,
+        critical_failure: 0.05,
+      });
+      near(chance, 0.9, "against a target with no Reflex");
+    }
+    // Against a DC in a two-result fight, a fixed difficulty, or a defender's roll, there are no results to
+    // read, and the chance is what it always was.
+    {
+      const plain = odds(two, opened(two), "trip");
+      assert.equal(plain.results, undefined);
+      near(plain.chance, 0.65, "met to win in a two-result fight");
+      const braced = odds(four, opened(four), "brace");
+      assert.equal(braced.results, undefined);
+      assert.equal(braced.chance, 0, "27 at most never reaches 30, a 20 moves nothing");
+      assert.equal(odds(four, opened(four), "wrestle").results, undefined);
+    }
+
+    // Opponents weigh all four results: a likely critical failure on itself makes the contest worth less,
+    // what a critical success deals is damage, and what it sets up stays between 0 and 0.3.
+    {
+      const { createCombatDirector } =
+        await import("../../../../packages/server/src/services/game/combat-director.service.js");
+      const { rankRulesetChoices } =
+        await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+      const unit = (id: string, side: string) => ({
+        id,
+        name: id,
+        side,
+        hp: 40,
+        maxHp: 40,
+        attack: 8,
+        defense: 6,
+        speed: 6,
+        level: 5,
+        skills: [],
+        aiHints: { proficiency: "master", temperament: "disciplined" },
+      });
+      const weighed = (definition: RulesetDefinition, id: string, edit?: (state: RulesetEncounterState) => void) => {
+        const state = opened(definition);
+        edit?.(state);
+        const director = createCombatDirector({
+          id: "fight",
+          anchor: "anchor",
+          style: "ruleset",
+          party: [unit("fighter", "player")],
+          enemies: [unit("target", "enemy"), unit("blank", "enemy")],
+          gm: false,
+          difficulty: "normal",
+          seed: 3,
+        } as never);
+        const menu = rulesetCombatOptions(definition, state, "fighter").filter((one) => one.id === `contest:${id}`);
+        const found = rankRulesetChoices(definition, director, state, "fighter", 400, menu).find(
+          (one) => one.candidate.targetId === "target" && !one.candidate.action.to,
+        );
+        assert.ok(found, `${id} was weighed`);
+        return found;
+      };
+      // Trip deals 1d6 on a critical success, Topple does not: the same setup, and the difference is damage.
+      const tripping = weighed(four, "trip");
+      const toppling = weighed(four, "topple");
+      assert.ok((tripping.candidate.damage ?? 0) > 0, `Trip's critical damage: ${tripping.candidate.damage}`);
+      assert.equal(toppling.candidate.damage ?? 0, 0);
+      assert.equal(tripping.candidate.setup, toppling.candidate.setup, "the damage is not setup");
+      const setup = tripping.candidate.setup ?? 0;
+      assert.ok(setup > 0 && setup <= 0.3, `the setup stays under 0.3: ${setup}`);
+
+      // +0 against DC 20: half the faces are critical failures, which knock the fighter down.
+      const outmatched = (state: RulesetEncounterState) => {
+        who(state, "fighter").checks = { might: 0, presence: 0 };
+        who(state, "target").saves.dex_save = 10;
+      };
+      const harmless = rules([{ ...trip(), onCriticalLoss: undefined }]);
+      const hopeless = opened(four);
+      outmatched(hopeless);
+      near(shares(odds(four, hopeless, "trip").results).critical_failure, 0.5, "half the faces fail badly");
+      const risky = weighed(four, "trip", outmatched);
+      const safe = weighed(harmless, "trip", outmatched);
+      assert.ok(risky.score < safe.score, `falling down costs it: ${risky.score} against ${safe.score}`);
+      assert.equal(risky.candidate.setup ?? 0, 0, "never below 0");
+      assert.ok((safe.candidate.setup ?? 0) > 0);
     }
   }
 

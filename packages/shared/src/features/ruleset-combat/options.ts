@@ -2114,6 +2114,9 @@ export function rulesetContestChance(
    *  side gives up what a later attack of the turn does. */
   action?: RulesetCombatAction,
 ): number | null {
+  // Read off four results (1.862): both successes win.
+  const results = rulesetContestResults(definition, combat, actor, target, contest, state, action);
+  if (results) return results.reduce((win, one) => (one.success ? win + one.chance : win), 0);
   const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
   const mine = contestTotals(
     definition,
@@ -2124,8 +2127,9 @@ export function rulesetContestChance(
     later?.value ?? 0,
   );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
-  // actor meets to win (1.103).
-  const escapeDc = rulesetEscapeDc(actor, contest, target);
+  // actor meets to win (1.103), and so is one against the target's own DC (1.862).
+  const escapeDc =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
   if (mine && escapeDc !== undefined) {
     return mine.reduce((win, [total, chance]) => (total >= escapeDc ? win + chance : win), 0);
   }
@@ -2141,16 +2145,16 @@ export function rulesetContestChance(
   return win;
 }
 
-/** How likely each total one side of a contest reaches is. */
-function contestTotals(
+/** What one side's conditions add to its contest check, and whether it is rolled twice. */
+function contestSide(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   combatant: RulesetCombatant,
-  check: { check?: string; modifier: number },
+  check: { check?: string },
   state: RulesetEncounterState | undefined,
-  /** What a later attack of the turn takes off a summed total (1.856). */
-  shift = 0,
-): Array<[number, number]> | null {
+  /** What the contest itself puts on the roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
+) {
   // What is narrowed to the ability the check is made with counts (1.188), and to the skill it is read
   // off (1.290), as `throwCheck` rolls it.
   const ability = rulesetCheckAbility(definition, check.check);
@@ -2165,7 +2169,75 @@ function contestTotals(
     undefined,
     ability,
   );
-  const mode = rulesetCheckMode(definition, combat, combatant, state, skill, ability);
+  return { modifiers, mode: rulesetCheckMode(definition, combat, combatant, state, skill, ability, taken) };
+}
+
+/**
+ * Each result of a contest rolled against a fixed number, and its chance (1.862), where the fight reads
+ * four results and the roll reads them for this contest: one against the target's own DC, or one that
+ * says what a critical does. The actor's single die face by face, with all it adds, through the fight's
+ * own bands, as the roll reads them. Undefined for every other contest, which is won or lost.
+ */
+export function rulesetContestResults(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+  /** The action it is made with, for what a later strike of the turn gives up. */
+  action?: RulesetCombatAction,
+): Array<{ id: string; success: boolean; critical: boolean; chance: number }> | undefined {
+  const outcomes = definition.resolution.outcomes;
+  if (!outcomes || combat.attackRoll?.outcomes !== "resolution") return undefined;
+  if (!contest.defenderDc && !contest.onCriticalWin && !contest.onCriticalLoss) return undefined;
+  const { count, sides } = combat.attackRoll.dice;
+  if (count !== 1 || rulesetCombatIsPool(combat) || rulesetCombatIsSymbol(combat)) return undefined;
+  const against =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
+  if (against === undefined) return undefined;
+  const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
+  const check = rulesetContestCheck(actor, contest, "attacker");
+  // Rolled twice with the better kept where the contest says so, as the roll is.
+  const atMost = contest.advantageAtMostSize
+    ? combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
+    : undefined;
+  const size = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(combat, target) : undefined;
+  const eased = (size !== undefined && atMost !== undefined && size <= atMost) || !!contest.attackerAdvantage;
+  const { modifiers, mode } = contestSide(
+    definition,
+    combat,
+    actor,
+    check,
+    state,
+    eased ? { advantage: true, disadvantage: false } : undefined,
+  );
+  const bonus = bonusDistribution(rulesetBonusDice(modifiers));
+  if (!bonus) return undefined;
+  const modifier = check.modifier + (contest.attackerAdds ?? 0) + (later?.value ?? 0);
+  const results = new Map<string, { id: string; success: boolean; critical: boolean; chance: number }>();
+  for (const [amount, share] of bonus)
+    for (let face = 1; face <= sides; face++) {
+      const band = rulesetOutcomeBand(outcomes, { face, sides, total: face + modifier + amount, against });
+      const chance = (share * rulesetKeptFaceWeight(mode, face, sides)) / (mode === "normal" ? sides : sides * sides);
+      const result = results.get(band.id) ?? { id: band.id, success: band.success, critical: band.critical, chance: 0 };
+      result.chance += chance;
+      results.set(band.id, result);
+    }
+  return [...results.values()];
+}
+
+/** How likely each total one side of a contest reaches is. */
+function contestTotals(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  check: { check?: string; modifier: number },
+  state: RulesetEncounterState | undefined,
+  /** What a later attack of the turn takes off a summed total (1.856). */
+  shift = 0,
+): Array<[number, number]> | null {
+  const { modifiers, mode } = contestSide(definition, combat, combatant, check, state);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);

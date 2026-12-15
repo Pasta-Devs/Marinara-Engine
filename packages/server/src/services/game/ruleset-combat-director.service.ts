@@ -113,6 +113,7 @@ import {
   rulesetStandardName,
   rulesetStandardBudget,
   rulesetContestChance,
+  rulesetContestResults,
   rulesetProposedCreatureSchema,
   rulesetEncounterOutcome,
   rulesetEncounterSummary,
@@ -220,6 +221,8 @@ import {
   type RulesetBoardLight,
   type RulesetCatalogEntriesById,
   type RulesetCombatAction,
+  type RulesetCombatContest,
+  type RulesetCombatContestResult,
   type RulesetCombatCondition,
   type RulesetCombatApplies,
   type RulesetCombatChoice,
@@ -5396,35 +5399,48 @@ function rulesetCandidatesFrom(
         const frees = (contest.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
         const treats =
           ally && (contest.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
-        const holds = !ally && (contest.applies ?? []).some((entry) => !theirs.has(entry.condition));
-        // A shove with nowhere to send them (cornered, or held in place) does nothing (re-test 16).
-        const shoves =
-          !ally &&
-          contest.push !== undefined &&
-          !!encounter.board &&
-          rulesetPushPath(encounter, actorId, targetId, Math.max(1, contest.push)).length > 0;
-        // What it puts on them, read as any condition is and never more than a modest setup: a shove
-        // down is worth little to a lone shover, whose target stands up before it could use it.
-        const read = holds
-          ? rulesetEffectWorth(
-              definition,
-              combat,
-              encounter,
-              actor,
-              // What a won contest puts on lasts until it is ended (escaping a grapple, standing up).
-              {
-                applies: (contest.applies ?? []).map((entry) => ({ duration: "until-dispelled", ...entry })),
-              } as RulesetCombatAction,
-              target,
-            )
-          : undefined;
+        // What a result puts on them, read as any condition is: a shove with nowhere to send them
+        // (cornered, or held in place) does nothing (re-test 16).
+        const resultWorth = (result: RulesetCombatContestResult) => {
+          if (ally) return 0;
+          if ((result.applies ?? []).some((entry) => !theirs.has(entry.condition)))
+            return (
+              rulesetEffectWorth(
+                definition,
+                combat,
+                encounter,
+                actor,
+                // What a won contest puts on lasts until it is ended (escaping a grapple, standing up).
+                {
+                  applies: (result.applies ?? []).map((entry) => ({ duration: "until-dispelled", ...entry })),
+                } as RulesetCombatAction,
+                target,
+              ) ?? 0.3
+            );
+          const shoves =
+            result.push !== undefined &&
+            !!encounter.board &&
+            rulesetPushPath(encounter, actorId, targetId, Math.max(1, result.push)).length > 0;
+          return shoves ? 0.15 : 0;
+        };
         // Somebody it holds already is set up as much as wrestling them will: its blows are what is
         // left (re-test 16, a crocodile shoving the cleric in its jaws a hundred times).
         const mine = !ally && rulesetDragging(definition, encounter, actor).ids.includes(targetId);
-        const worth = frees ? 1 : mine ? 0 : holds ? Math.min(0.3, read ?? 0.3) : shoves ? 0.15 : 0;
+        // Never more than a modest setup: a shove down is worth little to a lone shover, whose target
+        // stands up before it could use it.
+        const worth = frees ? 1 : mine ? 0 : Math.min(0.3, resultWorth(contest));
         // A treatment is weighed as the heal it stands in for.
         const care = steadies ? 1 : treats ? 0.5 : 0;
-        if (worth <= 0 && care <= 0) continue;
+        // Read off four results (1.862): each weighed by its own chance, a critical failure's cost to
+        // itself taken off, and what a success deals counted as damage.
+        const results =
+          !ally && !mine && !frees
+            ? rulesetContestResults(definition, combat, actor, target, contest, encounter, own)
+            : undefined;
+        const weighed = results
+          ? weighContestResults(definition, combat, encounter, actor, target, contest, results, resultWorth)
+          : undefined;
+        if ((weighed ? weighed.setup <= 0 && weighed.damage <= 0 : worth <= 0) && care <= 0) continue;
         candidates.push({
           action: {
             choice: { actorId, optionId: option.id, targetIds: [targetId], ...paying(way) },
@@ -5432,7 +5448,11 @@ function rulesetCandidatesFrom(
             targetId,
           },
           targetId,
-          ...(care > 0 ? { healing: care * chance } : { setup: worth * chance }),
+          ...(care > 0
+            ? { healing: care * chance }
+            : weighed
+              ? { setup: weighed.setup, ...(weighed.damage > 0 ? { damage: weighed.damage } : {}) }
+              : { setup: worth * chance }),
           cost: price,
         });
       }
@@ -6476,6 +6496,54 @@ function rulesetByResult(
       } as RulesetCombatAction,
     };
   });
+}
+
+/**
+ * A contest read off four results (1.862), weighed result by result: what a critical success and a
+ * success each put on the target by their chances, less what a critical failure puts on the actor itself,
+ * kept between nothing and a modest setup; and what a success deals by its chance, as a share of what the
+ * target's side stands up with, the way a blow's damage is weighed.
+ */
+function weighContestResults(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  actor: RulesetCombatant,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  results: NonNullable<ReturnType<typeof rulesetContestResults>>,
+  worth: (result: RulesetCombatContestResult) => number,
+): { setup: number; damage: number } {
+  const share = (success: boolean, critical: boolean) =>
+    results.reduce((sum, one) => (one.success === success && one.critical === critical ? sum + one.chance : sum), 0);
+  const best = contest.onCriticalWin ?? contest;
+  const fall = contest.onCriticalLoss?.appliesToActor.length
+    ? (rulesetEffectWorth(
+        definition,
+        combat,
+        encounter,
+        actor,
+        {
+          applies: contest.onCriticalLoss.appliesToActor.map((entry) => ({ duration: "until-dispelled", ...entry })),
+        } as RulesetCombatAction,
+        actor,
+        true,
+      ) ?? 0)
+    : 0;
+  const setup = Math.min(
+    0.3,
+    Math.max(0, share(true, true) * worth(best) + share(true, false) * worth(contest) - share(false, true) * fall),
+  );
+  const average = (damage: RulesetCombatContestResult["damage"]) => {
+    const dice = damage?.dice ? parseRulesetCombatDice(damage.dice) : null;
+    return damage
+      ? rulesetAverageDamage({ count: 0, sides: 0, ...dice, flat: (dice?.flat ?? 0) + (damage.flat ?? 0) })
+      : 0;
+  };
+  const expected = share(true, true) * average(best.damage) + share(true, false) * average(contest.damage);
+  const damage =
+    expected > 0 ? Math.min(2, expected / rulesetSideHealthMean(definition, combat, encounter, target.side)) : 0;
+  return { setup, damage };
 }
 
 /**
