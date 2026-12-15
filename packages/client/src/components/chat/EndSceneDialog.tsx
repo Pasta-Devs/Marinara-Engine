@@ -40,14 +40,15 @@ export function EndSceneDialog({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
-  const { data: settings, refetch } = useSceneSummaryPromptSettings();
+  const { data: settings, refetch, isError } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   // Whether the last save to finish failed, so End Scene does not write the summary on settings the screen does not
   // show. A later save that succeeds, such as End Scene's retry of the same edit, clears it.
   const saveFailed = useRef(false);
-  // Unsaved edits to the selected template; null shows its saved text.
-  const [draft, setDraft] = useState<string | null>(null);
+  // Unsaved edits, kept with their template so they show and save only with it, even when another device selects a
+  // different one; null shows the saved text.
+  const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
   // Bumped when a Maximum words save fails, so the field shows the saved number again.
   const [maxWordsField, setMaxWordsField] = useState(0);
   // Saves still on their way that change the selected template: the text stays locked until they land, so typing meant
@@ -59,7 +60,8 @@ export function EndSceneDialog({
   const [waiting, setWaiting] = useState(false);
   const waitingRef = useRef(false);
   const activeTemplate = settings?.templates.find((template) => template.id === settings.activeTemplateId) ?? null;
-  const prompt = draft ?? activeTemplate?.prompt ?? DEFAULT_SCENE_SUMMARY_PROMPT;
+  const draftText = draft && draft.id === activeTemplate?.id ? draft.text : null;
+  const prompt = draftText ?? activeTemplate?.prompt ?? DEFAULT_SCENE_SUMMARY_PROMPT;
   const busy = ending || waiting;
   const disabled = !settings || refreshing || busy;
 
@@ -97,14 +99,14 @@ export function EndSceneDialog({
 
   const commitDraft = () => {
     const edited = draft;
-    if (edited === null || !activeTemplate) return;
+    if (edited === null || edited.id !== activeTemplate?.id) return;
     // An empty template would not be kept, so clearing the field puts its saved text back.
-    if (!edited.trim()) {
+    if (!edited.text.trim()) {
       setDraft(null);
       return;
     }
-    const id = activeTemplate.id;
-    const text = edited.trim();
+    const { id } = edited;
+    const text = edited.text.trim();
     void save((current) =>
       current.templates.some((template) => template.id === id && template.prompt !== text)
         ? {
@@ -220,6 +222,15 @@ export function EndSceneDialog({
     >
       <div className="space-y-3 text-xs text-[var(--foreground)]">
         <p className="text-[var(--muted-foreground)]">{localizeUi("chat.sceneSummary.description")}</p>
+        {!settings && isError && (
+          <div role="alert" className="flex items-center justify-between gap-2 text-[var(--destructive)]">
+            <span>{localizeUi("chat.sceneSummary.loadFailed")}</span>
+            <AgentSettingsActionButton onClick={() => void refetch()}>
+              <RotateCcw size="0.625rem" />
+              {localizeUi("chat.sceneSummary.retry")}
+            </AgentSettingsActionButton>
+          </div>
+        )}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">{localizeUi("chat.sceneSummary.prompt")}</span>
@@ -243,7 +254,9 @@ export function EndSceneDialog({
           </div>
           <MacroTextarea
             value={prompt}
-            onChange={setDraft}
+            onChange={(text) => {
+              if (activeTemplate) setDraft({ id: activeTemplate.id, text });
+            }}
             onBlur={commitDraft}
             onExpandedClose={commitDraft}
             readOnly={disabled || !activeTemplate || switching > 0}
