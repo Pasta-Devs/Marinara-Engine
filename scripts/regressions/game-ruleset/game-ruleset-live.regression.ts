@@ -1204,7 +1204,8 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
     return [after, content, outcomes[0]!.reason ?? "ok"];
   };
   for (const bad of ["lots", "2.5", "", "NaN"]) {
-    const refused = `[sheet: who="Tam" op="condition" condition="Frightened" state="on" result="refused" reason="bad-amount"]`;
+    // Kept as written, so the reply read again refuses it still rather than putting it on at 1.
+    const refused = `[sheet: who="Tam" op="condition" condition="Frightened" state="on" value="${bad}" result="refused" reason="bad-amount"]`;
     assert.deepEqual(answered(`condition="Frightened" value="${bad}"`), [{}, refused, "bad-amount"], bad);
     assert.deepEqual(answered(`condition="Frightened" value="${bad}"`, valued, { tam: at(3) })[0], { tam: at(3) }, bad);
     assert.deepEqual(answered(`condition="Frightened" state="off" value="${bad}"`, valued, { tam: at(3) })[0], {}, bad);

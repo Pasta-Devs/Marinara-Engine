@@ -64,6 +64,7 @@ import { fileURLToPath } from "node:url";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
+  applySheetCommandTags,
   createRulesetEncounter,
   currentRulesetActor,
   eachRulesetConditionValue860,
@@ -487,6 +488,12 @@ try {
     }),
     /rolls one/,
   );
+  // A charge with no save of its own rolls its action's, so what it puts on may name the results of that one.
+  const charging = (save: unknown) => (d: Record<string, any>) => {
+    Object.assign(claw(d), { ...(save ? { save } : {}), charge: { atLeast: 10, applies: fear() } });
+  };
+  accepted(valued(charging({ save: "wis_save", difficulty: 15, onSuccess: "none" })));
+  refused(valued(charging(undefined)), /rolls one/);
   // Two entries for one condition may not name the same band.
   refused(
     valued((d) => {
@@ -4634,6 +4641,22 @@ try {
       assert.deepEqual(drink("guards", guarded(9))[0], guarded(9));
     }
 
+    // A number from the Game Master that is no number is refused, and the reply read again refuses it still.
+    {
+      const card = {
+        name: "Hero",
+        build: rulesetSheetBuildSchema.parse({ abilities: {}, fields: { level: 3, hp_max: 80 } }),
+      };
+      const context = { definition: rules, cards: [card], playerName: "Hero", live: {} };
+      const first = applySheetCommandTags(
+        'Fear. [sheet: who="Hero" op="condition" condition="Frightened" state="on" value="oops"]',
+        context,
+      );
+      assert.deepEqual([first.outcomes[0]?.ok, first.changed], [false, false]);
+      const again = applySheetCommandTags(first.content, context);
+      assert.deepEqual([again.outcomes[0]?.ok, again.changed], [false, false], again.content);
+    }
+
     // The Game Master is told of the number, and of the conditions that hold one, only where some do.
     {
       const { buildGmFormatReminder } = await import("../../../../packages/server/src/services/game/gm-prompts.js");
@@ -4894,6 +4917,86 @@ try {
       const plain = [put("frightened", 2)];
       const lands = (14 - 1 - own) / 20;
       assert.ok(Math.abs(worth(state, plain, { save }) - worth(state, plain) * lands) < 1e-9);
+    }
+
+    // Repeats of one condition are weighed as the fight puts them on: one its target is not what it narrows itself
+    // to counts for nothing and hides no other; one that lasts the action alone is not counted down over turns;
+    // and the one a linked condition goes with is whichever raises the number, wherever the list names it.
+    {
+      const beast = { targetIs: { types: ["beast"] } };
+      const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a}, ${b}`);
+      close(
+        worth(open(), [put("frightened", 1), put("frightened", 3, beast)]),
+        worth(open(), [put("frightened", 1)]),
+        "the 3 is for beasts only",
+      );
+      assert.ok(
+        worth(open(), [put("frightened", 3, { duration: "this-action" })]) < worth(open(), [put("frightened", 3)]),
+        "for the action alone",
+      );
+      const linked = { condition: "off_guard", duration: "instant", endsWith: "frightened" };
+      close(
+        worth(held("frightened", 2), [put("frightened", 1), put("frightened", 3), linked]),
+        worth(held("frightened", 2), [put("frightened", 3), put("frightened", 1), linked]),
+        "listed in either order",
+      );
+    }
+
+    // Entered again while it holds, it is no waste where one of its list's entries raises the number, whatever the
+    // others do.
+    {
+      const riled = accepted(
+        fightDocument((d) => {
+          d.sheet.live.conditions.push({ id: "raging", label: "Raging" });
+          d.combat.conditions.push({
+            condition: "raging",
+            value: { max: 4 },
+            endsIdle: true,
+            modifiers: [{ to: "attacks", perValue: 1 }],
+          });
+        }),
+      );
+      const offered = (values: number[]) => {
+        const state = open(riled);
+        const fighter = who(state);
+        fighter.actions.push({
+          ...structuredClone(fighter.actions.find((one) => one.id === "cow")!),
+          id: "rage",
+          label: "Rage",
+          targets: { side: "self", count: 1 },
+          applies: values.map((value) => ({ condition: "raging", value, duration: { rounds: 10 } })),
+        } as Action);
+        fighter.tracked.push({ condition: "raging", rounds: 9, points: 2, source: "fighter" });
+        fighter.stirred = true as never;
+        state.turn = state.order.indexOf("fighter");
+        fighter.budgets.action = 3;
+        const unit = (id: string, side: string) => ({
+          id,
+          name: id,
+          side,
+          hp: 80,
+          maxHp: 80,
+          attack: 8,
+          defense: 6,
+          speed: 6,
+          level: 5,
+          skills: [],
+        });
+        const director = createCombatDirector({
+          id: "fight",
+          anchor: "anchor",
+          style: "ruleset",
+          party: [unit("hero", "player")],
+          enemies: [unit("fighter", "enemy"), unit("friend", "enemy")],
+          gm: false,
+          difficulty: "normal",
+          seed: 3,
+        } as never);
+        return rankRulesetChoices(riled, director, state, "fighter", 400).some(
+          (one) => one.candidate.action.option.id === "rage",
+        );
+      };
+      assert.deepEqual([offered([1]), offered([3]), offered([1, 3])], [false, true, true]);
     }
 
     // Which it picks: a weak blow over frightened 1 on somebody at frightened 2, and not the other way round.

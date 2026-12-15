@@ -25720,12 +25720,14 @@ function eachRulesetApplied(
       const failedBy = holder?.key === "failedBy";
       // An engulf's own save is the one its action rolls (1.403).
       const engulfs = (node.engulf as Record<string, unknown> | undefined)?.save !== undefined;
+      // A charge with no save of its own rolls its action's (1.186).
+      const charges = holder?.key === "charge" && holder.parent.save !== undefined;
       list.forEach((entry) =>
         visit(entry, {
           path: [...path, key, ...(Array.isArray(one) ? [(one as unknown[]).indexOf(entry)] : [])],
           list,
           key,
-          rollsSave: node.save !== undefined || engulfs || (failedBy && holder?.parent.save !== undefined),
+          rollsSave: node.save !== undefined || engulfs || charges || (failedBy && holder?.parent.save !== undefined),
           failedBy,
           holder: node,
         }),

@@ -3992,11 +3992,13 @@ function rulesetCandidates(
         const action = actor.actions.find((one) => one.id === option.id);
         const puts = [...(action?.applies ?? []), ...(action?.appliesSelf ?? [])];
         const onSelf = option.targets.side === "self" || (action?.appliesSelf ?? []).length > 0;
-        // A higher number of it (1.860) is no waste.
+        // A higher number of it (1.860) is no waste: one entry its user's sheet puts on that raises it is enough.
         const raises = (one: RulesetCombatApplies) =>
+          rulesetSheetWithin(definition, actor, one.when) &&
           (rulesetAppliedPoints(definition, actor, one) ?? 0) >
-          (rulesetConditionPoints(definition, actor, one.condition) ?? 0);
-        if (onSelf && puts.some((one) => holds.includes(one.condition) && !raises(one))) own.splice(index, 1);
+            (rulesetConditionPoints(definition, actor, one.condition) ?? 0);
+        const naming = puts.filter((one) => holds.includes(one.condition));
+        if (onSelf && naming.length && !naming.some(raises)) own.splice(index, 1);
       }
   }
   // A bolt along a line (1.190) catches whoever stands between its wielder and the target, friend or
@@ -6369,13 +6371,21 @@ function rulesetGained(
     });
     return { rule: { ...rule, modifiers }, lasts, shares };
   }
+  // One its target is not what it narrows itself to (1.860) never goes on, so it raises nothing and hides no
+  // other of the list.
+  if (!rulesetTargetIs(definition, target, applied.targetIs)) return undefined;
   const to = rulesetAppliedPoints(definition, actor, applied) ?? 1;
   const from = held.has(applied.condition) ? (rulesetConditionPoints(definition, target, applied.condition) ?? 1) : 0;
   if (to <= from) return undefined;
   const list = action.applies ?? [];
   const at = list.indexOf(applied);
   const passed = list.some((other, index) => {
-    if (index === at || other.condition !== applied.condition || !rulesetSheetWithin(definition, actor, other.when))
+    if (
+      index === at ||
+      other.condition !== applied.condition ||
+      !rulesetSheetWithin(definition, actor, other.when) ||
+      !rulesetTargetIs(definition, target, other.targetIs)
+    )
       return false;
     const points = rulesetAppliedPoints(definition, actor, other) ?? 1;
     return points > to || (points === to && index < at);
@@ -6419,7 +6429,8 @@ function rulesetGained(
         ?.filter((one) => !raised || one.perValue !== undefined)
         .map((one) => (one.perValue === undefined ? one : { ...one, flat: one.perValue * (to - from) })),
     } as RulesetCombatCondition,
-    lasts: down ? { rounds: Math.min(turns, rounds) } : lasts,
+    // One that lasts the action alone is over before its holder's turn counts it down.
+    lasts: down && lasts !== "this-action" ? { rounds: Math.min(turns, rounds) } : lasts,
     points: { from, to },
     shares,
   };
@@ -6509,12 +6520,18 @@ export function rulesetEffectWorth(
     // One its user's sheet does not put on, or one that goes with a condition the target holds (5e's
     // Rage's damage, Mindless Rage beside raging), comes of nothing new (Ulfgar raged again while raging, for a Mindless Rage his level never gives).
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
-    // Unless that one's number is raised with it (1.860): it goes with the higher one.
-    const goesWith = action.applies.find((one) => one !== applied && one.condition === applied.endsWith);
+    // Unless that one's number is raised with it (1.860): it goes with the higher one, whichever entry of
+    // the list that is.
     if (
       applied.endsWith !== undefined &&
       held.has(applied.endsWith) &&
-      !(goesWith && rulesetGained(definition, combat, encounter, actor, action, goesWith, target, held))
+      !action.applies.some(
+        (one) =>
+          one !== applied &&
+          one.condition === applied.endsWith &&
+          rulesetSheetWithin(definition, actor, one.when) &&
+          rulesetGained(definition, combat, encounter, actor, action, one, target, held),
+      )
     )
       continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
