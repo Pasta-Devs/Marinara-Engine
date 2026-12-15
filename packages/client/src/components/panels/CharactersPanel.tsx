@@ -890,23 +890,31 @@ export function CharactersPanel() {
         dividerBefore: true,
         onSelect: () => {
           void (async () => {
-            const targetFolderId = await promptMoveToFolder({
-              folders: parsedGroups,
-              message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-                value1: 1,
-                value2: "",
-              }),
-              noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
-              onCreateFolder: async () => {
-                const folderName = await promptNewFolderName(localizeUi);
-                if (!folderName) return null;
-                const created = (await createGroup.mutateAsync({ name: folderName, characterIds: [] })) as
-                  { id?: string } | undefined;
-                return created?.id ?? null;
-              },
-            });
-            if (targetFolderId === undefined) return;
             try {
+              const targetFolderId = await promptMoveToFolder({
+                folders: parsedGroups,
+                message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
+                  value1: 1,
+                  value2: "",
+                }),
+                noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
+                onCreateFolder: async () => {
+                  const folderName = await promptNewFolderName(localizeUi);
+                  if (!folderName) return null;
+                  const oldGroups = parsedGroups.filter((g) => g.memberIds.includes(id));
+                  await createGroup.mutateAsync({ name: folderName, characterIds: [id] });
+                  await Promise.all(
+                    oldGroups.map((g) =>
+                      updateGroup.mutateAsync({
+                        id: g.id,
+                        characterIds: g.memberIds.filter((cid) => cid !== id),
+                      }),
+                    ),
+                  );
+                  return null;
+                },
+              });
+              if (targetFolderId === undefined) return;
               await moveCharactersToFolder([id], targetFolderId);
             } catch (error) {
               toastError(error, localizeUi("ui.panels.characterspanel.failedToMoveCharacters"));
@@ -973,6 +981,7 @@ export function CharactersPanel() {
       moveCharactersToFolder,
       openModal,
       parsedGroups,
+      updateGroup,
     ],
   );
 

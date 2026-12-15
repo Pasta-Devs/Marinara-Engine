@@ -20,6 +20,7 @@ import {
   type TreeNode,
 } from "../../hooks/use-game-assets";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { shouldYieldNativeContextMenu } from "../../hooks/use-context-menu";
 import { Modal } from "../ui/Modal";
 import { cn } from "../../lib/utils";
 import { toast } from "sonner";
@@ -371,6 +372,7 @@ export function GameAssetsBrowserView({
   }, [selectedPath, handleClearSelection]);
 
   const handleContextMenu = useCallback((e: React.MouseEvent, node: TreeNode) => {
+    if (!useUIStore.getState().contextMenusEnabled || shouldYieldNativeContextMenu(e.nativeEvent)) return;
     e.preventDefault();
     setContextMenu({ x: e.clientX, y: e.clientY, node });
   }, []);

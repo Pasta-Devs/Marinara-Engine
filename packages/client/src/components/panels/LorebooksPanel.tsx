@@ -1348,19 +1348,19 @@ export function LorebooksPanel() {
                 icon: <FolderInput size="0.75rem" />,
                 onSelect: () => {
                   void (async () => {
-                    const targetFolderId = await promptMoveToFolder({
-                      folders: lorebookFolders,
-                      message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
-                      onCreateFolder: async () => {
-                        const folderName = await promptNewFolderName(localizeUi);
-                        if (!folderName) return null;
-                        const created = await createLorebookFolder.mutateAsync({ name: folderName });
-                        folderExpansion.expand(created.id);
-                        return created.id;
-                      },
-                    });
-                    if (targetFolderId === undefined) return;
                     try {
+                      const targetFolderId = await promptMoveToFolder({
+                        folders: lorebookFolders,
+                        message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                        onCreateFolder: async () => {
+                          const folderName = await promptNewFolderName(localizeUi);
+                          if (!folderName) return null;
+                          const created = await createLorebookFolder.mutateAsync({ name: folderName });
+                          folderExpansion.expand(created.id);
+                          return created.id;
+                        },
+                      });
+                      if (targetFolderId === undefined) return;
                       await moveLorebookItem.mutateAsync({ itemIds: [lb.id], folderId: targetFolderId });
                     } catch (error) {
                       toastError(error, localizeUi("ui.folders.moveFailed"));

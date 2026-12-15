@@ -1724,19 +1724,19 @@ export function PresetsPanel() {
                 icon: <FolderInput size="0.75rem" />,
                 onSelect: () => {
                   void (async () => {
-                    const targetFolderId = await promptMoveToFolder({
-                      folders: presetFolders,
-                      message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
-                      onCreateFolder: async () => {
-                        const folderName = await promptNewFolderName(localizeUi);
-                        if (!folderName) return null;
-                        const created = await createPresetFolder.mutateAsync({ name: folderName });
-                        presetFolderExpansion.expand(created.id);
-                        return created.id;
-                      },
-                    });
-                    if (targetFolderId === undefined) return;
                     try {
+                      const targetFolderId = await promptMoveToFolder({
+                        folders: presetFolders,
+                        message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                        onCreateFolder: async () => {
+                          const folderName = await promptNewFolderName(localizeUi);
+                          if (!folderName) return null;
+                          const created = await createPresetFolder.mutateAsync({ name: folderName });
+                          presetFolderExpansion.expand(created.id);
+                          return created.id;
+                        },
+                      });
+                      if (targetFolderId === undefined) return;
                       await movePresetItem.mutateAsync({ itemIds: [target.id], folderId: targetFolderId });
                     } catch (error) {
                       toastError(error, localizeUi("ui.folders.moveFailed"));

@@ -618,19 +618,27 @@ export function PersonasPanel() {
         icon: <FolderInput size="0.75rem" />,
         onSelect: () => {
           void (async () => {
-            const targetFolderId = await promptMoveToFolder({
-              folders: parsedGroups,
-              message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
-              onCreateFolder: async () => {
-                const folderName = await promptNewFolderName(localizeUi);
-                if (!folderName) return null;
-                const created = (await createPGroup.mutateAsync({ name: folderName, personaIds: [] })) as
-                  { id?: string } | undefined;
-                return created?.id ?? null;
-              },
-            });
-            if (targetFolderId === undefined) return;
             try {
+              const targetFolderId = await promptMoveToFolder({
+                folders: parsedGroups,
+                message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                onCreateFolder: async () => {
+                  const folderName = await promptNewFolderName(localizeUi);
+                  if (!folderName) return null;
+                  const oldGroups = parsedGroups.filter((g) => g.memberIds.includes(id));
+                  await createPGroup.mutateAsync({ name: folderName, personaIds: [id] });
+                  await Promise.all(
+                    oldGroups.map((g) =>
+                      updatePGroup.mutateAsync({
+                        id: g.id,
+                        personaIds: g.memberIds.filter((pid) => pid !== id),
+                      }),
+                    ),
+                  );
+                  return null;
+                },
+              });
+              if (targetFolderId === undefined) return;
               await movePersonasToFolder([id], targetFolderId);
             } catch (error) {
               toastError(error, localizeUi("ui.folders.moveFailed"));
@@ -684,7 +692,16 @@ export function PersonasPanel() {
         },
       },
     ],
-    [createPGroup, deletePersona, duplicatePersona, localizeUi, moveCard, movePersonasToFolder, parsedGroups],
+    [
+      createPGroup,
+      deletePersona,
+      duplicatePersona,
+      localizeUi,
+      moveCard,
+      movePersonasToFolder,
+      parsedGroups,
+      updatePGroup,
+    ],
   );
 
   const toggleSelection = useCallback((personaId: string) => {
@@ -894,11 +911,8 @@ export function PersonasPanel() {
                     }}
                     draggable={nativePersonaDragEnabled}
                     onContextMenu={(event) => {
-                      if (touchSafePersonaDragMode) {
-                        event.preventDefault();
-                        return;
-                      }
-                      personaContextMenu.open(event, { id: pid, name: p.name });
+                      if (personaContextMenu.open(event, { id: pid, name: p.name })) return;
+                      if (touchSafePersonaDragMode) event.preventDefault();
                     }}
                     onDragStart={(event) => {
                       if (!nativePersonaDragEnabled) {
@@ -1230,11 +1244,8 @@ export function PersonasPanel() {
               }}
               draggable={nativePersonaDragEnabled}
               onContextMenu={(event) => {
-                if (touchSafePersonaDragMode) {
-                  event.preventDefault();
-                  return;
-                }
-                personaContextMenu.open(event, { id: persona.id, name: persona.name });
+                if (personaContextMenu.open(event, { id: persona.id, name: persona.name })) return;
+                if (touchSafePersonaDragMode) event.preventDefault();
               }}
               onDragStart={(event) => {
                 if (!nativePersonaDragEnabled) {
