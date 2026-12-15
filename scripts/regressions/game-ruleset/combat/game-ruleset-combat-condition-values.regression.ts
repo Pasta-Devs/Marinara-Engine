@@ -5342,7 +5342,7 @@ try {
     {
       const { catalogMechanicsLabels, formatCatalogMechanics } =
         await import("../../../../packages/client/src/lib/ruleset-catalog.js");
-      const { rulesetItemUseLine } =
+      const { rulesetItemEffectLines, rulesetItemUseLine } =
         await import("../../../../packages/client/src/components/game/RulesetItemPicker.js");
       const results = "Success: Frightened 1; Failure: Frightened 2; Critical failure: Frightened 3, Fleeing";
       const spell = (mechanics: Record<string, unknown>) =>
@@ -5390,6 +5390,11 @@ try {
       assert.match(rulesetItemUseLine(guards, t), /negates it.*Off guard/);
       assert.deepEqual(guards.use!.applies, ["Off guard"]);
       assert.equal("puts" in guards.use!, false);
+      // Each condition's name is in the ruleset's own translation, one with no number or result included.
+      const unready = wand({ save, applies: [{ condition: "off_guard", duration: "instant" }, ...fear()] });
+      const translated = rulesetItemEffectLines(unready, t, ((english: string) =>
+        english === "Off guard" ? "Unready" : english) as never).join("\n");
+      assert.match(translated, /Unready; Success: Frightened 1/);
     }
   }
 } finally {

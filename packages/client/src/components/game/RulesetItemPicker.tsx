@@ -221,8 +221,12 @@ function rulesetItemUseSaveText(
 }
 
 /** What using an item does, in one line: "Use (Action): heals 1d4+1, used up". Empty for an item
- *  nobody uses. */
-export function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
+ *  nobody uses. `rt` puts the names of what it puts on in the ruleset's own translation. */
+export function rulesetItemUseLine(
+  facts: RulesetItemFacts,
+  t: TFunction,
+  rt: RulesetText = RULESET_TEXT_AS_IS,
+): string {
   const use = facts.use;
   if (!use) return "";
   const distance = (value: number) =>
@@ -242,7 +246,9 @@ export function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): strin
     use.save ? rulesetItemUseSaveText(use.save, !!use.amount, t) : "",
     use.applies?.length
       ? t("ui.game.gameinventory.useApplies", {
-          conditions: use.puts ? rulesetPutsText(use.puts, t) : use.applies.join(", "),
+          conditions: use.puts
+            ? rulesetPutsText(use.puts, t, (english) => rulesetWords(english, rt))
+            : use.applies.join(", "),
         })
       : "",
     use.temporary ? t("ui.game.gameinventory.useTemporary", { amount: use.temporary }) : "",
@@ -437,7 +443,7 @@ export function rulesetItemEffectLines(
 ): string[] {
   const t = withRulesetWords(localize, rt);
   const phrase = (fact: RulesetItemEffectFact) => rulesetEffectPhrase(fact, t);
-  const useLine = rulesetItemUseLine(facts, t);
+  const useLine = rulesetItemUseLine(facts, t, rt);
   return [
     ...rulesetItemAttackLines(facts, t, rt),
     ...(useLine ? [useLine] : []),

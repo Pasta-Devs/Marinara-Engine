@@ -251,6 +251,22 @@ try {
     )!;
     assert.deepEqual(numbered.combatants[0]!.conditions, ["Frightened 2"]);
     assert.deepEqual(numbered.log, Array(3).fill("Corwin is now frightened 2"));
+    // A name as long as a name may be is cut to leave room for its number, and one with none as before.
+    const long = "L".repeat(80);
+    const named = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        combatants: [
+          combatant("corwin", "Corwin", "party", {
+            conditions: [
+              { id: "frightened", label: long, points: 12 },
+              { id: "blessed", label: long },
+            ],
+          }),
+        ],
+      }),
+    )!;
+    assert.deepEqual(named.combatants[0]!.conditions, [`${"L".repeat(77)} 12`, long]);
 
     // Someone else's turn: no menu, and the room says whom it waits on.
     const theirs = projectMultiplayerFight(

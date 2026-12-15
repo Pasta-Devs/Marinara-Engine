@@ -150,7 +150,11 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
           defeated: one.defeated,
           conditions: one.conditions
             .slice(0, 8)
-            .map((condition) => rulesetConditionSaid(condition).trim().slice(0, 80))
+            .map((condition) => {
+              // The name is cut, never the number after it.
+              const room = 80 - (condition.points === undefined ? 0 : ` ${condition.points}`.length);
+              return rulesetConditionSaid({ ...condition, label: condition.label.trim().slice(0, room) }).trim();
+            })
             .filter(Boolean),
           player: player ? shortName(player.name) : null,
           mine: yours.has(one.id),
