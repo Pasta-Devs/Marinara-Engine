@@ -22587,6 +22587,14 @@ button.ov-conn-card__name:hover b {
   margin: 0.375rem;
   box-shadow: none;
 }
+/* The plain style docks flush, like the edge pane: no inset card inside the column (her report, Dec 15: "a window
+   within a container"). The column's own edge line is the border. Framed skins (Dottore, Professor Mari) keep their
+   frame, since the frame is their look. */
+:root:not(:is([data-chat-widget-preset="dottore"], [data-chat-widget-preset="mari"])) .mari-window.mari-window--docked {
+  margin: 0;
+  border-width: 0 !important;
+  border-radius: 0 !important;
+}
 /* Same reason as the pane body: a docked window never scrolls as a whole. */
 .mari-window.mari-window--docked {
   overflow: clip;
