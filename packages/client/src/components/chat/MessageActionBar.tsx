@@ -82,29 +82,25 @@ export function MessageActionBar({
   );
 }
 
-function MessageMoreActions({
+function MessageMoreActionsList({
   mode,
   pins,
   pinned,
   more,
-  align,
-  stopPropagation,
+  onClose,
+  listRef,
 }: {
   mode: MessageActionMode;
   pins: string[];
   pinned: MessageActionItem[];
   more: MessageActionItem[];
-  align: "left" | "right";
-  stopPropagation?: boolean;
+  onClose: () => void;
+  listRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useTranslation();
   const setPins = useUIStore((state) => state.setMessageActionPins);
-  const [open, setOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const row = useMemo(() => ({ onActivate: () => setOpen(false) }), []);
-  const label = t("chat.message.actions.more");
+  const row = useMemo(() => ({ onActivate: onClose }), [onClose]);
   const shown = pinned.map((item) => item.id);
   const nameOf = (id: string) => t(`chat.message.actions.names.${id}`);
   const move = (id: string, to: number) => setPins(mode, reorderMessageActionPins(pins, shown, id, to));
@@ -118,15 +114,6 @@ function MessageMoreActions({
       target?.scrollIntoView({ block: "nearest" });
       target?.focus({ preventScroll: true });
     });
-  // Opening More moves focus to its first action, as the other message popups do (useMessageActionMenu), so the
-  // keyboard reaches the portaled panel next.
-  useEffect(() => {
-    if (!open) return;
-    const frame = requestAnimationFrame(() =>
-      listRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
 
   const { startTouchDrag, startMouseDrag } = useTouchFolderDrag({
     onActivate: setDraggingId,
@@ -212,6 +199,59 @@ function MessageMoreActions({
   );
 
   return (
+    <div ref={listRef} data-component="MessageActionBar.More" onClick={(event) => event.stopPropagation()}>
+      <MessageActionRowContext.Provider value={row}>
+        {pinned.length > 0 && (
+          <section data-message-action-pinned>
+            {heading(t("chat.message.actions.onBar"))}
+            {pinned.map((item, at) => renderRow(item, at))}
+          </section>
+        )}
+        {more.length > 0 && (
+          <section
+            data-message-action-more
+            className={cn(pinned.length > 0 && "mt-1 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-1")}
+          >
+            {heading(t("chat.message.actions.inMore"))}
+            {more.map((item) => renderRow(item, null))}
+          </section>
+        )}
+      </MessageActionRowContext.Provider>
+    </div>
+  );
+}
+
+function MessageMoreActions({
+  mode,
+  pins,
+  pinned,
+  more,
+  align,
+  stopPropagation,
+}: {
+  mode: MessageActionMode;
+  pins: string[];
+  pinned: MessageActionItem[];
+  more: MessageActionItem[];
+  align: "left" | "right";
+  stopPropagation?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const label = t("chat.message.actions.more");
+  // Opening More moves focus to its first action, as the other message popups do (useMessageActionMenu), so the
+  // keyboard reaches the portaled panel next.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() =>
+      listRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  return (
     <>
       <MessageActionButton
         buttonRef={buttonRef}
@@ -236,44 +276,36 @@ function MessageMoreActions({
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--foreground)]"
         scrollClassName="overscroll-contain p-1.5"
       >
-        <div ref={listRef} data-component="MessageActionBar.More" onClick={(event) => event.stopPropagation()}>
-          <MessageActionRowContext.Provider value={row}>
-            {pinned.length > 0 && (
-              <section data-message-action-pinned>
-                {heading(t("chat.message.actions.onBar"))}
-                {pinned.map((item, at) => renderRow(item, at))}
-              </section>
-            )}
-            {more.length > 0 && (
-              <section
-                data-message-action-more
-                className={cn(
-                  pinned.length > 0 && "mt-1 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-1",
-                )}
-              >
-                {heading(t("chat.message.actions.inMore"))}
-                {more.map((item) => renderRow(item, null))}
-              </section>
-            )}
-          </MessageActionRowContext.Provider>
-        </div>
+        <MessageMoreActionsList
+          mode={mode}
+          pins={pins}
+          pinned={pinned}
+          more={more}
+          onClose={() => setOpen(false)}
+          listRef={listRef}
+        />
       </Popover>
     </>
   );
 }
 
+const CHILD_OVERLAY_SELECTOR =
+  '[role="dialog"], [role="menu"], [data-component="Popover"], .marinara-chat-popover, .mari-context-menu';
+
 /**
- * Point-anchored right-click menu for a chat message. Renders every available `MessageActionItem`
- * inside `MessageActionRowContext` so all message actions (including popup actions like Marks,
- * Hide from AI, React, and TTS) behave identically to the message action bar and More menu.
+ * Point-anchored right-click menu for a chat message. Reuses the exact `...` More popover list
+ * (pinned "On the bar" actions first, then "More", with pin & reorder controls) so right-clicking
+ * a message matches the toolbar's More menu at the cursor.
  */
 export function MessageActionsContextMenu({
+  mode,
   x,
   y,
   targetDocument,
   items,
   onClose,
 }: {
+  mode: MessageActionMode;
   x: number;
   y: number;
   targetDocument?: Document;
@@ -281,11 +313,13 @@ export function MessageActionsContextMenu({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const pins = useUIStore((state) => state.messageActionPins[mode]);
+  const { bar: pinned, more } = useMemo(() => splitMessageActions(mode, items, pins), [items, mode, pins]);
   const doc = targetDocument ?? document;
   const win = doc.defaultView ?? window;
   const ref = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ left: x, top: y });
-  const rowContext = useMemo(() => ({ onActivate: onClose }), [onClose]);
 
   useDismiss(ref, true, onClose);
 
@@ -313,14 +347,19 @@ export function MessageActionsContextMenu({
       const menu = ref.current;
       const active = doc.activeElement;
       if (!menu) return;
-      const typing =
-        active instanceof win.HTMLElement &&
-        !menu.contains(active) &&
-        active.matches("input, textarea, select, [contenteditable]");
-      if (!typing) moveMenuFocus(menu, e);
+      if (active instanceof win.HTMLElement && !menu.contains(active)) {
+        if (active.matches("input, textarea, select, [contenteditable]")) return;
+        // A child popup (Voice controls, Marks, Reactions) owns focus in its own portal; don't steal it back.
+        if (active.closest(CHILD_OVERLAY_SELECTOR)) return;
+      }
+      moveMenuFocus(menu, e);
     };
     const onScroll = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
+      const target = e.target;
+      if (ref.current?.contains(target as Node)) return;
+      // Scrolling inside a portaled child overlay (such as Marks' private-note textarea) must not dismiss the menu.
+      if (target instanceof win.Element && target.closest(CHILD_OVERLAY_SELECTOR)) return;
+      onClose();
     };
     win.addEventListener("keydown", onKey, true);
     const raf = win.requestAnimationFrame(() => {
@@ -340,19 +379,15 @@ export function MessageActionsContextMenu({
   return createPortal(
     <div
       ref={ref}
-      role="menu"
+      role="dialog"
       aria-label={t("chat.message.actions.more")}
       data-component="MessageActionsContextMenu"
       style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 9998 }}
-      className="mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(28rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] min-w-[13rem] max-w-[min(19rem,calc(100vw-0.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)] shadow-xl animate-fade-in-up"
+      className="mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)] shadow-xl animate-fade-in-up"
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <MessageActionRowContext.Provider value={rowContext}>
-        {items.map((item) => (
-          <Fragment key={item.id}>{item.node}</Fragment>
-        ))}
-      </MessageActionRowContext.Provider>
+      <MessageMoreActionsList mode={mode} pins={pins} pinned={pinned} more={more} onClose={onClose} listRef={listRef} />
     </div>,
     doc.body,
   );

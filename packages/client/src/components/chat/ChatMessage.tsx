@@ -3337,6 +3337,14 @@ export const ChatMessage = memo(function ChatMessage({
     surface: "chat",
     disabled: editing || multiSelectMode,
   });
+  const handleMessageContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest("[data-context-menu-message-target]")) return;
+      messageContextMenu.open(event, undefined);
+    },
+    [messageContextMenu],
+  );
   const avatarContextMenu = useContextMenu<{
     isUser: boolean;
     characters: Array<{ id: string; name: string }>;
@@ -3358,6 +3366,22 @@ export const ChatMessage = memo(function ChatMessage({
         return;
       }
       if (isMergedGroup && mergedAvatars.length > 0) {
+        if (visualNovel) {
+          const primaryId = message.characterId && characterMap?.has(message.characterId) ? message.characterId : null;
+          const orderedIds = primaryId
+            ? [primaryId, ...mergedAvatars.map((a) => a.id).filter((id) => id !== primaryId)]
+            : mergedAvatars.map((a) => a.id);
+          avatarContextMenu.open(event, {
+            isUser: false,
+            characters: orderedIds.map((id) => ({
+              id,
+              name: characterMap?.get(id)?.name ?? id,
+            })),
+            avatarUrl: displayAvatarUrl ?? null,
+            anchorElement: event.currentTarget,
+          });
+          return;
+        }
         const visible = mergedAvatars[cycleIndexRef.current] ?? mergedAvatars[0]!;
         const ordered = [visible, ...mergedAvatars.filter((a) => a.id !== visible.id)].map((a) => ({
           id: a.id,
@@ -3372,7 +3396,9 @@ export const ChatMessage = memo(function ChatMessage({
         return;
       }
       const charId = message.characterId;
-      const characters = charId ? [{ id: charId, name: characterMap?.get(charId)?.name ?? displayName }] : [];
+      const canEditChar = Boolean(charId && (!characterMap || characterMap.has(charId)));
+      const characters =
+        canEditChar && charId ? [{ id: charId, name: characterMap?.get(charId)?.name ?? displayName }] : [];
       avatarContextMenu.open(event, {
         isUser: false,
         characters,
@@ -3389,6 +3415,7 @@ export const ChatMessage = memo(function ChatMessage({
       isUser,
       mergedAvatars,
       message.characterId,
+      visualNovel,
     ],
   );
   const avatarContextMenuItems = useMemo<ContextMenuItem[]>(() => {
@@ -4521,9 +4548,8 @@ export const ChatMessage = memo(function ChatMessage({
         <div
           className="mari-roleplay-vn-dialogue flex min-w-0 gap-3 p-3 sm:gap-4 sm:p-4"
           data-vn-message-id={message.id}
-          onContextMenu={(event) => {
-            messageContextMenu.open(event, undefined);
-          }}
+          data-context-menu-message-target
+          onContextMenu={handleMessageContextMenu}
         >
           <div
             className="mari-message-avatar relative shrink-0 self-start overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
@@ -4597,6 +4623,7 @@ export const ChatMessage = memo(function ChatMessage({
         {ttsScriptModal}
         {messageContextMenu.menu && (
           <MessageActionsContextMenu
+            mode={messageActionMode}
             x={messageContextMenu.menu.x}
             y={messageContextMenu.menu.y}
             targetDocument={messageContextMenu.menu.targetDocument}
@@ -4720,9 +4747,7 @@ export const ChatMessage = memo(function ChatMessage({
             data-card-css={message.characterId ?? undefined}
             onClick={handleMobileTap}
             onDoubleClick={handleRoleplayDoubleClick}
-            onContextMenu={(event) => {
-              messageContextMenu.open(event, undefined);
-            }}
+            onContextMenu={handleMessageContextMenu}
           >
             <div className="flex gap-3">
               {multiSelectMode && (
@@ -4748,7 +4773,10 @@ export const ChatMessage = memo(function ChatMessage({
                   </button>
                 </div>
               )}
-              <div className="mari-message-bubble mari-chat-style-surface relative flex-1 rounded-xl border border-amber-500/10 bg-black/40 px-5 py-4">
+              <div
+                data-context-menu-message-target
+                className="mari-message-bubble mari-chat-style-surface relative flex-1 rounded-xl border border-amber-500/10 bg-black/40 px-5 py-4"
+              >
                 {/* Delete button */}
                 {!multiSelectMode && onDelete && (
                   <button
@@ -4791,7 +4819,7 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             </div>
             {!editing && (storyboard || storyboardGenerating) ? (
-              <div className="mx-auto mt-2 w-full max-w-3xl">
+              <div data-context-menu-message-target className="mx-auto mt-2 w-full max-w-3xl">
                 <RoleplayStoryboardMessageMedia
                   storyboard={storyboard ?? null}
                   generating={storyboardGenerating}
@@ -4800,6 +4828,7 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             ) : null}
           </div>
+          {ttsScriptModal}
           {imageLightbox && (
             <ChatImageLightbox
               image={imageLightbox.image}
@@ -4812,6 +4841,7 @@ export const ChatMessage = memo(function ChatMessage({
           )}
           {messageContextMenu.menu && (
             <MessageActionsContextMenu
+              mode={messageActionMode}
               x={messageContextMenu.menu.x}
               y={messageContextMenu.menu.y}
               targetDocument={messageContextMenu.menu.targetDocument}
@@ -4847,9 +4877,7 @@ export const ChatMessage = memo(function ChatMessage({
           data-card-css={message.characterId ?? undefined}
           onClick={handleMobileTap}
           onDoubleClick={handleRoleplayDoubleClick}
-          onContextMenu={(event) => {
-            messageContextMenu.open(event, undefined);
-          }}
+          onContextMenu={handleMessageContextMenu}
           style={roleplayAvatarScaleStyle}
         >
           {/* Multi-select checkbox */}
@@ -5026,6 +5054,7 @@ export const ChatMessage = memo(function ChatMessage({
 
             {/* Message bubble */}
             <div
+              data-context-menu-message-target
               data-roleplay-bubble-transparent={roleplayBubbleBg === "transparent" ? "true" : undefined}
               className={cn(
                 "mari-message-bubble mari-rp-bubble mari-chat-style-surface relative overflow-hidden rounded-2xl shadow-lg shadow-black/20",
@@ -5165,14 +5194,20 @@ export const ChatMessage = memo(function ChatMessage({
               ) : null}
             </div>
 
-            {roleplayAttachments}
+            {roleplayAttachments && (
+              <div data-context-menu-message-target className="w-fit max-w-full">
+                {roleplayAttachments}
+              </div>
+            )}
 
             {!editing && !isUser && (storyboard || storyboardGenerating) ? (
-              <RoleplayStoryboardMessageMedia
-                storyboard={storyboard ?? null}
-                generating={storyboardGenerating}
-                onOpenImage={openStoryboardImageLightbox}
-              />
+              <div data-context-menu-message-target>
+                <RoleplayStoryboardMessageMedia
+                  storyboard={storyboard ?? null}
+                  generating={storyboardGenerating}
+                  onOpenImage={openStoryboardImageLightbox}
+                />
+              </div>
             ) : null}
 
             {/* Swipes */}
@@ -5261,6 +5296,7 @@ export const ChatMessage = memo(function ChatMessage({
         {ttsScriptModal}
         {messageContextMenu.menu && (
           <MessageActionsContextMenu
+            mode={messageActionMode}
             x={messageContextMenu.menu.x}
             y={messageContextMenu.menu.y}
             targetDocument={messageContextMenu.menu.targetDocument}
@@ -5298,9 +5334,7 @@ export const ChatMessage = memo(function ChatMessage({
       aria-busy={isStreaming || undefined}
       data-message-role={message.role}
       onClick={handleMobileTap}
-      onContextMenu={(event) => {
-        messageContextMenu.open(event, undefined);
-      }}
+      onContextMenu={handleMessageContextMenu}
     >
       <div
         className={cn("flex min-w-0 max-w-[72%] gap-2", isUser && "flex-row-reverse", editing && "w-[85%] max-w-[85%]")}
@@ -5400,6 +5434,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           {/* Bubble */}
           <div
+            data-context-menu-message-target
             className={cn(
               "mari-message-bubble texting-bubble relative px-3.5 py-2",
               isUser
@@ -5717,6 +5752,7 @@ export const ChatMessage = memo(function ChatMessage({
       )}
       {messageContextMenu.menu && (
         <MessageActionsContextMenu
+          mode={messageActionMode}
           x={messageContextMenu.menu.x}
           y={messageContextMenu.menu.y}
           targetDocument={messageContextMenu.menu.targetDocument}

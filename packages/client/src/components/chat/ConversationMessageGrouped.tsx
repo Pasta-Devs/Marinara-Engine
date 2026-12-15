@@ -1,5 +1,13 @@
 // Grouped multi-speaker message layout (merged group chat / Name: text format)
-import { Fragment, type ReactNode, type RefObject } from "react";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Eye, Pencil, Users } from "lucide-react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
@@ -24,6 +32,9 @@ import {
 } from "./message-selection-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useContextMenu } from "../../hooks/use-context-menu";
+import { useUIStore } from "../../stores/ui.store";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 
 export function ConversationMessageGrouped({
   ctx,
@@ -126,10 +137,58 @@ export function ConversationMessageGrouped({
   const hasTranslationContent = Boolean(translatedText || isTranslating);
   const hasAttachmentContent = (extra.attachments?.length ?? 0) > 0 && !IMAGE_URL_RE.test(renderedContent.trim());
   const hasTrailingContent = isStreaming || (!isHiddenCollapsed && (hasTranslationContent || hasAttachmentContent));
+  const chatContextActions = useChatContextMenuActions();
   const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: multiSelectMode || Boolean(hideActions && !hasReasoning),
+  });
+  const avatarContextMenu = useContextMenu<{
+    charId: string | null;
+    name: string;
+    avatarUrl: string | null;
+    anchorElement: HTMLElement | null;
+  }>({
     surface: "chat",
     disabled: multiSelectMode,
   });
+  const handleSegmentAvatarContextMenu = useCallback(
+    (event: ReactMouseEvent<HTMLElement>, info: { charId: string | null; name: string; avatarUrl: string | null }) => {
+      avatarContextMenu.open(event, { ...info, anchorElement: event.currentTarget });
+    },
+    [avatarContextMenu],
+  );
+  const avatarMenuItems = useMemo<ContextMenuItem[]>(() => {
+    const pos = avatarContextMenu.menu;
+    if (!pos) return [];
+    const { charId, name, avatarUrl, anchorElement } = pos.data;
+    const anchor = { x: pos.x, y: pos.y, element: anchorElement };
+    const ui = useUIStore.getState();
+    const items: ContextMenuItem[] = [];
+    if (charId) {
+      items.push({
+        label: localizeUi("ui.contextMenu.editValue1", { value1: name }),
+        icon: <Pencil size="0.75rem" />,
+        onSelect: () => ui.openCharacterDetail(charId),
+      });
+    }
+    if (avatarUrl) {
+      items.push({
+        label: localizeUi("ui.contextMenu.viewFullAvatar"),
+        icon: <Eye size="0.75rem" />,
+        dividerBefore: items.length > 0,
+        onSelect: () => onImageOpen(avatarUrl),
+      });
+    }
+    if (chatContextActions) {
+      items.push({
+        label: localizeUi("ui.contextMenu.manageCharacters"),
+        icon: <Users size="0.75rem" />,
+        dividerBefore: items.length > 0,
+        onSelect: () => chatContextActions.openManageCharacters(anchor),
+      });
+    }
+    return items;
+  }, [avatarContextMenu.menu, chatContextActions, localizeUi, onImageOpen]);
 
   return (
     <div
@@ -149,6 +208,8 @@ export function ConversationMessageGrouped({
       )}
       onClick={handleMobileTap}
       onContextMenu={(event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target?.closest("[data-context-menu-message-target]")) return;
         messageContextMenu.open(event, undefined);
       }}
     >
@@ -187,15 +248,15 @@ export function ConversationMessageGrouped({
       )}
 
       {isHiddenCollapsed ? (
-        <div className="pl-14 py-1">
+        <div data-context-menu-message-target className="w-fit max-w-full pl-14 py-1">
           <HiddenFromAIConversationSummary onExpand={onExpandHidden} />
         </div>
       ) : (
         (groupedSegments ?? []).slice(0, visibleSegments).map((grp, i) => {
           const segChar = grp.speaker && charByName ? charByName.get(normalizeTextForMatch(grp.speaker)) : null;
-          const segSelfId =
-            (grp.speaker && charIdByName ? charIdByName.get(normalizeTextForMatch(grp.speaker)) : null) ??
-            selfCharacterId;
+          const segEditCharId =
+            grp.speaker && charIdByName ? (charIdByName.get(normalizeTextForMatch(grp.speaker)) ?? null) : null;
+          const segSelfId = segEditCharId ?? selfCharacterId;
           const segAvatar = segChar?.avatarUrl ?? null;
           const segAvatarCropStyle = getAvatarCropStyle(segChar?.avatarCrop);
           const segName = segChar?.convoDisplayName?.trim() || segChar?.name || grp.speaker || "";
@@ -239,7 +300,8 @@ export function ConversationMessageGrouped({
               <div
                 key={i}
                 {...cardCssProps}
-                className="mari-chat-style-text pl-14 py-0.5 text-[0.875rem] leading-relaxed break-words whitespace-pre-wrap text-[var(--muted-foreground)] italic animate-[fadeSlideIn_0.4s_ease-out]"
+                data-context-menu-message-target
+                className="mari-chat-style-text w-fit max-w-full pl-14 py-0.5 text-[0.875rem] leading-relaxed break-words whitespace-pre-wrap text-[var(--muted-foreground)] italic animate-[fadeSlideIn_0.4s_ease-out]"
                 style={messageTextStyle}
               >
                 <MessageContent
@@ -264,7 +326,16 @@ export function ConversationMessageGrouped({
                   className={["animate-[fadeSlideIn_0.4s_ease-out]", i > 0 && "mt-2"].filter(Boolean).join(" ")}
                 >
                   <div className="flex items-end gap-2">
-                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[var(--accent)]">
+                    <div
+                      className="mari-message-avatar relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[var(--accent)]"
+                      onContextMenu={(event) =>
+                        handleSegmentAvatarContextMenu(event, {
+                          charId: segEditCharId,
+                          name: segName,
+                          avatarUrl: segAvatar,
+                        })
+                      }
+                    >
                       {segAvatar ? (
                         <img
                           src={segAvatar}
@@ -279,7 +350,7 @@ export function ConversationMessageGrouped({
                         </div>
                       )}
                     </div>
-                    <div className="mari-conversation-bubble-cap min-w-0">
+                    <div data-context-menu-message-target className="mari-conversation-bubble-cap min-w-0">
                       <div className="mb-0.5 flex items-baseline gap-2">
                         <span className="truncate text-[0.75rem] font-semibold" style={nameColorStyle(segColor)}>
                           {segName}
@@ -332,7 +403,16 @@ export function ConversationMessageGrouped({
                 className={["animate-[fadeSlideIn_0.4s_ease-out]", i > 0 && "mt-3"].filter(Boolean).join(" ")}
               >
                 <div className="flex gap-4">
-                  <div className="w-10 flex-shrink-0">
+                  <div
+                    className="mari-message-avatar w-10 flex-shrink-0"
+                    onContextMenu={(event) =>
+                      handleSegmentAvatarContextMenu(event, {
+                        charId: segEditCharId,
+                        name: segName,
+                        avatarUrl: segAvatar,
+                      })
+                    }
+                  >
                     <div className="relative h-10 w-10 overflow-hidden rounded-full bg-[var(--accent)]">
                       {segAvatar ? (
                         <img
@@ -354,7 +434,7 @@ export function ConversationMessageGrouped({
                       </span>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div data-context-menu-message-target className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 mb-0.5">
                       <span
                         className="text-[0.9375rem] font-semibold leading-tight hover:underline cursor-default"
@@ -388,6 +468,7 @@ export function ConversationMessageGrouped({
                 {paragraphs.slice(1).map((para, pi) => (
                   <div
                     key={pi}
+                    data-context-menu-message-target
                     className="mari-chat-style-text pl-14 mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap"
                     style={messageTextStyle}
                   >
@@ -423,7 +504,7 @@ export function ConversationMessageGrouped({
           )}
 
           {!isHiddenCollapsed && (
-            <div className="ml-14">
+            <div data-context-menu-message-target className="ml-14 w-fit max-w-full">
               <ConversationMessageTranslation
                 translatedText={ctx.showTranslationOnly ? null : translatedText}
                 isTranslating={isTranslating}
@@ -434,7 +515,7 @@ export function ConversationMessageGrouped({
           {!isHiddenCollapsed && (
             <>
               {/* Image attachments */}
-              <div className="ml-14">
+              <div data-context-menu-message-target className="ml-14 w-fit max-w-full">
                 <ConversationMessageAttachments
                   attachments={extra.attachments ?? []}
                   renderedContent={renderedContent}
@@ -489,6 +570,15 @@ export function ConversationMessageGrouped({
           speech={speech}
           contextMenu={messageContextMenu.menu}
           onCloseContextMenu={messageContextMenu.close}
+        />
+      )}
+      {avatarContextMenu.menu && avatarMenuItems.length > 0 && (
+        <ContextMenu
+          x={avatarContextMenu.menu.x}
+          y={avatarContextMenu.menu.y}
+          targetDocument={avatarContextMenu.menu.targetDocument}
+          onClose={avatarContextMenu.close}
+          items={avatarMenuItems}
         />
       )}
     </div>

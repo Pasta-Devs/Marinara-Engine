@@ -31,9 +31,9 @@ const PICKER_EXCLUDED_IDS = [PROFESSOR_MARI_ID] as const;
 
 // Elements that own their own interactions/menus; right-clicking them must not open the chat background menu.
 const NON_BACKGROUND_SELECTOR = [
-  "[data-message-id]",
-  ".mari-message",
+  "[data-context-menu-message-target]",
   ".mari-message-avatar",
+  ".mari-message-actions",
   "button",
   "[role='button']",
   "[role='dialog']",

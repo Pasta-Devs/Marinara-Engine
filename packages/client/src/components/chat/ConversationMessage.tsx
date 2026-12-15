@@ -194,21 +194,6 @@ export const ConversationMessage = memo(function ConversationMessage({
   const [copied, setCopied] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const [showGenerationReplay, setShowGenerationReplay] = useState(false);
-  const chatContextActions = useChatContextMenuActions();
-  const messageContextMenu = useContextMenu<void>({
-    surface: "chat",
-    disabled: editing || multiSelectMode,
-  });
-  const avatarContextMenu = useContextMenu<{ anchorElement: HTMLElement | null }>({
-    surface: "chat",
-    disabled: editing || multiSelectMode,
-  });
-  const handleAvatarContextMenu = useCallback(
-    (event: React.MouseEvent<HTMLElement>) => {
-      avatarContextMenu.open(event, { anchorElement: event.currentTarget });
-    },
-    [avatarContextMenu],
-  );
   const [manuallyExpandedHidden, setManuallyExpandedHidden] = useState(false);
   const [imageLightbox, setImageLightbox] = useState<{
     url: string;
@@ -281,6 +266,22 @@ export const ConversationMessage = memo(function ConversationMessage({
     summaryUnavailable: reasoningSummaryUnavailable,
     hasReasoning,
   } = resolveMessageReasoningDisplay(extra);
+
+  const chatContextActions = useChatContextMenuActions();
+  const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: editing || multiSelectMode || Boolean(hideActions && !(hasReasoning && !isUser)),
+  });
+  const avatarContextMenu = useContextMenu<{ anchorElement: HTMLElement | null }>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const handleAvatarContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      avatarContextMenu.open(event, { anchorElement: event.currentTarget });
+    },
+    [avatarContextMenu],
+  );
 
   useEffect(() => {
     if (!hasReasoning) setShowThinking(false);
@@ -933,7 +934,12 @@ export const ConversationMessage = memo(function ConversationMessage({
         });
       }
     } else {
-      const charId = message.characterId;
+      const charId =
+        message.characterId !== null
+          ? charInfo
+            ? message.characterId
+            : (fallbackChatCharacterEntry?.id ?? null)
+          : null;
       if (charId) {
         items.push({
           label: localizeUi("ui.contextMenu.editValue1", { value1: displayName }),
@@ -959,7 +965,17 @@ export const ConversationMessage = memo(function ConversationMessage({
       }
     }
     return items;
-  }, [avatarContextMenu.menu, avatarUrl, chatContextActions, displayName, isUser, localizeUi, message.characterId]);
+  }, [
+    avatarContextMenu.menu,
+    avatarUrl,
+    charInfo,
+    chatContextActions,
+    displayName,
+    fallbackChatCharacterEntry?.id,
+    isUser,
+    localizeUi,
+    message.characterId,
+  ]);
 
   // Build shared render context
   // Convo-only: clicking an avatar opens the about-me viewer for that identity.
@@ -1353,6 +1369,8 @@ export const ConversationMessage = memo(function ConversationMessage({
         data-message-role={message.role}
         onClick={handleMobileTap}
         onContextMenu={(event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (!target?.closest("[data-context-menu-message-target]")) return;
           messageContextMenu.open(event, undefined);
         }}
       >

@@ -327,6 +327,7 @@ export function ConversationMessageActions({
       />
       {contextMenu && onCloseContextMenu && (
         <MessageActionsContextMenu
+          mode="conversation"
           x={contextMenu.x}
           y={contextMenu.y}
           targetDocument={contextMenu.targetDocument}
