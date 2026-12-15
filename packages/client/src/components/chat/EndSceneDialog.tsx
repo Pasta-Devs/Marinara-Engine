@@ -42,6 +42,8 @@ export function EndSceneDialog({
   const { data: settings } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  // Whether a save failed since End Scene was clicked, so the summary does not run on the old settings.
+  const saveFailed = useRef(false);
   // Unsaved edits to the selected template; null shows its saved text.
   const [draft, setDraft] = useState<string | null>(null);
   const activeTemplate = settings?.templates.find((template) => template.id === settings.activeTemplateId) ?? null;
@@ -57,6 +59,7 @@ export function EndSceneDialog({
         await update.mutateAsync(change(current));
         return true;
       } catch (error) {
+        saveFailed.current = true;
         toastError(error, localizeUi("chat.sceneSummary.saveFailed"));
         return false;
       }
@@ -133,8 +136,11 @@ export function EndSceneDialog({
   };
 
   const end = async () => {
-    // A field left by clicking End Scene saves on blur; the summary waits for that save.
+    // A field left by clicking End Scene saves on blur; the summary waits for that save, and a failed one keeps the
+    // window open with the edit on screen.
+    saveFailed.current = false;
     await saveQueue.current;
+    if (saveFailed.current) return;
     await onEnd();
   };
 
