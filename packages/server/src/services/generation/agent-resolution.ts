@@ -7,6 +7,9 @@ import {
   DEFAULT_AGENT_TOOLS,
   getDefaultAgentPrompt,
   isBuiltInAgentHostManaged,
+  isPackageMusicProvider,
+  musicProviderForPlayerSource,
+  type MusicPlayerSource,
   isBuiltInAgentRuntimeDisabled,
   isAgentConfigDeleted,
   isRetiredBuiltInAgentId,
@@ -47,6 +50,9 @@ import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/
 import type { GenerationFallbackNotifier } from "./fallback-notification.js";
 import { resolveKnownMaxOutputTokens } from "./output-token-limits.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
+import type { DB } from "../../db/connection.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
 
 type ConnectionsStore = {
   getWithKey(id: string): Promise<any | null>;
@@ -79,7 +85,7 @@ type ResolveAgentPipelineAgentsArgs = {
   chatEnableCaching: boolean;
   chatAnthropicExtendedCacheTtl: boolean;
   chatCachingAtDepth: number;
-  activeMusicPlayerSource?: "spotify" | "youtube" | "custom" | null;
+  activeMusicPlayerSource?: MusicPlayerSource | null;
   chatMetadata?: Record<string, unknown>;
   /** The chat's whole roster: a one-character chat can use that character's Music DJ folder. */
   chatCharacterIds?: string[];
@@ -128,13 +134,12 @@ export function resolveAgentConnectionRequest(args: {
     });
   }
 
-  const promptConnectionId = trimmedStringOrNull(args.chatMetadata?.illustratorPromptConnectionId);
-  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
-  const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
-
+  // The chat's Prompt Model, then the agent's own, then the agents default, as every Illustrator prompt (#10800).
   return resolveAgentConnectionId({
-    requestedConnectionId,
-    defaultAgentConnectionId: promptConnectionId ? null : configuredConnectionId ? args.defaultAgentConnectionId : null,
+    requestedConnectionId:
+      trimmedStringOrNull(args.chatMetadata?.illustratorPromptConnectionId) ??
+      trimmedStringOrNull(args.configuredConnectionId),
+    defaultAgentConnectionId: args.defaultAgentConnectionId,
     localSidecarAvailable: args.localSidecarAvailable,
   });
 }
@@ -159,6 +164,28 @@ export function resolveAgentsDefaultConnectionId(args: {
 }): string | null {
   if (args.useLocalSidecarAsAgentsDefault && args.localSidecarAvailable) return LOCAL_SIDECAR_CONNECTION_ID;
   return args.rowDefaultConnectionId;
+}
+
+/**
+ * What writes an Illustrator prompt when the chat's Prompt Model is empty, on every path that has no agent run of its
+ * own (selfies, videos, composer pictures, gallery rewrites): the Illustrator agent's own Model, then the agents
+ * default, then the chat's (`null` = Main). Illustrator runs resolve the same way through
+ * `resolveAgentConnectionRequest` (#10800). Game scene images keep their scene model first.
+ */
+export async function resolveIllustratorPromptDefaultConnectionId(args: {
+  db: DB;
+  chatConnectionId: string | null | undefined;
+}): Promise<string | null> {
+  const illustrator = await createAgentsStorage(args.db).getByType("illustrator");
+  return (
+    trimmedStringOrNull(illustrator?.connectionId) ??
+    resolveAgentsDefaultConnectionId({
+      useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+      localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
+      rowDefaultConnectionId: (await createConnectionsStorage(args.db).getDefaultForAgents())?.id ?? null,
+    }) ??
+    trimmedStringOrNull(args.chatConnectionId)
+  );
 }
 
 /**
@@ -221,7 +248,7 @@ function parseAgentSettings(settings: unknown): Record<string, unknown> {
 export function resolveEffectiveAgentSettings(args: {
   agentType: string;
   settings: unknown;
-  activeMusicPlayerSource?: "spotify" | "youtube" | "custom" | null;
+  activeMusicPlayerSource?: MusicPlayerSource | null;
   chatMetadata?: Record<string, unknown>;
   /** The chat's whole roster, not only the members speaking now. */
   chatCharacterIds?: string[];
@@ -235,7 +262,7 @@ export function resolveEffectiveAgentSettings(args: {
   if (agentType === "spotify" && activeMusicPlayerSource) {
     settings = {
       ...settings,
-      musicProvider: activeMusicPlayerSource,
+      musicProvider: musicProviderForPlayerSource(activeMusicPlayerSource),
       musicPlayerSource: activeMusicPlayerSource,
       enabledTools: activeMusicPlayerSource === "spotify" ? [...(DEFAULT_AGENT_TOOLS.spotify ?? [])] : [],
     };
@@ -252,7 +279,9 @@ export function resolveEffectiveAgentSettings(args: {
     (settings.musicProvider === "youtube" ||
       settings.musicPlayerSource === "youtube" ||
       settings.musicProvider === "custom" ||
-      settings.musicPlayerSource === "custom");
+      settings.musicPlayerSource === "custom" ||
+      isPackageMusicProvider(settings.musicProvider) ||
+      isPackageMusicProvider(settings.musicPlayerSource));
   // Spotify restores playback tools from an empty array; other built-ins treat
   // an empty array as an explicit opt-out.
   if (
@@ -277,12 +306,31 @@ export function musicAgentUsesSource(settings: Record<string, unknown>, source: 
   return settings.musicProvider === source || settings.musicPlayerSource === source;
 }
 
+function packageMusicPromptTemplate(settings: Record<string, unknown>): string | null {
+  const rawProvider = settings.musicProvider ?? settings.musicPlayerSource;
+  const provider = isPackageMusicProvider(rawProvider) ? rawProvider : musicProviderForPlayerSource(rawProvider);
+  if (!isPackageMusicProvider(provider)) return null;
+  const templates = Array.isArray(settings.promptTemplates) ? settings.promptTemplates : [];
+  const option = templates.find(
+    (entry) =>
+      !!entry &&
+      typeof entry === "object" &&
+      (entry as { id?: unknown }).id === provider &&
+      typeof (entry as { promptTemplate?: unknown }).promptTemplate === "string",
+  );
+  return option ? ((option as { promptTemplate: string }).promptTemplate ?? null) : null;
+}
+
 export function getAgentFallbackPrompt(agentType: string, settings: Record<string, unknown>): string {
   if (agentType === "spotify" && musicAgentUsesSource(settings, "youtube")) {
     return getDefaultAgentPrompt("youtube");
   }
   if (agentType === "spotify" && musicAgentUsesSource(settings, "custom")) {
     return getDefaultAgentPrompt("local-music");
+  }
+  if (agentType === "spotify") {
+    const packageTemplate = packageMusicPromptTemplate(settings);
+    if (packageTemplate) return packageTemplate;
   }
   return getDefaultAgentPrompt(agentType);
 }

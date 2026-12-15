@@ -67,7 +67,7 @@ test.describe("Marinara accent defaults", () => {
         .toBe(MARINARA_GRADIENT_PRESET);
       await expect(root).toHaveAttribute("data-marinara-chat-chrome-accent-mode", "gradient");
       await openAppearance(page);
-      const pulse = page.getByLabel("Accent Pulse", { exact: true });
+      const pulse = page.getByLabel("Pulse accent colors", { exact: true });
       await expect(pulse).toBeChecked({ checked: false });
       const picker = page.locator("#settings-control-app-accent-color");
       await picker.scrollIntoViewIfNeeded();
@@ -90,7 +90,7 @@ test.describe("Marinara accent defaults", () => {
       await picker.getByRole("button", { name: "Solid", exact: true }).click();
       await showPalette();
       await picker.getByRole("button", { name: "#1e90ff", exact: true }).click();
-      await page.getByText("Accent Pulse", { exact: true }).click();
+      await page.getByText("Pulse accent colors", { exact: true }).click();
       await page.reload();
       await expect
         .poll(() => readAccentPreferences(page))
@@ -406,9 +406,11 @@ for (const theme of ["dark", "light"] as const) {
         await renderedColor("var(--sidebar)"),
       );
       await expect(page.locator(".mari-right-panel-header:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(page.locator("#settings-section-app-style")).toHaveCSS(
+      // A section draws its surface on its group of rows, like Mari's side panels (#10553), not on itself.
+      await expect(page.locator("#settings-section-app-style")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(page.locator("#settings-section-app-style > .mari-settings-section__content")).toHaveCSS(
         "background-color",
-        await renderedColor("color-mix(in oklab, var(--sidebar) 35%, transparent)"),
+        await renderedColor("var(--sidebar)"),
       );
       await expect(page.locator('#settings-control-theme-mode [role="combobox"]')).toHaveCSS(
         "background-color",

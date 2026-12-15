@@ -1,0 +1,283 @@
+// Character Exchanges that start on their own (#10835). Pins: an opener is due after the chat has been quiet for a
+// character's check-in threshold (slower for each exchange since the user wrote, and not while the user plays a
+// followed Roleplay); only after the user's first message; the two caps and the per-exchange reply cap; exchange
+// intents stay out of check-in intents and drop the persona status line; the real /autonomous/check route offers an
+// opener with check-ins off and stops at a cap; and the storage resets (opening the chat, writing in it).
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dataDir = mkdtempSync(join(tmpdir(), "marinara-character-exchanges-"));
+const fileStorageDir = join(dataDir, "file-storage");
+process.env.DATA_DIR = dataDir;
+process.env.FILE_STORAGE_DIR = fileStorageDir;
+process.env.MARINARA_FILE_STORAGE_DIR = fileStorageDir;
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+
+let app: {
+  ready(): Promise<unknown>;
+  close(): Promise<unknown>;
+  inject(options: Record<string, unknown>): Promise<{ statusCode: number; json(): unknown }>;
+} | null = null;
+
+try {
+  const autonomy = await import("../../../packages/server/src/services/conversation/autonomous.service.js");
+  const intents = await import("../../../packages/server/src/services/conversation/intent.service.js");
+  const { buildConversationCurrentContextBlock } =
+    await import("../../../packages/server/src/routes/generate/conversation-context-block.js");
+  const { CHAT_PRESET_EXCLUDED_METADATA_KEYS } = await import("../../../packages/shared/src/types/chat-preset.js");
+
+  const HOUR = 60 * 60 * 1000;
+  const schedule = (talkativeness = 50, inactivityThresholdMinutes = 60) => ({
+    weekStart: "2026-12-14",
+    days: {},
+    inactivityThresholdMinutes,
+    talkativeness,
+  });
+  const seed = (chatId: string, userAgoMs: number, assistantAgoMs: number) => {
+    const now = Date.now();
+    autonomy.initializeActivityFromMessages(chatId, [
+      { role: "user", createdAt: new Date(now - userAgoMs).toISOString() },
+      { role: "assistant", createdAt: new Date(now - assistantAgoMs).toISOString() },
+    ]);
+  };
+
+  // ── When an opener is due ──
+  {
+    seed("due", 10 * HOUR, 10 * HOUR - 1000);
+    const due = autonomy.checkExchangeOpener("due", { a: schedule(), b: schedule() });
+    assert.equal(due.shouldTrigger, true, "ten quiet hours pass a one-hour threshold");
+    assert.equal(due.reason, "character_exchange");
+    assert.deepEqual([...due.characterIds].sort(), ["a", "b"], "every due character is ordered, opener first");
+
+    // Someone to talk to: one other character must be around, but need not be due.
+    seed("alone", 10 * HOUR, 10 * HOUR - 1000);
+    const dnd = { status: "dnd" as const, createdAt: new Date().toISOString() };
+    assert.equal(
+      autonomy.checkExchangeOpener("alone", { a: schedule(), b: schedule() }, { statusOverrides: { b: dnd } })
+        .shouldTrigger,
+      false,
+      "an opener with nobody else around stays quiet",
+    );
+    const notDue = autonomy.checkExchangeOpener("alone", {
+      a: schedule(),
+      b: { ...schedule(), inactivityThresholdMinutes: 100 * 60 },
+    });
+    assert.deepEqual(notDue.characterIds, ["a"], "an available character who isn't due still counts as company");
+
+    seed("recent", 10 * HOUR, 30 * 60 * 1000);
+    assert.equal(
+      autonomy.checkExchangeOpener("recent", { a: schedule(), b: schedule() }).shouldTrigger,
+      false,
+      "any message in the last threshold, the characters' own included, holds it back",
+    );
+
+    seed("slow", 10 * HOUR, 2 * HOUR);
+    assert.equal(
+      autonomy.checkExchangeOpener("slow", { a: schedule(), b: schedule() }, { exchangesSinceUserMessage: 2 })
+        .shouldTrigger,
+      false,
+      "after two unanswered exchanges the wait is three thresholds",
+    );
+    seed("slow-due", 10 * HOUR, 4 * HOUR);
+    assert.equal(
+      autonomy.checkExchangeOpener("slow-due", { a: schedule(), b: schedule() }, { exchangesSinceUserMessage: 2 })
+        .shouldTrigger,
+      true,
+    );
+
+    seed("never", 10 * HOUR, 10 * HOUR);
+    const never = autonomy.checkExchangeOpener("never", { a: schedule(50, 0), b: schedule(0, 60) });
+    assert.equal(never.shouldTrigger, false, "threshold 0 means never, and Talkativeness 0 never opens");
+
+    autonomy.initializeActivityFromMessages("fresh", [
+      { role: "assistant", createdAt: new Date(Date.now() - 10 * HOUR).toISOString() },
+    ]);
+    assert.equal(
+      autonomy.checkExchangeOpener("fresh", { a: schedule(), b: schedule() }).shouldTrigger,
+      false,
+      "a chat the user never wrote in stays quiet",
+    );
+
+    seed("following", 10 * HOUR, 10 * HOUR);
+    autonomy.setFollowedChatUserContact("following", Date.now() - 5 * 60 * 1000);
+    assert.equal(
+      autonomy.checkExchangeOpener("following", { a: schedule(), b: schedule() }).shouldTrigger,
+      false,
+      "a turn in the followed Roleplay five minutes ago holds openers back (#10811)",
+    );
+
+    seed("weighted", 10 * HOUR, 10 * HOUR);
+    const pick = (roll: number) =>
+      autonomy.checkExchangeOpener("weighted", { quiet: schedule(10), chatty: schedule(90) }, { random: () => roll })
+        .characterIds[0];
+    assert.equal(pick(0.05), "quiet", "the low end of the roll lands on the first character's share");
+    assert.equal(pick(0.5), "chatty", "Talkativeness 90 takes nine tenths of the roll");
+  }
+
+  // ── Caps ──
+  {
+    assert.equal(autonomy.exchangeRunsCapped({}), false);
+    assert.equal(
+      autonomy.exchangeRunsCapped({ autonomousExchangeRunsUnseen: 1, autonomousExchangeRunsSinceUserMessage: 5 }),
+      false,
+    );
+    assert.equal(autonomy.exchangeRunsCapped({ autonomousExchangeRunsUnseen: autonomy.EXCHANGE_UNSEEN_CAP }), true);
+    assert.equal(
+      autonomy.exchangeRunsCapped({ autonomousExchangeRunsSinceUserMessage: autonomy.EXCHANGE_SINCE_USER_MESSAGE_CAP }),
+      true,
+    );
+    assert.deepEqual(autonomy.buildExchangeOpenerPatch({ autonomousExchangeRunsUnseen: 1 }), {
+      autonomousExchangeRunsUnseen: 2,
+      autonomousExchangeRunsSinceUserMessage: 1,
+    });
+    for (const key of ["autonomousExchangeRunsUnseen", "autonomousExchangeRunsSinceUserMessage"]) {
+      assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes(key as never), `${key} stays out of chat presets`);
+    }
+
+    seed("replies", 10 * HOUR, 10 * HOUR);
+    const reply = () => autonomy.checkCharacterExchange("replies", "a", { b: schedule(100) });
+    assert.equal(reply().shouldTrigger, true, "Talkativeness 100 always answers");
+    autonomy.recordAutonomousExchangeTurn("replies", false);
+    for (let i = 0; i < autonomy.EXCHANGE_MAX_REPLIES; i++) autonomy.recordAutonomousExchangeTurn("replies", true);
+    assert.equal(reply().reason, "exchange_cap", "an exchange stops after its reply cap");
+    autonomy.recordAutonomousExchangeTurn("replies", false);
+    assert.equal(reply().shouldTrigger, true, "the next opener or check-in starts a new exchange");
+    for (let i = 0; i < autonomy.EXCHANGE_MAX_REPLIES; i++) autonomy.recordAutonomousExchangeTurn("replies", true);
+    autonomy.recordUserActivity("replies", { occurredAt: Date.now() - HOUR });
+    assert.equal(reply().shouldTrigger, true, "a user message starts over too");
+  }
+
+  // ── Exchange-only chats are polled in the background too ──
+  {
+    const { isBackgroundAutonomousCandidate } =
+      await import("../../../packages/server/src/services/conversation/autonomous-candidates.js");
+    const candidate = (metadata: Record<string, unknown>) =>
+      isBackgroundAutonomousCandidate({ mode: "conversation", metadata: JSON.stringify(metadata) });
+    assert.equal(candidate({ characterExchanges: true }), true, "Character Exchanges alone makes a chat a candidate");
+    assert.equal(candidate({ characterExchanges: true, multiplayer: { roomId: "r" } }), false, "not a shared room");
+    assert.equal(candidate({}), false);
+  }
+
+  // ── Intents and the prompt ──
+  {
+    assert.equal(intents.isExchangeIntent("exchange_opener"), true);
+    assert.equal(intents.isMessageIntent("exchange_opener"), false, "exchange intents are not check-in intents");
+    const block = (autonomousIntentKey: string) =>
+      buildConversationCurrentContextBlock({
+        nowInstant: new Date("2026-12-14T12:00:00.000Z"),
+        promptTimeZone: "UTC",
+        convoCharInfo: [],
+        finalMessages: [{ role: "assistant", content: "Hey." }],
+        personaName: "Ylli",
+        userStatus: "idle",
+        autonomousIntentKey,
+        wrapFormat: "xml",
+      });
+    const opener = block("exchange_opener");
+    assert.doesNotMatch(opener, /Ylli's status/, "an exchange leaves out the persona's status");
+    assert.match(opener, /What prompted this message: .*not with the user/);
+    assert.doesNotMatch(opener, /quiet|away/i, "nothing about the user being quiet or away");
+    assert.match(block("exchange_reply"), /Another character just wrote/);
+    assert.match(block("check_in"), /Ylli's status: idle/, "check-ins keep it");
+  }
+
+  // ── The real route and the storage resets ──
+  {
+    const writeShard = (table: string, key: string, rows: unknown[]) => {
+      const dir = join(fileStorageDir, "tables", table);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${key}.json`), JSON.stringify(rows));
+    };
+    const group = (id: string, metadata: Record<string, unknown>) => ({
+      id,
+      name: id,
+      mode: "conversation",
+      characterIds: JSON.stringify(["char-a", "char-b"]),
+      metadata: JSON.stringify(metadata),
+      createdAt: "2026-08-28T10:00:00.000Z",
+      lastMessageAt: "2026-08-28T10:00:02.000Z",
+    });
+    const chatsToSeed: Record<string, Record<string, unknown>> = {
+      "group-exchanges": { characterExchanges: true },
+      "group-capped": { characterExchanges: true, autonomousExchangeRunsUnseen: 2 },
+      "group-off": {},
+    };
+    for (const [id, metadata] of Object.entries(chatsToSeed)) {
+      writeShard("chats", id, [group(id, metadata)]);
+      writeShard("messages", id, [
+        { id: `${id}-u`, chatId: id, role: "user", content: "Hi", createdAt: "2026-08-28T10:00:01.000Z" },
+        {
+          id: `${id}-a`,
+          chatId: id,
+          role: "assistant",
+          characterId: "char-a",
+          content: "Hey",
+          createdAt: "2026-08-28T10:00:02.000Z",
+        },
+      ]);
+    }
+
+    const { buildApp } = await import("../../../packages/server/src/app.js");
+    app = (await buildApp()) as unknown as NonNullable<typeof app>;
+    await app.ready();
+    const check = async (chatId: string) => {
+      const response = await app!.inject({
+        method: "POST",
+        url: "/api/conversation/autonomous/check",
+        payload: { chatId, userStatus: "active", source: "background" },
+      });
+      assert.equal(response.statusCode, 200);
+      return response.json() as { shouldTrigger: boolean; reason: string; autonomousIntentKey?: string };
+    };
+
+    const opener = await check("group-exchanges");
+    assert.equal(opener.shouldTrigger, true, "with check-ins off, Character Exchanges still start");
+    assert.equal(opener.autonomousIntentKey, "exchange_opener");
+    assert.equal((await check("group-capped")).reason, "exchange_cap", "two unseen exchanges pause them");
+    assert.equal((await check("group-off")).reason, "disabled", "with both switches off nothing runs");
+
+    const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+    const chats = createChatsStorage((app as unknown as { db: Parameters<typeof createChatsStorage>[0] }).db);
+    const meta = async (id: string) => {
+      const chat = await chats.getById(id);
+      return (typeof chat!.metadata === "string" ? JSON.parse(chat!.metadata) : chat!.metadata) as Record<
+        string,
+        unknown
+      >;
+    };
+    await chats.patchMetadata("group-capped", (current) => ({ ...current, autonomousExchangeRunsSinceUserMessage: 4 }));
+    await chats.clearAutonomousUnread("group-capped");
+    assert.equal(
+      (await meta("group-capped")).autonomousExchangeRunsUnseen,
+      undefined,
+      "opening the chat clears the unseen cap",
+    );
+    assert.equal(
+      (await meta("group-capped")).autonomousExchangeRunsSinceUserMessage,
+      4,
+      "but not the one since you wrote",
+    );
+    await chats.createMessage({ chatId: "group-capped", role: "assistant", characterId: "char-a", content: "Hm" });
+    assert.equal(
+      (await meta("group-capped")).autonomousExchangeRunsSinceUserMessage,
+      4,
+      "a character's message doesn't reset it",
+    );
+    await chats.createMessage({ chatId: "group-capped", role: "user", characterId: null, content: "I'm back" });
+    // The reset runs in the metadata queue without blocking the save; a queued no-op waits for it.
+    await chats.patchMetadata("group-capped", () => ({}));
+    assert.equal(
+      (await meta("group-capped")).autonomousExchangeRunsSinceUserMessage,
+      undefined,
+      "writing in the chat resets it, whichever route saved the message",
+    );
+  }
+
+  console.log("Character exchange regressions passed.");
+} finally {
+  if (app) await app.close();
+  rmSync(dataDir, { recursive: true, force: true });
+}

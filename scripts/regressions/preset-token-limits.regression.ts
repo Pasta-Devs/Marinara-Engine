@@ -37,7 +37,6 @@ const resolve = (defaultParameters: unknown, chatParameters: unknown = {}) =>
   resolveGenerationParameters({
     connection: { provider: "openai", model: "gpt-5.5", defaultParameters },
     chatMode: "roleplay",
-    isSceneChat: false,
     managedParameterDefinitions: [],
     modelAccessPolicy: policy,
     initial,

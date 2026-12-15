@@ -1,20 +1,18 @@
+import type { RoleplayDmThreadPrompt } from "../conversation/roleplay-dm-thread.js";
 import { currentRoomGeneration, roomConversationCommandAllowed } from "../multiplayer/generation-policy.js";
 import {
   BUILT_IN_AGENTS,
   CONVERSATION_COMMAND_AGENT_IDS,
   getTurnGameEngine,
+  normalizeMusicPlayerSource,
   readConversationCommandToggles as readStoredConversationCommandToggles,
   type ChatMode,
   type ConversationCommandKey,
   type ConversationCommandToggles,
   type WrapFormat,
-  resolveSelfieImageConnectionId,
-  selfieFollowsImagesDefault,
 } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
-import { createConnectionsStorage } from "../storage/connections.storage.js";
-import type { DB } from "../../db/connection.js";
 import type { CharacterCommand } from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { resolveSpotifyCredentials, spotifyHasScope } from "../spotify/spotify.service.js";
@@ -27,6 +25,8 @@ import {
   type CapabilityTurnGameCommand,
 } from "../capability-packages/capability-command-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 type ChatRowForCommands = {
   id: string;
@@ -156,6 +156,8 @@ export async function isConversationYoutubeCommandAvailable(storage: {
 
 export async function buildConversationCommandsReminder(args: {
   enabled: boolean;
+  /** The Roleplay DM this exchange answers, if any: meeting its sender in person is not a [scene] (#10825). */
+  roleplayDmThread?: RoleplayDmThreadPrompt | null;
   chatMode: ChatMode;
   chatMeta: Record<string, unknown>;
   characterIds: string[];
@@ -193,11 +195,7 @@ export async function buildConversationCommandsReminder(args: {
   const hapticCommandEnabled =
     isConversationCommandAvailable("haptic") && isConversationCommandEnabled(chatMeta, "haptic");
   const activeMusicCommandSource =
-    args.musicPlayerEnabled === false
-      ? null
-      : args.musicPlayerSource === "youtube" || args.musicPlayerSource === "custom"
-        ? args.musicPlayerSource
-        : "spotify";
+    args.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(args.musicPlayerSource);
 
   // Discover other chats this character is in (for cross_post targets + memory targets)
   const allChatsForCrossPost = currentRoomGeneration() ? [] : await args.chats.list();
@@ -232,15 +230,11 @@ export async function buildConversationCommandsReminder(args: {
     }
   }
 
-  // Selfies need an image model: the chat's own, else the Images default once Generated Selfies is on.
-  // The Images default is only looked up when the chat has no model of its own and selfies are switched on.
-  const imagesDefaultId = selfieFollowsImagesDefault(chatMeta)
-    ? await createConnectionsStorage(args.db as DB)
-        .getDefaultForImageGeneration()
-        .then((row) => row?.id ?? null)
-        .catch(() => null)
-    : null;
-  const hasImageGen = Boolean(resolveSelfieImageConnectionId(chatMeta, imagesDefaultId));
+  // Selfies need an image model: the chat's Selfie model, else the default Images model.
+  const hasImageGen =
+    chatMode === "conversation" && isConversationCommandEnabled(chatMeta, "selfie")
+      ? !!(await resolveConversationSelfieConnectionId(chatMeta, createConnectionsStorage(args.db)))
+      : !!chatMeta.imageGenConnectionId;
   let conversationSpotifyCommandsAvailable = false;
   let conversationYoutubeCommandsAvailable = false;
   if (chatMode === "conversation" && musicCommandEnabled && activeMusicCommandSource === "spotify") {
@@ -265,6 +259,7 @@ export async function buildConversationCommandsReminder(args: {
 
   const commandLines: string[] = [
     `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
+    `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
     ``,
   ];
   let availableCommandCount = 0;
@@ -330,6 +325,11 @@ export async function buildConversationCommandsReminder(args: {
       `   - You invite {{user}} somewhere and they accept → trigger a scene for that activity.`,
       `   - A plan is made (date, trip, hangout, confrontation) and the moment arrives → trigger a scene.`,
       `   - Do NOT wait for {{user}} to explicitly ask for a scene. If the conversation implies you and {{user}} are about to DO something together, initiate the scene yourself.`,
+      ...(args.roleplayDmThread
+        ? [
+            `   - Except: ${args.roleplayDmThread.characterName ? `${args.roleplayDmThread.characterName}'s texts here answer` : "this exchange answers"} a text from the roleplay "${args.roleplayDmThread.roleplayName}". Meeting ${args.roleplayDmThread.characterName ?? "them"} in person continues there, not as a [scene].`,
+          ]
+        : []),
     );
   }
 

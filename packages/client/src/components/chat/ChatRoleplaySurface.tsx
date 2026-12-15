@@ -49,6 +49,7 @@ import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { getConnectedChatDisplayName } from "../../lib/chat-display";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { normalizeSpriteExpressionMap } from "../../lib/sprite-expression-state";
 import { isMessageHiddenFromUser } from "../../lib/chat-message-visibility";
@@ -2066,11 +2067,13 @@ export function ChatRoleplaySurface({
   const chatAreaRef = useRef<HTMLDivElement | null>(null);
   useChatGlide(chatAreaRef);
 
+  const chatContextActions = useChatContextMenuActions();
   return (
     <div
       data-component="ChatArea.Roleplay"
       data-mobile-composer-active={mobileComposerActive || undefined}
       className="flex flex-1 overflow-hidden"
+      onContextMenu={chatContextActions?.openChatBackgroundMenu}
     >
       <div
         ref={chatAreaRef}

@@ -119,6 +119,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.editMessageOnDoubleClick,
     set: (value) => useUIStore.getState().setEditMessageOnDoubleClick(value),
   },
+  "context-menus": {
+    get: (state) => state.contextMenusEnabled,
+    set: (value) => useUIStore.getState().setContextMenusEnabled(value),
+  },
   "bold-dialogue": {
     get: (state) => state.boldDialogue ?? true,
     set: (value) => useUIStore.getState().setBoldDialogue(value),

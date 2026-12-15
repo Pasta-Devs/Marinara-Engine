@@ -1,46 +1,29 @@
 // Selfies in Conversation mode: which image model a selfie uses and the setup it starts from.
 import assert from "node:assert/strict";
 import { resolveConversationSelfieSetup } from "../../../packages/client/src/lib/conversation-selfie-setup.js";
-import {
-  resolveSelfieImageConnectionId,
-  selfieFollowsImagesDefault,
-} from "../../../packages/shared/src/utils/conversation-selfie-model.js";
 
-// Setup switches selfies on without copying the Images default into the chat.
+assert.deepEqual(
+  resolveConversationSelfieSetup({ commandToggles: {}, selfieCommandAvailable: true, selfieCommandEnabled: true }),
+  { conversationCommandToggles: { selfie: true } },
+  "setup turns the Selfie command on and leaves the image model to the default Images model",
+);
 assert.deepEqual(
   resolveConversationSelfieSetup({
-    commandToggles: {},
+    commandToggles: { react: true },
     selfieCommandAvailable: true,
-    selfieCommandEnabled: true,
-    currentConnectionId: null,
+    selfieCommandEnabled: false,
   }),
-  { conversationCommandToggles: { selfie: true }, imageGenConnectionId: null },
-  "Conversation setup should switch selfies on and leave the model to the Images default",
+  { conversationCommandToggles: { react: true, selfie: false } },
+  "turning selfies off keeps the other toggles",
 );
-// A Selfie model the chat already has is kept.
-assert.equal(
+assert.deepEqual(
   resolveConversationSelfieSetup({
-    commandToggles: {},
-    selfieCommandAvailable: true,
+    commandToggles: { react: true },
+    selfieCommandAvailable: false,
     selfieCommandEnabled: true,
-    currentConnectionId: " image-explicit ",
-  }).imageGenConnectionId,
-  "image-explicit",
-);
-
-// The chat's own model wins; with selfies switched on and none of its own, the Images default draws.
-assert.equal(resolveSelfieImageConnectionId({ imageGenConnectionId: "own" }, "images-default"), "own");
-assert.equal(
-  resolveSelfieImageConnectionId({ conversationCommandToggles: { selfie: true } }, "images-default"),
-  "images-default",
-);
-assert.equal(selfieFollowsImagesDefault({ conversationCommandToggles: { selfie: true } }), true);
-// An older chat that never switched selfies on and never chose a model does not start taking selfies.
-assert.equal(resolveSelfieImageConnectionId({}, "images-default"), "");
-assert.equal(resolveSelfieImageConnectionId({ conversationCommandToggles: { selfie: false } }, "images-default"), "");
-assert.equal(
-  selfieFollowsImagesDefault({ imageGenConnectionId: "own", conversationCommandToggles: { selfie: true } }),
-  false,
+  }),
+  { conversationCommandToggles: { react: true } },
+  "without the Illustrator package the Selfie toggle is left alone",
 );
 
 console.log("conversation-selfie-setup regression passed");

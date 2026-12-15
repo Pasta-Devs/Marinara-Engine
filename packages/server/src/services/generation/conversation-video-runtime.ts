@@ -6,8 +6,6 @@ import {
   parseAgentSettingsRecord,
   type GeneratedSceneVideo,
   type VideoReferenceImage,
-  resolveSelfieImageConnectionId,
-  selfieFollowsImagesDefault,
   bytesToBase64,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
@@ -49,7 +47,9 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { appendGoverningVideoPromptInstructions, withGoverningVideoFormat } from "./image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime, type IllustratorPromptConnection } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 export interface ConversationVideoPreview {
   prompt: string;
@@ -92,16 +92,13 @@ type FirstFramePlan =
  * or the Images default (passed in by the caller). With selfies off the Selfie model is hidden in Chat Settings, so
  * it must not be used here.
  */
-export function conversationSelfiesAvailable(
+export async function conversationSelfiesAvailable(
   chatMeta: Record<string, unknown>,
-  imagesDefaultId: string | null = null,
-): boolean {
+  connections: Parameters<typeof resolveConversationSelfieConnectionId>[1],
+): Promise<boolean> {
   const toggles = parseJsonRecord(chatMeta.conversationCommandToggles);
-  return (
-    chatMeta.characterCommands !== false &&
-    toggles.selfie !== false &&
-    resolveSelfieImageConnectionId(chatMeta, imagesDefaultId).length > 0
-  );
+  if (chatMeta.characterCommands === false || toggles.selfie === false) return false;
+  return !!(await resolveConversationSelfieConnectionId(chatMeta, connections));
 }
 
 export async function generateConversationVideo(args: {
@@ -172,7 +169,10 @@ export async function generateConversationVideo(args: {
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });
@@ -342,7 +342,10 @@ async function fitVideoContext(
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });
@@ -421,13 +424,8 @@ async function planFirstFrame(
     // readable one it stays a prompt-only clip.
     return readAvatarFrame(args).catch(() => ({ kind: "none" as const, image: undefined, tag: null, path: null }));
   }
-  const selfiesOn = conversationSelfiesAvailable(
-    args.chatMeta,
-    selfieFollowsImagesDefault(args.chatMeta)
-      ? ((await createConnectionsStorage(args.db).getDefaultForImageGeneration())?.id ?? null)
-      : null,
-  );
-  // Selfies off or no image model for them is a setting to fix, not a failed request.
+  const selfiesOn = await conversationSelfiesAvailable(args.chatMeta, createConnectionsStorage(args.db));
+  // Selfies off or no Selfie Connection is a setting to fix, not a failed request.
   if (mode === "picture" && !selfiesOn) {
     throw new ChatVideoError(
       400,

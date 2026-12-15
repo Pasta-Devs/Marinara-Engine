@@ -157,11 +157,14 @@ export async function promptMoveToFolder({
   title = translate("lorebook.editor.batch.move"),
   message,
   noFolderLabel = translate("ui.folders.noFolder"),
+  onCreateFolder,
 }: {
   folders: readonly MoveFolderOption[];
   title?: string;
   message: string;
   noFolderLabel?: string;
+  /** Optional handler to create a new folder on the spot and return its ID (or null/undefined if cancelled). */
+  onCreateFolder?: () => Promise<string | null | undefined>;
 }): Promise<string | null | undefined> {
   const choice = await showChoiceDialog({
     title,
@@ -169,10 +172,17 @@ export async function promptMoveToFolder({
     choices: [
       // Uniform tone: no folder is a recommended target, so none gets the primary highlight.
       ...folderMoveOptions(folders).map((folder) => ({ key: folder.id, label: folder.name, tone: "accent" as const })),
+      ...(onCreateFolder
+        ? [{ key: "__create__", label: translate("ui.folders.newTitle"), tone: "accent" as const }]
+        : []),
       { key: "__none__", label: noFolderLabel, tone: "accent" as const },
     ],
   });
   if (choice === null) return undefined;
+  if (choice === "__create__") {
+    const createdId = await onCreateFolder?.();
+    return createdId ?? undefined;
+  }
   return choice === "__none__" ? null : choice;
 }
 

@@ -9,7 +9,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { AgentDefaultStatus } from "../../../components/chat/AgentSettingsControls";
 import { NeedsModelChip, agentModelNeed } from "../../../components/connections/NeedsModelChip";
-import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
+import { ConnectionSelect, type InheritsFrom } from "../../../components/connections/ConnectionSelect";
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
 import { useUIStore } from "../../../stores/ui.store";
@@ -55,21 +55,23 @@ export function IllustratorPromptConnectionSelect({
   chat,
   connectionId,
   includeLocalSidecar,
-  illustratorConnectionId = null,
+  inherits,
 }: {
   chat: Chat;
   connectionId: string;
   includeLocalSidecar: boolean;
-  /** The Illustrator setup's own model; Conversation selfies and Game prompts skip it. */
-  illustratorConnectionId?: string | null;
+  /** What an empty Prompt Model writes with, as the server resolves it (#10800). */
+  inherits: InheritsFrom;
 }) {
   const { t } = useTranslation();
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
   const update = (next: string) => updateMeta.mutate({ id: chat.id, illustratorPromptConnectionId: next || null });
-  const followsIllustrator = chat.mode === "roleplay" && !!illustratorConnectionId;
-  const chatModelId = typeof chat.connectionId === "string" && chat.connectionId ? chat.connectionId : null;
-  const sourceLabel = imageSourceLabel(t, followsIllustrator ? "illustratorModel" : chatModelId ? "chatModel" : "main");
+  // Named after what an empty field really uses, as the server resolves it (#10800).
+  const sourceLabel = imageSourceLabel(
+    t,
+    typeof inherits === "object" && "connectionId" in inherits ? "illustratorModel" : "agentsDefault",
+  );
   return (
     <div className="flex flex-col gap-1" data-image-field="prompt-writer">
       <span className="text-[0.625rem] font-medium text-[var(--foreground)]">
@@ -81,7 +83,7 @@ export function IllustratorPromptConnectionSelect({
         onChange={(next) => update(next ?? "")}
         includeLocalSidecar={includeLocalSidecar}
         defaultLabel={sourceLabel}
-        inherits={{ connectionId: followsIllustrator ? illustratorConnectionId : chatModelId }}
+        inherits={inherits}
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.chatsettingsdrawer.choosesTheTextModelThatWritesIllustratorSelfiePrompts")}

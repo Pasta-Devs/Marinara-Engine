@@ -107,6 +107,8 @@ You can also set a character's voice on the **Voice** tab of the **Character Edi
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
+A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo Display Name** works the same way.
+
 ### Narrator voice
 
 Narration is text no single character speaks, such as scene description or a game master's lines.
@@ -171,11 +173,12 @@ When nothing reads the reply, each sound plays as soon as it is ready.
 
 ### Text filters and emotion directions
 
-These filters apply to manual playback and auto-play, including Game narration and Roleplay speaker extraction. Code blocks are skipped by default. The other two start off.
+These filters apply to manual playback and auto-play, including Game narration and Roleplay speaker extraction. Code blocks, emojis and stickers are skipped by default. The other two start off.
 
 - **Skip text inside HTML and custom tags**: removes the enclosed text, such as a hidden `<simulation>...</simulation>` block. Speaker tags used to pick voices stay.
 - **Skip fenced code blocks**.
 - **Skip text inside square brackets**.
+- **Skip emojis and stickers**: leaves out emojis, emoji codes such as `:wave:` and stickers. A message with only emojis or stickers is not read.
 
 Turn on **Roleplay speaker extractor** to see **Enable emotion indicators**. It adds voice directions without changing the dialogue words. With emotion indicators on, text in square brackets goes to the speech service even when **Skip text inside square brackets** is on. This can include notes. To keep bracketed notes out of speech, turn emotion indicators off and leave the skip on. Directions such as `[Low, steady voice, restrained urgency]` stay whole when a long line is split. Known speaker and scene labels are still removed. The speech model decides how to use each direction. With a model on the **Voice** job, **Game narration** and emotion indicators on, Game scene, party and combat dialogue can include directions too.
 
@@ -186,7 +189,7 @@ Once a model is on the **Voice** job, a **Speak** button (a speaker icon) appear
 - Click **Speak** to read it. The button shows a loading state while it fetches audio.
 - With **Roleplay speaker extractor** on, **Speak** on a Roleplay reply first asks the extractor who says each line, unless Auto-play already did. That is one extra request, and the loading state covers the wait.
 - Click it again while it plays to stop. The tooltip reads **Stop speaking**.
-- A message with no readable text, such as only an image, shows **No dialogue to speak** and stays disabled.
+- A message with no readable text, such as only an image, or only emojis and stickers while **Skip emojis and stickers** is on, shows **No dialogue to speak** and stays disabled. With **Roleplay speaker extractor** on, **Speak** stays enabled on a Roleplay reply with only emojis or stickers, but reads nothing.
 
 While a message speaks, **Pause speaking**, **Resume speaking** and **Restart speaking** buttons appear. The speaker-icon button opens a **Line volume** slider from 0 to 100 percent (default 50). It is separate from the Game Mode mixer and the Conversation call volume.
 

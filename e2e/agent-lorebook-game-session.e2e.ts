@@ -164,13 +164,15 @@ for (const theme of ["dark", "light"] as const) {
         if ((await drawer.getAttribute("aria-expanded")) !== "true") await drawer.click();
         const attachment = page.locator('[data-agent-lorebook-attachment="hierarchical-maps"]').first();
         await expect(attachment).toBeVisible();
+        // The cache holds the start reply, as sent. A reused chat already has its full copy cached, and writing the
+        // reply over it keeps that copy's summary entries, which parses the metadata (#10640).
         expect(
           await page.evaluate(async (id) => {
             const { queryClient } = await import("/src/lib/query-client.ts" as string);
             const cached = queryClient.getQueryData(["chats", "detail", id]) as { metadata: unknown } | undefined;
             return typeof cached?.metadata;
           }, body.sessionChat.id),
-        ).toBe("string");
+        ).toBe(session === "reused" ? "object" : "string");
         await attachment.scrollIntoViewIfNeeded();
         await page.screenshot({ path: testInfo.outputPath("game-session-reference.png") });
         const toggle = attachment.getByRole("switch", { name: "Attach lorebook for the specific agent" });

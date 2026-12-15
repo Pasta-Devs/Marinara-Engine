@@ -1,6 +1,8 @@
 import {
   decodeEncodedSpeakerTags,
   isShortFormOfCharacterName,
+  normalizeTextForMatch,
+  parseNamePrefixFormat,
   setCharacterVoiceAssignment,
   type TTSConfig,
   type TTSConfigResponse,
@@ -85,13 +87,17 @@ export function normalizeTTSCharacterBaseName(value?: string | null): string {
   return base && base.length > 0 ? base : normalized;
 }
 
+/** A chat card as a speaker name may name it: its name, or the Conversation display name the bubbles and group
+ *  speaker prefixes use. */
+type TTSSpeakerCard = { name: string; convoDisplayName?: string };
+
 /** The chat card a speaker name names, and whether it fitted more than one, so no single card can be meant. */
 function matchTTSSpeaker(
   speaker: string | null | undefined,
-  characters: Iterable<readonly [string, { name: string }]>,
+  characters: Iterable<readonly [string, TTSSpeakerCard]>,
   persona?: TTSVoicePersona | null,
 ): { id: string | null; ambiguous: boolean } {
-  const entries = [...characters];
+  const entries: (readonly [string, TTSSpeakerCard])[] = [...characters];
   if (persona?.id && !isTTSNarratorSpeaker(speaker) && !entries.some(([id]) => id === persona.id))
     entries.push([persona.id, persona]);
   const normalizedSpeaker = normalizeTTSCharacterName(speaker);
@@ -105,6 +111,10 @@ function matchTTSSpeaker(
     ([, character]) => normalizeTTSCharacterName(character.name) === normalizedSpeaker,
   );
   if (exactMatches.length > 0) return pick(exactMatches);
+  const displayNameMatches = entries.filter(
+    ([, character]) => normalizeTTSCharacterName(character.convoDisplayName) === normalizedSpeaker,
+  );
+  if (displayNameMatches.length > 0) return pick(displayNameMatches);
 
   if (
     persona?.id &&
@@ -126,7 +136,7 @@ function matchTTSSpeaker(
 
 export function findTTSCharacterIdBySpeakerName(
   speaker: string | null | undefined,
-  characters: Iterable<readonly [string, { name: string }]>,
+  characters: Iterable<readonly [string, TTSSpeakerCard]>,
   persona?: TTSVoicePersona | null,
 ): string | null {
   return matchTTSSpeaker(speaker, characters, persona).id;
@@ -138,7 +148,7 @@ export function findTTSCharacterIdBySpeakerName(
  */
 export function isTTSSpeakerAmbiguous(
   speaker: string | null | undefined,
-  characters: Iterable<readonly [string, { name: string }]>,
+  characters: Iterable<readonly [string, TTSSpeakerCard]>,
   persona?: TTSVoicePersona | null,
 ): boolean {
   return matchTTSSpeaker(speaker, characters, persona).ambiguous;
@@ -426,6 +436,11 @@ const VN_TTS_LINE_PREFIX_RE =
 const VN_TTS_METADATA_TAG_RE =
   /\[(?:main|side|extra|action|thought|whisper(?::[^\]\r\n]+)?|neutral|happy|sad|angry|surprised|scared|disgusted|thinking|laughing|crying|blushing|smirk|embarrassed|determined|confused|sleepy|custom)\]/gi;
 
+/** A delivery cue such as "[sighs]", kept in speech while emotion indicators are on. */
+const TTS_CUE_RE = /\[[^\]\r\n]*\]/g;
+/** Inline code, which is never read. */
+const TTS_INLINE_CODE_RE = /`[^`\n]*`/g;
+
 function stripTTSMarkup(value: string, preserveSpeakerTags = false): string {
   const withoutNonSpeechBlocks = value
     .replace(/<!--[\s\S]*?-->/g, " ")
@@ -436,10 +451,27 @@ function stripTTSMarkup(value: string, preserveSpeakerTags = false): string {
 }
 
 type TTSReadOptions = Partial<
-  Pick<TTSConfig, "skipTagContent" | "skipCodeBlocks" | "skipBracketedText" | "roleplaySpeakerExtractorEmotionsEnabled">
+  Pick<
+    TTSConfig,
+    "skipTagContent" | "skipCodeBlocks" | "skipBracketedText" | "skipEmojis" | "roleplaySpeakerExtractorEmotionsEnabled"
+  >
 > & {
   preserveEmotionIndicators?: boolean;
 };
+
+/** A `sticker:name:` token, as Conversation shows it (lib/sticker-render.tsx). */
+const TTS_STICKER_TOKEN_RE = /sticker:[a-z0-9_]+:/g;
+/** `:name:` shortcodes, as Conversation shows emojis (lib/custom-emoji-render.tsx), standing apart from other words,
+ *  so "10:30:45" and "std::vector::" stay. */
+const TTS_EMOJI_SHORTCODE_RE = /(?<![\p{L}\p{N}_:])(?::[a-z0-9_]+:)+(?![\p{L}\p{N}_:])/giu;
+/** A Unicode emoji with its skin tone, variation selector, tag and joined parts, a flag, or a keycap. */
+const TTS_EMOJI_RE =
+  /[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}](?:\uFE0F|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D[\p{Extended_Pictographic}\p{Regional_Indicator}])*/gu;
+
+/** Emojis, emoji shortcodes and stickers out of speech. */
+function skipTTSEmojis(value: string): string {
+  return value.replace(TTS_STICKER_TOKEN_RE, " ").replace(TTS_EMOJI_SHORTCODE_RE, " ").replace(TTS_EMOJI_RE, " ");
+}
 
 /** Filter complete blocks before speaker extraction or line chunking can split them. */
 export function filterTTSText(value: string, options: TTSReadOptions = {}): string {
@@ -477,10 +509,19 @@ export function filterTTSText(value: string, options: TTSReadOptions = {}): stri
     : filtered;
 }
 
+/**
+ * The cleanup every spoken line goes through: Speak, auto-play, the speaker extractor's lines and Game narration.
+ * Other speech, such as a Conversation call's lines, calls it too. Pass the TTS settings as `options`: they choose
+ * what is skipped, emojis and stickers included (`skipEmojis`, on by default in the settings). Returns "" when nothing
+ * is left to say.
+ */
 export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): string {
-  let cleaned = stripTTSMarkup(filterTTSText(value, options))
+  const preserveEmotions = options.preserveEmotionIndicators ?? options.roleplaySpeakerExtractorEmotionsEnabled;
+  const markupFree = stripTTSMarkup(filterTTSText(value, options));
+  const emojiFree = options.skipEmojis ? skipTTSEmojis(markupFree) : markupFree;
+  let cleaned = emojiFree
     .replace(VN_TTS_LINE_PREFIX_RE, "")
-    .replace(/`[^`\n]*`/g, " ")
+    .replace(TTS_INLINE_CODE_RE, " ")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
@@ -495,20 +536,25 @@ export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): 
     .replace(/\{(shake|shout|whisper|glow|pulse|wave|flicker|drip|bounce|tremble|glitch|expand):([^}]+)\}/gi, "$2");
   // Speaker/scene structure never belongs in speech, even when audio cues are kept.
   cleaned = cleaned.replace(/\[(?:main|side|extra|action|thought|whisper:[^\]\r\n]+)\]/gi, " ");
-  if (!(options.preserveEmotionIndicators ?? options.roleplaySpeakerExtractorEmotionsEnabled)) {
+  if (!preserveEmotions) {
     cleaned = cleaned.replace(/\[[a-z_]+:[^\]]*\]/gi, "").replace(VN_TTS_METADATA_TAG_RE, " ");
   }
-  return cleaned
+  cleaned = cleaned
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
+  // What stood only around skipped emojis, such as "👍.", "😂 `code` !!" or a kept cue as in "[Happy] 😂", is no
+  // speech either, so nothing is synthesized for an emoji-only or sticker-only message. The check runs on the cleaned
+  // line, after code and markup.
+  const speech = preserveEmotions ? cleaned.replace(TTS_CUE_RE, " ") : cleaned;
+  return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(speech) ? cleaned : "";
 }
 
 const DEFAULT_TTS_CHUNK_CHAR_LIMIT = 900;
 
 /** Keep cue punctuation/spacing out of split decisions while retaining original text offsets. */
 function matchTTSChunkPieces(value: string, pattern: RegExp): string[] {
-  const protectedText = value.replace(/\[[^\]\r\n]*\]/g, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
+  const protectedText = value.replace(TTS_CUE_RE, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
   return [...protectedText.matchAll(pattern)].map((match) => value.slice(match.index, match.index + match[0].length));
 }
 
@@ -591,6 +637,27 @@ export function splitTTSChunks(value: string, options: TTSReadOptions = {}): str
     .flatMap((chunk) => splitCleanTTSInputIntoChunks(chunk));
 }
 
+/**
+ * A message split at lines that open with a chat character's or the persona's name and a colon, such as
+ * "Lilya: I was hoping you'd stop by!", the way the Conversation bubble splits it (parseNamePrefixFormat). The name
+ * is who speaks the line, not part of it. Text before the first such line stays with the message's own speaker.
+ */
+function splitTTSNamePrefixes(
+  text: string,
+  fallbackSpeaker?: string | null,
+  resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
+): { text: string; speaker?: string | null }[] {
+  const knownNames = new Set<string>();
+  for (const line of text.split("\n")) {
+    const colon = line.indexOf(":");
+    const name = colon > 0 ? line.slice(0, colon).trim() : "";
+    if (name && resolveCharacterIdForSpeaker?.(name)) knownNames.add(normalizeTextForMatch(name));
+  }
+  const segments = parseNamePrefixFormat(text, knownNames);
+  if (!segments) return [{ text, speaker: fallbackSpeaker }];
+  return segments.map((segment) => ({ text: segment.text, speaker: segment.speaker ?? fallbackSpeaker }));
+}
+
 export function buildTTSVoiceRequests(
   text: string,
   config: TTSConfig,
@@ -600,20 +667,28 @@ export function buildTTSVoiceRequests(
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
 ): TTSVoiceRequest[] {
-  const normalized = filterTTSText(decodeEncodedSpeakerTags(text), config);
+  // Markup goes first, speaker tags apart, so a "Name:" line inside a non-speech block or a tag's attribute cannot
+  // split it open and get read.
+  const normalized = stripTTSMarkup(filterTTSText(decodeEncodedSpeakerTags(text), config), true);
   const hasSpeakerTags = /<speaker="[^"]*">/i.test(normalized);
   const shouldExtractUtterances = config.dialogueOnly || hasSpeakerTags;
-  const utterances =
+  // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments). Inline code is
+  // never read, so it goes before the split for the same reason.
+  const parts = hasSpeakerTags
+    ? [{ text: normalized, speaker: fallbackSpeaker }]
+    : splitTTSNamePrefixes(normalized.replace(TTS_INLINE_CODE_RE, " "), fallbackSpeaker, resolveCharacterIdForSpeaker);
+  const utterances = parts.flatMap(({ text: part, speaker: partSpeaker }) =>
     hasSpeakerTags && !config.dialogueOnly
-      ? extractSpeakerTaggedUtterances(normalized, fallbackSpeaker, true, config)
+      ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config)
       : shouldExtractUtterances
-        ? extractDialogueUtterances(normalized, fallbackSpeaker, config)
+        ? extractDialogueUtterances(part, partSpeaker, config)
         : [
             {
-              text: cleanTTSInputText(normalized, config),
-              speaker: fallbackSpeaker || undefined,
+              text: cleanTTSInputText(part, config),
+              speaker: partSpeaker || undefined,
             } satisfies TTSUtterance,
-          ];
+          ],
+  );
 
   const fallbackSpeakerKey = normalizeTTSCharacterName(fallbackSpeaker);
   return utterances.flatMap((utterance, utteranceIndex) => {

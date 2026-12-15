@@ -15,6 +15,7 @@ export type ImagePlanSource =
   | "imagesDefault"
   | "illustratorModel"
   | "chatModel"
+  | "agentsDefault"
   | "main"
   | "gameSetup"
   | "modelStyle"

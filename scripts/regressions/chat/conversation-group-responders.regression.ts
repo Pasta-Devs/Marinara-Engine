@@ -3,6 +3,7 @@
 // - each character waits only for their own presence delay, counted from when the user sent, so a slow earlier reply
 //   uses up a later character's wait;
 // - a delayed character reads messages the user sent while they waited, but not old ones outside the context limit;
+// - an @mentioned character waits for the delay set in its schedule's Advanced timing, alone or in a group (#10808);
 // - each character's prompt gets their own lorebooks plus the user's character-backed identity, not the others';
 // - a Persona's legacy Convo Behavior never steers the prompt, while a character's does.
 import assert from "node:assert/strict";
@@ -58,13 +59,18 @@ try {
 
   const characters = createCharactersStorage(db);
   const RESPONSE_DELAY_MS = 2_000;
-  const character = (name: string, status: "online" | "idle", extensions: Record<string, unknown> = {}) =>
+  const character = (
+    name: string,
+    status: "online" | "idle" | "dnd",
+    extensions: Record<string, unknown> = {},
+    delayMinutes = RESPONSE_DELAY_MS / 60_000,
+  ) =>
     characters.create(
       characterDataSchema.parse({
         name,
         extensions: {
           conversationStatusOverride: { status, createdAt: new Date().toISOString() },
-          // The card's schedule sets how long an idle character takes to answer.
+          // The card's schedule sets how long an idle or busy character takes to answer.
           conversationSchedule: {
             weekStart: "2026-11-16T00:00:00.000Z",
             days: Object.fromEntries(
@@ -72,7 +78,8 @@ try {
             ),
             inactivityThresholdMinutes: 90,
             talkativeness: 50,
-            idleResponseDelayMinutes: RESPONSE_DELAY_MS / 60_000,
+            idleResponseDelayMinutes: delayMinutes,
+            dndResponseDelayMinutes: delayMinutes,
           },
           ...extensions,
         },
@@ -104,12 +111,12 @@ try {
     });
     return chat.id;
   };
-  const turn = async (chatId: string, userMessage: string) => {
+  const turn = async (chatId: string, userMessage: string, mentionedCharacterNames?: string[]) => {
     requests.length = 0;
     const result = await app.inject({
       method: "POST",
       url: "/api/generate/",
-      payload: { chatId, userMessage, streaming: true },
+      payload: { chatId, userMessage, streaming: true, mentionedCharacterNames },
     });
     assert.equal(result.statusCode, 200, result.body);
     assert(!result.body.includes('"type":"error"'), result.body);
@@ -164,6 +171,21 @@ try {
   assert.deepEqual(slow.speakers, [aya.id, bram.id]);
   assert.deepEqual(slow.delayed, [], "a wait already used up is not waited again");
   assert.match(slow.requests[1]!, /bring snacks/u, "the delayed character reads what the user sent meanwhile");
+
+  // An @mention follows the busy delay set in Advanced timing, instead of the 30 to 90 seconds used when it is blank.
+  const zed = await character("Zed", "dnd", {}, 0);
+  const dana = await character("Dana", "dnd");
+  assert(zed && dana);
+  const pinged = await turn(await conversation([zed.id]), "@Zed are you free?", ["Zed"]);
+  assert.deepEqual(pinged.delayed, [], "a busy character set to 0 minutes answers an @mention at once");
+  assert.equal(pinged.requests.length, 1);
+  const pingedInGroup = await turn(await conversation([aya.id, dana.id]), "@Dana got a minute?", ["Dana"]);
+  assert.deepEqual(pingedInGroup.speakers, [dana.id], "only the @mentioned character answers");
+  assert.equal(pingedInGroup.delayed.length, 1, JSON.stringify(pingedInGroup.delayed));
+  assert.ok(
+    pingedInGroup.delayed[0].delayMs > 0 && pingedInGroup.delayed[0].delayMs <= RESPONSE_DELAY_MS,
+    `an @mentioned busy character waits its own delay: ${JSON.stringify(pingedInGroup.delayed)}`,
+  );
 
   // ── Lorebooks per character ──────────────────────────────────────────────────
   const lorebooks = createLorebooksStorage(db);

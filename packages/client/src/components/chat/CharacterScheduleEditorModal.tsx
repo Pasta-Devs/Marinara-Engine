@@ -15,6 +15,7 @@ import {
   applyScheduleLinkEdits,
   getScheduleLinksToPlanAround,
   hashScheduleDays,
+  LOCAL_SIDECAR_CONNECTION_ID,
   planScheduleLinkWrites,
   resolveScheduleLinks,
   scheduleLinksSeenFrom,
@@ -35,23 +36,17 @@ import {
   parseCharacterScheduleImport,
 } from "../../lib/character-schedule-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
 import { parseClock } from "../../lib/conversation-presence-status";
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { useScheduleRun } from "../../hooks/use-schedule-run";
+import { useScheduleModelDefault, useScheduleRun } from "../../hooks/use-schedule-run";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
-import {
-  filterLanguageGenerationConnections,
-  isConnectionFlagTrue,
-  type ConnectionProviderLike,
-} from "../../lib/connection-filters";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { scheduleDayName, scheduleStartDay } from "./schedule-start-day";
@@ -389,7 +384,6 @@ export function CharacterScheduleEditorModal({
   embedded = false,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: connections, isLoading: connectionsLoading } = useConnections();
   const { data: chat, isLoading: chatLoading } = useChat(chatId ?? null);
   const chatCharacterIdsRaw = chat?.characterIds;
   const linkPinnedIds = useMemo(
@@ -456,7 +450,12 @@ export function CharacterScheduleEditorModal({
   const updateCharacter = useUpdateCharacter();
   const conversationTimeZone = useUIStore((state) => state.conversationTimeZone);
   // Redrafts the characters that plan around this one: after a Save that changed the week, and from Shared time.
-  const scheduleRun = useScheduleRun({ roster: linkRoster, chatId, timeZone: conversationTimeZone });
+  const scheduleRun = useScheduleRun({
+    roster: linkRoster,
+    chatId,
+    timeZone: conversationTimeZone,
+    connectionId: generationConnectionId,
+  });
   /** Characters offered a redraft after Save; this character stays out of the run and so stays fixed. */
   const [cascadeIds, setCascadeIds] = useState<string[] | null>(null);
   const cascadeRunning = !!cascadeIds && scheduleRun.running;
@@ -505,22 +504,17 @@ export function CharacterScheduleEditorModal({
     linksDraftRef.current = linksDraft;
     commitLinkWritesRef.current = commitLinkWrites;
   });
-  const availableConnections = filterLanguageGenerationConnections(
-    (connections ?? []) as Array<
-      ConnectionProviderLike & { id: string; name: string; profileImportReviewRequired?: string }
-    >,
-  ).filter((connection) => !isConnectionFlagTrue(connection.profileImportReviewRequired));
-  const inheritedConnectionId =
-    chat?.connectionId ??
-    availableConnections.find((connection) => isConnectionFlagTrue(connection.isDefault))?.id ??
-    "";
-  const connectionId = generationConnectionId ?? inheritedConnectionId;
+  const scheduleDefault = useScheduleModelDefault(chat?.connectionId);
+  const { availableConnections, hasRandomPool, loading: connectionsLoading } = scheduleDefault;
+  // No pick follows the Schedules job; the request then carries no connection and the server decides.
+  const connectionId = generationConnectionId ?? scheduleDefault.id;
   const selectedConnection = availableConnections.find((connection) => connection.id === connectionId);
-  const hasRandomPool = availableConnections.some((connection) => isConnectionFlagTrue(connection.useForRandom));
   const generationUnavailable =
     connectionsLoading ||
     (!!chatId && chatLoading) ||
-    (!selectedConnection && !(connectionId === "random" && hasRandomPool));
+    (!selectedConnection &&
+      !(connectionId === "random" && hasRandomPool) &&
+      connectionId !== LOCAL_SIDECAR_CONNECTION_ID);
   const generationBusy = isGeneratingSummary || isGeneratingWeek || !!generatingDay;
   const closeEditor = () => {
     generationAbortRef.current?.abort();
@@ -734,7 +728,7 @@ export function CharacterScheduleEditorModal({
           characterId,
           schedule: currentSchedule,
           guidance: generationGuidance,
-          connectionId,
+          connectionId: generationConnectionId ?? undefined,
           debugMode: useUIStore.getState().debugMode,
         },
         { signal: controller.signal },
@@ -794,7 +788,7 @@ export function CharacterScheduleEditorModal({
       const payload = {
         chatId,
         characterId,
-        connectionId,
+        connectionId: generationConnectionId ?? undefined,
         guidance: generationGuidance,
         draftMode: weekDraftMode,
         timeZone: useUIStore.getState().conversationTimeZone,
@@ -890,7 +884,7 @@ export function CharacterScheduleEditorModal({
           guidance: generationGuidance,
           dayGuidance: specificGuidance,
           timeZone: useUIStore.getState().conversationTimeZone,
-          connectionId,
+          connectionId: generationConnectionId ?? undefined,
           debugMode: useUIStore.getState().debugMode,
           links: effectiveLinks,
         },
@@ -1353,11 +1347,11 @@ export function CharacterScheduleEditorModal({
               </span>
               <ConnectionSelect
                 job={localizeUi("connections.picker.job.schedule")}
-                required
                 disabled={generationBusy || connectionsLoading}
-                value={selectedConnection || (connectionId === "random" && hasRandomPool) ? connectionId : null}
+                value={generationConnectionId}
                 onChange={setGenerationConnectionId}
-                defaultLabel={localizeUi("ui.chat.characterscheduleeditormodal.chooseConnection")}
+                defaultLabel={scheduleDefault.label}
+                defaultRowId={scheduleDefault.id || undefined}
                 extraOptions={
                   hasRandomPool
                     ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]

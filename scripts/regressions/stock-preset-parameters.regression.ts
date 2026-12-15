@@ -157,7 +157,6 @@ try {
       defaultParameters: { temperature: 0.7, reasoningEffort: null, customParameters: { connection_flag: true } },
     },
     chatMode: "roleplay",
-    isSceneChat: false,
     chatParameters: { topP: 0.8 },
     managedParameterDefinitions: [],
     modelAccessPolicy: { suppressModelParameters: false },

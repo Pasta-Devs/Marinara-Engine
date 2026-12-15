@@ -246,7 +246,12 @@ export function OvRpMessageFooter({
   generateExtra,
   id,
   who,
+  contextMenu,
+  onCloseContextMenu,
 }: {
+  /** Right-click on the message text (Settings > Right-click context menus): More opens at the pointer. */
+  contextMenu?: { x: number; y: number } | null;
+  onCloseContextMenu?: () => void;
   /** The bar's element id (a message points aria-owns at its header tools, so they read after the text). */
   id?: string;
   /**
@@ -353,6 +358,13 @@ export function OvRpMessageFooter({
   const swipesOnBar = show("swipes") && (hasSwipes || !!onCreateSwipe);
   // Swipes left off the bar: More lists them, so the other versions stay one click away.
   const swipesInMenu = !show("swipes") && (hasSwipes || !!onCreateSwipe);
+  useEffect(() => {
+    if (!contextMenu) return;
+    onCloseContextMenu?.();
+    if (!more && !swipesInMenu) return;
+    const { x, y } = contextMenu;
+    setOpen({ kind: "more", anchor: { left: x, top: y, bottom: y, right: x } });
+  }, [contextMenu, onCloseContextMenu, more, swipesInMenu]);
   if (part === "generate" && !speak && !generateExtra && !regenerate && !swipesOnBar) return null;
   const footerClassName = cn(
     "ov-rpf",

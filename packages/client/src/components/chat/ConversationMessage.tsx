@@ -20,7 +20,7 @@ import {
 import { createPortal } from "react-dom";
 import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
 import { ChatImageLightbox } from "./ChatImageLightbox";
-import { AlertTriangle, Phone, PhoneIncoming, PhoneOff, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, Pencil, Phone, PhoneIncoming, PhoneOff, Trash2, Users, VenetianMask } from "lucide-react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   formatTextQuotes,
@@ -36,12 +36,17 @@ import { queueAnnouncement } from "../../lib/reply-announcer";
 import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { toastError } from "../../lib/error-text";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
+import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
+import { ConversationPassedToCards } from "./LinkedChatCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { useTranslate } from "../../hooks/use-translate";
 import { useMessageSpeech } from "../../hooks/use-message-speech";
 import { useTTSConfig } from "../../hooks/use-tts";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
@@ -280,6 +285,10 @@ export const ConversationMessage = memo(function ConversationMessage({
     !Array.isArray(extra.conversationCallEvent)
       ? (extra.conversationCallEvent as Record<string, unknown>)
       : null;
+  const roleplayDmContext =
+    isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
+      ? (extra.roleplayDmContext as { sourceChatName?: unknown; sourceChatId?: unknown })
+      : null;
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
   const {
@@ -287,6 +296,22 @@ export const ConversationMessage = memo(function ConversationMessage({
     summaryUnavailable: reasoningSummaryUnavailable,
     hasReasoning,
   } = resolveMessageReasoningDisplay(extra);
+
+  const chatContextActions = useChatContextMenuActions();
+  const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: editing || multiSelectMode || Boolean(hideActions && !(hasReasoning && !isUser)),
+  });
+  const avatarContextMenu = useContextMenu<{ anchorElement: HTMLElement | null }>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const handleAvatarContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      avatarContextMenu.open(event, { anchorElement: event.currentTarget });
+    },
+    [avatarContextMenu],
+  );
 
   useEffect(() => {
     if (!hasReasoning) setShowThinking(false);
@@ -946,6 +971,84 @@ export const ConversationMessage = memo(function ConversationMessage({
           ? "rounded-2xl rounded-l-md"
           : "rounded-2xl rounded-tl-md";
 
+  const avatarMenuItems = useMemo<ContextMenuItem[]>(() => {
+    const pos = avatarContextMenu.menu;
+    if (!pos) return [];
+    const anchor = { x: pos.x, y: pos.y, element: pos.data.anchorElement };
+    const ui = useUIStore.getState();
+    const items: ContextMenuItem[] = [];
+    if (isUser) {
+      const player = chatContextActions?.activePlayerCard ?? null;
+      if (player) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: player.name }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => {
+            if (player.library === "persona") ui.openPersonaDetail(player.id);
+            else ui.openCharacterDetail(player.id);
+          },
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => setImageLightbox({ url: avatarUrl }),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.swapPersona"),
+          icon: <VenetianMask size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openSwapPersona(anchor),
+        });
+      }
+    } else {
+      const charId =
+        message.characterId !== null
+          ? charInfo
+            ? message.characterId
+            : (fallbackChatCharacterEntry?.id ?? null)
+          : null;
+      if (charId) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: displayName }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => ui.openCharacterDetail(charId),
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => setImageLightbox({ url: avatarUrl }),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.manageCharacters"),
+          icon: <Users size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openManageCharacters(anchor),
+        });
+      }
+    }
+    return items;
+  }, [
+    avatarContextMenu.menu,
+    avatarUrl,
+    charInfo,
+    chatContextActions,
+    displayName,
+    fallbackChatCharacterEntry?.id,
+    isUser,
+    localizeUi,
+    message.characterId,
+  ]);
+
   // Build shared render context
   // Convo-only: clicking an avatar opens the about-me viewer for that identity.
   // The component only mounts in conversation mode, so this never applies elsewhere.
@@ -1072,6 +1175,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     onTranslate: handleTranslate,
     onStartEdit: handleStartEdit,
     onImageOpen: (url, prompt, galleryId) => setImageLightbox({ url, prompt, galleryId }),
+    onAvatarContextMenu: handleAvatarContextMenu,
     onRemoveAttachment: handleRemoveAttachment,
     onSetActiveSwipe: handleSetActiveSwipe,
     onRegenerate,
@@ -1172,6 +1276,37 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // System message
   if (isSystem) {
+    if (roleplayDmContext) {
+      return (
+        <RoleplayDmContextCard
+          sourceChatName={
+            typeof roleplayDmContext.sourceChatName === "string" ? roleplayDmContext.sourceChatName : null
+          }
+          openChatId={typeof roleplayDmContext.sourceChatId === "string" ? roleplayDmContext.sourceChatId : null}
+          text={message.content}
+          messageId={message.id}
+          messageRef={msgRef}
+          className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+          showActions={showActions}
+          onClick={handleMobileTap}
+          onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+          selection={
+            multiSelectMode && onToggleSelect
+              ? {
+                  selected: !!isSelected,
+                  onToggle: () =>
+                    onToggleSelect({
+                      messageId: message.id,
+                      orderIndex: messageOrderIndex ?? 0,
+                      checked: !isSelected,
+                      shiftKey: false,
+                    }),
+                }
+              : undefined
+          }
+        />
+      );
+    }
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
       const duration = formatCallDuration(conversationCallEvent.durationMs);
@@ -1313,6 +1448,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     !isUser && !isStreaming && !editing && !isHiddenCollapsed && extra.sceneRequest ? (
       <ConversationSceneInvitation chatId={message.chatId} request={extra.sceneRequest} />
     ) : null;
+  // What this reply passed on to the linked Roleplay (#10825).
+  const passedTo =
+    !isUser && !isStreaming && !editing && !isHiddenCollapsed ? (
+      <ConversationPassedToCards extra={extra as Record<string, unknown>} />
+    ) : null;
 
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).
   const fallback = isUser ? null : extra.generationInfo?.fallback;
@@ -1342,6 +1482,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         <GenerationFallbackMarker fallback={fallback} className="flex w-fit px-4" />
         {replyCheckup && <div className="px-4">{replyCheckup}</div>}
         {sceneInvitation}
+        {passedTo}
         {modals}
       </>
     );
@@ -1396,6 +1537,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           </div>
 
           {sceneInvitation}
+          {passedTo}
           <ConversationMessageSwipes ctx={ctx} />
         </div>
         <div className="px-4">
@@ -1472,12 +1614,23 @@ export const ConversationMessage = memo(function ConversationMessage({
               swipeCount={message.swipeCount ?? 1}
               onCloseMobileSheet={closeMobileSheet}
               speech={speechAction}
+              contextMenu={messageContextMenu.menu}
+              onCloseContextMenu={messageContextMenu.close}
             />
           )}
         </div>
         <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />
       </div>
       {modals}
+      {avatarContextMenu.menu && avatarMenuItems.length > 0 && (
+        <ContextMenu
+          x={avatarContextMenu.menu.x}
+          y={avatarContextMenu.menu.y}
+          targetDocument={avatarContextMenu.menu.targetDocument}
+          onClose={avatarContextMenu.close}
+          items={avatarMenuItems}
+        />
+      )}
     </>
   );
 });

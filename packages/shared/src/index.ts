@@ -230,6 +230,7 @@ export * from "./utils/gallery-descriptions.js";
 export * from "./utils/location-backgrounds.js";
 export * from "./utils/music-score.js";
 export * from "./utils/music-dj-folder.js";
+export * from "./utils/music-player-source.js";
 export * from "./utils/game-inventory-stacks.js";
 export * from "./utils/game-inventory-coins.js";
 export * from "./utils/game-inventory-ops.js";

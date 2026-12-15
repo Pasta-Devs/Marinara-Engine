@@ -321,6 +321,9 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     // The copy serves the same model list, so the saved catalogs come along. A copy of an imported Connection still
     // under review stays under review until its endpoint or key is saved locally.
     const copied = {
+      // The copy starts in the source card's folder (#10799).
+      folderId: source.folderId ?? null,
+      folderSetAt: source.folderSetAt ?? null,
       modelCatalogs: source.modelCatalogs,
       usageKeys: source.usageKeys,
       profileImportReviewRequired: source.profileImportReviewRequired,
@@ -334,10 +337,16 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/split", async (req, reply) => {
     const body = splitBodySchema.parse(req.body);
     const source = await accounts.getById(req.params.id);
-    if (!source || !(await linkedModel(source.id, body.connectionId))) {
+    const model = source ? await linkedModel(source.id, body.connectionId) : null;
+    if (!source || !model) {
       return notFound(reply, "Model not found in this Connection");
     }
     const copy = await copyAccount(source, body.name);
+    // The new card starts where the Model sat, so splitting it off never takes it out of its folder (#10799).
+    await app.db
+      .update(connectionAccounts)
+      .set({ folderId: model.folderId ?? null, folderSetAt: new Date().toISOString() })
+      .where(eq(connectionAccounts.id, copy.id));
     const moved = await connections.moveToAccount(body.connectionId, copy.id);
     if (typeof moved === "string") {
       await accounts.remove(copy.id);

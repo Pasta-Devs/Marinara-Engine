@@ -46,6 +46,8 @@ try {
       impersonateFallbackConnectionId: null,
       visionConnectionId: null,
       visionFallbackConnectionId: null,
+      scheduleConnectionId: null,
+      scheduleFallbackConnectionId: null,
     },
     "the migration stages the old picks (Mari's old browser key included) for the one-time server copy",
   );

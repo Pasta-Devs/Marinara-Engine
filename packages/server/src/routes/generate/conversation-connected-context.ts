@@ -1,10 +1,14 @@
-import type { WrapFormat } from "@marinara-engine/shared";
+import { getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
-import { parseGameStateRow } from "./generate-route-utils.js";
+import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
+import { parseExtra, parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+
+const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) =>
+  getRoleplayStoryInfluence(parseExtra(message.extra)) !== null;
 
 type ConnectedChatRow = {
   id: string;
@@ -12,9 +16,13 @@ type ConnectedChatRow = {
   mode?: string | null;
   characterIds?: unknown;
   metadata?: unknown;
+  connectedChatId?: string | null;
 };
 
 type ConnectedChatMessage = {
+  id?: string | null;
+  activeSwipeIndex?: number | null;
+  extra?: unknown;
   role?: string | null;
   characterId?: string | null;
   content?: unknown;
@@ -36,9 +44,28 @@ type ConnectedCharactersStore = {
 type ConnectedGameStateStore = {
   getLatestCommitted(chatId: string): Promise<Record<string, unknown> | null>;
   getLatest(chatId: string): Promise<Record<string, unknown> | null>;
+  getForGeneration(
+    chatId: string,
+    options?: { preferLatestVisible?: boolean; visibleAnchor?: { messageId: string; swipeIndex: number } | null },
+  ): Promise<Record<string, unknown> | null | undefined>;
 };
 
+/** "Location: … | Time: … | Date: …" from a tracker snapshot, or null when it holds none of them. */
+function sceneDetailsLine(state: ReturnType<typeof parseGameStateRow> | null, safe: (value: unknown) => string) {
+  if (!state) return null;
+  const details = [
+    state.location ? `Location: ${safe(state.location)}` : null,
+    state.time ? `Time: ${safe(state.time)}` : null,
+    state.date ? `Date: ${safe(state.date)}` : null,
+    state.weather ? `Weather: ${safe(state.weather)}` : null,
+    state.temperature ? `Temperature: ${safe(state.temperature)}` : null,
+  ].filter(Boolean);
+  return details.length > 0 ? details.join(" | ") : null;
+}
+
 export async function resolveConversationConnectedChatContext(args: {
+  /** This Conversation, to tell whether its link to a Roleplay is in-world. */
+  chatId?: string;
   connectedChatId: unknown;
   conversationCommandsEnabled: boolean;
   chatMeta: Record<string, unknown>;
@@ -62,7 +89,8 @@ export async function resolveConversationConnectedChatContext(args: {
 
   if (connectedChat && connectedChat.mode === "roleplay") {
     const rpMessages = await args.chats.listMessages(connectedChat.id);
-    const recentRp = rpMessages.slice(-20);
+    // The card for what this Conversation passed on is no Roleplay message; the Conversation already knows it.
+    const recentRp = rpMessages.filter((message) => !isRoleplayStoryInfluenceRow(message)).slice(-20);
 
     const rpCharIds: string[] =
       typeof connectedChat.characterIds === "string"
@@ -88,8 +116,19 @@ export async function resolveConversationConnectedChatContext(args: {
       recentMessageLines.push(`[${safe(speaker)}]: ${safe(String(m.content ?? "").slice(0, 500))}`);
     }
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected roleplay");
+    // The Roleplay's World State as its tracker shows it: the visible swipe, then committed, then latest (#10811).
+    // A linked Game already passed its scene; a linked Roleplay passed only messages.
+    const visibleRpStateRow = await args.gameStateStore.getForGeneration(connectedChat.id, {
+      preferLatestVisible: true,
+      visibleAnchor: resolveVisibleGameStateAnchor(rpMessages),
+    });
+    const rpScene = sceneDetailsLine(visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null, safe);
     connectedChatBlock = wrapContent(
-      [`Connected roleplay: ${safeConnectedChatName}`, nestedSection(recentMessageLines.join("\n"), "Recent Messages")]
+      [
+        `Connected roleplay: ${safeConnectedChatName}`,
+        rpScene ? nestedSection(rpScene, "Scene") : null,
+        nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
+      ]
         .filter(Boolean)
         .join("\n\n"),
       "Connected Roleplay",
@@ -101,7 +140,29 @@ export async function resolveConversationConnectedChatContext(args: {
         `You have access to context from a connected roleplay: "${safeConnectedChatName}".`,
         `Recent messages from that roleplay are provided so you can naturally reference or discuss events happening there.`,
       ];
-      if (connectedInfluenceCommandEnabled) {
+      const inWorld =
+        !!args.chatId &&
+        roleplayLinkIsInWorld(connectedChat, {
+          id: args.chatId,
+          mode: "conversation",
+          connectedChatId: args.connectedChatId as string,
+          metadata: args.chatMeta,
+        });
+      if (connectedInfluenceCommandEnabled && inWorld) {
+        // In-world (#10825): these texts are part of the story, so an influence passes on what the characters there
+        // should know or do because of them, not out-of-character steering.
+        connectedInstructionLines.push(
+          ``,
+          `These texts are part of the story in "${safeConnectedChatName}": the characters there are the same people.`,
+          `If something said in THIS conversation should change what happens there (a meeting arranged, a confession, a plan, news), pass it on with an influence tag:`,
+          `<influence>what the characters in the roleplay should know or do because of these texts</influence>`,
+          `Example: if ${safe(args.personaName)} texts "I'll be at the café in ten minutes", you could reply normally AND include:`,
+          `<influence>${safe(args.personaName)} texted that they'll be at the café in ten minutes.</influence>`,
+          ``,
+          `Influences reach the roleplay's next reply. Use them only when these texts should change something there.`,
+          `The influence tag is stripped from your visible message. The rest of your response is shown normally.`,
+        );
+      } else if (connectedInfluenceCommandEnabled) {
         connectedInstructionLines.push(
           ``,
           `If something said in THIS conversation should affect or influence the roleplay, you can create an influence tag:`,
@@ -156,15 +217,9 @@ export async function resolveConversationConnectedChatContext(args: {
       nestedSection(`Session ${safe(sessionNumber)} (${safe(sessionStatus)}), state: ${safe(activeState)}`, "Status"),
     ];
     if (linkedGameState) {
-      const sceneDetails = [
-        linkedGameState.location ? `Location: ${safe(linkedGameState.location)}` : null,
-        linkedGameState.time ? `Time: ${safe(linkedGameState.time)}` : null,
-        linkedGameState.date ? `Date: ${safe(linkedGameState.date)}` : null,
-        linkedGameState.weather ? `Weather: ${safe(linkedGameState.weather)}` : null,
-        linkedGameState.temperature ? `Temperature: ${safe(linkedGameState.temperature)}` : null,
-      ].filter(Boolean);
-      if (sceneDetails.length > 0) {
-        gameSections.push(nestedSection(sceneDetails.join(" | "), "Scene"));
+      const sceneDetails = sceneDetailsLine(linkedGameState, safe);
+      if (sceneDetails) {
+        gameSections.push(nestedSection(sceneDetails, "Scene"));
       }
       if (linkedGameState.presentCharacters.length > 0) {
         gameSections.push(

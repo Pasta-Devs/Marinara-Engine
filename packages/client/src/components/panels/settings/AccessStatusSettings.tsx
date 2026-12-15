@@ -1,14 +1,16 @@
 import { scrollBehavior } from "../../../lib/reduced-motion";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { ExternalLink, HelpCircle, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 import { api, ApiError, getPrivilegedActionErrorMessage, isAdminBrowserAccessSaved } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
 import { useUIStore } from "../../../stores/ui.store";
 import { useAccessStatus, visiblePasswordlessPeers } from "../../diagnostics/use-access-warning-banner";
 import { useLoginSetupCode } from "../../../hooks/use-remote-login";
+import { Popover } from "../../ui/Popover";
 import { LOGIN_USER_INPUT_ID, RemoteLoginSettings, SetupCodeLoginForm } from "./RemoteLoginSettings";
 import { SETTINGS_BUTTON_CLASS, SettingsSection } from "./SettingControls";
 
@@ -136,6 +138,68 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
   );
 }
 
+export function AdminAccessHeading() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const helpRef = useRef<HTMLButtonElement>(null);
+  const guideRef = useRef<HTMLButtonElement>(null);
+  const helpLabel = t("settings.sections.adminAccess.helpLabel");
+
+  return (
+    <div className="flex items-center gap-1 text-xs font-semibold">
+      {t("settings.sections.adminAccess.title")}
+      <button
+        ref={helpRef}
+        type="button"
+        aria-label={helpLabel}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--accent)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]",
+          open ? "bg-[var(--accent)] text-[var(--primary)]" : "text-[var(--muted-foreground)]",
+        )}
+      >
+        <HelpCircle size="0.875rem" aria-hidden="true" />
+      </button>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={helpRef}
+        initialFocusRef={guideRef}
+        side="right"
+        align="center"
+        role="dialog"
+        aria-label={helpLabel}
+        className="w-62 bg-[var(--popover)] px-3 py-2 text-xs leading-relaxed font-normal text-[var(--popover-foreground)]"
+      >
+        <p>
+          <Trans
+            i18nKey="settings.sections.adminAccess.help"
+            components={{
+              guide: (
+                <button
+                  ref={guideRef}
+                  type="button"
+                  className="inline cursor-pointer rounded-sm font-semibold whitespace-nowrap text-[var(--primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                  onClick={() => {
+                    setOpen(false);
+                    useUIStore.getState().openModal("docs-viewer", {
+                      initialDoc: "REMOTE_ACCESS.md",
+                      initialHeading: "admin-access-and-privileged-actions",
+                    });
+                  }}
+                />
+              ),
+              icon: <ExternalLink className="ms-1 inline-block align-[-0.075em]" size="0.75rem" aria-hidden="true" />,
+            }}
+          />
+        </p>
+      </Popover>
+    </div>
+  );
+}
+
 /**
  * Settings > Advanced > Admin Access: make or remove the admin secret in the
  * app. The server only lets this computer or a holder of the current secret do
@@ -174,24 +238,20 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   // Only this computer or a holder of the current secret may change it.
   const canChange = !data.needsCurrentPassword;
   if (envWins) {
+    if (!canChange || !data.adminSecretStored) return null;
     return (
       <div className="flex flex-col gap-2 text-xs text-[var(--muted-foreground)]">
-        <p>{t("settings.sections.adminAccess.envManaged")}</p>
-        {canChange && data.adminSecretStored && (
-          <>
-            <p>{t("settings.sections.adminAccess.storedUnused")}</p>
-            <div>
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate()}
-                className={SETTINGS_BUTTON_CLASS}
-              >
-                {t("settings.sections.adminAccess.remove")}
-              </button>
-            </div>
-          </>
-        )}
+        <p>{t("settings.sections.adminAccess.storedUnused")}</p>
+        <div>
+          <button
+            type="button"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+            className={SETTINGS_BUTTON_CLASS}
+          >
+            {t("settings.sections.adminAccess.remove")}
+          </button>
+        </div>
       </div>
     );
   }

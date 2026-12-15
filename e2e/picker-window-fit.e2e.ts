@@ -86,6 +86,8 @@ test("picker/popover hugs short rows and wraps a row's hint to two lines", async
   await mockUILanguagePacks(page);
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  // Settings opens on its topics (#10553); the language setting is under App Behavior.
+  await page.locator("#settings-topic-application").click();
   const language = page.locator("#settings-control-language-select");
   await language.click();
   const languages = page.getByRole("dialog", { name: "Language", exact: true });

@@ -108,6 +108,10 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "scheduleWeekStart",
   "spotifyRecentTracks",
   "autonomousUnreadCount",
+  "autonomousExchangeRunsUnseen", // Character Exchange caps (#10835): per-chat counters
+  "autonomousExchangeRunsSinceUserMessage",
+  // "Follow roleplay time" belongs to one linked Conversation (#10811).
+  "conversationFollowRoleplayTime",
   "autonomousUnreadCharacterIds",
   "autonomousUnreadAt",
   "sceneOriginChatId",

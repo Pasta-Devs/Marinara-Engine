@@ -103,7 +103,7 @@ this page. Package builds declare matching structural types instead of importing
 | `capabilityApi`                                                                                     | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `stores`                                                                                            | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                                                      |
 | `services.tts`                                                                                      | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio).                                                                                                                                                                                                                                                                                           |
+| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection; from 1.857 it also registers a package-provided music source. See [Package audio](#package-audio).                                                                                                                                                                                                                               |
 | `services.dialogs`                                                                                  | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                                                  |
 | `services.imageDownloads`                                                                           | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                                                     |
 | `modules`                                                                                           | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -121,6 +121,7 @@ this page. Package builds declare matching structural types instead of importing
 | `components.PickerField`, `components.PickerListField`, `components.PickerListWindow`               | From capability API 1.848, the generic searchable pickers underneath `LorebookPickerField` / `LorebookListField` for any foldered or custom list of items.                                                                                                                                                                                                                                                                                                                         |
 | `components.FloatingWindow`                                                                         | From capability API 1.848, the Engine's shared floating window (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), with move, resize, pin, lock, minimize bubble, and pop-out support.                                                                                                                                                                                                                                                                                  |
 | `components.HelpTooltip`                                                                            | From capability API 1.851, the Engine's `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Hover or tap shows the help; only one is open at a time.                                                                                                                                                                                                                                                                                                    |
+| `components.ContextMenu`                                                                            | From capability API 1.859, the Engine's shared right-click menu (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, `targetDocument`). Clamps to stay inside the viewport, supports `dividerBefore` section separators, keyboard navigation, and mobile bottom-sheet layout.                                                                                                                                      |
 | `data.emojiCatalog`                                                                                 | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `api`                                                                                               | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -1877,6 +1878,13 @@ Older Engines ignore the option, so a package can always pass it. Declare 1.815 
 `label`, `ariaLabel`, `side`, `wide`, or `icon: "info"`). It shows on hover or tap, and opening one closes any other.
 Feature-detect it; no permission is required.
 
+### Capability API 1.859: right-click context menu
+
+`__MARINARA_HOST__.components.ContextMenu` is the Engine's shared point-anchored right-click menu: pass `x`, `y`,
+`items` (each `{ label, onSelect, icon?, disabled?, destructive?, hint?, checked?, toggle?, dividerBefore? }`), and
+`onClose`, plus optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, or `targetDocument`
+for popped-out windows. Feature-detect it; no permission is required.
+
 ### Capability API 1.850: runtime lorebook placement and grouping
 
 `api.registerLorebookProvider(handler, { timeoutMs })` lets a package return lorebook entries for Engine placement. The options argument is optional. It requires
@@ -2169,6 +2177,17 @@ if (item) {
 - `data.avatarPath` repeats the record's `avatarPath`, so a package that still reads the flat row keeps the real portrait path. It is a compatibility copy, not part of the card: read `avatarPath` from the record.
 
 Before 1.838, `data` was the flat persona row (`data.appearance`, `data.tags` as JSON text). Read both shapes, preferring the record fields and `data.extensions.<key>`, so one package version works on older and newer Engines. The writes (`createPersona`, `updatePersona`) take the same fields as before.
+
+### Capability API 1.858: clean speech text the way Speak does
+
+`services.tts.ttsService.cleanSpeechText(text)` returns the text a line should speak after the user's saved text to speech settings clean it. Speak and auto-play run every line through the same cleanup, so a package that voices its own lines with `speak` or `speakSequence` skips what the user chose to skip there, such as bracketed text, tag content and code blocks, and drops markdown and scene tags. It returns `""` when nothing is left to say, so skip that line.
+
+- It is synchronous. It reads the settings Speak has already loaded and never calls the server. Until they have loaded, the default settings apply.
+- The result is plain text on one line for synthesis. Keep showing the original text.
+- It cleans text only. It does not pick out dialogue for **Only read dialogues**, and it does not split a reply into speakers or choose voices; Speak does those separately. With **Only read dialogues** on, `cleanSpeechText('She walks. "Hello."')` still returns the narration, so a package that voices narration decides for itself whether to skip it.
+- Pass the cleaned text to both `prepareAudio` and the later `speak` or `speakSequence`. The cache finds a clip by its `cacheKey` alone, so a clip prepared from the raw text would play in place of the cleaned line.
+
+It needs no permission. Older Engines leave the method out, so check `typeof ttsService.cleanSpeechText === "function"` and keep your own cleanup as the fallback. Declare 1.858 only when the package cannot work without it.
 
 ### Capability API 1.835: prepare voice clips ahead
 
@@ -2727,6 +2746,8 @@ connection. Packages that require a particular connection should validate the sa
 
 To make voice clips before their lines play, see [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
 
+To clean a line's text the way Speak does before you voice it, see [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
+
 - `createPlayer()` returns an independent player with `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,
   `setMuted(boolean)` and `dispose()`. Volumes range from 0 to 1. `assets` is a record keyed by tag,
@@ -2745,6 +2766,19 @@ To make voice clips before their lines play, see [Capability API 1.835](#capabil
   tracks are excluded. Pass the current tag to keep fitting music stable. Choose again when the cue
   changes, rather than on volume changes. Stock cues can share a track: this helper does not generate
   music or promise a distinct composition for each mood.
+
+From capability API **1.857**, `registerMusicSource(packageId, source)` lets a package be the music player
+itself, instead of only playing clips. The Engine lists the source in the music-source picker as
+`package:<id>`, where `<id>` also names the package's Music DJ prompt template in the Music DJ agent's
+settings. Music DJ then runs without Spotify or YouTube tools and hands each `local_music_control`
+intent to `source.play(intent)`; in Game Mode the Engine calls `source.setScene({ state, tier })`
+whenever the scene changes. The source is `{ id, label, play(intent), stop() }` plus optional
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package keeps
+the audio and the player state; the Engine only shows the shared mini player and forwards what the user
+chose. `registerMusicSource` returns an unregister function; registering the same id again from the same
+package replaces it, and another package registering it is refused. When the user turns the player off
+or picks another source, the Engine calls `setActive(false)` and then `stop()`. An error thrown by a source
+method is logged rather than passed on. Feature-detect the function for older Engines.
 
 For a generated `{ tag, path }` returned by the Engine, play it with
 `player.playMusic(tag, { [tag]: { path } })`. Generation/provider selection stays server-side; packages

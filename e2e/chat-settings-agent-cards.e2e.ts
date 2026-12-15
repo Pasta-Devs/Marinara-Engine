@@ -507,6 +507,14 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     model: "gpt-image-1",
   });
   const textId = await createConnection(request, { provider: "custom", model: "prompt-writer" });
+  // The default Images model, which an empty Selfie model follows (#10823).
+  const defaultImageId = await createConnection(request, {
+    provider: "image_generation",
+    imageGenerationSource: "openai",
+    imageService: "openai",
+    model: "gpt-image-1",
+    defaultForAgents: true,
+  });
   try {
     await openApp(page, chatId, { mode: "conversation" });
     const { card } = await openAgentCard(page, chatId, "illustrator", "conversation");
@@ -520,6 +528,10 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     await expect
       .poll(async () => (await readMetadata(request, chatId)).conversationCommandToggles)
       .toMatchObject({ selfie: true });
+    // Left empty, the Selfie model names the default Images model, and the resolution buttons already show.
+    await expect(selfieModel).toContainText("Default Images model");
+    await expect(card.getByRole("button", { name: "768x1024", exact: true })).toBeVisible();
+    expect((await readMetadata(request, chatId)).imageGenConnectionId ?? null).toBeNull();
 
     await chooseConnection(page, selfieModel, imageId);
     await expect.poll(async () => (await readMetadata(request, chatId)).imageGenConnectionId).toBe(imageId);
@@ -528,7 +540,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     await chooseConnection(page, promptModel, textId);
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorPromptConnectionId).toBe(textId);
 
-    // The resolution buttons show once a selfie model is picked.
+    // The resolution is saved on the chat.
     await card.getByRole("button", { name: "768x1024", exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).selfieResolution).toBe("768x1024");
 
@@ -541,6 +553,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     await request.delete(`/api/chats/${chatId}?force=true`);
     await request.delete(`/api/connections/${imageId}`);
     await request.delete(`/api/connections/${textId}`);
+    await request.delete(`/api/connections/${defaultImageId}`);
   }
 });
 

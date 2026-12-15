@@ -1862,6 +1862,7 @@ export function useClearAutonomousUnread() {
         delete metadata.autonomousUnreadCount;
         delete metadata.autonomousUnreadCharacterIds;
         delete metadata.autonomousUnreadAt;
+        delete metadata.autonomousExchangeRunsUnseen;
         qc.setQueryData(chatKeys.detail(chatId), { ...guarded, metadata: metadata as Chat["metadata"] });
       }
       qc.invalidateQueries({ queryKey: chatKeys.list() });

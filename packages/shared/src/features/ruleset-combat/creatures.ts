@@ -376,6 +376,8 @@ function creatureAction(action: RulesetCreatureAction): RulesetStatBlockAction {
     ...(action.self ? { self: true as const } : {}),
     // Free, and only before its first attack of its own turn (1.606): Reckless.
     ...(action.free ? { free: true as const } : {}),
+    ...(action.lighter ? { lighter: true as const } : {}),
+    ...(action.actions !== undefined && action.actions > 1 ? { price: action.actions } : {}),
     ...(action.beforeAttack ? { beforeAttack: true as const } : {}),
     // In the ruleset's distance, as push is (1.276): the encounter turns it into cells.
     ...(action.teleport ? { teleport: { ...action.teleport } } : {}),
@@ -937,9 +939,15 @@ export function rulesetUnpricedLegendary(
     .sort((a, b) => rulesetActionAverage(a) - rulesetActionAverage(b));
   const weakest = attacks[0];
   const strongest = attacks.length > 1 ? attacks[attacks.length - 1] : undefined;
-  if (weakest) bought.push({ ...structuredClone(weakest), id: named(weakest.id), signature: { cost: 1 } });
+  // Its price in actions (1.856) goes: points buy the copy.
+  const copied = (action: RulesetCreatureAction): RulesetCreatureAction => {
+    const copy = structuredClone(action);
+    delete copy.actions;
+    return copy;
+  };
+  if (weakest) bought.push({ ...copied(weakest), id: named(weakest.id), signature: { cost: 1 } });
   if (strongest && boss.points >= 2)
-    bought.push({ ...structuredClone(strongest), id: named(strongest.id), signature: { cost: 2 } });
+    bought.push({ ...copied(strongest), id: named(strongest.id), signature: { cost: 2 } });
   return { actions: bought };
 }
 

@@ -2176,6 +2176,8 @@ function GeneralSettings() {
   const enableStreaming = useUIStore((s) => s.enableStreaming);
   const toastPosition = useUIStore((s) => s.toastPosition);
   const setToastPosition = useUIStore((s) => s.setToastPosition);
+  const showIllustratorReasonToasts = useUIStore((s) => s.showIllustratorReasonToasts);
+  const setShowIllustratorReasonToasts = useUIStore((s) => s.setShowIllustratorReasonToasts);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
   const streamingSpeed = useUIStore((s) => s.streamingSpeed);
   const setStreamingSpeed = useUIStore((s) => s.setStreamingSpeed);
@@ -2253,6 +2255,10 @@ function GeneralSettings() {
   const setShowCharactersInPersonaPickers = useUIStore((s) => s.setShowCharactersInPersonaPickers);
   const guideGenerations = useUIStore((s) => s.guideGenerations);
   const setGuideGenerations = useUIStore((s) => s.setGuideGenerations);
+  const contextMenusEnabled = useUIStore((s) => s.contextMenusEnabled);
+  const setContextMenusEnabled = useUIStore((s) => s.setContextMenusEnabled);
+  const contextMenuSurfaces = useUIStore((s) => s.contextMenuSurfaces);
+  const setContextMenuSurfaceEnabled = useUIStore((s) => s.setContextMenuSurfaceEnabled);
 
   return (
     <div className="flex flex-col gap-3">
@@ -2432,6 +2438,13 @@ function GeneralSettings() {
           />
           <span className="text-[var(--muted-foreground)]">{localizeUi("settings.notifications.position.help")}</span>
         </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("illustrator-reason-toasts")}
+          label={localizeUi("settings.notifications.illustratorReasonToasts.label")}
+          checked={showIllustratorReasonToasts}
+          onChange={setShowIllustratorReasonToasts}
+          help={localizeUi("settings.notifications.illustratorReasonToasts.help")}
+        />
         <ConversationSoundSetting />
         <PushNotificationSettings />
       </SettingsSection>
@@ -2608,6 +2621,45 @@ function GeneralSettings() {
             onChange={setShowCharactersInPersonaPickers}
             help={localizeUi("settings.controls.showCharactersInPersonaPickers.description")}
           />
+
+          <div className="flex flex-col gap-1.5">
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("context-menus")}
+              label={localizeUi("settings.controls.contextMenus.label")}
+              checked={contextMenusEnabled}
+              onChange={setContextMenusEnabled}
+              help={localizeUi("settings.controls.contextMenus.help")}
+            />
+            <div className="flex flex-wrap items-center gap-1 px-1">
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("library", !contextMenuSurfaces.library)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.library}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.library")}
+              </button>
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("chat", !contextMenuSurfaces.chat)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chat}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.chat")}
+              </button>
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("chatBackground", !contextMenuSurfaces.chatBackground)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chatBackground}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.chatBackground")}
+              </button>
+            </div>
+          </div>
         </div>
       </SettingsSection>
 
@@ -9591,6 +9643,10 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       <SettingsSection
         title={localizeUi("settings.sections.adminAccess.title")}
         description={localizeUi("ui.panels.advancedsettings.adminSecretWhatMayBeImportedAndImagesFrom")}
+        // Staging's ? popover ends in a "Learn more" link; the ? tip here is plain text, so that part is left off.
+        help={localizeUi("settings.sections.adminAccess.help")
+          .replace(/<(\w+)>.*?<\/\1>/g, "")
+          .trim()}
         icon={<ShieldCheck size="0.875rem" />}
         {...getSettingsSectionAnchorProps("admin-access")}
       >

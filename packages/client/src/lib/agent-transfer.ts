@@ -99,6 +99,16 @@ export function createDuplicateAgentInput(agent: AgentConfigRow) {
   const settings = sanitizeAgentSettingsForTransfer(effectiveSettings);
   if (typeof settings.author !== "string" || !settings.author.trim()) settings.author = "Unknown";
   const provider = settings.musicProvider ?? settings.musicPlayerSource;
+  const packageTemplate =
+    agent.type === "spotify" && Array.isArray(settings.promptTemplates)
+      ? settings.promptTemplates.find(
+          (option) =>
+            !!option &&
+            typeof option === "object" &&
+            (provider === option.id || settings.musicPlayerSource === `package:${option.id}`) &&
+            typeof option.promptTemplate === "string",
+        )
+      : null;
   const promptType =
     agent.type === "spotify" && (provider === "youtube" || provider === "custom")
       ? provider === "youtube"
@@ -114,7 +124,9 @@ export function createDuplicateAgentInput(agent: AgentConfigRow) {
     enabled: true,
     connectionId: agent.connectionId,
     imagePath: agent.imagePath,
-    promptTemplate: agent.promptTemplate.trim() ? agent.promptTemplate : getDefaultAgentPrompt(promptType),
+    promptTemplate: agent.promptTemplate.trim()
+      ? agent.promptTemplate
+      : (packageTemplate?.promptTemplate ?? getDefaultAgentPrompt(promptType)),
     settings,
     ...(resultType ? { resultType } : {}),
   };

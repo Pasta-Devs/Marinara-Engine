@@ -122,6 +122,8 @@ A job is something a model does for you. To see them all, click **Jobs ›** und
 
 The page sorts them into **Main model**, **Own model** (jobs with a model of their own), **Following another job** (most jobs use Main) and **Off or not set**. A job only needs its own model when it should use something other than Main.
 
+Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main.
+
 To change the model for a job, click it on the **Jobs** page. **Model for** that job opens. For **Decision** and **Embeddings**, see also [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings). **Dictation** opens speech setup.
 
 In **Model for**:

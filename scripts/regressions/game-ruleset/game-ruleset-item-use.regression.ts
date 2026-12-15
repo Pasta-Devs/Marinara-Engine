@@ -50,12 +50,14 @@ const [
   { getCapabilityPackageInstallIssue },
   { rulesetCombatEventLine, rulesetCombatNames },
   { rulesetMenuGroups },
+  { rulesetItemUseLine },
   { createCombatDirector },
   { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants },
 ] = await Promise.all([
   import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   import("../../../packages/client/src/lib/ruleset-combat-log.js"),
   import("../../../packages/client/src/lib/ruleset-combat-menu.js"),
+  import("../../../packages/client/src/components/game/RulesetItemPicker.js"),
   import("../../../packages/server/src/services/game/combat-director.service.js"),
   import("../../../packages/server/src/services/game/ruleset-combat-director.service.js"),
 ]);
@@ -896,6 +898,29 @@ try {
 
   // ── What an item says ──
   {
+    // A use that costs two says so wherever it is described; an unpriced one reads as it always did.
+    {
+      const dear = parsedOrThrow(
+        variant(emberText, (doc) => (itemEntry(doc, "poultice").item.use.actions = 2)),
+        "a poultice that costs two",
+      );
+      const dearPoultice = itemOf(dear, "outfitter/poultice");
+      const dearFacts = rulesetItemFacts(dear, dearPoultice);
+      assert.equal(dearFacts.use?.actions, 2);
+      assert.equal(rulesetItemFacts(ember, poultice).use?.actions, undefined, "no price, no key");
+      assert.match(rulesetItemPromptFacts(dearFacts), /; use \(2 × Action\): heals 1d4 \+ 1, range 0 paces, used up$/);
+      const english = JSON.parse(read("../../../packages/client/src/localization/locales/en.json")) as Record<
+        string,
+        string
+      >;
+      const said = (key: string, values: Record<string, unknown> = {}) => {
+        const text = english[key] ?? english[`${key}_other`];
+        assert.ok(text, `en.json is missing ${key}`);
+        return text.replace(/\{\{(\w+)\}\}/gu, (_all, name: string) => String(values[name] ?? ""));
+      };
+      assert.match(rulesetItemUseLine(dearFacts, said as never), /^Use \(spends 2 × Action\): /u);
+      assert.match(rulesetItemUseLine(rulesetItemFacts(ember, poultice), said as never), /^Use \(Action\): /u);
+    }
     assert.deepEqual(rulesetItemFacts(ember, poultice).use, {
       budget: "Action",
       kind: "heal",

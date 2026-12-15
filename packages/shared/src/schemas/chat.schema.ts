@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
+import { musicPlayerSourceSchema } from "../utils/music-player-source.js";
 import { pendingSpatialTransitionSchema } from "./spatial-context.schema.js";
 
 export const chatModeSchema = z.enum(["conversation", "roleplay", "game"]);
@@ -123,7 +124,7 @@ export const generateRequestSchema = z.object({
   debugMode: z.boolean().optional().default(false),
   trimIncompleteModelOutput: z.boolean().optional().default(false),
   musicPlayerEnabled: z.boolean().optional().default(true),
-  musicPlayerSource: z.enum(["spotify", "youtube", "custom"]).optional().default("spotify"),
+  musicPlayerSource: musicPlayerSourceSchema.optional().default("spotify"),
   attachments: z
     .array(
       z.object({

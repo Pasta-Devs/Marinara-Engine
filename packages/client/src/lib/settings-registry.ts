@@ -447,6 +447,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Select",
   },
   {
+    id: "illustrator-reason-toasts",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.illustratorReasonToasts.label",
+    label: "Illustrator reason toasts",
+    description: "Show a brief notification with the Illustrator’s reason when it starts generating an image.",
+    descriptionKey: "settings.notifications.illustratorReasonToasts.help",
+    aliases: ["illustration", "image generation", "popup"],
+    kind: "Toggle",
+  },
+  {
     id: "notification-conversation-sound",
     sectionId: "notifications",
     labelKey: "settings.search.notificationConversationSound.label",
@@ -691,6 +701,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     description: "Edit Roleplay messages with double-click or double-tap.",
     descriptionKey: "settings.search.doubleClickEditsMessages.description",
     aliases: ["double tap", "edit", "roleplay"],
+    kind: "Toggle",
+  },
+  {
+    id: "context-menus",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.contextMenus.label",
+    label: "Right-click context menus",
+    description: "Enable or disable desktop right-click context menus by area.",
+    descriptionKey: "settings.search.contextMenus.description",
+    aliases: ["right click", "context menu", "shortcut menu", "library", "chat background"],
     kind: "Toggle",
   },
   {

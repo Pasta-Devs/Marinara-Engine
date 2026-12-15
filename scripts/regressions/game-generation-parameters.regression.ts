@@ -24,7 +24,6 @@ const runtime = (model = "gpt-4.1", maxTokensOverride: number | null = null) =>
     connection: { provider: "openai", model, apiKey: "synthetic", defaultParameters: parameters, maxTokensOverride },
     baseUrl: "https://api.openai.com/v1",
     chatMode: "game",
-    isSceneChat: false,
     chatParameters: {},
     managedParameterDefinitions: [],
     modelAccessPolicy: resolveModelAccessPolicy({ provider: "openai", model }),

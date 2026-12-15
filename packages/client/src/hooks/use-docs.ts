@@ -75,13 +75,14 @@ export function useDocsIndex(enabled = true) {
   });
 }
 
-export function useDocContent(path: string | null) {
-  const { lang, ready } = useActiveDocsLang(!!path);
+export function useDocContent(path: string | null, languageOverride?: string) {
+  const { lang: activeLanguage, ready } = useActiveDocsLang(!!path);
+  const lang = languageOverride ?? activeLanguage;
   return useQuery({
     queryKey: docsKeys.content(lang, path ?? ""),
     queryFn: () =>
       api.get<DocContent>(`/docs/content?path=${encodeURIComponent(path ?? "")}&lang=${encodeURIComponent(lang)}`),
-    enabled: !!path && ready,
+    enabled: !!path && (ready || languageOverride !== undefined),
     staleTime: Infinity,
   });
 }

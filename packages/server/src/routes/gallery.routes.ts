@@ -80,8 +80,7 @@ import {
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
 import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
-import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
-import { localModels } from "../services/sidecar/local-models.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "../services/generation/agent-resolution.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
@@ -94,6 +93,10 @@ import {
   appendImagePromptInstructions,
   resolveImagePromptWriterInstructions,
 } from "../services/generation/image-prompt-instructions.js";
+import {
+  NO_SELFIE_CONNECTION_ERROR,
+  resolveConversationSelfieConnectionId,
+} from "../services/generation/conversation-selfie-connection.js";
 import {
   imageConnectionTakesEntryPictures,
   imageConnectionTakesReferences,
@@ -835,15 +838,10 @@ export async function reviseImagePromptDraft(
   try {
     const illustrator = await createAgentsStorage(app.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
-    const promptConnectionId =
-      trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
-      trimmedStringOrNull(illustrator?.connectionId) ??
-      resolveAgentsDefaultConnectionId({
-        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
-        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
-        rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
-      }) ??
-      chat.connectionId;
+    const promptConnectionId = await resolveIllustratorPromptDefaultConnectionId({
+      db: app.db,
+      chatConnectionId: chat.connectionId,
+    });
     runtime = await resolveIllustratorPromptRuntime({
       chatMetadata: metadata,
       defaultConnection: null,
@@ -2373,16 +2371,8 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     const meta = parseChatMetadata(chat.metadata);
     const connections = createConnectionsStorage(app.db);
-    // The chat's own Selfie model, else the Images default once Generated Selfies is on.
-    const imageConnectionId = resolveSelfieImageConnectionId(
-      meta,
-      selfieFollowsImagesDefault(meta) ? (await connections.getDefaultForImageGeneration())?.id : null,
-    );
-    if (!imageConnectionId) {
-      return reply.status(400).send({
-        error: "No image model for selfies. Choose one in Chat settings, or set the Images default under Connections.",
-      });
-    }
+    const imageConnectionId = await resolveConversationSelfieConnectionId(meta, connections);
+    if (!imageConnectionId) return reply.status(400).send({ error: NO_SELFIE_CONNECTION_ERROR });
     const imageConn = await connections.getWithKey(imageConnectionId);
     if (!imageConn) return notFound(reply, "Image generation connection not found.");
     if (imageConn.provider !== "image_generation") {

@@ -1,9 +1,10 @@
 // Popover — a layer anchored to an element, plus shared menu rows
 //
-// Anchored below or above its anchor, it flips when there is no room and stays inside the window. It renders into
+// Anchored next to its anchor, it flips when there is no room and stays inside the window. It renders into
 // the anchor's own document, so a popover opened in a popped-out window (`DetachedWindow`) shows there. Escape,
 // outside presses and back close it through `useDismiss`, topmost layer first.
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,7 +19,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useDismiss, type DismissOptions } from "../../hooks/use-dismiss";
-import { placePopover, POPOVER_WINDOW_PADDING } from "../../lib/popover-placement";
+import { placePopover, POPOVER_WINDOW_PADDING, type PopoverPlacementInput } from "../../lib/popover-placement";
 
 /** Above a modal (z 10000), so a popover opened inside a dialog shows. */
 export const POPOVER_Z_INDEX = 10001;
@@ -36,8 +37,8 @@ export interface PopoverProps {
   /** Focused once the popover shows, like `autoFocus`, which can't work here: the popover is hidden until placed. */
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
-  /** Preferred side; it flips when the other side has more room. Default "bottom". */
-  side?: "top" | "bottom";
+  /** Preferred side. "right" falls back to below or above when there is no room. Default "bottom". */
+  side?: PopoverPlacementInput["side"];
   /** Picks the side as if the panel were this tall, so a panel that a search shortens stays on its side. */
   sideHeight?: number;
   /** Edge of the anchor the popover lines up with. Default "start". */
@@ -293,6 +294,8 @@ export interface MenuItem {
   opensSubmenu?: boolean;
   /** Names the row for the caller (`data-menu-item-id`), such as to put focus back on it. */
   id?: string;
+  /** Draws a thin horizontal separator above this row (ignored on the first row). */
+  dividerBefore?: boolean;
 }
 
 /**
@@ -363,50 +366,57 @@ export function MenuItems({
   return (
     <>
       {items.map((item, i) => (
-        <button
-          key={`${item.label}-${i}`}
-          type="button"
-          role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
-          aria-checked={item.checked}
-          aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
-          // The parent row is gone while its submenu shows, so a row you can press is always closed.
-          aria-expanded={item.opensSubmenu ? false : undefined}
-          data-menu-item-id={item.id}
-          data-menu-submenu={item.opensSubmenu ? "" : undefined}
-          disabled={item.disabled}
-          onClick={() => {
-            if (item.disabled) return;
-            item.onSelect();
-            if (!item.opensSubmenu) onClose();
-          }}
-          className={cn(
-            "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
-            sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
-            item.disabled
-              ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
-              : item.destructive
-                ? destructiveTone === "accent"
-                  ? "text-[var(--primary)] hover:bg-[var(--primary)]/10"
-                  : "text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
-                : "text-[var(--foreground)] hover:bg-[var(--accent)]",
+        <Fragment key={`${item.label}-${i}`}>
+          {item.dividerBefore && i > 0 && (
+            <div
+              role="separator"
+              className={sheet ? "my-1 border-t border-[var(--border)]/60" : "my-1 border-t border-[var(--border)]/70"}
+            />
           )}
-        >
-          {item.icon && <span className="shrink-0 text-[var(--muted-foreground)]">{item.icon}</span>}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate">{item.label}</span>
-            {item.hint && (
-              <span
-                className={`block truncate ${sheet ? "text-[13px]" : "text-[0.625rem]"} text-[var(--muted-foreground)]`}
-              >
-                {item.hint}
-              </span>
+          <button
+            type="button"
+            role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
+            aria-checked={item.checked}
+            aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
+            // The parent row is gone while its submenu shows, so a row you can press is always closed.
+            aria-expanded={item.opensSubmenu ? false : undefined}
+            data-menu-item-id={item.id}
+            data-menu-submenu={item.opensSubmenu ? "" : undefined}
+            disabled={item.disabled}
+            onClick={() => {
+              if (item.disabled) return;
+              item.onSelect();
+              if (!item.opensSubmenu) onClose();
+            }}
+            className={cn(
+              "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
+              sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
+              item.disabled
+                ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
+                : item.destructive
+                  ? destructiveTone === "accent"
+                    ? "text-[var(--primary)] hover:bg-[var(--primary)]/10"
+                    : "text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
+                  : "text-[var(--foreground)] hover:bg-[var(--accent)]",
             )}
-          </span>
-          {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
-          {item.opensSubmenu && (
-            <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
-          )}
-        </button>
+          >
+            {item.icon && <span className="shrink-0 text-[var(--muted-foreground)]">{item.icon}</span>}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{item.label}</span>
+              {item.hint && (
+                <span
+                  className={`block truncate ${sheet ? "text-[13px]" : "text-[0.625rem]"} text-[var(--muted-foreground)]`}
+                >
+                  {item.hint}
+                </span>
+              )}
+            </span>
+            {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
+            {item.opensSubmenu && (
+              <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
+            )}
+          </button>
+        </Fragment>
       ))}
     </>
   );

@@ -1495,7 +1495,6 @@ function ConversationQuickSetup({
     const selfieSetup = resolveConversationSelfieSetup({
       commandToggles: conversationCommandToggles,
       selfieCommandAvailable: availableConversationCommandIds.has("selfie"),
-      currentConnectionId: metadata.imageGenConnectionId,
       selfieCommandEnabled,
     });
     try {
@@ -1513,7 +1512,6 @@ function ConversationQuickSetup({
         setupHasInput: null,
         chatParameters: customizeParameters ? generationParameters : null,
         customSystemPrompt,
-        ...(selfieSetup.imageGenConnectionId ? { imageGenConnectionId: selfieSetup.imageGenConnectionId } : {}),
       });
     } catch (error) {
       // Not saved: Start can be tried again.

@@ -33,6 +33,7 @@ export type ImagePlanSource =
   | "imagesDefault"
   | "illustratorModel"
   | "chatModel"
+  | "agentsDefault"
   | "main"
   | "gameSetup"
   | "modelStyle"
@@ -133,6 +134,8 @@ export async function resolveChatImagePlan(args: {
   chatMode: string;
   chatMetadata: Record<string, unknown>;
   chatConnectionId: string | null;
+  /** The Agents default (a Model or the built-in model); prompts fall back to it before the chat's model (#10800). */
+  agentsDefaultConnectionId?: string | null;
   illustrator: ImagePlanIllustrator;
   connections: ImagePlanConnections;
   styleProfiles: ImageStyleProfileSettings;
@@ -175,10 +178,11 @@ export async function resolveChatImagePlan(args: {
   const chatModelId = trimmedStringOrNull(args.chatConnectionId);
   const mainId = chatModelId ? null : ((await connections.getDefault())?.id ?? null);
   const writer = await firstSet(connections, [
+    // As the generators resolve it (resolveIllustratorPromptDefaultConnectionId): the chat's pick, else the
+    // Illustrator's Model, else the Agents default, else the chat's model.
     { id: trimmedStringOrNull(meta.illustratorPromptConnectionId), source: "chat" },
-    ...(selfie
-      ? []
-      : [{ id: trimmedStringOrNull(args.illustrator?.connectionId), source: "illustratorModel" as const }]),
+    { id: trimmedStringOrNull(args.illustrator?.connectionId), source: "illustratorModel" },
+    { id: trimmedStringOrNull(args.agentsDefaultConnectionId), source: "agentsDefault" },
     { id: chatModelId, source: "chatModel" },
     { id: mainId, source: "main" },
   ]);

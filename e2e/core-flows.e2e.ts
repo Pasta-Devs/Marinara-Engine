@@ -803,8 +803,8 @@ test("gradient Accent Pulse keeps animating while Appearance settings are open",
   const accentColorControl = page.locator("#settings-control-app-accent-color");
   await accentColorControl.getByRole("button", { name: /Default/ }).click();
   await accentColorControl.getByRole("button", { name: "Gradient", exact: true }).click();
-  await page.getByText("Accent Pulse", { exact: true }).click();
-  await expect(page.getByLabel("Accent Pulse")).toBeChecked();
+  await page.getByText("Pulse accent colors", { exact: true }).click();
+  await expect(page.getByLabel("Pulse accent colors")).toBeChecked();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.marinaraAccentAnimation ?? null))
     .toBe("gradient");
@@ -838,6 +838,8 @@ test("Android status bar setting reads and updates the native bridge", async ({ 
 
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  // Settings opens on its topics (#10553); the status bar setting is under App Behavior.
+  await page.locator("#settings-topic-application").click();
 
   const statusBarToggle = page.getByLabel("Show Android status bar");
   await expect(statusBarToggle).toBeChecked();
@@ -2412,7 +2414,8 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
 
         const messageRow = page.locator(`[data-message-id="${message.id}"]`);
         await messageRow.scrollIntoViewIfNeeded();
-        if (layout === "Roleplay") await messageRow.hover();
+        // A tap on the hidden Roleplay bar only shows it (#10590).
+        if (layout === "Roleplay") await showMessageActions(messageRow);
         else await messageRow.dispatchEvent("click");
         const peekPrompt = messageRow.getByRole("button", { name: "Peek prompt", exact: true });
         const copy = messageRow.getByRole("button", { name: /^Copy(?:, |$)/u });
@@ -9587,7 +9590,8 @@ for (const owner of ["character", "persona"] as const) {
         await expect.poll(() => confirmation.evaluate((node) => node.contains(document.activeElement))).toBe(true);
         await expect(confirmDelete).not.toBeFocused();
       } else {
-        await expect(confirmation.getByRole("button", { name: /^Close Delete /u })).toBeFocused();
+        // A confirmation opens on Cancel (#10553).
+        await expect(cancelDelete).toBeFocused();
       }
       await cancelDelete.focus();
       // Delete comes first in the footer, just before Cancel. WebKit on macOS uses Option+Tab to visit every control.
@@ -10409,6 +10413,8 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
     await expect(settingsWindowHelp).toHaveCount(0);
 
     await clickTopbarPanel(page, "settings");
+    // Settings opens on its topics (#10553); the Help setting is under App Behavior.
+    await page.locator("#settings-topic-application").click();
     const settingRow = page.locator("#settings-control-hide-chat-help-button");
     await expect(settingRow).toBeVisible();
     const settingToggle = settingRow.locator('[role="switch"]');
@@ -14394,6 +14400,8 @@ test("UI language selection downloads packs on demand and persists across reload
     if (!(await languageSelect.isVisible()) && !persistedPanelOpen) {
       await clickTopbarPanel(page, "settings");
     }
+    // Settings opens on its topics (#10553); the language setting is under App Behavior.
+    await page.locator("#settings-topic-application").click();
     await expect(languageSelect).toBeVisible({ timeout: 30_000 });
   };
 
@@ -15627,6 +15635,9 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
     const settingsButton = page.locator('[data-tour="panel-settings"]');
     await expect(settingsButton).toHaveAttribute("aria-pressed", /true|false/u);
     if ((await settingsButton.getAttribute("aria-pressed")) !== "true") await clickTopbarPanel(page, "settings");
+    // The General tab opens on its topics (#10553); the Music Player setting is under App Behavior.
+    await page.getByRole("tab", { name: "General", exact: true }).click();
+    await page.locator("#settings-topic-application").click();
     await expect(row).toBeVisible();
     return row;
   };
@@ -15643,7 +15654,7 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   await expect(musicPlayerToggle).toBeDisabled();
   await expect(musicPlayerToggle).not.toBeChecked();
   await musicPlayerRow.getByRole("button", { name: "Show help" }).click();
-  await expect(page.getByText("Download the Music DJ agent to use the Music Player.")).toBeVisible();
+  await expect(page.getByText("Shows the Music Player. Requires the Music DJ agent.")).toBeVisible();
 
   await clickTopbarPanel(page, "agents");
   await page.getByLabel("Agents").getByRole("button", { name: "Browse agents", exact: true }).click();
@@ -20044,7 +20055,7 @@ test("Settings profile import reuses its preview upload and skips one invalid as
 
     const confirmation = page.getByRole("dialog", { name: "Import Profile" });
     await expect(confirmation).toContainText("Found: 2 files");
-    await expect(confirmation).toContainText("A safety copy is saved first");
+    await expect(confirmation).toContainText("Marinara saves a safety copy, then replaces matching items");
     await confirmation.getByRole("button", { name: "Import", exact: true }).click();
 
     const status = page.locator('[role="status"][aria-live="polite"]');
@@ -20964,6 +20975,8 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
   await page.keyboard.press("Escape");
 
   await clickTopbarPanel(page, "settings");
+  // Settings opens on its topics (#10553); the Achievements setting is under App Behavior.
+  await page.locator("#settings-topic-application").click();
   const achievementsToggle = page.getByRole("switch", { name: "Achievements", exact: true });
   await expect(achievementsToggle).toBeChecked();
   const achievementsToggleId = await achievementsToggle.getAttribute("id");

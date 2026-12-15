@@ -149,6 +149,7 @@ import {
   IllustratorRunIntervalField,
 } from "./agents/IllustratorControls";
 import { ConversationAgentsSection } from "./agents/ConversationAgentsSection";
+import { getMusicProviderLabel, useMusicProviderChoices } from "../../lib/music-sources";
 import { LongTermMemoryCapabilitySettings } from "./agents/LongTermMemorySettings";
 import { ConversationNotesSection } from "./sections/ConversationNotesSection";
 import { CombatStyleSection } from "./sections/CombatStyleSection";
@@ -476,10 +477,6 @@ interface ChatSettingsDrawerProps {
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
 }
 
-function getMusicProviderLabel(provider: MusicProvider): string {
-  return provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
-}
-
 const CLASSIC_CHAT_SETTINGS_ORDER = {
   settingsPresets: -1600,
   search: -1500,
@@ -600,6 +597,7 @@ export function ChatSettingsDrawer({
   onOpenScheduleEditor,
 }: ChatSettingsDrawerProps) {
   const { t: localizeUi } = useUiTranslation();
+  const musicProviderChoices = useMusicProviderChoices();
   const localizeText = useLocalizedUiText();
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -1997,6 +1995,21 @@ export function ChatSettingsDrawer({
       chat={chat}
       connectionId={illustratorPromptConnectionId}
       includeLocalSidecar={offersLocalModel}
+      // What the server writes prompts with when the field is empty. Game images: the scene model, else the chat's,
+      // else the agents default (resolveDynamicGameImagePromptConnection). Otherwise the Illustrator's own Model, else
+      // the agents default, else the chat's (resolveIllustratorPromptDefaultConnectionId, #10800).
+      inherits={(() => {
+        const gameConnectionId = isGame
+          ? (metadata.gameSceneConnectionId as string | undefined) ||
+            ((metadata.gameSetupConfig as Record<string, unknown> | null | undefined)?.sceneConnectionId as
+              string | undefined) ||
+            chat.connectionId
+          : null;
+        if (isGame) return gameConnectionId ? { connectionId: gameConnectionId } : "agents";
+        return illustratorConfig?.connectionId
+          ? { connectionId: illustratorConfig.connectionId }
+          : { agentsOr: chat.connectionId ?? null };
+      })()}
     />
   );
   const renderIllustratorImageConnectionSelect = () => (
@@ -4267,7 +4280,7 @@ export function ChatSettingsDrawer({
                           <AgentSettingsSegmentedControl<MusicProvider>
                             value={musicPlayerSource}
                             columns={3}
-                            options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+                            options={musicProviderChoices.map((provider) => ({
                               id: provider,
                               label: getMusicProviderLabel(provider),
                             }))}
@@ -4916,7 +4929,7 @@ export function ChatSettingsDrawer({
                               <AgentSettingsSegmentedControl<MusicProvider>
                                 value={musicPlayerSource}
                                 columns={3}
-                                options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+                                options={musicProviderChoices.map((provider) => ({
                                   id: provider,
                                   label: getMusicProviderLabel(provider),
                                 }))}
@@ -4945,13 +4958,17 @@ export function ChatSettingsDrawer({
                                     )
                                   : musicPlayerSource === "youtube"
                                     ? localizeUi("ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube")
-                                    : effectiveCustomMusicSource === "folder"
+                                    : musicPlayerSource.startsWith("package:")
                                       ? localizeUi(
-                                          "ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd",
+                                          "ui.chat.chatsettingsdrawer.packageMusicModePlaysFromTheActivePackage",
                                         )
-                                      : localizeUi(
-                                          "ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd",
-                                        )}
+                                      : effectiveCustomMusicSource === "folder"
+                                        ? localizeUi(
+                                            "ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd",
+                                          )
+                                        : localizeUi(
+                                            "ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd",
+                                          )}
                               </p>
                             </AgentSettingsCard>
                           )}

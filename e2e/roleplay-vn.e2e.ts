@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 
@@ -466,6 +467,7 @@ test("Roleplay VN starts an inactive chat's completed regenerated swipe at its f
     await open(page, data.chat.id);
     const paragraph = page.getByRole("region", { name: "Current paragraph" });
     await page.getByRole("button", { name: "Show chat history" }).click();
+    await showMessageActions(page.locator(`[data-chat-scroll] [data-message-id="${data.message.id}"]`).first());
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
     if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();
@@ -658,6 +660,7 @@ test("Roleplay VN keeps each swipe's own text when a held rewrite finishes", asy
     await vn.getByRole("button", { name: "Show chat history" }).click();
     const message = page.locator(`[data-chat-scroll] [data-message-id="${data.message.id}"]`).first();
     const previousSwipe = message.getByRole("button", { name: "Previous swipe", exact: true });
+    await showMessageActions(message);
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
     if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();

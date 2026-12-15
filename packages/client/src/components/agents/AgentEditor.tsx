@@ -3,7 +3,18 @@ import { ActivationQuestionFields } from "./ActivationQuestionFields";
 import { useDecisionCalibration, useDecisionReadsPictures, useHasDecisionModel } from "../../hooks/use-decision-model";
 // Full-Page Agent Editor
 // Click an agent → opens this editor
-import { lazy, Suspense, useState, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
@@ -13,6 +24,12 @@ import { OvmDrill } from "../overhaul/MobileDrill";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { useUIStore } from "../../stores/ui.store";
+import {
+  getPackageMusicSource,
+  listMusicSources,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../lib/music-sources";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { rebaseAgentSettings } from "../../lib/agent-settings-rebase";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
@@ -179,6 +196,10 @@ import {
   readWriterReferenceSettings,
   REFERENCE_PICTURE_TARGETS,
   type ReferencePictureTarget,
+  isPackageMusicProvider,
+  musicProviderForPlayerSource,
+  normalizeMusicPlayerSource,
+  type MusicPlayerSource,
 } from "@marinara-engine/shared";
 import {
   createAgentFolderPackageFilename,
@@ -231,7 +252,7 @@ const MAX_LOREBOOK_READ_BEHIND_MESSAGES = 100;
 const DEFAULT_LOREBOOK_BACKFILL_CHUNK_SIZE = 25;
 const MAX_LOREBOOK_BACKFILL_CHUNK_SIZE = 100;
 const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
-type MusicProvider = "spotify" | "youtube" | "custom";
+type MusicProvider = MusicPlayerSource;
 type CustomMusicSource = "game-assets" | "folder";
 const DEFAULT_PROSE_GUARDIAN_AVOID =
   "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
@@ -248,9 +269,8 @@ function normalizeCustomMusicFolderInput(value: string): string {
 }
 
 function normalizeMusicProvider(settings: Record<string, unknown>): MusicProvider {
-  if (settings.musicProvider === "custom" || settings.musicPlayerSource === "custom") return "custom";
-  if (settings.musicProvider === "youtube" || settings.musicPlayerSource === "youtube") return "youtube";
-  return "spotify";
+  if (isPackageMusicProvider(settings.musicProvider)) return `package:${settings.musicProvider}`;
+  return normalizeMusicPlayerSource(settings.musicPlayerSource ?? settings.musicProvider);
 }
 
 function normalizeCustomMusicSource(settings: Record<string, unknown>): CustomMusicSource {
@@ -749,6 +769,23 @@ export function AgentEditor() {
   const overhaulActive = useOverhaulLook();
   const overhaulMobile = useOverhaulMobile();
   const { t: localizeUi } = useUiTranslation();
+  const musicProviderLabel = useCallback(
+    (provider: MusicProvider): string => {
+      if (provider === "spotify") return localizeUi("ui.agents.agenteditor.spotify");
+      if (provider === "youtube") return localizeUi("ui.chat.youtubeplayer.youtube");
+      if (provider === "custom") return localizeUi("settings.notifications.customSound.status.custom");
+      return getPackageMusicSource(provider)?.label ?? provider.replace(/^package:/, "");
+    },
+    [localizeUi],
+  );
+  // A package registration re-renders the provider grid; the registry owns what is listed.
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  const musicProviderChoices: MusicProvider[] = [
+    "spotify",
+    "youtube",
+    "custom",
+    ...listMusicSources().map((entry) => entry.playerSource),
+  ];
   const agentDetailId = useUIStore((s) => s.agentDetailId);
   const closeAgentDetail = useUIStore((s) => s.closeAgentDetail);
   const openModal = useUIStore((s) => s.openModal);
@@ -1789,7 +1826,7 @@ export function AgentEditor() {
         ...(localInjectAsSection ? { injectAsSection: true } : {}),
         ...(isMusicAgent
           ? {
-              musicProvider: localMusicProvider,
+              musicProvider: musicProviderForPlayerSource(localMusicProvider),
               customMusicSource: localCustomMusicSource,
               customMusicFolder: normalizeCustomMusicFolderInput(localCustomMusicFolder),
               ...(localCustomMusicExternalFolder.trim()
@@ -2387,7 +2424,7 @@ export function AgentEditor() {
       ...(localInjectAsSection ? { injectAsSection: true } : {}),
       ...(exportingMusicAgent
         ? {
-            musicProvider: localMusicProvider,
+            musicProvider: musicProviderForPlayerSource(localMusicProvider),
             customMusicSource: localCustomMusicSource,
             customMusicFolder: normalizeCustomMusicFolderInput(localCustomMusicFolder),
           }
@@ -4896,9 +4933,9 @@ export function AgentEditor() {
             >
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
-                  {(["spotify", "youtube", "custom"] as const).map((provider) => {
+                  {musicProviderChoices.map((provider) => {
                     const active = localMusicProvider === provider;
-                    const label = provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
+                    const label = musicProviderLabel(provider);
                     return (
                       <button
                         key={provider}
@@ -4918,19 +4955,8 @@ export function AgentEditor() {
                   })}
                 </div>
                 <p className="text-[0.625rem] text-white/40">
-                  {localizeUi("ui.agents.agenteditor.visiblePlayer")}{" "}
-                  {musicPlayerSource === "spotify"
-                    ? localizeUi("ui.agents.agenteditor.spotify")
-                    : musicPlayerSource === "youtube"
-                      ? localizeUi("ui.chat.youtubeplayer.youtube")
-                      : localizeUi("settings.notifications.customSound.status.custom")}
-                  {localizeUi("ui.agents.agenteditor.savedProvider")}{" "}
-                  {localMusicProvider === "spotify"
-                    ? localizeUi("ui.agents.agenteditor.spotify")
-                    : localMusicProvider === "youtube"
-                      ? localizeUi("ui.chat.youtubeplayer.youtube")
-                      : localizeUi("settings.notifications.customSound.status.custom")}
-                  .
+                  {localizeUi("ui.agents.agenteditor.visiblePlayer")} {musicProviderLabel(musicPlayerSource)}
+                  {localizeUi("ui.agents.agenteditor.savedProvider")} {musicProviderLabel(localMusicProvider)}.
                 </p>
               </div>
             </FieldGroup>

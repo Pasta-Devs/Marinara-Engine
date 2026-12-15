@@ -8,7 +8,7 @@ The **Connected chats** section of **Chat settings** holds two different feature
 
 A link joins one Conversation to one Roleplay or Game chat. Each chat can have only one link at a time.
 
-- The Conversation reads the linked story chat's recent messages automatically, on every turn.
+- The Conversation reads the linked story chat's recent messages automatically, on every turn, along with its current scene from the World State tracker (location, time, date, weather).
 - The story chat does not read the Conversation back. Characters pass information the other way with tags, described below.
 
 ## Linking a Conversation to a Roleplay or Game chat
@@ -30,6 +30,25 @@ To start from a Game chat, open its **Chat settings → Connected chats**, click
 
 Open **Chat settings → Connected chats** and click the unlink button (labeled **Disconnect**). This also clears pending influences and saved notes tied to the link. Deleting a chat disconnects it too.
 
+## Follow roleplay time
+
+**Follow roleplay time** is a toggle in the **Connected chats** section of a Conversation that is linked to a Roleplay or Game chat. A Conversation that a Roleplay character opened with a direct message shows it too, and then follows that Roleplay. It is off by default, so a link used for out-of-character talk keeps working as before.
+
+When it is on, your time with the characters in the linked chat counts as time with them in the Conversation:
+
+- Autonomous messages wait while you play the linked chat. A new turn there ends a running series of follow-up messages, as a reply in the Conversation would. Timing, cooldowns and the daily limit are unchanged.
+- Autonomous messages no longer tell the characters that you have been quiet or away.
+- **Last contact** on the presence card counts the characters' messages in the linked chat.
+- The link becomes part of the story. See [When the link is part of the story](#when-the-link-is-part-of-the-story).
+
+## When the link is part of the story
+
+A link between a Conversation and a Roleplay counts as part of the story when **Follow roleplay time** is on in the Conversation, or **Allow character DMs** is on in the Roleplay. The Conversation is then text messages between you and the story's characters, not a chat about the story from outside it:
+
+- The Roleplay gets what the Conversation passes on as text messages the characters know about, not as out-of-character notes.
+- The Roleplay no longer offers its characters the `<ooc>` tag.
+- The Conversation's characters are told their texts are part of the story when they pass something on with `<influence>`.
+
 ## Cross-chat awareness
 
 **Cross-chat awareness** is a toggle in the **Connected chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
@@ -40,9 +59,18 @@ Characters write these tags inside their messages. You do not need to do anythin
 
 | Tag | What it does |
 | --- | --- |
-| `<influence>` | A one-time steer from the Conversation into the linked story chat. It affects the next linked turn, then it is used up. |
+| `<influence>` | A one-time steer from the Conversation into the linked story chat. The next story reply uses it. A Roleplay keeps it in that reply's history, so later turns still know it; regenerating that reply uses it again, and if the reply fails, the next one gets it. A Game uses it once, when the next reply starts. |
 | `<note>` | Saves a lasting fact from the Conversation into the story chat. It stays in the story chat's prompt on every turn until you clear it. |
 | `<ooc>` | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there. |
+
+### Seeing what crossed the link
+
+Cards show what went from one chat to the other. Each has an **Open chat** button to the other chat, and long text has **Show all**. When the other chat is deleted, the card stays as a record without the button.
+
+- **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story.
+- **From** and the Roleplay's name, above a DM in the Conversation: the Roleplay message the DM answers.
+- **Passed to** and the Roleplay's name, under a Conversation reply: what that reply passed on with `<influence>`.
+- **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. It appears as soon as it is sent. Your next Roleplay reply uses it and sees the last few texts that led to it, back to Raven's DM when it answers one.
 
 ### Conversation notes
 
@@ -58,4 +86,6 @@ To keep the control inside Chat settings, choose **Put back in Chat settings**. 
 
 - **Discord webhook URL**: a box with no label, only a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. It has its own guide.
 - **Allow Noodle references**: lets the Noodle timeline pull recent messages from this chat. It is off by default and appears only when Noodle is installed.
-- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link.
+- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation, the message arrives there instead. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM. The Roleplay reply shows a **Text from** card where the DM was sent, and the narrator remembers it on later turns.
+
+While you answer a character's DM, the Conversation is told that this is texting and that meeting that character in person continues in the Roleplay. It passes that on with `<influence>` when that tag is on, instead of starting a scene with `[scene]`. Plans with other characters in the same chat can still start a scene.

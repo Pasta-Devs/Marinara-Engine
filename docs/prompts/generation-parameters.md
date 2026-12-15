@@ -75,7 +75,7 @@ The **In use** line ("In use: 0.95 · from preset") follows what is really sent 
 
 ## Default values
 
-These are the values the editor shows, not always what is sent. Without a preset, generation starts at 4096 output tokens before model and chat overrides. An active scene can use 8192. The **In use** line shows the resolved value. "Sent" below is for an account with no saved defaults (see [The Send switch](#the-send-switch)).
+These are the values the editor shows, not always what is sent. Without a preset, generation starts at 4096 output tokens before model and chat overrides. The **In use** line shows the resolved value. "Sent" below is for an account with no saved defaults (see [The Send switch](#the-send-switch)).
 
 | Parameter | Starting value | Sent |
 | --- | --- | --- |
@@ -191,10 +191,11 @@ Marinara resolves each parameter through this list. Later items override earlier
 1. The preset's **Parameters**, or built-in defaults when no preset is used. Output starts at 4096 tokens, because presets cannot set output limits. In Roleplay, a connection's preset override beats the chat's selected preset.
 2. The model's **Default chat parameters**.
 3. This chat's **Advanced parameters**.
-4. Mode rules. An active scene chat sets output to 8192, reasoning to **Maximum** and verbosity to **High**. Game uses saved connection and chat parameters without forcing sampling, reasoning or a minimum output size.
-5. Output limits. Game applies the model's known output limit, and the connection's **Max output tokens (ceiling)** caps requests in every mode. Available context can reduce the budget further.
+4. Output limits. Game applies the model's known output limit, and the connection's **Max output tokens (ceiling)** caps requests in every mode. Available context can reduce the budget further.
 
-The **In use** line beside a parameter shows the value that wins and which layer it came from, for example **In use: 16384 · this chat**, or **In use: 4096 · output token cap** when a model cap applies. A disabled Send switch shows **not sent**. When the connection sets a lower Max Output Tokens than the field, the line reads **Capped by connection (400)**, with the connection's value. Top K, Min P and the two penalties at 0 are left out of the request, so their line reads **Sent: off (0)**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the model's **Default chat parameters** if set, otherwise from the preset. Mode rules and output limits (items 4 and 5) still apply afterwards.
+The **In use** line beside a parameter shows the value that wins and which layer it came from, for example **In use: 16384 · this chat**, or **In use: 4096 · output token cap** when a model cap applies. A disabled Send switch shows **not sent**. When the connection sets a lower Max Output Tokens than the field, the line reads **Capped by connection (400)**, with the connection's value. Top K, Min P and the two penalties at 0 are left out of the request, so their line reads **Sent: off (0)**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the model's **Default chat parameters** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
+
+No mode adds its own values on top. A [scene](../roleplay/scenes.md) follows these layers like any Roleplay chat. Game uses saved connection and chat parameters without forcing sampling, reasoning or a minimum output size.
 
 ## Parameters for agents
 
@@ -209,6 +210,8 @@ In Roleplay, a chat's **Reasoning Effort** and its Send switch also apply to Ill
 - **Room to think:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
 Installed agent packages follow the same connection values. A value the connection saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning Effort** or **Max Output Tokens** switched off on the connection is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
+
+Planning a scene and the summary that **End Scene** writes follow the account values the same way. Planning keeps its own limit of 16384 output tokens unless the account saves a larger one, so a small saved **Max Output Tokens** does not cut the plan short.
 
 ## Some models ignore some parameters
 

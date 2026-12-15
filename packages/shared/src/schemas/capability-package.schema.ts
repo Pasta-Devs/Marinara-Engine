@@ -1705,7 +1705,26 @@ const capabilityPackageManifestBaseSchema = z
 //        all or twice by band, and `combat.attackRoll.critical: "double-total"` doubles the whole blow, flat
 //        included. Not a soft seam: an Engine that cannot read them refuses the whole ruleset file, so a
 //        package that ships any declares 1.855. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 855 } as const);
+// 1.856: a ruleset's attack-vs-defense fight may take a penalty on each attack after the first of a turn
+//        (#10561): `combat.attackRoll.multipleAttack` holds the steps, with `lighter` steps for an attack
+//        marked `lighter` on a catalog entry, an item's attack or use, or a bestiary action. An action may
+//        cost more than one of its budget (#10563): `actions` on a catalog entry's mechanics, an item's
+//        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
+//        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
+//        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
+// 1.857: `__MARINARA_HOST__.services.audio.registerMusicSource(packageId, source)` lets a package supply the music
+//        player itself. The source joins the music-source picker as `package:<id>`, Music DJ hands it each play
+//        intent, Game Mode hands it the current scene (`setScene`) and the user gets a volume/stop player for it.
+//        Soft seam: feature-detect the function. No permission.
+// 1.858: `services.tts.ttsService.cleanSpeechText(text)` returns a line's text after the user's saved TTS settings
+//        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
+//        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
+//        only when it cannot work without it. No permission.
+// 1.859: `__MARINARA_HOST__.components.ContextMenu`, the shared portal-rendered right-click menu (`x`, `y`, `items`,
+//        `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`,
+//        `targetDocument`), with viewport clamping, divider support (`dividerBefore`), keyboard navigation, and
+//        mobile bottom-sheet layout. Soft seam: feature-detect the component. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 859 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

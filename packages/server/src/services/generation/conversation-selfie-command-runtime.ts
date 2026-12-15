@@ -15,8 +15,6 @@ import {
   mergeNegativePrompt,
   normalizeTextForMatch,
   readImageAppearanceOverride,
-  resolveSelfieImageConnectionId,
-  selfieFollowsImagesDefault,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -51,6 +49,8 @@ import {
   type IllustratorPromptConnection,
   type IllustratorPromptConnectionsStore,
 } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
+import { NO_SELFIE_CONNECTION_ERROR, resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook-image-prompt.js";
@@ -77,6 +77,7 @@ type ChatsStore = {
 type ConnectionsStore = IllustratorPromptConnectionsStore & {
   getDefaultForImageGeneration(): Promise<{ id: string } | null>;
   getFallbackForImageGeneration(): Promise<Record<string, any> | null>;
+  getDefaultForImageGeneration(): Promise<Record<string, any> | null>;
 };
 
 type PromptCharacter = {
@@ -295,19 +296,12 @@ export async function handleConversationSelfieCommand(args: {
   if (args.command.type !== "selfie") return false;
   const command = args.command as SelfieCommand;
 
-  // The chat's own Selfie model, else the Images default once Generated Selfies is on.
-  const imgConnId = resolveSelfieImageConnectionId(
-    args.chatMeta,
-    selfieFollowsImagesDefault(args.chatMeta) ? (await args.connections.getDefaultForImageGeneration())?.id : null,
-  );
+  const imgConnId = (await resolveConversationSelfieConnectionId(args.chatMeta, args.connections)) ?? "";
   if (!imgConnId) {
-    logger.warn("[commands] Selfie requested but this chat has no Selfie model and there is no Images default");
+    logger.warn("[commands] Selfie requested but neither the chat nor the Images job has an image model");
     args.sendEvent({
       type: "selfie_error",
-      data: {
-        characterId: args.characterId,
-        error: "No image model for selfies. Choose one in Chat settings, or set the Images default under Connections.",
-      },
+      data: { characterId: args.characterId, error: NO_SELFIE_CONNECTION_ERROR },
     });
     return true;
   }
@@ -389,7 +383,10 @@ async function generateSelfie(
   const promptRuntime = await resolveIllustratorPromptRuntime({
     chatMetadata: args.chatMeta,
     defaultConnection: args.promptConnection,
-    defaultConnectionId: args.promptConnectionId,
+    defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+      db: args.db,
+      chatConnectionId: args.promptConnectionId,
+    }),
     connections: args.connections,
     resolveBaseUrl,
     onFallback: reportFallback,

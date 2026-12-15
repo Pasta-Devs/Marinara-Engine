@@ -36,6 +36,7 @@ import { cn } from "../../lib/utils";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
+import { PackageMusicPlayer } from "../music/PackageMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
 import { useDismiss } from "../../hooks/use-dismiss";
@@ -521,6 +522,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
             <LocalMusicPlayer />
           </>
         ) : null}
+        <PackageMusicPlayer />
         <MariTopbarStatus state={mariEdgeGlow} />
         <CombatTopbarControls />
       </div>

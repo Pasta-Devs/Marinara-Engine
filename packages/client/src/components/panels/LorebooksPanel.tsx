@@ -1,5 +1,7 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter } from "../../lib/tag-filter";
 // Panel: Lorebooks (overhauled)
@@ -28,6 +30,7 @@ import {
   Hash,
   FileSpreadsheet,
   FileText,
+  Upload,
 } from "lucide-react";
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders } from "../../lib/panel-sort";
@@ -236,6 +239,10 @@ export function LorebooksPanel() {
   const moveLorebookItem = useMoveLibraryItem("lorebooks");
   const openModal = useUIStore((s) => s.openModal);
   const openLorebookDetail = useUIStore((s) => s.openLorebookDetail);
+  const lorebookContextMenu = useContextMenu<LorebookListItem>({
+    surface: "library",
+    disabled: selectionMode,
+  });
   const openLorebookBrowser = useUIStore((s) => s.openLorebookBrowser);
   const openLorebookLibrary = useUIStore((s) => s.openLorebookLibrary);
 
@@ -778,6 +785,9 @@ export function LorebooksPanel() {
           }}
           onDuplicate={() => void handleDuplicateLorebook(lb)}
           onImagePick={() => handlePickLorebookImage(lb.id)}
+          onContextMenu={(event) => {
+            lorebookContextMenu.open(event, lb);
+          }}
           selectionMode={selectionMode}
           isSelected={selectedLorebookIds.has(lb.id)}
           onToggleSelect={() => toggleSelection(lb.id)}
@@ -832,6 +842,7 @@ export function LorebooksPanel() {
       handleDuplicateLorebook,
       handlePickLorebookImage,
       isMobileOverlay,
+      lorebookContextMenu,
       openLorebookDetail,
       selectedLorebookIds,
       selectionMode,
@@ -1247,6 +1258,79 @@ export function LorebooksPanel() {
           void handleExportSelected(format as "markdown" | "csv", pendingExportIds ?? undefined)
         }
       />
+      {lorebookContextMenu.menu && (
+        <ContextMenu
+          x={lorebookContextMenu.menu.x}
+          y={lorebookContextMenu.menu.y}
+          targetDocument={lorebookContextMenu.menu.targetDocument}
+          onClose={lorebookContextMenu.close}
+          items={((): ContextMenuItem[] => {
+            const lb = lorebookContextMenu.menu.data;
+            return [
+              {
+                label: localizeUi("ui.contextMenu.moveToFolder"),
+                icon: <FolderInput size="0.75rem" />,
+                onSelect: () => {
+                  void (async () => {
+                    try {
+                      const targetFolderId = await promptMoveToFolder({
+                        folders: lorebookFolders,
+                        message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                        onCreateFolder: async () => {
+                          const folderName = await promptNewFolderName(localizeUi);
+                          if (!folderName) return null;
+                          const created = await createLorebookFolder.mutateAsync({ name: folderName });
+                          folderExpansion.expand(created.id);
+                          return created.id;
+                        },
+                      });
+                      if (targetFolderId === undefined) return;
+                      await moveLorebookItem.mutateAsync({ itemIds: [lb.id], folderId: targetFolderId });
+                    } catch (error) {
+                      toastError(error, localizeUi("ui.folders.moveFailed"));
+                    }
+                  })();
+                },
+              },
+              {
+                label: localizeUi("ui.lorebooks.lorebookeditor.exportLorebook"),
+                icon: <Upload size="0.75rem" />,
+                onSelect: () => {
+                  setPendingExportIds([lb.id]);
+                  setExportDialogOpen(true);
+                },
+              },
+              {
+                label: localizeUi("ui.presets.sectionstab.duplicate"),
+                icon: <Copy size="0.75rem" />,
+                onSelect: () => void handleDuplicateLorebook(lb),
+              },
+              {
+                label: localizeUi("lorebook.editor.batch.delete"),
+                icon: <Trash2 size="0.75rem" />,
+                destructive: true,
+                dividerBefore: true,
+                onSelect: () => {
+                  void (async () => {
+                    if (
+                      await showConfirmDialog({
+                        title: localizeUi("ui.panels.lorebookspanel.deleteLorebook"),
+                        message: localizeUi("ui.panels.lorebookspanel.deleteValue1AllEntriesWillBeLost", {
+                          value1: lb.name,
+                        }),
+                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                        tone: "destructive",
+                      })
+                    ) {
+                      deleteLorebook.mutate(lb.id);
+                    }
+                  })();
+                },
+              },
+            ];
+          })()}
+        />
+      )}
     </div>
   );
 }
@@ -1266,6 +1350,7 @@ function LorebookRow({
   onDragStart,
   onDragEnd,
   onTouchStart,
+  onContextMenu,
 }: {
   lorebook: Lorebook;
   characterName?: string;
@@ -1281,6 +1366,7 @@ function LorebookRow({
   onDragStart?: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
   onTouchStart?: (event: TouchEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) => void;
+  onContextMenu?: (event: React.MouseEvent<HTMLDivElement>) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const gradient = CATEGORY_COLORS[lorebook.category] ?? CATEGORY_COLORS.uncategorized;
@@ -1318,6 +1404,7 @@ function LorebookRow({
         isDragging && "opacity-50",
       )}
       onClick={onClick}
+      onContextMenu={onContextMenu}
       draggable={draggable}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}

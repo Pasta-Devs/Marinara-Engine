@@ -171,8 +171,9 @@ export function ImportConnectionModal({ open, onClose }: Props) {
         Record<string, unknown> & { id: string; provider: string }
       >;
       const picks = defaultsToApply(importedRef.current, rows);
-      const current = await api.get<FeatureModelConnections | null>(FEATURE_MODELS_PATH).catch(() => null);
-      const featurePicks = featuresToApply(importedRef.current, current);
+      // Unreadable settings fill no job: they may hold picks the import would replace.
+      const current = await api.get<FeatureModelConnections | null>(FEATURE_MODELS_PATH).catch(() => undefined);
+      const featurePicks = current === undefined ? {} : featuresToApply(importedRef.current, current);
       const jobNames = [
         ...picks.map((pick) => JOB[pick.job as keyof typeof JOB]),
         ...JOBS.filter((job) => job.feature && job.feature in featurePicks),

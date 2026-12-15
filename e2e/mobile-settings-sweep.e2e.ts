@@ -176,6 +176,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.getByRole("button", { name: "Remove older revisions", exact: true }).click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await page.reload();
+      await page.locator("#settings-topic-extension-history").click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await testInfo.attach(`retention-${theme}`, {
         body: await limit.locator("xpath=ancestor::section[1]").screenshot(),

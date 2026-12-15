@@ -1,6 +1,8 @@
 // ──────────────────────────────────────────────
 // Routes: Chats
 // ──────────────────────────────────────────────
+import { localModels } from "../services/sidecar/local-models.js";
+import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
 import {
   chatNeedsMessageCount,
   refreshChatMessageCounts,
@@ -221,6 +223,7 @@ import {
 } from "../services/chat-summary/connection-resolution.js";
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
+import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
 import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
@@ -2373,6 +2376,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "slurp2ActivityContextEnabled must be a boolean" });
     }
+    if (
+      Object.prototype.hasOwnProperty.call(incoming, "conversationFollowRoleplayTime") &&
+      typeof incoming.conversationFollowRoleplayTime !== "boolean"
+    ) {
+      return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
+    }
     return withChatMetadataPatchQueue(req.params.id, async () => {
       // Check the pair this patch will actually save, after earlier queued changes have landed.
       // A ruleset-only change must also agree with the saved style (classic when unspecified).
@@ -2923,6 +2932,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       personaName,
       charIdToName,
       rolloverHour: Math.max(0, Math.min(11, Math.floor((chatMeta.dayRolloverHour as number | undefined) ?? 4))),
+      // Key days the way generation does, by the chat's own timezone, so other chats can find them.
+      timeZone: resolveConversationTimeZone(chatMeta),
       maxTokens: clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens),
       maxMissingDays,
     });
@@ -3007,6 +3018,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       chatMode: String(chat.mode ?? ""),
       chatMetadata: parseChatMetadata(chat.metadata),
       chatConnectionId: typeof chat.connectionId === "string" ? chat.connectionId : null,
+      agentsDefaultConnectionId: resolveAgentsDefaultConnectionId({
+        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
+        rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
+      }),
       illustrator: illustratorRow
         ? {
             connectionId: typeof illustratorRow.connectionId === "string" ? illustratorRow.connectionId : null,
@@ -4703,7 +4719,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? resolveReasoningMacroValue({
                 connection,
                 chatMode,
-                isSceneChat: chatMeta.sceneStatus === "active",
                 chatParameters: chatMeta.chatParameters,
                 baseReasoningEffort:
                   preset &&

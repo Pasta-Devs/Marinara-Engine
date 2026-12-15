@@ -113,6 +113,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
       {/* Avatar column */}
       <div
         data-mari-part="avatar"
+        onContextMenu={!isGrouped ? ctx.onAvatarContextMenu : undefined}
         data-layout="line"
         // Centred against the name + first line: the column stretches with the
         // body but stops at about two lines, so a one-line message gets the
@@ -198,7 +199,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
       </div>
 
       {/* Body column */}
-      <div className="mari-message-body mari-message-line-body min-w-0 flex-1">
+      <div data-context-menu-message-target className="mari-message-body mari-message-line-body min-w-0 flex-1">
         {/* Header */}
         {!isGrouped && (
           <div data-mari-part="header" className="mari-message-meta mb-0.5 flex items-baseline gap-2">

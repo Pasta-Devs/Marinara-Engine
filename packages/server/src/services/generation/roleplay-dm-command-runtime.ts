@@ -1,3 +1,4 @@
+import type { RoleplayCommandActivity } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { parseExtra, isMessageHiddenFromAI } from "../../routes/generate/generate-route-utils.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
@@ -41,10 +42,16 @@ type ChatsStore = {
     role: string;
     characterId: string | null;
     content: string;
+    extra?: unknown;
     // createdAt is part of the contract so adapters cannot silently omit the
     // timestamp the lastMessageRole ordering guard depends on.
   }): Promise<{ id?: unknown; createdAt: string } | null>;
   updateMessageExtra(id: string, partial: Record<string, unknown>): Promise<unknown>;
+  patchRoleplayCommandActivity(
+    id: string,
+    swipeIndex: number,
+    update: (activity: RoleplayCommandActivity[]) => RoleplayCommandActivity[] | null,
+  ): Promise<unknown>;
   patchMetadata(id: string, patch: Record<string, unknown>): Promise<unknown>;
   markAutonomousUnread(id: string, input: { characterId: string }): Promise<unknown>;
   remove(id: string): Promise<unknown>;
@@ -76,9 +83,32 @@ export async function handleRoleplayDmCommand(args: {
     await runRoleplayDmCommand(command, args);
   } catch (err) {
     logger.error(err, "[commands] Roleplay DM creation failed");
+    await patchDmActivity(args.chats, command, (item) => ({ ...item, error: "roleplay.commands.errors.dmFailed" }));
+    // The reply was already sent; this tells the client its notice changed.
+    args.sendAssistantAction({ action: "dm_failed", chatId: args.chatId, sourceChatId: args.chatId });
   }
 
   return true;
+}
+
+/** Change this DM's own saved activity record, found by the place the generate route gave it. */
+async function patchDmActivity(
+  chats: ChatsStore,
+  command: DirectMessageCommand,
+  change: (item: RoleplayCommandActivity) => RoleplayCommandActivity,
+): Promise<void> {
+  const target = command.roleplayActivityTarget;
+  if (!target) return;
+  try {
+    await chats.patchRoleplayCommandActivity(target.messageId, target.swipeIndex, (activity) => {
+      const item = activity[target.activityIndex];
+      // An edit or a swipe since then may have moved it: change only the record that is still this DM.
+      if (item?.command.type !== "dm" || (command.raw !== undefined && item.raw !== command.raw)) return null;
+      return activity.map((entry, index) => (index === target.activityIndex ? change(entry) : entry));
+    });
+  } catch (error) {
+    logger.warn(error, "[commands] Could not record the Roleplay DM on message %s", target.messageId);
+  }
 }
 
 async function runRoleplayDmCommand(
@@ -104,7 +134,10 @@ async function runRoleplayDmCommand(
         .slice(0, 4000)
     : "";
 
-  const ensureSourceUserMessage = async (targetChatId: string, dedupePerTarget: boolean) => {
+  // The DM chat keeps the Roleplay message the DM answers, as a context card (system row) rather than a copy in the
+  // user's name, which read as if the user had typed it there (#10820). Rows from before that are user rows with the
+  // same roleplayDmSource* extras, so they still count as the copy and a swipe adds no second one.
+  const ensureSourceContextMessage = async (targetChatId: string, dedupePerTarget: boolean) => {
     if (!sourceUserMessage?.id || !sourceUserText) return null;
 
     const targetMessages = await args.chats.listMessages(targetChatId);
@@ -120,21 +153,39 @@ async function runRoleplayDmCommand(
     });
     if (alreadyMirrored) return null;
 
-    const userMsg = await args.chats.createMessage({
+    // The tag goes in with the row: an untagged system row would reach the model as a plain instruction.
+    const contextMsg = await args.chats.createMessage({
       chatId: targetChatId,
-      role: "user",
+      role: "system",
       characterId: null,
       content: sourceUserText,
-    });
-    if (typeof userMsg?.id === "string") {
-      await args.chats.updateMessageExtra(userMsg.id, {
+      extra: {
         roleplayDmSourceChatId: args.chatId,
         roleplayDmSourceUserMessageId: sourceUserMessage.id,
         roleplayDmTargetCharacterId: targetCharId,
-      });
-    }
+        roleplayDmContext: {
+          sourceChatId: args.chatId,
+          sourceChatName: args.sourceChat.name ?? null,
+          sourceUserMessageId: sourceUserMessage.id,
+        },
+      },
+    });
+    // The user did act, in the Roleplay; the DM below then makes the character the last speaker, as before.
     recordUserActivity(targetChatId);
-    return userMsg;
+    return contextMsg;
+  };
+
+  // The DM row says where it came from, so the Conversation can tell a reply thread to a Roleplay DM (#10825).
+  const dmOrigin = {
+    roleplayDmOrigin: { sourceChatId: args.chatId, sourceMessageId: args.messageId || null },
+  };
+  // Written only with a real message to point at; the Roleplay's card opens it.
+  const recordDelivery = async (deliveredChatId: string, dmMessageId: unknown) => {
+    if (typeof dmMessageId !== "string" || !dmMessageId) return;
+    await patchDmActivity(args.chats, command, (item) => ({
+      ...item,
+      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
+    }));
   };
 
   const freshChat = await args.chats.getById(args.chatId);
@@ -143,12 +194,13 @@ async function runRoleplayDmCommand(
   const linkedConversationId = connectedChat?.mode === "conversation" ? connectedChat.id : null;
 
   if (linkedConversationId) {
-    const sourceUserDmMessage = await ensureSourceUserMessage(linkedConversationId, false);
+    const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
     const dmMessage = await args.chats.createMessage({
       chatId: linkedConversationId,
       role: "assistant",
       characterId: targetCharId,
       content: messageText,
+      extra: dmOrigin,
     });
     recordAssistantActivity(linkedConversationId, targetCharId, messageTimestampMsOf(dmMessage));
     if (dmMessage) {
@@ -157,6 +209,7 @@ async function runRoleplayDmCommand(
       });
     }
 
+    await recordDelivery(linkedConversationId, dmMessage?.id);
     args.sendAssistantAction({
       action: "dm_posted",
       chatId: linkedConversationId,
@@ -165,7 +218,7 @@ async function runRoleplayDmCommand(
       sourceChatId: args.chatId,
       sourceMessageId: args.messageId || null,
       sourceUserMessageId: sourceUserMessage?.id ?? null,
-      userMessageId: sourceUserDmMessage?.id ?? null,
+      contextMessageId: contextMessage?.id ?? null,
       messageId: dmMessage?.id ?? null,
     });
     logger.info(
@@ -200,7 +253,7 @@ async function runRoleplayDmCommand(
     }));
   if (!targetChat) throw new Error("Failed to create DM conversation");
 
-  let sourceUserDmMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
+  let contextMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
   let dmMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
   try {
     await args.chats.patchMetadata(targetChat.id, {
@@ -211,12 +264,13 @@ async function runRoleplayDmCommand(
       dmTargetCharacterId: targetCharId,
       roleplayDmThread: true,
     });
-    sourceUserDmMessage = await ensureSourceUserMessage(targetChat.id, true);
+    contextMessage = await ensureSourceContextMessage(targetChat.id, true);
     dmMessage = await args.chats.createMessage({
       chatId: targetChat.id,
       role: "assistant",
       characterId: targetCharId,
       content: messageText,
+      extra: dmOrigin,
     });
     recordAssistantActivity(targetChat.id, targetCharId, messageTimestampMsOf(dmMessage));
     if (dmMessage) {
@@ -236,6 +290,7 @@ async function runRoleplayDmCommand(
     throw dmWriteErr;
   }
 
+  await recordDelivery(targetChat.id, dmMessage?.id);
   args.sendAssistantAction({
     action: createdNewChat ? "chat_created" : "dm_posted",
     chatId: targetChat.id,
@@ -245,7 +300,7 @@ async function runRoleplayDmCommand(
     sourceChatId: args.chatId,
     sourceMessageId: args.messageId || null,
     sourceUserMessageId: sourceUserMessage?.id ?? null,
-    userMessageId: sourceUserDmMessage?.id ?? null,
+    contextMessageId: contextMessage?.id ?? null,
     messageId: dmMessage?.id ?? null,
   });
   logger.info(

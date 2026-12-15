@@ -836,12 +836,17 @@ export function getDirectMessageDelay(
 }
 
 /**
- * Reduced delay when the user @mentions a character.
- * Acts as an urgent ping: idle characters respond almost immediately,
+ * Delay when the user @mentions a character. A delay set in the schedule's Advanced timing applies as it does to any
+ * reply (#10808). Otherwise the mention acts as an urgent ping: idle characters respond almost immediately,
  * DND characters respond faster (but not instantly — they're still busy).
  * Offline characters still won't respond (handled elsewhere).
  */
-export function getMentionDelay(status: ConversationPresenceStatus): number {
+export function getMentionDelay(
+  status: ConversationPresenceStatus,
+  schedule?: Pick<WeekSchedule, "idleResponseDelayMinutes" | "dndResponseDelayMinutes">,
+): number {
+  const overrideMinutes = getConfiguredResponseDelayMinutes(status, schedule);
+  if (overrideMinutes !== null) return overrideMinutes * 60 * 1000;
   switch (status) {
     case "online":
       return 0;

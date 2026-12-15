@@ -243,6 +243,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await testInfo.attach(`${mode}-goto-history`, { body: await page.screenshot(), contentType: "image/png" });
 
       await clickTopbarPanel(page, "settings");
+      // Settings opens on its topics (#10553); the page size is under Responses.
+      await page.locator("#settings-topic-responses").click();
       const pageSize = page.locator("#settings-control-messages-per-page input");
       const refetched = page.waitForResponse(
         (response) => response.url().includes(`/chats/${chatId}/messages?limit=100`) && response.ok(),

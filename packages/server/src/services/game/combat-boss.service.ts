@@ -119,6 +119,8 @@ export function buildRulesetCombatBossPrompt(
       label: option.label ?? entry?.label ?? option.optionId,
       targets: option.targetIds ?? [],
       ...(entry?.budget ? { budget: entry.budget } : {}),
+      // What one use spends of that budget (1.856), only where it is more than one.
+      ...(entry?.price ? { price: entry.price } : {}),
       ...(entry?.cost ? { cost: entry.cost } : {}),
       ...(entry?.left !== undefined ? { usesLeft: entry.left } : {}),
       ...(entry?.forecast ? { forecast: entry.forecast } : {}),

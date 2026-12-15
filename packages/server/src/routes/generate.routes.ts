@@ -247,6 +247,8 @@ import {
   normalizeCustomEmojiSelection,
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
+  normalizeMusicPlayerSource,
+  isPackageMusicProvider,
   normalizeTextForMatch,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
@@ -704,6 +706,7 @@ import {
   parseDirectMessageCommands,
   parseMergedSpeakerSegments,
   type CharacterCommand,
+  type DirectMessageCommand,
 } from "../services/conversation/character-commands.js";
 import {
   buildIllustratorPromptSources,
@@ -718,16 +721,23 @@ import {
   isAutonomousDailyBudgetExhausted,
   markGenerationInProgress,
   recordAssistantActivity,
+  buildExchangeOpenerPatch,
+  recordAutonomousExchangeTurn,
   recordUserActivity,
   sharesAutonomousDailyBudget,
 } from "../services/conversation/autonomous.service.js";
-import { buildIntentCooldownPatch, isMessageIntent } from "../services/conversation/intent.service.js";
+import {
+  buildIntentCooldownPatch,
+  isExchangeIntent,
+  isMessageIntent,
+} from "../services/conversation/intent.service.js";
 import { buildImpersonateInstruction } from "../services/conversation/impersonate-prompt.js";
 import {
   isRepeatedConversationResponse,
   stripConversationPromptTimestamps,
 } from "../services/conversation/transcript-sanitize.js";
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../services/conversation/timezone.js";
+import { resolveStoryClockSource } from "../services/conversation/story-clock.js";
 import { countConversationMessagesAfterSummaryAnchor } from "../services/conversation/auto-summary.service.js";
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
@@ -837,6 +847,11 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "./generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
+import {
+  characterNameLookup,
+  describeRoleplayDmThread,
+  roleplayDmThreadPromptLine,
+} from "../services/conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
@@ -966,7 +981,10 @@ import {
   normalizeHapticAgentCommand,
   normalizeHapticAgentCommands,
 } from "../services/generation/haptic-runtime.js";
-import { buildConversationCommandsReminder } from "../services/generation/conversation-command-runtime.js";
+import {
+  buildConversationCommandsReminder,
+  isConversationCommandEnabled,
+} from "../services/generation/conversation-command-runtime.js";
 import {
   DIRECTOR_SECRET_PLOT_LAST_MESSAGE_KEY,
   appendSecretPlotSystemMessage,
@@ -1479,6 +1497,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     const earlyMeta = roomGenerationMetadata(parseExtra(chat.metadata));
     // One reading per request: the restored speaker, the identity and the context all follow it (#6959).
     const groupGenerationMode = resolveGroupGenerationMode(requestChatMode, earlyMeta.groupChatMode);
+    // A Grouped Character Exchange opener (#10835) is one request in which several characters talk. Naming the opener
+    // as forCharacterId would make the reply theirs alone, so it is kept apart and only goes first.
+    const groupExchangeOpenerId =
+      requestChatMode === "conversation" &&
+      input.autonomous === true &&
+      input.autonomousIntentKey === "exchange_opener" &&
+      groupGenerationMode === "merged" &&
+      typeof input.forCharacterId === "string"
+        ? input.forCharacterId
+        : null;
+    if (groupExchangeOpenerId) input.forCharacterId = null;
     let continueTargetMessage: any = null;
     if (input.continueMessageId) {
       if (input.impersonate) {
@@ -2026,9 +2055,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             ...(isMessageIntent(input.autonomousIntentKey)
               ? buildIntentCooldownPatch(current, characterId, input.autonomousIntentKey)
               : {}),
+            ...(input.autonomousIntentKey === "exchange_opener" ? buildExchangeOpenerPatch(current) : {}),
           }),
           { touchUpdatedAt: false },
         );
+        recordAutonomousExchangeTurn(input.chatId, input.autonomousIntentKey === "exchange_reply");
         if (updatedChat) {
           chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
@@ -2246,6 +2277,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         },
       };
       let regenMsg: any;
+      // The influences this turn's Roleplay reply used: saved on the first reply saved, then marked used.
+      let connectedInfluenceUse: Awaited<ReturnType<typeof injectConnectedConversationPromptBlocks>> | null = null;
       let regenerateUserMessage: SimpleMessage | null = null;
       let regenerateUserSourceMessage: SimpleMessage | null = null;
 
@@ -2644,11 +2677,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       // uses the same visible Agent list.
       logger.info("[generate] chatId=%s, chatMode=%s", input.chatId, chatMode);
       const activeMusicPlayerSource =
-        input.musicPlayerEnabled === false
-          ? null
-          : input.musicPlayerSource === "youtube" || input.musicPlayerSource === "custom"
-            ? input.musicPlayerSource
-            : "spotify";
+        input.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(input.musicPlayerSource);
       const chatEnableAgents = shouldEnableAgentsForGeneration({
         chatEnableAgents: chatMeta.enableAgents === true,
         impersonate: input.impersonate,
@@ -3767,7 +3796,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const promptReasoning = resolveReasoningMacroValue({
           connection: conn,
           chatMode,
-          isSceneChat: chatMeta.sceneStatus === "active",
           chatParameters: chatMeta.chatParameters,
           baseReasoningEffort:
             presetId &&
@@ -4541,6 +4569,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             actualNow: new Date(),
             promptNow,
             forCharacterId: input.forCharacterId,
+            groupExchangeOpenerId,
             mentionedCharacterNames: input.mentionedCharacterNames,
             shouldAccountAutonomousGeneration,
             regenerateMessageId: input.regenerateMessageId,
@@ -4760,7 +4789,31 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             wrapFormat,
           );
 
+          // A reply thread to a Roleplay DM is texting; meeting in person continues in that Roleplay (#10825).
+          const roleplayDmThread = roomPolicy
+            ? null
+            : await describeRoleplayDmThread({
+                conversation: chat,
+                messages: allChatMessages,
+                getChat: (id) => chats.getById(id),
+                characterName: characterNameLookup(chars),
+              });
+          const roleplayDmThreadOptions = {
+            influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
+            sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
+          };
+          if (roleplayDmThread) {
+            conversationSystemPrompt +=
+              "\n\n" +
+              wrapContent(
+                roleplayDmThreadPromptLine(roleplayDmThread, roleplayDmThreadOptions),
+                "Roleplay DM Thread",
+                wrapFormat,
+              );
+          }
+
           conversationCommandsReminder = await buildConversationCommandsReminder({
+            roleplayDmThread,
             enabled: conversationCommandsEnabled,
             chatMode,
             chatMeta,
@@ -4816,6 +4869,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Build the context injection (last user-role message before generation)
+          // "Follow roleplay time" (#10811), only while the link still resolves; a shared multiplayer room has none.
+          const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
             promptTimeZone,
@@ -4827,6 +4882,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             userActivity: input.userActivity,
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
+            followsStoryTime,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4845,6 +4901,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   userActivity: input.userActivity,
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
+                  followsStoryTime,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),
@@ -4877,6 +4934,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
             await resolveConversationConnectedChatContext({
+              chatId: input.chatId,
               connectedChatId: roomPolicy ? null : chat.connectedChatId,
               conversationCommandsEnabled,
               chatMeta,
@@ -5085,13 +5143,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         // Skip OOC injection entirely for scene chats — scenes are self-contained
         const isSceneChat = chatMeta.sceneStatus === "active";
-        await injectConnectedConversationPromptBlocks({
+        // The influences a Roleplay reply uses are saved on it and marked used once it is saved (#10825).
+        connectedInfluenceUse = await injectConnectedConversationPromptBlocks({
           chatMode,
           connectedChatId: roomPolicy ? null : chat.connectedChatId,
           isSceneChat,
           chatId: input.chatId,
           chats,
           finalMessages,
+          influenceMode:
+            input.impersonate || input.continueMessageId ? "none" : input.regenerateMessageId ? "replay" : "queue",
+          replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
+          personaName,
+          characterName: characterNameLookup(chars),
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -5192,7 +5256,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : { model: conn.model, provider: conn.provider, accountName: mainAccountName };
           },
           chatMode,
-          isSceneChat,
           chatParameters: chatMeta.chatParameters,
           managedParameterDefinitions,
           modelAccessPolicy,
@@ -6734,6 +6797,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               `- Only ${availableGroupCharacters.map((character) => groupResponderName(character.id)).join(", ")} may respond this turn. Other participants are unavailable; do not write their messages.`,
             );
           }
+          if (
+            groupExchangeOpenerId &&
+            availableGroupCharacters.some((character) => character.id === groupExchangeOpenerId)
+          ) {
+            groupInstructions.push(
+              `- ${groupResponderName(groupExchangeOpenerId)} starts a conversation with the others this turn. The others may answer in the same reply.`,
+            );
+          }
 
           if (groupChatMode === "merged" && groupSpeakerColors && chatMode !== "conversation") {
             groupInstructions.push(groupSpeakerInstruction(charInfo.map((c) => c.name)));
@@ -7577,7 +7648,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             agent.settings?.musicProvider !== "youtube" &&
             agent.settings?.musicPlayerSource !== "youtube" &&
             agent.settings?.musicProvider !== "custom" &&
-            agent.settings?.musicPlayerSource !== "custom",
+            agent.settings?.musicPlayerSource !== "custom" &&
+            !isPackageMusicProvider(agent.settings?.musicProvider) &&
+            !isPackageMusicProvider(agent.settings?.musicPlayerSource),
         );
         if (spotifyMusicAgents.length > 0) {
           agentContext.memory._spotifyDjConstraints = buildSpotifyDjConstraints({ chatMode, chatMeta });
@@ -9397,8 +9470,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // one whose replay a branch dropped), takes the single/Merged path that rewrites or re-impersonates it (#8682).
         const regenGroupChatIndividual =
           isGroupChat && usesIndividualGroupGeneration && input.regenerateMessageId && regenMsg?.role !== "user";
+        // A Grouped exchange opener answers no user message, so an @mention in an older one doesn't pick its speaker.
         const explicitlyMentionedConversationCharacterIds =
-          chatMode === "conversation" && isGroupChat && !input.impersonate ? getExplicitlyMentionedCharacterIds() : [];
+          chatMode === "conversation" && isGroupChat && !input.impersonate && !groupExchangeOpenerId
+            ? getExplicitlyMentionedCharacterIds()
+            : [];
         const mentionedConversationCharacters = charInfo.filter((character) =>
           explicitlyMentionedConversationCharacterIds.includes(character.id),
         );
@@ -10028,6 +10104,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const roleplayInlinePrefixes = new Map<RoleplayCommandActivity, string>();
           // The reply text before each command, so a reply split at scene breaks keeps it with its part.
           const roleplayActivityPlaces = new Map<RoleplayCommandActivity, string>();
+          // Each DM this reply sends, with its activity, so the saved place can be handed to the DM runtime.
+          const roleplayDmSent: Array<{ activity: RoleplayCommandActivity; command: DirectMessageCommand }> = [];
           let roleplayParsedLength = 0;
           const responderToolDefs =
             chatMode === "roleplay"
@@ -11015,6 +11093,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             roleplayActivity.push(...parsed.activity);
             if (parsed.commands.length > 0) parsedCommands = [...parsedCommands, ...parsed.commands];
+            // Earlier commands' saved text still holds the DM commands this pass removed.
+            for (const [item, prefix] of roleplayInlinePrefixes)
+              roleplayInlinePrefixes.set(item, parsed.rewrite(prefix));
+            for (const [item, place] of roleplayActivityPlaces) roleplayActivityPlaces.set(item, parsed.rewrite(place));
+            // A DM's card goes where the narrator wrote it, saved like a whisper's place.
+            for (const [item, prefix] of parsed.prefixes) {
+              roleplayInlinePrefixes.set(item, prefix);
+              roleplayActivityPlaces.set(item, prefix);
+            }
+            roleplayDmSent.push(...parsed.sent);
             fullResponse = parsed.text;
             if (parsed.changed) contentReplaced = true;
           }
@@ -12051,7 +12139,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               if (chatMode === "conversation" && !input.regenerateMessageId) {
                 recordAssistantActivity(
                   input.chatId,
-                  input.autonomous ? (targetCharId ?? undefined) : undefined,
+                  // A character exchange turn is not a check-in, so it doesn't use up check-in follow-ups (#10835).
+                  input.autonomous && !isExchangeIntent(input.autonomousIntentKey)
+                    ? (targetCharId ?? undefined)
+                    : undefined,
                   anchoredMsg?.createdAt ? new Date(anchoredMsg.createdAt).getTime() : undefined,
                 );
                 conversationAssistantSaved = true;
@@ -12710,7 +12801,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (chatMode === "conversation" && !input.impersonate && !input.regenerateMessageId) {
             recordAssistantActivity(
               input.chatId,
-              input.autonomous ? (targetCharId ?? undefined) : undefined,
+              // A character exchange turn is not a check-in, so it doesn't use up check-in follow-ups (#10835).
+              input.autonomous && !isExchangeIntent(input.autonomousIntentKey)
+                ? (targetCharId ?? undefined)
+                : undefined,
               savedMsg?.createdAt ? new Date(savedMsg.createdAt).getTime() : undefined,
             );
             await recordSavedAutonomousGeneration(targetCharId);
@@ -12887,7 +12981,25 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     : {}),
                 });
               }
+              // The same place for each DM, so its runtime writes where the message landed onto this exact record.
+              for (const { activity, command } of roleplayDmSent) {
+                const part = replyParts?.find((item) =>
+                  item.activity.some((entry) => entry.command === activity.command),
+                );
+                const partActivity = replyParts ? part?.activity : roleplayActivity;
+                const index = partActivity?.findIndex((entry) => entry.command === activity.command) ?? -1;
+                if (index < 0) continue;
+                command.roleplayActivityTarget = {
+                  messageId: (part?.message ?? savedMsg).id,
+                  swipeIndex: savedSwipeIndex ?? 0,
+                  activityIndex: (partActivity === savedActivity ? previousActivity.length : 0) + index,
+                };
+              }
             }
+            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
+            // Whether the message that keeps them was saved; with split parts that is the first part.
+            let influencesOwnerSaved: boolean | null = null;
             extraUpdate.generationReplay = buildGenerationReplay(input);
             // Every group reply retains this request's intent, even after other replies or system notes follow it.
             extraUpdate.lorebookGenerationTriggers = [...lorebookGenerationTriggers];
@@ -12976,6 +13088,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 "encryptedReasoning",
                 "advancedMemorySnapshot",
                 "startsNewAssistantBubble",
+                // The first part is the reply that used them; a regenerate of it replays them (#10825).
+                "connectedInfluences",
               ];
               const pick = (keys: string[]) =>
                 Object.fromEntries(keys.filter((key) => key in extraUpdate).map((key) => [key, extraUpdate[key]]));
@@ -12998,6 +13112,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   continuesAfterSceneBreak: true,
                   ...(outputTranslationConfig ? { automaticTranslationSource: part.content } : {}),
                 });
+                if (index === 0) influencesOwnerSaved = savedPart != null;
                 // The live reply keeps showing the rest, so the part appears above it without a repeat. While a
                 // rewrite agent holds the reply, the live reply stays empty until the rewrite arrives.
                 sendSseEvent(reply, {
@@ -13065,6 +13180,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 savedSwipeIndex !== null
                   ? await chats.updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex, extraUpdate)
                   : await chats.updateMessageExtra(savedMsg.id, extraUpdate);
+            }
+            if (influencesUsed && (influencesOwnerSaved ?? refreshedMsg != null)) {
+              // Only the first reply of the turn owns them. A failed reply never gets here, and a reply deleted before
+              // its record was saved leaves them queued too.
+              connectedInfluenceUse = null;
+              // The reply is saved with them; if marking them used fails, they stay queued and the reply goes on.
+              await influencesUsed.consume().catch((error) => {
+                logger.warn(error, "[generate] Could not mark connected influences used for chat %s", input.chatId);
+              });
             }
             // Activation statistics count successfully saved replies, not Continue chunks.
             if (!input.continueMessageId) {
@@ -13234,8 +13358,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Individual group mode: generate one response per character
           sendProgress("generating");
           let runningMessages = [...finalMessages];
+          // Exchange turns leave @mention handoffs to the exchange reply chain, which counts and caps the replies.
           const routeCharacterMentions =
-            !input.continueMessageId && (chatMode === "conversation" || chatMode === "roleplay");
+            !input.continueMessageId &&
+            (chatMode === "conversation" || chatMode === "roleplay") &&
+            !isExchangeIntent(input.autonomousIntentKey);
 
           if (generationGuideInstruction) {
             runningMessages.push({ role: "system", content: generationGuideInstruction });
@@ -13497,7 +13624,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let targetCharId =
             typeof input.forCharacterId === "string" && characterIds.includes(input.forCharacterId)
               ? input.forCharacterId
-              : ((chatMode === "conversation" ? availableGroupCharacters[0]?.id : characterIds[0]) ?? null);
+              : ((chatMode === "conversation"
+                  ? (
+                      availableGroupCharacters.find((character) => character.id === groupExchangeOpenerId) ??
+                      availableGroupCharacters[0]
+                    )?.id
+                  : characterIds[0]) ?? null);
           const sentMessages = [...finalMessages];
           // A user-message rewrite instruction stays last. A guide ("do not include a reply from {{user}}") after it
           // can turn the user's swipe into a character's reply.
@@ -15972,7 +16104,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const resolvedImageConnection = imgConnFull;
                   sendSseEvent(reply, {
                     type: "illustration_queued",
-                    data: { messageId },
+                    data: { messageId, reason: illData.reason },
                   });
                   // Queue image generation to run after the result loop so it doesn't
                   // block other agents (game state, trackers, rewrite agents).
@@ -17048,7 +17180,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                await handleConversationSideEffectCommand({
+                const sideEffectHandled = await handleConversationSideEffectCommand({
                   command,
                   characterId,
                   chatId: input.chatId,
@@ -17056,6 +17188,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   chars,
                   chats,
                 });
+                // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
+                if (sideEffectHandled && command.type === "influence") {
+                  sendSseEvent(reply, {
+                    type: "assistant_action",
+                    data: {
+                      action: "influence_sent",
+                      chatId: input.chatId,
+                      messageId,
+                      targetChatId: (await chats.getById(input.chatId))?.connectedChatId ?? null,
+                    },
+                  });
+                }
 
                 await handleConversationMusicCommand({
                   command,

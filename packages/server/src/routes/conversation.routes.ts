@@ -18,6 +18,7 @@ import {
   applyScheduleLinkEdits,
   findScheduleLinkGroups,
   hashScheduleDays,
+  normalizeGroupChatMode,
   normalizeLinkStamps,
   normalizeScheduleLinks,
   normalizeSharedPlans,
@@ -27,6 +28,8 @@ import {
   type ScheduleLinkCard,
 } from "@marinara-engine/shared";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
+import { readJobFallback } from "../services/generation/job-fallback.js";
+import { readFeatureModelConnections } from "../services/storage/feature-model-connections.js";
 import type { CharacterData, ConversationStatusOverride } from "@marinara-engine/shared";
 import {
   type LinkedSchedulePartner,
@@ -53,6 +56,8 @@ import {
   checkCharacterExchange,
   getActivityState,
   getAutonomousDailyBudget,
+  getEffectiveLastUserContactAt,
+  setFollowedChatUserContact,
   isAutonomousDailyBudgetExhausted,
   sharesAutonomousDailyBudget,
   recordUserActivity,
@@ -61,8 +66,20 @@ import {
   markGenerationInProgress,
   clearGenerationInProgress,
   initializeActivityFromMessages,
+  checkExchangeOpener,
+  exchangeRunsCapped,
+  readExchangeRuns,
+  type AutonomousCheckResult,
 } from "../services/conversation/autonomous.service.js";
+import { resolveActiveCharacterIds } from "./generate/generate-route-utils.js";
 import { getActiveTurnGame } from "../services/turn-games/turn-game-runner.service.js";
+import {
+  chatFollowsLinkedStoryTime,
+  mergeLastContact,
+  readFollowedChatLastContact,
+  readFollowedChatUserContactAt,
+  resolveStoryClockSource,
+} from "../services/conversation/story-clock.js";
 import {
   normalizePromptTimeZone,
   resolveConversationTimeZone,
@@ -185,7 +202,8 @@ function resolveAutonomousIntentPayload(
 ): AutonomousIntentPayload {
   if (!schedule) return { onCooldown: false };
   const state = getActivityState(chatId);
-  const msSinceUserLastSpoke = state?.lastUserMessageAt ? Date.now() - state.lastUserMessageAt : 0;
+  // Contact in a followed Roleplay counts, so a long-absence check-in waits while you play there (#10811).
+  const msSinceUserLastSpoke = state?.lastUserMessageAt ? Date.now() - getEffectiveLastUserContactAt(state) : 0;
   const hadUnansweredUserMessage = state ? state.lastUserMessageAt > state.lastAssistantMessageAt : false;
   const intent = resolveIntent(schedule, msSinceUserLastSpoke, hadUnansweredUserMessage, now);
   // A shared-limit group checks in after a long absence once, not once per character (#7055).
@@ -478,11 +496,20 @@ export async function conversationRoutes(app: FastifyInstance) {
     return updatedChats;
   }
 
+  /** Which Model writes a schedule: the request's pick, else the Schedules job, else the chat's Model (null = Main). */
+  async function pickScheduleConnectionId(requested: string | null | undefined, chatConnectionId: string | null) {
+    return requested || (await readFeatureModelConnections(app.db)).scheduleConnectionId || chatConnectionId || null;
+  }
+
   async function createConversationAgentProvider(
     conn: NonNullable<Awaited<ReturnType<typeof connections.getWithKey>>>,
     baseUrl: string,
   ) {
-    const fallbackConnection = await connections.getFallbackForAgents();
+    // The Schedules job's own "If it fails" Model answers when it is set; unset, the agents fallback does.
+    const featureModels = await readFeatureModelConnections(app.db);
+    const fallbackConnection = featureModels.scheduleFallbackConnectionId
+      ? await readJobFallback(connections, featureModels, "scheduleFallbackConnectionId", conn.id)
+      : await connections.getFallbackForAgents();
     return withConnectionFallbackProvider({
       primary: createLLMProvider(
         conn.provider,
@@ -521,7 +548,10 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     const { conn, error: connectionError } = await resolveConversationScheduleConnection(
       connections,
-      typeof connectionId === "string" ? connectionId : (chat?.connectionId ?? null),
+      await pickScheduleConnectionId(
+        typeof connectionId === "string" ? connectionId : null,
+        chat?.connectionId ?? null,
+      ),
     );
     if (!conn) return { errorStatus: 400 as const, error: connectionError ?? "No connection configured" };
     const baseUrl = resolveBaseUrl(conn);
@@ -1050,7 +1080,10 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Resolve connection (need decrypted API key; "random" is a sentinel, not a persisted connection id)
     const { conn, error: connectionError } = await resolveConversationScheduleConnection(
       connections,
-      (typeof req.body.connectionId === "string" && req.body.connectionId) || (chat?.connectionId ?? null),
+      await pickScheduleConnectionId(
+        typeof req.body.connectionId === "string" ? req.body.connectionId : null,
+        chat?.connectionId ?? null,
+      ),
     );
     if (!conn) return reply.status(400).send({ error: connectionError ?? "No connection configured" });
     const baseUrl = resolveBaseUrl(conn);
@@ -1316,7 +1349,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     const chat = await chats.getById(req.params.chatId);
     if (!chat) return notFound(reply, "Chat not found");
 
-    const [presence, lastContactMap] = await Promise.all([
+    const [presence, ownLastContact] = await Promise.all([
       chats.resolveConversationPresenceState(req.params.chatId),
       chats.lastContactByCharacter(req.params.chatId),
     ]);
@@ -1324,6 +1357,11 @@ export async function conversationRoutes(app: FastifyInstance) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
+    // "Follow roleplay time" (#10811): a character's messages in the followed Roleplay count as contact too.
+    const storySource = await resolveStoryClockSource(chat, meta, chats);
+    const lastContactMap = storySource
+      ? mergeLastContact(ownLastContact, await readFollowedChatLastContact(storySource, chats), characterIds)
+      : ownLastContact;
 
     const now = new Date();
     const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));
@@ -1432,8 +1470,13 @@ export async function conversationRoutes(app: FastifyInstance) {
     const nowInstant = new Date();
     const promptNow = toZonedWallClockDate(nowInstant, promptTimeZone);
 
-    // Check if autonomous messages are enabled
-    if (!meta.autonomousMessages) {
+    const characterIds: string[] =
+      typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
+    const checkInsOn = meta.autonomousMessages === true;
+    // Character Exchanges start on their own, with or without check-ins (#10835). Not in shared rooms, which
+    // generate for one character at a time.
+    const exchangesOn = meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
+    if (!checkInsOn && !exchangesOn) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
 
@@ -1442,8 +1485,6 @@ export async function conversationRoutes(app: FastifyInstance) {
     }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);
-    const characterIds: string[] =
-      typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const isGroup = characterIds.length > 1;
     const sharedCadence = isGroup && sharesAutonomousDailyBudget(meta);
     const hasRoutineSchedules = hasSchedules(schedules);
@@ -1515,6 +1556,18 @@ export async function conversationRoutes(app: FastifyInstance) {
       }
     }
 
+    // "Follow roleplay time" (#10811): your latest turn in the followed Roleplay or Game counts as contact. Only a row
+    // read per check; the cached lookup reads that chat's messages again only after they change (#5592).
+    // ponytail: a client that delays its own request after this check (presence delay, minutes) is not rechecked, so a
+    // Roleplay turn inside that window can still let one check-in through. The server's busy-delay timer rechecks;
+    // move the recheck into /api/generate for autonomous requests if that window shows up in use.
+    if (chatFollowsLinkedStoryTime(chat, meta)) {
+      const storySource = await resolveStoryClockSource(chat, meta, chats);
+      setFollowedChatUserContact(chatId, storySource ? await readFollowedChatUserContactAt(storySource, chats) : 0);
+    } else {
+      setFollowedChatUserContact(chatId, 0);
+    }
+
     // Filter out characters busy in an active scene
     const sceneBusyCharIds = meta.multiplayer ? [] : await resolveSceneBusyCharacterIds(chats, chatId, meta);
     const filteredSchedules = { ...autonomySchedules };
@@ -1538,13 +1591,15 @@ export async function conversationRoutes(app: FastifyInstance) {
     const turnGameActiveResponse = () =>
       reply.send({ shouldTrigger: false, characterIds: [], reason: "turn_game_active", inactivityMs: 0 });
 
-    const result = checkAutonomousMessaging(chatId, filteredSchedules, isGroup, {
-      maxFollowups: req.body.maxFollowups,
-      statusOverrides,
-      actualNow: nowInstant,
-      scheduleNow: promptNow,
-      sharedCadence,
-    });
+    const result: AutonomousCheckResult = checkInsOn
+      ? checkAutonomousMessaging(chatId, filteredSchedules, isGroup, {
+          maxFollowups: req.body.maxFollowups,
+          statusOverrides,
+          actualNow: nowInstant,
+          scheduleNow: promptNow,
+          sharedCadence,
+        })
+      : { shouldTrigger: false, characterIds: [], reason: "none", inactivityMs: 0 };
     if (result.reason === "generation_in_progress") return reply.send(result);
 
     if (result.shouldTrigger) {
@@ -1573,14 +1628,9 @@ export async function conversationRoutes(app: FastifyInstance) {
       if (blockedReason) return reply.send(blockedAutonomousResponse(blockedReason));
     }
 
-    const longAbsence = resolveLongAbsenceCandidate(
-      chatId,
-      filteredSchedules,
-      statusOverrides,
-      meta,
-      nowInstant,
-      promptNow,
-    );
+    const longAbsence = checkInsOn
+      ? resolveLongAbsenceCandidate(chatId, filteredSchedules, statusOverrides, meta, nowInstant, promptNow)
+      : null;
     if (longAbsence) {
       if ("blockedReason" in longAbsence) return reply.send(blockedAutonomousResponse(longAbsence.blockedReason));
       if (await turnGameBlocks()) return turnGameActiveResponse();
@@ -1590,7 +1640,7 @@ export async function conversationRoutes(app: FastifyInstance) {
         shouldTrigger: true,
         characterIds: [longAbsence.characterId],
         reason: "user_inactivity",
-        inactivityMs: state?.lastUserMessageAt ? Date.now() - state.lastUserMessageAt : 0,
+        inactivityMs: state?.lastUserMessageAt ? Date.now() - getEffectiveLastUserContactAt(state) : 0,
         generationStartedAt,
         ...longAbsence.intent,
       });
@@ -1599,7 +1649,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Offline catch-up: if any character is now online and last messages are from user
     // This catches the case where user sent messages while character was offline.
     // Now that they're online, trigger a catch-up generation.
-    if (hasRoutineSchedules) {
+    if (checkInsOn && hasRoutineSchedules) {
       const catchUpCandidates = characterIds.flatMap((cid) => {
         if (sceneBusyCharIds.includes(cid)) return [];
         const schedule = autonomySchedules[cid];
@@ -1648,6 +1698,49 @@ export async function conversationRoutes(app: FastifyInstance) {
             });
           }
           if (blockedReason) return reply.send(blockedAutonomousResponse(blockedReason));
+        }
+      }
+    }
+
+    // No check-in is due: maybe the characters start something among themselves (#10835).
+    if (exchangesOn) {
+      if (exchangeRunsCapped(meta)) return reply.send({ ...result, reason: "exchange_cap" });
+      // Paused members and characters busy in a scene neither open nor count as company.
+      const activeIds = new Set(resolveActiveCharacterIds(characterIds, meta, { allowEmpty: true }));
+      const openerSchedules = Object.fromEntries(
+        Object.entries(filteredSchedules).filter(([characterId]) => activeIds.has(characterId)),
+      );
+      if (Object.keys(openerSchedules).length >= 2) {
+        const opener = checkExchangeOpener(chatId, openerSchedules, {
+          statusOverrides,
+          actualNow: nowInstant,
+          scheduleNow: promptNow,
+          exchangesSinceUserMessage: readExchangeRuns(meta).sinceUserMessage,
+        });
+        if (opener.reason === "generation_in_progress") return reply.send(opener);
+        if (opener.shouldTrigger) {
+          if (await turnGameBlocks()) return turnGameActiveResponse();
+          // With a shared limit, an opener never takes the day's last check-in (#7055), as exchange replies don't.
+          const openerId = opener.characterIds.find(
+            (characterId) =>
+              !isAutonomousDailyBudgetExhausted(
+                characterId,
+                autonomySchedules[characterId],
+                sharesAutonomousDailyBudget(meta)
+                  ? { ...meta, ...buildAutonomousDailyBudgetPatch(meta, characterId) }
+                  : meta,
+              ),
+          );
+          if (!openerId) return reply.send(blockedAutonomousResponse("daily_budget_exhausted"));
+          const generationStartedAt = markGenerationInProgress(chatId);
+          return reply.send({
+            ...opener,
+            characterIds: [openerId],
+            generationStartedAt,
+            autonomousIntentKey: "exchange_opener",
+            // Grouped: the one request already holds several speakers, so no reply chain follows it.
+            chainExchangeReplies: normalizeGroupChatMode(meta.groupChatMode) === "individual",
+          });
         }
       }
     }
@@ -1717,6 +1810,9 @@ export async function conversationRoutes(app: FastifyInstance) {
     if (!meta.characterExchanges) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 });
     }
+    if (meta.sceneStatus === "active") {
+      return reply.send({ shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 });
+    }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);
     // Exchanges only read status and talkativeness, so the user status here does not matter.
@@ -1727,6 +1823,11 @@ export async function conversationRoutes(app: FastifyInstance) {
     const filteredSchedules = { ...autonomySchedules };
     for (const busyId of sceneBusyCharIds) {
       delete filteredSchedules[busyId];
+    }
+    // Paused members don't answer, as for the opener.
+    const activeIds = new Set(resolveActiveCharacterIds(characterIds, meta, { allowEmpty: true }));
+    for (const id of Object.keys(filteredSchedules)) {
+      if (!activeIds.has(id)) delete filteredSchedules[id];
     }
     const messages = await chats.listMessages(chatId);
     initializeActivityFromMessages(
@@ -1764,7 +1865,12 @@ export async function conversationRoutes(app: FastifyInstance) {
         });
       }
       const generationStartedAt = markGenerationInProgress(chatId);
-      return reply.send({ ...result, characterIds: [allowedCharacterId], generationStartedAt });
+      return reply.send({
+        ...result,
+        characterIds: [allowedCharacterId],
+        generationStartedAt,
+        autonomousIntentKey: "exchange_reply",
+      });
     }
     return reply.send(result);
   });

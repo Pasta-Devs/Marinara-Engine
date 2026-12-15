@@ -87,10 +87,7 @@ import {
   type UseChatAgentsOptions,
 } from "./use-chat-agents";
 import { Spinner } from "../../../components/ui/Spinner";
-
-function getMusicProviderLabel(provider: MusicProvider): string {
-  return provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
-}
+import { getMusicProviderLabel, useMusicProviderChoices } from "../../../lib/music-sources";
 
 type RoleplayAgentsSectionProps = Pick<
   UseChatAgentsOptions,
@@ -160,6 +157,7 @@ export function RoleplayAgentsSection({
   setShowAgentSuiteModal,
 }: RoleplayAgentsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const musicProviderChoices = useMusicProviderChoices();
   const { t } = useTranslation();
   const {
     activeGeneration,
@@ -649,7 +647,7 @@ export function RoleplayAgentsSection({
               <AgentSettingsSegmentedControl<MusicProvider>
                 value={musicPlayerSource}
                 columns={3}
-                options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+                options={musicProviderChoices.map((provider) => ({
                   id: provider,
                   label: getMusicProviderLabel(provider),
                 }))}
@@ -1173,7 +1171,7 @@ export function RoleplayAgentsSection({
                   <AgentSettingsSegmentedControl<MusicProvider>
                     value={musicPlayerSource}
                     columns={3}
-                    options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+                    options={musicProviderChoices.map((provider) => ({
                       id: provider,
                       label: getMusicProviderLabel(provider),
                     }))}
@@ -1200,9 +1198,11 @@ export function RoleplayAgentsSection({
                       ? localizeUi("ui.chat.chatsettingsdrawer.roleplayDjQueuesSeveralFittingTracksWhenItChanges")
                       : musicPlayerSource === "youtube"
                         ? localizeUi("ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube")
-                        : effectiveCustomMusicSource === "folder"
-                          ? localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd")
-                          : localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd")}
+                        : musicPlayerSource.startsWith("package:")
+                          ? localizeUi("ui.chat.chatsettingsdrawer.packageMusicModePlaysFromTheActivePackage")
+                          : effectiveCustomMusicSource === "folder"
+                            ? localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd")
+                            : localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd")}
                   </p>
                 </AgentSettingsCard>
               )}

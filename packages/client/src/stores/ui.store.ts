@@ -39,6 +39,8 @@ import {
   type ScenePromptPreferences,
   type ScenePackageOrigin,
   isJsonRecord,
+  normalizeMusicPlayerSource,
+  type MusicPlayerSource as SharedMusicPlayerSource,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -195,7 +197,9 @@ export function normalizeSidebarSide(value: unknown): SidebarSide {
 }
 export type TrackerThoughtBubbleDisplay = "inline" | "floating";
 export type TrackerStatDisplayMode = "bars" | "gauges";
-export type MusicPlayerSource = "spotify" | "youtube" | "custom";
+/** The Engine's own music players, or `package:<id>` for a source an installed package registered (Capability API
+ *  1.857). */
+export type MusicPlayerSource = SharedMusicPlayerSource;
 export const TRACKER_TEMPERATURE_UNITS = ["celsius", "fahrenheit"] as const;
 export type TrackerTemperatureUnit = (typeof TRACKER_TEMPERATURE_UNITS)[number];
 /** The Image settings page's sections. */
@@ -926,6 +930,25 @@ export interface CustomQuickReply {
 export type MariPanelSortMode = "az" | "za" | "newest" | "oldest";
 export type MariEditViewMode = "easy" | "raw";
 
+export type ContextMenuSurface = "library" | "chat" | "chatBackground";
+export type ContextMenuSurfaces = Record<ContextMenuSurface, boolean>;
+
+export const DEFAULT_CONTEXT_MENU_SURFACES: ContextMenuSurfaces = {
+  library: true,
+  chat: true,
+  chatBackground: true,
+};
+
+function normalizeContextMenuSurfaces(value: unknown): ContextMenuSurfaces {
+  if (!value || typeof value !== "object") return { ...DEFAULT_CONTEXT_MENU_SURFACES };
+  const record = value as Record<string, unknown>;
+  return {
+    library: record.library !== false,
+    chat: record.chat !== false,
+    chatBackground: record.chatBackground !== false,
+  };
+}
+
 export interface UIState {
   /** Transient: the initial cross-device settings fetch has settled. */
   settingsSyncReady: boolean;
@@ -1449,6 +1472,8 @@ export interface UIState {
   youtubePlayerVolume: number;
   /** User-set local Custom music player volume (0–100). The DJ can also steer this. */
   localMusicPlayerVolume: number;
+  /** User-set volume (0–100) for a package's registered music source. */
+  packageMusicPlayerVolume: number;
   /** User-set Conversation Call character voice volume (0–100). */
   conversationCallVoiceVolume: number;
   /** When true, mute character voices in Conversation Calls. */
@@ -1467,6 +1492,10 @@ export interface UIState {
   editLastMessageOnArrowUp: boolean;
   /** When true, double-clicking or double-tapping a Roleplay message opens it for editing. */
   editMessageOnDoubleClick: boolean;
+  /** Master switch for desktop right-click context menus. */
+  contextMenusEnabled: boolean;
+  /** Per-surface toggles for desktop right-click context menus. */
+  contextMenuSurfaces: ContextMenuSurfaces;
   /** Persisted controls shown in the Chat Summary popover settings window. */
   summaryPopoverSettings: SummaryPopoverSettings;
   /** Last-used preferences for generating character/user-initiated roleplay scenes. */
@@ -1556,6 +1585,7 @@ export interface UIState {
    * the old "notificationPosition" (top by default) does not carry over and everyone starts at the bottom.
    */
   toastPosition: "top" | "bottom";
+  showIllustratorReasonToasts: boolean;
   chatWizardDefaults: Partial<Record<ChatWizardMode, ChatWizardDefaults>>;
   conversationBrowserNotifications: boolean;
   conversationMobileNotifications: boolean;
@@ -1986,6 +2016,7 @@ export interface UIState {
   setMusicPlayerSource: (v: MusicPlayerSource) => void;
   setYoutubePlayerVolume: (v: number) => void;
   setLocalMusicPlayerVolume: (v: number) => void;
+  setPackageMusicPlayerVolume: (v: number) => void;
   setConversationCallVoiceVolume: (v: number) => void;
   setConversationCallVoiceMuted: (v: boolean) => void;
   setSpotifyMobileWidgetCollapsed: (v: boolean) => void;
@@ -1996,6 +2027,8 @@ export interface UIState {
   setFeatureTipsEnabled: (v: boolean) => void;
   setEditLastMessageOnArrowUp: (v: boolean) => void;
   setEditMessageOnDoubleClick: (v: boolean) => void;
+  setContextMenusEnabled: (v: boolean) => void;
+  setContextMenuSurfaceEnabled: (surface: ContextMenuSurface, enabled: boolean) => void;
   setSummaryPopoverSettings: (settings: Partial<SummaryPopoverSettings>) => void;
   setScenePromptPreferences: (preferences: ScenePromptPreferences) => void;
   setSceneOriginFocus: (origin: ScenePackageOrigin | null) => void;
@@ -2049,6 +2082,7 @@ export interface UIState {
   setGameNotificationSound: (v: boolean) => void;
   setNotificationSoundsOnlyWhenUnfocused: (v: boolean) => void;
   setToastPosition: (v: "top" | "bottom") => void;
+  setShowIllustratorReasonToasts: (enabled: boolean) => void;
   setChatWizardDefaults: (mode: ChatWizardMode, defaults: ChatWizardDefaults | null) => void;
   setConversationBrowserNotifications: (v: boolean) => void;
   setConversationMobileNotifications: (v: boolean) => void;
@@ -2508,6 +2542,7 @@ export function pickSyncedSettings(state: UIState) {
     musicPlayerSource: state.musicPlayerSource,
     youtubePlayerVolume: state.youtubePlayerVolume,
     localMusicPlayerVolume: state.localMusicPlayerVolume,
+    packageMusicPlayerVolume: state.packageMusicPlayerVolume,
     conversationCallVoiceVolume: state.conversationCallVoiceVolume,
     conversationCallVoiceMuted: state.conversationCallVoiceMuted,
     spotifyMobileWidgetCollapsed: state.spotifyMobileWidgetCollapsed,
@@ -2517,6 +2552,8 @@ export function pickSyncedSettings(state: UIState) {
     swipeGestures: state.swipeGestures,
     editLastMessageOnArrowUp: state.editLastMessageOnArrowUp,
     editMessageOnDoubleClick: state.editMessageOnDoubleClick,
+    contextMenusEnabled: state.contextMenusEnabled,
+    contextMenuSurfaces: state.contextMenuSurfaces,
     summaryPopoverSettings: state.summaryPopoverSettings,
     scenePromptPreferences: state.scenePromptPreferences,
     chatFontColor: state.chatFontColor,
@@ -2577,6 +2614,7 @@ export function pickSyncedSettings(state: UIState) {
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
     toastPosition: state.toastPosition,
+    showIllustratorReasonToasts: state.showIllustratorReasonToasts,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -2831,6 +2869,7 @@ export function pickPersistedUIState(state: UIState) {
     musicPlayerSource: state.musicPlayerSource,
     youtubePlayerVolume: state.youtubePlayerVolume,
     localMusicPlayerVolume: state.localMusicPlayerVolume,
+    packageMusicPlayerVolume: state.packageMusicPlayerVolume,
     conversationCallVoiceVolume: state.conversationCallVoiceVolume,
     conversationCallVoiceMuted: state.conversationCallVoiceMuted,
     spotifyMobileWidgetCollapsed: state.spotifyMobileWidgetCollapsed,
@@ -2840,6 +2879,8 @@ export function pickPersistedUIState(state: UIState) {
     swipeGestures: state.swipeGestures,
     editLastMessageOnArrowUp: state.editLastMessageOnArrowUp,
     editMessageOnDoubleClick: state.editMessageOnDoubleClick,
+    contextMenusEnabled: state.contextMenusEnabled,
+    contextMenuSurfaces: state.contextMenuSurfaces,
     summaryPopoverSettings: state.summaryPopoverSettings,
     scenePromptPreferences: state.scenePromptPreferences,
     chatFontColor: state.chatFontColor,
@@ -2913,6 +2954,7 @@ export function pickPersistedUIState(state: UIState) {
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
     toastPosition: state.toastPosition,
+    showIllustratorReasonToasts: state.showIllustratorReasonToasts,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -3234,6 +3276,7 @@ export const useUIStore = create<UIState>()(
         musicPlayerSource: "youtube" as MusicPlayerSource,
         youtubePlayerVolume: 70,
         localMusicPlayerVolume: 70,
+        packageMusicPlayerVolume: 70,
         conversationCallVoiceVolume: 100,
         conversationCallVoiceMuted: false,
         spotifyMobileWidgetCollapsed: true,
@@ -3243,6 +3286,8 @@ export const useUIStore = create<UIState>()(
         swipeGestures: true,
         editLastMessageOnArrowUp: true,
         editMessageOnDoubleClick: true,
+        contextMenusEnabled: true,
+        contextMenuSurfaces: { ...DEFAULT_CONTEXT_MENU_SURFACES },
         summaryPopoverSettings: DEFAULT_SUMMARY_POPOVER_SETTINGS,
         scenePromptPreferences: DEFAULT_SCENE_PROMPT_PREFERENCES,
         sceneOriginFocus: null,
@@ -3289,6 +3334,7 @@ export const useUIStore = create<UIState>()(
         gameNotificationSound: true,
         notificationSoundsOnlyWhenUnfocused: false,
         toastPosition: "bottom",
+        showIllustratorReasonToasts: false,
         chatWizardDefaults: {},
         conversationBrowserNotifications: false,
         conversationMobileNotifications: false,
@@ -4178,6 +4224,8 @@ export const useUIStore = create<UIState>()(
           }),
         setYoutubePlayerVolume: (v) => set({ youtubePlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setLocalMusicPlayerVolume: (v) => set({ localMusicPlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
+        setPackageMusicPlayerVolume: (v) =>
+          set({ packageMusicPlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setConversationCallVoiceVolume: (v) =>
           set({ conversationCallVoiceVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setConversationCallVoiceMuted: (v) => set({ conversationCallVoiceMuted: v }),
@@ -4199,6 +4247,11 @@ export const useUIStore = create<UIState>()(
         setFeatureTipsEnabled: (v) => set({ featureTipsEnabled: v }),
         setEditLastMessageOnArrowUp: (v) => set({ editLastMessageOnArrowUp: v }),
         setEditMessageOnDoubleClick: (v) => set({ editMessageOnDoubleClick: v }),
+        setContextMenusEnabled: (v) => set({ contextMenusEnabled: v }),
+        setContextMenuSurfaceEnabled: (surface, enabled) =>
+          set((state) => ({
+            contextMenuSurfaces: { ...state.contextMenuSurfaces, [surface]: enabled },
+          })),
         setSummaryPopoverSettings: (settings) =>
           set((state) => ({
             summaryPopoverSettings: normalizeSummaryPopoverSettings({
@@ -4385,6 +4438,7 @@ export const useUIStore = create<UIState>()(
         setGameNotificationSound: (v) => set({ gameNotificationSound: v }),
         setNotificationSoundsOnlyWhenUnfocused: (v) => set({ notificationSoundsOnlyWhenUnfocused: v }),
         setToastPosition: (v) => set({ toastPosition: v === "top" ? "top" : "bottom" }),
+        setShowIllustratorReasonToasts: (enabled) => set({ showIllustratorReasonToasts: enabled }),
         setChatWizardDefaults: (mode, defaults) =>
           set((state) => {
             const next = { ...state.chatWizardDefaults };
@@ -4979,11 +5033,7 @@ export const useUIStore = create<UIState>()(
         if (version <= 44) {
           const spotifyEnabled = persisted.spotifyPlayerEnabled === true;
           const youtubeEnabled = persisted.youtubePlayerEnabled !== false;
-          if (
-            persisted.musicPlayerSource !== "spotify" &&
-            persisted.musicPlayerSource !== "youtube" &&
-            persisted.musicPlayerSource !== "custom"
-          ) {
+          if (normalizeMusicPlayerSource(persisted.musicPlayerSource) !== persisted.musicPlayerSource) {
             persisted.musicPlayerSource = spotifyEnabled ? "spotify" : "youtube";
           }
           if (persisted.musicPlayerEnabled === undefined) {
@@ -5348,6 +5398,8 @@ export const useUIStore = create<UIState>()(
           chatWidgetApplyFont: persisted.chatWidgetApplyFont === true,
           chatWidgetApplyShape: persisted.chatWidgetApplyShape === true,
           chatWidgetApplyColors: persisted.chatWidgetApplyColors === true,
+          contextMenusEnabled: persisted.contextMenusEnabled !== false,
+          contextMenuSurfaces: normalizeContextMenuSurfaces(persisted.contextMenuSurfaces),
         };
       },
       partialize: pickPersistedUIState,

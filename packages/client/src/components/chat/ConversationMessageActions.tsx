@@ -147,6 +147,9 @@ export interface ConversationMessageActionsProps {
   onCloseMobileSheet?: () => void;
   /** Speak or stop this message aloud; omit to hide the button (text to speech is off). */
   speech?: { speaking: boolean; loading: boolean; disabled: boolean; hasContent: boolean; onToggle: () => void };
+  /** Optional point-anchored right-click menu state for the message row. */
+  contextMenu?: { x: number; y: number; targetDocument: Document } | null;
+  onCloseContextMenu?: () => void;
 }
 
 export function ConversationMessageActions({
@@ -184,6 +187,8 @@ export function ConversationMessageActions({
   swipeCount = 1,
   onCloseMobileSheet,
   speech,
+  contextMenu,
+  onCloseContextMenu,
 }: ConversationMessageActionsProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -230,6 +235,14 @@ export function ConversationMessageActions({
     opener?: HTMLElement | null;
     keyboard?: boolean;
   }>(null);
+  // Right-clicking the message text opens its ⋯ menu at the pointer (Settings > Right-click context menus).
+  useEffect(() => {
+    if (!contextMenu) return;
+    onCloseContextMenu?.();
+    if (!barRef.current?.querySelector("button[data-message-more]")) return;
+    setMarksOpen(false);
+    setMoreAnchor({ left: contextMenu.x, top: contextMenu.y, bottom: contextMenu.y, right: contextMenu.x });
+  }, [contextMenu, onCloseContextMenu]);
   // Both pills line up with the message's own box (a bubble in bubble themes), not the full row.
   const bottomBarRef = useRef<HTMLDivElement>(null);
   const findMessageBox = (bar: HTMLElement) =>

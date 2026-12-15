@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -178,7 +179,8 @@ for (const mode of ["roleplay", "conversation", "game"] as const) {
           const action = row.getByRole("button", { name: "Regenerate", exact: true });
           if (isMobile) {
             // Use touch input and keep an already revealed action bar open.
-            if (!(await action.isVisible())) await row.tap();
+            if (mode === "roleplay") await showMessageActions(row);
+            else if (!(await action.isVisible())) await row.tap();
             await action.tap();
             await page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true }).tap();
           } else {
