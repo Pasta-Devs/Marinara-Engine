@@ -1094,22 +1094,34 @@ export async function summaryHidingPatch(
   if (hide) {
     const allMessages = await storage.listMessages(chatId);
     const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
-    nextEntries = [];
-    for (const entry of entries) {
-      if (!entry.enabled || !entry.messageIds?.length) {
-        nextEntries.push(entry);
-        continue;
+    const { MIN } = SUMMARY_TAIL_MESSAGES;
+    const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
+    const visible = allMessages.filter((message) => !isMessageHiddenFromAI(message));
+    const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
+    const messagePosition = new Map(allMessages.map((message, index) => [message.id, index]));
+
+    const eligibleByEntry = entries.map((entry) => {
+      if (!entry.enabled || !entry.messageIds?.length) return [];
+      return Array.from(new Set(entry.messageIds))
+        .filter((id) => messagePosition.has(id) && !tailIdSet.has(id))
+        .sort((left, right) => (messagePosition.get(left) ?? 0) - (messagePosition.get(right) ?? 0));
+    });
+    const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
+    const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
+    const unclaimedFlipped = new Set(flippedIds);
+
+    nextEntries = entries.map((entry, index) => {
+      const eligible = eligibleByEntry[index]!;
+      if (eligible.length === 0) return entry;
+      const newlyOwned: string[] = [];
+      for (const id of eligible) {
+        if (unclaimedFlipped.delete(id)) newlyOwned.push(id);
       }
-      const eligibleToHide = computeSummaryHideIds({ messages: allMessages, entryMessageIds: entry.messageIds, tail });
-      const hiddenMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, eligibleToHide, true) : [];
-      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...hiddenMessageIds]));
-      nextEntries.push(
-        ownedHiddenMessageIds.length > 0
-          ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
-          : entry,
-      );
-    }
+      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...newlyOwned]));
+      return ownedHiddenMessageIds.length > 0
+        ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
+        : entry;
+    });
   } else {
     const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
     if (summaryOwnedHiddenIds.length > 0) {
