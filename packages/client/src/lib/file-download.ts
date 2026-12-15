@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { getAndroidBridgeToken } from "./android-bridge";
+import { dataImageUrlToFile } from "./data-image-file";
 import { isIosWebKitBrowser } from "./generation-stream-policy";
 
 type MarinaraAndroidFileBridge = {
@@ -60,11 +61,18 @@ export function shouldUseIosImageShare(): boolean {
   return isIosDevice() && typeof navigator.share === "function";
 }
 
-/** Fetch and construct the image file before a later user gesture opens the iOS share sheet. */
-export async function prepareImageSave(url: string, filename: string): Promise<PreparedImageSave> {
+/** Read a URL's bytes. A data: image (a picture sent in chat) decodes here, since the CSP's connect-src refuses
+ *  fetch() of data: URLs (#10855). */
+async function readUrlBlob(url: string): Promise<Blob> {
+  if (url.startsWith("data:")) return dataImageUrlToFile(url, "image");
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Download failed (${response.status})`);
-  const blob = await response.blob();
+  return await response.blob();
+}
+
+/** Fetch and construct the image file before a later user gesture opens the iOS share sheet. */
+export async function prepareImageSave(url: string, filename: string): Promise<PreparedImageSave> {
+  const blob = await readUrlBlob(url);
   return {
     blob,
     file: new File([blob], filename, { type: blob.type || "image/png" }),
@@ -102,9 +110,7 @@ export async function saveBlobToDevice(blob: Blob, filename: string): Promise<vo
 
 /** Fetch a same-origin media URL and save it through the active browser or Android shell. */
 export async function downloadUrlToDevice(url: string, filename: string): Promise<void> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Download failed (${response.status})`);
-  await saveBlobToDevice(await response.blob(), filename);
+  await saveBlobToDevice(await readUrlBlob(url), filename);
 }
 
 type SaveFilePickerWindow = Window &
@@ -243,9 +249,7 @@ export async function saveExportFile(
 export async function saveExportUrl(url: string, filename: string): Promise<ExportSaveStatus> {
   let blob: Blob;
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Download failed (${response.status})`);
-    blob = await response.blob();
+    blob = await readUrlBlob(url);
   } catch (error) {
     await showExportError(error);
     return "failed";
