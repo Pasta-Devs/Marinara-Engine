@@ -12931,6 +12931,9 @@ const catalogEntrySchema = z
     }
   });
 
+/** How a catalog of rows written with entries but no `feeds` is refused (see `parseRulesetWithCatalogFiles`). */
+const CATALOG_ROWS_WITHOUT_FEEDS = 'A catalog of rows names the lists it "feeds"';
+
 const catalogSchema = z
   .object({
     id: sheetId,
@@ -13026,7 +13029,7 @@ const catalogSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["feeds"],
-          message: 'A catalog of rows names the lists it "feeds"',
+          message: CATALOG_ROWS_WITHOUT_FEEDS,
         });
       }
     }
@@ -22219,6 +22222,52 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
+/** A ruleset document parsed with each catalog file's entries written inline in place of its `asset`, so
+ *  that every name pointing into a catalog file is checked, as an inline catalog's is. `catalogFile` gives
+ *  a file's parsed JSON by its asset path; a file it lacks has no entries. */
+export function parseRulesetWithCatalogFiles(
+  ruleset: unknown,
+  catalogFile: (asset: string) => unknown,
+): RulesetParseResult {
+  if (!ruleset || typeof ruleset !== "object" || !Array.isArray((ruleset as { catalogs?: unknown }).catalogs))
+    return parseRulesetDefinition(ruleset);
+  // A file of no entries is read in empty, so a name into it is refused. Only one of rows with no `feeds`
+  // stays its header, since written inline it would need them, and is read empty once the ruleset parses.
+  const emptyFiles = new Set<number>();
+  const catalogs = (ruleset as { catalogs: unknown[] }).catalogs.map((header, index) => {
+    if (!header || typeof header !== "object" || typeof (header as { asset?: unknown }).asset !== "string")
+      return header;
+    const { asset, ...inline } = header as { asset: string };
+    const file = catalogFile(asset);
+    const entries = file && typeof file === "object" ? (file as { entries?: unknown }).entries : undefined;
+    const { holds = "rows", feeds } = inline as { holds?: unknown; feeds?: unknown };
+    if (Array.isArray(entries) && entries.length === 0 && holds === "rows" && feeds === undefined) {
+      emptyFiles.add(index);
+      return header;
+    }
+    return { ...inline, entries: entries ?? [] };
+  });
+  const parsed = parseRulesetDefinition({ ...ruleset, catalogs });
+  if (!parsed.ok || emptyFiles.size === 0) return parsed;
+  // The whole ruleset's checks again, with those catalogs read in as having no entries.
+  const issues: string[] = [];
+  const ctx = {
+    addIssue: (found: z.IssueData) => {
+      const path = found.path ?? [];
+      // The party sheet's own parse reads its catalogs again, and refuses one read in empty as it would one
+      // written inline with no feeds. Every other catalog passed that parse above, and these did as headers.
+      if (path[0] === "party" && path[1] === "catalogs" && found.message === CATALOG_ROWS_WITHOUT_FEEDS) return;
+      issues.push(`${path.join(".") || "(root)"}: ${found.message}`);
+    },
+    path: [],
+  } as unknown as z.RefinementCtx;
+  const catalogsRead = parsed.definition.catalogs?.map((one, index) =>
+    emptyFiles.has(index) ? { ...one, asset: undefined, entries: [] } : one,
+  );
+  refineRulesetDefinition({ ...parsed.definition, catalogs: catalogsRead }, ctx);
+  return issues.length ? { ok: false, issues: issues.slice(0, 40) } : parsed;
+}
+
 // Catalog helpers
 
 export type RulesetCatalogHeader = z.infer<typeof catalogSchema>;
@@ -24207,8 +24256,55 @@ function freedomIssues(
   }
 }
 
+/** The texts a row's column may read, trimmed and lower case: what it starts as and, scaled by steps of
+ *  text (1.411), each one the sheet may bring it to. */
+function rowColumnTexts(row: RulesetCatalogEntryRow, column: string): string[] {
+  const start = row.values?.[column];
+  return [
+    ...(typeof start === "string" ? [start] : []),
+    ...(row.scaled?.[column]?.texts ?? []).map(([, text]) => text),
+  ].map((text) => text.trim().toLowerCase());
+}
+
 /** Hanging on at 1 (1.400): health in points, harm the ruleset has, and on a sheet its own saves and
  *  pools. A creature's block has no sheet, so it neither spends nor tallies. */
+/** The names, trimmed and lower case, of the rows catalog entries write into lists that keep pools: the
+ *  counters a hang-on's `spends` (1.404) names. */
+function poolRowNames(definition: RulesetDefinition): Set<string> {
+  const rowNames = new Set<string>();
+  for (const list of definition.sheet.lists) {
+    if (!list.pools) continue;
+    for (const catalog of definition.catalogs ?? [])
+      for (const entry of catalog.entries ?? [])
+        for (const row of entry.rows ?? [])
+          if (row.list === list.id) for (const name of rowColumnTexts(row, list.pools.nameColumn)) rowNames.add(name);
+  }
+  return rowNames;
+}
+
+/** The names an entry's `usesOf` (1.239) finds another entry's counter by, trimmed and lower case: its
+ *  counter rows' own, and as a sheet finds any entry, its label and the name its rows are shown under,
+ *  of an entry that writes a row into a list that keeps pools. */
+function usesOfNames(definition: RulesetDefinition): Set<string> {
+  const names = poolRowNames(definition);
+  const lists = new Map(definition.sheet.lists.map((list) => [list.id, list]));
+  for (const catalog of definition.catalogs ?? [])
+    for (const entry of catalog.entries ?? []) {
+      if (!entry.rows?.some((row) => lists.get(row.list)?.pools)) continue;
+      names.add(entry.label.trim().toLowerCase());
+      for (const row of entry.rows) {
+        const list = lists.get(row.list);
+        // The column `rulesetEntryNameColumn` reads.
+        const shown =
+          definition.gm.sheetSummary.lists.find((one) => one.list === row.list)?.nameColumn ??
+          list?.pools?.nameColumn ??
+          list?.columns.find((column) => column.type === "text")?.id;
+        if (shown) for (const name of rowColumnTexts(row, shown)) names.add(name);
+      }
+    }
+  return names;
+}
+
 /** A hang-on's `spends` and `tally` (1.404): a declared pool by id, or a list row's pool by its name,
  *  a row some catalog entry writes into a list that keeps pools. */
 function hangsOnNameIssues(
@@ -24218,16 +24314,7 @@ function hangsOnNameIssues(
   add: (path: (string | number)[], message: string) => void,
 ): void {
   const pools = new Set(definition.sheet.live.pools.map((pool) => pool.id));
-  const rowNames = new Set<string>();
-  for (const list of definition.sheet.lists) {
-    if (!list.pools) continue;
-    for (const catalog of definition.catalogs ?? [])
-      for (const entry of catalog.entries ?? [])
-        for (const row of entry.rows ?? []) {
-          const name = row.list === list.id ? row.values?.[list.pools.nameColumn] : undefined;
-          if (typeof name === "string") rowNames.add(name.trim().toLowerCase());
-        }
-  }
+  const rowNames = poolRowNames(definition);
   const known = (name: string) => pools.has(name) || rowNames.has(name.trim().toLowerCase());
   if (hangs.spends !== undefined && !known(hangs.spends)) add([...at, "spends"], `Unknown pool "${hangs.spends}"`);
   if (hangs.save?.tally !== undefined && !known(hangs.save.tally))
@@ -25969,6 +26056,11 @@ export function rulesetCatalogEntryIssues(
       catalogId === catalog.id || (definition.catalogs ?? []).some((each) => each.id === catalogId && each.entries)
     );
   };
+  // The counters entries write, where every catalog that may write rows is here: none of them in a file of
+  // its own or borrowed. Only a catalog that feeds a list writes rows: a bestiary's, an item catalog's and
+  // one of entries that only grant write none.
+  const rowsUnseen = definition.catalogs?.some((each) => each.feeds && ((each.asset && !each.entries) || each.from));
+  let counterNames: Set<string> | undefined;
 
   const seen = new Set<string>();
   entries.forEach((entry, index) => {
@@ -26089,6 +26181,22 @@ export function rulesetCatalogEntryIssues(
       });
     }
     if (entry.creature) creatureIssues(definition, entry.creature, [index, "creature"], add, narrowedByLayers);
+    // What a creature carries is an item of the ruleset's (1.795). A catalog kept in its own file has no
+    // entries here yet: the whole ruleset's pass checks it. A borrowed creature names its lender's
+    // items, which a fight just leaves out where this ruleset has no item of that name (none, or an entry
+    // that is no item), so it is not dropped for one.
+    if (!catalog.from)
+      entry.creature?.inventory?.forEach((line, lineIndex) => {
+        if (line.item === undefined) return;
+        const at = [index, "creature", "inventory", lineIndex, "item"];
+        const catalogId = line.item.slice(0, line.item.indexOf("/"));
+        const other = definition.catalogs?.find((one) => one.id === catalogId);
+        if (!other) return add(at, `Unknown entry "${line.item}"`);
+        if (!other.entries || other.from) return;
+        const carried = other.entries.find((one) => `${catalogId}/${one.id}` === line.item);
+        if (!carried) add(at, `Unknown entry "${line.item}"`);
+        else if (!carried.item) add(at, `"${line.item}" is not an item`);
+      });
     if (entry.item) itemIssues(definition, entry.item, [index, "item"], add);
 
     for (const [filterId, value] of Object.entries(entry.filters ?? {})) {
@@ -26767,11 +26875,28 @@ export function rulesetCatalogEntryIssues(
         add([index, "mechanics", "amends", amendIndex, "entry"], `Unknown entry "${amend.entry}"`);
     });
     if (mechanics?.ignoresSurpriseWith) {
-      const catalogId = mechanics.ignoresSurpriseWith.slice(0, mechanics.ignoresSurpriseWith.indexOf("/"));
-      if (!definition.catalogs?.some((catalog) => catalog.id === catalogId)) {
-        add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
-      }
+      const ref = mechanics.ignoresSurpriseWith;
+      const catalogId = ref.slice(0, ref.indexOf("/"));
+      const target = definition.catalogs?.find((one) => one.id === catalogId);
+      if (!target) add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
+      // An entry used first, so one with mechanics. A catalog kept in its own file has no entries here
+      // yet: the whole ruleset's pass checks it. A borrowed entry names its lender's entry, which held
+      // here just shakes nothing off where this ruleset has none, so it is not dropped for one.
+      else if (
+        !catalog.from &&
+        target.entries &&
+        !target.from &&
+        !target.entries.some((one) => `${catalogId}/${one.id}` === ref && one.mechanics)
+      )
+        add([index, "mechanics", "ignoresSurpriseWith"], `No entry "${ref}" with mechanics to use`);
     }
+    // The counter it spends instead of its own (1.239), once every catalog's rows are here.
+    if (
+      mechanics?.usesOf !== undefined &&
+      !rowsUnseen &&
+      !(counterNames ??= usesOfNames(definition)).has(mechanics.usesOf.trim().toLowerCase())
+    )
+      add([index, "mechanics", "usesOf"], `No entry writes a counter named "${mechanics.usesOf}"`);
     if (mechanics?.zone?.obscures) {
       sightIssues(definition, mechanics.zone.obscures.pierced, [index, "mechanics", "zone", "obscures"], add);
     }
@@ -27253,17 +27378,9 @@ export function parseBorrowedRulesetCatalog(
   return { ok: true, entries, dropped };
 }
 
-/** Read a catalog asset against the ruleset that declares it. Never throws: an asset the Engine
- *  cannot use comes back as plain `path: message` lines, the same way a ruleset file does. */
-export function parseRulesetCatalogFile(
-  definition: RulesetDefinition,
-  catalogId: string,
-  input: unknown,
-  /** True when `definition` may have its layers applied: a game's, rather than the file as written. */
-  narrowedByLayers = false,
-): RulesetCatalogParseResult {
-  const catalog = definition.catalogs?.find((entry) => entry.id === catalogId);
-  if (!catalog) return { ok: false, issues: [`(root): "${catalogId}" is not a catalog of this ruleset`] };
+/** A catalog asset read for its shape alone, before `parseRulesetCatalogFile` reads its entries
+ *  against the ruleset. Never throws. */
+export function readRulesetCatalogFileShape(catalogId: string, input: unknown): RulesetCatalogParseResult {
   const shape = rulesetShapeIssue(input);
   if (shape) return { ok: false, issues: [shape] };
   const parsed = rulesetCatalogFileSchema.safeParse(stripRulesetComments(input));
@@ -27276,14 +27393,30 @@ export function parseRulesetCatalogFile(
   if (parsed.data.catalog !== catalogId) {
     return { ok: false, issues: [`catalog: this file is for "${parsed.data.catalog}", not "${catalogId}"`] };
   }
-  const issues = rulesetCatalogEntryIssues(definition, catalog, parsed.data.entries, narrowedByLayers);
+  return { ok: true, entries: parsed.data.entries };
+}
+
+/** Read a catalog asset against the ruleset that declares it. Never throws: an asset the Engine
+ *  cannot use comes back as plain `path: message` lines, the same way a ruleset file does. */
+export function parseRulesetCatalogFile(
+  definition: RulesetDefinition,
+  catalogId: string,
+  input: unknown,
+  /** True when `definition` may have its layers applied: a game's, rather than the file as written. */
+  narrowedByLayers = false,
+): RulesetCatalogParseResult {
+  const catalog = definition.catalogs?.find((entry) => entry.id === catalogId);
+  if (!catalog) return { ok: false, issues: [`(root): "${catalogId}" is not a catalog of this ruleset`] };
+  const read = readRulesetCatalogFileShape(catalogId, input);
+  if (!read.ok) return read;
+  const issues = rulesetCatalogEntryIssues(definition, catalog, read.entries, narrowedByLayers);
   if (issues.length > 0) {
     return {
       ok: false,
       issues: issues.slice(0, 40).map((issue) => `entries.${issue.path.join(".")}: ${issue.message}`),
     };
   }
-  return { ok: true, entries: parsed.data.entries };
+  return read;
 }
 
 // Stored sheets

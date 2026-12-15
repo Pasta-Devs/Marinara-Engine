@@ -532,7 +532,7 @@ Your `currencies` are the party's money. A coin is an item in the bags, a stack 
 - `group`: the gear a character takes once of each group (a class's and a background's). Taking the same group again is a choice the player makes in the dialog, and adds to what is already in the bag. Gear with no group is its own group, never the same as a group of the same name.
 - `fits` reads the sheet without its live state, as carrying does. It only orders the list.
 - Taking is all or nothing: gear too heavy for its bearer is refused whole, and the dialog says what it weighs against what they can still carry. An item a layer takes out of the game is left out and named, and so is a list all of whose items it takes out; coins of a coin a layer takes out are paid in the largest coin left of the same worth, and the dialog shows them that way. Gear of which nothing is left is refused, so it is never marked as taken for nothing. A service is never offered from a list.
-- The import checks every item (in an inline catalog; a catalog in its own file is checked when the gear is taken), coin, plain item and `fits` reference, refuses a service, and refuses a count that would need more stacks than a bag takes at once.
+- The import checks every item (one in a catalog file of its own when the package installs or its package file is imported), coin, plain item and `fits` reference, refuses a service, and refuses a count that would need more stacks than a bag takes at once.
 
 ## Markets
 

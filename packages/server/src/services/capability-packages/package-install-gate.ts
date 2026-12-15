@@ -22,7 +22,7 @@ import {
   eachRulesetBasicSave,
   isRulesetCatalogAssetPath,
   isRulesetLocaleAssetPath,
-  parseRulesetDefinition,
+  parseRulesetWithCatalogFiles,
   rulesetFakeIssue,
   type CapabilityCatalogPackage,
   type PackagedAgentDefinition,
@@ -13382,19 +13382,11 @@ function capabilityPackageInstallIssueFor(
   ) {
     return "A ruleset with zones that go off later or burn away requires schemaVersion 2 and capabilityApi 1.183 or newer";
   }
-  // A hang-on off a list row's pool (1.404) names a row a catalog file may write (1.405).
+  // A hang-on off a list row's pool (1.404) names a row a catalog file may write (1.405). (A catalog install
+  // reads every ruleset package whole, catalog files in, through readRulesetPackageFile before this gate.)
   if (carriesCreatureSpellcasting || carriesHangsOnRows388(ruleset, pools)) {
     // The references can only be checked once the catalog files are beside their headers.
-    const complete = {
-      ...ruleset,
-      catalogs: (Array.isArray(catalogs) ? catalogs : []).map((raw) => {
-        const header = plainRecord(raw);
-        if (!header || typeof header.asset !== "string") return raw;
-        const { asset, ...inline } = header;
-        return { ...inline, entries: plainRecord(catalogDocuments?.get(asset))?.entries ?? [] };
-      }),
-    };
-    const parsed = parseRulesetDefinition(complete);
+    const parsed = parseRulesetWithCatalogFiles(ruleset, (asset) => catalogDocuments?.get(asset));
     if (!parsed.ok) return parsed.issues.slice(0, 5).join("; ");
   }
   // Sizes and escape DCs, 1.103: new keys on the strict combat block, contest, creature and applies.
