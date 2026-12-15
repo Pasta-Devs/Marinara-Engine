@@ -122,6 +122,27 @@ export function isMessageIntent(value: string): value is MessageIntent {
   return MESSAGE_INTENTS.has(value as MessageIntent);
 }
 
+/**
+ * Why a character exchange turn happens (#10835). Kept apart from MessageIntent, so these never show in schedule
+ * settings, intent cooldowns or check-in follow-up counts.
+ */
+export type ExchangeIntent = "exchange_opener" | "exchange_reply";
+
+const EXCHANGE_INTENT_HINTS: Record<ExchangeIntent, string> = {
+  exchange_opener:
+    "You have a free moment and feel like talking with the other characters in this chat. Start something with them, not with the user: share something, ask one of them something, or pick up something from earlier.",
+  exchange_reply:
+    "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
+};
+
+export function isExchangeIntent(value: unknown): value is ExchangeIntent {
+  return value === "exchange_opener" || value === "exchange_reply";
+}
+
+export function getExchangeIntentHint(intent: ExchangeIntent): string {
+  return EXCHANGE_INTENT_HINTS[intent];
+}
+
 export function getIntentCooldowns(chatMeta: Record<string, unknown>, characterId: string): Record<string, string> {
   const all = chatMeta.intentCooldowns as Record<string, Record<string, string>> | undefined;
   return all?.[characterId] ?? {};

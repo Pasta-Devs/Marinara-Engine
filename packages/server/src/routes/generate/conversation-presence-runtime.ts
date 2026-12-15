@@ -76,6 +76,8 @@ export async function resolveConversationPresenceRuntime(args: {
   actualNow?: Date;
   promptNow: Date;
   forCharacterId?: string | null;
+  /** A Grouped Character Exchange opener (#10835): everyone may talk, this character goes first. */
+  groupExchangeOpenerId?: string | null;
   mentionedCharacterNames?: string[] | null;
   shouldAccountAutonomousGeneration: boolean;
   regenerateMessageId?: string | null;
@@ -183,6 +185,30 @@ export async function resolveConversationPresenceRuntime(args: {
 
   if (!args.regenerateMessageId && !args.impersonate) {
     respondingConvoCharInfo = respondingConvoCharInfo.filter((character) => effectiveStatus(character) !== "offline");
+  }
+  // A Grouped exchange opener (#10835): busy characters don't join a casual exchange, and the opener goes first.
+  const groupExchangeOpenerId = args.groupExchangeOpenerId;
+  if (groupExchangeOpenerId) {
+    respondingConvoCharInfo = respondingConvoCharInfo
+      .filter((character) => effectiveStatus(character) !== "dnd")
+      .sort((a, b) => Number(b.charId === groupExchangeOpenerId) - Number(a.charId === groupExchangeOpenerId));
+    // The opener gone, or nobody left to talk with: end quietly instead of saving an exchange someone else starts or
+    // one speaker has alone. Exchange turns skip the presence wait, so nothing removes responders after this.
+    if (
+      respondingConvoCharInfo.length < 2 ||
+      !respondingConvoCharInfo.some((character) => character.charId === groupExchangeOpenerId)
+    ) {
+      args.writeSse({ type: "done" });
+      args.endSse();
+      return buildPresenceResult({
+        ended: true,
+        convoCharInfo,
+        convoCharNames,
+        charNameList,
+        respondingCharacterIds: [],
+        args,
+      });
+    }
   }
   // A conversation with no character at all is answered as a plain assistant: there is nobody whose presence
   // could hold the reply back, and ending here sent the player nothing at all.

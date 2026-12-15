@@ -638,6 +638,20 @@ function applyOrdinalStamp(merged: MetadataPatch, stamp: OrdinalStamp | null): v
   else delete merged[METADATA_WRITE_ORDINALS_KEY];
 }
 
+function hasExchangeRunsSinceUserMessage(metadata: unknown): boolean {
+  let parsed: unknown = metadata;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return false;
+    }
+  }
+  const value = (parsed as { autonomousExchangeRunsSinceUserMessage?: unknown } | null)
+    ?.autonomousExchangeRunsSinceUserMessage;
+  return typeof value === "number" && value > 0;
+}
+
 function readUnreadCount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
@@ -2523,15 +2537,18 @@ export function createChatsStorage(db: DB) {
           if (
             current.autonomousUnreadCount === undefined &&
             current.autonomousUnreadCharacterIds === undefined &&
-            current.autonomousUnreadAt === undefined
+            current.autonomousUnreadAt === undefined &&
+            current.autonomousExchangeRunsUnseen === undefined
           ) {
             return current;
           }
 
+          // Opening the chat also lets paused Character Exchanges go on (#10835).
           return {
             autonomousUnreadCount: undefined,
             autonomousUnreadCharacterIds: undefined,
             autonomousUnreadAt: undefined,
+            autonomousExchangeRunsUnseen: undefined,
           };
         },
         { touchUpdatedAt: false },
@@ -2884,6 +2901,26 @@ export function createChatsStorage(db: DB) {
         createdAt: timestamp,
       });
       await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
+      // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
+      // comes through here, whichever route sent it.
+      // The count is read inside the metadata queue: an opener saved just before this message must not survive the
+      // reset. Not awaited, because some callers save messages while they hold that queue and would wait on
+      // themselves. The message is already saved, so a failed reset only logs: throwing here would invite a retry
+      // that saves it twice.
+      if (input.role === "user") {
+        void this.patchMetadata(
+          input.chatId,
+          // The key stays in a literal so the metadata-namespace guard can read it.
+          (current) => ({
+            autonomousExchangeRunsSinceUserMessage: hasExchangeRunsSinceUserMessage(current)
+              ? undefined
+              : current.autonomousExchangeRunsSinceUserMessage,
+          }),
+          { touchUpdatedAt: false },
+        ).catch((error: unknown) => {
+          logger.warn(error, "[chats] Failed to reset Character Exchange runs for chat %s", input.chatId);
+        });
+      }
       return this.getMessage(id);
     },
 

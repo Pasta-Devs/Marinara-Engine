@@ -679,10 +679,16 @@ import {
   isAutonomousDailyBudgetExhausted,
   markGenerationInProgress,
   recordAssistantActivity,
+  buildExchangeOpenerPatch,
+  recordAutonomousExchangeTurn,
   recordUserActivity,
   sharesAutonomousDailyBudget,
 } from "../services/conversation/autonomous.service.js";
-import { buildIntentCooldownPatch, isMessageIntent } from "../services/conversation/intent.service.js";
+import {
+  buildIntentCooldownPatch,
+  isExchangeIntent,
+  isMessageIntent,
+} from "../services/conversation/intent.service.js";
 import { buildImpersonateInstruction } from "../services/conversation/impersonate-prompt.js";
 import {
   isRepeatedConversationResponse,
@@ -1436,6 +1442,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     const earlyMeta = roomGenerationMetadata(parseExtra(chat.metadata));
     // One reading per request: the restored speaker, the identity and the context all follow it (#6959).
     const groupGenerationMode = resolveGroupGenerationMode(requestChatMode, earlyMeta.groupChatMode);
+    // A Grouped Character Exchange opener (#10835) is one request in which several characters talk. Naming the opener
+    // as forCharacterId would make the reply theirs alone, so it is kept apart and only goes first.
+    const groupExchangeOpenerId =
+      requestChatMode === "conversation" &&
+      input.autonomous === true &&
+      input.autonomousIntentKey === "exchange_opener" &&
+      groupGenerationMode === "merged" &&
+      typeof input.forCharacterId === "string"
+        ? input.forCharacterId
+        : null;
+    if (groupExchangeOpenerId) input.forCharacterId = null;
     let continueTargetMessage: any = null;
     if (input.continueMessageId) {
       if (input.impersonate) {
@@ -1974,9 +1991,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             ...(isMessageIntent(input.autonomousIntentKey)
               ? buildIntentCooldownPatch(current, characterId, input.autonomousIntentKey)
               : {}),
+            ...(input.autonomousIntentKey === "exchange_opener" ? buildExchangeOpenerPatch(current) : {}),
           }),
           { touchUpdatedAt: false },
         );
+        recordAutonomousExchangeTurn(input.chatId, input.autonomousIntentKey === "exchange_reply");
         if (updatedChat) {
           chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
@@ -4452,6 +4471,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             actualNow: new Date(),
             promptNow,
             forCharacterId: input.forCharacterId,
+            groupExchangeOpenerId,
             mentionedCharacterNames: input.mentionedCharacterNames,
             shouldAccountAutonomousGeneration,
             regenerateMessageId: input.regenerateMessageId,
@@ -6603,6 +6623,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (restrictMergedResponders) {
             groupInstructions.push(
               `- Only ${availableGroupCharacters.map((character) => groupResponderName(character.id)).join(", ")} may respond this turn. Other participants are unavailable; do not write their messages.`,
+            );
+          }
+          if (
+            groupExchangeOpenerId &&
+            availableGroupCharacters.some((character) => character.id === groupExchangeOpenerId)
+          ) {
+            groupInstructions.push(
+              `- ${groupResponderName(groupExchangeOpenerId)} starts a conversation with the others this turn. The others may answer in the same reply.`,
             );
           }
 
@@ -9262,8 +9290,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // one whose replay a branch dropped), takes the single/Merged path that rewrites or re-impersonates it (#8682).
         const regenGroupChatIndividual =
           isGroupChat && usesIndividualGroupGeneration && input.regenerateMessageId && regenMsg?.role !== "user";
+        // A Grouped exchange opener answers no user message, so an @mention in an older one doesn't pick its speaker.
         const explicitlyMentionedConversationCharacterIds =
-          chatMode === "conversation" && isGroupChat && !input.impersonate ? getExplicitlyMentionedCharacterIds() : [];
+          chatMode === "conversation" && isGroupChat && !input.impersonate && !groupExchangeOpenerId
+            ? getExplicitlyMentionedCharacterIds()
+            : [];
         const mentionedConversationCharacters = charInfo.filter((character) =>
           explicitlyMentionedConversationCharacterIds.includes(character.id),
         );
@@ -11883,7 +11914,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               if (chatMode === "conversation" && !input.regenerateMessageId) {
                 recordAssistantActivity(
                   input.chatId,
-                  input.autonomous ? (targetCharId ?? undefined) : undefined,
+                  // A character exchange turn is not a check-in, so it doesn't use up check-in follow-ups (#10835).
+                  input.autonomous && !isExchangeIntent(input.autonomousIntentKey)
+                    ? (targetCharId ?? undefined)
+                    : undefined,
                   anchoredMsg?.createdAt ? new Date(anchoredMsg.createdAt).getTime() : undefined,
                 );
                 conversationAssistantSaved = true;
@@ -12475,7 +12509,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (chatMode === "conversation" && !input.impersonate && !input.regenerateMessageId) {
             recordAssistantActivity(
               input.chatId,
-              input.autonomous ? (targetCharId ?? undefined) : undefined,
+              // A character exchange turn is not a check-in, so it doesn't use up check-in follow-ups (#10835).
+              input.autonomous && !isExchangeIntent(input.autonomousIntentKey)
+                ? (targetCharId ?? undefined)
+                : undefined,
               savedMsg?.createdAt ? new Date(savedMsg.createdAt).getTime() : undefined,
             );
             await recordSavedAutonomousGeneration(targetCharId);
@@ -13025,8 +13062,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Individual group mode: generate one response per character
           sendProgress("generating");
           let runningMessages = [...finalMessages];
+          // Exchange turns leave @mention handoffs to the exchange reply chain, which counts and caps the replies.
           const routeCharacterMentions =
-            !input.continueMessageId && (chatMode === "conversation" || chatMode === "roleplay");
+            !input.continueMessageId &&
+            (chatMode === "conversation" || chatMode === "roleplay") &&
+            !isExchangeIntent(input.autonomousIntentKey);
 
           if (generationGuideInstruction) {
             runningMessages.push({ role: "system", content: generationGuideInstruction });
@@ -13288,7 +13328,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let targetCharId =
             typeof input.forCharacterId === "string" && characterIds.includes(input.forCharacterId)
               ? input.forCharacterId
-              : ((chatMode === "conversation" ? availableGroupCharacters[0]?.id : characterIds[0]) ?? null);
+              : ((chatMode === "conversation"
+                  ? (
+                      availableGroupCharacters.find((character) => character.id === groupExchangeOpenerId) ??
+                      availableGroupCharacters[0]
+                    )?.id
+                  : characterIds[0]) ?? null);
           const sentMessages = [...finalMessages];
           // A user-message rewrite instruction stays last. A guide ("do not include a reply from {{user}}") after it
           // can turn the user's swipe into a character's reply.

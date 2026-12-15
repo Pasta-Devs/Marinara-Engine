@@ -31,5 +31,6 @@ export function isBackgroundAutonomousCandidate(chat: { mode?: string | null; me
   }
   if (!meta || typeof meta !== "object") return false;
   if (meta.internalAssistant === "professor-mari") return false;
-  return !!meta.autonomousMessages;
+  // Character Exchanges run on their own, also with check-ins off (#10835); not in shared rooms.
+  return !!meta.autonomousMessages || (meta.characterExchanges === true && !meta.multiplayer && !meta.multiplayerSetup);
 }

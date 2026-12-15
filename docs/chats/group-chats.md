@@ -91,7 +91,14 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Character Exchanges (Conversation)
 
-Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without autonomous check-ins and with or without character schedules.
+
+- **Who starts.** Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters only start after you have written in the chat once.
+- **How it sounds.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
+- **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
+- **Limits.** Exchanges share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+- **Where it runs.** Exchanges run while Marinara is open, in this chat or in the background, and on the server while no browser has Marinara open.
+- **With a linked Roleplay.** When the chat follows its Roleplay's time, the characters don't start an exchange while you are playing that Roleplay.
 
 ## Settings and defaults
 
