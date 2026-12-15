@@ -517,24 +517,86 @@ try {
         /mechanics\.ignoresSurpriseWith: No entry "homebrew\/nope" with mechanics to use/,
       ],
     ];
-    for (const header of [{}, { feeds: ["tricks"] }, { holds: "items" }]) {
-      const emptyFile = emptyFileDocs(header);
-      const emptyRead = readRulesetPackageFile(fileOf(emptyFile));
-      assert.ok(emptyRead.ok, `${JSON.stringify(header)}: ${JSON.stringify(emptyRead).slice(0, 300)}`);
+    const readsAndInstalls = (docs: Docs, what: string) => {
+      const read = readRulesetPackageFile(fileOf(docs));
+      assert.ok(read.ok, `${what}: ${JSON.stringify(read).slice(0, 300)}`);
       assert.equal(
         getCapabilityPackageInstallIssue(
-          catalogFile(emptyFile).manifest as never,
-          emptyFile.ruleset,
-          new Map(Object.entries(emptyFile.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
+          catalogFile(docs).manifest as never,
+          docs.ruleset,
+          new Map(Object.entries(docs.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
         ),
         null,
-        JSON.stringify(header),
+        what,
       );
+    };
+    for (const header of [{}, { feeds: ["tricks"] }, { holds: "items" }]) {
+      readsAndInstalls(emptyFileDocs(header), JSON.stringify(header));
       for (const [name, edit, issue] of namesIntoEmpty) {
         const docs = emptyFileDocs(header, edit);
         await assert.rejects(install(docs), issue, `installed beside ${JSON.stringify(header)}: ${name}`);
         assert.match(refusal(fileOf(docs)), issue, `read beside ${JSON.stringify(header)}: ${name}`);
       }
+    }
+    // So does a party sheet, whose own parse reads the catalogs again: the one a party step chooses from, or,
+    // beside party lists with no party builder, every catalog, here the file alone. A name into the file is
+    // still refused there, and a catalog of rows written inline with no entries or feeds still is too.
+    const partyField = { id: "heat", label: "Heat", type: "number", min: 0, max: 9, default: 0 };
+    const stash = {
+      id: "stash",
+      label: "Stash",
+      maxItems: 8,
+      columns: [{ id: "name", label: "Name", type: "text", maxLength: 40 }],
+    };
+    const partySheets: Array<[string, (docs: Docs) => void]> = [
+      [
+        "a party step choosing from it",
+        (docs) =>
+          (docs.ruleset.party = {
+            label: "Crew",
+            fields: [partyField],
+            builder: { steps: [{ id: "perk", label: "Perk", kind: "catalog", catalog: "homebrew", min: 0, max: 1 }] },
+          }),
+      ],
+      [
+        "party lists with no party builder",
+        (docs) => {
+          docs.ruleset.catalogs = docs.ruleset.catalogs.filter((one: { id: string }) => one.id === "homebrew");
+          docs.catalogs = Object.fromEntries(Object.entries(docs.catalogs).filter(([id]) => id === "homebrew"));
+          delete docs.ruleset.layers;
+          docs.ruleset.party = { label: "Crew", fields: [partyField], lists: [stash] };
+        },
+      ],
+    ];
+    const inlineEmpty = /ruleset\.json catalogs\.\d+\.feeds: A catalog of rows names the lists it "feeds"/;
+    for (const [name, party] of partySheets) {
+      readsAndInstalls(emptyFileDocs({}, party), name);
+      const inline = packageDocs((docs) => {
+        docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", entries: [] });
+        party(docs);
+      });
+      assert.match(refusal(fileOf(inline)), inlineEmpty, `read inline beside ${name}`);
+    }
+    const partyStep = partySheets[0]![1];
+    const ritualList = {
+      ...stash,
+      ritual: "done",
+      columns: [...stash.columns, { id: "done", label: "Done", type: "boolean" }],
+    };
+    for (const [name, edit, issue] of [
+      ...namesIntoEmpty,
+      [
+        "a party list's ritual needing an entry it lacks",
+        (docs: Docs) => (docs.ruleset.party.lists = [{ ...ritualList, ritualNeeds: ["homebrew/nope"] }]),
+        /party\.lists\.0\.ritualNeeds\.0: Unknown entry "homebrew\/nope"/,
+      ] as const,
+    ]) {
+      const docs = emptyFileDocs({}, (docs) => {
+        partyStep(docs);
+        edit(docs);
+      });
+      await assert.rejects(install(docs), issue, `installed beside a party step: ${name}`);
+      assert.match(refusal(fileOf(docs)), issue, `read beside a party step: ${name}`);
     }
     // A borrowed bestiary writes no rows, so a wrong counter is refused beside it; a borrowed catalog of
     // rows may write any, so there the name is left to the game.

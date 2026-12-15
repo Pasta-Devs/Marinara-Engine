@@ -12931,6 +12931,9 @@ const catalogEntrySchema = z
     }
   });
 
+/** How a catalog of rows written with entries but no `feeds` is refused (see `parseRulesetWithCatalogFiles`). */
+const CATALOG_ROWS_WITHOUT_FEEDS = 'A catalog of rows names the lists it "feeds"';
+
 const catalogSchema = z
   .object({
     id: sheetId,
@@ -13026,7 +13029,7 @@ const catalogSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["feeds"],
-          message: 'A catalog of rows names the lists it "feeds"',
+          message: CATALOG_ROWS_WITHOUT_FEEDS,
         });
       }
     }
@@ -22249,7 +22252,13 @@ export function parseRulesetWithCatalogFiles(
   // The whole ruleset's checks again, with those catalogs read in as having no entries.
   const issues: string[] = [];
   const ctx = {
-    addIssue: (found: z.IssueData) => issues.push(`${(found.path ?? []).join(".") || "(root)"}: ${found.message}`),
+    addIssue: (found: z.IssueData) => {
+      const path = found.path ?? [];
+      // The party sheet's own parse reads its catalogs again, and refuses one read in empty as it would one
+      // written inline with no feeds. Every other catalog passed that parse above, and these did as headers.
+      if (path[0] === "party" && path[1] === "catalogs" && found.message === CATALOG_ROWS_WITHOUT_FEEDS) return;
+      issues.push(`${path.join(".") || "(root)"}: ${found.message}`);
+    },
     path: [],
   } as unknown as z.RefinementCtx;
   const catalogsRead = parsed.definition.catalogs?.map((one, index) =>
