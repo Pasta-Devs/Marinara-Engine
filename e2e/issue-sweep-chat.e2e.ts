@@ -245,6 +245,9 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await clickTopbarPanel(page, "settings");
       // Settings opens on its topics (#10553); the page size is under Responses.
       await page.locator("#settings-topic-responses").click();
+      // The topic focuses its section two animation frames later. A field focused before then loses focus and puts
+      // back the old size, and the typing that follows lands in front of it ("10020").
+      await expect(page.locator("#settings-section-responses")).toBeFocused();
       const pageSize = page.locator("#settings-control-messages-per-page input");
       const refetched = page.waitForResponse(
         (response) => response.url().includes(`/chats/${chatId}/messages?limit=100`) && response.ok(),

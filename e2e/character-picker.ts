@@ -19,6 +19,10 @@ export async function waitForPickerWindow(picker: Locator) {
  * Escape closes it (the popover and the phone sheet both listen).
  */
 export async function chooseCharacter(page: Page, trigger: Locator, title: string, name: string) {
+  // Scroll first, so the click's stable check waits out what the scroll moves. An editor's banner header shrinks once
+  // its page scrolls: when the click scrolled by itself, the press landed on the field and the release on whatever the
+  // shrink moved under it, so the window never opened.
+  await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
   const picker = page.getByRole("dialog", { name: title, exact: true });
   await waitForPickerWindow(picker);

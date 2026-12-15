@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -86,6 +86,8 @@ async function openMari(page: Page, request: APIRequestContext, url: string) {
   const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
   expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
+  // An earlier spec on the shard's server can sync the chat list open, which covers Home on a phone.
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     rightPanelOpen: false,

@@ -212,9 +212,13 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.goto("/");
     await openEditor();
-    const interval = page.locator(".mari-editor-shell").getByRole("spinbutton", { name: "Image Run Interval" });
+    // The field is the shared draft input since #10746: a text box that clamps to its bounds when it commits.
+    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image Run Interval" });
     await expect(interval).toHaveValue("5");
-    await expect(interval).toHaveAttribute("min", "0");
+    // Its lower bound is 0, not 1: a value below it commits as 0.
+    await interval.fill("-1");
+    await interval.blur();
+    await expect(interval).toHaveValue("0");
     await interval.fill("0");
     await expect(interval).toHaveValue("0");
     await expect(page.getByText(/^Set to 0 for manual-only generation/)).toBeVisible();
@@ -231,7 +235,8 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     }, agent.id);
     await expect(interval).toHaveValue("0");
     await interval.fill("1");
-    await interval.press("ArrowDown");
+    await interval.fill("-1");
+    await interval.press("Enter");
     await expect(interval).toHaveValue("0");
     await page.locator(".mari-editor-header .mari-editor-action--primary").click();
     await expect.poll(async () => (await readSettings()).runInterval).toBe(0);

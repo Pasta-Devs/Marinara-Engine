@@ -62,7 +62,8 @@ test("RPG pool names keep spaces and blank drafts until committed", async ({ pag
     await expect(name).toBeFocused();
     await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("spinbutton", { name: "Health Points value", exact: true })).toHaveValue("20");
+    // The pool value is a text box with a numeric keyboard since #10746.
+    await expect(page.getByRole("textbox", { name: "Health Points value", exact: true })).toHaveValue("20");
     await expect
       .poll(async () => {
         const saved = await (await request.get(`/api/characters/${character.id}`)).json();
