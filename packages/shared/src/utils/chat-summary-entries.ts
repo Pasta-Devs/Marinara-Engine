@@ -171,6 +171,36 @@ export function sortChatSummaryEntries(entries: ChatSummaryEntry[]): ChatSummary
   return [...entries];
 }
 
+/**
+ * Return entry IDs ordered ascending by saved message range (start, then end),
+ * leaving entries without a range at the end in their existing relative order.
+ * Returns null when the entries are already in that order.
+ */
+export function sortChatSummaryEntryIdsByRange(entries: readonly ChatSummaryEntry[]): string[] | null {
+  if (entries.length < 2) return null;
+  const indexed = entries.map((entry, index) => {
+    const hasRange = entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined;
+    const rawStart = entry.rangeStartIndex ?? entry.rangeEndIndex;
+    const rawEnd = entry.rangeEndIndex ?? entry.rangeStartIndex;
+    return {
+      id: entry.id,
+      index,
+      hasRange,
+      start: hasRange ? Math.min(rawStart!, rawEnd!) : Infinity,
+      end: hasRange ? Math.max(rawStart!, rawEnd!) : Infinity,
+    };
+  });
+  indexed.sort((left, right) => {
+    if (left.hasRange !== right.hasRange) return left.hasRange ? -1 : 1;
+    if (left.start !== right.start) return left.start - right.start;
+    if (left.end !== right.end) return left.end - right.end;
+    return left.index - right.index;
+  });
+  const nextIds = indexed.map((item) => item.id);
+  const unchanged = nextIds.every((id, index) => id === entries[index]?.id);
+  return unchanged ? null : nextIds;
+}
+
 function pruneAutomatedChatSummaryEntries(entries: ChatSummaryEntry[]): ChatSummaryEntry[] {
   const prunable = entries
     .filter(
