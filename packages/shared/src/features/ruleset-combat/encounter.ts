@@ -602,6 +602,26 @@ export function rulesetConditionPoints(
   return rulesetPointsHeld(value, counts[0]?.points);
 }
 
+/** Of a condition held by `top` and what waits beneath it, the entry that counts: the top one, or where a
+ *  zone its holder stands in suppresses that (1.521), the highest left beneath it (1.860). Its source is
+ *  whose the condition is. */
+function countedEntry(
+  top: RulesetTrackedCondition,
+  hush: { catalogs: Set<string> } | null | undefined,
+): RulesetTrackedCondition {
+  return rulesetHeldEntries(top).find((one) => !(one.catalog && hush?.catalogs.has(one.catalog))) ?? top;
+}
+
+/** The source of the entry of a condition that counts on this combatant. */
+function countedSource(
+  combatant: RulesetCombatant,
+  condition: string,
+  hush: { catalogs: Set<string> } | null,
+): string | undefined {
+  const top = combatant.tracked.find((one) => one.condition === condition);
+  return top && countedEntry(top, hush).source;
+}
+
 /** The entry for a condition with a number that a sheet holds before the fight has put it on (1.860). */
 export function rulesetCarriedEntry(
   value: { max: number },
@@ -659,8 +679,9 @@ function sourceInSight(
   combatant: RulesetCombatant,
   condition: string,
   state: RulesetEncounterState | undefined,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   const grid = state?.board?.grid;
   if (!sourceId || !state || !grid) return true;
   const source = rulesetCombatant(state, sourceId);
@@ -719,8 +740,9 @@ function sourceWithin(
   state: RulesetEncounterState | undefined,
   combat: RulesetCombat,
   distance: number,
+  hush: { catalogs: Set<string> } | null,
 ): boolean {
-  const sourceId = combatant.tracked.find((entry) => entry.condition === condition)?.source;
+  const sourceId = countedSource(combatant, condition, hush);
   if (!sourceId || !state?.board || !combat.distance) return true;
   const source = rulesetCombatant(state, sourceId);
   if (!source || !rulesetPositionOf(combatant) || !rulesetPositionOf(source)) return true;
@@ -992,11 +1014,11 @@ function activeConditions(
     )
       return [];
     const gate = entry.whileSourceInSight;
-    if (!gate || sourceInSight(definition, combatant, entry.condition, state)) return [entry];
+    if (!gate || sourceInSight(definition, combatant, entry.condition, state, hush)) return [entry];
     // Or near enough, seen or not (1.275): Antipathy's 60 feet.
     if (
       entry.orSourceWithin !== undefined &&
-      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin)
+      sourceWithin(combatant, entry.condition, state, combat, entry.orSourceWithin, hush)
     )
       return [entry];
     // Out of sight: `true` takes the whole condition off, and a list takes off only what it names,
@@ -6730,7 +6752,10 @@ function speedKeptOff(
   );
   if (!catalogs.size) return kept;
   const fromMagic = new Map<string, boolean>();
-  for (const entry of combatant.tracked) {
+  const hush = rulesetSuppressedOn(state, combatant);
+  for (const top of combatant.tracked) {
+    // Where a zone suppresses the one on top (1.860), the one that counts says whose it is.
+    const entry = countedEntry(top, hush);
     const magic = !!entry.catalog && catalogs.has(entry.catalog);
     fromMagic.set(entry.condition, (fromMagic.get(entry.condition) ?? true) && magic);
   }

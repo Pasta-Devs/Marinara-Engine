@@ -2553,9 +2553,7 @@ export function rulesetHoldsFor(
 ): boolean {
   const held = rulesetCombatConditions(definition, combatant);
   if (holds.conditions?.some((condition) => held.includes(condition))) return true;
-  return !!holds.fromSelf?.some((condition) =>
-    combatant.tracked.some((entry) => entry.condition === condition && entry.source === actorId),
-  );
+  return !!holds.fromSelf?.some((condition) => rulesetMarkedBy(combatant, condition, actorId));
 }
 
 /** What only a rest would give back to this one (1.193). */
@@ -3697,7 +3695,7 @@ export function rulesetHeldBy(
   sourceId: string,
   conditions: readonly string[],
 ): boolean {
-  return !!target?.tracked.some((entry) => conditions.includes(entry.condition) && entry.source === sourceId);
+  return !!target && conditions.some((condition) => rulesetMarkedBy(target, condition, sourceId));
 }
 
 export function rulesetAttackModifierReaches(
@@ -3784,10 +3782,14 @@ export function rulesetDamageModifiers(
 }
 
 /** The changes to one blow's damage that count (1.860), dealt or taken but never the two together: kinds
- *  compete within the damage type a change names, so a typed one hides none that names no type. */
-export function rulesetDamageKindsCounted(modifiers: readonly RulesetConditionModifier[]): RulesetConditionModifier[] {
+ *  compete within the damage type a change goes to, and one that names no type goes to the blow's own. */
+export function rulesetDamageKindsCounted(
+  modifiers: readonly RulesetConditionModifier[],
+  /** The blow's own damage type. */
+  blowType?: string,
+): RulesetConditionModifier[] {
   return rulesetKindsCounted(modifiers, ({ modifier: { kind, flat, damageType } }) => ({
-    ...(kind === undefined ? {} : { kind: `${kind} ${damageType?.toLowerCase() ?? ""}` }),
+    ...(kind === undefined ? {} : { kind: `${kind} ${(damageType ?? blowType)?.toLowerCase() ?? ""}` }),
     ...(flat === undefined ? {} : { flat }),
   }));
 }
@@ -3830,7 +3832,7 @@ function modifiedAverage(
   const reaching = modifiers.filter(
     ({ modifier }) => !modifier.onTypes || (!!own && rulesetDamageCarries(own, modifier.onTypes)),
   );
-  for (const { modifier } of rulesetDamageKindsCounted(reaching)) {
+  for (const { modifier } of rulesetDamageKindsCounted(reaching, own?.type)) {
     const dice =
       modifier.diceTimes && own && own.count > 0
         ? { count: own.count * (modifier.diceTimes - 1), sides: own.sides, flat: 0 }
@@ -5074,7 +5076,8 @@ export function rulesetSaveResults(
   if (save.alliesMayFail && target.side === actor.side) return [{ saved: false, chance: 1 }];
   // Of two saves to choose from (1.724), the better is thrown.
   const better = save.or && (target.saves[save.or] ?? 0) > (target.saves[save.save] ?? 0) ? save.or : save.save;
-  const thrown = saveThrowOf(definition, combat, state, actor, action, { ...save, save: better }, target, true);
+  // Weighed one target at a time, so it is aimed at them alone unless it covers an area, as the fight reads it.
+  const thrown = saveThrowOf(definition, combat, state, actor, action, { ...save, save: better }, target, !action.area);
   if ("saved" in thrown) return [{ saved: thrown.saved, chance: 1 }];
   const { sides } = combat.attackRoll.dice;
   const { mode, modifier, difficulty } = thrown;
@@ -6980,15 +6983,15 @@ export function rulesetAnswerDeflects(
     .filter((modifier) => modifier.to === "defense");
   const sum = (modifiers: RulesetConditionModifier["modifier"][]) =>
     modifiers.reduce((total, modifier) => total + (modifier.flat ?? 0), 0);
-  if (sum(given) === 0) return null;
+  // What it adds beside what they hold already (1.860): a bonus no better than one of its kind adds nothing.
+  const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>
+    sum(rulesetKindsCounted(modifiers, (one) => one));
+  if (counted(given) === 0) return null;
   if (held.roll.natural) return false;
   const attacker = window.resume?.kind === "action" ? rulesetCombatant(state, window.resume.actorId) : undefined;
   const blow = attacker && window.resume?.kind === "action" ? actionOf(attacker, window.resume.optionId) : undefined;
-  // What it adds beside what they hold already (1.860): a bonus no better than one of its kind adds nothing.
   const reaches = (modifier: RulesetConditionModifier["modifier"]) =>
     defenseModifierReaches(modifier, state, target, attacker, blow);
-  const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>
-    sum(rulesetKindsCounted(modifiers, (one) => one));
   const own = rulesetConditionModifiers(definition, combat, target, "defense", state).filter(({ modifier }) =>
     reaches(modifier),
   );

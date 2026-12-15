@@ -841,10 +841,13 @@ export function rulesetConditionHoldsNumber(definition: RulesetDefinition, named
 }
 
 /** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.860): its
- *  days; more than any days for one that ends with no count, as the item it came from is taken off or a
- *  save is made; and nothing longer than one with neither. */
-export function rulesetClockLasts(days: number | undefined, ends: boolean): number {
-  return days ?? (ends ? Number.MAX_SAFE_INTEGER : Infinity);
+ *  days, read as if every one were spent resting where a resting day counts as `rests`, as the sheet
+ *  keeps only one clock and the shorter is the one that holds either way; more than any days for one that
+ *  ends with no count, as the item it came from is taken off or a save is made; and nothing longer than
+ *  one with neither. */
+export function rulesetClockLasts(days: number | undefined, ends: boolean, rests?: number): number {
+  if (days !== undefined) return days / Math.max(1, rests ?? 1);
+  return ends ? Number.MAX_SAFE_INTEGER : Infinity;
 }
 
 /** The same, of a condition as a live state holds it. */
@@ -853,6 +856,7 @@ export function rulesetLiveConditionLasts(stored: unknown, condition: string): n
   return rulesetClockLasts(
     own(live.dayClocks, condition),
     own(live.wornFrom, condition) !== undefined || own(live.daySaves, condition) !== undefined,
+    own(live.dayRests, condition),
   );
 }
 

@@ -102,6 +102,7 @@ import {
   rulesetSaveFailChances,
   rulesetSaveResults,
   rulesetSheetBuildSchema,
+  rulesetSpeedZero,
   rulesetStandingAtStart,
   rulesetSyncAbilities,
   rulesetWindowOptions,
@@ -1930,6 +1931,51 @@ try {
       );
     }
   }
+  // Its own entry is the one whose end spares them, not an older one of the same user's that waits beneath it.
+  {
+    let state = facing({
+      id: "presence",
+      name: "Presence",
+      budget: "action",
+      oncePerTarget: { whenEnds: true },
+      applies: [{ condition: "slowed", value: 3, duration: { rounds: 1 } }],
+    });
+    state = use(state, "Trip", { by: "fighter", at: "hero" }).state;
+    state = use(state, "Presence", { by: "fighter", at: "hero" }).state;
+    for (let turn = 0; turn < 2; turn++) state = endTurn(state, "hero").state;
+    assert.deepEqual(
+      pile(state, "slowed", "hero").map(([held]) => held),
+      [1],
+    );
+    assert.ok(!mayUse(state, (one) => one.label === "Presence"), "spared as its own ends");
+  }
+  // What its user put on them is still theirs while it waits beneath somebody else's higher number.
+  {
+    let state = facing({
+      id: "exploit",
+      name: "Exploit",
+      budget: "action",
+      toHit: 9,
+      reach: 5,
+      damage: { flat: 1 },
+      targetHolds: { fromSelf: ["slowed"] },
+    });
+    who(state).block!.attackModes = [{ mode: "advantage", targetHoldsFromSelf: ["slowed"] }] as any;
+    state = use(state, "Trip", { by: "fighter", at: "hero" }).state;
+    state = use(state, "Floor", { by: "friend", at: "hero" }).state;
+    assert.deepEqual(
+      pile(state, "slowed", "hero").map(([held]) => held),
+      [2, 1],
+    );
+    assert.ok(
+      mayUse(state, (one) => one.label === "Exploit"),
+      "an action for whoever holds what it put on",
+    );
+    const swing = use(state, "Sword", { by: "fighter", at: "hero", faces: [10, 10] }).events.find(
+      (one) => one.type === "attack",
+    );
+    assert.equal(swing?.type === "attack" && swing.mode, "advantage", "an attack at whoever holds what it put on");
+  }
   // One its user may keep up, put on before or after somebody else's that lasts longer.
   {
     const clumsy = (rounds: number) => ({
@@ -2010,6 +2056,97 @@ try {
     const out = rulesetLetGoOfHeld(gulps, held, () => 10, "fighter", ["hero"]).state;
     assert.equal(points(out, "slowed", "hero", gulps), 1);
     assert.equal(who(out, "hero").insideOf, undefined);
+  }
+  // A shape given up takes what it kept on, and what that kept off healing and the temporary points it gave stay
+  // with the condition, on the one beneath that counts now.
+  {
+    const { rulesetLeaveShape } = await import("../../../../packages/shared/src/features/ruleset-combat/shape.js");
+    const holder = {
+      uses: {},
+      tracked: [
+        {
+          condition: "slowed",
+          points: 1,
+          rounds: null,
+          kept: true,
+          gaveTemp: 5,
+          keptDamage: 3,
+          beneath: [{ condition: "slowed", points: 1, rounds: 6, source: "friend" }],
+        },
+      ],
+      shape: { condition: "form", form: {}, name: "Bear", was: { actions: [] }, lacked: [], keptOn: ["slowed"] },
+    } as any;
+    rulesetLeaveShape(holder);
+    assert.deepEqual(holder.tracked, [
+      { condition: "slowed", points: 1, rounds: 6, source: "friend", gaveTemp: 5, keptDamage: 3 },
+    ]);
+  }
+  // Where a zone suppresses a spell's number on top, the number left says whose it is: whether its source is in
+  // sight, and whether what keeps magic off their walk keeps it off.
+  {
+    const hushed = (edit: (d: Record<string, any>) => void) => {
+      const definition = accepted(fightDocument(edit));
+      let state = open(definition, {}, true);
+      who(state, "friend").side = "party";
+      state = use(state, "slow 2", { definition }).state;
+      state = use(state, "Trip", { by: "friend", definition }).state;
+      // The hero is out of the fighter's sight, and the friend beside them is not.
+      state.board!.grid!.tiles[0]![2] = "wall";
+      const hero = who(state, "hero");
+      hero.actions.push({
+        id: "hush",
+        label: "Hush",
+        zone: { rounds: 10, triggers: [], suppresses: { catalogs: ["spells"] } },
+      } as any);
+      hero.zones = [
+        { actionId: "hush", label: "Hush", rounds: 10, anchor: "point", triggers: [], cells: [{ x: 4, y: 0 }] },
+      ];
+      assert.deepEqual(
+        pile(state, "slowed").map(([held]) => held),
+        [2, 1],
+      );
+      return { definition, state, fighter: who(state) };
+    };
+    const seen = hushed((d) => void (conditionOf(d, "slowed").whileSourceInSight = true));
+    assert.ok(
+      rulesetActiveConditions(seen.definition, seen.definition.combat!, seen.fighter, seen.state).some(
+        (one) => one.condition === "slowed",
+      ),
+      "its source is in sight",
+    );
+    const free = hushed((d) => {
+      conditionOf(d, "slowed").effects = ["speed-zero"];
+      d.sheet.live.conditions.push({ id: "free", label: "Free" });
+      d.combat.conditions.push({ condition: "free", effects: [], speedKeptFrom: { catalogs: ["spells"] } });
+    });
+    free.fighter.tracked.push({ condition: "free", rounds: null });
+    assert.equal(
+      rulesetSpeedZero(free.definition, free.definition.combat!, free.fighter, free.state),
+      true,
+      "what is left was put on by no spell",
+    );
+  }
+  // Back as the entry of whoever sent them away ends, though somebody else's still holds it.
+  {
+    let state = facing({
+      id: "banish",
+      name: "Banish",
+      budget: "action",
+      applies: [{ condition: "slowed", value: 3, duration: { rounds: 1 } }],
+      dismisses: { while: "slowed" },
+    });
+    state = use(state, "Trip", { by: "friend", at: "hero" }).state;
+    // Somebody is left on the hero's side, so the fight goes on.
+    who(state, "friend").side = "party";
+    state = use(state, "Banish", { by: "fighter", at: "hero" }).state;
+    assert.equal(who(state, "hero").away?.by, "fighter");
+    for (let turn = 0; turn < 3; turn++) state = endTurn(endTurn(state, "fighter").state, "friend").state;
+    assert.deepEqual(
+      pile(state, "slowed", "hero").map(([held]) => held),
+      [1],
+    );
+    assert.equal(who(state, "hero").away, undefined);
+    assert.equal(who(state, "hero").defeated, false);
   }
 
   // Moved to somebody else, or let go of, whoever's it was: what another put on takes over.
@@ -2391,13 +2528,14 @@ try {
     assert.deepEqual([worse.dealt, worse.forecast], [15, 15]);
     // What the maker deals and what the target takes are two numbers.
     assert.equal(strike({ fighter: { conditions: [harm(3)] }, hero: { conditions: [hurt(2), hurt(1)] } }).dealt, 25);
-    // A typed one hides none that names no type, nor one of another type.
+    // One that names no type is of the blow's type, slashing here: the slashing -4 hides the -2 that names none,
+    // and the +1 adds beside the +6 of another type. 20 - 4 + 1 + 6.
     const typed = strike({
       fighter: {
         conditions: [harm(-4, { damageType: "slashing" }), harm(-2), harm(6, { damageType: "fire" }), harm(1)],
       },
     });
-    assert.deepEqual([typed.dealt, typed.forecast], [21, 21]);
+    assert.deepEqual([typed.dealt, typed.forecast], [23, 23]);
     assert.equal(
       strike({ fighter: { conditions: [harm(2, { damageType: "fire" }), harm(3, { damageType: "Fire" })] } }).dealt,
       23,
@@ -2474,9 +2612,9 @@ try {
 
   // A guard no better than one of its kind already on them turns nothing aside, and is not worth taking.
   {
-    const guard = (own: Change | null, given: Change) => {
+    const guard = (own: Change | null, given: Change | Change[]) => {
       const set = stage({ hero: { conditions: own ? [{ changes: [own] }] : [] } }, (combat) => {
-        combat.conditions.find((one: { condition: string }) => one.condition === "parrying").modifiers = [given];
+        combat.conditions.find((one: { condition: string }) => one.condition === "parrying").modifiers = [given].flat();
       });
       who(set.state, "hero").actions.push({
         ...structuredClone(who(set.state).actions.find((one) => one.id === "trip")!),
@@ -2508,6 +2646,9 @@ try {
     assert.equal(guard({ to: "defense", flat: 2 }, { to: "defense", flat: 2 }), true);
     assert.equal(guard({ ...two, blow: "ranged" }, two), true, "what they hold never reaches a swing");
     assert.equal(guard(null, { ...two, blow: "ranged" }), false, "nor does what is given");
+    // Two penalties of one kind that cancel its bonus on paper: only the worse counts, so it still adds 2.
+    const status = (flat: number) => ({ to: "defense", flat, kind: "status" });
+    assert.equal(guard(null, [{ to: "defense", flat: 5 }, status(-3), status(-2)]), true);
   }
 
   // A check outside a fight counts them over conditions, levels and items at once, after its own narrowing.
@@ -3256,7 +3397,8 @@ try {
         const most = Math.max(...rivals.map((other) => Math.abs(other.value)));
         return rivals.find((other) => Math.abs(other.value) === most) === one;
       });
-    const byType = (one: Own) => `${one.kind}/${one.damageType}`;
+    // One that names no type goes to the blow's own, which is slashing for both weapons.
+    const byType = (one: Own) => `${one.kind}/${one.damageType ?? "slashing"}`;
     const sum = (own: Own[], small: number) =>
       own.reduce((total, one) => total + one.value + (one.dice ? (one.minus ? -small : small) : 0), 0);
     const near = (forecast: number | null | undefined, share: number, what: string, within = 0.00051) =>
@@ -3953,6 +4095,38 @@ try {
       assert.deepEqual([asked(0), asked(3)], [1, 1], what);
     }
 
+    // And the aura's own entry is the one whose end keeps it off, not an older one of the same holder's beneath it.
+    {
+      const sparing = accepted(
+        byResult((d) => {
+          d.combat.conditions.find((one: { condition: string }) => one.condition === "ghastly").auras = [
+            {
+              distance: 500,
+              side: "enemies",
+              save: {
+                save: "wis_save",
+                difficulty: 15,
+                immuneWhenEnds: true,
+                applies: [{ condition: "slowed", value: 3, duration: { rounds: 1 } }],
+              },
+            },
+          ];
+        }),
+      );
+      let state = combat();
+      who(state, "hero").tracked.push({ condition: "ghastly", rounds: null });
+      who(state).tracked.push({ condition: "slowed", rounds: 10, points: 1, source: "hero" } as any);
+      for (let turn = 0; turn < 3; turn++) {
+        state.turn = state.order.indexOf("fighter") - 1;
+        state = advanceRulesetTurn(sparing, advanceRulesetTurn(sparing, state, () => 2).state, () => 2).state;
+      }
+      assert.deepEqual(who(state).auraSafe, ["hero/ghastly"]);
+      assert.deepEqual(
+        pile(state, "slowed").map(([held]) => held),
+        [1],
+      );
+    }
+
     // Whoever hits somebody saves against what that does to them, and whoever they hit against what they carry.
     results.forEach((result) => {
       const spiked = combat();
@@ -4306,6 +4480,22 @@ try {
       assert.deepEqual(after(at(2), "drain 2 for a day"), at(2));
       assert.deepEqual(after(at(2, days(5)), "drain 2 for a day"), at(2, days(5)));
       assert.deepEqual(after(at(2, worn), "drain 2 for a day"), at(2, worn));
+      // Read with every day spent resting: 2 days that each count as 7 are shorter than 1.
+      assert.deepEqual(after(at(2, { ...days(2), dayRests: { drained: 7 } }), "drain 2 for a day"), at(2, days(1)));
+      {
+        const resting = accepted(
+          fightDocument((d) => {
+            spellOf(d, "drain-2-for-a-day").mechanics.applies[0].lastsDays = { dice: "1d4", restingCounts: 7 };
+          }),
+        );
+        const state = use(open(resting, at(2, days(1))), "drain 2 for a day", {
+          at: "hero",
+          definition: resting,
+          faces: [4],
+        }).state;
+        liftRulesetFightEffects(resting, state);
+        assert.deepEqual(live(state), at(2, days(1)), "4 days that each count as 7 are shorter than 1");
+      }
     }
 
     // A check outside a fight: the same penalties, named with the number, and of one kind only the worst.
@@ -4422,6 +4612,11 @@ try {
       assert.deepEqual(drink("drains-two-for-a-day", drained(2))[0], drained(2));
       assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...days(9) })[0], { ...drained(2), ...days(9) });
       assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...worn })[0], { ...drained(2), ...worn });
+      // Read with every day spent resting: 2 days that each count as 7 are shorter than 1.
+      assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...days(2), dayRests: { drained: 7 } })[0], {
+        ...drained(2),
+        ...days(1),
+      });
       assert.deepEqual(drink("drains", { ...drained(2), ...days(9) })[0], drained(2));
       assert.deepEqual(drink("drains", { ...drained(3), ...days(9) })[0], { ...drained(3), ...days(9) });
       assert.deepEqual(drink("guards"), [{ conditions: ["off_guard"] }, ["Off guard"]]);
@@ -4670,6 +4865,31 @@ try {
         who(state, "friend"),
       );
       assert.deepEqual(let_in, [{ saved: false, chance: 1 }]);
+      // What helps a save against what is aimed at its holder alone counts on one aimed at them, not over an area.
+      {
+        const turning = accepted(
+          fightDocument((d) => {
+            d.sheet.live.conditions.push({ id: "turning", label: "Turning" });
+            d.combat.conditions.push({
+              condition: "turning",
+              modifiers: [{ to: "saves", flat: 30, against: { alone: true } }],
+            });
+          }),
+        );
+        const shielded = open(turning, { conditions: ["turning"] });
+        const made = (extra: Record<string, unknown>) =>
+          rulesetSaveResults(
+            turning,
+            shielded,
+            who(shielded),
+            act(shielded, fear(), { save, ...extra }),
+            who(shielded, "hero"),
+          )
+            .filter((one) => one.saved)
+            .reduce((sum, one) => sum + one.chance, 0);
+        assert.ok(Math.abs(made({}) - 1) < 1e-9);
+        assert.ok(made({ area: { shape: "burst", size: 10 } }) < 0.9, "over an area");
+      }
       // With no results named, the weighing is the plain one: as likely as the save is to fail.
       const plain = [put("frightened", 2)];
       const lands = (14 - 1 - own) / 20;

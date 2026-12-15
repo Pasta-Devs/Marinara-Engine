@@ -4101,6 +4101,19 @@ function parentsFirst<T extends RulesetCombatApplies>(ctx: RulesetCombatContext,
   return ordered;
 }
 
+/** The entry of `condition` that `source` holds on `target` and that was not there in `had`: the one an
+ *  application just put on, which may wait beneath an older one of theirs (1.860). Where none went on, as a
+ *  number that changed nothing, their entry that was there already. */
+function entryPutOn(
+  target: RulesetCombatant,
+  condition: string,
+  source: string,
+  had: ReadonlySet<RulesetTrackedCondition>,
+): RulesetTrackedCondition | undefined {
+  const theirs = rulesetAllEntries(target).filter((one) => one.condition === condition && one.source === source);
+  return theirs.find((one) => !had.has(one)) ?? theirs[0];
+}
+
 function holdsNumber(ctx: RulesetCombatContext, condition: string): boolean {
   return !!ctx.combat.conditions?.find((one) => one.condition === condition)?.value;
 }
@@ -4168,6 +4181,14 @@ function entryEnded(
     if (!tiedStill(target, linked)) endEntry(ctx, target, linked, "linked");
   }
   if (target.insideOf === entry.source) leaveInside(ctx, target);
+  // Away while it held what its sender put on (1.236), it comes back once nothing of the sender's holds it.
+  const away = target.away;
+  if (
+    away?.while === entry.condition &&
+    entry.source === away.by &&
+    !rulesetAllEntries(target).some((one) => one.condition === entry.condition && one.source === away.by)
+  )
+    bringBack(ctx, target, reason ?? "linked");
   if (reason !== "concentration") releaseHold(ctx, entry);
 }
 
@@ -11032,6 +11053,7 @@ function lessenFall(
       ({ modifier }) =>
         modifier.falls && (!modifier.damageType || modifier.damageType.toLowerCase() === damageType?.toLowerCase()),
     ),
+    damageType,
   );
   if (lessening.length === 0) return;
   for (const { modifier } of lessening) {
@@ -11491,7 +11513,7 @@ function settleClocks(definition: RulesetDefinition, holder: RulesetCombatant, r
   const lasts = (one: RulesetTrackedCondition) =>
     one.carried
       ? rulesetLiveConditionLasts(live, rule.condition)
-      : rulesetClockLasts(one.days, one.wornItem !== undefined || one.saveEnds?.at === "days");
+      : rulesetClockLasts(one.days, one.wornItem !== undefined || one.saveEnds?.at === "days", one.restingCounts);
   const entries = rulesetHeldEntries(top);
   const [counts] = entries
     .filter((one) => !endsWithFight(definition, one))
@@ -19219,8 +19241,14 @@ function resolveActionBodyIn(
       // What counts of one kind (1.860), the maker's and the target's each on their own. What does not
       // count is not spent by the blow, nor had for this turn.
       const counted = new Set([
-        ...rulesetDamageKindsCounted(reaching.filter((one) => !takenModifiers.includes(one))),
-        ...rulesetDamageKindsCounted(reaching.filter((one) => takenModifiers.includes(one))),
+        ...rulesetDamageKindsCounted(
+          reaching.filter((one) => !takenModifiers.includes(one)),
+          action.damage?.type,
+        ),
+        ...rulesetDamageKindsCounted(
+          reaching.filter((one) => takenModifiers.includes(one)),
+          action.damage?.type,
+        ),
       ]);
       for (const one of reaching) {
         if (!counted.has(one)) continue;
@@ -19667,6 +19695,7 @@ function applyActionConditions(
     const value = applies.value
       ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
       : undefined;
+    const had = new Set(rulesetAllEntries(target));
     applyConditionId(ctx, target, applies.condition, applies, {
       ...(value !== undefined ? { value } : {}),
       // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.
@@ -19694,9 +19723,7 @@ function applyActionConditions(
     });
     // Spared once what it put on ends (1.674): a dragon's Frightful Presence.
     if (action.sparedAfter?.whenEnds) {
-      const on = rulesetAllEntries(target).find(
-        (entry) => entry.condition === applies.condition && entry.source === actor.id,
-      );
+      const on = entryPutOn(target, applies.condition, actor.id, had);
       if (on) on.auraSafeOnEnd = rulesetSparedKey(actor, action);
     }
   }
@@ -20322,14 +20349,13 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
     const worse = !saved && !unread && save.failedBy && missedBy >= save.failedBy.atLeast;
     const applies = worse ? save.failedBy!.applies : save.applies;
     for (const applied of parentsFirst(ctx, appliesOn(ctx, applies as RulesetCombatApplies[], thrown))) {
+      const had = new Set(rulesetAllEntries(actor));
       applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,
         difficulty,
       });
       // Once it ends, however it ends, that aura stays off them (1.269): a sea hag's.
-      const on = rulesetAllEntries(actor).find(
-        (entry) => entry.condition === applied.condition && entry.source === holder.id,
-      );
+      const on = entryPutOn(actor, applied.condition, holder.id, had);
       if (save.immuneWhenEnds && on) on.auraSafeOnEnd = key;
     }
   }

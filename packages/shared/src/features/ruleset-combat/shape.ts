@@ -229,13 +229,19 @@ export function rulesetLeaveShape(target: RulesetCombatant): RulesetShaped | nul
   const shape = target.shape;
   if (!shape) return null;
   delete target.shape;
-  // What the form kept on goes with it.
+  // What the form kept on goes with it. What it kept off healing, and the temporary points it gave, stay with
+  // the condition on whichever entry left counts now (1.860).
   if (shape.keptOn?.length)
-    target.tracked = target.tracked.flatMap((entry) =>
-      shape.keptOn!.includes(entry.condition)
-        ? rulesetRestacked(rulesetHeldEntries(entry).filter((one) => !one.kept))
-        : [entry],
-    );
+    target.tracked = target.tracked.flatMap((entry) => {
+      if (!shape.keptOn!.includes(entry.condition)) return [entry];
+      const now = rulesetRestacked(rulesetHeldEntries(entry).filter((one) => !one.kept));
+      const top = now[0];
+      if (top && top !== entry) {
+        if (entry.keptDamage) top.keptDamage = (top.keptDamage ?? 0) + entry.keptDamage;
+        if (entry.gaveTemp) top.gaveTemp = Math.max(top.gaveTemp ?? 0, entry.gaveTemp);
+      }
+      return now;
+    });
   // The form's own actions, and the shape's way back, go with it; what was kept was always theirs.
   const own = new Set((shape.was.actions ?? []).map((one) => one.id));
   const keptUses = Object.fromEntries(Object.entries(target.uses).filter(([id]) => own.has(id)));
