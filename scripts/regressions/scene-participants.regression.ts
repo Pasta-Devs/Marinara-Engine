@@ -23,6 +23,7 @@ const { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentDefinitions } =
 const app = await buildApp();
 const requests: Array<{
   messages: Array<{ content: string }>;
+  max_tokens?: number;
   max_completion_tokens?: number;
   reasoning_effort?: string;
   verbosity?: string;
@@ -1009,6 +1010,25 @@ try {
   assert.deepEqual(delayedResult.respondingCharacterIds, []);
   assert.deepEqual(delayEvents.find((event) => event.type === "offline")?.characters, ["Al"]);
   await api("POST", "/api/scene/conclude", { sceneChatId: laterScene.chatId, connectionId: conn.id });
+  // With no Scene Summary prompt saved, End Scene asks for exactly what it always did (#10854).
+  assert.ok(
+    requests
+      .at(-1)!
+      .messages.at(-1)!
+      .content.endsWith(
+        [
+          "",
+          "Write a vivid but concise narrative summary of what happened during this scene (max 200 words).",
+          "Write in past tense, third person. Include the emotional beats and key moments.",
+          "Use an outside narrator's point of view. Name the participant whose thoughts or feelings you describe, and do not present this recap as dialogue spoken by a character.",
+          "This summary will become a permanent memory for the character(s) involved.",
+          "Do NOT use asterisks, em-dashes, or markdown formatting. Write natural prose.",
+          'Start directly with the narrative — no preamble like "Here\'s a summary".',
+        ].join("\n"),
+      ),
+    "the scene summary keeps the old instructions by default",
+  );
+  assert.equal(requests.at(-1)!.max_tokens, 1024, "the default word limit keeps the 1,024-token summary");
   const returned = await api("GET", `/api/chats/${origin.id}/messages`);
   assert.ok(
     returned.at(-1).content.startsWith("*Scene persona and Alice returned"),
@@ -1077,8 +1097,38 @@ try {
   assert.equal(requests.at(-1)!.reasoning_effort, "low", "planning uses the connection's reasoning");
   assert.ok(requests.at(-1)!.max_completion_tokens! >= 16384, "the connection's 1500 does not cut the plan short");
   providerContent = "They looked around the library.";
+  // A saved Scene Summary template replaces the instructions, with its own word limit in place of {{maxWords}}.
+  await api("PUT", "/api/app-settings/scene-summary-prompts", {
+    value: JSON.stringify({
+      templates: [
+        {
+          id: "relationships",
+          name: "Relationships",
+          prompt: "Keep what changed between them. Under {{maxWords}} words.",
+        },
+      ],
+      activeTemplateId: "relationships",
+      maxWords: 120,
+    }),
+  });
   await api("POST", "/api/scene/conclude", { sceneChatId: automatic.chatId, connectionId: thinking.id });
   assert.equal(requests.at(-1)!.reasoning_effort, "low", "the scene summary uses the connection's reasoning");
+  const savedSummaryRequest = requests.at(-1)!.messages.at(-1)!.content;
+  assert.ok(
+    savedSummaryRequest.endsWith("\n\nKeep what changed between them. Under 120 words."),
+    "the scene summary uses the saved instructions and word limit",
+  );
+  assert.ok(!savedSummaryRequest.includes("vivid but concise"), "the saved instructions replace the default ones");
+  // A long word limit raises the 1,024-token default, so the summary is not cut off.
+  await api("PUT", "/api/app-settings/scene-summary-prompts", { value: JSON.stringify({ maxWords: 1500 }) });
+  const longScene = await api("POST", "/api/scene/create", {
+    originChatId: origin.id,
+    plan: { ...plan, characterIds: [ids[1]] },
+    initiatorCharId: ids[1],
+  });
+  await api("POST", "/api/scene/conclude", { sceneChatId: longScene.chatId, connectionId: conn.id });
+  assert.ok(requests.at(-1)!.messages.at(-1)!.content.includes("(max 1500 words)"), "the default asks for 1500 words");
+  assert.equal(requests.at(-1)!.max_tokens, 3000, "a 1500-word summary gets 3,000 tokens");
 } finally {
   mock.timers.reset();
   await new Promise<void>((resolve) => provider.close(() => resolve()));

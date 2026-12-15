@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { returnToSceneOrigin } from "../lib/scene-generation";
 import { useChatStore } from "../stores/chat.store";
+import { useUIStore } from "../stores/ui.store";
 import { chatKeys } from "./use-chats";
 import type {
   SceneCreateRequest,
@@ -90,6 +91,7 @@ export function useScene() {
         const res = await api.post<SceneConcludeResponse>("/scene/conclude", {
           sceneChatId,
           connectionId: connectionId ?? null,
+          debugMode: useUIStore.getState().debugMode,
         } satisfies SceneConcludeRequest);
 
         // Invalidate both chats
