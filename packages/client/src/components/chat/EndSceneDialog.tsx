@@ -173,7 +173,6 @@ export function EndSceneDialog({
   };
 
   const restoreDefaults = () => {
-    setDraft(null);
     void switchTemplate((current) => ({
       ...current,
       activeTemplateId: null,
@@ -244,8 +243,8 @@ export function EndSceneDialog({
                 { value: BUILT_IN_DEFAULT, label: localizeUi("ui.chat.summarypopover.builtInDefault") },
                 ...(settings?.templates ?? []).map((template) => ({ value: template.id, label: template.name })),
               ]}
+              // An edit whose save failed stays with its template and is back on screen when that template is picked again.
               onChange={(next) => {
-                setDraft(null);
                 void switchTemplate((current) => ({
                   ...current,
                   activeTemplateId: next === BUILT_IN_DEFAULT ? null : next,
