@@ -1280,6 +1280,68 @@ try {
       assert.equal(holds(old, "target", "restrained").length, 1, "a bare id from an old save goes on");
       assert.equal(holds(old, "fighter", "restrained").length, 1);
       assert.equal(holds(old, "target", "restrained")[0]!.whileHeld?.condition, "grappled");
+      // A bare id is kept as a bare id in the encounter, so a pin written without numbers saves as before.
+      assert.deepEqual(who(opened(four), "fighter").actions.find((one) => one.id === "contest:pin")!.contest!.both, {
+        applies: ["restrained", { condition: "frightened", value: 2 }],
+        whileTargetHolds: "grappled",
+      });
+      const bare = rules(
+        [{ ...pin(), onWin: { both: { applies: ["restrained"], whileTargetHolds: "grappled" } } }],
+        false,
+      );
+      assert.deepEqual(
+        who(opened(bare), "fighter").actions.find((one) => one.id === "contest:pin")!.contest!.both?.applies,
+        ["restrained"],
+      );
+    }
+
+    // Taking dice off the roll after it is made moves the result with the total: 16 lowered by 2 to 14 against
+    // DC 15 is a failure, and nothing goes on.
+    {
+      const state = opened(four);
+      who(state, "target").actions.push({
+        id: "jeer",
+        kind: "debuff",
+        label: "Jeer",
+        budget: "reaction",
+        free: true,
+        targets: "enemy",
+        range: 60,
+        lowersRoll: { count: 1, sides: 6, flat: 0, also: ["checks"] },
+      } as never);
+      const { step, contest } = tripped(state, 9, 2);
+      assert.deepEqual(eventsOf(step.events, "lowered")[0]?.total, 14);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [14, "failure", "target"]);
+      assert.deepEqual(holds(step.state, "target", "prone"), []);
+      assert.deepEqual(holds(step.state, "fighter", "prone"), [], "a failure, not the critical one");
+    }
+
+    // A fixed number with a critical result of its own reads the four results too, and does what each says.
+    const heave = {
+      id: "heave",
+      label: "Heave",
+      budget: "action",
+      attacker: { checks: ["might"] },
+      difficulty: 15,
+      onWin: { applies: [{ condition: "prone" }] },
+      onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
+      onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
+    };
+    const heaving = rules([heave]);
+    {
+      const high = roll(heaving, opened(heaving), "heave", "target", 18, 4);
+      const won = eventsOf(high.events, "contest")[0]!;
+      assert.deepEqual(
+        [won.difficulty, won.band, won.winner, "against" in won],
+        [15, "critical_success", "actor", false],
+      );
+      assert.equal(holds(high.state, "target", "prone").length, 1);
+      assert.equal(eventsOf(high.events, "damage")[0]?.amount, 4);
+      const low = roll(heaving, opened(heaving), "heave", "target", 1);
+      const lost = eventsOf(low.events, "contest")[0]!;
+      assert.deepEqual([lost.band, lost.winner], ["critical_failure", "target"]);
+      assert.equal(holds(low.state, "fighter", "prone")[0]?.source, "fighter");
+      assert.deepEqual(holds(low.state, "target", "prone"), []);
     }
 
     // A two-result fight reads the DC as won or lost, met to win, with no result named.
@@ -1352,6 +1414,17 @@ try {
       assert.equal(
         line(four, fixed),
         "Fighter tries Trip on Target: 8 + 7 = 15 with Athletics against DC 15, and succeeds.",
+      );
+      // A fixed number that reads four results names the result it came to.
+      const heaved = (...faces: number[]) =>
+        eventsOf(roll(heaving, opened(heaving), "heave", "target", ...faces).events, "contest")[0]!;
+      assert.equal(
+        line(heaving, heaved(18, 4)),
+        "Fighter tries Heave on Target: 18 + 7 = 25 with Athletics against DC 15, Critical success: succeeds.",
+      );
+      assert.equal(
+        line(heaving, heaved(1)),
+        "Fighter tries Heave on Target: 1 + 7 = 8 with Athletics against DC 15, Critical failure: fails.",
       );
     }
 

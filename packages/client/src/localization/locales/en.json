@@ -4385,6 +4385,8 @@
   "game.combat.ruleset.event.contestAgainstBandWon": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against {{against}} DC {{dc}}, {{band}}: succeeds.",
   "game.combat.ruleset.event.contestAgainstLost": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against {{against}} DC {{dc}}, and fails.",
   "game.combat.ruleset.event.contestAgainstWon": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against {{against}} DC {{dc}}, and succeeds.",
+  "game.combat.ruleset.event.contestDifficultyBandLost": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against DC {{dc}}, {{band}}: fails.",
+  "game.combat.ruleset.event.contestDifficultyBandWon": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against DC {{dc}}, {{band}}: succeeds.",
   "game.combat.ruleset.event.contestDifficultyLost": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against DC {{dc}}, and fails.",
   "game.combat.ruleset.event.contestDifficultyWon": "{{actor}} tries {{label}} on {{target}}: {{roll}} with {{check}} against DC {{dc}}, and succeeds.",
   "game.combat.ruleset.event.contestEscapeLost": "{{actor}} tries {{label}} against {{target}}'s hold: {{roll}} with {{check}} against escape DC {{dc}}, and fails.",

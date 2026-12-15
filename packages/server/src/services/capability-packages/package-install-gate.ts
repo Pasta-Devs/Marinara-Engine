@@ -7838,9 +7838,11 @@ function carriesContestDc862(document: unknown): boolean {
   if (!Array.isArray(contests)) return false;
   const numbered = (entries: unknown) =>
     Array.isArray(entries) && entries.some((entry) => plainRecord(entry)?.value !== undefined);
+  // Before 1.862 a pin's entries were bare ids only, so any entry written out is new.
+  const writtenOut = (entries: unknown) => Array.isArray(entries) && entries.some((entry) => typeof entry !== "string");
   const resultCarries = (result: Record<string, unknown> | undefined) =>
     !!result &&
-    (result.damage !== undefined || numbered(result.applies) || numbered(plainRecord(result.both)?.applies));
+    (result.damage !== undefined || numbered(result.applies) || writtenOut(plainRecord(result.both)?.applies));
   return contests.some((one) => {
     const contest = plainRecord(one);
     if (!contest) return false;

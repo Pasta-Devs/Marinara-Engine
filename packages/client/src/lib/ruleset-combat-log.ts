@@ -749,16 +749,28 @@ export function rulesetCombatEventLine(
           },
         );
       }
-      // A treatment against its own number (1.193): nobody else rolled.
+      // A treatment against its own number (1.193): nobody else rolled. Where the contest says what a
+      // critical does in a fight that reads four results (1.862), the result band it came to.
       if (event.difficulty !== undefined) {
-        return key(event.winner === "actor" ? "contestDifficultyWon" : "contestDifficultyLost", {
-          actor: names.combatant(event.actorId),
-          target: names.combatant(event.targetId),
-          label: event.label,
-          roll: attacker.roll,
-          check: attacker.check,
-          dc: event.difficulty,
-        });
+        const won = event.winner === "actor";
+        return key(
+          event.band === undefined
+            ? won
+              ? "contestDifficultyWon"
+              : "contestDifficultyLost"
+            : won
+              ? "contestDifficultyBandWon"
+              : "contestDifficultyBandLost",
+          {
+            actor: names.combatant(event.actorId),
+            target: names.combatant(event.targetId),
+            label: event.label,
+            roll: attacker.roll,
+            check: attacker.check,
+            dc: event.difficulty,
+            ...(event.band === undefined ? {} : { band: names.band(event.band) }),
+          },
+        );
       }
       const defender = side(event.defender);
       return key(event.winner === "actor" ? "contestWon" : "contestLost", {

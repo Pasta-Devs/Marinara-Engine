@@ -6565,9 +6565,7 @@ function contestResult(
     ...(result.both
       ? {
           both: {
-            applies: result.both.applies.map((entry) =>
-              typeof entry === "string" ? { condition: entry } : { ...entry },
-            ),
+            applies: result.both.applies.map((entry) => (typeof entry === "string" ? entry : { ...entry })),
             whileTargetHolds: result.both.whileTargetHolds,
           },
         }

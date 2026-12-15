@@ -1013,6 +1013,10 @@ try {
         (c) => void (c.onWin.both = { applies: [{ condition: "frightened", value: 1 }], whileTargetHolds: "grappled" }),
       ],
       [
+        "an entry on both sides written out without a number",
+        (c) => void (c.onWin.both = { applies: [{ condition: "restrained" }], whileTargetHolds: "grappled" }),
+      ],
+      [
         "a critical win's number on both sides",
         (c) =>
           void (c.onCriticalWin = {

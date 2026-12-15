@@ -70,9 +70,10 @@ function logLine(event: DirectedRulesetView["events"][number]["event"], nameOf: 
     case "save":
       return `${nameOf(event.actorId)} ${event.success ? "makes" : "fails"} a ${event.save} save (${event.total} against ${event.difficulty})`;
     case "contest":
-      // Only one rolled against the target's own number: the others stay on the host's log.
-      if (event.against === undefined || event.difficulty === undefined) return null;
-      return `${nameOf(event.actorId)} tries ${event.label} on ${nameOf(event.targetId)}: ${event.attacker.total} against ${event.against.id} DC ${event.difficulty}, ${event.band ?? (event.winner === "actor" ? "success" : "failure")}`;
+      // Only one rolled against the target's own number, or against a fixed number that reads four
+      // results: the others stay on the host's log.
+      if ((event.against === undefined && event.band === undefined) || event.difficulty === undefined) return null;
+      return `${nameOf(event.actorId)} tries ${event.label} on ${nameOf(event.targetId)}: ${event.attacker.total} against ${event.against ? `${event.against.id} ` : ""}DC ${event.difficulty}, ${event.band ?? (event.winner === "actor" ? "success" : "failure")}`;
     case "damage":
       return `${nameOf(event.targetId)} takes ${event.dealt}${event.damageType ? ` ${event.damageType}` : ""} damage (${event.health}/${event.maxHealth})`;
     case "heal":

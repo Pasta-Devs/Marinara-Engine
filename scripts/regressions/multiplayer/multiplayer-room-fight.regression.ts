@@ -199,6 +199,35 @@ const view = (ruleset: Record<string, unknown>, extra: Record<string, unknown> =
             winner: "actor",
           },
         },
+        {
+          seq: 7,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:heave",
+            label: "Heave",
+            attacker: { check: "might", rolls: [18], modifier: 7, total: 25 },
+            defender: { check: "", rolls: [], modifier: 15, total: 15 },
+            difficulty: 15,
+            band: "critical_success",
+            winner: "actor",
+          },
+        },
+        {
+          seq: 8,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:brace",
+            label: "Brace",
+            attacker: { check: "might", rolls: [18], modifier: 7, total: 25 },
+            defender: { check: "", rolls: [], modifier: 30, total: 30 },
+            difficulty: 30,
+            winner: "target",
+          },
+        },
         { seq: 4, event: { type: "reasoning", actorId: "hound", reasons: [] } },
       ],
       adjustments: [],
@@ -265,6 +294,7 @@ try {
       "Corwin's turn",
       "Cinder Hound uses Bite on Corwin: 16 against 14, hit",
       "Corwin tries Trip on Cinder Hound: 21 against dex_save DC 15, success",
+      "Corwin tries Heave on Cinder Hound: 25 against DC 15, critical_success",
     ]);
 
     // A condition that holds a number is named with it, and one held as high already has not ended.
