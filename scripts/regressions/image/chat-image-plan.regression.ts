@@ -34,6 +34,7 @@ const rows: Record<string, ImagePlanConnection> = {
   },
   "chat-image": { id: "chat-image", name: "GPT Image", model: "gpt-image-1", provider: "image_generation" },
   "chat-text": { id: "chat-text", name: "Claude Sonnet", model: "claude-sonnet", provider: "anthropic" },
+  "agents-text": { id: "agents-text", name: "Agents model", model: "gpt-mini", provider: "openai" },
   "illustrator-text": { id: "illustrator-text", name: "Gemini Flash", model: "gemini-flash", provider: "google" },
   main: { id: "main", name: "Main model", model: "main-model", provider: "openai" },
 };
@@ -67,11 +68,18 @@ const plan = (overrides: Partial<Parameters<typeof resolveChatImagePlan>[0]>) =>
   assert.equal(result.imageModel?.id, "images-default");
   assert.equal(result.imageModel?.source, "imagesDefault");
   assert.equal(result.fallback?.id, "images-fallback");
-  // The Illustrator writes with the chat's model, not the Agents default (agent-resolution's Illustrator rule).
+  // With no Agents default either, the Illustrator writes with the chat's model.
   assert.equal(result.promptWriter?.id, "chat-text");
   assert.equal(result.promptWriter?.source, "chatModel");
   assert.equal(result.style.source, "styleDefault");
   assert.equal(result.references.on, false);
+}
+
+// An Agents default writes before the chat's model (resolveIllustratorPromptDefaultConnectionId, #10800).
+{
+  const result = await plan({ agentsDefaultConnectionId: "agents-text" });
+  assert.equal(result.promptWriter?.id, "agents-text");
+  assert.equal(result.promptWriter?.source, "agentsDefault");
 }
 
 // The Illustrator setup's own models answer before the defaults, and the image model's own style beats the default.
@@ -122,7 +130,8 @@ assert.equal(
   "gameSetup",
 );
 
-// Conversation selfies: their own model, else the Images default once selfies are on; the writer is the chat's model.
+// Conversation selfies: their own model, else the Images default once selfies are on. The writer follows staging's
+// Illustrator rule (#10800): the Illustrator's own model, else the agents default, else the chat's model.
 {
   const own = await plan({ chatMode: "conversation", chatMetadata: { imageGenConnectionId: "chat-image" } });
   assert.equal(own.kind, "selfie");
@@ -134,7 +143,7 @@ assert.equal(
   });
   assert.equal(following.imageModel?.id, "images-default");
   assert.equal(following.imageModel?.source, "imagesDefault");
-  assert.equal(following.promptWriter?.source, "chatModel", "selfies skip the Illustrator's own model");
+  assert.equal(following.promptWriter?.source, "illustratorModel", "selfies use the Illustrator's own model");
   const off = await plan({ chatMode: "conversation", chatMetadata: {} });
   assert.equal(off.imageModel, null);
   const mainWriter = await plan({ chatMode: "conversation", chatConnectionId: null, chatMetadata: {} });
