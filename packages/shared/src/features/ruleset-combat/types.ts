@@ -1903,9 +1903,28 @@ export interface RulesetCombatModeLine {
   save: { save: string; difficulty: number; onSuccess: "none" | "half" };
 }
 
+/** What a contest's result does, with the actor as the source: winning, or a critical success (1.862). */
+export interface RulesetCombatContestResult {
+  /** `value` (1.862) is the number a condition that holds one goes on at. */
+  applies?: Array<{ condition: string; rounds?: number; value?: number }>;
+  ends?: Array<{ condition: string; on: "actor" | "target" }>;
+  /** How far the loser is pushed straight away, IN CELLS. Read only by a positioned fight. */
+  push?: number;
+  /** Added to `push`, read off the actor's sheet or its caller's, in the ruleset's distance (1.587). */
+  pushRead?: RulesetValueRef;
+  /** The winner moves with the one it pushed (1.598): Forceful Hand. */
+  follows?: true;
+  /** On loser and winner alike, while the target holds `whileTargetHolds` (1.553): a pin. */
+  both?: { applies: Array<{ condition: string; value?: number }>; whileTargetHolds: string };
+  /** Winning stabilizes a dying target (1.193). */
+  stabilizes?: true;
+  /** Dealt to the target as one plain amount, not a hit (1.862). */
+  damage?: { dice?: string; flat?: number; type?: string };
+}
+
 /** A contest as the fight resolves it: the check each side adds, who takes a tie, and what winning
  *  does. Both sides throw the fight's own attack dice. */
-export interface RulesetCombatContest {
+export interface RulesetCombatContest extends RulesetCombatContestResult {
   /** The contest's own id in `combat.contests`. */
   id: string;
   /** It takes the place of one strike of an attack, so a cap on attacks counts it as one. */
@@ -1920,12 +1939,14 @@ export interface RulesetCombatContest {
   escapable?: true;
   /** Not taken against a target more than this many of `combat.sizes` larger than the actor (1.103). */
   maxSizeAbove?: number;
-  applies?: Array<{ condition: string; rounds?: number }>;
-  ends?: Array<{ condition: string; on: "actor" | "target" }>;
-  /** How far the loser is pushed straight away, IN CELLS. Read only by a positioned fight. */
-  push?: number;
   /** A fixed number the actor meets to win, with nobody rolling against it (1.193). */
   difficulty?: number;
+  /** Rolled against the target's own DC (1.862): `base` plus the target's bonus on a save or a check. */
+  defenderDc?: { save: string; base: number } | { check: string; base: number };
+  /** In place of what winning does, on a critical success (1.862). */
+  onCriticalWin?: RulesetCombatContestResult;
+  /** Conditions on the actor, with the actor as their source, on a critical failure (1.862). */
+  onCriticalLoss?: { appliesToActor: Array<{ condition: string; rounds?: number; value?: number }> };
   /** Offered only on a target holding this, or only on one dying and not stable (1.193). */
   targetHolds?: string;
   /** Only where the actor put `targetHolds` on the target (1.553): Grappler's pin. */
@@ -1938,15 +1959,7 @@ export interface RulesetCombatContest {
    *  the Sphere's hold on a Sphere of Annihilation. */
   attackerAdds?: number;
   attackerAdvantage?: true;
-  /** Added to `push`, read off the actor's sheet or its caller's, in the ruleset's distance (1.587). */
-  pushRead?: RulesetValueRef;
-  /** The winner moves with the one it pushed (1.598): Forceful Hand. */
-  follows?: true;
-  /** On loser and winner alike, while the target holds `whileTargetHolds` (1.553): a pin. */
-  both?: { applies: string[]; whileTargetHolds: string };
   targetDying?: true;
-  /** Winning stabilizes a dying target (1.193). */
-  stabilizes?: true;
   /** Pulls the one `targetHolds` keeps inside another creature out (1.407), measured to the holder
    *  and rolled against the hold's escape DC, else `difficulty`. */
   pulls?: true;
@@ -4159,8 +4172,13 @@ export type RulesetCombatEvent =
       /** Breaking free of a hold that names what escaping it is rolled against (1.103): the actor wins
        *  on meeting it. */
       escapeDc?: number;
-      /** A contest rolled against its own fixed number (1.193), met to win. */
+      /** A contest rolled against its own fixed number (1.193), met to win, or against the target's own
+       *  DC (1.862). */
       difficulty?: number;
+      /** The target's save or check that DC was read off (1.862). */
+      against?: { kind: "save" | "check"; id: string };
+      /** The result band it came to, in a fight that reads four results (1.862). */
+      band?: string;
       winner: "actor" | "target";
     }
   /** Somebody pushed across the board by somebody else. Forced, so it spends nothing of their own

@@ -30,6 +30,7 @@ import {
   rulesetCombatant,
   rulesetEncounterOutcome,
   rulesetCombatOptions,
+  rulesetConditionPoints,
   rulesetContestChance,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
@@ -712,74 +713,74 @@ try {
   }
 
   // ── Against the target's own DC, with four results (1.862): the keys and where they work ──
-  {
-    // The 5e reference read with the 2e Remaster rules' four degrees, a frightened that holds a number,
-    // and checks for Intimidation and Perception beside its Athletics.
-    const fourResults = (doc: Record<string, any>) => {
-      doc.resolution.outcomes = {
-        by: "margin",
-        naturals: "shift",
-        tiers: [
-          { id: "critical_success", label: "Critical success", atLeast: 10, success: true, critical: true },
-          { id: "success", label: "Success", atLeast: 0, success: true },
-          { id: "failure", label: "Failure", atLeast: -9 },
-          { id: "critical_failure", label: "Critical failure", critical: true },
-        ],
-      };
-      Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
-      delete doc.combat.attackRoll.advantage;
-      doc.combat.conditions.find((one: { condition: string }) => one.condition === "frightened").value = { max: 4 };
-      doc.combat.checks.push(
-        { id: "presence", label: "Intimidation", value: { skillMod: "intimidation" } },
-        { id: "notice", label: "Perception", value: { skillMod: "perception" } },
-      );
+  // The 5e reference read with the 2e Remaster rules' four degrees, a frightened that holds a number,
+  // and checks for Intimidation and Perception beside its Athletics.
+  const fourResults = (doc: Record<string, any>) => {
+    doc.resolution.outcomes = {
+      by: "margin",
+      naturals: "shift",
+      tiers: [
+        { id: "critical_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+        { id: "success", label: "Success", atLeast: 0, success: true },
+        { id: "failure", label: "Failure", atLeast: -9 },
+        { id: "critical_failure", label: "Critical failure", critical: true },
+      ],
     };
-    const trip = () => ({
-      id: "trip",
-      label: "Trip",
-      budget: "action",
-      strike: true,
-      attacker: { checks: ["might"] },
-      defenderDc: { save: "dex_save" },
-      onWin: { applies: [{ condition: "prone" }] },
-      onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
-      onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
-    });
-    const shove = () => ({
-      id: "shove",
-      label: "Shove",
-      budget: "action",
-      strike: true,
-      attacker: { checks: ["might"] },
-      defenderDc: { save: "str_save", base: 10 },
-      onWin: { push: 5 },
-      onCriticalWin: { push: 10 },
-      onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
-    });
-    const demoralize = () => ({
-      id: "demoralize",
-      label: "Demoralize",
-      budget: "action",
-      attacker: { checks: ["presence"] },
-      defenderDc: { save: "wis_save" },
-      onWin: { applies: [{ condition: "frightened", value: 1 }] },
-      onCriticalWin: { applies: [{ condition: "frightened", value: 2 }] },
-    });
-    const feint = () => ({
-      id: "feint",
-      label: "Feint",
-      budget: "action",
-      attacker: { checks: ["presence"] },
-      defenderDc: { check: "notice" },
-      onWin: { applies: [{ condition: "blinded", rounds: 1 }] },
-    });
-    const withContests =
-      (contests: unknown[], four = true) =>
-      (doc: Record<string, any>) => {
-        if (four) fourResults(doc);
-        doc.combat.contests = contests;
-      };
+    Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+    delete doc.combat.attackRoll.advantage;
+    doc.combat.conditions.find((one: { condition: string }) => one.condition === "frightened").value = { max: 4 };
+    doc.combat.checks.push(
+      { id: "presence", label: "Intimidation", value: { skillMod: "intimidation" } },
+      { id: "notice", label: "Perception", value: { skillMod: "perception" } },
+    );
+  };
+  const trip = () => ({
+    id: "trip",
+    label: "Trip",
+    budget: "action",
+    strike: true,
+    attacker: { checks: ["might"] },
+    defenderDc: { save: "dex_save" },
+    onWin: { applies: [{ condition: "prone" }] },
+    onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
+    onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
+  });
+  const shove = () => ({
+    id: "shove",
+    label: "Shove",
+    budget: "action",
+    strike: true,
+    attacker: { checks: ["might"] },
+    defenderDc: { save: "str_save", base: 10 },
+    onWin: { push: 5 },
+    onCriticalWin: { push: 10 },
+    onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
+  });
+  const demoralize = () => ({
+    id: "demoralize",
+    label: "Demoralize",
+    budget: "action",
+    attacker: { checks: ["presence"] },
+    defenderDc: { save: "wis_save" },
+    onWin: { applies: [{ condition: "frightened", value: 1 }] },
+    onCriticalWin: { applies: [{ condition: "frightened", value: 2 }] },
+  });
+  const feint = () => ({
+    id: "feint",
+    label: "Feint",
+    budget: "action",
+    attacker: { checks: ["presence"] },
+    defenderDc: { check: "notice" },
+    onWin: { applies: [{ condition: "blinded", rounds: 1 }] },
+  });
+  const withContests =
+    (contests: unknown[], four = true) =>
+    (doc: Record<string, any>) => {
+      if (four) fourResults(doc);
+      doc.combat.contests = contests;
+    };
 
+  {
     // Accepted: Trip, Shove, Demoralize and Feint in a four-result fight; a DC left without `base` reads 10.
     const fourWay = variant(
       fiveEText,
@@ -937,6 +938,348 @@ try {
       /contests\.0\.onCriticalWin\.damage\.type: Unknown damage type "sorrow"/,
       "damage of an unknown type",
     );
+  }
+
+  // ── Against the target's own DC, with four results (1.862): the roll and its results ──
+  {
+    // A fighter with Athletics and Intimidation +7 against a target with +5 on each save and Perception +3.
+    // Every contest strikes or not as the 2e rules say, the turn has three actions, and a later strike of
+    // the turn takes -5. Clumsy and fumbling are -1 of one kind to saves, the first to Reflex only;
+    // steadied is +1 held back until a check falls short.
+    const topple = () => ({ ...trip(), id: "topple", label: "Topple", onCriticalWin: undefined });
+    const brace = () => ({
+      id: "brace",
+      label: "Brace",
+      budget: "action",
+      attacker: { checks: ["might"] },
+      difficulty: 30,
+      onWin: { applies: [{ condition: "prone" }] },
+    });
+    const wrestle = () => ({
+      id: "wrestle",
+      label: "Wrestle",
+      budget: "action",
+      attacker: { checks: ["might"] },
+      defender: { checks: ["might"] },
+      onWin: { applies: [{ condition: "grappled" }] },
+    });
+    const rules = (contests: unknown[], four = true) =>
+      variant(
+        fiveEText,
+        (doc) => {
+          withContests(contests, four)(doc);
+          doc.combat.attackRoll.multipleAttack = { steps: [-5, -10] };
+          doc.combat.economy.budgets[0].count = 3;
+          doc.sheet.live.conditions.push(
+            { id: "clumsy", label: "Clumsy" },
+            { id: "fumbling", label: "Fumbling" },
+            { id: "steadied", label: "Steadied" },
+          );
+          doc.combat.conditions.push(
+            { condition: "clumsy", modifiers: [{ to: "saves", flat: -1, kind: "status", saves: ["dex_save"] }] },
+            { condition: "fumbling", modifiers: [{ to: "saves", flat: -1, kind: "status" }] },
+            { condition: "steadied", modifiers: [{ to: "checks", flat: 1, rescue: true }] },
+          );
+        },
+        "the contests rolled against a DC",
+      );
+    const four = rules([trip(), shove(), demoralize(), feint(), topple(), brace(), wrestle()]);
+    const two = rules([{ ...trip(), onCriticalWin: undefined, onCriticalLoss: undefined }], false);
+    const sword = {
+      id: "sword",
+      name: "Sword",
+      budget: "action",
+      toHit: 7,
+      reach: 5,
+      damage: { count: 1, sides: 6, flat: 0 },
+    };
+    // An answer to being hit, so a blow that lands shows; what a contest deals is no blow.
+    const parry = {
+      id: "parry",
+      name: "Parry",
+      budget: "reaction",
+      self: true,
+      reaction: { on: "hit" },
+      applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    };
+    const opened = (definition: RulesetDefinition) => {
+      const state = createRulesetEncounter({
+        definition,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          {
+            id: "fighter",
+            name: "Fighter",
+            side: "party",
+            block: {
+              health: 40,
+              defense: 18,
+              initiativeModifier: 0,
+              speed: 30,
+              checks: { might: 7, presence: 7 },
+              actions: [sword],
+            },
+          },
+          {
+            id: "target",
+            name: "Target",
+            side: "enemy",
+            block: {
+              health: 30,
+              defense: 10,
+              initiativeModifier: 0,
+              speed: 30,
+              saves: { dex_save: 5, str_save: 5, wis_save: 5 },
+              checks: { notice: 3 },
+              actions: [parry],
+            },
+          },
+          {
+            id: "blank",
+            name: "Blank",
+            side: "enemy",
+            block: { health: 30, defense: 10, initiativeModifier: 0, speed: 30, actions: [] },
+          },
+        ] as RulesetCombatantInput[],
+        board: {
+          grid: drawn("......", "......"),
+          placements: { fighter: { x: 0, y: 0 }, target: { x: 1, y: 0 }, blank: { x: 0, y: 1 } },
+        },
+      });
+      state.order = ["fighter", "target", "blank"];
+      state.turn = 0;
+      return state;
+    };
+    const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
+    const holds = (state: RulesetEncounterState, id: string, condition: string) =>
+      who(state, id).tracked.filter((entry) => entry.condition === condition);
+    const roll = (
+      definition: RulesetDefinition,
+      state: RulesetEncounterState,
+      contest: string,
+      at: string,
+      ...faces: number[]
+    ) => {
+      const step = applyRulesetCombatChoice(
+        definition,
+        state,
+        { actorId: "fighter", optionId: `contest:${contest}`, targetIds: [at] },
+        dice(...faces),
+      );
+      assert.deepEqual(eventsOf(step.events, "refused"), [], `${contest} was refused`);
+      return step;
+    };
+    const tripped = (state: RulesetEncounterState, ...faces: number[]) => {
+      const step = roll(four, state, "trip", "target", ...faces);
+      return { step, contest: eventsOf(step.events, "contest")[0]! };
+    };
+    const reflex = { kind: "save", id: "dex_save" };
+
+    // The worked examples, DC 15: 25 is a critical success, 15 a success, 14 a failure, and 8 off a 1 a
+    // failure by 7 moved down to a critical failure.
+    {
+      const { step, contest } = tripped(opened(four), 18, 4);
+      assert.deepEqual(contest, {
+        type: "contest",
+        actorId: "fighter",
+        targetId: "target",
+        optionId: "contest:trip",
+        label: "Trip",
+        attacker: { check: "might", rolls: [18], modifier: 7, total: 25 },
+        defender: { check: "", rolls: [], modifier: 15, total: 15 },
+        difficulty: 15,
+        against: reflex,
+        band: "critical_success",
+        winner: "actor",
+      });
+      assert.equal(holds(step.state, "target", "prone")[0]?.source, "fighter");
+      // 1d6 bludgeoning once, never doubled, and no blow: nothing the target does when hit.
+      const [damage] = eventsOf(step.events, "damage");
+      assert.deepEqual(
+        [damage?.targetId, damage?.sourceId, damage?.rolls, damage?.amount, damage?.damageType, damage?.critical],
+        ["target", "fighter", [4], 4, "bludgeoning", undefined],
+      );
+      assert.equal(damage!.health, 26);
+      assert.equal(eventsOf(step.events, "attack").length, 0);
+      assert.equal(step.state.window, undefined, "nobody is asked to answer a hit");
+      // Whereas a sword that hits is a blow the target is asked about.
+      const swung = applyRulesetCombatChoice(
+        four,
+        opened(four),
+        {
+          actorId: "fighter",
+          optionId: who(opened(four), "fighter").actions.find((a) => a.label === "Sword")!.id,
+          targetIds: ["target"],
+        },
+        dice(15, 3),
+      );
+      assert.equal(swung.state.window?.waiting[0], "target", "the control: a hit may be answered");
+    }
+    {
+      const { step, contest } = tripped(opened(four), 8);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [15, "success", "actor"]);
+      assert.equal(holds(step.state, "target", "prone").length, 1);
+      assert.equal(eventsOf(step.events, "damage").length, 0);
+    }
+    {
+      const { step, contest } = tripped(opened(four), 7);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [14, "failure", "target"]);
+      assert.deepEqual(eventsOf(step.events, "condition"), []);
+      assert.equal(eventsOf(step.events, "damage").length, 0);
+    }
+    {
+      const { step, contest } = tripped(opened(four), 1);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [8, "critical_failure", "target"]);
+      assert.equal(holds(step.state, "fighter", "prone")[0]?.source, "fighter", "the one tripping falls");
+      assert.deepEqual(holds(step.state, "target", "prone"), []);
+    }
+
+    // The second strike of the turn takes -5: a die of 8 totals 10, a failure.
+    {
+      const first = tripped(opened(four), 7).step.state;
+      const { contest } = tripped(first, 8);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [10, "failure", "target"]);
+    }
+
+    // Clumsy and fumbling are one kind: Reflex is 1 lower, not 2, so the DC is 14 and 7 succeeds.
+    {
+      const state = opened(four);
+      who(state, "target").tracked.push({ condition: "clumsy", rounds: null }, { condition: "fumbling", rounds: null });
+      const { step, contest } = tripped(state, 7);
+      assert.deepEqual([contest.difficulty, contest.band, contest.winner], [14, "success", "actor"]);
+      assert.equal(holds(step.state, "target", "prone").length, 1);
+    }
+
+    // Demoralize against Will: frightened 1 on a success, 2 on a critical success.
+    {
+      const once = roll(four, opened(four), "demoralize", "target", 8);
+      assert.deepEqual(eventsOf(once.events, "contest")[0]!.against, { kind: "save", id: "wis_save" });
+      assert.equal(rulesetConditionPoints(four, who(once.state, "target"), "frightened"), 1);
+      const twice = roll(four, opened(four), "demoralize", "target", 18);
+      assert.equal(eventsOf(twice.events, "contest")[0]!.band, "critical_success");
+      assert.equal(rulesetConditionPoints(four, who(twice.state, "target"), "frightened"), 2);
+    }
+
+    // Feint against Perception, a check: DC 13.
+    {
+      const step = roll(four, opened(four), "feint", "target", 6);
+      const contest = eventsOf(step.events, "contest")[0]!;
+      assert.deepEqual(
+        [contest.difficulty, contest.against, contest.band],
+        [13, { kind: "check", id: "notice" }, "success"],
+      );
+      assert.equal(holds(step.state, "target", "blinded").length, 1);
+    }
+
+    // Shove: a cell away on a success, two on a critical success, and the shover prone on a critical failure.
+    {
+      const at = (step: { state: RulesetEncounterState }) => {
+        const { x, y } = who(step.state, "target");
+        return { x, y };
+      };
+      assert.deepEqual(at(roll(four, opened(four), "shove", "target", 8)), { x: 2, y: 0 });
+      assert.deepEqual(at(roll(four, opened(four), "shove", "target", 18)), { x: 3, y: 0 });
+      const fell = roll(four, opened(four), "shove", "target", 1);
+      assert.deepEqual(at(fell), { x: 1, y: 0 });
+      assert.equal(holds(fell.state, "fighter", "prone").length, 1);
+    }
+
+    // With no critical success of its own, a critical success does what a success does.
+    {
+      const step = roll(four, opened(four), "topple", "target", 18);
+      assert.equal(eventsOf(step.events, "contest")[0]!.band, "critical_success");
+      assert.equal(holds(step.state, "target", "prone").length, 1);
+      assert.equal(eventsOf(step.events, "damage").length, 0);
+    }
+
+    // A bonus held back lifts 14 to 15: read after it, a success. A failure turned into a success outright
+    // is a plain success, even off a 1.
+    {
+      const state = opened(four);
+      who(state, "fighter").tracked.push({ condition: "steadied", rounds: null });
+      const { contest } = tripped(state, 7);
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [15, "success", "actor"]);
+      const lucky = opened(four);
+      who(lucky, "fighter").actions.push({
+        id: "luck",
+        kind: "ability",
+        label: "Lucky Grip",
+        budget: "action",
+        free: true,
+        rescue: { roll: "checks", by: "success" },
+      } as never);
+      const turned = tripped(lucky, 1);
+      assert.equal(eventsOf(turned.step.events, "rescued")[0]?.label, "Lucky Grip");
+      assert.deepEqual([turned.contest.band, turned.contest.winner], ["success", "actor"]);
+      assert.equal(holds(turned.step.state, "target", "prone").length, 1);
+      assert.deepEqual(holds(turned.step.state, "fighter", "prone"), []);
+      assert.equal(eventsOf(turned.step.events, "damage").length, 0, "a success, not the critical one");
+    }
+
+    // A target with no number for that save adds nothing: DC 10.
+    {
+      const step = roll(four, opened(four), "trip", "blank", 3);
+      const contest = eventsOf(step.events, "contest")[0]!;
+      assert.deepEqual([contest.difficulty, contest.band], [10, "success"]);
+    }
+
+    // A critical failure whose condition is put on again, or cannot land, does what putting it on always does
+    // there, and nothing else: prone again is prone refreshed, and one immune is told so.
+    {
+      const state = opened(four);
+      who(state, "fighter").tracked.push({ condition: "prone", source: "fighter", rounds: null });
+      const { step } = tripped(state, 1);
+      assert.deepEqual(
+        step.events.map((event) => event.type),
+        ["budget", "contest", "condition"],
+      );
+      assert.deepEqual(eventsOf(step.events, "condition"), [
+        { type: "condition", targetId: "fighter", condition: "prone", active: true, reason: "applied" },
+      ]);
+      assert.equal(holds(step.state, "fighter", "prone").length, 1);
+      assert.deepEqual(holds(step.state, "target", "prone"), []);
+      const steady = opened(four);
+      who(steady, "fighter").block!.conditionImmunities = ["prone"];
+      const kept = tripped(steady, 1).step;
+      assert.deepEqual(eventsOf(kept.events, "condition"), [
+        { type: "condition", targetId: "fighter", condition: "prone", active: false, reason: "immune" },
+      ]);
+      assert.deepEqual(holds(kept.state, "fighter", "prone"), []);
+    }
+
+    // A two-result fight reads the DC as won or lost, met to win, with no result named.
+    {
+      const won = roll(two, opened(two), "trip", "target", 8);
+      const contest = eventsOf(won.events, "contest")[0]!;
+      assert.deepEqual(
+        [contest.difficulty, contest.against, contest.winner, "band" in contest],
+        [15, reflex, "actor", false],
+      );
+      assert.equal(eventsOf(roll(two, opened(two), "trip", "target", 7).events, "contest")[0]!.winner, "target");
+    }
+
+    // A fixed difficulty and a defender's roll, in the same four-result fight, read no result: a 20 short of
+    // the number still loses, and neither event names a band or what it was rolled against.
+    {
+      const braced = eventsOf(roll(four, opened(four), "brace", "target", 20).events, "contest")[0]!;
+      assert.deepEqual(braced, {
+        type: "contest",
+        actorId: "fighter",
+        targetId: "target",
+        optionId: "contest:brace",
+        label: "Brace",
+        attacker: { check: "might", rolls: [20], modifier: 7, total: 27 },
+        defender: { check: "", rolls: [], modifier: 30, total: 30 },
+        difficulty: 30,
+        winner: "target",
+      });
+      const wrestled = eventsOf(roll(four, opened(four), "wrestle", "target", 20, 1).events, "contest")[0]!;
+      assert.deepEqual(
+        ["band" in wrestled, "against" in wrestled, wrestled.winner, wrestled.defender.rolls],
+        [false, false, "actor", [1]],
+      );
+    }
   }
 
   // A fall in a dice-pool system is thrown as its harm is: successes against the target, never the faces

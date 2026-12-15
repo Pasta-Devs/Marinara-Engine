@@ -2234,6 +2234,43 @@ export function rulesetEscapeDc(
   return actor.tracked.find((entry) => entry.condition === contest.from)?.escapeDc;
 }
 
+/**
+ * The target's own DC a contest is rolled against (1.862): its `base` plus the target's number on that
+ * save or check, plus the flat changes its conditions make to that roll, one of each kind counted.
+ * Nobody rolls it, so nothing thrown or chosen as a roll is made counts: dice, advantage, a bonus held
+ * back, cover, an outright success or failure. Nothing without `defenderDc`.
+ */
+export function rulesetContestDc(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+): number | undefined {
+  const dc = contest.defenderDc;
+  if (!dc) return undefined;
+  const modifiers =
+    "save" in dc
+      ? rulesetConditionModifiers(definition, combat, target, "saves", state, dc.save)
+      : rulesetConditionModifiers(
+          definition,
+          combat,
+          target,
+          "checks",
+          state,
+          rulesetCheckSkill(definition, dc.check),
+          undefined,
+          rulesetCheckAbility(definition, dc.check),
+        );
+  const changes = rulesetKindsCounted(modifiers, (one) => one.modifier).reduce(
+    (total, entry) => total + (entry.modifier.flat ?? 0),
+    0,
+  );
+  // A creature or an invented opponent with no number for it adds nothing.
+  const own = "save" in dc ? target.saves[dc.save] : target.checks?.[dc.check];
+  return dc.base + (own ?? 0) + changes;
+}
+
 /** Whoever holds this actor by the condition a breaking-free contest names, when they are still in
  *  the fight to be broken free from. */
 export function rulesetContestHolder(
