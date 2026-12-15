@@ -8,6 +8,7 @@
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { GripVertical, MoreHorizontal, Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
@@ -26,8 +28,9 @@ import {
 } from "../../lib/message-action-pins";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { cn } from "../../lib/utils";
-import { Popover } from "../ui/Popover";
+import { moveMenuFocus, Popover } from "../ui/Popover";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
 
 export interface MessageActionItem {
@@ -256,5 +259,101 @@ function MessageMoreActions({
         </div>
       </Popover>
     </>
+  );
+}
+
+/**
+ * Point-anchored right-click menu for a chat message. Renders every available `MessageActionItem`
+ * inside `MessageActionRowContext` so all message actions (including popup actions like Marks,
+ * Hide from AI, React, and TTS) behave identically to the message action bar and More menu.
+ */
+export function MessageActionsContextMenu({
+  x,
+  y,
+  targetDocument,
+  items,
+  onClose,
+}: {
+  x: number;
+  y: number;
+  targetDocument?: Document;
+  items: MessageActionItem[];
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const doc = targetDocument ?? document;
+  const win = doc.defaultView ?? window;
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  const rowContext = useMemo(() => ({ onActivate: onClose }), [onClose]);
+
+  useDismiss(ref, true, onClose);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const place = () => {
+      const rect = el.getBoundingClientRect();
+      let left = x;
+      let top = y;
+      if (left + rect.width > win.innerWidth - 4) left = win.innerWidth - rect.width - 4;
+      if (top + rect.height > win.innerHeight - 4) top = win.innerHeight - rect.height - 4;
+      if (left < 4) left = 4;
+      if (top < 4) top = 4;
+      setPos((old) => (old.left === left && old.top === top ? old : { left, top }));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [x, y, win]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const menu = ref.current;
+      const active = doc.activeElement;
+      if (!menu) return;
+      const typing =
+        active instanceof win.HTMLElement &&
+        !menu.contains(active) &&
+        active.matches("input, textarea, select, [contenteditable]");
+      if (!typing) moveMenuFocus(menu, e);
+    };
+    const onScroll = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
+    };
+    win.addEventListener("keydown", onKey, true);
+    const raf = win.requestAnimationFrame(() => {
+      win.addEventListener("scroll", onScroll, true);
+      win.addEventListener("resize", onClose);
+    });
+    return () => {
+      win.cancelAnimationFrame(raf);
+      win.removeEventListener("keydown", onKey, true);
+      win.removeEventListener("scroll", onScroll, true);
+      win.removeEventListener("resize", onClose);
+    };
+  }, [onClose, doc, win]);
+
+  if (items.length === 0) return null;
+
+  return createPortal(
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={t("chat.message.actions.more")}
+      data-component="MessageActionsContextMenu"
+      style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 9998 }}
+      className="mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(28rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] min-w-[13rem] max-w-[min(19rem,calc(100vw-0.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)] shadow-xl animate-fade-in-up"
+      onClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <MessageActionRowContext.Provider value={rowContext}>
+        {items.map((item) => (
+          <Fragment key={item.id}>{item.node}</Fragment>
+        ))}
+      </MessageActionRowContext.Provider>
+    </div>,
+    doc.body,
   );
 }
