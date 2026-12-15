@@ -114,7 +114,10 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
         )}
 
         {/* Avatar column */}
-        <div className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}>
+        <div
+          className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}
+          onContextMenu={!isGrouped ? ctx.onAvatarContextMenu : undefined}
+        >
           {!isGrouped && (
             <>
               {ctx.onOpenAboutMe ? (
@@ -173,6 +176,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
         {/* Body column — header + bubble + attachments (no swipes). Both sides share the grouped reply's cap
             (ConversationMessageGrouped), set by `.mari-conversation-bubble-cap` in globals.css. */}
         <div
+          data-context-menu-message-target
           className={cn(
             "mari-message-body mari-conversation-bubble-cap min-w-0 flex flex-initial flex-col",
             isUser ? "items-end" : "items-start",

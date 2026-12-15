@@ -95,7 +95,10 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
       )}
 
       {/* Avatar column */}
-      <div className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}>
+      <div
+        className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}
+        onContextMenu={!isGrouped ? ctx.onAvatarContextMenu : undefined}
+      >
         {!isGrouped && (
           <>
             {ctx.onOpenAboutMe ? (
@@ -153,7 +156,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
       </div>
 
       {/* Body column */}
-      <div className="mari-message-body mari-message-line-body min-w-0 flex-1">
+      <div data-context-menu-message-target className="mari-message-body mari-message-line-body min-w-0 flex-1">
         {/* Header */}
         {!isGrouped && (
           <div className="mari-message-meta mb-0.5 flex items-baseline gap-2">

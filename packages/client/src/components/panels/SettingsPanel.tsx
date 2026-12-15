@@ -2312,6 +2312,8 @@ function GeneralSettings() {
   const setEditMessageOnDoubleClick = useUIStore((s) => s.setEditMessageOnDoubleClick);
   const contextMenusEnabled = useUIStore((s) => s.contextMenusEnabled);
   const setContextMenusEnabled = useUIStore((s) => s.setContextMenusEnabled);
+  const contextMenuSurfaces = useUIStore((s) => s.contextMenuSurfaces);
+  const setContextMenuSurfaceEnabled = useUIStore((s) => s.setContextMenuSurfaceEnabled);
 
   return (
     <div className="flex flex-col gap-3">
@@ -2580,13 +2582,44 @@ function GeneralSettings() {
             help={localizeUi("settings.controls.doubleClickEdit.help")}
           />
 
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("context-menus")}
-            label={localizeUi("settings.controls.contextMenus.label")}
-            checked={contextMenusEnabled}
-            onChange={setContextMenusEnabled}
-            help={localizeUi("settings.controls.contextMenus.help")}
-          />
+          <div className="flex flex-col gap-1.5">
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("context-menus")}
+              label={localizeUi("settings.controls.contextMenus.label")}
+              checked={contextMenusEnabled}
+              onChange={setContextMenusEnabled}
+              help={localizeUi("settings.controls.contextMenus.help")}
+            />
+            <div className="flex flex-wrap items-center gap-1 px-1">
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("library", !contextMenuSurfaces.library)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.library}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.library")}
+              </button>
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("chat", !contextMenuSurfaces.chat)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chat}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.chat")}
+              </button>
+              <button
+                type="button"
+                disabled={!contextMenusEnabled}
+                onClick={() => setContextMenuSurfaceEnabled("chatBackground", !contextMenuSurfaces.chatBackground)}
+                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chatBackground}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {localizeUi("settings.controls.contextMenus.surface.chatBackground")}
+              </button>
+            </div>
+          </div>
         </div>
 
         <ToggleSetting

@@ -91,6 +91,8 @@ import {
   ChevronRight,
   EyeOff,
   Shield,
+  Users,
+  VenetianMask,
 } from "lucide-react";
 import {
   decodeEncodedSpeakerTags,
@@ -194,7 +196,8 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
-import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
+import { MessageActionBar, MessageActionsContextMenu, type MessageActionItem } from "./MessageActionBar";
+import { useContextMenu } from "../../hooks/use-context-menu";
 import { MessageMarkIndicators, MessageMarksAction, type MessageNoteSharing } from "./MessageMarks";
 import { RoleplayStoryboardMessageMedia } from "./RoleplayStoryboardMessageMedia";
 import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
@@ -203,6 +206,8 @@ import { Spinner } from "../ui/Spinner";
 import { Avatar } from "../ui/Avatar";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { Popover } from "../ui/Popover";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 
 const TTSScriptModal = lazy(() => import("./TTSScriptModal").then((m) => ({ default: m.TTSScriptModal })));
 
@@ -3327,6 +3332,164 @@ export const ChatMessage = memo(function ChatMessage({
   const mergedNameColors = useMemo(() => mergedAvatars.map((avatar) => avatar.nameColor), [mergedAvatars]);
   // Cycle index for merged group avatars/names — driven by a ref + 2s setInterval to avoid re-renders
   const cycleIndexRef = useRef(0);
+  const chatContextActions = useChatContextMenuActions();
+  const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const handleMessageContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest("[data-context-menu-message-target]")) return;
+      messageContextMenu.open(event, undefined);
+    },
+    [messageContextMenu],
+  );
+  const avatarContextMenu = useContextMenu<{
+    isUser: boolean;
+    characters: Array<{ id: string; name: string }>;
+    avatarUrl: string | null;
+    anchorElement: HTMLElement | null;
+  }>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const handleAvatarContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      if (isUser) {
+        avatarContextMenu.open(event, {
+          isUser: true,
+          characters: [],
+          avatarUrl: displayAvatarUrl ?? null,
+          anchorElement: event.currentTarget,
+        });
+        return;
+      }
+      if (isMergedGroup && mergedAvatars.length > 0) {
+        if (visualNovel) {
+          const primaryId = message.characterId && characterMap?.has(message.characterId) ? message.characterId : null;
+          const orderedIds = primaryId
+            ? [primaryId, ...mergedAvatars.map((a) => a.id).filter((id) => id !== primaryId)]
+            : mergedAvatars.map((a) => a.id);
+          avatarContextMenu.open(event, {
+            isUser: false,
+            characters: orderedIds.map((id) => ({
+              id,
+              name: characterMap?.get(id)?.name ?? id,
+            })),
+            avatarUrl: displayAvatarUrl ?? null,
+            anchorElement: event.currentTarget,
+          });
+          return;
+        }
+        const visible = mergedAvatars[cycleIndexRef.current] ?? mergedAvatars[0]!;
+        const ordered = [visible, ...mergedAvatars.filter((a) => a.id !== visible.id)].map((a) => ({
+          id: a.id,
+          name: characterMap?.get(a.id)?.name ?? a.id,
+        }));
+        avatarContextMenu.open(event, {
+          isUser: false,
+          characters: ordered,
+          avatarUrl: visible.url,
+          anchorElement: event.currentTarget,
+        });
+        return;
+      }
+      const charId = message.characterId;
+      const canEditChar = Boolean(charId && (!characterMap || characterMap.has(charId)));
+      const characters =
+        canEditChar && charId ? [{ id: charId, name: characterMap?.get(charId)?.name ?? displayName }] : [];
+      avatarContextMenu.open(event, {
+        isUser: false,
+        characters,
+        avatarUrl: displayAvatarUrl ?? null,
+        anchorElement: event.currentTarget,
+      });
+    },
+    [
+      avatarContextMenu,
+      characterMap,
+      displayAvatarUrl,
+      displayName,
+      isMergedGroup,
+      isUser,
+      mergedAvatars,
+      message.characterId,
+      visualNovel,
+    ],
+  );
+  const avatarContextMenuItems = useMemo<ContextMenuItem[]>(() => {
+    const pos = avatarContextMenu.menu;
+    if (!pos) return [];
+    const { isUser: targetIsUser, characters, avatarUrl, anchorElement } = pos.data;
+    const anchor = { x: pos.x, y: pos.y, element: anchorElement };
+    const ui = useUIStore.getState();
+    const items: ContextMenuItem[] = [];
+    if (targetIsUser) {
+      const player = chatContextActions?.activePlayerCard ?? null;
+      if (player) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: player.name }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => {
+            if (player.library === "persona") ui.openPersonaDetail(player.id);
+            else ui.openCharacterDetail(player.id);
+          },
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => openImageLightbox(avatarUrl),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.swapPersona"),
+          icon: <VenetianMask size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openSwapPersona(anchor),
+        });
+      }
+    } else {
+      for (const ch of characters) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: ch.name }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => ui.openCharacterDetail(ch.id),
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => openImageLightbox(avatarUrl),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.manageCharacters"),
+          icon: <Users size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openManageCharacters(anchor),
+        });
+      }
+    }
+    return items;
+  }, [avatarContextMenu.menu, chatContextActions, localizeUi, openImageLightbox]);
+  const avatarContextMenuNode =
+    avatarContextMenu.menu && avatarContextMenuItems.length > 0 ? (
+      <ContextMenu
+        x={avatarContextMenu.menu.x}
+        y={avatarContextMenu.menu.y}
+        targetDocument={avatarContextMenu.menu.targetDocument}
+        onClose={avatarContextMenu.close}
+        items={avatarContextMenuItems}
+      />
+    ) : null;
   const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mergedNameRef = useRef<HTMLSpanElement>(null);
   const mergedAvatarRefs = useRef<(HTMLImageElement | null)[]>([]);
@@ -4385,10 +4548,13 @@ export const ChatMessage = memo(function ChatMessage({
         <div
           className="mari-roleplay-vn-dialogue flex min-w-0 gap-3 p-3 sm:gap-4 sm:p-4"
           data-vn-message-id={message.id}
+          data-context-menu-message-target
+          onContextMenu={handleMessageContextMenu}
         >
           <div
-            className="relative shrink-0 self-start overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
+            className="mari-message-avatar relative shrink-0 self-start overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
             style={{ width: `min(${5 * vnPortraitScale}rem, 26vw)`, height: `min(${5 * vnPortraitScale}rem, 26vw)` }}
+            onContextMenu={handleAvatarContextMenu}
           >
             {displayAvatarUrl ? (
               <button
@@ -4455,6 +4621,24 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         </div>
         {ttsScriptModal}
+        {messageContextMenu.menu && (
+          <MessageActionsContextMenu
+            mode={messageActionMode}
+            x={messageContextMenu.menu.x}
+            y={messageContextMenu.menu.y}
+            targetDocument={messageContextMenu.menu.targetDocument}
+            items={buildMessageActionItems(roleplayTtsControls).filter(
+              (item) =>
+                item.id !== "edit" &&
+                item.id !== "reasoning" &&
+                item.id !== "storedGuidance" &&
+                (item.id !== "regenerate" || Boolean(onRegenerate)) &&
+                (item.id !== "delete" || Boolean(onDelete)),
+            )}
+            onClose={messageContextMenu.close}
+          />
+        )}
+        {avatarContextMenuNode}
         {imageLightbox && (
           <ChatImageLightbox
             image={imageLightbox.image}
@@ -4563,6 +4747,7 @@ export const ChatMessage = memo(function ChatMessage({
             data-card-css={message.characterId ?? undefined}
             onClick={handleMobileTap}
             onDoubleClick={handleRoleplayDoubleClick}
+            onContextMenu={handleMessageContextMenu}
           >
             <div className="flex gap-3">
               {multiSelectMode && (
@@ -4588,7 +4773,10 @@ export const ChatMessage = memo(function ChatMessage({
                   </button>
                 </div>
               )}
-              <div className="mari-message-bubble mari-chat-style-surface relative flex-1 rounded-xl border border-amber-500/10 bg-black/40 px-5 py-4">
+              <div
+                data-context-menu-message-target
+                className="mari-message-bubble mari-chat-style-surface relative flex-1 rounded-xl border border-amber-500/10 bg-black/40 px-5 py-4"
+              >
                 {/* Delete button */}
                 {!multiSelectMode && onDelete && (
                   <button
@@ -4631,7 +4819,7 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             </div>
             {!editing && (storyboard || storyboardGenerating) ? (
-              <div className="mx-auto mt-2 w-full max-w-3xl">
+              <div data-context-menu-message-target className="mx-auto mt-2 w-full max-w-3xl">
                 <RoleplayStoryboardMessageMedia
                   storyboard={storyboard ?? null}
                   generating={storyboardGenerating}
@@ -4640,6 +4828,7 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             ) : null}
           </div>
+          {ttsScriptModal}
           {imageLightbox && (
             <ChatImageLightbox
               image={imageLightbox.image}
@@ -4648,6 +4837,23 @@ export const ChatMessage = memo(function ChatMessage({
               downloadEnabled={imageLightbox.downloadEnabled}
               regenerate={imageLightbox.regenerate}
               onClose={closeImageLightbox}
+            />
+          )}
+          {messageContextMenu.menu && (
+            <MessageActionsContextMenu
+              mode={messageActionMode}
+              x={messageContextMenu.menu.x}
+              y={messageContextMenu.menu.y}
+              targetDocument={messageContextMenu.menu.targetDocument}
+              items={buildMessageActionItems(roleplayTtsControls).filter(
+                (item) =>
+                  item.id !== "edit" &&
+                  item.id !== "reasoning" &&
+                  item.id !== "storedGuidance" &&
+                  (item.id !== "regenerate" || Boolean(onRegenerate)) &&
+                  (item.id !== "delete" || Boolean(onDelete)),
+              )}
+              onClose={messageContextMenu.close}
             />
           )}
         </>
@@ -4671,6 +4877,7 @@ export const ChatMessage = memo(function ChatMessage({
           data-card-css={message.characterId ?? undefined}
           onClick={handleMobileTap}
           onDoubleClick={handleRoleplayDoubleClick}
+          onContextMenu={handleMessageContextMenu}
           style={roleplayAvatarScaleStyle}
         >
           {/* Multi-select checkbox */}
@@ -4702,6 +4909,7 @@ export const ChatMessage = memo(function ChatMessage({
                 "mari-message-avatar flex flex-col items-center flex-shrink-0 pt-1",
                 roleplayAvatarsScrollable && "mari-scrollable-roleplay-avatar",
               )}
+              onContextMenu={handleAvatarContextMenu}
             >
               {isMergedGroup && mergedAvatars.length > 0 ? (
                 <button
@@ -4846,6 +5054,7 @@ export const ChatMessage = memo(function ChatMessage({
 
             {/* Message bubble */}
             <div
+              data-context-menu-message-target
               data-roleplay-bubble-transparent={roleplayBubbleBg === "transparent" ? "true" : undefined}
               className={cn(
                 "mari-message-bubble mari-rp-bubble mari-chat-style-surface relative overflow-hidden rounded-2xl shadow-lg shadow-black/20",
@@ -4880,6 +5089,7 @@ export const ChatMessage = memo(function ChatMessage({
                         ? "bg-gradient-to-b from-neutral-500/18 via-neutral-600/10 to-transparent"
                         : "mari-chrome-accent-rail mari-accent-animated",
                     )}
+                    onContextMenu={handleAvatarContextMenu}
                   >
                     <div
                       className={cn(
@@ -4984,14 +5194,20 @@ export const ChatMessage = memo(function ChatMessage({
               ) : null}
             </div>
 
-            {roleplayAttachments}
+            {roleplayAttachments && (
+              <div data-context-menu-message-target className="w-fit max-w-full">
+                {roleplayAttachments}
+              </div>
+            )}
 
             {!editing && !isUser && (storyboard || storyboardGenerating) ? (
-              <RoleplayStoryboardMessageMedia
-                storyboard={storyboard ?? null}
-                generating={storyboardGenerating}
-                onOpenImage={openStoryboardImageLightbox}
-              />
+              <div data-context-menu-message-target>
+                <RoleplayStoryboardMessageMedia
+                  storyboard={storyboard ?? null}
+                  generating={storyboardGenerating}
+                  onOpenImage={openStoryboardImageLightbox}
+                />
+              </div>
             ) : null}
 
             {/* Swipes */}
@@ -5078,6 +5294,17 @@ export const ChatMessage = memo(function ChatMessage({
           />
         )}
         {ttsScriptModal}
+        {messageContextMenu.menu && (
+          <MessageActionsContextMenu
+            mode={messageActionMode}
+            x={messageContextMenu.menu.x}
+            y={messageContextMenu.menu.y}
+            targetDocument={messageContextMenu.menu.targetDocument}
+            items={buildMessageActionItems(roleplayTtsControls)}
+            onClose={messageContextMenu.close}
+          />
+        )}
+        {avatarContextMenuNode}
 
         {imageLightbox && (
           <ChatImageLightbox
@@ -5107,6 +5334,7 @@ export const ChatMessage = memo(function ChatMessage({
       aria-busy={isStreaming || undefined}
       data-message-role={message.role}
       onClick={handleMobileTap}
+      onContextMenu={handleMessageContextMenu}
     >
       <div
         className={cn("flex min-w-0 max-w-[72%] gap-2", isUser && "flex-row-reverse", editing && "w-[85%] max-w-[85%]")}
@@ -5118,6 +5346,7 @@ export const ChatMessage = memo(function ChatMessage({
               "mari-message-avatar flex flex-col items-center flex-shrink-0 self-end",
               isGrouped && "invisible",
             )}
+            onContextMenu={!isGrouped ? handleAvatarContextMenu : undefined}
           >
             {isMergedGroup && mergedAvatars.length > 0 ? (
               <button
@@ -5205,6 +5434,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           {/* Bubble */}
           <div
+            data-context-menu-message-target
             className={cn(
               "mari-message-bubble texting-bubble relative px-3.5 py-2",
               isUser
@@ -5520,6 +5750,17 @@ export const ChatMessage = memo(function ChatMessage({
           onClose={closeImageLightbox}
         />
       )}
+      {messageContextMenu.menu && (
+        <MessageActionsContextMenu
+          mode={messageActionMode}
+          x={messageContextMenu.menu.x}
+          y={messageContextMenu.menu.y}
+          targetDocument={messageContextMenu.menu.targetDocument}
+          items={buildMessageActionItems(roleplayTtsControls)}
+          onClose={messageContextMenu.close}
+        />
+      )}
+      {avatarContextMenuNode}
     </div>
   );
 });
