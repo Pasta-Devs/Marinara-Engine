@@ -405,6 +405,19 @@ try {
   assert(budgetedContext.sentMessageIds!.has("m8"), "newest message is in the sent window");
   assert(!budgetedContext.sentMessageIds!.has("m1"), "oldest message outside token budget is not marked sent");
 
+  // Legacy chats with chatMetadata.summary and no structured summaryEntries must keep their fallback summary.
+  const legacySelected = await resolveRoleplayChatSummaryForPrompt({
+    chatMode: "roleplay",
+    chatMetadata: {
+      summary: "Legacy plain summary text.",
+      semanticSummaryRetrievalEnabled: true,
+    },
+    messages: [{ role: "user", content: "Continue." }],
+    historyContext: tailHistoryContext,
+    vectorizerAvailable: true,
+  });
+  assert.equal(legacySelected, "Legacy plain summary text.", "legacy summary survives empty summaryEntries");
+
   console.log("summary recent tail regression passed");
 } finally {
   await app.close();

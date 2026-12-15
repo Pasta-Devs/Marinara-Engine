@@ -13675,7 +13675,7 @@
   "ui.chat.summarypopover.recentMessageTail": "Recent message tail",
   "ui.chat.summarypopover.selectAll": "Select all",
   "ui.chat.summarypopover.semanticRetrieval": "Semantic retrieval",
-  "ui.chat.summarypopover.semanticRetrievalBypassedByAdvancedMemory": "Advanced Memory is active for this chat and manages recall instead. Semantic retrieval here is bypassed while Advanced Memory is on.",
+  "ui.chat.summarypopover.semanticRetrievalBypassedByAdvancedMemory": "Advanced Memory handles summary recall for this chat, so Semantic retrieval is not used while it is on.",
   "ui.chat.summarypopover.semanticRetrievalDescription": "Keeps the newest summaries before the messages already sent in context, then recalls relevant older summaries by meaning. Manual and automatic summaries are treated the same.",
   "ui.chat.summarypopover.showInactive": "Show Inactive",
   "ui.chat.summarypopover.sortByRange": "Sort by range",

@@ -1140,6 +1140,7 @@ import { withConnectionFallbackProvider } from "../services/llm/connection-fallb
 import {
   fitMessagesForModelAccess,
   resolveModelAccessPolicy,
+  resolveStoredModelContextLimit,
   withHistoryLeftOutEarlier,
 } from "../services/generation/model-access-policy.js";
 import {
@@ -3577,9 +3578,28 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const summaryParamOverrides = [
+          parseStoredGenerationParameters(conn.defaultParameters),
+          resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+          parseStoredGenerationParameters(chatMeta.chatParameters),
+        ];
+        const summaryEffectiveMaxContext = [
+          effectiveMaxContext,
+          ...summaryParamOverrides.map((params) => resolveStoredModelContextLimit(modelAccessPolicy, params)),
+        ].reduce<number | undefined>((lowest, candidate) => {
+          if (typeof candidate !== "number" || !Number.isFinite(candidate) || candidate <= 0) return lowest;
+          return lowest === undefined ? candidate : Math.min(lowest, candidate);
+        }, undefined);
+        const summaryMaxReplyTokens = summaryParamOverrides.reduce<number>(
+          (highest, params) =>
+            typeof params?.maxTokens === "number" && Number.isFinite(params.maxTokens) && params.maxTokens > highest
+              ? params.maxTokens
+              : highest,
+          maxTokens,
+        );
         const summaryHistoryBudgetTokens =
-          typeof effectiveMaxContext === "number" && Number.isFinite(effectiveMaxContext)
-            ? Math.max(0, Math.floor((effectiveMaxContext - maxTokens) * 0.75))
+          typeof summaryEffectiveMaxContext === "number" && Number.isFinite(summaryEffectiveMaxContext)
+            ? Math.max(0, Math.floor((summaryEffectiveMaxContext - summaryMaxReplyTokens) * 0.75))
             : undefined;
         const activeChatSummary = advancedMemoryEnabled
           ? null

@@ -1128,6 +1128,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       typeof effectiveMaxContext === "number" && Number.isFinite(effectiveMaxContext)
         ? Math.max(0, Math.floor((effectiveMaxContext - maxTokens) * 0.75))
         : undefined;
+    const summaryVisibleMessages = mappedMessages.filter(
+      (message): message is (typeof mappedMessages)[number] & { id: string } =>
+        typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
+    );
     const activeChatSummary = advancedMemoryEnabled
       ? null
       : await resolveRoleplayChatSummaryForPrompt({
@@ -1137,7 +1141,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           excludeMessageIds: regenerateMessageId ? [regenerateMessageId] : undefined,
           historyContext: buildRoleplaySummaryHistoryContext({
             allMessages: allChatMessages,
-            visibleMessages: chatMessages,
+            visibleMessages: summaryVisibleMessages,
             chatMetadata: chatMeta,
             contextBudgetTokens: summaryHistoryBudgetTokens,
           }),

@@ -2254,7 +2254,7 @@ export function ChatSummaryPanel({
                       type="button"
                       onClick={() => void handleSortEntriesByRange()}
                       disabled={entryMutationPending || !sortedByRangeEntryIds}
-                      className="rounded-md px-1 py-0.5 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-h-11 rounded-md px-1 py-0.5 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
                     >
                       {localizeUi("ui.chat.summarypopover.sortByRange")}
                     </button>

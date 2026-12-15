@@ -963,7 +963,7 @@ test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval co
     // Advanced Memory override is surfaced explicitly inside the Semantic retrieval section.
     await expect(
       panel.getByText(
-        "Advanced Memory is active for this chat and manages recall instead. Semantic retrieval here is bypassed while Advanced Memory is on.",
+        "Advanced Memory handles summary recall for this chat, so Semantic retrieval is not used while it is on.",
         { exact: true },
       ),
     ).toBeVisible();

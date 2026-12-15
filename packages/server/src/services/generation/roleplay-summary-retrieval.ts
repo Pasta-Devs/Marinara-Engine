@@ -261,6 +261,7 @@ export async function resolveRoleplayChatSummaryForPrompt(args: {
     args.excludeMessageIds ?? [],
   );
   const enabledEntries = entries.filter((entry) => entry.enabled);
+  if (enabledEntries.length === 0) return fallbackSummary;
   const eligibleEntries = enabledEntries.filter((entry) => !startsInsideSentHistory(entry, args.historyContext));
   if (eligibleEntries.length === 0) return null;
 

@@ -3605,7 +3605,7 @@ export function createChatsStorage(db: DB) {
           const matchedIds: string[] = [];
           await tx
             .update(messages)
-            .set((row: Record<string, unknown>) => {
+            .set((row: Readonly<Record<string, unknown>>) => {
               const id = typeof row.id === "string" ? row.id : "";
               if (id) matchedIds.push(id);
               const patched = patchExtraJson(row.extra);
@@ -3617,7 +3617,7 @@ export function createChatsStorage(db: DB) {
           if (matchedIds.length > 0) {
             await tx
               .update(messageSwipes)
-              .set((row: Record<string, unknown>) => {
+              .set((row: Readonly<Record<string, unknown>>) => {
                 const patched = patchExtraJson(row.extra);
                 return patched ? { extra: patched.next } : null;
               })

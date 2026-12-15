@@ -356,7 +356,7 @@ type InsertBuilder = {
 };
 
 type UpdateSetBuilder = {
-  set: (patch: Row | ((row: Row) => Row | null)) => UpdateWhereBuilder;
+  set: (patch: Row | ((row: Readonly<Row>) => Row | null)) => UpdateWhereBuilder;
 };
 
 type UpdateWhereBuilder = Executable<void> & {
