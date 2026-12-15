@@ -27,17 +27,17 @@ export type RoleplaySummaryHistoryContext = {
   messageOrder?: ReadonlyMap<string, number>;
   /** Message IDs in the verbatim trailing window that the prompt still sends. */
   sentMessageIds?: ReadonlySet<string>;
-  /** 1-based chat position where the contiguous sent trailing window begins (for range-only entries). */
-  sentStartIndex?: number;
+  /** 1-based chat positions of messages actually in `sentMessageIds` (handles non-contiguous visible history). */
+  sentPositions?: ReadonlySet<number>;
 };
 
 const MESSAGE_OVERHEAD_TOKENS = 4;
 
 /**
  * Compute the full-chat message order and the trailing verbatim message window still sent to the model.
- * When "Hide summarised messages" is on, the window is bounded by the configured recent tail; otherwise
- * it is bounded by `contextBudgetTokens` (when known) so long chats only treat messages that actually fit
- * as sent verbatim.
+ * When "Hide summarised messages" is on, the window is bounded by the configured recent tail (matching
+ * `capSummarizedHistory` so both paths always select the same summaries); otherwise it is bounded by
+ * `contextBudgetTokens` (when finite, with <= 0 meaning no history is guaranteed to fit).
  */
 export function buildRoleplaySummaryHistoryContext(args: {
   allMessages: ReadonlyArray<{ id: string }>;
@@ -55,30 +55,36 @@ export function buildRoleplaySummaryHistoryContext(args: {
   if (args.chatMetadata.hideSummarisedMessages === true) {
     const tail = normalizeSummaryTailMessages(args.chatMetadata.summaryTailMessages);
     trailing = tail > 0 ? trailing.slice(-tail) : [];
-  }
-
-  const budget = args.contextBudgetTokens;
-  if (typeof budget === "number" && Number.isFinite(budget) && budget > 0 && trailing.length > 0) {
-    let usedTokens = 0;
-    let keepFrom = trailing.length;
-    for (let index = trailing.length - 1; index >= 0; index -= 1) {
-      const rawContent = trailing[index]?.content;
-      const content = typeof rawContent === "string" ? rawContent : "";
-      const cost = estimateTextTokens(content) + MESSAGE_OVERHEAD_TOKENS;
-      if (keepFrom < trailing.length && usedTokens + cost > budget) break;
-      usedTokens += cost;
-      keepFrom = index;
+  } else {
+    const budget = args.contextBudgetTokens;
+    if (typeof budget === "number" && Number.isFinite(budget)) {
+      if (budget <= 0) {
+        trailing = [];
+      } else if (trailing.length > 0) {
+        let usedTokens = 0;
+        let keepFrom = trailing.length;
+        for (let index = trailing.length - 1; index >= 0; index -= 1) {
+          const rawContent = trailing[index]?.content;
+          const content = typeof rawContent === "string" ? rawContent : "";
+          const cost = estimateTextTokens(content) + MESSAGE_OVERHEAD_TOKENS;
+          if (keepFrom < trailing.length && usedTokens + cost > budget) break;
+          usedTokens += cost;
+          keepFrom = index;
+        }
+        trailing = trailing.slice(keepFrom);
+      }
     }
-    trailing = trailing.slice(keepFrom);
   }
 
   const sentMessageIds = new Set<string>();
+  const sentPositions = new Set<number>();
   for (const message of trailing) {
-    if (message.id) sentMessageIds.add(message.id);
+    if (!message.id) continue;
+    sentMessageIds.add(message.id);
+    const pos = messageOrder.get(message.id);
+    if (pos !== undefined) sentPositions.add(pos);
   }
-  const firstSentId = trailing[0]?.id;
-  const sentStartIndex = firstSentId ? messageOrder.get(firstSentId) : undefined;
-  return { messageOrder, sentMessageIds, sentStartIndex };
+  return { messageOrder, sentMessageIds, sentPositions };
 }
 
 /** Resolve an entry's 1-based [start, end] story position from its messageIds or saved range indices. */
@@ -123,8 +129,8 @@ function resolveSummaryEntryPosition(
  */
 function startsInsideSentHistory(entry: ChatSummaryEntry, historyContext?: RoleplaySummaryHistoryContext): boolean {
   if (!historyContext) return false;
-  const { messageOrder, sentMessageIds, sentStartIndex } = historyContext;
-  if (!sentMessageIds?.size && sentStartIndex === undefined) return false;
+  const { messageOrder, sentMessageIds, sentPositions } = historyContext;
+  if (!sentMessageIds?.size && !sentPositions?.size) return false;
 
   const ids = entry.messageIds?.length ? entry.messageIds : undefined;
   const pos = resolveSummaryEntryPosition(entry, messageOrder);
@@ -141,8 +147,8 @@ function startsInsideSentHistory(entry: ChatSummaryEntry, historyContext?: Rolep
     return sentMessageIds.has(ids[0]!);
   }
 
-  if (pos && sentStartIndex !== undefined) {
-    return pos.start >= sentStartIndex;
+  if (pos && sentPositions?.size) {
+    return sentPositions.has(pos.start);
   }
   return false;
 }

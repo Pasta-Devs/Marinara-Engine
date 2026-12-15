@@ -90,6 +90,11 @@ export {
   resolveRoleplayChatSummary,
   resolveRoleplayChatSummaryForPrompt,
 } from "../../services/generation/roleplay-summary-retrieval.js";
+import {
+  mergeModelContextLimit,
+  resolveStoredModelContextLimit,
+  type ModelAccessPolicy,
+} from "../../services/generation/model-access-policy.js";
 export {
   appendReadableAttachmentsToContent,
   buildReadableAttachmentBlocks,
@@ -1047,12 +1052,47 @@ export function computeSummaryHideIds(args: {
  * older entries, so their messages are sent word for word instead of being in neither form.
  * Pure: `messages` must be the chat-ordered history the model may see, without hidden messages.
  */
+/**
+ * Estimate the conservative token budget available for verbatim chat history when selecting
+ * Roleplay summaries before final prompt assembly. Applies preset, connection, and chat overrides
+ * in precedence order and subtracts any extra reserved tokens (such as an ephemeral dry-run turn).
+ */
+export function resolveSummaryHistoryBudgetTokens(args: {
+  policy: ModelAccessPolicy;
+  baseMaxTokens: number;
+  parameterLayers: ReadonlyArray<Record<string, unknown> | null | undefined>;
+  extraReserveTokens?: number;
+}): number | undefined {
+  let effectiveMaxContext = args.policy.effectiveMaxContext;
+  let effectiveMaxTokens = args.baseMaxTokens;
+  for (const layer of args.parameterLayers) {
+    if (!layer) continue;
+    if (typeof layer.maxTokens === "number" && Number.isFinite(layer.maxTokens) && layer.maxTokens > 0) {
+      effectiveMaxTokens = layer.maxTokens;
+    }
+    effectiveMaxContext = mergeModelContextLimit(
+      args.policy,
+      effectiveMaxContext,
+      resolveStoredModelContextLimit(args.policy, layer),
+    );
+  }
+  if (typeof effectiveMaxContext !== "number" || !Number.isFinite(effectiveMaxContext)) return undefined;
+  const extraReserve =
+    typeof args.extraReserveTokens === "number" && Number.isFinite(args.extraReserveTokens)
+      ? Math.max(0, args.extraReserveTokens)
+      : 0;
+  return Math.max(0, Math.floor((effectiveMaxContext - effectiveMaxTokens - extraReserve) * 0.75));
+}
+
 export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   messages: T[],
   chatMeta: Record<string, unknown>,
   options: { excludeMessageIds?: readonly string[]; allMessages?: ReadonlyArray<{ id: string }> } = {},
 ): { messages: T[]; backlog: number } {
   if (chatMeta.hideSummarisedMessages !== true) return { messages, backlog: 0 };
+  const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);
+  const hasEnabledCoverage = entries.some((entry) => entry.enabled && (entry.messageIds?.length ?? 0) > 0);
+  if (!hasEnabledCoverage) return { messages, backlog: 0 };
   const historyContext = buildRoleplaySummaryHistoryContext({
     allMessages: options.allMessages ?? messages,
     visibleMessages: messages,
@@ -1063,8 +1103,6 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
       (entry) => entry.messageIds ?? [],
     ),
   );
-  if (covered.size === 0) return { messages, backlog: 0 };
-  const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);
   const summarized = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
   const cut = messages.length - resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
   let backlog = 0;

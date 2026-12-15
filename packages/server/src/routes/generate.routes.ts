@@ -778,6 +778,7 @@ import {
   resolveRegenerationGameStateAnchor,
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
   resolveKnowledgeSourceLorebookIds,
@@ -1140,7 +1141,6 @@ import { withConnectionFallbackProvider } from "../services/llm/connection-fallb
 import {
   fitMessagesForModelAccess,
   resolveModelAccessPolicy,
-  resolveStoredModelContextLimit,
   withHistoryLeftOutEarlier,
 } from "../services/generation/model-access-policy.js";
 import {
@@ -3578,29 +3578,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
-        const summaryParamOverrides = [
-          parseStoredGenerationParameters(conn.defaultParameters),
-          resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
-          parseStoredGenerationParameters(chatMeta.chatParameters),
-        ];
-        const summaryEffectiveMaxContext = [
-          effectiveMaxContext,
-          ...summaryParamOverrides.map((params) => resolveStoredModelContextLimit(modelAccessPolicy, params)),
-        ].reduce<number | undefined>((lowest, candidate) => {
-          if (typeof candidate !== "number" || !Number.isFinite(candidate) || candidate <= 0) return lowest;
-          return lowest === undefined ? candidate : Math.min(lowest, candidate);
-        }, undefined);
-        const summaryMaxReplyTokens = summaryParamOverrides.reduce<number>(
-          (highest, params) =>
-            typeof params?.maxTokens === "number" && Number.isFinite(params.maxTokens) && params.maxTokens > highest
-              ? params.maxTokens
-              : highest,
-          maxTokens,
-        );
-        const summaryHistoryBudgetTokens =
-          typeof summaryEffectiveMaxContext === "number" && Number.isFinite(summaryEffectiveMaxContext)
-            ? Math.max(0, Math.floor((summaryEffectiveMaxContext - summaryMaxReplyTokens) * 0.75))
-            : undefined;
+        const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
+          policy: modelAccessPolicy,
+          baseMaxTokens: maxTokens,
+          parameterLayers: [
+            resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+            parseStoredGenerationParameters(conn.defaultParameters),
+            parseStoredGenerationParameters(chatMeta.chatParameters),
+          ],
+        });
+        const summaryHistoryContext = buildRoleplaySummaryHistoryContext({
+          allMessages: allChatMessages,
+          visibleMessages: chatMessages,
+          chatMetadata: chatMeta,
+          contextBudgetTokens: summaryHistoryBudgetTokens,
+        });
         const activeChatSummary = advancedMemoryEnabled
           ? null
           : await resolveRoleplayChatSummaryForPrompt({
@@ -3608,18 +3600,32 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
               excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
-              historyContext: buildRoleplaySummaryHistoryContext({
-                allMessages: allChatMessages,
-                visibleMessages: chatMessages,
-                chatMetadata: chatMeta,
-                contextBudgetTokens: summaryHistoryBudgetTokens,
-              }),
+              historyContext: summaryHistoryContext,
               vectorizerAvailable: memoryRecallVectorizerAvailable,
               embeddingOptions: {
                 embeddingSource: memoryRecallEmbeddingSource,
                 signal: generationSignal,
               },
             });
+        // Agents can run with narrower contextSize windows than the main prompt, so resolve their
+        // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
+        const agentChatSummary =
+          !advancedMemoryEnabled &&
+          shouldAttachSummariesToAgents(chatMode, chatMeta) &&
+          chatMeta.semanticSummaryRetrievalEnabled === true
+            ? await resolveRoleplayChatSummaryForPrompt({
+                chatMode,
+                chatMetadata: chatMeta,
+                messages: currentInputMessages(),
+                excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+                historyContext: { messageOrder: summaryHistoryContext.messageOrder },
+                vectorizerAvailable: memoryRecallVectorizerAvailable,
+                embeddingOptions: {
+                  embeddingSource: memoryRecallEmbeddingSource,
+                  signal: generationSignal,
+                },
+              })
+            : activeChatSummary;
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
           enableAgents: chatEnableAgents,
           activeAgentIds: chatActiveAgentIds,
@@ -6953,7 +6959,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           lorebookEntryCounts: promptMacroContext.lorebookEntryCounts,
           lorebookIncludes: promptMacroContext.lorebookIncludes,
           writableLorebookIds: null,
-          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? activeChatSummary : null,
+          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? agentChatSummary : null,
           authorNotes: authorNotes || null,
           authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
           activatedLorebookEntries: lorebookScanSnapshot.activatedEntries.map((entry) => ({

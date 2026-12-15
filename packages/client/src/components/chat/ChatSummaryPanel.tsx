@@ -409,7 +409,8 @@ export function ChatSummaryPanel({
   const batchRunTokenRef = useRef(0);
   const batchEntryRangesRef = useRef<ChatSummaryBatchEntryRange[]>([]);
   const generateSummary = useGenerateSummary();
-  const updateMeta = useUpdateChatMetadata();
+  const updateMeta = useUpdateChatMetadata({ serialize: true });
+  const pendingTailSaveRef = useRef<Promise<unknown> | null>(null);
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -1729,7 +1730,20 @@ export function ChatSummaryPanel({
                 label={localizeUi("ui.chat.summarypopover.hideSummarisedMessages")}
                 checked={hideSummarisedResolved}
                 // Writes per-chat metadata only — never the global ui.store.
-                onChange={(checked) => updateMeta.mutate({ id: chatId, hideSummarisedMessages: checked })}
+                onChange={(checked) => {
+                  const pendingTail = pendingTailSaveRef.current;
+                  if (checked && pendingTail) {
+                    void pendingTail
+                      .then(() => {
+                        updateMeta.mutate({ id: chatId, hideSummarisedMessages: true });
+                      })
+                      .catch(() => {
+                        // Tail save failed; do not hide messages with a stale tail.
+                      });
+                    return;
+                  }
+                  updateMeta.mutate({ id: chatId, hideSummarisedMessages: checked });
+                }}
               />
               <div className="space-y-1 px-1 pb-0.5">
                 <label className="flex items-center justify-between gap-2 text-[0.6875rem] font-medium text-[var(--popover-foreground)]">
@@ -1738,12 +1752,18 @@ export function ChatSummaryPanel({
                     ariaLabel={localizeUi("ui.chat.summarypopover.recentMessageTail")}
                     min={SUMMARY_TAIL_MESSAGES.MIN}
                     value={summaryTail}
-                    onCommit={(value) =>
-                      updateMeta.mutate({
+                    onCommit={(value) => {
+                      const save = updateMeta.mutateAsync({
                         id: chatId,
                         summaryTailMessages: value,
-                      })
-                    }
+                      });
+                      pendingTailSaveRef.current = save;
+                      void save
+                        .catch(() => undefined)
+                        .finally(() => {
+                          if (pendingTailSaveRef.current === save) pendingTailSaveRef.current = null;
+                        });
+                    }}
                     className="w-16 rounded-md bg-[var(--secondary)] px-2 py-1 text-right text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
                   />
                 </label>
