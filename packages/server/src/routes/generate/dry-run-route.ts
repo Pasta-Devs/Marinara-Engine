@@ -22,6 +22,7 @@ import type { FastifyInstance } from "fastify";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   activeWardrobeOutfitText,
+  estimateTextTokens,
   parseDecisionPromptQuestionLimit,
   LOCAL_SIDECAR_CONNECTION_ID,
   isClaudeNoSamplingModel,
@@ -205,7 +206,9 @@ import {
   resolveGroupGenerationMode,
   resolveRegenerationGameStateAnchor,
   resolveProviderTopK,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveSummaryHistoryBudgetTokens,
   normalizeServiceTier,
   resolveVisibleGameStateAnchor,
   resolveBaseUrl,
@@ -810,6 +813,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (chatMode === "roleplay" && !advancedMemoryEnabled) {
       chatMessages = capSummarizedHistory(chatMessages, chatMeta, {
         excludeMessageIds: regenerateMessageId ? [regenerateMessageId] : undefined,
+        allMessages: allChatMessages,
       }).messages;
     }
     const dryRunBeholderState = await loadPriorBeholderState({
@@ -1122,6 +1126,24 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         logger.warn(error, "[dryRun] Roleplay summary embedding setup failed; keeping all summaries in context");
       }
     }
+    const ephemeralDryRunUserMessage = mappedMessages.find((message) => message.id === "__dryrun_user__");
+    const ephemeralDryRunTokens =
+      ephemeralDryRunUserMessage && typeof ephemeralDryRunUserMessage.content === "string"
+        ? estimateTextTokens(ephemeralDryRunUserMessage.content) + 4
+        : 0;
+    const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
+      policy: { ...modelAccessPolicy, effectiveMaxContext },
+      baseMaxTokens: maxTokens,
+      parameterLayers: [connectionParams, chatParams],
+      extraReserveTokens: ephemeralDryRunTokens,
+    });
+    const summaryVisibleMessages =
+      promptParts?.includeHistory === false
+        ? []
+        : mappedMessages.filter(
+            (message): message is (typeof mappedMessages)[number] & { id: string } =>
+              typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
+          );
     const activeChatSummary = advancedMemoryEnabled
       ? null
       : await resolveRoleplayChatSummaryForPrompt({
@@ -1129,6 +1151,12 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           chatMetadata: chatMeta,
           messages: mappedMessages,
           excludeMessageIds: regenerateMessageId ? [regenerateMessageId] : undefined,
+          historyContext: buildRoleplaySummaryHistoryContext({
+            allMessages: allChatMessages,
+            visibleMessages: summaryVisibleMessages,
+            chatMetadata: chatMeta,
+            contextBudgetTokens: summaryHistoryBudgetTokens,
+          }),
           vectorizerAvailable: summaryVectorizerAvailable,
           embeddingOptions: { embeddingSource: summaryEmbeddingSource },
         });

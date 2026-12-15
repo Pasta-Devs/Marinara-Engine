@@ -1487,11 +1487,19 @@ async function buildRetryAgentContext(args: {
       logger.warn(err, "[retry-agents] Failed to resolve custom-agent vector context");
     }
   }
+  const agentSummaryMessageOrder = new Map<string, number>();
+  for (let index = 0; index < recentMessages.length; index += 1) {
+    const id = recentMessages[index]?.id;
+    if (typeof id === "string" && id) agentSummaryMessageOrder.set(id, index + 1);
+  }
   const activeChatSummary = shouldAttachSummariesToAgents(chatMode, chatMeta)
     ? await resolveRoleplayChatSummaryForPrompt({
         chatMode,
         chatMetadata: chatMeta,
         messages: resolvedAgentSlice,
+        // Pass messageOrder only (no sent-history cutoff): recentMessages may start after a
+        // conversation-start marker and individual agents can slice shorter than agentSlice.
+        historyContext: { messageOrder: agentSummaryMessageOrder },
         vectorizerAvailable: summaryVectorizerAvailable,
         embeddingOptions: { embeddingSource },
       })

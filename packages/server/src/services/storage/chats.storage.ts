@@ -3583,33 +3583,45 @@ export function createChatsStorage(db: DB) {
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
+      const extraEntries = Object.entries(extra);
+      const patchExtraJson = (rawExtra: unknown): { next: string; hiddenChanged: boolean } | null => {
+        const previous = parseExtraRecord(rawExtra);
+        const hiddenChanged = (previous.hiddenFromAI === true) !== hidden;
+        const extraChanged = extraEntries.some(([key, value]) =>
+          value === undefined ? Object.prototype.hasOwnProperty.call(previous, key) : previous[key] !== value,
+        );
+        if (!hiddenChanged && !extraChanged && previous.hiddenFromAI === hidden) return null;
+        return {
+          next: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }),
+          hiddenChanged,
+        };
+      };
       // Match ordinary message writers: acquire queues before opening the transaction.
-      // Read inside it and write directly, avoiding reentrant queue acquisition and
-      // restoring exact extras (including absent keys) if any message or swipe fails.
+      // Single-pass bulk updates avoid O(N^2) table copies on large chats (#10850) while
+      // keeping atomic rollback across messages and their swipes.
       return withPatchQueues(messageExtraPatchQueues, uniqueIds, () =>
         db.transaction(async (tx) => {
           const flipped: string[] = [];
-          const CHUNK = 500;
-          for (let i = 0; i < uniqueIds.length; i += CHUNK) {
-            const rows = await tx
-              .select({ id: messages.id, extra: messages.extra })
-              .from(messages)
-              .where(and(eq(messages.chatId, chatId), inArray(messages.id, uniqueIds.slice(i, i + CHUNK))));
-            for (const row of rows) {
-              const previous = parseExtraRecord(row.extra);
-              await tx
-                .update(messages)
-                .set({ extra: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }) })
-                .where(eq(messages.id, row.id));
-              const swipes = await tx.select().from(messageSwipes).where(eq(messageSwipes.messageId, row.id));
-              for (const swipe of swipes) {
-                await tx
-                  .update(messageSwipes)
-                  .set({ extra: JSON.stringify({ ...parseExtraRecord(swipe.extra), ...extra, hiddenFromAI: hidden }) })
-                  .where(eq(messageSwipes.id, swipe.id));
-              }
-              if ((previous.hiddenFromAI === true) !== hidden) flipped.push(row.id);
-            }
+          const matchedIds: string[] = [];
+          await tx
+            .update(messages)
+            .set((row: Readonly<Record<string, unknown>>) => {
+              const id = typeof row.id === "string" ? row.id : "";
+              if (id) matchedIds.push(id);
+              const patched = patchExtraJson(row.extra);
+              if (!patched) return null;
+              if (patched.hiddenChanged && id) flipped.push(id);
+              return { extra: patched.next };
+            })
+            .where(and(eq(messages.chatId, chatId), inArray(messages.id, uniqueIds)));
+          if (matchedIds.length > 0) {
+            await tx
+              .update(messageSwipes)
+              .set((row: Readonly<Record<string, unknown>>) => {
+                const patched = patchExtraJson(row.extra);
+                return patched ? { extra: patched.next } : null;
+              })
+              .where(inArray(messageSwipes.messageId, matchedIds));
           }
           return flipped;
         }),

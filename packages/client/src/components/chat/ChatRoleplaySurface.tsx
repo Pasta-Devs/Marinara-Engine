@@ -1,6 +1,6 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
+import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
 import { toastError } from "../../lib/error-text";
 import {
   Suspense,
@@ -1624,6 +1624,7 @@ export function ChatRoleplaySurface({
     chatMeta.automaticSummaryEnabled === true ||
     (chatMeta.enableAgents === true && summaryActiveAgentIds.includes("chat-summary"));
   const semanticSummaryRetrievalEnabled = chatMeta.semanticSummaryRetrievalEnabled === true;
+  const advancedMemoryEnabled = normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled;
   const semanticSummaryRetrievalSettings = normalizeSemanticSummaryRetrievalSettings(chatMeta);
   const summaryRunInterval =
     typeof chatMeta.summaryRunInterval === "number" && Number.isFinite(chatMeta.summaryRunInterval)
@@ -1782,6 +1783,7 @@ export function ChatRoleplaySurface({
             summaryConnectionId={typeof chatMeta.summaryConnectionId === "string" ? chatMeta.summaryConnectionId : null}
             summaryMaxTokens={summaryMaxTokens}
             automaticSummaryEnabled={automaticSummaryEnabled}
+            advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}
             semanticSummaryRecentCount={semanticSummaryRetrievalSettings.semanticSummaryRecentCount}
             semanticSummaryOlderCount={semanticSummaryRetrievalSettings.semanticSummaryOlderCount}

@@ -777,7 +777,9 @@ import {
   resolvePromptCharacterIdsForTarget,
   resolveRegenerationGameStateFallbackMessageIds,
   resolveRegenerationGameStateAnchor,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
   resolveKnowledgeSourceLorebookIds,
@@ -2274,6 +2276,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (isRoleplaySummaryMode(chatMode) && !advancedMemoryEnabled) {
         chatMessages = capSummarizedHistory(chatMessages, chatMeta, {
           excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+          allMessages: allChatMessages,
         }).messages;
       }
       const promptLastGenerationType = resolvePromptLastGenerationType(input);
@@ -3576,6 +3579,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
+          policy: modelAccessPolicy,
+          baseMaxTokens: maxTokens,
+          parameterLayers: [
+            resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+            parseStoredGenerationParameters(conn.defaultParameters),
+            parseStoredGenerationParameters(chatMeta.chatParameters),
+          ],
+        });
+        const summaryHistoryContext = buildRoleplaySummaryHistoryContext({
+          allMessages: allChatMessages,
+          visibleMessages: chatMessages,
+          chatMetadata: chatMeta,
+          contextBudgetTokens: summaryHistoryBudgetTokens,
+        });
         const activeChatSummary = advancedMemoryEnabled
           ? null
           : await resolveRoleplayChatSummaryForPrompt({
@@ -3583,12 +3601,32 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
               excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+              historyContext: summaryHistoryContext,
               vectorizerAvailable: memoryRecallVectorizerAvailable,
               embeddingOptions: {
                 embeddingSource: memoryRecallEmbeddingSource,
                 signal: generationSignal,
               },
             });
+        // Agents can run with narrower contextSize windows than the main prompt, so resolve their
+        // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
+        const agentChatSummary =
+          !advancedMemoryEnabled &&
+          shouldAttachSummariesToAgents(chatMode, chatMeta) &&
+          chatMeta.semanticSummaryRetrievalEnabled === true
+            ? await resolveRoleplayChatSummaryForPrompt({
+                chatMode,
+                chatMetadata: chatMeta,
+                messages: currentInputMessages(),
+                excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+                historyContext: { messageOrder: summaryHistoryContext.messageOrder },
+                vectorizerAvailable: memoryRecallVectorizerAvailable,
+                embeddingOptions: {
+                  embeddingSource: memoryRecallEmbeddingSource,
+                  signal: generationSignal,
+                },
+              })
+            : activeChatSummary;
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
           enableAgents: chatEnableAgents,
           activeAgentIds: chatActiveAgentIds,
@@ -6922,7 +6960,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           lorebookEntryCounts: promptMacroContext.lorebookEntryCounts,
           lorebookIncludes: promptMacroContext.lorebookIncludes,
           writableLorebookIds: null,
-          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? activeChatSummary : null,
+          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? agentChatSummary : null,
           authorNotes: authorNotes || null,
           authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
           activatedLorebookEntries: lorebookScanSnapshot.activatedEntries.map((entry) => ({

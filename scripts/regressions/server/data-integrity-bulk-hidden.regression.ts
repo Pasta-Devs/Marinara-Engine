@@ -46,7 +46,21 @@ try {
     const originalUpdate = db.update;
     let writes = 0;
     db.update = ((table: any) => {
-      if (table === schema.messageSwipes && ++writes === failAt) throw new Error("injected swipe update failure");
+      if (table === schema.messageSwipes) {
+        if (failAt === 1) throw new Error("injected swipe update failure");
+        const builder = originalUpdate(table);
+        return {
+          set: (patch: any) =>
+            builder.set(
+              typeof patch === "function"
+                ? (row: any) => {
+                    if (++writes === failAt) throw new Error("injected swipe update failure");
+                    return patch(row);
+                  }
+                : patch,
+            ),
+        };
+      }
       return originalUpdate(table);
     }) as typeof db.update;
     try {

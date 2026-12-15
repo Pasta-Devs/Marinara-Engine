@@ -74,7 +74,10 @@ import {
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
-import { summaryEntriesAlwaysInPrompt } from "../../services/generation/roleplay-summary-retrieval.js";
+import {
+  buildRoleplaySummaryHistoryContext,
+  summaryEntriesAlwaysInPrompt,
+} from "../../services/generation/roleplay-summary-retrieval.js";
 import { newId } from "../../utils/id-generator.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
@@ -83,9 +86,15 @@ export {
   type LocalSidecarGenerationConnection,
 } from "../../services/generation/local-sidecar-generation-connection.js";
 export {
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
   resolveRoleplayChatSummaryForPrompt,
 } from "../../services/generation/roleplay-summary-retrieval.js";
+import {
+  mergeModelContextLimit,
+  resolveStoredModelContextLimit,
+  type ModelAccessPolicy,
+} from "../../services/generation/model-access-policy.js";
 export {
   appendReadableAttachmentsToContent,
   buildReadableAttachmentBlocks,
@@ -1043,17 +1052,57 @@ export function computeSummaryHideIds(args: {
  * older entries, so their messages are sent word for word instead of being in neither form.
  * Pure: `messages` must be the chat-ordered history the model may see, without hidden messages.
  */
+/**
+ * Estimate the conservative token budget available for verbatim chat history when selecting
+ * Roleplay summaries before final prompt assembly. Applies preset, connection, and chat overrides
+ * in precedence order and subtracts any extra reserved tokens (such as an ephemeral dry-run turn).
+ */
+export function resolveSummaryHistoryBudgetTokens(args: {
+  policy: ModelAccessPolicy;
+  baseMaxTokens: number;
+  parameterLayers: ReadonlyArray<Record<string, unknown> | null | undefined>;
+  extraReserveTokens?: number;
+}): number | undefined {
+  let effectiveMaxContext = args.policy.effectiveMaxContext;
+  let effectiveMaxTokens = args.baseMaxTokens;
+  for (const layer of args.parameterLayers) {
+    if (!layer) continue;
+    if (typeof layer.maxTokens === "number" && Number.isFinite(layer.maxTokens) && layer.maxTokens > 0) {
+      effectiveMaxTokens = layer.maxTokens;
+    }
+    effectiveMaxContext = mergeModelContextLimit(
+      args.policy,
+      effectiveMaxContext,
+      resolveStoredModelContextLimit(args.policy, layer),
+    );
+  }
+  if (typeof effectiveMaxContext !== "number" || !Number.isFinite(effectiveMaxContext)) return undefined;
+  const extraReserve =
+    typeof args.extraReserveTokens === "number" && Number.isFinite(args.extraReserveTokens)
+      ? Math.max(0, args.extraReserveTokens)
+      : 0;
+  return Math.max(0, Math.floor((effectiveMaxContext - effectiveMaxTokens - extraReserve) * 0.75));
+}
+
 export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   messages: T[],
   chatMeta: Record<string, unknown>,
-  options: { excludeMessageIds?: readonly string[] } = {},
+  options: { excludeMessageIds?: readonly string[]; allMessages?: ReadonlyArray<{ id: string }> } = {},
 ): { messages: T[]; backlog: number } {
   if (chatMeta.hideSummarisedMessages !== true) return { messages, backlog: 0 };
-  const covered = new Set(
-    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds).flatMap((entry) => entry.messageIds ?? []),
-  );
-  if (covered.size === 0) return { messages, backlog: 0 };
   const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);
+  const hasEnabledCoverage = entries.some((entry) => entry.enabled && (entry.messageIds?.length ?? 0) > 0);
+  if (!hasEnabledCoverage) return { messages, backlog: 0 };
+  const historyContext = buildRoleplaySummaryHistoryContext({
+    allMessages: options.allMessages ?? messages,
+    visibleMessages: messages,
+    chatMetadata: chatMeta,
+  });
+  const covered = new Set(
+    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds, historyContext).flatMap(
+      (entry) => entry.messageIds ?? [],
+    ),
+  );
   const summarized = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
   const cut = messages.length - resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
   let backlog = 0;
@@ -1094,22 +1143,34 @@ export async function summaryHidingPatch(
   if (hide) {
     const allMessages = await storage.listMessages(chatId);
     const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
-    nextEntries = [];
-    for (const entry of entries) {
-      if (!entry.enabled || !entry.messageIds?.length) {
-        nextEntries.push(entry);
-        continue;
+    const { MIN } = SUMMARY_TAIL_MESSAGES;
+    const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
+    const visible = allMessages.filter((message) => !isMessageHiddenFromAI(message));
+    const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
+    const messagePosition = new Map(allMessages.map((message, index) => [message.id, index]));
+
+    const eligibleByEntry = entries.map((entry) => {
+      if (!entry.enabled || !entry.messageIds?.length) return [];
+      return Array.from(new Set(entry.messageIds))
+        .filter((id) => messagePosition.has(id) && !tailIdSet.has(id))
+        .sort((left, right) => (messagePosition.get(left) ?? 0) - (messagePosition.get(right) ?? 0));
+    });
+    const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
+    const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
+    const unclaimedFlipped = new Set(flippedIds);
+
+    nextEntries = entries.map((entry, index) => {
+      const eligible = eligibleByEntry[index]!;
+      if (eligible.length === 0) return entry;
+      const newlyOwned: string[] = [];
+      for (const id of eligible) {
+        if (unclaimedFlipped.delete(id)) newlyOwned.push(id);
       }
-      const eligibleToHide = computeSummaryHideIds({ messages: allMessages, entryMessageIds: entry.messageIds, tail });
-      const hiddenMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, eligibleToHide, true) : [];
-      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...hiddenMessageIds]));
-      nextEntries.push(
-        ownedHiddenMessageIds.length > 0
-          ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
-          : entry,
-      );
-    }
+      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...newlyOwned]));
+      return ownedHiddenMessageIds.length > 0
+        ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
+        : entry;
+    });
   } else {
     const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
     if (summaryOwnedHiddenIds.length > 0) {

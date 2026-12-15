@@ -874,3 +874,113 @@ test("Chat Summary counts the backlog again once turning on hiding is saved @des
     await request.delete(`/api/chats/${id}?force=true`);
   }
 });
+
+test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval controls, and notes Advanced Memory", async ({
+  page,
+  request,
+}) => {
+  const entries = [
+    createChatSummaryEntry({
+      id: "range-9702",
+      title: "Messages #9702–#9702",
+      content: "Late beat.",
+      rangeStartIndex: 9702,
+      rangeEndIndex: 9702,
+    }),
+    createChatSummaryEntry({
+      id: "rangeless-note",
+      origin: "manual",
+      title: "Campaign note",
+      content: "General overview.",
+    }),
+    createChatSummaryEntry({
+      id: "range-1-62",
+      title: "Messages #1–#62",
+      content: "Opening arc.",
+      rangeStartIndex: 1,
+      rangeEndIndex: 62,
+    }),
+    createChatSummaryEntry({
+      id: "range-211-213",
+      title: "Messages #211–#213",
+      content: "Middle beat.",
+      rangeStartIndex: 211,
+      rangeEndIndex: 213,
+    }),
+  ];
+  const created = await request.post("/api/chats", { data: { name: "Summary controls #10850", mode: "roleplay" } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    const patched = await request.patch(`/api/chats/${id}/metadata`, {
+      data: {
+        summaryEntries: entries,
+        hideSummarisedMessages: false,
+        summaryTailMessages: 25,
+        semanticSummaryRetrievalEnabled: true,
+        semanticSummaryRecentCount: 3,
+        semanticSummaryOlderCount: 5,
+        semanticSummaryMinSimilarity: 0.15,
+        advancedMemory: { enabled: true },
+      },
+    });
+    expect(patched.ok()).toBeTruthy();
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id, version },
+    );
+    await page.goto("/");
+    const panel = await openChatSettingsTool(page, "chat-summary");
+
+    // Recent message tail is visible and editable even while Hide summarised messages is off.
+    await expect(panel.getByLabel("Hide summarised messages", { exact: true })).not.toBeChecked();
+    const tailInput = panel.getByRole("textbox", { name: "Recent message tail", exact: true });
+    await expect(tailInput).toBeVisible();
+    await expect(tailInput).toHaveValue("25");
+
+    // Semantic retrieval values fit inside their cards without overflowing horizontally.
+    for (const label of ["Recent summaries", "Older summaries", "Relevance threshold"]) {
+      const card = panel.locator("label").filter({ hasText: label }).first();
+      await expect(card).toBeVisible();
+      const overflow = await card.evaluate((node) => {
+        const cardRect = node.getBoundingClientRect();
+        const spans = Array.from(node.querySelectorAll("span"));
+        return spans.some((span) => span.getBoundingClientRect().right > cardRect.right + 1);
+      });
+      expect(overflow, `${label} card must not overflow horizontally`).toBe(false);
+    }
+
+    // Advanced Memory override is surfaced explicitly inside the Semantic retrieval section.
+    await expect(
+      panel.getByText(
+        "Advanced Memory handles summary recall for this chat, so Semantic retrieval is not used while it is on.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    // Sort by range orders ranged entries ascending and keeps rangeless entries at the end.
+    const sortButton = panel.getByRole("button", { name: "Sort by range", exact: true });
+    await expect(sortButton).toBeEnabled();
+    await sortButton.click();
+    await expect
+      .poll(() =>
+        panel
+          .locator("[data-summary-entry-id]")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-summary-entry-id"))),
+      )
+      .toEqual(["range-1-62", "range-211-213", "range-9702", "rangeless-note"]);
+    await expect(sortButton).toBeDisabled();
+  } finally {
+    await request.delete(`/api/chats/${id}?force=true`);
+  }
+});

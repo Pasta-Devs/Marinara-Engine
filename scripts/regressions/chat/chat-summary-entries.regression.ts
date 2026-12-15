@@ -7,6 +7,7 @@ import {
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
   createChatSummaryEntry,
+  sortChatSummaryEntryIdsByRange,
 } from "../../../packages/shared/src/utils/chat-summary-entries.js";
 
 const summaryCombineNow = "2026-08-06T09:00:00.000Z";
@@ -130,3 +131,25 @@ for (const sourceId of ["combined", "source-a", "source-b", "untouched"]) {
     `${sourceId} must remain as inactive history after combining summaries again`,
   );
 }
+
+const unsortedRangeEntries: ChatSummaryEntry[] = [
+  createChatSummaryEntry({ id: "r-9702", content: "Late", rangeStartIndex: 9702, rangeEndIndex: 9702 }),
+  createChatSummaryEntry({ id: "note-a", content: "Rangeless A" }),
+  createChatSummaryEntry({ id: "r-1-62", content: "Start", rangeStartIndex: 1, rangeEndIndex: 62 }),
+  createChatSummaryEntry({ id: "r-211-213", content: "Mid", rangeStartIndex: 211, rangeEndIndex: 213 }),
+  createChatSummaryEntry({ id: "note-b", content: "Rangeless B" }),
+  createChatSummaryEntry({ id: "r-1-30", content: "Shorter start", rangeStartIndex: 1, rangeEndIndex: 30 }),
+];
+assert.deepEqual(
+  sortChatSummaryEntryIdsByRange(unsortedRangeEntries),
+  ["r-1-30", "r-1-62", "r-211-213", "r-9702", "note-a", "note-b"],
+  "sortChatSummaryEntryIdsByRange orders ranged entries ascending and leaves rangeless entries at the end in order",
+);
+const alreadySorted = ["r-1-30", "r-1-62", "r-211-213", "r-9702", "note-a", "note-b"].map((id) =>
+  unsortedRangeEntries.find((entry) => entry.id === id)!,
+);
+assert.equal(
+  sortChatSummaryEntryIdsByRange(alreadySorted),
+  null,
+  "sortChatSummaryEntryIdsByRange returns null when already sorted",
+);

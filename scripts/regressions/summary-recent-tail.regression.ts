@@ -22,7 +22,10 @@ const { createChatsStorage } = await import("../../packages/server/src/services/
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
-const { capSummarizedHistory } = await import("../../packages/server/src/routes/generate/generate-route-utils.js");
+const { capSummarizedHistory, resolveSummaryHistoryBudgetTokens } =
+  await import("../../packages/server/src/routes/generate/generate-route-utils.js");
+const { buildRoleplaySummaryHistoryContext, resolveRoleplayChatSummaryForPrompt } =
+  await import("../../packages/server/src/services/generation/roleplay-summary-retrieval.js");
 const { characterDataSchema, compileChatSummaryEntries, createChatSummaryEntry } =
   await import("../../packages/shared/dist/index.js");
 
@@ -308,6 +311,199 @@ try {
     ["m1", "m2", "m6", "m7", "m8"],
     "both entries are among the newest kept",
   );
+
+  // Recent summaries follow story position (not createdAt) and skip entries starting inside the sent tail (#10850).
+  const outOfOrderSemantic = meta({
+    semanticSummaryRetrievalEnabled: true,
+    semanticSummaryRecentCount: 1,
+    semanticSummaryOlderCount: 0,
+    summaryEntries: [
+      {
+        id: "old-regenerated",
+        content: "Recap of m1-m2 (regenerated later)",
+        enabled: true,
+        messageIds: ["m1", "m2"],
+        rangeStartIndex: 1,
+        rangeEndIndex: 2,
+        createdAt: "2026-01-20T00:00:00.000Z",
+      },
+      {
+        id: "pre-tail-overlap",
+        content: "Recap of m5-m6 (starts before tail)",
+        enabled: true,
+        messageIds: ["m5", "m6"],
+        rangeStartIndex: 5,
+        rangeEndIndex: 6,
+        createdAt: "2026-01-05T00:00:00.000Z",
+      },
+      {
+        id: "inside-tail",
+        content: "Recap of m6-m8 (starts inside tail)",
+        enabled: true,
+        messageIds: ["m6", "m7", "m8"],
+        rangeStartIndex: 6,
+        rangeEndIndex: 8,
+        createdAt: "2026-01-25T00:00:00.000Z",
+      },
+      {
+        id: "range-only-inside-tail",
+        origin: "manual",
+        content: "Manual recap of #7-#8",
+        enabled: true,
+        rangeStartIndex: 7,
+        rangeEndIndex: 8,
+        createdAt: "2026-01-26T00:00:00.000Z",
+      },
+      {
+        id: "rangeless-note",
+        origin: "manual",
+        content: "Rangeless note",
+        enabled: true,
+        createdAt: "2026-01-30T00:00:00.000Z",
+      },
+    ],
+  });
+  // Tail is m6..m8: inside-tail and range-only-inside-tail are skipped, pre-tail-overlap beats old-regenerated
+  // and rangeless-note by story position, so m5 is omitted by capSummarizedHistory while m1-m2 stay.
+  assert.deepEqual(
+    ids(capSummarizedHistory(rows, outOfOrderSemantic)),
+    ["m1", "m2", "m3", "m4", "m6", "m7", "m8"],
+    "capSummarizedHistory orders recent summaries by message position and skips summaries starting in the tail",
+  );
+  const tailHistoryContext = buildRoleplaySummaryHistoryContext({
+    allMessages: rows,
+    visibleMessages: rows,
+    chatMetadata: outOfOrderSemantic,
+  });
+  const selectedByPosition = await resolveRoleplayChatSummaryForPrompt({
+    chatMode: "roleplay",
+    chatMetadata: {
+      ...outOfOrderSemantic,
+      summary: compileChatSummaryEntries(
+        (outOfOrderSemantic.summaryEntries as Array<Record<string, unknown>>).map((entry) =>
+          createChatSummaryEntry(entry as Parameters<typeof createChatSummaryEntry>[0]),
+        ),
+      ),
+    },
+    messages: [{ role: "user", content: "Continue." }],
+    historyContext: tailHistoryContext,
+    vectorizerAvailable: true,
+  });
+  assert.equal(
+    selectedByPosition,
+    "Recap of m5-m6 (starts before tail)",
+    "recent summary picks the newest summary before the sent tail by story position",
+  );
+
+  // With Hide summarised messages OFF, contextBudgetTokens bounds the sent window to the trailing messages that fit.
+  const budgetedMessages = rows.map((row) => ({ ...row, content: "word ".repeat(20) }));
+  const budgetedContext = buildRoleplaySummaryHistoryContext({
+    allMessages: budgetedMessages,
+    visibleMessages: budgetedMessages,
+    chatMetadata: { hideSummarisedMessages: false },
+    contextBudgetTokens: 80,
+  });
+  assert(budgetedContext.sentMessageIds!.has("m8"), "newest message is in the sent window");
+  assert(!budgetedContext.sentMessageIds!.has("m1"), "oldest message outside token budget is not marked sent");
+
+  // Legacy chats with chatMetadata.summary and no structured summaryEntries must keep their fallback summary.
+  const legacySelected = await resolveRoleplayChatSummaryForPrompt({
+    chatMode: "roleplay",
+    chatMetadata: {
+      summary: "Legacy plain summary text.",
+      semanticSummaryRetrievalEnabled: true,
+    },
+    messages: [{ role: "user", content: "Continue." }],
+    historyContext: tailHistoryContext,
+    vectorizerAvailable: true,
+  });
+  assert.equal(legacySelected, "Legacy plain summary text.", "legacy summary survives empty summaryEntries");
+
+  // Known zero history budget must NOT treat all visible messages as sent (keeps recaps eligible).
+  const zeroBudgetContext = buildRoleplaySummaryHistoryContext({
+    allMessages: budgetedMessages,
+    visibleMessages: budgetedMessages,
+    chatMetadata: { hideSummarisedMessages: false },
+    contextBudgetTokens: 0,
+  });
+  assert.equal(zeroBudgetContext.sentMessageIds?.size, 0, "zero history budget marks no messages as guaranteed sent");
+
+  // Effective output limit and context overrides apply in precedence order when calculating history budget.
+  const resolvedBudget = resolveSummaryHistoryBudgetTokens({
+    policy: { suppressModelParameters: false, effectiveMaxContext: 4096, connectionMaxContext: 4096 },
+    baseMaxTokens: 4096,
+    parameterLayers: [{ maxTokens: 1024 }],
+  });
+  assert.equal(
+    resolvedBudget,
+    Math.floor((4096 - 1024) * 0.75),
+    "saved smaller maxTokens yields non-zero history room",
+  );
+
+  // Non-contiguous visible history (m3..m6 manually hidden): range-only #4-#5 matches messageIds-backed #4-#5.
+  const gappedVisible = [rows[0]!, rows[1]!, rows[6]!, rows[7]!];
+  const gappedContext = buildRoleplaySummaryHistoryContext({
+    allMessages: rows,
+    visibleMessages: gappedVisible,
+    chatMetadata: { hideSummarisedMessages: false },
+  });
+  const rangeOnlyGapSummary = createChatSummaryEntry({
+    id: "gap-range-only",
+    origin: "manual",
+    content: "Range-only recap of 4-5",
+    rangeStartIndex: 4,
+    rangeEndIndex: 5,
+  });
+  const idBackedGapSummary = createChatSummaryEntry({
+    id: "gap-id-backed",
+    origin: "manual",
+    content: "ID-backed recap of 4-5",
+    messageIds: ["m4", "m5"],
+    rangeStartIndex: 4,
+    rangeEndIndex: 5,
+  });
+  for (const entry of [rangeOnlyGapSummary, idBackedGapSummary]) {
+    const picked = await resolveRoleplayChatSummaryForPrompt({
+      chatMode: "roleplay",
+      chatMetadata: {
+        summary: entry.content,
+        summaryEntries: [entry],
+        semanticSummaryRetrievalEnabled: true,
+        semanticSummaryRecentCount: 1,
+        semanticSummaryOlderCount: 0,
+      },
+      messages: [{ role: "user", content: "Continue." }],
+      historyContext: gappedContext,
+      vectorizerAvailable: true,
+    });
+    assert.equal(picked, entry.content, `${entry.id} stays eligible across hidden gap in visible history`);
+  }
+
+  // Backlog still counts older uncovered messages even when semantic retrieval skips the only enabled summary (inside tail).
+  const tailOnlySemantic = meta({
+    semanticSummaryRetrievalEnabled: true,
+    semanticSummaryRecentCount: 1,
+    summaryEntries: [{ id: "only-in-tail", content: "Tail recap", enabled: true, messageIds: ["m6", "m7", "m8"] }],
+  });
+  assert.equal(
+    capSummarizedHistory(rows, tailOnlySemantic).backlog,
+    5,
+    "m1-m5 count as backlog when the only enabled summary starts inside the tail",
+  );
+
+  // With hideSummarisedMessages on, contextBudgetTokens does not shorten the tail compared to capSummarizedHistory.
+  const hiddenWithSmallBudget = buildRoleplaySummaryHistoryContext({
+    allMessages: budgetedMessages,
+    visibleMessages: budgetedMessages,
+    chatMetadata: { hideSummarisedMessages: true, summaryTailMessages: 3 },
+    contextBudgetTokens: 10,
+  });
+  assert.deepEqual(
+    [...(hiddenWithSmallBudget.sentMessageIds ?? [])],
+    ["m6", "m7", "m8"],
+    "hideSummarisedMessages tail matches capSummarizedHistory regardless of contextBudgetTokens",
+  );
+
   console.log("summary recent tail regression passed");
 } finally {
   await app.close();
