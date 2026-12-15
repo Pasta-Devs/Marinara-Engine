@@ -398,8 +398,10 @@ export function serializeSheetCommandTag(
       attribute("condition", op.condition);
       attribute("state", op.active ? "on" : "off");
       if (op.active && Number.isInteger(op.value)) attribute("value", String(op.value));
-      // A refused number is kept as written, so the record read again is refused again, not put on at 1.
-      else if (op.active && input.badValue !== undefined) attribute("value", input.badValue);
+      // A refused number is kept as written, so the record read again is refused again, not put on at 1. One
+      // that cleaning would turn into a number is written as one that is none.
+      else if (op.active && input.badValue !== undefined)
+        attribute("value", readInteger(sanitizeSheetTagValue(input.badValue)) === null ? input.badValue : "?");
     } else if (op.op === "state") {
       attribute("state", op.state);
       attribute("value", op.value);

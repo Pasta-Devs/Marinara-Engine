@@ -840,13 +840,14 @@ export function rulesetConditionHoldsNumber(definition: RulesetDefinition, named
   return !!condition && !!conditionValue(definition, condition.id);
 }
 
-/** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.860): its
- *  days, read as if every one were spent resting where a resting day counts as `rests`, as the sheet
- *  keeps only one clock and the shorter is the one that holds either way; more than any days for one that
- *  ends with no count, as the item it came from is taken off or a save is made; and nothing longer than
- *  one with neither. */
+/** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.860): first
+ *  the whole days it lasts if every one is spent resting, where a resting day counts as `rests` (days pass
+ *  whole, so a clock is over on the first resting day that reaches it), then on a tie its days, as the sheet
+ *  keeps only one clock; more than any days for one that ends with no count, as the item it came from is
+ *  taken off or a save is made; and nothing longer than one with neither. */
 export function rulesetClockLasts(days: number | undefined, ends: boolean, rests?: number): number {
-  if (days !== undefined) return days / Math.max(1, rests ?? 1);
+  // Days stay far below 4096, so they only break a tie of resting days.
+  if (days !== undefined) return Math.ceil(days / Math.max(1, rests ?? 1)) * 4096 + days;
   return ends ? Number.MAX_SAFE_INTEGER : Infinity;
 }
 

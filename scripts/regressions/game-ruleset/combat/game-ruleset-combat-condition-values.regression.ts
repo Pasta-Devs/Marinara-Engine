@@ -4487,21 +4487,28 @@ try {
       assert.deepEqual(after(at(2), "drain 2 for a day"), at(2));
       assert.deepEqual(after(at(2, days(5)), "drain 2 for a day"), at(2, days(5)));
       assert.deepEqual(after(at(2, worn), "drain 2 for a day"), at(2, worn));
-      // Read with every day spent resting: 2 days that each count as 7 are shorter than 1.
-      assert.deepEqual(after(at(2, { ...days(2), dayRests: { drained: 7 } }), "drain 2 for a day"), at(2, days(1)));
+      // Read first by whole resting days, then by days: 2 days that each count as 7 end on the first resting day
+      // as 1 does, and last longer when nobody rests.
+      const restful = { ...days(2), dayRests: { drained: 7 } };
+      assert.deepEqual(after(at(2, restful), "drain 2 for a day"), at(2, restful));
       {
         const resting = accepted(
           fightDocument((d) => {
             spellOf(d, "drain-2-for-a-day").mechanics.applies[0].lastsDays = { dice: "1d4", restingCounts: 7 };
           }),
         );
-        const state = use(open(resting, at(2, days(1))), "drain 2 for a day", {
-          at: "hero",
-          definition: resting,
-          faces: [4],
-        }).state;
-        liftRulesetFightEffects(resting, state);
-        assert.deepEqual(live(state), at(2, days(1)), "4 days that each count as 7 are shorter than 1");
+        const lifted = (stored: Record<string, unknown>) => {
+          const state = use(open(resting, stored), "drain 2 for a day", {
+            at: "hero",
+            definition: resting,
+            faces: [4],
+          }).state;
+          liftRulesetFightEffects(resting, state);
+          return live(state);
+        };
+        const spell = at(2, { ...days(4), dayRests: { drained: 7 } });
+        assert.deepEqual(lifted(at(2, days(1))), spell, "one resting day each, and 4 days beat 1");
+        assert.deepEqual(lifted(at(2, days(2))), at(2, days(2)), "2 resting days beat 1, though 4 days beat 2");
       }
     }
 
@@ -4619,11 +4626,12 @@ try {
       assert.deepEqual(drink("drains-two-for-a-day", drained(2))[0], drained(2));
       assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...days(9) })[0], { ...drained(2), ...days(9) });
       assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...worn })[0], { ...drained(2), ...worn });
-      // Read with every day spent resting: 2 days that each count as 7 are shorter than 1.
-      assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...days(2), dayRests: { drained: 7 } })[0], {
-        ...drained(2),
-        ...days(1),
-      });
+      // Read first by whole resting days, then by days: 2 days that each count as 7 end on the first resting day
+      // as 1 does, and last longer when nobody rests.
+      const restful = { ...drained(2), ...days(2), dayRests: { drained: 7 } };
+      assert.deepEqual(drink("drains-two-for-a-day", restful)[0], restful);
+      const weekly = { ...drained(2), ...days(14), dayRests: { drained: 7 } };
+      assert.deepEqual(drink("drains-two-for-a-day", weekly)[0], weekly, "2 resting days beat 1");
       assert.deepEqual(drink("drains", { ...drained(2), ...days(9) })[0], drained(2));
       assert.deepEqual(drink("drains", { ...drained(3), ...days(9) })[0], { ...drained(3), ...days(9) });
       assert.deepEqual(drink("guards"), [{ conditions: ["off_guard"] }, ["Off guard"]]);
@@ -4648,13 +4656,16 @@ try {
         build: rulesetSheetBuildSchema.parse({ abilities: {}, fields: { level: 3, hp_max: 80 } }),
       };
       const context = { definition: rules, cards: [card], playerName: "Hero", live: {} };
-      const first = applySheetCommandTags(
-        'Fear. [sheet: who="Hero" op="condition" condition="Frightened" state="on" value="oops"]',
-        context,
-      );
-      assert.deepEqual([first.outcomes[0]?.ok, first.changed], [false, false]);
-      const again = applySheetCommandTags(first.content, context);
-      assert.deepEqual([again.outcomes[0]?.ok, again.changed], [false, false], again.content);
+      // One that reads as a number once its control character is cleaned out of the record is refused too.
+      for (const value of ["oops", "2\u0001"]) {
+        const first = applySheetCommandTags(
+          `Fear. [sheet: who="Hero" op="condition" condition="Frightened" state="on" value="${value}"]`,
+          context,
+        );
+        assert.deepEqual([first.outcomes[0]?.ok, first.changed], [false, false], value);
+        const again = applySheetCommandTags(first.content, context);
+        assert.deepEqual([again.outcomes[0]?.ok, again.changed], [false, false], again.content);
+      }
     }
 
     // The Game Master is told of the number, and of the conditions that hold one, only where some do.
