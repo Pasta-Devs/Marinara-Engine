@@ -23,7 +23,7 @@ import { sendSseEvent } from "../../routes/generate/sse.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
-import { getActiveTurnGame, loadTurnGameForDrain } from "./turn-game-runner.service.js";
+import { getActiveTurnGame, loadTurnGameForDrain, recordTurnGameResultMessage } from "./turn-game-runner.service.js";
 
 const MAX_BOT_TURNS = 100;
 const HUMAN_FALLBACK_SEAT = "human";
@@ -296,6 +296,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
   // can't silently burn the whole turn cap (and so we can tell a real "paused at
   // the cap" exit from a normal "handed back to the human" exit below).
   let lastSignature = "";
+  let finishedByBot = false;
   let turn = 0;
   for (; turn < MAX_BOT_TURNS; turn++) {
     if (signal?.aborted) break;
@@ -483,6 +484,11 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
 
     // Push the redacted human-perspective board so the client updates live.
     sendSseEvent(reply, { type: "turn_game_state_patch", data: engine.publicView(nextState, humanSeatId) });
+
+    if (engine.isTerminal(nextState).done) {
+      finishedByBot = true;
+      break;
+    }
   }
 
   // Final drain: a showdown/game_over (or any other) announcement queued by the
@@ -493,8 +499,9 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
   // via loadTurnGameForDrain) and drain once more so nothing is left stranded in
   // the queue. Idempotent/cheap when there's nothing to drain.
   const finalActive = await loadTurnGameForDrain(db, chatId);
+  let finalState = finalActive?.state;
   if (finalActive) {
-    await drainAndVoiceAnnouncements({
+    const finalDrained = await drainAndVoiceAnnouncements({
       chatId,
       active: finalActive,
       humanSeatId,
@@ -507,6 +514,22 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       turnIndex: turn,
       signal,
     });
+    if (finalDrained) finalState = finalDrained.state;
+  }
+
+  // Persist the deterministic outcome card after any final dealer announcement so the
+  // card lands at the end of the game in chat history and streams straight into the UI (#10864).
+  if (finishedByBot && finalActive) {
+    const resultMsg = await recordTurnGameResultMessage({
+      db,
+      chatId,
+      engine: finalActive.engine,
+      state: finalState ?? finalActive.state,
+      status: "finished",
+    });
+    if (resultMsg) {
+      sendSseEvent(reply, { type: "message_saved", data: resultMsg });
+    }
   }
 
   // Reaching the cap (rather than handing control back / finishing / aborting)
