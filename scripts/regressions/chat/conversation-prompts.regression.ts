@@ -349,6 +349,57 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a linked Roleplay's story card for a passed-on text is not one of its recent messages (#10825)",
+    async run() {
+      const result = await resolveConversationConnectedChatContext({
+        connectedChatId: "rp-chat",
+        conversationCommandsEnabled: false,
+        chatMeta: {},
+        personaName: "Mari",
+        chats: {
+          async getById() {
+            return { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-kitty"]) };
+          },
+          async listMessages() {
+            return [
+              { id: "m1", role: "user", content: "Hi." },
+              { id: "m2", role: "assistant", characterId: "char-kitty", content: "Hey." },
+              {
+                id: "m3",
+                role: "system",
+                content: "Mari is on her way.",
+                extra: JSON.stringify({
+                  hiddenFromAI: true,
+                  roleplayStoryInfluence: { influenceId: "i1", sourceChatId: "dm", characterName: "Kitty" },
+                }),
+              },
+            ];
+          },
+        },
+        chars: {
+          async getById() {
+            return { data: JSON.stringify({ name: "Kitty" }) };
+          },
+        },
+        gameStateStore: {
+          async getLatestCommitted() {
+            return null;
+          },
+          async getLatest() {
+            return null;
+          },
+          async getForGeneration() {
+            return null;
+          },
+        },
+        wrapFormat: "xml",
+      });
+      assert.ok(result.connectedChatBlock);
+      assert.match(result.connectedChatBlock, /\[Kitty\]: Hey\./);
+      assert.equal(result.connectedChatBlock.includes("Mari is on her way."), false, result.connectedChatBlock);
+    },
+  },
+  {
     name: "connected Roleplay and Game context honors the active wrap format",
     async run() {
       const chars = {

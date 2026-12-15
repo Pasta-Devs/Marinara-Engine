@@ -3,6 +3,8 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import {
   useState,
   useMemo,
@@ -246,6 +248,10 @@ export function PresetsPanel() {
   const [tab, setTab] = useState<"presets" | "regex" | "functions" | "profiles">("presets");
   const [selectionTarget, setSelectionTarget] = useState<"presets" | "regex" | "functions" | "profiles" | null>(null);
   const selectionMode = selectionTarget === "presets";
+  const presetContextMenu = useContextMenu<{ id: string; name: string; isDefault: boolean; isStock: boolean }>({
+    surface: "library",
+    disabled: selectionMode,
+  });
   const [selectedPresetIds, setSelectedPresetIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [presetImportExportOpen, setPresetImportExportOpen] = useState(false);
@@ -1103,6 +1109,9 @@ export function PresetsPanel() {
             setDraggedPresetId(null);
             clearActiveChatResourceDrag();
           }}
+          onContextMenu={(event) => {
+            presetContextMenu.open(event, { id: preset.id, name: preset.name, isDefault, isStock });
+          }}
         >
           <div
             className="flex min-w-0 flex-1 items-center gap-3"
@@ -1310,6 +1319,7 @@ export function PresetsPanel() {
       getSectionCount,
       handlePickPresetImage,
       openPresetDetail,
+      presetContextMenu,
       selectedPresetIds,
       selectPreset,
       selectionMode,
@@ -1689,6 +1699,81 @@ export function PresetsPanel() {
               ? (JSON.parse(activeChat.metadata).presetChoices ?? {})
               : ((activeChat.metadata as any)?.presetChoices ?? {})
           }
+        />
+      )}
+      {presetContextMenu.menu && (
+        <ContextMenu
+          x={presetContextMenu.menu.x}
+          y={presetContextMenu.menu.y}
+          targetDocument={presetContextMenu.menu.targetDocument}
+          onClose={presetContextMenu.close}
+          items={((): ContextMenuItem[] => {
+            const target = presetContextMenu.menu.data;
+            return [
+              ...(!target.isDefault
+                ? [
+                    {
+                      label: localizeUi("ui.panels.presetspanel.setAsDefault"),
+                      icon: <Star size="0.75rem" />,
+                      onSelect: () => setDefaultPreset.mutate(target.id),
+                    },
+                  ]
+                : []),
+              {
+                label: localizeUi("ui.contextMenu.moveToFolder"),
+                icon: <FolderInput size="0.75rem" />,
+                onSelect: () => {
+                  void (async () => {
+                    try {
+                      const targetFolderId = await promptMoveToFolder({
+                        folders: presetFolders,
+                        message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                        onCreateFolder: async () => {
+                          const folderName = await promptNewFolderName(localizeUi);
+                          if (!folderName) return null;
+                          const created = await createPresetFolder.mutateAsync({ name: folderName });
+                          presetFolderExpansion.expand(created.id);
+                          return created.id;
+                        },
+                      });
+                      if (targetFolderId === undefined) return;
+                      await movePresetItem.mutateAsync({ itemIds: [target.id], folderId: targetFolderId });
+                    } catch (error) {
+                      toastError(error, localizeUi("ui.folders.moveFailed"));
+                    }
+                  })();
+                },
+              },
+              {
+                label: localizeUi("ui.presets.sectionstab.duplicate"),
+                icon: <Copy size="0.75rem" />,
+                onSelect: () => duplicatePreset.mutate(target.id),
+              },
+              {
+                label: localizeUi("lorebook.editor.batch.delete"),
+                icon: <Trash2 size="0.75rem" />,
+                destructive: true,
+                dividerBefore: true,
+                onSelect: () => {
+                  void (async () => {
+                    const message = localizeUi("ui.panels.agentspanel.deleteValue1", { value1: target.name });
+                    if (
+                      await showConfirmDialog({
+                        title: localizeUi("ui.panels.presetspanel.deletePreset_a513ba6"),
+                        message: target.isStock
+                          ? `${message}\n\n${localizeUi("presets.builtIn.deleteRestores", { name: target.name })}`
+                          : message,
+                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                        tone: "destructive",
+                      })
+                    ) {
+                      deletePreset.mutate(target.id);
+                    }
+                  })();
+                },
+              },
+            ];
+          })()}
         />
       )}
     </div>

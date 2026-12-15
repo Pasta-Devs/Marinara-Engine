@@ -172,6 +172,10 @@ console.log("roleplay-dm-command-forms: ok");
     updateMessageExtra: async () => {
       throw new Error("the context row is tagged in the same insert");
     },
+    // These commands carry no saved place, so nothing is written back.
+    patchRoleplayCommandActivity: async () => {
+      throw new Error("a DM without a saved place writes nothing back");
+    },
     patchMetadata: async () => {},
     markAutonomousUnread: async () => {},
     remove: async () => {},

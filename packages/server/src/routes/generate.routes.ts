@@ -664,6 +664,7 @@ import {
   parseDirectMessageCommands,
   parseMergedSpeakerSegments,
   type CharacterCommand,
+  type DirectMessageCommand,
 } from "../services/conversation/character-commands.js";
 import {
   buildIllustratorPromptSources,
@@ -795,6 +796,11 @@ import { appendConversationCustomAssetAdvertisements } from "./generate/conversa
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import {
+  characterNameLookup,
+  describeRoleplayDmThread,
+  roleplayDmThreadPromptLine,
+} from "../services/conversation/roleplay-dm-thread.js";
+import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
 } from "./generate/conversation-context-block.js";
@@ -923,7 +929,10 @@ import {
   normalizeHapticAgentCommand,
   normalizeHapticAgentCommands,
 } from "../services/generation/haptic-runtime.js";
-import { buildConversationCommandsReminder } from "../services/generation/conversation-command-runtime.js";
+import {
+  buildConversationCommandsReminder,
+  isConversationCommandEnabled,
+} from "../services/generation/conversation-command-runtime.js";
 import {
   DIRECTOR_SECRET_PLOT_LAST_MESSAGE_KEY,
   appendSecretPlotSystemMessage,
@@ -2170,6 +2179,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         },
       };
       let regenMsg: any;
+      // The influences this turn's Roleplay reply used: saved on the first reply saved, then marked used.
+      let connectedInfluenceUse: Awaited<ReturnType<typeof injectConnectedConversationPromptBlocks>> | null = null;
       let regenerateUserMessage: SimpleMessage | null = null;
       let regenerateUserSourceMessage: SimpleMessage | null = null;
 
@@ -4659,7 +4670,31 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             wrapFormat,
           );
 
+          // A reply thread to a Roleplay DM is texting; meeting in person continues in that Roleplay (#10825).
+          const roleplayDmThread = roomPolicy
+            ? null
+            : await describeRoleplayDmThread({
+                conversation: chat,
+                messages: allChatMessages,
+                getChat: (id) => chats.getById(id),
+                characterName: characterNameLookup(chars),
+              });
+          const roleplayDmThreadOptions = {
+            influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
+            sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
+          };
+          if (roleplayDmThread) {
+            conversationSystemPrompt +=
+              "\n\n" +
+              wrapContent(
+                roleplayDmThreadPromptLine(roleplayDmThread, roleplayDmThreadOptions),
+                "Roleplay DM Thread",
+                wrapFormat,
+              );
+          }
+
           conversationCommandsReminder = await buildConversationCommandsReminder({
+            roleplayDmThread,
             enabled: conversationCommandsEnabled,
             chatMode,
             chatMeta,
@@ -4780,6 +4815,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
             await resolveConversationConnectedChatContext({
+              chatId: input.chatId,
               connectedChatId: roomPolicy ? null : chat.connectedChatId,
               conversationCommandsEnabled,
               chatMeta,
@@ -4984,13 +5020,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         // Skip OOC injection entirely for scene chats — scenes are self-contained
         const isSceneChat = chatMeta.sceneStatus === "active";
-        await injectConnectedConversationPromptBlocks({
+        // The influences a Roleplay reply uses are saved on it and marked used once it is saved (#10825).
+        connectedInfluenceUse = await injectConnectedConversationPromptBlocks({
           chatMode,
           connectedChatId: roomPolicy ? null : chat.connectedChatId,
           isSceneChat,
           chatId: input.chatId,
           chats,
           finalMessages,
+          influenceMode:
+            input.impersonate || input.continueMessageId ? "none" : input.regenerateMessageId ? "replay" : "queue",
+          replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
+          personaName,
+          characterName: characterNameLookup(chars),
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -9849,6 +9891,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const roleplayInlinePrefixes = new Map<RoleplayCommandActivity, string>();
           // The reply text before each command, so a reply split at scene breaks keeps it with its part.
           const roleplayActivityPlaces = new Map<RoleplayCommandActivity, string>();
+          // Each DM this reply sends, with its activity, so the saved place can be handed to the DM runtime.
+          const roleplayDmSent: Array<{ activity: RoleplayCommandActivity; command: DirectMessageCommand }> = [];
           let roleplayParsedLength = 0;
           const responderToolDefs =
             chatMode === "roleplay"
@@ -10812,6 +10856,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             roleplayActivity.push(...parsed.activity);
             if (parsed.commands.length > 0) parsedCommands = [...parsedCommands, ...parsed.commands];
+            // Earlier commands' saved text still holds the DM commands this pass removed.
+            for (const [item, prefix] of roleplayInlinePrefixes)
+              roleplayInlinePrefixes.set(item, parsed.rewrite(prefix));
+            for (const [item, place] of roleplayActivityPlaces) roleplayActivityPlaces.set(item, parsed.rewrite(place));
+            // A DM's card goes where the narrator wrote it, saved like a whisper's place.
+            for (const [item, prefix] of parsed.prefixes) {
+              roleplayInlinePrefixes.set(item, prefix);
+              roleplayActivityPlaces.set(item, prefix);
+            }
+            roleplayDmSent.push(...parsed.sent);
             fullResponse = parsed.text;
             if (parsed.changed) contentReplaced = true;
           }
@@ -12598,7 +12652,25 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     : {}),
                 });
               }
+              // The same place for each DM, so its runtime writes where the message landed onto this exact record.
+              for (const { activity, command } of roleplayDmSent) {
+                const part = replyParts?.find((item) =>
+                  item.activity.some((entry) => entry.command === activity.command),
+                );
+                const partActivity = replyParts ? part?.activity : roleplayActivity;
+                const index = partActivity?.findIndex((entry) => entry.command === activity.command) ?? -1;
+                if (index < 0) continue;
+                command.roleplayActivityTarget = {
+                  messageId: (part?.message ?? savedMsg).id,
+                  swipeIndex: savedSwipeIndex ?? 0,
+                  activityIndex: (partActivity === savedActivity ? previousActivity.length : 0) + index,
+                };
+              }
             }
+            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
+            // Whether the message that keeps them was saved; with split parts that is the first part.
+            let influencesOwnerSaved: boolean | null = null;
             extraUpdate.generationReplay = buildGenerationReplay(input);
             // Every group reply retains this request's intent, even after other replies or system notes follow it.
             extraUpdate.lorebookGenerationTriggers = [...lorebookGenerationTriggers];
@@ -12683,6 +12755,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 "encryptedReasoning",
                 "advancedMemorySnapshot",
                 "startsNewAssistantBubble",
+                // The first part is the reply that used them; a regenerate of it replays them (#10825).
+                "connectedInfluences",
               ];
               const pick = (keys: string[]) =>
                 Object.fromEntries(keys.filter((key) => key in extraUpdate).map((key) => [key, extraUpdate[key]]));
@@ -12705,6 +12779,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   continuesAfterSceneBreak: true,
                   ...(outputTranslationConfig ? { automaticTranslationSource: part.content } : {}),
                 });
+                if (index === 0) influencesOwnerSaved = savedPart != null;
                 // The live reply keeps showing the rest, so the part appears above it without a repeat. While a
                 // rewrite agent holds the reply, the live reply stays empty until the rewrite arrives.
                 sendSseEvent(reply, {
@@ -12772,6 +12847,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 savedSwipeIndex !== null
                   ? await chats.updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex, extraUpdate)
                   : await chats.updateMessageExtra(savedMsg.id, extraUpdate);
+            }
+            if (influencesUsed && (influencesOwnerSaved ?? refreshedMsg != null)) {
+              // Only the first reply of the turn owns them. A failed reply never gets here, and a reply deleted before
+              // its record was saved leaves them queued too.
+              connectedInfluenceUse = null;
+              // The reply is saved with them; if marking them used fails, they stay queued and the reply goes on.
+              await influencesUsed.consume().catch((error) => {
+                logger.warn(error, "[generate] Could not mark connected influences used for chat %s", input.chatId);
+              });
             }
             // Activation statistics count successfully saved replies, not Continue chunks.
             if (!input.continueMessageId) {
@@ -16696,7 +16780,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                await handleConversationSideEffectCommand({
+                const sideEffectHandled = await handleConversationSideEffectCommand({
                   command,
                   characterId,
                   chatId: input.chatId,
@@ -16704,6 +16788,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   chars,
                   chats,
                 });
+                // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
+                if (sideEffectHandled && command.type === "influence") {
+                  sendSseEvent(reply, {
+                    type: "assistant_action",
+                    data: {
+                      action: "influence_sent",
+                      chatId: input.chatId,
+                      messageId,
+                      targetChatId: (await chats.getById(input.chatId))?.connectedChatId ?? null,
+                    },
+                  });
+                }
 
                 await handleConversationMusicCommand({
                   command,

@@ -2310,6 +2310,8 @@ function GeneralSettings() {
   const setEditLastMessageOnArrowUp = useUIStore((s) => s.setEditLastMessageOnArrowUp);
   const editMessageOnDoubleClick = useUIStore((s) => s.editMessageOnDoubleClick);
   const setEditMessageOnDoubleClick = useUIStore((s) => s.setEditMessageOnDoubleClick);
+  const contextMenusEnabled = useUIStore((s) => s.contextMenusEnabled);
+  const setContextMenusEnabled = useUIStore((s) => s.setContextMenusEnabled);
 
   return (
     <div className="flex flex-col gap-3">
@@ -2576,6 +2578,14 @@ function GeneralSettings() {
             checked={editMessageOnDoubleClick}
             onChange={setEditMessageOnDoubleClick}
             help={localizeUi("settings.controls.doubleClickEdit.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("context-menus")}
+            label={localizeUi("settings.controls.contextMenus.label")}
+            checked={contextMenusEnabled}
+            onChange={setContextMenusEnabled}
+            help={localizeUi("settings.controls.contextMenus.help")}
           />
         </div>
 

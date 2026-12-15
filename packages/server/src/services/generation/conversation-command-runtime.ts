@@ -1,3 +1,4 @@
+import type { RoleplayDmThreadPrompt } from "../conversation/roleplay-dm-thread.js";
 import { currentRoomGeneration, roomConversationCommandAllowed } from "../multiplayer/generation-policy.js";
 import {
   BUILT_IN_AGENTS,
@@ -155,6 +156,8 @@ export async function isConversationYoutubeCommandAvailable(storage: {
 
 export async function buildConversationCommandsReminder(args: {
   enabled: boolean;
+  /** The Roleplay DM this exchange answers, if any: meeting its sender in person is not a [scene] (#10825). */
+  roleplayDmThread?: RoleplayDmThreadPrompt | null;
   chatMode: ChatMode;
   chatMeta: Record<string, unknown>;
   characterIds: string[];
@@ -322,6 +325,11 @@ export async function buildConversationCommandsReminder(args: {
       `   - You invite {{user}} somewhere and they accept → trigger a scene for that activity.`,
       `   - A plan is made (date, trip, hangout, confrontation) and the moment arrives → trigger a scene.`,
       `   - Do NOT wait for {{user}} to explicitly ask for a scene. If the conversation implies you and {{user}} are about to DO something together, initiate the scene yourself.`,
+      ...(args.roleplayDmThread
+        ? [
+            `   - Except: ${args.roleplayDmThread.characterName ? `${args.roleplayDmThread.characterName}'s texts here answer` : "this exchange answers"} a text from the roleplay "${args.roleplayDmThread.roleplayName}". Meeting ${args.roleplayDmThread.characterName ?? "them"} in person continues there, not as a [scene].`,
+          ]
+        : []),
     );
   }
 

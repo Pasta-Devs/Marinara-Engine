@@ -168,7 +168,18 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
 
   const none = await parseRoleplayDmReplyCommands("No messages here.\n\n\n", { charInfo, listCharacters });
   assert.equal(listed, 1, "listCharacters is not called without DM commands");
-  assert.deepEqual(none, { text: "No messages here.\n\n\n", changed: false, commands: [], activity: [] });
+  const { text, changed, commands, activity, sent, prefixes } = none;
+  assert.deepEqual(
+    { text, changed, commands, activity, sent },
+    {
+      text: "No messages here.\n\n\n",
+      changed: false,
+      commands: [],
+      activity: [],
+      sent: [],
+    },
+  );
+  assert.equal(prefixes.size, 0);
 }
 
 console.log("generate reply commands regression passed");

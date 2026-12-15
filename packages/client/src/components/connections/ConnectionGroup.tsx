@@ -53,6 +53,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { openAddModels } from "../../lib/add-connection";
 import { cn } from "../../lib/utils";
 import { ContextMenu } from "../ui/ContextMenu";
+import { useContextMenu } from "../../hooks/use-context-menu";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { Modal } from "../ui/Modal";
 import { CompactUsageMeter } from "./SubscriptionUsageWidget";
@@ -262,6 +263,7 @@ export function ConnectionGroup({
   const testFailure = useUIStore((state) => state.connectionTestFailures[account.id]);
   const testErrorCode = useUIStore((state) => state.connectionTestErrorCodes[account.id]);
   const [menu, setMenu] = useState<MenuAt | null>(null);
+  const accountContextMenu = useContextMenu<void>({ surface: "library" });
   // Cost badges read this Connection's saved model list (one request per card, answered from the server's copy).
   const [catalog] = useCachedCatalogFacts([rows.map((row) => row.id)]);
   const usage = resolveUsageConnection([account], account.id);
@@ -445,6 +447,11 @@ export function ConnectionGroup({
         // The heading is the fold.
         data-connections-toggle={account.id}
         onClick={onToggle}
+        onContextMenu={(event) => {
+          if (accountContextMenu.open(event, undefined)) {
+            setMenu(null);
+          }
+        }}
         aria-expanded={open}
         // The model list is only in the page while it shows.
         aria-controls={open && !picked ? modelsId : undefined}
@@ -478,12 +485,16 @@ export function ConnectionGroup({
           </>
         }
       />
-      {menu && (
+      {(menu || accountContextMenu.menu) && (
         <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          autoFocus={menu.keyboard}
-          onClose={() => setMenu(null)}
+          x={menu ? menu.x : accountContextMenu.menu!.x}
+          y={menu ? menu.y : accountContextMenu.menu!.y}
+          targetDocument={menu ? undefined : accountContextMenu.menu?.targetDocument}
+          autoFocus={menu ? menu.keyboard : false}
+          onClose={() => {
+            setMenu(null);
+            accountContextMenu.close();
+          }}
           items={[
             {
               label: t("connections.accounts.editor.editTitle"),

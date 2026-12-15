@@ -1,5 +1,5 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { getConversationSentInfluences, normalizeTextForMatch } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
 import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
@@ -20,7 +20,22 @@ type CharactersStore = {
 };
 
 type ChatsStore = {
-  getById(id: string): Promise<{ connectedChatId?: unknown; characterIds?: unknown } | null>;
+  getById(
+    id: string,
+  ): Promise<{ connectedChatId?: unknown; characterIds?: unknown; name?: unknown; mode?: unknown } | null>;
+  /** Puts the influence's card in the Roleplay story. Optional for test stores. */
+  createMessage?(input: {
+    chatId: string;
+    role: "system";
+    characterId: null;
+    content: string;
+    extra: Record<string, unknown>;
+  }): Promise<unknown>;
+  /** Records on the sending message what it passed on, for its card. Optional for test stores. */
+  updateMessageExtra?(
+    id: string,
+    update: (existing: Record<string, unknown>) => Record<string, unknown> | null,
+  ): Promise<unknown>;
   createInfluence(
     sourceChatId: string,
     targetChatId: string,
@@ -205,7 +220,58 @@ async function handleInfluenceCommand(
   const influenceContent = stripConversationPromptTimestamps(command.content);
   if (!influenceContent) return;
 
-  await args.chats.createInfluence(args.chatId, connectedId, influenceContent, args.messageId ?? undefined);
+  const influenceId = await args.chats.createInfluence(
+    args.chatId,
+    connectedId,
+    influenceContent,
+    args.messageId ?? undefined,
+  );
+  const target = typeof influenceId === "string" ? await args.chats.getById(connectedId) : null;
+  if (typeof influenceId === "string" && target?.mode === "roleplay" && args.chats.createMessage) {
+    // Its card stands in the story from now on, under the reply it follows (#10825). The model gets the influence
+    // from the reply that uses it, so the row stays out of the prompt.
+    try {
+      const sender = args.characterId ? await args.chars.getById(args.characterId) : null;
+      const senderName = sender ? parseRecord(sender.data)?.name : null;
+      await args.chats.createMessage({
+        chatId: connectedId,
+        role: "system",
+        characterId: null,
+        content: influenceContent,
+        extra: {
+          hiddenFromAI: true,
+          roleplayStoryInfluence: {
+            influenceId,
+            sourceChatId: args.chatId,
+            sourceChatName: typeof freshChat?.name === "string" && freshChat.name.trim() ? freshChat.name : null,
+            sourceMessageId: args.messageId ?? null,
+            characterId: args.characterId ?? null,
+            characterName: typeof senderName === "string" && senderName.trim() ? senderName : null,
+          },
+        },
+      });
+    } catch (error) {
+      // The influence is queued either way; only its card in the story is missing.
+      logger.warn(
+        { err: error, chatId: connectedId },
+        "[commands] Could not add the influence card to the roleplay story",
+      );
+    }
+  }
+  if (args.messageId && typeof influenceId === "string" && args.chats.updateMessageExtra) {
+    const sent = {
+      influenceId,
+      targetChatId: connectedId,
+      targetChatName: typeof target?.name === "string" && target.name.trim() ? target.name : null,
+      content: influenceContent,
+    };
+    // The message shows a "Passed to" card. A reply that only passed something on stops being hidden for it; its
+    // command text stays out of view (#10825).
+    await args.chats.updateMessageExtra(args.messageId, (existing) => ({
+      sentInfluences: [...getConversationSentInfluences(existing), sent],
+      ...(existing.commandOnly === true && existing.hiddenFromUser === true ? { hiddenFromUser: false } : {}),
+    }));
+  }
   logger.info(
     "[commands] OOC influence queued for connected chat %s (contentLength=%d)",
     connectedId,

@@ -78,6 +78,8 @@ export interface RoleplayCommandActivity {
   whisperRecipient?: RoleplayWhisperRecipient;
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
+  /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
+  dm?: { chatId: string; messageId: string; characterName: string; characterId?: string | null };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;
@@ -154,6 +156,118 @@ export function getRoleplayArtifacts(extra: Record<string, unknown>) {
       ? [{ activity, index, artifact: activity.artifact }]
       : [],
   );
+}
+
+/**
+ * An influence a Roleplay reply used, saved on that reply (`extra.connectedInfluences`): a swipe of the reply replays
+ * it instead of losing it, later turns remember it, and the reply shows where it came from (#10825).
+ */
+/**
+ * A Roleplay row that shows what the linked Conversation passed on, in the story where it happened (#10825). The row
+ * is hidden from the model: the reply that uses the influence gets it in its prompt and keeps it in its history.
+ */
+export interface RoleplayStoryInfluence {
+  influenceId: string;
+  sourceChatId: string;
+  sourceChatName: string | null;
+  characterId: string | null;
+  characterName: string | null;
+}
+
+export function getRoleplayStoryInfluence(extra: Record<string, unknown>): RoleplayStoryInfluence | null {
+  const item = extra.roleplayStoryInfluence;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.influenceId !== "string" || typeof record.sourceChatId !== "string") return null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    influenceId: record.influenceId,
+    sourceChatId: record.sourceChatId,
+    sourceChatName: text(record.sourceChatName),
+    characterId: text(record.characterId),
+    characterName: text(record.characterName),
+  };
+}
+
+export interface RoleplayConnectedInfluence {
+  id: string;
+  content: string;
+  /** The linked Conversation it came from; null when it came from somewhere else, such as a package. */
+  sourceChatId: string | null;
+  sourceChatName: string | null;
+  /** The Conversation message that sent it. */
+  anchorMessageId: string | null;
+  /** Who sent that message, as named when the influence was used. */
+  characterName: string | null;
+  /** Worded as in-world text messages when it was used, not as an out-of-character note. */
+  inWorld: boolean;
+}
+
+const optionalText = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
+
+export function getRoleplayConnectedInfluences(extra: Record<string, unknown>): RoleplayConnectedInfluence[] {
+  if (!Array.isArray(extra.connectedInfluences)) return [];
+  return extra.connectedInfluences.flatMap((item): RoleplayConnectedInfluence[] =>
+    item && typeof item.id === "string" && typeof item.content === "string" && item.content.trim()
+      ? [
+          {
+            id: item.id,
+            content: item.content,
+            sourceChatId: optionalText(item.sourceChatId),
+            sourceChatName: optionalText(item.sourceChatName),
+            anchorMessageId: optionalText(item.anchorMessageId),
+            characterName: optionalText(item.characterName),
+            inWorld: item.inWorld === true,
+          },
+        ]
+      : [],
+  );
+}
+
+/** An influence a Conversation message sent to its linked Roleplay (`extra.sentInfluences`), for its card. */
+export interface ConversationSentInfluence {
+  influenceId: string;
+  targetChatId: string;
+  targetChatName: string | null;
+  content: string;
+}
+
+export function getConversationSentInfluences(extra: Record<string, unknown>): ConversationSentInfluence[] {
+  if (!Array.isArray(extra.sentInfluences)) return [];
+  return extra.sentInfluences.flatMap((item): ConversationSentInfluence[] =>
+    item &&
+    typeof item.influenceId === "string" &&
+    typeof item.targetChatId === "string" &&
+    typeof item.content === "string"
+      ? [
+          {
+            influenceId: item.influenceId,
+            targetChatId: item.targetChatId,
+            targetChatName: optionalText(item.targetChatName),
+            content: item.content,
+          },
+        ]
+      : [],
+  );
+}
+
+/** Direct messages this reply sent, as posted: the card shows them and the narrator's history remembers them. */
+export function getRoleplayDirectMessages(extra: Record<string, unknown>) {
+  return getRoleplayCommandActivity(extra).flatMap((activity, index) => {
+    const { command, dm } = activity;
+    return !activity.deleted &&
+      !activity.error &&
+      command.type === "dm" &&
+      typeof command.message === "string" &&
+      command.message.trim().length > 0 &&
+      dm &&
+      typeof dm.chatId === "string" &&
+      dm.chatId.length > 0 &&
+      typeof dm.messageId === "string" &&
+      typeof dm.characterName === "string"
+      ? [{ activity, index, command, dm }]
+      : [];
+  });
 }
 
 export function getRoleplayWhispers(extra: Record<string, unknown>) {

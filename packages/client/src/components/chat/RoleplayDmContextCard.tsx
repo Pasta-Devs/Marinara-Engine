@@ -1,18 +1,24 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import { Theater, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { LinkedChatNote } from "./LinkedChatCard";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
   MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
 } from "./message-selection-styles";
 
 /**
- * The Roleplay message a character's DM answered, shown in the DM Conversation as context rather than as a message
- * the user sent there (#10820). Laid out like the call-event card in ConversationMessage.
+ * A row that shows what crossed a Roleplay ↔ Conversation link where it happened: in the DM Conversation, the
+ * Roleplay message a character's DM answered (#10820); in the Roleplay, what the Conversation passed on (#10825).
+ * Laid out like the call-event card in ConversationMessage, with Open chat to the other chat.
  */
 export function RoleplayDmContextCard({
   sourceChatName,
+  title,
+  icon,
+  openChatId,
+  kind = "from-roleplay",
   text,
   messageId,
   messageRef,
@@ -23,6 +29,12 @@ export function RoleplayDmContextCard({
   selection,
 }: {
   sourceChatName: string | null;
+  /** Overrides the "From <roleplay>" title. */
+  title?: string;
+  icon?: ReactNode;
+  /** The other chat, for Open chat; the card stays without the button once that chat is gone. */
+  openChatId?: string | null;
+  kind?: "from-roleplay" | "from-texts";
   text: string;
   messageId: string;
   messageRef?: Ref<HTMLDivElement>;
@@ -34,22 +46,8 @@ export function RoleplayDmContextCard({
   selection?: { selected: boolean; onToggle: () => void };
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(false);
-  const textRef = useRef<HTMLParagraphElement>(null);
 
-  useLayoutEffect(() => {
-    const element = textRef.current;
-    if (!element || expanded) return;
-    const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    // A rotated phone or a resized window can clamp text that fit before, or the reverse.
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [text, expanded]);
-
-  const title = sourceChatName?.trim()
+  const fallbackTitle = sourceChatName?.trim()
     ? localizeUi("ui.chat.conversationmessage.roleplayDmContextFrom", { name: sourceChatName.trim() })
     : localizeUi("ui.chat.conversationmessage.roleplayDmContextFromRoleplay");
 
@@ -68,7 +66,7 @@ export function RoleplayDmContextCard({
               onDelete();
             }}
             className={cn(
-              "absolute -right-1 -top-1 rounded-md p-1 text-[var(--muted-foreground)]/30 opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100",
+              "absolute -right-1 -top-1 z-10 rounded-md p-1 text-[var(--muted-foreground)]/30 opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100",
               showActions && "opacity-100",
             )}
             title={localizeUi("lorebook.editor.batch.delete")}
@@ -76,67 +74,46 @@ export function RoleplayDmContextCard({
             <Trash2 size="0.75rem" />
           </button>
         )}
-        <div className="flex items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/90 px-4 py-3 text-left shadow-sm">
-          {selection && (
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={selection.selected}
-              aria-label={
-                selection.selected
-                  ? localizeUi("ui.chat.chatmessage.deselectMessage")
-                  : localizeUi("ui.chat.chatmessage.selectMessage")
-              }
-              onClick={(event) => {
-                event.stopPropagation();
-                selection.onToggle();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === " " || event.key === "Enter") {
-                  event.preventDefault();
-                  selection.onToggle();
-                }
-              }}
-              className={cn(
-                MESSAGE_SELECTION_CHECKBOX_CLASS,
-                "flex shrink-0 items-center justify-center",
-                selection.selected && MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
-              )}
-            >
-              {selection.selected && (
-                <span className="text-xs font-bold text-[var(--marinara-chat-chrome-panel-bg)]">✓</span>
-              )}
-            </button>
-          )}
-          <Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-[var(--foreground)]">{title}</div>
-            <p
-              ref={textRef}
-              className={cn(
-                "whitespace-pre-wrap break-words text-xs text-[var(--marinara-chat-chrome-panel-muted)]",
-                !expanded && "line-clamp-2",
-              )}
-            >
-              {text}
-            </p>
-            {(clamped || expanded) && (
+        <LinkedChatNote
+          kind={kind}
+          icon={icon ?? <Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />}
+          title={title ?? fallbackTitle}
+          text={text}
+          chatId={openChatId ?? null}
+          leading={
+            selection && (
               <button
                 type="button"
-                aria-expanded={expanded}
+                role="checkbox"
+                aria-checked={selection.selected}
+                aria-label={
+                  selection.selected
+                    ? localizeUi("ui.chat.chatmessage.deselectMessage")
+                    : localizeUi("ui.chat.chatmessage.selectMessage")
+                }
                 onClick={(event) => {
                   event.stopPropagation();
-                  setExpanded((value) => !value);
+                  selection.onToggle();
                 }}
-                className="mt-1 inline-flex items-center text-xs font-medium text-[var(--primary)] hover:underline pointer-coarse:min-h-11"
+                onKeyDown={(event) => {
+                  if (event.key === " " || event.key === "Enter") {
+                    event.preventDefault();
+                    selection.onToggle();
+                  }
+                }}
+                className={cn(
+                  MESSAGE_SELECTION_CHECKBOX_CLASS,
+                  "flex shrink-0 items-center justify-center",
+                  selection.selected && MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
+                )}
               >
-                {expanded
-                  ? localizeUi("ui.chat.conversationmessage.roleplayDmContextShowLess")
-                  : localizeUi("ui.chat.conversationmessage.roleplayDmContextShowAll")}
+                {selection.selected && (
+                  <span className="text-xs font-bold text-[var(--marinara-chat-chrome-panel-bg)]">✓</span>
+                )}
               </button>
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
       </div>
     </div>
   );

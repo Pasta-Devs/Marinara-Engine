@@ -56,6 +56,7 @@ const COMPONENT_NAMES = [
   "PickerListWindow",
   "FloatingWindow",
   "HelpTooltip",
+  "ContextMenu",
 ] as const;
 const MODULE_SPECIFIERS = [
   "react",

@@ -32,6 +32,7 @@ import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { JOB, JOBS, jobLabelKey, rowJobs } from "../../lib/connection-jobs";
 import { modelKindOf, modelSubtitle } from "../../lib/connection-identity";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useContextMenu } from "../../hooks/use-context-menu";
 import type { ComponentProps } from "react";
 import { MEDIA_KIND, ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
 import { useFollowVoiceJob, useVoiceRowId } from "../../hooks/use-tts";
@@ -168,6 +169,7 @@ export function ConnectionRow({
   const [menu, setMenu] = useState<MenuAt | null>(null);
   // A pick closes the ⋯ menu, so "Use for…" opens a second menu at its place.
   const [subMenu, setSubMenu] = useState<{ at: MenuAt; items: ContextMenuItem[] } | null>(null);
+  const rowContextMenu = useContextMenu<void>({ surface: "library", disabled: selectionMode });
 
   const chatModel = isChatProvider(row.provider);
   const unavailable = account && account.state !== "ok" ? account.state : null;
@@ -196,7 +198,11 @@ export function ConnectionRow({
     if (await confirmModelDelete(row.id, title, t)) deleteConnection.mutate(row.id);
   };
 
-  const openSub = (items: ContextMenuItem[]) => menu && setSubMenu({ at: menu, items });
+  const openSub = (items: ContextMenuItem[]) => {
+    const at =
+      menu ?? (rowContextMenu.menu ? { x: rowContextMenu.menu.x, y: rowContextMenu.menu.y, keyboard: false } : null);
+    if (at) setSubMenu({ at, items });
+  };
 
   const menuItems: ContextMenuItem[] = [
     ...(onUseInChat && !unavailable
@@ -288,6 +294,12 @@ export function ConnectionRow({
       rowProps={{
         "data-connection-id": row.id,
         ...dragProps,
+        onContextMenu: (event) => {
+          if (rowContextMenu.open(event, undefined)) {
+            setMenu(null);
+            setSubMenu(null);
+          }
+        },
         className: cn(
           dragProps?.className,
           selectionMode &&
@@ -364,6 +376,17 @@ export function ConnectionRow({
                   items={menuItems}
                   autoFocus={menu.keyboard}
                   onClose={() => setMenu(null)}
+                />
+              </span>
+            )}
+            {rowContextMenu.menu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={rowContextMenu.menu.x}
+                  y={rowContextMenu.menu.y}
+                  targetDocument={rowContextMenu.menu.targetDocument}
+                  items={menuItems}
+                  onClose={rowContextMenu.close}
                 />
               </span>
             )}

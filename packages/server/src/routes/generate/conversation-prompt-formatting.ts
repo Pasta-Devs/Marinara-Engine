@@ -1,6 +1,9 @@
 import {
   getRoleplayArtifacts,
+  getRoleplayConnectedInfluences,
   getRoleplayDocuments,
+  getRoleplayCommandContentOffset,
+  getRoleplayDirectMessages,
   getRoleplayWhispers,
   type WrapFormat,
 } from "@marinara-engine/shared";
@@ -108,9 +111,34 @@ export function conversationPromptHistoryContent(
   if (chatMode === "roleplay" && message.role === "assistant") {
     const extra = parseExtra(message.extra);
     const documents = getRoleplayDocuments(extra);
-    const content = typeof message.content === "string" ? message.content : "";
+    const saved = typeof message.content === "string" ? message.content : "";
+    // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
+    // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
+    const sentDms = getRoleplayDirectMessages(extra)
+      .map(({ activity, command, dm, index }) => ({
+        index,
+        offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
+        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, 4000)}\n[End of text message]`,
+      }))
+      // In reading order; DMs at the same place in the order they were sent.
+      .sort((a, b) => a.offset - b.offset || a.index - b.index);
+    // Built from slices of the saved text, so trimming around one DM never moves the place of the next.
+    const parts: string[] = [];
+    let from = 0;
+    for (const { offset, text } of sentDms) {
+      const between = saved.slice(from, offset);
+      parts.push(from === 0 ? between.trimEnd() : between.trim(), text);
+      from = offset;
+    }
+    const content = sentDms.length > 0 ? [...parts, saved.slice(from).trimStart()].filter(Boolean).join("\n\n") : saved;
     if (Array.isArray(documents))
       return [
+        // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
+        ...getRoleplayConnectedInfluences(extra).map((influence) =>
+          influence.inWorld
+            ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
+            : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
+        ),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")

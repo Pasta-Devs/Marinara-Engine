@@ -757,6 +757,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "context-menus",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.contextMenus.label",
+    label: "Right-click context menus",
+    description: "Enable or disable desktop right-click context menus by area.",
+    descriptionKey: "settings.search.contextMenus.description",
+    aliases: ["right click", "context menu", "shortcut menu", "library", "chat background"],
+    kind: "Toggle",
+  },
+  {
     id: "bold-dialogue",
     sectionId: "text-scale",
     labelKey: "settings.controls.boldDialogue.label",
