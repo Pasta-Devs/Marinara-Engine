@@ -11,6 +11,7 @@
 // Folder data stays where the classic panels keep it, so both layouts agree.
 // ──────────────────────────────────────────────
 import { isKeyboardContextMenu } from "../../hooks/use-menu-keyboard";
+import { useUIStore } from "../../stores/ui.store";
 import { useBackSteps } from "../../hooks/use-back-steps";
 import {
   useCallback,
@@ -122,6 +123,11 @@ export function useKitMenu({ keepOrder = false }: { keepOrder?: boolean } = {}) 
   );
   const openFromEvent = useCallback(
     (event: MouseEvent<HTMLElement>, title: string, actions: KitAction[], anchor: "pointer" | "button" = "pointer") => {
+      // Settings > Right-click context menus (Library panels): off, or Shift held, leaves the browser's own menu.
+      if (event.type === "contextmenu" && !isTouchScreen() && !isKeyboardContextMenu(event)) {
+        const ui = useUIStore.getState();
+        if (event.shiftKey || !ui.contextMenusEnabled || !ui.contextMenuSurfaces.library) return;
+      }
       event.preventDefault();
       event.stopPropagation();
       // A11Y3: opened from the keyboard (Enter on ⋯, Shift+F10 or the menu key on a row), focus starts on the

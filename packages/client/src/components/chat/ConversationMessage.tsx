@@ -1502,6 +1502,14 @@ export const ConversationMessage = memo(function ConversationMessage({
         data-message-role={message.role}
         onClick={handleMobileTap}
         {...longPress}
+        // Right-clicking the text opens the message's ⋯ menu at the pointer (Settings > Right-click context menus).
+        onContextMenu={(event) => {
+          longPress.onContextMenu?.(event);
+          if (overhaulMobile || event.defaultPrevented) return;
+          const target = event.target instanceof Element ? event.target : null;
+          if (!target?.closest("[data-context-menu-message-target]")) return;
+          messageContextMenu.open(event, undefined);
+        }}
         role="article"
         aria-label={localizeUi("chat.message.focusLabel", { name: displayName })}
       >

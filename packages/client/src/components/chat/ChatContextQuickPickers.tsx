@@ -1,7 +1,5 @@
 import {
   createContext,
-  lazy,
-  Suspense,
   useCallback,
   useContext,
   useMemo,
@@ -20,12 +18,12 @@ import { withChatPersona } from "../../lib/chat-cards";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { CharacterSelect, type PersonaChoice } from "../characters/CharacterSelect";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import { Modal } from "../ui/Modal";
-import { Spinner } from "../ui/Spinner";
+import { useUIStore } from "../../stores/ui.store";
+import { isOverhaulMobile } from "../../stores/overhaul.store";
+import { jumpToChatSettings } from "../../features/chat-settings/ChatSettingsFind";
 
-const ActiveChatBackgroundPicker = lazy(() =>
-  import("../panels/settings/BackgroundPicker").then((m) => ({ default: m.ActiveChatBackgroundPicker })),
-);
+/** Chat settings' Background section in Roleplay: "Change background" opens it there (no picker window). */
+const ROLEPLAY_BACKGROUND_SECTION_ID = "roleplay-background";
 
 const PICKER_EXCLUDED_IDS = [PROFESSOR_MARI_ID] as const;
 
@@ -131,7 +129,6 @@ export function ChatContextQuickPickersProvider({
   const dynamicAnchorRef = useRef<HTMLElement | null>(null);
   const [pointAnchor, setPointAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [openPicker, setOpenPicker] = useState<"characters" | "persona" | null>(null);
-  const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
 
   const positionAnchor = useCallback((anchor: QuickPickerAnchor) => {
     setPointAnchor({ x: anchor.x, y: anchor.y });
@@ -158,8 +155,21 @@ export function ChatContextQuickPickersProvider({
 
   const openBackgroundPicker = useCallback(() => {
     if (!chat?.id || chatMode !== "roleplay") return;
-    setBackgroundModalOpen(true);
-  }, [chat?.id, chatMode]);
+    const section = ROLEPLAY_BACKGROUND_SECTION_ID;
+    useUIStore.setState({
+      chatSettingsRequest: {
+        chatId: chat.id,
+        section,
+        mobileNav: isOverhaulMobile() ? { view: "page", page: section, back: "all" } : undefined,
+      },
+    });
+    requestAnimationFrame(() => {
+      void jumpToChatSettings({ sectionId: section }, (key, options) => localizeUi(key, options ?? {}), {
+        mode: "roleplay",
+        opening: true,
+      });
+    });
+  }, [chat?.id, chatMode, localizeUi]);
 
   const backgroundMenu = useContextMenu<void>({
     surface: "chatBackground",
@@ -282,24 +292,6 @@ export function ChatContextQuickPickersProvider({
               });
             }}
           />
-
-          <Modal
-            open={backgroundModalOpen}
-            onClose={() => setBackgroundModalOpen(false)}
-            title={localizeUi("ui.contextMenu.changeBackground")}
-            width="max-w-3xl"
-            chatFloatingPanel
-          >
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Spinner />
-                </div>
-              }
-            >
-              <ActiveChatBackgroundPicker />
-            </Suspense>
-          </Modal>
         </>
       )}
     </ChatContextMenuActionsContext.Provider>

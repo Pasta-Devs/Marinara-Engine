@@ -2630,35 +2630,30 @@ function GeneralSettings() {
               onChange={setContextMenusEnabled}
               help={localizeUi("settings.controls.contextMenus.help")}
             />
-            <div className="flex flex-wrap items-center gap-1 px-1">
-              <button
-                type="button"
-                disabled={!contextMenusEnabled}
-                onClick={() => setContextMenuSurfaceEnabled("library", !contextMenuSurfaces.library)}
-                aria-pressed={contextMenusEnabled && contextMenuSurfaces.library}
-                className={SETTINGS_BUTTON_CLASS}
-              >
-                {localizeUi("settings.controls.contextMenus.surface.library")}
-              </button>
-              <button
-                type="button"
-                disabled={!contextMenusEnabled}
-                onClick={() => setContextMenuSurfaceEnabled("chat", !contextMenuSurfaces.chat)}
-                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chat}
-                className={SETTINGS_BUTTON_CLASS}
-              >
-                {localizeUi("settings.controls.contextMenus.surface.chat")}
-              </button>
-              <button
-                type="button"
-                disabled={!contextMenusEnabled}
-                onClick={() => setContextMenuSurfaceEnabled("chatBackground", !contextMenuSurfaces.chatBackground)}
-                aria-pressed={contextMenusEnabled && contextMenuSurfaces.chatBackground}
-                className={SETTINGS_BUTTON_CLASS}
-              >
-                {localizeUi("settings.controls.contextMenus.surface.chatBackground")}
-              </button>
-            </div>
+            <fieldset
+              disabled={!contextMenusEnabled}
+              data-off={contextMenusEnabled ? undefined : ""}
+              className="ov-trk-fieldset flex flex-col"
+            >
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("context-menus-library")}
+                label={localizeUi("settings.controls.contextMenus.surface.library")}
+                checked={contextMenuSurfaces.library}
+                onChange={(on) => setContextMenuSurfaceEnabled("library", on)}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("context-menus-chat")}
+                label={localizeUi("settings.controls.contextMenus.surface.chat")}
+                checked={contextMenuSurfaces.chat}
+                onChange={(on) => setContextMenuSurfaceEnabled("chat", on)}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("context-menus-chatBackground")}
+                label={localizeUi("settings.controls.contextMenus.surface.chatBackground")}
+                checked={contextMenuSurfaces.chatBackground}
+                onChange={(on) => setContextMenuSurfaceEnabled("chatBackground", on)}
+              />
+            </fieldset>
           </div>
         </div>
       </SettingsSection>
