@@ -164,12 +164,13 @@ export function EndSceneDialog({
     });
     if (!confirmed) return;
     const id = activeTemplate.id;
-    setDraft(null);
-    await switchTemplate((current) => ({
+    const deleted = await switchTemplate((current) => ({
       ...current,
       templates: current.templates.filter((template) => template.id !== id),
       activeTemplateId: null,
     }));
+    // Only the deleted template's edit goes; another template's failed edit stays with it.
+    if (deleted) setDraft((latest) => (latest?.id === id ? null : latest));
   };
 
   const restoreDefaults = () => {
@@ -258,8 +259,9 @@ export function EndSceneDialog({
             // A new template remounts the field, closing an expanded editor still holding the old template's text.
             key={activeTemplate?.id ?? BUILT_IN_DEFAULT}
             value={prompt}
+            // Text that matches what is shown is no edit: the expanded editor reports its text again as it closes.
             onChange={(text) => {
-              if (activeTemplate) setDraft({ id: activeTemplate.id, text });
+              if (activeTemplate && text !== prompt) setDraft({ id: activeTemplate.id, text });
             }}
             onBlur={commitDraft}
             onExpandedClose={commitDraft}
