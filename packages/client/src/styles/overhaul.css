@@ -5873,7 +5873,9 @@ input.ov-edhead__title:focus {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }
-.ov-cs .mari-drawer__icon {
+/* Not in a dock tab: a docked Chat settings section draws its pane's tab row in its own frame, and every popped-out
+   section's tab icon is a .mari-drawer__icon, so this rule blanked those tabs whenever a section was the shown one. */
+.ov-cs .mari-drawer__icon:not(.mari-dock-tab__icon > *) {
   display: none !important;
 }
 .ov-cs .mari-drawer__title {
