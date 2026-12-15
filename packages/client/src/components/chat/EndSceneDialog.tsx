@@ -42,7 +42,7 @@ export function EndSceneDialog({
   const { data: settings } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // Whether a save failed since End Scene was clicked, so the summary does not run on the old settings.
+  // Whether a save failed after End Scene was clicked, so the summary does not run on the old settings.
   const saveFailed = useRef(false);
   // Unsaved edits to the selected template; null shows its saved text.
   const [draft, setDraft] = useState<string | null>(null);
@@ -136,9 +136,10 @@ export function EndSceneDialog({
   };
 
   const end = async () => {
-    // A field left by clicking End Scene saves on blur; the summary waits for that save, and a failed one keeps the
-    // window open with the edit on screen.
+    // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and a
+    // failed one keeps the window open with the edit on screen, so it never runs on settings the screen does not show.
     saveFailed.current = false;
+    commitDraft();
     await saveQueue.current;
     if (saveFailed.current) return;
     await onEnd();
