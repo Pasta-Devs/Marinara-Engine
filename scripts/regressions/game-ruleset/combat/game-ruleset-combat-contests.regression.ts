@@ -711,6 +711,234 @@ try {
     assert.equal(getCapabilityPackageInstallIssue(manifest(43) as never, documents[1]!), null);
   }
 
+  // ── Against the target's own DC, with four results (1.862): the keys and where they work ──
+  {
+    // The 5e reference read with the 2e Remaster rules' four degrees, a frightened that holds a number,
+    // and checks for Intimidation and Perception beside its Athletics.
+    const fourResults = (doc: Record<string, any>) => {
+      doc.resolution.outcomes = {
+        by: "margin",
+        naturals: "shift",
+        tiers: [
+          { id: "critical_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+          { id: "success", label: "Success", atLeast: 0, success: true },
+          { id: "failure", label: "Failure", atLeast: -9 },
+          { id: "critical_failure", label: "Critical failure", critical: true },
+        ],
+      };
+      Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+      delete doc.combat.attackRoll.advantage;
+      doc.combat.conditions.find((one: { condition: string }) => one.condition === "frightened").value = { max: 4 };
+      doc.combat.checks.push(
+        { id: "presence", label: "Intimidation", value: { skillMod: "intimidation" } },
+        { id: "notice", label: "Perception", value: { skillMod: "perception" } },
+      );
+    };
+    const trip = () => ({
+      id: "trip",
+      label: "Trip",
+      budget: "action",
+      strike: true,
+      attacker: { checks: ["might"] },
+      defenderDc: { save: "dex_save" },
+      onWin: { applies: [{ condition: "prone" }] },
+      onCriticalWin: { applies: [{ condition: "prone" }], damage: { dice: "1d6", type: "bludgeoning" } },
+      onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
+    });
+    const shove = () => ({
+      id: "shove",
+      label: "Shove",
+      budget: "action",
+      strike: true,
+      attacker: { checks: ["might"] },
+      defenderDc: { save: "str_save", base: 10 },
+      onWin: { push: 5 },
+      onCriticalWin: { push: 10 },
+      onCriticalLoss: { appliesToActor: [{ condition: "prone" }] },
+    });
+    const demoralize = () => ({
+      id: "demoralize",
+      label: "Demoralize",
+      budget: "action",
+      attacker: { checks: ["presence"] },
+      defenderDc: { save: "wis_save" },
+      onWin: { applies: [{ condition: "frightened", value: 1 }] },
+      onCriticalWin: { applies: [{ condition: "frightened", value: 2 }] },
+    });
+    const feint = () => ({
+      id: "feint",
+      label: "Feint",
+      budget: "action",
+      attacker: { checks: ["presence"] },
+      defenderDc: { check: "notice" },
+      onWin: { applies: [{ condition: "blinded", rounds: 1 }] },
+    });
+    const withContests =
+      (contests: unknown[], four = true) =>
+      (doc: Record<string, any>) => {
+        if (four) fourResults(doc);
+        doc.combat.contests = contests;
+      };
+
+    // Accepted: Trip, Shove, Demoralize and Feint in a four-result fight; a DC left without `base` reads 10.
+    const fourWay = variant(
+      fiveEText,
+      withContests([trip(), shove(), demoralize(), feint()]),
+      "Trip, Shove, Demoralize and Feint",
+    );
+    const contests = fourWay.combat!.contests!;
+    assert.deepEqual(contests[0]!.defenderDc, { save: "dex_save", base: 10 });
+    assert.deepEqual(contests[3]!.defenderDc, { check: "notice", base: 10 });
+    assert.deepEqual(contests[0]!.onCriticalWin?.damage, { dice: "1d6", type: "bludgeoning" });
+    assert.deepEqual(contests[2]!.onCriticalWin?.applies, [{ condition: "frightened", value: 2 }]);
+    assert.deepEqual(contests[1]!.onCriticalLoss, { appliesToActor: [{ condition: "prone" }] });
+    // A two-result fight reads `defenderDc` as won or lost, like `difficulty`.
+    const twoWay = variant(
+      fiveEText,
+      withContests([{ ...trip(), onCriticalWin: undefined, onCriticalLoss: undefined }], false),
+      "a DC in a two-result fight",
+    );
+    assert.deepEqual(twoWay.combat!.contests![0]!.defenderDc, { save: "dex_save", base: 10 });
+    // A pin's own conditions on both sides may carry a number too, beside a bare id.
+    variant(
+      fiveEText,
+      withContests([
+        {
+          ...demoralize(),
+          onWin: { both: { applies: ["prone", { condition: "frightened", value: 1 }], whileTargetHolds: "grappled" } },
+        },
+      ]),
+      "both sides' conditions with a number",
+    );
+
+    const refusedWith = (contests: unknown[], pattern: RegExp, why: string, four = true) =>
+      refuses(fiveEText, withContests(contests, four), pattern, why);
+    // One of `defender`, `difficulty` and `defenderDc`.
+    const oneOf =
+      /contests\.0\.difficulty: A contest is rolled against a "defender", a fixed "difficulty" or the target's own "defenderDc": one of them/;
+    refusedWith([{ ...trip(), defender: { checks: ["might"] } }], oneOf, "a DC beside a defender");
+    refusedWith([{ ...trip(), difficulty: 15 }], oneOf, "a DC beside a difficulty");
+    refusedWith([{ ...trip(), defenderDc: undefined }], oneOf, "nothing to roll against");
+    // A DC from a save or a check, never both or neither.
+    const saveOrCheck = /contests\.0\.defenderDc: A target's own DC is read off one "save" or one "check"/;
+    refusedWith([{ ...trip(), defenderDc: { save: "dex_save", check: "notice" } }], saveOrCheck, "save and check");
+    refusedWith([{ ...trip(), defenderDc: { base: 12 } }], saveOrCheck, "neither save nor check");
+    // Unknown ids.
+    refusedWith(
+      [{ ...trip(), defenderDc: { save: "luck_save" } }],
+      /contests\.0\.defenderDc\.save: Unknown save "luck_save"/,
+      "an unknown save",
+    );
+    refusedWith(
+      [{ ...feint(), defenderDc: { check: "sniff" } }],
+      /contests\.0\.defenderDc\.check: Unknown contest check "sniff"/,
+      "an unknown check",
+    );
+    // A hold's escape DC is what a `pulls` or `from` contest is rolled against.
+    refusedWith(
+      [{ ...feint(), from: { holding: "grappled" }, onWin: { ends: [{ condition: "grappled", on: "actor" }] } }],
+      /contests\.0\.defenderDc: A contest that breaks free or pulls is rolled against its hold's escape DC/,
+      "a DC on breaking free",
+    );
+    refusedWith(
+      [{ ...feint(), pulls: true, targetHolds: "grappled" }],
+      /contests\.0\.defenderDc: A contest that breaks free or pulls is rolled against its hold's escape DC/,
+      "a DC on pulling somebody out",
+    );
+    // A pool fight has no total to meet a DC with.
+    {
+      const doc = JSON.parse(read("../../../../docs/examples/rulesets/gravewatch.json"));
+      delete doc.combat.initiative.each;
+      doc.combat.checks = [{ id: "might", label: "Might", value: { abilityMod: "sinew" } }];
+      doc.combat.contests = [
+        {
+          id: "trip",
+          label: "Trip",
+          budget: "act",
+          attacker: { checks: ["might"] },
+          defenderDc: { check: "might" },
+          onWin: { applies: [{ condition: doc.sheet.live.conditions[0].id }] },
+        },
+      ];
+      const parsed = parseRulesetDefinition(doc);
+      assert.ok(
+        !parsed.ok &&
+          parsed.issues.some((issue) => /contests\.0\.defenderDc: A pool fight counts successes/.test(issue)),
+        `a DC in a pool fight: ${parsed.ok ? "accepted" : parsed.issues.join(" | ")}`,
+      );
+    }
+    // Critical results need four results, a fixed number, and no hold.
+    refusedWith(
+      [{ ...trip(), onCriticalLoss: undefined }],
+      /contests\.0\.onCriticalWin: A critical result needs a fight that reads four results \(combat\.attackRoll\.outcomes "resolution"\)/,
+      "a critical win in a two-result fight",
+      false,
+    );
+    refusedWith(
+      [{ ...trip(), onCriticalWin: undefined }],
+      /contests\.0\.onCriticalLoss: A critical result needs a fight that reads four results/,
+      "a critical loss in a two-result fight",
+      false,
+    );
+    refusedWith(
+      [{ ...trip(), defenderDc: undefined, defender: { checks: ["agility"] } }],
+      /contests\.0\.onCriticalLoss: A critical result is read against a fixed number \("defenderDc" or "difficulty"\), not a defender's roll/,
+      "a critical loss when the target rolls",
+    );
+    refusedWith(
+      [{ ...trip(), defenderDc: undefined, difficulty: 15, from: { holding: "grappled" } }],
+      /contests\.0\.onCriticalWin: A contest that breaks free or pulls has no critical result/,
+      "a critical win on breaking free",
+    );
+    refusedWith(
+      [{ ...trip(), defenderDc: undefined, difficulty: 15, pulls: true, targetHolds: "grappled" }],
+      /contests\.0\.onCriticalLoss: A contest that breaks free or pulls has no critical result/,
+      "a critical loss on pulling somebody out",
+    );
+    // A number goes on a condition that holds one, no higher than its max.
+    refusedWith(
+      [{ ...trip(), onWin: { applies: [{ condition: "prone", value: 1 }] } }],
+      /contests\.0\.onWin\.applies\.0\.value: "prone" holds no value/,
+      "a number on a condition with none",
+    );
+    refusedWith(
+      [{ ...demoralize(), onCriticalWin: { applies: [{ condition: "frightened", value: 5 }] } }],
+      /contests\.0\.onCriticalWin\.applies\.0\.value: "frightened" holds a value of 4 at most, not 5/,
+      "a number past the max",
+    );
+    refusedWith(
+      [{ ...trip(), onCriticalLoss: { appliesToActor: [{ condition: "prone", value: 2 }] } }],
+      /contests\.0\.onCriticalLoss\.appliesToActor\.0\.value: "prone" holds no value/,
+      "a number on the actor's condition with none",
+    );
+    refusedWith(
+      [
+        {
+          ...demoralize(),
+          onWin: { both: { applies: [{ condition: "frightened", value: 9 }], whileTargetHolds: "grappled" } },
+        },
+      ],
+      /contests\.0\.onWin\.both\.applies\.0\.value: "frightened" holds a value of 4 at most, not 9/,
+      "a number past the max on both sides",
+    );
+    refusedWith(
+      [{ ...trip(), onCriticalLoss: { appliesToActor: [{ condition: "tumbled" }] } }],
+      /contests\.0\.onCriticalLoss\.appliesToActor\.0\.condition: Unknown condition "tumbled"/,
+      "an unknown condition on the actor",
+    );
+    // Damage names dice or a flat amount, of a type the fight knows.
+    refusedWith(
+      [{ ...trip(), onCriticalWin: { damage: { type: "bludgeoning" } } }],
+      /contests\.0\.onCriticalWin\.damage: A contest's damage names dice, a flat amount, or both/,
+      "damage of no amount",
+    );
+    refusedWith(
+      [{ ...trip(), onCriticalWin: { damage: { flat: 2, type: "sorrow" } } }],
+      /contests\.0\.onCriticalWin\.damage\.type: Unknown damage type "sorrow"/,
+      "damage of an unknown type",
+    );
+  }
+
   // A fall in a dice-pool system is thrown as its harm is: successes against the target, never the faces
   // added up. Gravewatch with a shove and falls of a d10 for every 3 yards of drop.
   {

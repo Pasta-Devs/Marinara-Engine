@@ -7830,6 +7830,29 @@ function carriesConditionValue860(value: unknown): boolean {
   return found;
 }
 
+/** A `combat.contests` entry with a key of 1.862: the target's own DC, a critical result, a result's
+ *  damage, or a number on a condition it puts on. Read by position under `combat.contests`, never by key
+ *  name alone, so an author's own ids called the same are not read. */
+function carriesContestDc862(document: unknown): boolean {
+  const contests = plainRecord(plainRecord(document)?.combat)?.contests;
+  if (!Array.isArray(contests)) return false;
+  const numbered = (entries: unknown) =>
+    Array.isArray(entries) && entries.some((entry) => plainRecord(entry)?.value !== undefined);
+  const resultCarries = (result: Record<string, unknown> | undefined) =>
+    !!result &&
+    (result.damage !== undefined || numbered(result.applies) || numbered(plainRecord(result.both)?.applies));
+  return contests.some((one) => {
+    const contest = plainRecord(one);
+    if (!contest) return false;
+    return (
+      contest.defenderDc !== undefined ||
+      contest.onCriticalWin !== undefined ||
+      contest.onCriticalLoss !== undefined ||
+      resultCarries(plainRecord(contest.onWin))
+    );
+  });
+}
+
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
  *  the import check reads it. */
 function carriesBasicSave855(value: unknown): boolean {
@@ -8967,6 +8990,11 @@ function capabilityPackageInstallIssueFor(
   }
   if (!declaresApi(860) && inRulesetOrCatalogs(carriesConditionValue860)) {
     return 'A ruleset with conditions that hold a number ("value", "perValue"), modifiers of one kind ("kind") or conditions put on by result ("on") requires schemaVersion 2 and capabilityApi 1.860 or newer';
+  }
+  // Contests against the target's own DC, with critical results, 1.862: strict keys on `combat.contests`,
+  // which only the ruleset itself writes.
+  if (!declaresApi(862) && carriesContestDc862(ruleset)) {
+    return 'A ruleset with contests against the target\'s own DC ("defenderDc"), critical results ("onCriticalWin", "onCriticalLoss"), contest damage ("damage") or contest condition values ("value") requires schemaVersion 2 and capabilityApi 1.862 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

@@ -16019,6 +16019,105 @@ export type RulesetItemRequirement = z.infer<typeof rulesetItemRequirementSchema
  *  fight begins, the way a defense or a save is. A creature written in plain numbers gives its own. */
 const combatCheckSchema = z.object({ id: sheetId, label, value: rulesetValueRefSchema }).strict();
 
+/** A condition a contest's result puts on. `rounds` gives it a clock; without one it lasts until
+ *  something ends it. `value` (Capability API 1.862) is the number it goes on at, for a condition that
+ *  holds one (frightened 2). */
+const contestAppliesSchema = z
+  .object({
+    condition: sheetId,
+    rounds: z.number().int().min(1).max(100).optional(),
+    value: z.number().int().min(1).max(100).optional(),
+  })
+  .strict();
+
+/** The target's own DC a contest is rolled against (Capability API 1.862): `base` plus the target's
+ *  bonus on one of the sheet's saves or one of `combat.checks`. Nobody rolls against it. */
+export type RulesetContestDefenderDc = { save: string; base: number } | { check: string; base: number };
+// Written as one object so a DC with both or neither is refused in words, then typed as the two shapes
+// the refinement leaves.
+const contestDefenderDcSchema = z
+  .object({
+    save: sheetId.optional(),
+    check: sheetId.optional(),
+    base: z.number().int().min(0).max(100).default(10),
+  })
+  .strict()
+  .refine((dc) => (dc.save === undefined) !== (dc.check === undefined), {
+    message: 'A target\'s own DC is read off one "save" or one "check"',
+  }) as unknown as z.ZodType<RulesetContestDefenderDc, unknown>;
+
+/** What a contest's result does: winning (`onWin`), and a critical success (`onCriticalWin`, which
+ *  takes the place of `onWin` when it comes up). */
+const contestResultSchema = z
+  .object({
+    /** On the loser, with the winner as its source, so a condition that ends when its source goes
+     *  down ends when the one holding on does. */
+    applies: z.array(contestAppliesSchema).min(1).max(4).optional(),
+    /** Conditions it takes off the actor or the target. */
+    ends: z
+      .array(z.object({ condition: sheetId, on: z.enum(["actor", "target"]) }).strict())
+      .min(1)
+      .max(4)
+      .optional(),
+    /** How far the loser is pushed straight away from the winner, in the ruleset's own distance
+     *  unit. Only a fight on a board moves anybody. */
+    push: z.number().finite().gt(0).max(10000).optional(),
+    /** Added to `push`, read off the actor's sheet, or its caller's for a creature called with
+     *  none of its own (Capability API 1.587), in the ruleset's own distance: Arcane Hand's
+     *  Forceful Hand, 5 feet plus five times its caster's spellcasting modifier. */
+    pushRead: rulesetValueRefSchema.optional(),
+    /** The winner moves with the one it pushed, into the last cell they left, to stay beside them
+     *  (Capability API 1.598): Forceful Hand's "moves with the target to remain within 5 feet of
+     *  it". Drawing no strikes; nothing moves where there is no room. */
+    follows: z.literal(true).optional(),
+    /** The target, if dying, is stable (Capability API 1.193). */
+    stabilizes: z.literal(true).optional(),
+    /** Conditions on the loser and the winner alike (Capability API 1.553), each lasting while the
+     *  target holds `whileTargetHolds`: 5e's Grappler's pin, "you and the creature are both
+     *  restrained until the grapple ends", `{"applies": ["restrained"], "whileTargetHolds":
+     *  "grappled"}`. An entry may be written `{ condition, value }` to put it on at a number
+     *  (Capability API 1.862). */
+    both: z
+      .object({
+        applies: z
+          .array(z.union([sheetId, contestAppliesSchema.omit({ rounds: true })]))
+          .min(1)
+          .max(4),
+        whileTargetHolds: sheetId,
+      })
+      .strict()
+      .optional(),
+    /** Damage dealt to the target as one plain amount, not a hit (Capability API 1.862): what it is
+     *  weak to, resists or is immune to counts, and nothing that follows a hit does. */
+    damage: z
+      .object({
+        dice: catalogDice.optional(),
+        flat: z.number().int().min(0).max(1000).optional(),
+        type: promptSafeText(40).optional(),
+      })
+      .strict()
+      .refine((damage) => damage.dice !== undefined || damage.flat !== undefined, {
+        message: "A contest's damage names dice, a flat amount, or both",
+      })
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (result) =>
+      !!(
+        result.applies ||
+        result.ends ||
+        result.push ||
+        result.pushRead ||
+        result.stabilizes ||
+        result.both ||
+        result.damage
+      ),
+    {
+      message: "A contest's result applies, ends, pushes or stabilizes something, or deals damage",
+    },
+  );
+
 /** A CONTEST: both sides throw the fight's own attack dice and add a check, the higher total wins,
  *  and the winner changes what holds the loser or where the loser stands. How grabbing somebody,
  *  shoving them over or away, and breaking free are said, in the ruleset's own words. */
@@ -16042,8 +16141,12 @@ const combatContestBaseSchema = z
       .optional(),
     /** A number the actor's check meets to win, in place of anybody rolling against it (Capability
      *  API 1.193): 5e's DC 15 Wisdom (Medicine) check that closes a sword of wounding's wounds, or
-     *  the DC 10 one that stabilizes the dying. One of this and `defender`. */
+     *  the DC 10 one that stabilizes the dying. One of this, `defender` and `defenderDc`. */
     difficulty: z.number().int().min(0).max(1000).optional(),
+    /** Rolled against the target's own DC (Capability API 1.862): `base` (10 when left out) plus the
+     *  target's bonus on a save of the sheet's (`save`) or a check of `combat.checks` (`check`). The
+     *  target rolls nothing. One of this, `defender` and `difficulty`. */
+    defenderDc: contestDefenderDcSchema.optional(),
     /** Who it may be taken on (Capability API 1.193): the other side, the actor's own, or anybody,
      *  the actor included. The other side when left out. */
     targets: z.enum(["enemy", "ally", "any"]).optional(),
@@ -16083,60 +16186,26 @@ const combatContestBaseSchema = z
      *  (Capability API 1.103): 5e's grapple and shove are `1`. A combatant whose size nothing says is
      *  never refused. */
     maxSizeAbove: z.number().int().min(0).max(9).optional(),
-    onWin: z
-      .object({
-        /** On the loser, with the winner as its source, so a condition that ends when its source goes
-         *  down ends when the one holding on does. `rounds` gives it a clock; without one it lasts
-         *  until something ends it. */
-        applies: z
-          .array(z.object({ condition: sheetId, rounds: z.number().int().min(1).max(100).optional() }).strict())
-          .min(1)
-          .max(4)
-          .optional(),
-        /** Conditions it takes off the actor or the target. */
-        ends: z
-          .array(z.object({ condition: sheetId, on: z.enum(["actor", "target"]) }).strict())
-          .min(1)
-          .max(4)
-          .optional(),
-        /** How far the loser is pushed straight away from the winner, in the ruleset's own distance
-         *  unit. Only a fight on a board moves anybody. */
-        push: z.number().finite().gt(0).max(10000).optional(),
-        /** Added to `push`, read off the actor's sheet, or its caller's for a creature called with
-         *  none of its own (Capability API 1.587), in the ruleset's own distance: Arcane Hand's
-         *  Forceful Hand, 5 feet plus five times its caster's spellcasting modifier. */
-        pushRead: rulesetValueRefSchema.optional(),
-        /** The winner moves with the one it pushed, into the last cell they left, to stay beside them
-         *  (Capability API 1.598): Forceful Hand's "moves with the target to remain within 5 feet of
-         *  it". Drawing no strikes; nothing moves where there is no room. */
-        follows: z.literal(true).optional(),
-        /** The target, if dying, is stable (Capability API 1.193). */
-        stabilizes: z.literal(true).optional(),
-        /** Conditions on the loser and the winner alike (Capability API 1.553), each lasting while the
-         *  target holds `whileTargetHolds`: 5e's Grappler's pin, "you and the creature are both
-         *  restrained until the grapple ends", `{"applies": ["restrained"], "whileTargetHolds":
-         *  "grappled"}`. */
-        both: z
-          .object({ applies: z.array(sheetId).min(1).max(4), whileTargetHolds: sheetId })
-          .strict()
-          .optional(),
-      })
+    onWin: contestResultSchema,
+    /** Takes the place of `onWin` on a critical success (Capability API 1.862), in a fight that reads
+     *  four results, against `defenderDc` or `difficulty`. Without it a critical success does `onWin`. */
+    onCriticalWin: contestResultSchema.optional(),
+    /** On a critical failure, conditions on the actor, with the actor as their source (Capability API
+     *  1.862): the one who tried to trip somebody falls instead. A plain failure does nothing. */
+    onCriticalLoss: z
+      .object({ appliesToActor: z.array(contestAppliesSchema).min(1).max(8) })
       .strict()
-      .refine(
-        (onWin) => !!(onWin.applies || onWin.ends || onWin.push || onWin.pushRead || onWin.stabilizes || onWin.both),
-        {
-          message: "A contest's onWin applies, ends, pushes or stabilizes something",
-        },
-      ),
+      .optional(),
   })
   .strict()
   .refine(
     (contest) =>
       contest.pulls
         ? contest.defender === undefined
-        : (contest.defender === undefined) !== (contest.difficulty === undefined),
+        : [contest.defender, contest.difficulty, contest.defenderDc].filter((one) => one !== undefined).length === 1,
     {
-      message: 'A contest is rolled against a "defender" or a fixed "difficulty": one of them',
+      message:
+        'A contest is rolled against a "defender", a fixed "difficulty" or the target\'s own "defenderDc": one of them',
       path: ["difficulty"],
     },
   )
@@ -20775,35 +20844,93 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       if (contest.maxSizeAbove !== undefined && !combat.sizes) {
         issue([...path, "maxSizeAbove"], '"maxSizeAbove" reads sizes, so the block declares "sizes" too');
       }
-      contest.onWin.applies?.forEach((entry, entryIndex) => {
-        conditionId(entry.condition, [...path, "onWin", "applies", entryIndex, "condition"]);
-        // Breaking free of something and putting it on in the same breath says nothing a fight can do.
-        if (contest.from && entry.condition === contest.from.holding) {
+      // The target's own DC (1.862): a save or a check the ruleset has, a total a pool fight never adds
+      // up, and never in place of the escape DC a hold names.
+      const dc = contest.defenderDc;
+      if (dc) {
+        if ("save" in dc && !saves.has(dc.save)) issue([...path, "defenderDc", "save"], `Unknown save "${dc.save}"`);
+        if ("check" in dc) checkId(dc.check, [...path, "defenderDc", "check"]);
+        if (resolution.kind === "dice-pool")
           issue(
-            [...path, "onWin", "applies", entryIndex, "condition"],
-            `A contest that breaks free of "${entry.condition}" cannot also apply it`,
+            [...path, "defenderDc"],
+            "A pool fight counts successes, so it has no total to meet the target's own DC with",
           );
+        if (contest.pulls || contest.from)
+          issue(
+            [...path, "defenderDc"],
+            "A contest that breaks free or pulls is rolled against its hold's escape DC, not the target's own",
+          );
+      }
+      // Critical results (1.862) are bands of a fight that reads four results, met against a fixed number.
+      for (const key of ["onCriticalWin", "onCriticalLoss"] as const) {
+        if (!contest[key]) continue;
+        if (combat.attackRoll?.outcomes !== "resolution")
+          issue(
+            [...path, key],
+            'A critical result needs a fight that reads four results (combat.attackRoll.outcomes "resolution")',
+          );
+        else if (contest.pulls || contest.from)
+          issue([...path, key], "A contest that breaks free or pulls has no critical result");
+        else if (contest.defender)
+          issue(
+            [...path, key],
+            'A critical result is read against a fixed number ("defenderDc" or "difficulty"), not a defender\'s roll',
+          );
+      }
+      // A condition put on at a number (1.862) holds one, no higher than its max.
+      const valued = (entry: { condition: string; value?: number }, where: (string | number)[]) => {
+        if (entry.value === undefined) return;
+        const held = combat.conditions?.find((one) => one.condition === entry.condition)?.value;
+        if (!held)
+          issue(
+            [...where, "value"],
+            `"${entry.condition}" holds no value, so write one under its combat.conditions entry before a contest puts it on at ${entry.value}`,
+          );
+        else if (entry.value > held.max)
+          issue([...where, "value"], `"${entry.condition}" holds a value of ${held.max} at most, not ${entry.value}`);
+      };
+      const damageTypes = combat.damageTypes?.map((type) => type.trim().toLowerCase());
+      for (const key of ["onWin", "onCriticalWin"] as const) {
+        const result = contest[key];
+        if (!result) continue;
+        result.applies?.forEach((entry, entryIndex) => {
+          conditionId(entry.condition, [...path, key, "applies", entryIndex, "condition"]);
+          valued(entry, [...path, key, "applies", entryIndex]);
+          // Breaking free of something and putting it on in the same breath says nothing a fight can do.
+          if (contest.from && entry.condition === contest.from.holding) {
+            issue(
+              [...path, key, "applies", entryIndex, "condition"],
+              `A contest that breaks free of "${entry.condition}" cannot also apply it`,
+            );
+          }
+        });
+        result.both?.applies.forEach((entry, entryIndex) => {
+          if (typeof entry !== "string") valued(entry, [...path, key, "both", "applies", entryIndex]);
+        });
+        result.ends?.forEach((entry, entryIndex) =>
+          conditionId(entry.condition, [...path, key, "ends", entryIndex, "condition"]),
+        );
+        // Moving with the one it pushes (1.598) needs a push.
+        if (result.follows && result.push === undefined && result.pushRead === undefined)
+          issue([...path, key, "follows"], '"follows" moves after the one it pushes, so it goes with "push"');
+        const harm = result.damage?.type;
+        if (harm && damageTypes && !damageTypes.includes(harm.trim().toLowerCase()))
+          issue([...path, key, "damage", "type"], `Unknown damage type "${harm}"`);
+        if (!combat.distance) {
+          if (result.push !== undefined) {
+            issue([...path, key, "push"], '"push" is measured in cells, so the block declares "distance" too');
+          }
+          if (result.pushRead !== undefined) {
+            issue([...path, key, "pushRead"], '"pushRead" is measured in cells, so the block declares "distance" too');
+          }
         }
+      }
+      contest.onCriticalLoss?.appliesToActor.forEach((entry, entryIndex) => {
+        conditionId(entry.condition, [...path, "onCriticalLoss", "appliesToActor", entryIndex, "condition"]);
+        valued(entry, [...path, "onCriticalLoss", "appliesToActor", entryIndex]);
       });
-      contest.onWin.ends?.forEach((entry, entryIndex) =>
-        conditionId(entry.condition, [...path, "onWin", "ends", entryIndex, "condition"]),
-      );
-      // Moving with the one it pushes (1.598) needs a push.
-      if (contest.onWin.follows && contest.onWin.push === undefined && contest.onWin.pushRead === undefined)
-        issue([...path, "onWin", "follows"], '"follows" moves after the one it pushes, so it goes with "push"');
-      if (!combat.distance) {
-        if (contest.reach !== undefined) {
-          issue([...path, "reach"], '"reach" is measured in cells, so the block declares "distance" too');
-        }
-        if (contest.onWin.push !== undefined) {
-          issue([...path, "onWin", "push"], '"push" is measured in cells, so the block declares "distance" too');
-        }
-        if (contest.onWin.pushRead !== undefined) {
-          issue(
-            [...path, "onWin", "pushRead"],
-            '"pushRead" is measured in cells, so the block declares "distance" too',
-          );
-        }
+      if (!combat.distance && contest.reach !== undefined) {
+        issue([...path, "reach"], '"reach" is measured in cells, so the block declares "distance" too');
       }
     });
 

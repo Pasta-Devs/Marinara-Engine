@@ -6540,7 +6540,12 @@ function contestActions(
         ...(contest.onWin.follows ? { follows: true as const } : {}),
         ...(contest.onWin.both
           ? {
-              both: { applies: [...contest.onWin.both.applies], whileTargetHolds: contest.onWin.both.whileTargetHolds },
+              both: {
+                applies: contest.onWin.both.applies.map((entry) =>
+                  typeof entry === "string" ? entry : entry.condition,
+                ),
+                whileTargetHolds: contest.onWin.both.whileTargetHolds,
+              },
             }
           : {}),
         ties: contest.ties,

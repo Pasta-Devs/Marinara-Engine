@@ -985,6 +985,73 @@ try {
   assert.deepEqual(found(doc()), []);
   assert.deepEqual(found(valued()).filter((one) => /^combat\.conditions\.\d+\.value$/.test(one)).length, 2);
 
+  // ── The package gate: Capability API 1.862, contests against the target's own DC with critical results.
+  {
+    const contestIssue =
+      'A ruleset with contests against the target\'s own DC ("defenderDc"), critical results ("onCriticalWin", "onCriticalLoss"), contest damage ("damage") or contest condition values ("value") requires schemaVersion 2 and capabilityApi 1.862 or newer';
+    const withContest = (edit: (contest: Record<string, any>) => void) =>
+      doc((d) => {
+        const contest = structuredClone(d.combat.contests[1]);
+        edit(contest);
+        d.combat.contests.push({ ...contest, id: "tested" });
+      });
+    const contestCarriers: [string, (contest: Record<string, any>) => void][] = [
+      [
+        "a target's own DC",
+        (c) => {
+          delete c.defender;
+          c.defenderDc = { save: "dex_save" };
+        },
+      ],
+      ["a critical win", (c) => void (c.onCriticalWin = { applies: [{ condition: "prone" }] })],
+      ["a critical loss", (c) => void (c.onCriticalLoss = { appliesToActor: [{ condition: "prone" }] })],
+      ["a win's damage", (c) => void (c.onWin.damage = { dice: "1d6" })],
+      ["a critical win's damage", (c) => void (c.onCriticalWin = { damage: { flat: 2 } })],
+      ["a win's number", (c) => void (c.onWin.applies = [{ condition: "frightened", value: 1 }])],
+      [
+        "a number on both sides",
+        (c) => void (c.onWin.both = { applies: [{ condition: "frightened", value: 1 }], whileTargetHolds: "grappled" }),
+      ],
+      [
+        "a critical win's number on both sides",
+        (c) =>
+          void (c.onCriticalWin = {
+            both: { applies: [{ condition: "frightened", value: 2 }], whileTargetHolds: "grappled" },
+          }),
+      ],
+      ["a critical win's number", (c) => void (c.onCriticalWin = { applies: [{ condition: "frightened", value: 2 }] })],
+      [
+        "the actor's number",
+        (c) => void (c.onCriticalLoss = { appliesToActor: [{ condition: "frightened", value: 1 }] }),
+      ],
+    ];
+    for (const [what, edit] of contestCarriers) {
+      const document = withContest(edit);
+      assert.equal(gate(861, document), contestIssue, `${what} is gated`);
+      assert.doesNotMatch(gate(862, document) ?? "", /1\.862/, `${what} installs at 1.862`);
+    }
+    // Read by position: the example's own contests, a pin's bare ids, a condition's own value and an
+    // author's ids named like the keys are no contest keys of 1.862.
+    const contestBystanders: [string, (document: Record<string, any>) => void][] = [
+      ["the example's contests", () => {}],
+      [
+        "a pin's bare ids",
+        (d) => void (d.combat.contests[1].onWin.both = { applies: ["restrained"], whileTargetHolds: "grappled" }),
+      ],
+      ["a condition's value", (d) => void (conditionOf(d, "blinded").value = { max: 3 })],
+      [
+        "fields and budgets with those ids",
+        (d) => {
+          d.combat.economy.budgets.push({ id: "damage", label: "Damage", per: "turn", count: 1 });
+          d.sheet.fields.push({ id: "defenderDc", label: "DC", type: "number" });
+        },
+      ],
+    ];
+    for (const [what, edit] of contestBystanders) {
+      assert.doesNotMatch(gate(860, doc(edit)) ?? "", /1\.862/, `${what} is not gated`);
+    }
+  }
+
   // ── The number in a fight.
   type Rules = ReturnType<typeof accepted>;
   type Put = { condition: string; value?: unknown; duration?: unknown; [key: string]: unknown };
