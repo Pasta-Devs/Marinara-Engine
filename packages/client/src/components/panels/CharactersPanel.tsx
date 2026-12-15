@@ -1,6 +1,10 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { useMoveCard } from "../../hooks/use-move-card";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
 import {
   useState,
   useMemo,
@@ -51,6 +55,8 @@ import {
   MessageCircle,
   Bot,
   UserPlus,
+  Upload,
+  ArrowRightLeft,
 } from "lucide-react";
 import { getCharacterTitle } from "../../lib/character-display";
 import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
@@ -179,6 +185,7 @@ export function CharactersPanel() {
   const { data: groups } = useCharacterGroups();
   const deleteCharacter = useDeleteCharacter();
   const duplicateCharacter = useDuplicateCharacter();
+  const moveCard = useMoveCard();
   const updateCharacter = useUpdateCharacter();
   const createGroup = useCreateGroup();
   const updateGroup = useUpdateGroup();
@@ -614,6 +621,11 @@ export function CharactersPanel() {
     [openCharacterDetail, rememberPanelScroll],
   );
 
+  const characterContextMenu = useContextMenu<{ id: string; name: string }>({
+    surface: "library",
+    disabled: selectionMode,
+  });
+
   useLayoutEffect(() => {
     const node = panelScrollRef.current;
     if (!node || isLoading) return;
@@ -865,6 +877,114 @@ export function CharactersPanel() {
     }
   }, [selectedCharacterIds, parsedGroups, moveCharactersToFolder, exitSelectionMode, localizeUi, movingSelected]);
 
+  const buildCharacterMenuItems = useCallback(
+    ({ id, name }: { id: string; name: string }): ContextMenuItem[] => [
+      {
+        label: localizeUi("ui.contextMenu.startNewChat"),
+        icon: <MessageCircle size="0.75rem" />,
+        onSelect: () => openModal("start-character-chat", { characterId: id, characterName: name }),
+      },
+      {
+        label: localizeUi("ui.contextMenu.moveToFolder"),
+        icon: <FolderInput size="0.75rem" />,
+        dividerBefore: true,
+        onSelect: () => {
+          void (async () => {
+            try {
+              const targetFolderId = await promptMoveToFolder({
+                folders: parsedGroups,
+                message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
+                  value1: 1,
+                  value2: "",
+                }),
+                noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
+                onCreateFolder: async () => {
+                  const folderName = await promptNewFolderName(localizeUi);
+                  if (!folderName) return null;
+                  const oldGroups = parsedGroups.filter((g) => g.memberIds.includes(id));
+                  await createGroup.mutateAsync({ name: folderName, characterIds: [id] });
+                  await Promise.all(
+                    oldGroups.map((g) =>
+                      updateGroup.mutateAsync({
+                        id: g.id,
+                        characterIds: g.memberIds.filter((cid) => cid !== id),
+                      }),
+                    ),
+                  );
+                  return null;
+                },
+              });
+              if (targetFolderId === undefined) return;
+              await moveCharactersToFolder([id], targetFolderId);
+            } catch (error) {
+              toastError(error, localizeUi("ui.panels.characterspanel.failedToMoveCharacters"));
+            }
+          })();
+        },
+      },
+      {
+        label: localizeUi("ui.characters.charactereditor.exportCharacter"),
+        icon: <Upload size="0.75rem" />,
+        onSelect: () => {
+          setPendingExportIds([id]);
+          setExportDialogOpen(true);
+        },
+      },
+      ...(id !== PROFESSOR_MARI_ID
+        ? [
+            {
+              label: localizeUi("ui.cards.move.toPersonas"),
+              icon: <ArrowRightLeft size="0.75rem" />,
+              onSelect: () => void moveCard({ id, name, from: "character" }),
+            },
+          ]
+        : []),
+      {
+        label: localizeUi("ui.presets.sectionstab.duplicate"),
+        icon: <Copy size="0.75rem" />,
+        onSelect: () => {
+          duplicateCharacter.mutate(id, {
+            onSuccess: () => {
+              toast.success(localizeUi("ui.panels.characterspanel.duplicatedValue1", { value1: name }));
+            },
+          });
+        },
+      },
+      {
+        label: localizeUi("lorebook.editor.batch.delete"),
+        icon: <Trash2 size="0.75rem" />,
+        destructive: true,
+        dividerBefore: true,
+        onSelect: () => {
+          void (async () => {
+            if (
+              !(await showConfirmDialog({
+                title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
+                message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", { value1: name }),
+                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                tone: "destructive",
+              }))
+            ) {
+              return;
+            }
+            deleteCharacter.mutate(id);
+          })();
+        },
+      },
+    ],
+    [
+      createGroup,
+      deleteCharacter,
+      duplicateCharacter,
+      localizeUi,
+      moveCard,
+      moveCharactersToFolder,
+      openModal,
+      parsedGroups,
+      updateGroup,
+    ],
+  );
+
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedCharacterIds];
     if (ids.length === 0) return;
@@ -1051,6 +1171,9 @@ export function CharactersPanel() {
                       return;
                     }
                     openCharacterDetailFromPanel(memberId);
+                  }}
+                  onContextMenu={(event) => {
+                    characterContextMenu.open(event, { id: memberId, name: memberName });
                   }}
                   onKeyDown={(e) => {
                     if (e.target !== e.currentTarget) return;
@@ -1542,6 +1665,9 @@ export function CharactersPanel() {
                   openCharacterDetailFromPanel(char.id);
                 }
               }}
+              onContextMenu={(event) => {
+                characterContextMenu.open(event, { id: char.id, name: charName });
+              }}
               draggable
               onDragStart={(event) => {
                 const ids = getDraggedCharacterIds(char.id);
@@ -1859,6 +1985,15 @@ export function CharactersPanel() {
           exitSelectionMode();
         }}
       />
+      {characterContextMenu.menu && (
+        <ContextMenu
+          x={characterContextMenu.menu.x}
+          y={characterContextMenu.menu.y}
+          targetDocument={characterContextMenu.menu.targetDocument}
+          onClose={characterContextMenu.close}
+          items={buildCharacterMenuItems(characterContextMenu.menu.data)}
+        />
+      )}
     </div>
   );
 }

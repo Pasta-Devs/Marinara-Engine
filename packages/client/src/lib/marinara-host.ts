@@ -32,6 +32,7 @@ import { LorebookListField, LorebookPickerField, LorebookPickerWindow } from "..
 import { PickerField, PickerListField, PickerListWindow } from "../components/ui/PickerField";
 import { FloatingWindow } from "../components/ui/FloatingWindow";
 import { HelpTooltip } from "../components/ui/HelpTooltip";
+import { ContextMenu } from "../components/ui/ContextMenu";
 import { showConfirmDialog } from "./app-dialogs";
 import { useAgentStore } from "../stores/agent.store";
 import { useRollingBackfillStore } from "../stores/backfill.store";
@@ -139,6 +140,7 @@ function defineMarinaraHost(): MarinaraHostV1 {
       PickerListWindow,
       FloatingWindow,
       HelpTooltip,
+      ContextMenu,
       showConfirmDialog,
     }),
     data: Object.freeze({ emojiCatalog }),

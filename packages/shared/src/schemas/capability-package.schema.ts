@@ -1720,7 +1720,11 @@ const capabilityPackageManifestBaseSchema = z
 //        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
 //        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
 //        only when it cannot work without it. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 858 } as const);
+// 1.859: `__MARINARA_HOST__.components.ContextMenu`, the shared portal-rendered right-click menu (`x`, `y`, `items`,
+//        `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`,
+//        `targetDocument`), with viewport clamping, divider support (`dividerBefore`), keyboard navigation, and
+//        mobile bottom-sheet layout. Soft seam: feature-detect the component. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 859 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
