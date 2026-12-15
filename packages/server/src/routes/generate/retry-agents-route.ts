@@ -286,6 +286,7 @@ import {
   resolveCharacterNameMap,
   resolveGroupGenerationMode,
   resolveBaseUrl,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
   resolveVisibleGameStateAnchor,
   resolveKnowledgeSourceLorebookIds,
@@ -1492,6 +1493,11 @@ async function buildRetryAgentContext(args: {
         chatMode,
         chatMetadata: chatMeta,
         messages: resolvedAgentSlice,
+        historyContext: buildRoleplaySummaryHistoryContext({
+          allMessages: recentMessages,
+          visibleMessages: agentSlice,
+          chatMetadata: { ...chatMeta, hideSummarisedMessages: false },
+        }),
         vectorizerAvailable: summaryVectorizerAvailable,
         embeddingOptions: { embeddingSource },
       })

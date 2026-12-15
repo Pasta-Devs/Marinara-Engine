@@ -74,7 +74,10 @@ import {
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
-import { summaryEntriesAlwaysInPrompt } from "../../services/generation/roleplay-summary-retrieval.js";
+import {
+  buildRoleplaySummaryHistoryContext,
+  summaryEntriesAlwaysInPrompt,
+} from "../../services/generation/roleplay-summary-retrieval.js";
 import { newId } from "../../utils/id-generator.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
@@ -83,6 +86,7 @@ export {
   type LocalSidecarGenerationConnection,
 } from "../../services/generation/local-sidecar-generation-connection.js";
 export {
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
   resolveRoleplayChatSummaryForPrompt,
 } from "../../services/generation/roleplay-summary-retrieval.js";
@@ -1046,11 +1050,18 @@ export function computeSummaryHideIds(args: {
 export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   messages: T[],
   chatMeta: Record<string, unknown>,
-  options: { excludeMessageIds?: readonly string[] } = {},
+  options: { excludeMessageIds?: readonly string[]; allMessages?: ReadonlyArray<{ id: string }> } = {},
 ): { messages: T[]; backlog: number } {
   if (chatMeta.hideSummarisedMessages !== true) return { messages, backlog: 0 };
+  const historyContext = buildRoleplaySummaryHistoryContext({
+    allMessages: options.allMessages ?? messages,
+    visibleMessages: messages,
+    chatMetadata: chatMeta,
+  });
   const covered = new Set(
-    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds).flatMap((entry) => entry.messageIds ?? []),
+    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds, historyContext).flatMap(
+      (entry) => entry.messageIds ?? [],
+    ),
   );
   if (covered.size === 0) return { messages, backlog: 0 };
   const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);

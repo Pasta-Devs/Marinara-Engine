@@ -776,6 +776,7 @@ import {
   resolvePromptCharacterIdsForTarget,
   resolveRegenerationGameStateFallbackMessageIds,
   resolveRegenerationGameStateAnchor,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
@@ -2273,6 +2274,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (isRoleplaySummaryMode(chatMode) && !advancedMemoryEnabled) {
         chatMessages = capSummarizedHistory(chatMessages, chatMeta, {
           excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+          allMessages: allChatMessages,
         }).messages;
       }
       const promptLastGenerationType = resolvePromptLastGenerationType(input);
@@ -3575,6 +3577,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const summaryHistoryBudgetTokens =
+          typeof effectiveMaxContext === "number" && Number.isFinite(effectiveMaxContext)
+            ? Math.max(0, Math.floor((effectiveMaxContext - maxTokens) * 0.75))
+            : undefined;
         const activeChatSummary = advancedMemoryEnabled
           ? null
           : await resolveRoleplayChatSummaryForPrompt({
@@ -3582,6 +3588,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
               excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+              historyContext: buildRoleplaySummaryHistoryContext({
+                allMessages: allChatMessages,
+                visibleMessages: chatMessages,
+                chatMetadata: chatMeta,
+                contextBudgetTokens: summaryHistoryBudgetTokens,
+              }),
               vectorizerAvailable: memoryRecallVectorizerAvailable,
               embeddingOptions: {
                 embeddingSource: memoryRecallEmbeddingSource,
