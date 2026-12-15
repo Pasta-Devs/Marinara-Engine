@@ -1914,8 +1914,9 @@ export interface RulesetCombatContestResult {
   pushRead?: RulesetValueRef;
   /** The winner moves with the one it pushed (1.598): Forceful Hand. */
   follows?: true;
-  /** On loser and winner alike, while the target holds `whileTargetHolds` (1.553): a pin. */
-  both?: { applies: Array<{ condition: string; value?: number }>; whileTargetHolds: string };
+  /** On loser and winner alike, while the target holds `whileTargetHolds` (1.553): a pin. A bare id is
+   *  how an encounter saved before 1.862 holds an entry. */
+  both?: { applies: Array<string | { condition: string; value?: number }>; whileTargetHolds: string };
   /** Winning stabilizes a dying target (1.193). */
   stabilizes?: true;
   /** Dealt to the target as one plain amount, not a hit (1.862). */

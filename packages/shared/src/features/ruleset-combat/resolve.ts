@@ -10692,7 +10692,8 @@ function resolveContest(
   // On both, while the target holds what it names (1.553): a pin's restraint.
   if (result.both) {
     const tie = { holderId: target.id, condition: result.both.whileTargetHolds };
-    for (const { condition, value } of result.both.applies) {
+    for (const applied of result.both.applies) {
+      const { condition, value } = typeof applied === "string" ? { condition: applied, value: undefined } : applied;
       for (const one of [target, actor]) {
         const extra = { sourceId: actor.id, whileHeld: tie };
         applyConditionId(ctx, one, condition, contestApplies({ condition, value }), extra);

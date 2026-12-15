@@ -983,7 +983,19 @@ try {
         },
         "the contests rolled against a DC",
       );
-    const four = rules([trip(), shove(), demoralize(), feint(), topple(), brace(), wrestle()]);
+    // A pin: on both sides while the target is grappled, one with a number and one without.
+    const pin = () => ({
+      id: "pin",
+      label: "Pin",
+      budget: "action",
+      attacker: { checks: ["might"] },
+      defender: { checks: ["might"] },
+      targetHolds: "grappled",
+      onWin: {
+        both: { applies: ["restrained", { condition: "frightened", value: 2 }], whileTargetHolds: "grappled" },
+      },
+    });
+    const four = rules([trip(), shove(), demoralize(), feint(), topple(), brace(), wrestle(), pin()]);
     const two = rules([{ ...trip(), onCriticalWin: undefined, onCriticalLoss: undefined }], false);
     const sword = {
       id: "sword",
@@ -1246,6 +1258,27 @@ try {
         { type: "condition", targetId: "fighter", condition: "prone", active: false, reason: "immune" },
       ]);
       assert.deepEqual(holds(kept.state, "fighter", "prone"), []);
+    }
+
+    // A pin puts its conditions on both sides, one at the number it names. An encounter saved before a pin's
+    // entries could carry a number holds them as bare ids, and still puts them on.
+    {
+      const pinned = (state: RulesetEncounterState) => {
+        who(state, "target").tracked.push({ condition: "grappled", source: "fighter", rounds: null });
+        return roll(four, state, "pin", "target", 15, 1).state;
+      };
+      const now = pinned(opened(four));
+      for (const id of ["target", "fighter"]) {
+        assert.equal(holds(now, id, "restrained").length, 1, `${id} restrained`);
+        assert.equal(rulesetConditionPoints(four, who(now, id), "frightened"), 2, `${id} frightened 2`);
+      }
+      const saved = opened(four);
+      const action = who(saved, "fighter").actions.find((one) => one.id === "contest:pin")!;
+      (action.contest!.both as { applies: unknown[] }).applies = ["restrained"];
+      const old = pinned(saved);
+      assert.equal(holds(old, "target", "restrained").length, 1, "a bare id from an old save goes on");
+      assert.equal(holds(old, "fighter", "restrained").length, 1);
+      assert.equal(holds(old, "target", "restrained")[0]!.whileHeld?.condition, "grappled");
     }
 
     // A two-result fight reads the DC as won or lost, met to win, with no result named.
