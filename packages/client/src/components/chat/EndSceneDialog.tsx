@@ -223,7 +223,7 @@ export function EndSceneDialog({
       <div className="space-y-3 text-xs text-[var(--foreground)]">
         <p className="text-[var(--muted-foreground)]">{localizeUi("chat.sceneSummary.description")}</p>
         {!settings && isError && (
-          <div role="alert" className="flex items-center justify-between gap-2 text-[var(--destructive)]">
+          <div role="alert" className="flex items-center justify-between gap-2 text-[var(--marinara-app-accent-static)]">
             <span>{localizeUi("chat.sceneSummary.loadFailed")}</span>
             <AgentSettingsActionButton onClick={() => void refetch()}>
               <RotateCcw size="0.625rem" />
@@ -253,6 +253,8 @@ export function EndSceneDialog({
             />
           </div>
           <MacroTextarea
+            // A new template remounts the field, closing an expanded editor still holding the old template's text.
+            key={activeTemplate?.id ?? BUILT_IN_DEFAULT}
             value={prompt}
             onChange={(text) => {
               if (activeTemplate) setDraft({ id: activeTemplate.id, text });
