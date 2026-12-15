@@ -1254,6 +1254,11 @@ export function rulesetLiveWithWornFrom(stored: unknown, condition: string, stac
   return { ...state, wornFrom: { ...state.wornFrom, [condition]: stackId } };
 }
 
+/** The inventory stack that alone keeps each condition on (1.664), by condition. */
+export function rulesetLiveWornLinks(stored: unknown): Readonly<Record<string, string>> {
+  return readStoredLiveStateAsIs(stored).wornFrom ?? {};
+}
+
 /** A live state without what only a worn item kept on (1.664) once that item is not worn: `worn` is
  *  the inventory stacks worn now. Says which conditions came off; the state as it was when none did. */
 export function rulesetLiveWornOff(

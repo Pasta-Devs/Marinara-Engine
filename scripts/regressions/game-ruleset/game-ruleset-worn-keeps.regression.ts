@@ -251,18 +251,19 @@ try {
       abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 12, cha: 10 },
       fields: { level: 1, ac: 10, speed: 30, hp_max: 10 },
     });
-    const points = value ? { conditionPoints: { wise: 2 } } : {};
-    const used = useRulesetItemOutsideFight({
-      definition: robed,
-      itemOf: robes.itemOf,
-      stacks: [
-        { id: "st-a", name: "robe-a", item: "kit/robe-a", quantity: 1, equipped: true },
-        { id: "st-b", name: "robe-b", item: "kit/robe-b", quantity: 1 },
-      ],
-      stackId: "st-b",
-      user: { name: "Sage", build: sage, live: { conditions: ["wise"], ...points, wornFrom: { wise: "st-a" } } },
-      roll: () => 1,
-    });
+    const draw = (points: Record<string, unknown>) =>
+      useRulesetItemOutsideFight({
+        definition: robed,
+        itemOf: robes.itemOf,
+        stacks: [
+          { id: "st-a", name: "robe-a", item: "kit/robe-a", quantity: 1, equipped: true },
+          { id: "st-b", name: "robe-b", item: "kit/robe-b", quantity: 1 },
+        ],
+        stackId: "st-b",
+        user: { name: "Sage", build: sage, live: { conditions: ["wise"], ...points, wornFrom: { wise: "st-a" } } },
+        roll: () => 1,
+      });
+    const used = draw(value ? { conditionPoints: { wise: 2 } } : {});
     assert.ok(used.ok, used.ok ? "" : used.reason);
     assert.deepEqual(used.said.drawn?.stowed.length, 1, "the first robe is put away");
     assert.deepEqual(
@@ -270,6 +271,19 @@ try {
       { dayClocks: { wise: 4 }, wornFrom: { wise: "st-b" } },
       value ? "holding a number" : "plain",
     );
+    // A higher number the robe put away gave is gone with it, so the weaker robe's number is the one on.
+    if (value) {
+      const weaker = draw({ conditionPoints: { wise: 3 } });
+      assert.ok(weaker.ok, weaker.ok ? "" : weaker.reason);
+      assert.deepEqual(
+        {
+          conditionPoints: weaker.live.conditionPoints,
+          dayClocks: weaker.live.dayClocks,
+          wornFrom: weaker.live.wornFrom,
+        },
+        { conditionPoints: { wise: 2 }, dayClocks: { wise: 4 }, wornFrom: { wise: "st-b" } },
+      );
+    }
   }
 
   // ── Through the inventory: taken off, it comes off the sheet ──

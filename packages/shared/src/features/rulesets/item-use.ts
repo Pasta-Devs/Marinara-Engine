@@ -53,6 +53,7 @@ import {
   rulesetLiveWithDayClock,
   rulesetLiveWithoutClocks,
   rulesetLiveWithWornFrom,
+  rulesetLiveWornLinks,
   rulesetLiveWornOff,
   rulesetItemNeedsMet,
   rulesetPointsHeld,
@@ -311,6 +312,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   };
   // What they carry counts on the sheet the use writes to (an Amulet of Health's maximum).
   const carried = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
+  // The stacks they carry but do not wear, one this item's draw put away among them.
+  const putAway = new Set(carried.flatMap((one) => (!one.worn && one.stack ? [one.stack.id] : [])));
   const write = (op: RulesetSheetOp): string | undefined => {
     const result = applyRulesetSheetOp(definition, user.build, live, op, undefined, carried);
     if (!result.ok) return undefined;
@@ -326,6 +329,16 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   ): string | undefined => {
     const { condition, value } = applies;
     const most = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+    // A number kept on by a stack they carry but no longer wear (one this item's draw put away) is not held
+    // any longer, as the sheet reads it, so it is neither a higher number nor a clock to keep. A
+    // link to a stack they do not carry at all is left as it is: the inventory clears those.
+    const links = rulesetLiveWornLinks(live);
+    const keptBy = Object.hasOwn(links, condition) ? links[condition] : undefined;
+    if (most && keptBy !== undefined && putAway.has(keptBy))
+      live = rulesetLiveWithoutClocks(
+        rulesetLiveWornOff(live, new Set(Object.values(links).filter((id) => id !== keptBy))).live,
+        condition,
+      );
     const read = () => readRulesetLive(definition, user.build, live).conditions.find((one) => one.id === condition);
     const said = () => rulesetConditionSaid(read() ?? { label: condition });
     const held = most && read()?.points;
@@ -365,14 +378,9 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
       live = rulesetLiveWithDayClock(live, condition, days, resting);
     }
-    // What an item they carry but no longer wear kept on (one its draw put away) is not held any longer, so
-    // it is no clock to keep: linked to some stack, and to one of those.
-    const away = carried.flatMap((one) => (!one.worn && one.stack ? [one.stack.id] : []));
-    const offWith = (worn: string[]) => rulesetLiveWornOff(before, new Set(worn)).off.includes(condition);
     if (
       held === points &&
       held !== undefined &&
-      !(offWith([]) && !offWith(away)) &&
       rulesetLiveConditionLasts(before, condition) >= rulesetLiveConditionLasts(live, condition)
     )
       live = before;
