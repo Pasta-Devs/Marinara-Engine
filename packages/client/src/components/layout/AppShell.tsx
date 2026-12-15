@@ -1023,6 +1023,9 @@ export function AppShell({
     const exchangesUnseen =
       typeof metadata.autonomousExchangeRunsUnseen === "number" ? metadata.autonomousExchangeRunsUnseen : 0;
     const persistedUnread = unreadCount > 0 || exchangesUnseen > 0;
+    // Once the cleared state shows up, forget the last key: the next exchange in this open chat can bring back the
+    // same count, and it must be cleared again.
+    if (!persistedUnread) lastAutonomousUnreadClearRef.current = null;
     if (!persistedUnread && !useChatStore.getState().unreadCounts.has(activeChatId)) return;
     const clearKey = `${activeChatId}:${unreadCount}:${exchangesUnseen}:${metadata.autonomousUnreadAt ?? ""}`;
     if (lastAutonomousUnreadClearRef.current === clearKey) return;
