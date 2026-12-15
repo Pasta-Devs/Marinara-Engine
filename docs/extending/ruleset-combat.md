@@ -2040,7 +2040,7 @@ A critical success puts nothing on. The same condition may be listed more than o
 - `kind` sees only modifiers. A bonus already counted inside a sheet's own number, such as armor inside defense, has no kind.
 - While the fight runs, a lower number waiting underneath makes no saves until it takes over. When the fight ends, saves that count successes or failures are rolled for waiting numbers too.
 - A dispel takes off every number its spells put on, a waiting one included, and leaves the numbers anything else put on.
-- Outside a fight the sheet keeps one number and one clock for each condition. A higher number put on for some days replaces a lower one, and the condition ends when those days are up, even where the lower one had no clock. Of two clocks at one number, the sheet keeps the one that lasts longer when every day is spent resting.
+- Outside a fight the sheet keeps one number and one clock for each condition. A higher number put on for some days replaces a lower one, and the condition ends when those days are up, even where the lower one had no clock. Of two clocks at one number, the sheet keeps the one that lasts more whole days when every day is spent resting, and on a tie the one that lasts longer when no day is.
 - Two spells of one caster at one level are not told apart by a dispel of one of them, so both numbers can go.
 - `raisesMax` is refused on a condition with a value. Raise the health maximum with a condition of its own.
 - With `appliesOneOf`, one condition is listed once, with every result in its `on`. The same condition cannot name one result twice, whatever their `paidSteps`. With `sustains`, one condition cannot last differently at different results.
