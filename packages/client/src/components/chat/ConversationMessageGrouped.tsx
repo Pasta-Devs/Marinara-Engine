@@ -23,6 +23,7 @@ import {
   MESSAGE_SELECTION_SURFACE_CLASS,
 } from "./message-selection-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { useContextMenu } from "../../hooks/use-context-menu";
 
 export function ConversationMessageGrouped({
   ctx,
@@ -125,6 +126,10 @@ export function ConversationMessageGrouped({
   const hasTranslationContent = Boolean(translatedText || isTranslating);
   const hasAttachmentContent = (extra.attachments?.length ?? 0) > 0 && !IMAGE_URL_RE.test(renderedContent.trim());
   const hasTrailingContent = isStreaming || (!isHiddenCollapsed && (hasTranslationContent || hasAttachmentContent));
+  const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: multiSelectMode,
+  });
 
   return (
     <div
@@ -143,6 +148,9 @@ export function ConversationMessageGrouped({
         multiSelectMode && isSelected && MESSAGE_SELECTION_SURFACE_CLASS,
       )}
       onClick={handleMobileTap}
+      onContextMenu={(event) => {
+        messageContextMenu.open(event, undefined);
+      }}
     >
       {/* Multi-select checkbox */}
       {multiSelectMode && (
@@ -479,6 +487,8 @@ export function ConversationMessageGrouped({
           // With several speakers each gets its own picker; the whole-block one would be ambiguous on a tap.
           onPickReaction={perSpeakerReactions ? undefined : onPickReaction}
           speech={speech}
+          contextMenu={messageContextMenu.menu}
+          onCloseContextMenu={messageContextMenu.close}
         />
       )}
     </div>

@@ -168,6 +168,8 @@ export interface MessageRenderContext {
   onImageOpen: (url: string, prompt?: string | null, galleryId?: string | null) => void;
   /** Open the Convo about-me profile popout, anchored to the clicked avatar (undefined when unresolvable). */
   onOpenAboutMe?: (anchor: DOMRect) => void;
+  /** Desktop right-click context menu handler for the message avatar. */
+  onAvatarContextMenu?: (event: React.MouseEvent<HTMLElement>) => void;
   onRemoveAttachment: (index: number) => void;
   onSetActiveSwipe?: (id: string, index: number) => void;
   onRegenerate?: (id: string) => void;

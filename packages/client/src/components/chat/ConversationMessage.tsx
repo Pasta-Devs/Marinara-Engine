@@ -6,7 +6,7 @@ import { useMessagePresetVariables } from "../../hooks/use-message-preset-variab
 import { useState, useCallback, useRef, useEffect, memo, useMemo, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChatImageLightbox } from "./ChatImageLightbox";
-import { AlertTriangle, Phone, PhoneIncoming, PhoneOff, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, Pencil, Phone, PhoneIncoming, PhoneOff, Trash2, Users, VenetianMask } from "lucide-react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   formatTextQuotes,
@@ -27,6 +27,9 @@ import { useTranslate } from "../../hooks/use-translate";
 import { useMessageSpeech } from "../../hooks/use-message-speech";
 import { useTTSConfig } from "../../hooks/use-tts";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
@@ -191,6 +194,21 @@ export const ConversationMessage = memo(function ConversationMessage({
   const [copied, setCopied] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const [showGenerationReplay, setShowGenerationReplay] = useState(false);
+  const chatContextActions = useChatContextMenuActions();
+  const messageContextMenu = useContextMenu<void>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const avatarContextMenu = useContextMenu<{ anchorElement: HTMLElement | null }>({
+    surface: "chat",
+    disabled: editing || multiSelectMode,
+  });
+  const handleAvatarContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      avatarContextMenu.open(event, { anchorElement: event.currentTarget });
+    },
+    [avatarContextMenu],
+  );
   const [manuallyExpandedHidden, setManuallyExpandedHidden] = useState(false);
   const [imageLightbox, setImageLightbox] = useState<{
     url: string;
@@ -880,6 +898,69 @@ export const ConversationMessage = memo(function ConversationMessage({
           ? "rounded-2xl rounded-l-md"
           : "rounded-2xl rounded-tl-md";
 
+  const avatarMenuItems = useMemo<ContextMenuItem[]>(() => {
+    const pos = avatarContextMenu.menu;
+    if (!pos) return [];
+    const anchor = { x: pos.x, y: pos.y, element: pos.data.anchorElement };
+    const ui = useUIStore.getState();
+    const items: ContextMenuItem[] = [];
+    if (isUser) {
+      const player = chatContextActions?.activePlayerCard ?? null;
+      if (player) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: player.name }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => {
+            if (player.library === "persona") ui.openPersonaDetail(player.id);
+            else ui.openCharacterDetail(player.id);
+          },
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => setImageLightbox({ url: avatarUrl }),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.swapPersona"),
+          icon: <VenetianMask size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openSwapPersona(anchor),
+        });
+      }
+    } else {
+      const charId = message.characterId;
+      if (charId) {
+        items.push({
+          label: localizeUi("ui.contextMenu.editValue1", { value1: displayName }),
+          icon: <Pencil size="0.75rem" />,
+          onSelect: () => ui.openCharacterDetail(charId),
+        });
+      }
+      if (avatarUrl) {
+        items.push({
+          label: localizeUi("ui.contextMenu.viewFullAvatar"),
+          icon: <Eye size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => setImageLightbox({ url: avatarUrl }),
+        });
+      }
+      if (chatContextActions) {
+        items.push({
+          label: localizeUi("ui.contextMenu.manageCharacters"),
+          icon: <Users size="0.75rem" />,
+          dividerBefore: items.length > 0,
+          onSelect: () => chatContextActions.openManageCharacters(anchor),
+        });
+      }
+    }
+    return items;
+  }, [avatarContextMenu.menu, avatarUrl, chatContextActions, displayName, isUser, localizeUi, message.characterId]);
+
   // Build shared render context
   // Convo-only: clicking an avatar opens the about-me viewer for that identity.
   // The component only mounts in conversation mode, so this never applies elsewhere.
@@ -1001,6 +1082,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     onTranslate: handleTranslate,
     onStartEdit: handleStartEdit,
     onImageOpen: (url, prompt, galleryId) => setImageLightbox({ url, prompt, galleryId }),
+    onAvatarContextMenu: handleAvatarContextMenu,
     onRemoveAttachment: handleRemoveAttachment,
     onSetActiveSwipe: handleSetActiveSwipe,
     onRegenerate,
@@ -1270,6 +1352,9 @@ export const ConversationMessage = memo(function ConversationMessage({
         aria-busy={isStreaming || undefined}
         data-message-role={message.role}
         onClick={handleMobileTap}
+        onContextMenu={(event) => {
+          messageContextMenu.open(event, undefined);
+        }}
       >
         <div
           className={cn(
@@ -1356,11 +1441,22 @@ export const ConversationMessage = memo(function ConversationMessage({
               onShowThinking={() => setShowThinking(true)}
               onPickReaction={handleToggleReaction}
               speech={speechAction}
+              contextMenu={messageContextMenu.menu}
+              onCloseContextMenu={messageContextMenu.close}
             />
           )}
         </div>
       </div>
       {modals}
+      {avatarContextMenu.menu && avatarMenuItems.length > 0 && (
+        <ContextMenu
+          x={avatarContextMenu.menu.x}
+          y={avatarContextMenu.menu.y}
+          targetDocument={avatarContextMenu.menu.targetDocument}
+          onClose={avatarContextMenu.close}
+          items={avatarMenuItems}
+        />
+      )}
     </>
   );
 });

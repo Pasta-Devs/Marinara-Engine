@@ -23,7 +23,7 @@ import { MESSAGE_ACTION_ICON_SIZE } from "./MessageActionButton";
 import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageMarksAction } from "./MessageMarks";
 import { Spinner } from "../ui/Spinner";
-import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
+import { MessageActionBar, MessageActionsContextMenu, type MessageActionItem } from "./MessageActionBar";
 
 export interface ConversationMessageActionsProps {
   message: Pick<Message, "id" | "chatId" | "content"> & { extra?: unknown };
@@ -61,6 +61,9 @@ export interface ConversationMessageActionsProps {
   onPickReaction?: (emoji: string, imageUrl: string | null) => void;
   /** Speak or stop this message aloud; omit to hide the button (text to speech is off). */
   speech?: { speaking: boolean; loading: boolean; disabled: boolean; hasContent: boolean; onToggle: () => void };
+  /** Optional point-anchored right-click menu state for the message row. */
+  contextMenu?: { x: number; y: number; targetDocument: Document } | null;
+  onCloseContextMenu?: () => void;
 }
 
 export function ConversationMessageActions({
@@ -93,6 +96,8 @@ export function ConversationMessageActions({
   onShowThinking,
   onPickReaction,
   speech,
+  contextMenu,
+  onCloseContextMenu,
 }: ConversationMessageActionsProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -320,6 +325,15 @@ export function ConversationMessageActions({
         alwaysOnBar={thinkingOnly ? "reasoning" : null}
         stopPropagation
       />
+      {contextMenu && onCloseContextMenu && (
+        <MessageActionsContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          targetDocument={contextMenu.targetDocument}
+          items={items}
+          onClose={onCloseContextMenu}
+        />
+      )}
     </div>
   );
 }

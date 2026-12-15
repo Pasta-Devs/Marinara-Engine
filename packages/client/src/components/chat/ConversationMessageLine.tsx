@@ -95,7 +95,10 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
       )}
 
       {/* Avatar column */}
-      <div className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}>
+      <div
+        className={cn("mari-message-avatar w-10 flex-shrink-0", shouldHideUserAvatar && "hidden")}
+        onContextMenu={!isGrouped ? ctx.onAvatarContextMenu : undefined}
+      >
         {!isGrouped && (
           <>
             {ctx.onOpenAboutMe ? (
