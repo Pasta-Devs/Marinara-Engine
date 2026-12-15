@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Film, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
+  CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   DEFAULT_SCENE_SUMMARY_PROMPT,
   SCENE_SUMMARY_MAX_WORDS,
   type SceneSummaryPromptSettings,
@@ -39,7 +40,7 @@ export function EndSceneDialog({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
-  const { data: settings } = useSceneSummaryPromptSettings();
+  const { data: settings, refetch } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   // Whether the last save to finish failed, so End Scene does not write the summary on settings the screen does not
@@ -49,17 +50,39 @@ export function EndSceneDialog({
   const [draft, setDraft] = useState<string | null>(null);
   // Bumped when a Maximum words save fails, so the field shows the saved number again.
   const [maxWordsField, setMaxWordsField] = useState(0);
+  // Saves still on their way that change the selected template: the text stays locked until they land, so typing meant
+  // for one template cannot be saved into another.
+  const [switching, setSwitching] = useState(0);
+  // The settings are read again each time the window opens, since another device may have changed them.
+  const [refreshing, setRefreshing] = useState(false);
+  // End Scene is waiting for saves: the window locks so a second click or Cancel cannot follow it.
+  const [waiting, setWaiting] = useState(false);
+  const waitingRef = useRef(false);
   const activeTemplate = settings?.templates.find((template) => template.id === settings.activeTemplateId) ?? null;
   const prompt = draft ?? activeTemplate?.prompt ?? DEFAULT_SCENE_SUMMARY_PROMPT;
-  const disabled = !settings || ending;
+  const busy = ending || waiting;
+  const disabled = !settings || refreshing || busy;
+
+  useEffect(() => {
+    if (!open) return;
+    setRefreshing(true);
+    // Queued behind the saves, so an older read cannot replace a newer save.
+    saveQueue.current = saveQueue.current.then(async () => {
+      await refetch();
+      setRefreshing(false);
+    });
+  }, [open, refetch]);
 
   // Saves run one at a time, each on what the one before it saved, so End Scene can wait for all of them.
   const save = (change: (current: SceneSummaryPromptSettings) => SceneSummaryPromptSettings) => {
     const saved = saveQueue.current.then(async () => {
       const current = qc.getQueryData<SceneSummaryPromptSettings>(sceneSummaryPromptKeys.settings);
       if (!current) return false;
+      const next = change(current);
+      // Compared here, against what the saves before it left, so a change back to the saved value still counts.
+      if (next === current) return true;
       try {
-        await update.mutateAsync(change(current));
+        await update.mutateAsync(next);
         saveFailed.current = false;
         return true;
       } catch (error) {
@@ -76,19 +99,30 @@ export function EndSceneDialog({
     const edited = draft;
     if (edited === null || !activeTemplate) return;
     // An empty template would not be kept, so clearing the field puts its saved text back.
-    if (!edited.trim() || edited.trim() === activeTemplate.prompt) {
+    if (!edited.trim()) {
       setDraft(null);
       return;
     }
     const id = activeTemplate.id;
     const text = edited.trim();
-    void save((current) => ({
-      ...current,
-      templates: current.templates.map((template) => (template.id === id ? { ...template, prompt: text } : template)),
-    })).then((saved) => {
+    void save((current) =>
+      current.templates.some((template) => template.id === id && template.prompt !== text)
+        ? {
+            ...current,
+            templates: current.templates.map((template) =>
+              template.id === id ? { ...template, prompt: text } : template,
+            ),
+          }
+        : current,
+    ).then((saved) => {
       // A failed save keeps the edit on screen; a saved one shows the saved text unless more was typed since.
       if (saved) setDraft((latest) => (latest === edited ? null : latest));
     });
+  };
+
+  const switchTemplate = (change: (current: SceneSummaryPromptSettings) => SceneSummaryPromptSettings) => {
+    setSwitching((count) => count + 1);
+    return save(change).finally(() => setSwitching((count) => count - 1));
   };
 
   const saveAsTemplate = async () => {
@@ -109,7 +143,7 @@ export function EndSceneDialog({
     const text = prompt.trim() || activeTemplate?.prompt || DEFAULT_SCENE_SUMMARY_PROMPT;
     const template = { id: generateClientId(), name, prompt: text };
     const edited = draft;
-    const saved = await save((current) => ({
+    const saved = await switchTemplate((current) => ({
       ...current,
       templates: [...current.templates, template],
       activeTemplateId: template.id,
@@ -129,7 +163,7 @@ export function EndSceneDialog({
     if (!confirmed) return;
     const id = activeTemplate.id;
     setDraft(null);
-    await save((current) => ({
+    await switchTemplate((current) => ({
       ...current,
       templates: current.templates.filter((template) => template.id !== id),
       activeTemplateId: null,
@@ -138,17 +172,29 @@ export function EndSceneDialog({
 
   const restoreDefaults = () => {
     setDraft(null);
-    void save((current) => ({ ...current, activeTemplateId: null, maxWords: SCENE_SUMMARY_MAX_WORDS.DEFAULT }));
+    void switchTemplate((current) => ({
+      ...current,
+      activeTemplateId: null,
+      maxWords: SCENE_SUMMARY_MAX_WORDS.DEFAULT,
+    }));
   };
 
   const end = async () => {
-    // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and if
-    // the last one failed, the window stays open with the edit on screen.
-    saveFailed.current = false;
-    commitDraft();
-    await saveQueue.current;
-    if (saveFailed.current) return;
-    await onEnd();
+    if (waitingRef.current) return;
+    waitingRef.current = true;
+    setWaiting(true);
+    try {
+      // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and if
+      // the last one failed, the window stays open with the edit on screen.
+      saveFailed.current = false;
+      commitDraft();
+      await saveQueue.current;
+      if (saveFailed.current) return;
+      await onEnd();
+    } finally {
+      waitingRef.current = false;
+      setWaiting(false);
+    }
   };
 
   return (
@@ -157,16 +203,16 @@ export function EndSceneDialog({
       onClose={onClose}
       title={localizeUi("ui.chat.endscenebar.endScene")}
       width="max-w-lg"
-      closeDisabled={ending}
+      closeDisabled={busy}
       closeButtonClassName="max-sm:hidden"
       chatFloatingPanel
       footer={
         <>
-          <button type="button" onClick={() => void end()} disabled={ending} className={SHEET_BUTTON_PRIMARY}>
+          <button type="button" onClick={() => void end()} disabled={disabled} className={SHEET_BUTTON_PRIMARY}>
             <Film size="0.875rem" />
-            {ending ? localizeUi("ui.noodle.stageprofileform.saving") : localizeUi("ui.chat.endscenebar.endScene")}
+            {busy ? localizeUi("ui.noodle.stageprofileform.saving") : localizeUi("ui.chat.endscenebar.endScene")}
           </button>
-          <button type="button" onClick={onClose} disabled={ending} className={SHEET_BUTTON_QUIET}>
+          <button type="button" onClick={onClose} disabled={busy} className={SHEET_BUTTON_QUIET}>
             {localizeUi("chat.delete.dialog.cancel")}
           </button>
         </>
@@ -186,7 +232,10 @@ export function EndSceneDialog({
               ]}
               onChange={(next) => {
                 setDraft(null);
-                void save((current) => ({ ...current, activeTemplateId: next === BUILT_IN_DEFAULT ? null : next }));
+                void switchTemplate((current) => ({
+                  ...current,
+                  activeTemplateId: next === BUILT_IN_DEFAULT ? null : next,
+                }));
               }}
               disabled={disabled}
               className="min-w-0 max-w-[55%] rounded-lg bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] font-medium ring-1 ring-[var(--border)]"
@@ -197,7 +246,8 @@ export function EndSceneDialog({
             onChange={setDraft}
             onBlur={commitDraft}
             onExpandedClose={commitDraft}
-            readOnly={disabled || !activeTemplate}
+            readOnly={disabled || !activeTemplate || switching > 0}
+            maxLength={CHAT_SUMMARY_PROMPT_MAX_LENGTH}
             showMacroReference={false}
             showTokenCount
             rows={7}
@@ -236,10 +286,11 @@ export function EndSceneDialog({
             min={SCENE_SUMMARY_MAX_WORDS.MIN}
             max={SCENE_SUMMARY_MAX_WORDS.MAX}
             onCommit={(maxWords) => {
-              if (maxWords === settings?.maxWords) return;
-              void save((current) => ({ ...current, maxWords })).then((saved) => {
-                if (!saved) setMaxWordsField((field) => field + 1);
-              });
+              void save((current) => (current.maxWords === maxWords ? current : { ...current, maxWords })).then(
+                (saved) => {
+                  if (!saved) setMaxWordsField((field) => field + 1);
+                },
+              );
             }}
             disabled={disabled}
             ariaLabel={localizeUi("chat.sceneSummary.maxWords")}
