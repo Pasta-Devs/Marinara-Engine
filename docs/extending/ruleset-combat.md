@@ -2000,6 +2000,7 @@ On any one roll, two penalties of one kind do not add. Give each modifier a `kin
 A fighter who is cowed, bolstered and cursed takes -2 and +1 for status, which is -1, and the -1 from the curse, which has no kind: -2 in all. Cowed and dread together take the worse of the two.
 
 - Narrowing comes first. A penalty that applies to ranged attacks only competes only on a ranged attack.
+- On damage, kinds compete within one damage type. A modifier that names no `damageType` adds to the blow's own type, so on a fire blow it competes with one that names fire.
 - `kind` goes on a flat or `perValue` modifier of a condition, a level or an item, and on the modifiers of an entry's own `contextual`. It is refused beside `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` and `rescue`, and it needs a `flat` or a `perValue`.
 - The penalty of `multipleAttack` has no kind, so it always adds.
 - A roll names only the penalty that counted: "14 + 9 - 2 (Dread 2) = 21".
@@ -2037,7 +2038,9 @@ A critical success puts nothing on. The same condition may be listed more than o
 #### Limits
 
 - `kind` sees only modifiers. A bonus already counted inside a sheet's own number, such as armor inside defense, has no kind.
-- While the fight runs, a lower number waiting underneath makes no saves, and a dispel cannot pick it, until it takes over. When the fight ends, saves that count successes or failures are rolled for waiting numbers too.
+- While the fight runs, a lower number waiting underneath makes no saves until it takes over. When the fight ends, saves that count successes or failures are rolled for waiting numbers too.
+- A dispel takes off every number its spells put on, a waiting one included, and leaves the numbers anything else put on.
+- Outside a fight the sheet keeps one number and one clock for each condition. A higher number put on for some days replaces a lower one, and the condition ends when those days are up, even where the lower one had no clock. Of two clocks at one number, the sheet keeps the one that lasts longer when every day is spent resting.
 - Two spells of one caster at one level are not told apart by a dispel of one of them, so both numbers can go.
 - `raisesMax` is refused on a condition with a value. Raise the health maximum with a condition of its own.
 - With `appliesOneOf`, one condition is listed once, with every result in its `on`. The same condition cannot name one result twice, whatever their `paidSteps`. With `sustains`, one condition cannot last differently at different results.
