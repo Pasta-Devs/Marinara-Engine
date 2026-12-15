@@ -53,6 +53,7 @@ import {
   rulesetLiveWithDayClock,
   rulesetLiveWithoutClocks,
   rulesetLiveWithWornFrom,
+  rulesetLiveWornOff,
   rulesetItemNeedsMet,
   rulesetPointsHeld,
   rulesetRecoverPicks,
@@ -339,7 +340,14 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     } as const;
     if (!write(op)) return undefined;
     if (!timed && !most) return said();
-    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass.
+    const clocked = live;
+    if (most) live = rulesetLiveWithoutClocks(live, condition);
+    // Kept on while the item is worn (1.664), by its stack.
+    const needs = gameInventoryWearNeeds(item);
+    const linked = applies.whileItemWorn && (needs.equipped || needs.bound);
+    if (linked) live = rulesetLiveWithWornFrom(live, condition, stack.id);
+    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass: read with the
+    // condition kept on by this item, not one its draw put away.
     const ref = applies.lastsDays;
     // Rolled as it goes on (1.756), resting days counting more.
     const days =
@@ -351,18 +359,20 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
             ? (rolled(ref)?.total ?? 0)
             : sheetValue(ref);
     // What it rolled no days for leaves the clock it has, as for a condition that holds no number.
-    if (most && !(days !== undefined && days < 1)) live = rulesetLiveWithoutClocks(live, condition);
-    // Kept on while the item is worn (1.664), by its stack.
-    const needs = gameInventoryWearNeeds(item);
-    if (applies.whileItemWorn && (needs.equipped || needs.bound))
-      live = rulesetLiveWithWornFrom(live, condition, stack.id);
+    if (most && days !== undefined && days < 1)
+      live = linked ? rulesetLiveWithWornFrom(clocked, condition, stack.id) : clocked;
     if (days !== undefined && days >= 1) {
       const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
       live = rulesetLiveWithDayClock(live, condition, days, resting);
     }
+    // What an item they carry but no longer wear kept on (one its draw put away) is not held any longer, so
+    // it is no clock to keep: linked to some stack, and to one of those.
+    const away = carried.flatMap((one) => (!one.worn && one.stack ? [one.stack.id] : []));
+    const offWith = (worn: string[]) => rulesetLiveWornOff(before, new Set(worn)).off.includes(condition);
     if (
       held === points &&
       held !== undefined &&
+      !(offWith([]) && !offWith(away)) &&
       rulesetLiveConditionLasts(before, condition) >= rulesetLiveConditionLasts(live, condition)
     )
       live = before;
