@@ -62,7 +62,8 @@ export function buildRoleplaySummaryHistoryContext(args: {
     let usedTokens = 0;
     let keepFrom = trailing.length;
     for (let index = trailing.length - 1; index >= 0; index -= 1) {
-      const content = typeof trailing[index]?.content === "string" ? trailing[index]!.content : "";
+      const rawContent = trailing[index]?.content;
+      const content = typeof rawContent === "string" ? rawContent : "";
       const cost = estimateTextTokens(content) + MESSAGE_OVERHEAD_TOKENS;
       if (keepFrom < trailing.length && usedTokens + cost > budget) break;
       usedTokens += cost;
