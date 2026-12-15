@@ -2904,10 +2904,11 @@ export function createChatsStorage(db: DB) {
       // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
       // comes through here, whichever route sent it.
       // The count is read inside the metadata queue: an opener saved just before this message must not survive the
-      // reset. The message is already saved, so a failed reset only logs: throwing here would invite a retry that
-      // saves it twice.
+      // reset. Not awaited, because some callers save messages while they hold that queue and would wait on
+      // themselves. The message is already saved, so a failed reset only logs: throwing here would invite a retry
+      // that saves it twice.
       if (input.role === "user") {
-        await this.patchMetadata(
+        void this.patchMetadata(
           input.chatId,
           // The key stays in a literal so the metadata-namespace guard can read it.
           (current) => ({

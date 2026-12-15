@@ -267,6 +267,8 @@ try {
       "a character's message doesn't reset it",
     );
     await chats.createMessage({ chatId: "group-capped", role: "user", characterId: null, content: "I'm back" });
+    // The reset runs in the metadata queue without blocking the save; a queued no-op waits for it.
+    await chats.patchMetadata("group-capped", () => ({}));
     assert.equal(
       (await meta("group-capped")).autonomousExchangeRunsSinceUserMessage,
       undefined,
