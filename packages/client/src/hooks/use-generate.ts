@@ -1966,6 +1966,8 @@ export function useGenerate() {
         return true;
       };
       const shownAdvancedMemoryJobs = new Set<string>();
+      // A DM's delivery or an influence's "Passed to" record lands on this chat's reply after it was saved (#10825).
+      let linkedChatRecordsChanged = false;
 
       // Safety net: guarantees the Mari work-status pill clears for this
       // chat on every termination path (done, error, abort, unexpected
@@ -3348,6 +3350,8 @@ export function useGenerate() {
                 });
                 qc.invalidateQueries({ queryKey: presetKeys.all });
               } else if (actionData.action === "chat_created") {
+                // A Roleplay DM that opened a new chat also wrote its Text from record onto this reply.
+                if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
                 toast(`Started ${actionData.mode} chat with ${actionData.characterName}`, { icon: "💬" });
                 qc.invalidateQueries({ queryKey: chatKeys.all });
                 if (typeof actionData.chatId === "string") {
@@ -3357,7 +3361,24 @@ export function useGenerate() {
                     qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
                   }
                 }
+              } else if (actionData.action === "influence_sent") {
+                // Now if the stream allows it (a video can keep it open), and again when it closes.
+                linkedChatRecordsChanged = true;
+                invalidateCurrentMessagesIfSafe();
+                if (typeof actionData.targetChatId === "string") {
+                  qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.targetChatId) });
+                  qc.invalidateQueries({ queryKey: chatKeys.messageCount(actionData.targetChatId) });
+                }
+              } else if (actionData.action === "dm_failed") {
+                if (actionData.sourceChatId === params.chatId) {
+                  linkedChatRecordsChanged = true;
+                  invalidateCurrentMessagesIfSafe();
+                }
               } else if (actionData.action === "dm_posted") {
+                if (actionData.sourceChatId === params.chatId) {
+                  linkedChatRecordsChanged = true;
+                  invalidateCurrentMessagesIfSafe();
+                }
                 if (typeof actionData.chatId === "string") {
                   qc.invalidateQueries({ queryKey: chatKeys.all });
                   if (actionData.chatId === params.chatId) {
@@ -3718,6 +3739,7 @@ export function useGenerate() {
             refetchType: "active",
           });
         }
+        if (linkedChatRecordsChanged) void qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
         if (sawDoneEvent && !replyErrorSeen) {
           // The reply itself succeeded. Replace a stale "Generate reply failed" row with this
           // run's real agent error if one happened, otherwise clear it (review finding: a prior

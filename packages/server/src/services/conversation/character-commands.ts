@@ -169,6 +169,8 @@ export interface DirectMessageCommand {
   /** Resolved by the generation route once the target is verified as a real character card. */
   resolvedCharacterId?: string;
   resolvedCharacterName?: string;
+  /** Which saved Roleplay activity this DM is, set once the reply is saved, so its delivery is written back there. */
+  roleplayActivityTarget?: { messageId: string; swipeIndex: number; activityIndex: number };
 }
 
 export interface HapticCommand {

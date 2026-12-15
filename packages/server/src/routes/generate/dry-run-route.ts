@@ -42,6 +42,7 @@ import {
   type DecisionDebugReport,
   type AdvancedMemoryDecisionDiagnostics,
   type CharacterTrackerField,
+  type ChatMode,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -174,6 +175,8 @@ import {
 import { applyAllSegmentEdits } from "../../services/game/segment-edits.js";
 import { applyRegexScriptsToPromptMessages } from "../../services/regex/regex-application.js";
 import { sendSseEvent, startSseReply } from "./sse.js";
+import { injectConnectedConversationPromptBlocks } from "./connected-conversation-injections.js";
+import { characterNameLookup } from "../../services/conversation/roleplay-dm-thread.js";
 import {
   keepsHistoryCacheBoundary,
   postProcessMessages,
@@ -2304,6 +2307,23 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       ]) as any;
       injectedBlocks.push({ label: "authorsNote", depth: authorNotesDepth, content: authorNotes });
     }
+
+    // The linked chat's influences and notes, as the next reply would get them. Peek uses up none (#10825).
+    await injectConnectedConversationPromptBlocks({
+      chatMode: chatMode as ChatMode,
+      connectedChatId: chat.connectedChatId,
+      isSceneChat: chatMeta.sceneStatus === "active",
+      chatId,
+      chats,
+      finalMessages: finalMessages as any,
+      influenceMode: impersonate ? "none" : regenerateMessageId ? "replay" : "preview",
+      readOnly: true,
+      replayExtra: regenerateMessageId
+        ? parseExtra(allChatMessages.find((message) => message.id === regenerateMessageId)?.extra)
+        : null,
+      personaName,
+      characterName: characterNameLookup(chars),
+    });
 
     // Optional injection: tracker context (read-only snapshot)
     const resolvedInjectTrackersForRun = usePromptParts ? false : resolvedInjectTrackers;

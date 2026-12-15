@@ -1,0 +1,173 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { seedUIState } from "./ui-state-fixture.js";
+
+// Roleplay DMs as part of the story (#10825): the DM card where the narrator wrote it, with the sender's avatar; the
+// "From your texts" card in the Roleplay story where an influence arrived; the "From <roleplay>" and "Passed to" cards
+// in the Conversation. Each has an Open chat button to the other chat.
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+const buzz = "*Raven sits in the dim café corner. A moment later, your phone buzzes.*";
+const dmText =
+  "You could just say hello like a normal person instead of lurking in doorways. It's unsettling. Also, the coffee here is terrible, bring your own next time. And the barista keeps looking at me like I owe her money. Which I don't. Probably. Anyway, I saved you the seat by the window, the one with the wobbly table you like for some reason. If you're not here in ten minutes I'm giving it to the guy with the ukulele, and you know he'll play. He only knows one song. It is not a good song, and he plays it like it owes him money too. Last week he played it eleven times in a row and the barista joined in on the chorus, which is how I know she can sing, which is somehow worse.";
+const influence = "Ylli texted Raven that he'll be at the café in ten minutes.";
+
+async function createChat(
+  request: APIRequestContext,
+  name: string,
+  mode: "roleplay" | "conversation",
+  characterIds: string[] = [],
+) {
+  const response = await request.post("/api/chats", { data: { name, mode, characterIds } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return (await response.json()) as { id: string };
+}
+
+async function addMessage(
+  request: APIRequestContext,
+  chatId: string,
+  content: string,
+  extra: Record<string, unknown>,
+  role: "assistant" | "user" | "system" = "assistant",
+): Promise<string> {
+  const created = await request.post(`/api/chats/${chatId}/messages`, { data: { role, content } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const message = (await created.json()) as { id: string };
+  const patched = await request.patch(`/api/chats/${chatId}/messages/${message.id}/extra`, { data: extra });
+  expect(patched.ok(), await patched.text()).toBeTruthy();
+  return message.id;
+}
+
+async function openChat(page: Page, chatId: string, theme: "light" | "dark") {
+  page.setDefaultTimeout(10_000);
+  page.setDefaultNavigationTimeout(30_000);
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["roleplay", "conversation"],
+    debugMode: false,
+    appAccentPulseMode: false,
+    chatSettingsMoveTipDismissed: true,
+    trackerPanelEnabled: false,
+    trackerPanelOpen: false,
+    theme,
+  });
+  await page.addInitScript(
+    ({ id, version }) => {
+      localStorage.setItem("marinara-active-chat-id", id);
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+    },
+    { id: chatId, version },
+  );
+  await page.goto("/");
+}
+
+test("Roleplay DM and influence cards link the two chats", async ({ page, request }, info) => {
+  const raven = (await (
+    await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
+  ).json()) as { id: string };
+  const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
+  const conversation = await createChat(request, "Texts with Raven", "conversation", [raven.id]);
+  try {
+    const connected = await request.post(`/api/chats/${roleplay.id}/connect`, {
+      data: { targetChatId: conversation.id },
+    });
+    expect(connected.ok(), await connected.text()).toBeTruthy();
+    await addMessage(
+      request,
+      conversation.id,
+      "ooc: could Raven text me to come to the café?",
+      { roleplayDmContext: { sourceChatId: roleplay.id, sourceChatName: "Night Market", sourceUserMessageId: "u1" } },
+      "system",
+    );
+    const sent = await addMessage(request, conversation.id, "Finally. Don't keep me waiting.", {
+      sentInfluences: [
+        { influenceId: "influence-1", targetChatId: roleplay.id, targetChatName: "Night Market", content: influence },
+      ],
+    });
+    await addMessage(request, roleplay.id, `${buzz}\n\n*She tucks the phone away without looking up from her book.*`, {
+      roleplayCommandActivity: [
+        {
+          command: { type: "dm", character: "Raven", message: dmText },
+          raw: `[dm: character="Raven" message="${dmText}"]`,
+          contentOffset: buzz.length,
+          contentAnchor: buzz,
+          dm: { chatId: conversation.id, messageId: sent, characterName: "Raven", characterId: raven.id },
+        },
+      ],
+    });
+    await addMessage(
+      request,
+      roleplay.id,
+      influence,
+      {
+        hiddenFromAI: true,
+        roleplayStoryInfluence: {
+          influenceId: "influence-1",
+          sourceChatId: conversation.id,
+          sourceChatName: "Texts with Raven",
+          characterId: raven.id,
+          characterName: "Raven",
+        },
+      },
+      "system",
+    );
+    await addMessage(request, roleplay.id, "*I head over to the café.*", {}, "user");
+
+    for (const theme of ["light", "dark"] as const) {
+      await openChat(page, roleplay.id, theme);
+      const dmCard = page.locator('[data-linked-chat-card="dm"]');
+      await expect(dmCard).toContainText("Text from Raven");
+      await expect(dmCard).toContainText("lurking in doorways");
+      // The sender's avatar stands in for the message icon.
+      await expect(dmCard.locator("svg.lucide-message-square")).toHaveCount(0);
+      const fromTexts = page.locator('[data-linked-chat-card="from-texts"]');
+      await expect(fromTexts).toContainText("From your texts with Raven");
+      await expect(fromTexts).toContainText(influence);
+      await expect(fromTexts.getByRole("button", { name: "Open chat" })).toBeVisible();
+      // The DM card sits after the line the narrator wrote it under; the influence card stands in the story between
+      // that reply and what you wrote next.
+      const top = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!.y;
+      const buzzTop = await top(page.getByText("Raven sits in the dim café corner", { exact: false }).first());
+      expect(buzzTop).toBeLessThan(await top(dmCard));
+      expect(await top(dmCard)).toBeLessThan(await top(fromTexts));
+      const nextTop = await top(page.getByText("I head over to the café", { exact: false }).first());
+      expect(await top(fromTexts)).toBeLessThan(nextTop);
+      // The card opens the next paragraph: no empty line between it and the text after it.
+      const afterTop = await top(page.getByText("She tucks the phone away", { exact: false }).first());
+      const dmBox = (await dmCard.boundingBox())!;
+      expect(afterTop - (dmBox.y + dmBox.height)).toBeLessThan(40);
+      await fromTexts.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`roleplay-cards-${theme}.png`), animations: "disabled" });
+
+      // The DM is long: four lines, then Show all.
+      await dmCard.getByRole("button", { name: "Show all" }).click();
+      await expect(dmCard.getByRole("button", { name: "Show less" })).toBeVisible();
+
+      await dmCard.getByRole("button", { name: "Open chat" }).click();
+      const fromRoleplay = page.locator('[data-linked-chat-card="from-roleplay"]');
+      await expect(fromRoleplay).toContainText("From Night Market");
+      await expect(fromRoleplay.getByRole("button", { name: "Open chat" })).toBeVisible();
+      const passedTo = page.locator('[data-linked-chat-card="passed-to"]');
+      await expect(passedTo).toContainText("Passed to Night Market");
+      await expect(passedTo).toContainText(influence);
+      await passedTo.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`conversation-card-${theme}.png`), animations: "disabled" });
+      await passedTo.getByRole("button", { name: "Open chat" }).click();
+      await expect(page.locator('[data-linked-chat-card="dm"]')).toBeVisible();
+    }
+
+    // A deleted chat leaves the card as a record, without Open chat.
+    expect((await request.delete(`/api/chats/${conversation.id}`)).ok()).toBeTruthy();
+    await openChat(page, roleplay.id, "light");
+    const orphan = page.locator('[data-linked-chat-card="dm"]');
+    await expect(orphan).toContainText("Text from Raven");
+    await expect(orphan.getByRole("button", { name: "Open chat" })).toHaveCount(0);
+  } finally {
+    await request.delete(`/api/chats/${roleplay.id}`);
+    await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/characters/${raven.id}`);
+  }
+});

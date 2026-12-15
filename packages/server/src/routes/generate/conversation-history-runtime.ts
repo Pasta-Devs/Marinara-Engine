@@ -555,7 +555,12 @@ function bucketConversationHistory(args: {
       narratorTimestamp !== null &&
       Number.isFinite(narratorTimestamp.getTime()) &&
       !args.isSameDay(narratorTimestamp);
-    if (!raw?.createdAt || (msg.role === "system" && !isPastNarratorHistory && membershipEvent === null)) {
+    // A Roleplay DM's context line stays in the history before the DM, also on its own day (#10825): pushed out as
+    // a system row, it ended up folded into the system prompt.
+    if (
+      !raw?.createdAt ||
+      (msg.role === "system" && !isPastNarratorHistory && membershipEvent === null && dmContextLine === null)
+    ) {
       if (currentBucket) {
         buckets.push(currentBucket);
         currentBucket = null;
@@ -591,7 +596,7 @@ function bucketConversationHistory(args: {
       );
       buckets.push({
         ...msg,
-        role: membershipEvent !== null ? "user" : msg.role,
+        role: membershipEvent !== null || dmContextLine !== null ? "user" : msg.role,
         content: `[${args.fmtTime(ts)}] ${promptContent}`,
       });
       continue;

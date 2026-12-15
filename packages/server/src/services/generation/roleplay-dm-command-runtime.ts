@@ -1,3 +1,4 @@
+import type { RoleplayCommandActivity } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { parseExtra, isMessageHiddenFromAI } from "../../routes/generate/generate-route-utils.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
@@ -46,6 +47,11 @@ type ChatsStore = {
     // timestamp the lastMessageRole ordering guard depends on.
   }): Promise<{ id?: unknown; createdAt: string } | null>;
   updateMessageExtra(id: string, partial: Record<string, unknown>): Promise<unknown>;
+  patchRoleplayCommandActivity(
+    id: string,
+    swipeIndex: number,
+    update: (activity: RoleplayCommandActivity[]) => RoleplayCommandActivity[] | null,
+  ): Promise<unknown>;
   patchMetadata(id: string, patch: Record<string, unknown>): Promise<unknown>;
   markAutonomousUnread(id: string, input: { characterId: string }): Promise<unknown>;
   remove(id: string): Promise<unknown>;
@@ -77,9 +83,32 @@ export async function handleRoleplayDmCommand(args: {
     await runRoleplayDmCommand(command, args);
   } catch (err) {
     logger.error(err, "[commands] Roleplay DM creation failed");
+    await patchDmActivity(args.chats, command, (item) => ({ ...item, error: "roleplay.commands.errors.dmFailed" }));
+    // The reply was already sent; this tells the client its notice changed.
+    args.sendAssistantAction({ action: "dm_failed", chatId: args.chatId, sourceChatId: args.chatId });
   }
 
   return true;
+}
+
+/** Change this DM's own saved activity record, found by the place the generate route gave it. */
+async function patchDmActivity(
+  chats: ChatsStore,
+  command: DirectMessageCommand,
+  change: (item: RoleplayCommandActivity) => RoleplayCommandActivity,
+): Promise<void> {
+  const target = command.roleplayActivityTarget;
+  if (!target) return;
+  try {
+    await chats.patchRoleplayCommandActivity(target.messageId, target.swipeIndex, (activity) => {
+      const item = activity[target.activityIndex];
+      // An edit or a swipe since then may have moved it: change only the record that is still this DM.
+      if (item?.command.type !== "dm" || (command.raw !== undefined && item.raw !== command.raw)) return null;
+      return activity.map((entry, index) => (index === target.activityIndex ? change(entry) : entry));
+    });
+  } catch (error) {
+    logger.warn(error, "[commands] Could not record the Roleplay DM on message %s", target.messageId);
+  }
 }
 
 async function runRoleplayDmCommand(
@@ -146,6 +175,19 @@ async function runRoleplayDmCommand(
     return contextMsg;
   };
 
+  // The DM row says where it came from, so the Conversation can tell a reply thread to a Roleplay DM (#10825).
+  const dmOrigin = {
+    roleplayDmOrigin: { sourceChatId: args.chatId, sourceMessageId: args.messageId || null },
+  };
+  // Written only with a real message to point at; the Roleplay's card opens it.
+  const recordDelivery = async (deliveredChatId: string, dmMessageId: unknown) => {
+    if (typeof dmMessageId !== "string" || !dmMessageId) return;
+    await patchDmActivity(args.chats, command, (item) => ({
+      ...item,
+      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
+    }));
+  };
+
   const freshChat = await args.chats.getById(args.chatId);
   const connectedId = typeof freshChat?.connectedChatId === "string" ? freshChat.connectedChatId : null;
   const connectedChat = connectedId ? await args.chats.getById(connectedId) : null;
@@ -158,6 +200,7 @@ async function runRoleplayDmCommand(
       role: "assistant",
       characterId: targetCharId,
       content: messageText,
+      extra: dmOrigin,
     });
     recordAssistantActivity(linkedConversationId, targetCharId, messageTimestampMsOf(dmMessage));
     if (dmMessage) {
@@ -166,6 +209,7 @@ async function runRoleplayDmCommand(
       });
     }
 
+    await recordDelivery(linkedConversationId, dmMessage?.id);
     args.sendAssistantAction({
       action: "dm_posted",
       chatId: linkedConversationId,
@@ -226,6 +270,7 @@ async function runRoleplayDmCommand(
       role: "assistant",
       characterId: targetCharId,
       content: messageText,
+      extra: dmOrigin,
     });
     recordAssistantActivity(targetChat.id, targetCharId, messageTimestampMsOf(dmMessage));
     if (dmMessage) {
@@ -245,6 +290,7 @@ async function runRoleplayDmCommand(
     throw dmWriteErr;
   }
 
+  await recordDelivery(targetChat.id, dmMessage?.id);
   args.sendAssistantAction({
     action: createdNewChat ? "chat_created" : "dm_posted",
     chatId: targetChat.id,
