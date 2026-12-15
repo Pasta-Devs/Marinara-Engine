@@ -5512,6 +5512,7 @@
   "game.ruleset.catalog.mechanics.friendlyFire": "hits friends too",
   "game.ruleset.catalog.mechanics.gives_one": "gives back {{count}} {{budget}}",
   "game.ruleset.catalog.mechanics.gives_other": "gives back {{count}} {{budget}}",
+  "game.ruleset.catalog.mechanics.onFailedSave": "On a failed save: {{conditions}}",
   "game.ruleset.catalog.mechanics.perStep": "{{amount}} more for each step of extra cost",
   "game.ruleset.catalog.mechanics.plus": "plus {{amount}} {{type}}",
   "game.ruleset.catalog.mechanics.range": "range {{distance}}",

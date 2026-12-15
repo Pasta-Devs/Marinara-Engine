@@ -267,6 +267,18 @@ try {
       }),
     )!;
     assert.deepEqual(named.combatants[0]!.conditions, [`${"L".repeat(77)} 12`, long]);
+    // Nor is a character of two units cut in half.
+    const spiral = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        combatants: [
+          combatant("corwin", "Corwin", "party", {
+            conditions: [{ id: "frightened", label: `${"a".repeat(76)}\u{1F300}`, points: 12 }],
+          }),
+        ],
+      }),
+    )!;
+    assert.deepEqual(spiral.combatants[0]!.conditions, [`${"a".repeat(76)} 12`]);
 
     // Someone else's turn: no menu, and the room says whom it waits on.
     const theirs = projectMultiplayerFight(

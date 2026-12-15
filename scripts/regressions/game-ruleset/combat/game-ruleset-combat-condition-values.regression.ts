@@ -5436,7 +5436,19 @@ try {
       const unready = wand({ save, applies: [{ condition: "off_guard", duration: "instant" }, ...fear()] });
       const translated = rulesetItemEffectLines(unready, t, ((english: string) =>
         english === "Off guard" ? "Unready" : english) as never).join("\n");
-      assert.match(translated, /Unready; Success: Frightened 1/);
+      // What names no result goes on a failed save once others name theirs, and says so; with none named it
+      // reads as it is.
+      assert.match(translated, /On a failed save: Unready; Success: Frightened 1/);
+      const mixed = spell({
+        kind: "debuff",
+        save: { save: "wis_save", onSuccess: "negates" },
+        applies: [{ condition: "off_guard", duration: "instant" }, ...fear()],
+      });
+      assert.ok(mixed.includes(`On a failed save: Off guard; ${results}`), mixed);
+      assert.doesNotMatch(
+        rulesetItemUseLine(wand({ applies: [{ condition: "drained", value: 2, duration: "instant" }] }), t),
+        /failed save/,
+      );
     }
   }
 } finally {

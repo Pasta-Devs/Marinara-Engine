@@ -475,18 +475,21 @@ const TARGET_KEYS: Readonly<Record<"self" | "ally" | "enemy" | "any", string>> =
 });
 
 /** What each result of a save puts on, and at which number (1.860): "Success: Frightened 1; Failure:
- *  Frightened 2". `w` puts the ruleset's own words in the player's language. */
+ *  Frightened 2". What names no result goes on only a failed save once others name theirs, and says so.
+ *  `w` puts the ruleset's own words in the player's language. */
 export function rulesetPutsText(
   puts: readonly RulesetPutsFact[],
   t: TFunction,
   w: (english: string) => string = (english) => english,
 ): string {
+  const byResult = puts.some(({ result }) => result);
   return puts
     .map(({ result, conditions }) => {
       const named = conditions
         .map(({ label, points }) => rulesetConditionName({ label: w(label), points }, t))
         .join(", ");
-      return result ? t("game.ruleset.catalog.mechanics.byResult", { result: w(result), conditions: named }) : named;
+      if (result) return t("game.ruleset.catalog.mechanics.byResult", { result: w(result), conditions: named });
+      return byResult ? t("game.ruleset.catalog.mechanics.onFailedSave", { conditions: named }) : named;
     })
     .join("; ");
 }

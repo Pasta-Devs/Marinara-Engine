@@ -151,9 +151,10 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
           conditions: one.conditions
             .slice(0, 8)
             .map((condition) => {
-              // The name is cut, never the number after it.
-              const room = 80 - (condition.points === undefined ? 0 : ` ${condition.points}`.length);
-              return rulesetConditionSaid({ ...condition, label: condition.label.trim().slice(0, room) }).trim();
+              // The name is cut, never the number after it, nor a character of two units before it.
+              if (condition.points === undefined) return condition.label.trim().slice(0, 80);
+              const label = condition.label.trim().slice(0, 80 - ` ${condition.points}`.length);
+              return rulesetConditionSaid({ ...condition, label: label.replace(/[\uD800-\uDBFF]$/, "") }).trim();
             })
             .filter(Boolean),
           player: player ? shortName(player.name) : null,
