@@ -42,7 +42,8 @@ export function EndSceneDialog({
   const { data: settings } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // Whether a save failed after End Scene was clicked, so the summary does not run on the old settings.
+  // Whether the last save to finish failed, so End Scene does not write the summary on settings the screen does not
+  // show. A later save that succeeds, such as End Scene's retry of the same edit, clears it.
   const saveFailed = useRef(false);
   // Unsaved edits to the selected template; null shows its saved text.
   const [draft, setDraft] = useState<string | null>(null);
@@ -59,6 +60,7 @@ export function EndSceneDialog({
       if (!current) return false;
       try {
         await update.mutateAsync(change(current));
+        saveFailed.current = false;
         return true;
       } catch (error) {
         saveFailed.current = true;
@@ -106,12 +108,14 @@ export function EndSceneDialog({
     // A field cleared before clicking here copies the saved text, as leaving it would.
     const text = prompt.trim() || activeTemplate?.prompt || DEFAULT_SCENE_SUMMARY_PROMPT;
     const template = { id: generateClientId(), name, prompt: text };
-    setDraft(null);
-    await save((current) => ({
+    const edited = draft;
+    const saved = await save((current) => ({
       ...current,
       templates: [...current.templates, template],
       activeTemplateId: template.id,
     }));
+    // The new template shows its saved text; a failed save keeps the typed text on screen.
+    if (saved) setDraft((latest) => (latest === edited ? null : latest));
   };
 
   const deleteTemplate = async () => {
@@ -138,8 +142,8 @@ export function EndSceneDialog({
   };
 
   const end = async () => {
-    // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and a
-    // failed one keeps the window open with the edit on screen, so it never runs on settings the screen does not show.
+    // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and if
+    // the last one failed, the window stays open with the edit on screen.
     saveFailed.current = false;
     commitDraft();
     await saveQueue.current;
