@@ -46,6 +46,8 @@ export function EndSceneDialog({
   const saveFailed = useRef(false);
   // Unsaved edits to the selected template; null shows its saved text.
   const [draft, setDraft] = useState<string | null>(null);
+  // Bumped when a Maximum words save fails, so the field shows the saved number again.
+  const [maxWordsField, setMaxWordsField] = useState(0);
   const activeTemplate = settings?.templates.find((template) => template.id === settings.activeTemplateId) ?? null;
   const prompt = draft ?? activeTemplate?.prompt ?? DEFAULT_SCENE_SUMMARY_PROMPT;
   const disabled = !settings || ending;
@@ -225,11 +227,15 @@ export function EndSceneDialog({
         <label className="flex items-center justify-between gap-2">
           <span className="font-semibold">{localizeUi("chat.sceneSummary.maxWords")}</span>
           <DraftNumberInput
+            key={maxWordsField}
             value={settings?.maxWords ?? SCENE_SUMMARY_MAX_WORDS.DEFAULT}
             min={SCENE_SUMMARY_MAX_WORDS.MIN}
             max={SCENE_SUMMARY_MAX_WORDS.MAX}
             onCommit={(maxWords) => {
-              if (maxWords !== settings?.maxWords) void save((current) => ({ ...current, maxWords }));
+              if (maxWords === settings?.maxWords) return;
+              void save((current) => ({ ...current, maxWords })).then((saved) => {
+                if (!saved) setMaxWordsField((field) => field + 1);
+              });
             }}
             disabled={disabled}
             ariaLabel={localizeUi("chat.sceneSummary.maxWords")}
