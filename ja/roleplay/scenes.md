@@ -40,11 +40,23 @@ Conversationに十分な履歴があれば、`/scene`だけでも使えます。
 | ボタン | 働き |
 | --- | --- |
 | **Back to conversation** | シーンを始めたConversationのチャットに戻ります。シーンは開いたまま残ります。元のConversationがある場合だけ表示されます。 |
-| **End Scene** | 要約を保存して、シーンを終えます。**End and save summary?**で**Yes**をクリックします。 |
+| **End Scene** | 要約を保存して、シーンを終えます。最初に**End Scene**ウィンドウが開きます。 |
 | **Discard** | シーンを削除し、何も保存しません。**Discard scene?**で**Yes**をクリックします。 |
 | **Convert** | シーンを独立したRoleplayに変えます。後述します。 |
 
-**End Scene**は**Saving...**と表示し、短い要約を記憶としてConversationに書き込んでから、そこへ戻ります。**Discard**は何も残しません。どちらも、Conversationからシーンを取り除きます。
+シーンを終えるには、**End Scene**ウィンドウで**End Scene**をクリックします。Marinaraが短い要約を記憶としてConversationに書き込む間、ボタンには**Saving...**と表示され、書き込みが終わるとConversationに戻ります。**Cancel**をクリックすると、シーンは開いたまま残ります。**Discard**は何も残しません。終了しても破棄しても、Conversationからシーンが取り除かれます。
+
+## シーンの要約の書き方を変える
+
+要約は**Scene Summary Prompt**(シーンの要約プロンプト)に従って書かれます。これは、シーンのメッセージのあとにモデルへ送られる指示です。デフォルトでは、生き生きとしながらも簡潔な、200語以内の要約を求めます。これらの設定はすべてのシーンに適用され、Roleplayの**Chat Summary**(チャットの要約)のプロンプトとは別のものです。[Memory Recallとチャットの要約](../agents/memory.md#chat-summary-roleplay)を参照してください。
+
+1. シーンバーの**End Scene**(シーンを終了)をクリックします。
+2. **Save as template**(テンプレートとして保存)をクリックして名前を入力し、開いたボックスで**Save as template**をクリックします。組み込みのデフォルトは変更できないため、自分のコピーを編集します。
+3. **Scene Summary Prompt**の下の文章を編集します。欄の外をクリックすると、変更が保存されます。
+4. **Maximum words**(最大語数)に数値を入力します。指示の中の`{{maxWords}}`は、この数値に置き換わります。
+5. 今すぐ要約を書くには、**End Scene**をクリックします。今は書かない場合は、**Cancel**をクリックします。どちらの場合も、設定は保存されたままです。
+
+プロンプトを切り替えるには、**Scene Summary Prompt**の横にあるリストから、保存済みのテンプレートか**Built-in default**(内蔵のデフォルト)を選びます。**Delete template**(テンプレートを削除)は、選択中のテンプレートを削除します。**Restore defaults**(デフォルトを復元)は、組み込みのデフォルトと200語に戻します。テンプレートは残ります。
 
 ## メッセージからシーンを複製する
 

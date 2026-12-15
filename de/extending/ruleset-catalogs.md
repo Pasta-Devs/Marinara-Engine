@@ -56,7 +56,7 @@ Der Kopf steht in `catalogs` auf der obersten Ebene der Datei neben `gm`.
 - `rows`: Was die Auswahl des Eintrags schreibt, eine bis sechs Zeilen. `list` ist eine der `feeds`-Listen des Katalogs. Die Schlüssel von `values` sind die Spalten-IDs dieser Liste.
 - `creature`: Ein Gegner statt Zeilen in einem Katalog, dessen `holds` Kreaturen angibt. Ein Eintrag enthält genau eines von `rows` oder `creature`. Eine Kreatur trägt kein `mechanics`; sie beschreibt ihr Verhalten in ihren eigenen Aktionen.
 
-Jeder Wert wird gegen die Spalten der Zielliste geprüft. Ein falsch geschriebener Spaltenname oder eine Zahl außerhalb des Spaltenbereichs wird daher zusammen mit dem zugehörigen Eintrag gemeldet. Einträge innerhalb der Regelsatzdatei werden beim Laden des Regelsatzes geprüft, bei einer importierten Datei also beim Import. Eine separate Katalogdatei eines Pakets wird geprüft, sobald die Auswahl sie erstmals anfordert. Hat die Datei einen Fehler, zeigt die Auswahl dessen Gründe statt Einträgen.
+Jeder Wert wird gegen die Spalten der Zielliste geprüft. Ein falsch geschriebener Spaltenname oder eine Zahl außerhalb des Spaltenbereichs wird daher zusammen mit dem zugehörigen Eintrag gemeldet. Einträge innerhalb der Regelsatzdatei werden beim Laden des Regelsatzes geprüft, bei einer importierten Datei also beim Import. Eine separate Katalogdatei eines Pakets wird zusammen mit der Regelsatzdatei daneben geprüft, wenn das Paket installiert oder seine Paketdatei importiert wird, und erneut, sobald die Auswahl sie erstmals anfordert. Hat die Datei einen Fehler, zeigt die Auswahl dessen Gründe statt Einträgen.
 
 ## Ein Eintrag, mehrere Listen
 

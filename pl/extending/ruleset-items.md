@@ -542,7 +542,7 @@ Twoje `currencies` to pieniądze drużyny. Moneta jest przedmiotem w torbach, st
 - `group`: sprzęt, który postać bierze raz z każdej grupy (komplet klasy i komplet pochodzenia). Ponowne wzięcie tej samej grupy to wybór, którego gracz dokonuje w oknie dialogowym, i dodaje do tego, co już jest w torbie. Sprzęt bez grupy stanowi własną grupę, nigdy tożsamą z grupą o tej samej nazwie.
 - `fits` odczytuje arkusz bez stanu bieżącego, tak jak noszenie. Wpływa tylko na kolejność listy.
 - Wzięcie jest typu wszystko albo nic: sprzęt zbyt ciężki dla niosącego jest odrzucany w całości, a okno dialogowe podaje jego wagę w porównaniu z tym, co niosący może jeszcze unieść. Przedmiot usunięty z gry przez warstwę jest pomijany i wymieniany z nazwy, podobnie jak lista, której wszystkie przedmioty warstwa usuwa; monety rodzaju usuniętego przez warstwę są wypłacane w największej pozostałej monecie o tej samej wartości, a okno dialogowe tak je pokazuje. Sprzęt, z którego nic nie zostało, jest odrzucany, więc nigdy nie jest oznaczany jako wzięty na próżno. Usługa nigdy nie jest oferowana z listy.
-- Import sprawdza każdy przedmiot (w katalogu wewnątrz definicji; katalog we własnym pliku jest sprawdzany przy wzięciu sprzętu), monetę, zwykły przedmiot i odwołanie `fits`, odrzuca usługę i odrzuca liczbę, która wymagałaby więcej stosów, niż torba mieści naraz.
+- Import sprawdza każdy przedmiot (przedmiot z katalogu we własnym pliku jest sprawdzany podczas instalacji pakietu lub importu jego pliku pakietu), monetę, zwykły przedmiot i odwołanie `fits`, odrzuca usługę i odrzuca liczbę, która wymagałaby więcej stosów, niż torba mieści naraz.
 
 <a id="markets"></a>
 

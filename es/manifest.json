@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "5867c7c2e497e6fd54b23144b247b781dd811cdf2dd8e33a3e9de5051a7c5107",
-      "bytes": 242081
+      "sha256": "ca3b3a3d9679296b967bfedb1c3fd3824aba7fe51a4eb85f3da125f6c085b204",
+      "bytes": 244435
     },
     {
       "path": "development/overworld-games.md",
@@ -434,8 +434,8 @@
     },
     {
       "path": "extending/ruleset-catalogs.md",
-      "sha256": "f6edcb3acbf6f29f208b0e9c2090a90c161a18367445cb177d4518c3af816013",
-      "bytes": 17350
+      "sha256": "f7a87400f15c82332dd30e158a3471ff6a118c49008a91dc8ae32057d7e727e2",
+      "bytes": 17480
     },
     {
       "path": "extending/ruleset-character-builder.md",
@@ -449,12 +449,12 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "bc8051dd79109f88e08d670394c0667bc6631c139b7a737f13e0bfa0a40ee646",
-      "bytes": 167174
+      "sha256": "50950dab55b81cfb61c0065a301a5ada1cfb2c4eedd82f7f830c5aa332a3a96c",
+      "bytes": 167243
     },
     {
       "path": "extending/ruleset-items.md",
-      "sha256": "410159dc60a7bcb04efbc07eaf0c31c79807cb653519ac6e697bc85da71dbb6c",
+      "sha256": "58078c6cc14adfbf23590ac65011b21df063215a77c72b2a35067ced02413a24",
       "bytes": 89722
     },
     {
@@ -464,8 +464,8 @@
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "8b6e59a4978777e0fc048ccda881b81a7413c0d0df815fe1f4bc55432935529a",
-      "bytes": 533841
+      "sha256": "d691ca958818ea864b1f5c2d90f7a85a3dc1d8e15e9d9d073c61b18438812674",
+      "bytes": 534089
     },
     {
       "path": "extending/ruleset-sheets.md",
@@ -754,8 +754,8 @@
     },
     {
       "path": "roleplay/scenes.md",
-      "sha256": "ef89835a3d92f5a7ac437133379e4aec77977674c1ac08d8ed6df0549a62ecda",
-      "bytes": 7329
+      "sha256": "2f471e9efc885b2025e7323c557941e6f8885494532cf4859456b874b18259f8",
+      "bytes": 8943
     },
     {
       "path": "settings/settings-overview.md",

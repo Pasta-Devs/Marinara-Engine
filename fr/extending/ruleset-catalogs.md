@@ -56,7 +56,7 @@ L'en-tête va dans `catalogs`, au premier niveau du fichier, à côté de `gm`.
 - `rows` : ce qu'écrit le choix, entre une et six lignes. `list` appartient à `feeds` ; les clés de `values` sont les identifiants de colonnes de cette liste.
 - `creature` : un adversaire plutôt que des lignes, dans un catalogue dont `holds` indique des créatures. Une entrée a exactement l'un de `rows` ou `creature`. Une créature ne porte pas `mechanics` : elle exprime ses effets dans ses actions.
 
-Chaque valeur est vérifiée contre les colonnes cibles. Un nom mal écrit ou un nombre hors limites est signalé avec son entrée d'origine. Les entrées dans le fichier de règles sont vérifiées à son chargement, donc à l'importation pour un fichier importé. Un catalogue séparé de package est vérifié lorsque le sélecteur le demande pour la première fois ; s'il contient une erreur, il montre les raisons plutôt que des entrées.
+Chaque valeur est vérifiée contre les colonnes cibles. Un nom mal écrit ou un nombre hors limites est signalé avec son entrée d'origine. Les entrées dans le fichier de règles sont vérifiées à son chargement, donc à l'importation pour un fichier importé. Un catalogue séparé de package est vérifié avec le fichier de règles qui l'accompagne lorsque le package est installé ou que son fichier de package est importé, puis de nouveau lorsque le sélecteur le demande pour la première fois ; s'il contient une erreur, il y montre les raisons plutôt que des entrées.
 
 ## Une entrée, plusieurs listes
 

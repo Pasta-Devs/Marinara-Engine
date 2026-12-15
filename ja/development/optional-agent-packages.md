@@ -19,6 +19,8 @@ Marinara Engineの基本配布物には、任意のエージェントと機能�
 
 パッケージは、バージョン管理されたMarinaraの機能APIを対象にします。エンジン内部のプライベートなソースパスをインポートしてはいけません。
 
+クライアント側のエントリーポイントは、EngineのページのContent Security Policyの下で動きます。このポリシーはWebAssemblyのコンパイルと実行を許可しますが、`eval()`と`new Function()`は拒否します。古いEngineはWebAssemblyを拒否するため、WebAssemblyを使うパッケージはCapability API 1.861を宣言してください。
+
 クライアント側の機能要素には、Engineが選択しているUIのロケールが`lang`属性と`dir`属性、および
 `capabilityProps.localization`オブジェクトを通じて渡されます。パッケージが持つ画面は独自のロケールファイルを保持し、訳がなければパッケージ側の
 英語にフォールバックします。Engineはパッケージのプロンプトや、パッケージが定義した機械向けの値を翻訳しません。ロケールが変わったときは既存の
@@ -1322,6 +1324,19 @@ if (item) {
 
 1.838より前は、`data`はフラットなペルソナの行でした(`data.appearance`、JSONテキストの`data.tags`)。レコードのフィールドと`data.extensions.<key>`を優先して両方の形を読めば、パッケージの1つのバージョンが古いEngineでも新しいEngineでも動きます。書き込み(`createPersona`、`updatePersona`)が受け取るフィールドは、これまでと同じです。
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: Speakと同じ方法で読み上げ用のテキストを整える
+
+`services.tts.ttsService.cleanSpeechText(text)`は、ユーザーが保存した音声合成の設定でテキストを整えたあとに、その行が読み上げるべきテキストを返します。Speakと自動再生はすべての行を同じクリーンアップに通すため、`speak`または`speakSequence`で自分の行を読み上げるパッケージも、これを使えば、ユーザーがそこで省略すると選んだもの(角括弧内のテキスト、タグの中身、コードブロックなど)を省略し、Markdownとシーンタグを取り除けます。読み上げるものが何も残らない場合は`""`を返すので、その行は飛ばしてください。
+
+- 同期的に動作します。Speakが読み込み済みの設定を読み取り、サーバーを呼び出すことはありません。設定が読み込まれるまでは、デフォルトの設定が適用されます。
+- 結果は、音声合成に渡すための1行のプレーンテキストです。表示には引き続き元のテキストを使ってください。
+- 整えるのはテキストだけです。**Only read dialogues**(せりふだけを読み上げる)のためにせりふを抜き出すことも、返信を話者ごとに分けることも、声を選ぶこともしません。それらはSpeakが別に行います。**Only read dialogues**がオンでも、`cleanSpeechText('She walks. "Hello."')`は地の語りもそのまま返します。そのため、地の語りを読み上げるパッケージは、それを飛ばすかどうかを自分で決めます。
+- 整えたテキストは、`prepareAudio`と、あとで呼び出す`speak`または`speakSequence`の両方に渡してください。キャッシュは`cacheKey`だけでクリップを探すため、整える前のテキストから用意したクリップが、整えた行の代わりに再生されてしまいます。
+
+権限は必要ありません。古いEngineにはこのメソッドがないため、`typeof ttsService.cleanSpeechText === "function"`を確認し、独自のクリーンアップをフォールバックとして残してください。パッケージがこれなしでは動かない場合にだけ、1.858を宣言してください。
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: 音声クリップを先に用意する
@@ -1745,6 +1760,8 @@ Capability API **1.381**以降では、`__MARINARA_HOST__.services.audio`がEngi
 特定の接続を必要とするパッケージは、再生前に保存済みのIDを検証してください。
 
 行の再生前に音声クリップを作るには、[Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead)を参照してください。
+
+読み上げる前に行のテキストをSpeakと同じ方法で整えるには、[Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does)を参照してください。
 
 - `createPlayer()`は、`unlock()`、`playMusic(tag, assets?)`、
   `stopMusic(immediate?)`、`playSfx(tag, assets?, loopCount?)`、`setVolumes({ music, sfx })`、

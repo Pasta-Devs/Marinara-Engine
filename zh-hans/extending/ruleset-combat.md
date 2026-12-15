@@ -677,7 +677,7 @@ Engine 为双方用已有符号购买价值最高的消费，对玩家和对手�
 - `resist`、`vulnerable`、`immune`：伤害类型，不区分大小写匹配；如果声明了 `combat.damageTypes`，还会据此验证。`resist` 或 `immune` 项还可以说明什么能穿透它，`{ "type": "tearing", "except": ["silver"] }`：来自带有其中某个物品标签的武器物品的打击按原样承受（Capability API 1.55，见[战斗中的武器](ruleset-items.md#weapons-in-a-fight)），`damage.qualities` 或目录条目 `mechanics.qualities` 指定了其中之一的行动也一样（Capability API 1.101）。`conditionImmunities` 指定你自己的状态，或你的 `combat.levels` 读取的轨道（Capability API 1.115）。
 - `tier`：属于 `combat.threat` 的哪一档。
 - `loot`(Capability API 1.63)：打赢战斗时为它掷的战利品表 ID(见[战利品](ruleset-items.md#loot))。
-- `inventory`(Capability API 1.795)：战斗开始时它可能随身携带的物品，最多 16 行。每行指定你的一个物品（`item`，写作 `<catalog>/<entry>`）或一张战利品表（`table`），并带有 `chance`（按百分制，默认为 100）和 `count`（数字或骰子，默认为 1；若为表，就掷这么多次）。它会在战斗中使用能用的物品：带 `sheet` 的生物像队伍成员一样使用物品，普通数值块则使用其 `use` 会在使用时消耗物品、且不读取使用者任何内容的物品（药水、油）。它被击败时，剩余物品会和其 `loot` 一起掉落；逃跑的生物则会把物品带走。游戏主持人（GM）也可以改为给对手指定携带物品（遭遇战中的 `carrying`），以此替代这些行。
+- `inventory`(Capability API 1.795)：战斗开始时它可能随身携带的物品，最多 16 行。每行指定你的一个物品（`item`，写作 `<catalog>/<entry>`）或一张战利品表（`table`），并带有 `chance`（按百分制，默认为 100）和 `count`（数字或骰子，默认为 1；若为表，就掷这么多次）。如果 `item` 指向的不是你的物品（例如一个法术），会被拒绝。它会在战斗中使用能用的物品：带 `sheet` 的生物像队伍成员一样使用物品，普通数值块则使用其 `use` 会在使用时消耗物品、且不读取使用者任何内容的物品（药水、油）。它被击败时，剩余物品会和其 `loot` 一起掉落；逃跑的生物则会把物品带走。游戏主持人（GM）也可以改为给对手指定携带物品（遭遇战中的 `carrying`），以此替代这些行。
 - `traits`：展示给 Game Master 的简短名称与文本对。它们从不自动结算，因此凡是涉及数值的内容都应写入行动。
 - `signaturePoints`：在自己的回合开始时补回的点数，用于支付 `signature` 行动。
 - `riders`：最多四项，与目录条目的 `rider` 相同，只是写在块上。每项形如 `{ "id": "pack", "name": "Pack", "on": "hit", "oncePer": "turn" | "round", "amount": { "dice": "1d6" } }`，可选 `type`，还可用 `actions` 指定它在本块哪些行动上触发。块的附加效果不读取人物卡列表，所以没有 `sources` 和 `requires` 这两个键。写成人物卡的生物则和角色一样，获得其列表携带的附加效果。

@@ -56,7 +56,7 @@ O cabeçalho fica em `catalogs`, no nível superior do arquivo, ao lado de `gm`.
 - `rows`: o que a escolha escreve, de uma a seis linhas. `list` pertence a `feeds`; as chaves de `values` são os IDs de colunas dessa lista.
 - `creature`: um oponente em vez de linhas, num catálogo cujo `holds` indica criaturas. Cada entrada tem exatamente um entre `rows` e `creature`. Uma criatura não contém `mechanics`: informa seus efeitos nas próprias ações.
 
-Cada valor é verificado contra as colunas de destino. Nome incorreto ou número fora da faixa é informado com sua entrada de origem. Entradas incluídas no arquivo de regras são verificadas ao carregá-lo, o que significa durante a importação de um arquivo importado. Um catálogo separado de pacote é verificado na primeira solicitação do seletor; se tiver erro, mostra os motivos em vez das entradas.
+Cada valor é verificado contra as colunas de destino. Nome incorreto ou número fora da faixa é informado com sua entrada de origem. Entradas incluídas no arquivo de regras são verificadas ao carregá-lo, o que significa durante a importação de um arquivo importado. Um catálogo separado de pacote é verificado junto com o arquivo de regras ao lado dele quando o pacote é instalado ou o arquivo de pacote é importado, e de novo na primeira solicitação do seletor, onde um arquivo com erro mostra os motivos em vez das entradas.
 
 ## Uma entrada, várias listas
 

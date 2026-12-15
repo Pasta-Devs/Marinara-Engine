@@ -885,3 +885,12 @@ Precedents from the six-issue catchup (#10070, #10079, #10086, #10191, #10284 an
 - Reused floating labels remain **Float Chats**(チャットをフローティング表示), **Float Settings**(Settingsをフローティング表示), **Drag and drop it**(ドラッグ&ドロップしてください) and **Dock Settings back into the sidebar**(Settingsをサイドバーに戻す). See `chats/managing-chats.md` and `settings/settings-overview.md`. **Keep editing**(編集を続ける), **Discard**(破棄) and **Save & close**(保存して閉じる) appear in `connections/organizing-connections.md`.
 - New headings: ワードローブでの着せ替え, CharactersとPersonasの間でのカードの移動, カードのライブラリー(形式12), モデルの設定ウィンドウ(コンピューター). Linked Wardrobe/move headings carry their English-slug anchors. Technical terms retain ライブラリー, キュー, ロック, トランザクション and コミット. Keyword limits are **各ターンにキャラクター1人あたり**, not per reply; outfit negative tags join the card's ネガティブタグ.
 - The #10410 update reuses existing field labels and browser/device vocabulary. It establishes no new gloss precedent.
+
+## Scene Summary Prompt, clean speech text and Content Security Policy (2026-12-15, #10837, #10839, #10859, #10860)
+
+- `roleplay/scenes.md` (#10859): `ui/ja.json` has no `chat.sceneSummary.*` value yet, so these glosses are coined (recheck when the UI pack ships those keys): **Scene Summary Prompt**(シーンの要約プロンプト), after *scene summary* シーンの要約 (`chat.advancedMemory.kind.scene`, `agents/memory.md`); **Save as template**(テンプレートとして保存), as the prose in `agents/hierarchical-maps.md`; **Maximum words**(最大語数), with *words* as 語 (200語, as 50～100語 in `agents/memory.md`). **Delete template**(テンプレートを削除) follows `ui.chat.summaryprompttemplaterow.deleteTemplate`; **Restore defaults**(デフォルトを復元) keeps `prompts/presets.md`, not `presets.builtIn.restoreDefaults` (デフォルトに戻す).
+- The window reuses shipped strings: **End Scene**(シーンを終了) is `ui.chat.endscenebar.endScene`, **Built-in default**(内蔵のデフォルト) `ui.chat.summarypopover.builtInDefault`. Prose *built-in default* stays 組み込みのデフォルト, as in `chats/guided-and-impersonate.md` (prose term ≠ UI label, §2).
+- `development/optional-agent-packages.md` (#10860): **Content Security Policy** stays Latin, unbolded and unglossed as in EN (not コンテンツセキュリティポリシー), then このポリシー. *WebAssembly* stays Latin, as in `TROUBLESHOOTING.md`.
+- Capability API 1.858 (#10839): *clean* (speech text) is 整える (読み上げ用のテキストを整える, 整える前のテキスト), the noun *cleanup* クリーンアップ, *scene tags* シーンタグ.
+
+These are translation choices, not a new native-reader review.

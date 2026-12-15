@@ -916,3 +916,12 @@ Precedents from the five-issue catchup (#10070, #10079, #10086, #10191, #10284),
 - Older Portuguese-bold Appearance labels remain accepted historical drift outside these additions. Historical glossary claims about UI coverage describe their dated snapshots: Wardrobe, move, tracker and NovelAI labels listed here now have shipped Portuguese values, while the two per-picture keys above still do not. This does not imply that every formerly missing UI key has shipped.
 
 These are translation choices checked by AI-assisted independent review, not a native-human review.
+
+## Scene Summary Prompt, Content Security Policy, Capability API 1.858 (2026-12-15, #10837, #10839, #10859, #10860)
+
+- `roleplay/scenes.md` (#10859): `ui/pt-BR.json` has no `chat.sceneSummary.*` value yet, so **Scene Summary Prompt** (prompt do resumo da cena), built on the pack's **o resumo da cena** (`agents/memory.md`, `chat.advancedMemory.kind.scene`), and **Maximum words** (máximo de palavras) are coined; recheck them when the UI pack ships those keys. The window's other labels reuse existing glosses, with a template as **o modelo**.
+- English dropped the **End and save summary?** confirmation for the **End Scene** window (`a janela **End Scene**`, like **Scene Prompt Setup**), so the **Yes** (sim) gloss moved to the **Discard** row.
+- `development/optional-agent-packages.md` (#10860): *Content Security Policy* is **a política de segurança de conteúdo (Content Security Policy)**, unbolded as in English, with the English name in parentheses at first mention. It is feminine, like the pack's `CSP` (`development/multiplayer.md:25`, `development/personal-extensions.md:55`).
+- Capability API 1.858 (#10839): *speech text* is **o texto de fala** and its *cleanup* **a limpeza**.
+
+These are translation choices, not a new native-reader review.

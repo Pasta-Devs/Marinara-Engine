@@ -19,6 +19,8 @@ Un paquete de agente puede aportar uno o más agentes declarativos y capacidades
 
 Los paquetes apuntan a una API de capacidades de Marinara con versión. No deben importar rutas de código privadas del motor.
 
+Los puntos de entrada del cliente se ejecutan bajo la Content Security Policy (política de seguridad de contenido) de la página del Engine, que les permite compilar y ejecutar WebAssembly pero rechaza `eval()` y `new Function()`. Un paquete que usa WebAssembly declara Capability API 1.861, porque los Engines anteriores lo rechazan.
+
 Los elementos de capacidad del cliente reciben la configuración regional de la interfaz elegida en el Engine a través de sus atributos `lang` y `dir` y del objeto
 `capabilityProps.localization`. Las interfaces propias del paquete conservan sus propios archivos de idioma y recurren al inglés del paquete; el Engine no traduce los prompts del paquete ni los valores de máquina escritos por el paquete. Los cambios de idioma reutilizan el evento
 `marinara-capability-props` existente, para que una interfaz instalada pueda volver a renderizarse sin reiniciar el Engine.
@@ -1440,6 +1442,19 @@ if (item) {
 
 Antes de 1.838, `data` era la fila plana de la persona (`data.appearance`, `data.tags` como texto JSON). Lee ambas formas, prefiriendo los campos del registro y `data.extensions.<key>`, para que una sola versión del paquete funcione en Engines más antiguos y más nuevos. Las escrituras (`createPersona`, `updatePersona`) aceptan los mismos campos que antes.
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: limpiar el texto de voz como lo hace Speak
+
+`services.tts.ttsService.cleanSpeechText(text)` devuelve el texto que debe leer una línea después de que lo limpien los ajustes de texto a voz guardados del usuario. Speak y la reproducción automática pasan cada línea por la misma limpieza, así que un paquete que da voz a sus propias líneas con `speak` o `speakSequence` omite lo que el usuario eligió omitir allí, como el texto entre corchetes, el contenido de las etiquetas y los bloques de código, y quita el markdown y las etiquetas de escena. Devuelve `""` cuando no queda nada que decir, así que omite esa línea.
+
+- Es síncrono. Lee los ajustes que Speak ya cargó y nunca llama al servidor. Hasta que se cargan, se aplican los ajustes predeterminados.
+- El resultado es texto plano en una sola línea para la síntesis. Sigue mostrando el texto original.
+- Solo limpia el texto. No selecciona el diálogo para **Only read dialogues** (Leer solo los diálogos), ni divide una respuesta por hablantes ni elige voces; Speak hace eso por separado. Con **Only read dialogues** activado, `cleanSpeechText('She walks. "Hello."')` sigue devolviendo la narración, así que un paquete que da voz a la narración decide por su cuenta si la omite.
+- Pasa el texto limpio tanto a `prepareAudio` como al `speak` o `speakSequence` posterior. La caché encuentra un clip solo por su `cacheKey`, así que un clip preparado a partir del texto sin limpiar se reproduciría en lugar de la línea limpia.
+
+No necesita ningún permiso. Los Engines anteriores no tienen el método, así que comprueba `typeof ttsService.cleanSpeechText === "function"` y conserva tu propia limpieza como respaldo. Declara 1.858 solo si el paquete no puede funcionar sin él.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: preparar clips de voz por adelantado
@@ -1916,6 +1931,8 @@ conexión de voz guardada no está disponible, se rechaza la reproducción en ve
 conexión. Los paquetes que requieran una conexión concreta deben validar el ID guardado antes de reproducir.
 
 Para crear clips de voz antes de que se reproduzcan sus líneas, consulta [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
+
+Para limpiar el texto de una línea como lo hace Speak antes de darle voz, consulta [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
 
 - `createPlayer()` devuelve un reproductor independiente con `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

@@ -1584,3 +1584,11 @@ These are translation choices, not a new native-reader review.
 - Floating-panel text reuses **Float Chats** *(pływające okno czatów)* and **Drag and drop it** *(przeciągnij i upuść)*. **Chats** *(Czaty)* follows current `navigation.topbar.chats`; **Connections** *(Połączenia)* keeps the pack precedent. Evidence: `pl/settings/settings-overview.md` and `pl/chats/managing-chats.md`.
 
 Earlier glossary UI-coverage counts and missing-key notes describe historical snapshots. Current `ui/pl.json` has extensive wardrobe and library-move translations; those historical notes do not establish that these labels remain untranslated. These choices received AI-assisted independent review, not native-human review.
+
+## Scene Summary Prompt, Content Security Policy and cleanSpeechText (2026-12-15, #10837, #10859, #10860, #10839)
+
+- `ui/pl.json` has no `chat.sceneSummary.*` value yet. **Scene Summary Prompt** (prompt podsumowania sceny), **Save as template** (zapisanie jako szablon), **Maximum words** (maksymalna liczba słów) and **Delete template** (usunięcie szablonu, after "Usuń szablon") are coined in `roleplay/scenes.md`. **Built-in default** reuses `ui.chat.summarypopover.builtInDefault`, but its gloss (wbudowany domyślny) agrees with *prompt*, not "Wbudowane domyślne" (R-119). Recheck them when the UI pack ships those keys.
+- English dropped the **End and save summary?** step, so the one-time **Yes** (tak) gloss moved to the **Discard** row (`roleplay/scenes.md:44`, R-113).
+- `development/optional-agent-packages.md`: *Content Security Policy* stays English and unbolded behind the carrier **zasady** (podlegają zasadom Content Security Policy strony aplikacji Marinara Engine); `development/personal-extensions.md`'s "polityka strony … CSP" is a different sentence and stays. *Clean speech text* is **czyszczenie tekstu mowy** (cleaned text **oczyszczony tekst**), and unbolded *Speak* (the feature) is **funkcja Speak**, after **funkcja Text to Speech**.
+
+These are translation choices, not a new native-reader review.

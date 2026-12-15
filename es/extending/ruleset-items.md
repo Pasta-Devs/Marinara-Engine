@@ -542,7 +542,7 @@ Tus `currencies` son el dinero del grupo. Una moneda es un objeto en las bolsas,
 - `group`: el equipo que un personaje toma una vez por grupo (el de una clase y el de un trasfondo). Volver a tomar el mismo grupo es una decisión que el jugador toma en el cuadro de diálogo, y se suma a lo que ya hay en la bolsa. El equipo sin grupo es su propio grupo, nunca el mismo que un grupo con el mismo nombre.
 - `fits` lee la ficha sin su estado vivo, igual que la carga. Solo ordena la lista.
 - Tomarlo es todo o nada: el equipo demasiado pesado para quien lo va a llevar se rechaza entero, y el cuadro de diálogo indica cuánto pesa frente a lo que aún puede llevar. Un objeto que una capa saca de la partida se omite y se nombra, igual que una lista de la que saca todos los objetos; las monedas de un tipo que una capa saca se pagan en la moneda más grande que quede del mismo valor, y el cuadro de diálogo las muestra así. Se rechaza el equipo del que no queda nada, para que nunca se marque como tomado a cambio de nada. Un servicio nunca se ofrece desde una lista.
-- La importación comprueba cada objeto (en un catálogo incluido en el archivo; un catálogo en su propio archivo se comprueba al tomar el equipo), moneda, objeto simple y referencia `fits`, rechaza un servicio y rechaza una cantidad que necesitaría más pilas de las que admite una bolsa a la vez.
+- La importación comprueba cada objeto (uno de un catálogo en su propio archivo, cuando se instala el paquete o se importa su archivo de paquete), moneda, objeto simple y referencia `fits`, rechaza un servicio y rechaza una cantidad que necesitaría más pilas de las que admite una bolsa a la vez.
 
 <a id="markets"></a>
 

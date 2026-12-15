@@ -542,7 +542,7 @@ Tes `currencies` sont l'argent de l'équipe. Une pièce est un objet dans les sa
 - `group` : l'équipement qu'un personnage prend une fois par groupe (celui d'une classe et celui d'un historique). Reprendre le même groupe est un choix que le joueur fait dans la boîte de dialogue, et cela s'ajoute à ce qui est déjà dans le sac. Un équipement sans groupe forme son propre groupe, jamais identique à un groupe du même nom.
 - `fits` lit la fiche sans son état vivant, comme le transport. Il ne fait qu'ordonner la liste.
 - La prise est tout ou rien : un équipement trop lourd pour son porteur est refusé en entier, et la boîte de dialogue indique son poids par rapport à ce que le porteur peut encore transporter. Un objet qu'une couche retire du jeu est laissé de côté et nommé, tout comme une liste dont elle retire tous les objets ; les pièces d'une monnaie qu'une couche retire sont payées dans la plus grosse pièce restante de même valeur, et la boîte de dialogue les affiche ainsi. Un équipement dont il ne reste rien est refusé, pour qu'il ne soit jamais marqué comme pris pour rien. Un service n'est jamais proposé depuis une liste.
-- L'importation vérifie chaque objet (dans un catalogue intégré ; un catalogue dans son propre fichier est vérifié quand l'équipement est pris), pièce, objet ordinaire et référence `fits`, refuse un service, et refuse une quantité qui nécessiterait plus de piles qu'un sac n'en accepte à la fois.
+- L'importation vérifie chaque objet (pour un catalogue dans son propre fichier, quand le package est installé ou que son fichier de package est importé), pièce, objet ordinaire et référence `fits`, refuse un service, et refuse une quantité qui nécessiterait plus de piles qu'un sac n'en accepte à la fois.
 
 <a id="markets"></a>
 

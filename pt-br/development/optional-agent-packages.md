@@ -19,6 +19,8 @@ Um pacote de agente pode entregar um ou mais agentes declarativos e, opcionalmen
 
 Cada pacote é feito para uma versão específica da API de capacidades do Marinara. Nenhum pacote pode importar caminhos internos do código do Engine.
 
+Os pontos de entrada no cliente rodam sob a política de segurança de conteúdo (Content Security Policy) da página do Engine, que permite compilar e executar WebAssembly, mas recusa `eval()` e `new Function()`. Um pacote que usa WebAssembly declara a Capability API 1.861, porque Engines mais antigos o recusam.
+
 Os elementos de capacidade do cliente recebem o idioma de interface escolhido no Engine pelos atributos `lang` e `dir` e pelo
 objeto `capabilityProps.localization`. As interfaces do pacote mantêm os próprios arquivos de idioma e recorrem ao inglês
 do pacote quando falta uma tradução; o Engine não traduz os prompts do pacote nem os valores de máquina definidos por ele. A troca de idioma reaproveita
@@ -1333,6 +1335,19 @@ if (item) {
 
 Antes da 1.838, `data` era a linha plana da persona (`data.appearance`, `data.tags` como texto JSON). Leia os dois formatos, preferindo os campos do registro e `data.extensions.<key>`, para que uma única versão do pacote funcione em Engines mais antigos e mais novos. As gravações (`createPersona`, `updatePersona`) aceitam os mesmos campos de antes.
 
+<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>
+
+### Capability API 1.858: limpar o texto de fala como o Speak faz
+
+`services.tts.ttsService.cleanSpeechText(text)` retorna o texto que uma fala deve dizer depois que as configurações de conversão de texto em fala salvas pelo usuário o limpam. O Speak e a reprodução automática passam cada fala pela mesma limpeza, então um pacote que dá voz às próprias falas com `speak` ou `speakSequence` pula o que o usuário escolheu pular ali, como texto entre colchetes, conteúdo de tags e blocos de código, e remove o markdown e as tags de cena. Ele retorna `""` quando não sobra nada para dizer; nesse caso, pule essa fala.
+
+- É síncrono. Ele lê as configurações que o Speak já carregou e nunca chama o servidor. Até que elas sejam carregadas, valem as configurações padrão.
+- O resultado é texto simples, em uma única linha, para a síntese. Continue mostrando o texto original.
+- Ele só limpa o texto. Não separa os diálogos para **Only read dialogues** (ler só os diálogos), não divide uma resposta entre falantes e não escolhe vozes; o Speak faz isso separadamente. Com **Only read dialogues** ativado, `cleanSpeechText('She walks. "Hello."')` ainda retorna a narração, então um pacote que dá voz à narração decide por conta própria se deve pulá-la.
+- Passe o texto limpo tanto para `prepareAudio` quanto para o `speak` ou `speakSequence` posterior. O cache encontra um clipe só pelo `cacheKey`, então um clipe preparado a partir do texto bruto tocaria no lugar da fala limpa.
+
+Não precisa de permissão. Engines mais antigos não têm o método, então verifique `typeof ttsService.cleanSpeechText === "function"` e mantenha a sua própria limpeza como alternativa. Declare 1.858 só quando o pacote não funcionar sem ele.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: preparar clipes de voz com antecedência
@@ -1747,6 +1762,8 @@ Pacotes do servidor podem usar `api.runtime.integrations` para acessar os servi�
 A partir da Capability API **1.381**, `__MARINARA_HOST__.services.audio` fornece reprodução e seleção de recursos pelo Engine. Declare essa versão secundária no manifesto do pacote e atualize o Engine junto com o pacote. A fala continua em `services.tts`; música e efeitos sonoros usam `services.audio`. `services.tts.ttsService.speakSequence(requests, id?, options?)` aceita `options.audioConnectionId` desde a versão 1.381, aplicando a conexão de fala selecionada a cada trecho e mantendo a voz de cada solicitação. Deixe o valor indefinido para usar o padrão normal ou passe `""` para usar explicitamente as configurações antigas de TTS. Um `audioConnectionId` desconhecido, excluído, em quarentena ou que não seja de fala é ignorado, e a resolução normal de fala é executada: primeiro a seleção de fala salva, depois a conexão padrão/de fallback e, por fim, as configurações antigas. Se a própria seleção de fala salva estiver indisponível, a reprodução é recusada em vez de usar outra conexão. Pacotes que exigem uma conexão específica devem validar o ID salvo antes da reprodução.
 
 Para criar clipes de voz antes que as falas toquem, veja [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
+
+Para limpar o texto de uma fala como o Speak faz antes de dar voz a ela, veja [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
 
 - `createPlayer()` retorna um player independente com `unlock()`, `playMusic(tag, assets?)`, `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`, `setMuted(boolean)` e `dispose()`. Os volumes vão de 0 a 1. `assets` é um registro indexado por tag, cujas entradas têm `{ path: string, url?: string }`; os caminhos usam o servidor de recursos existente de Game, enquanto `url` pode apontar para um recurso do pacote. A reprodução reutiliza o crossfade, a nova tentativa de reprodução automática e o pool de efeitos sonoros do Engine. Chame `unlock()` diretamente em uma interação do usuário ao iniciar o áudio; as regras de reprodução automática do navegador continuam valendo.
 - Mantenha um player para a interface montada do pacote e chame `dispose()` ao desmontá-la. A limpeza para permanentemente o áudio daquele player, libera o contexto e os listeners de gestos e torna inertes as chamadas posteriores. Não para o Game nem o player de outro pacote. Crie outro player quando a interface for montada de novo.

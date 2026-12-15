@@ -40,11 +40,23 @@
 | 按钮 | 作用 |
 | --- | --- |
 | **Back to conversation**(返回聊天) | 回到开启这个场景的 Conversation 聊天。场景仍然开着。只有存在来源聊天时才显示。 |
-| **End Scene**(结束场景) | 保存一份摘要并结束场景。在 **End and save summary?** 处点击 **Yes**。 |
+| **End Scene**(结束场景) | 保存一份摘要并结束场景。会先打开 **End Scene** 窗口。 |
 | **Discard**(丢弃) | 删除场景，什么都不保存。在 **Discard scene?** 处点击 **Yes**。 |
 | **Convert**(转换) | 把场景变成一段独立的 Roleplay。见下文。 |
 
-**End Scene** 会显示 **Saving...**，把一份简短摘要作为记忆写进来源聊天，然后把你带回那里。**Discard** 什么都不留。两者都会把场景从你的聊天里移除。
+要结束场景，就在 **End Scene** 窗口里点击 **End Scene**。Marinara 把一份简短摘要作为记忆写进来源聊天时，按钮会显示 **Saving...**，然后把你带回那里。**Cancel** 会让场景保持打开。**Discard** 什么都不留。结束和丢弃都会把场景从你的聊天里移除。
+
+## 更改场景摘要的写法
+
+摘要遵循 **Scene Summary Prompt**(场景摘要提示词)，也就是在场景消息之后发给模型的指令。默认情况下，它要求写一份生动而简洁、最多 200 个词的摘要。这些设置适用于每个场景，与 Roleplay 的 **Chat Summary**(聊天摘要) 提示词相互独立。见[记忆功能](../agents/memory.md#chat-summary-roleplay)。
+
+1. 点击场景操作条上的 **End Scene**。
+2. 点击 **Save as template**(另存为模板)，输入一个名字，然后在弹出的对话框里点击 **Save as template**。内置默认值无法修改，所以你编辑的是自己的副本。
+3. 编辑 **Scene Summary Prompt** 下面的文字。在字段以外的地方点击一下，改动就会保存。
+4. 在 **Maximum words**(最大词数) 里输入一个数字。指令里的 `{{maxWords}}` 会替换成这个数字。
+5. 点击 **End Scene** 立即写出摘要，或者点击 **Cancel**。无论选哪个，你的设置都会保留。
+
+要切换提示词，就在 **Scene Summary Prompt** 旁边的列表里选一个已保存的模板，或者选 **Built-in default**(内置默认值)。**Delete template**(删除模板) 会删除选中的模板。**Restore defaults**(恢复默认值) 会改回内置默认值和 200 个词，同时保留你的模板。
 
 ## 从某条消息复刻场景
 
