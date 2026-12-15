@@ -7,9 +7,11 @@ import { chooseCharacter } from "./character-picker.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
 test("Numeric inputs keep selection when a saved value arrives before editing", async ({ page }) => {
-  // What's New shares the fixture's z-index, so if it opens after the fixture mounts it covers it. It opens once
-  // onboarding is done, which an earlier spec can have synced to the shared server.
+  // What's New shares the fixture's z-index, so if it opens after the fixture mounts it covers it, and the first-run
+  // welcome opens a few seconds after load and takes focus from the fixture. Onboarding is done and this version's
+  // notes are seen, so neither opens.
   await isolateSyncedUISettings(page);
+  await seedUIState(page, { hasCompletedOnboarding: true });
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
   await page.goto("/");
   await page.waitForFunction(() => "React" in globalThis && "ReactDOM" in globalThis);
@@ -70,7 +72,9 @@ test("Numeric inputs keep selection when a saved value arrives before editing", 
 });
 
 test("Untouched number fields commit nothing, and a cleared one reports on change", async ({ page }) => {
+  // As above: the first-run welcome would take focus mid-edit, and its blur would commit the cleared field again.
   await isolateSyncedUISettings(page);
+  await seedUIState(page, { hasCompletedOnboarding: true });
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
   await page.goto("/");
   await page.waitForFunction(() => "React" in globalThis && "ReactDOM" in globalThis);
