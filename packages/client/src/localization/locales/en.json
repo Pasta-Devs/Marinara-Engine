@@ -12101,7 +12101,7 @@
   "ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOn": "Each turn sends your persona's Public Face in place of its Description, Personality, Backstory, Appearance, Scenario and Example Dialogue. A persona with an empty Public Face is sent in full. Impersonate still reads the full persona, and agents follow their own Persona setting.",
   "ui.chat.chatsettingsdrawer.sendTheMatchingCharacterAvatarOrSpriteAsA": "Send the matching character avatar or sprite as a reference image for generated selfies when the provider supports it.",
   "ui.chat.chatsettingsdrawer.sequential": "Sequential",
-  "ui.chat.chatsettingsdrawer.setsTheChatWideCeilingCharacterCapsCanOnly": "Sets the chat-wide ceiling; character caps can only lower it. Higher ceilings may create many model requests and notifications.",
+  "ui.chat.chatsettingsdrawer.setsTheChatWideCeilingCharacterCapsCanOnly": "Limits how many check-ins and Character Exchange messages happen per day; character caps can only lower it. How often they come depends on each character's Talkativeness or schedule and on your status, not on this number.",
   "ui.chat.chatsettingsdrawer.sFirstMessageToTheChat": "'s first message to the chat?",
   "ui.chat.chatsettingsdrawer.showSceneVideoControlsAndAllowManualVideoGeneration": "Show scene-video controls and allow manual Game video generation.",
   "ui.chat.chatsettingsdrawer.showStoryboardControlsAndAllowAutomaticKeyframeMedia": "Show storyboard controls and allow automatic keyframe illustrations or videos for this game.",
