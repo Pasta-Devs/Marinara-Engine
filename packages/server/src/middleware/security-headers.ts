@@ -29,7 +29,8 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "script-src 'self' https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com",
+  // 'wasm-unsafe-eval' lets package client scripts compile WebAssembly (#10847); eval() and new Function() stay refused.
+  "script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
