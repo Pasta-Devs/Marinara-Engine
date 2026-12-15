@@ -19,7 +19,7 @@ An agent package may contribute one or more declarative agents and optional trus
 
 Packages target a versioned Marinara capability API. They must not import private source paths from the engine.
 
-Client entry points run under the Engine page's Content Security Policy, which lets them compile and run WebAssembly but refuses `eval()` and `new Function()`.
+Client entry points run under the Engine page's Content Security Policy, which lets them compile and run WebAssembly but refuses `eval()` and `new Function()`. A package that uses WebAssembly declares Capability API 1.861, because older Engines refuse it.
 
 Client capability elements receive the Engine's selected UI locale through their `lang` and `dir` attributes and the
 `capabilityProps.localization` object. Package-owned interfaces keep their own locale files and fall back to package
