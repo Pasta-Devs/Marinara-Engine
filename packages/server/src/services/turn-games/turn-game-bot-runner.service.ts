@@ -501,20 +501,28 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
   const finalActive = await loadTurnGameForDrain(db, chatId);
   let finalState = finalActive?.state;
   if (finalActive) {
-    const finalDrained = await drainAndVoiceAnnouncements({
-      chatId,
-      active: finalActive,
-      humanSeatId,
-      chats,
-      characters,
-      engineStorage,
-      provider,
-      model,
-      reply,
-      turnIndex: turn,
-      signal,
-    });
-    if (finalDrained) finalState = finalDrained.state;
+    try {
+      const finalDrained = await drainAndVoiceAnnouncements({
+        chatId,
+        active: finalActive,
+        humanSeatId,
+        chats,
+        characters,
+        engineStorage,
+        provider,
+        model,
+        reply,
+        turnIndex: turn,
+        signal,
+      });
+      if (finalDrained) finalState = finalDrained.state;
+    } catch (err) {
+      logger.warn(
+        err,
+        "[turn-game] final announcement drain failed for chat %s; continuing result persistence",
+        chatId,
+      );
+    }
   }
 
   // Persist the deterministic outcome card after any final dealer announcement so the

@@ -98,7 +98,7 @@ export function TurnGameResultCard({
               onDelete();
             }}
             className={cn(
-              "absolute -right-1 -top-1 z-10 rounded-md p-1 text-[var(--muted-foreground)]/30 opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:flex pointer-coarse:items-center pointer-coarse:justify-center",
+              "absolute -right-1 -top-1 z-10 rounded-md p-1 text-[var(--muted-foreground)]/30 opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:flex pointer-coarse:items-center pointer-coarse:justify-center",
               showActions && "opacity-100",
             )}
             title={localizeUi("lorebook.editor.batch.delete")}

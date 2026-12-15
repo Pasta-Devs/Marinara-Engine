@@ -79,7 +79,9 @@ function createHostApiModule(): typeof api {
       const result = await api.api.post<T>(path, body, init);
       const match = TURN_GAME_RESULT_POST_PATH.exec(path);
       if (match?.[1] && result && typeof result === "object" && "resultMessage" in result && result.resultMessage) {
-        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(decodeURIComponent(match[1])) });
+        const chatId = decodeURIComponent(match[1]);
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
       }
       return result;
     },

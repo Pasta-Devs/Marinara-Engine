@@ -70,6 +70,25 @@ interface LoadedGame {
 
 const HUMAN_FALLBACK_SEAT = "human";
 const CHARACTER_FALLBACK_NAME = "Character";
+const turnGameChatLocks = new Map<string, Promise<unknown>>();
+
+/** Serialize state-mutating turn-game transitions per chat so overlapping requests cannot double-record a result. */
+async function withTurnGameChatLock<T>(chatId: string, work: () => Promise<T>): Promise<T> {
+  const previous = turnGameChatLocks.get(chatId) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(work);
+  const settled = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  turnGameChatLocks.set(chatId, settled);
+  try {
+    return await next;
+  } finally {
+    if (turnGameChatLocks.get(chatId) === settled) {
+      turnGameChatLocks.delete(chatId);
+    }
+  }
+}
 
 export function humanSeatIdFromChat(chat: { personaId: string | null }): string {
   return chat.personaId || HUMAN_FALLBACK_SEAT;
@@ -330,6 +349,10 @@ export async function recordTurnGameResultMessage(args: {
 
 /** Start a new game in `chatId`. Clears any prior game for the chat. */
 export async function startTurnGame(db: DB, chatId: string, opts: TurnGameStartOptions): Promise<TurnGameOutcome> {
+  return withTurnGameChatLock(chatId, () => startTurnGameUnlocked(db, chatId, opts));
+}
+
+async function startTurnGameUnlocked(db: DB, chatId: string, opts: TurnGameStartOptions): Promise<TurnGameOutcome> {
   const engine = getTurnGameEngine(opts.gameType);
   if (!engine) return { ok: false, error: `Unknown game type: ${opts.gameType}` };
 
@@ -389,6 +412,15 @@ export async function startTurnGame(db: DB, chatId: string, opts: TurnGameStartO
 
 /** Apply a move for `seatId` (defaults to the human seat). */
 export async function applyTurnGameMove(
+  db: DB,
+  chatId: string,
+  rawMove: unknown,
+  seatId?: string,
+): Promise<TurnGameOutcome> {
+  return withTurnGameChatLock(chatId, () => applyTurnGameMoveUnlocked(db, chatId, rawMove, seatId));
+}
+
+async function applyTurnGameMoveUnlocked(
   db: DB,
   chatId: string,
   rawMove: unknown,
@@ -569,20 +601,24 @@ export async function getTurnGameContextBuilder(
  * boards cancelled right after start clear silently (#10864).
  */
 export async function resignTurnGame(db: DB, chatId: string): Promise<{ resultMessage: unknown | null }> {
-  let resultMessage: unknown | null = null;
-  const loaded = await loadGame(db, chatId, null);
-  if (loaded && !loaded.engine.isTerminal(loaded.state).done && hasTurnGameMovesPlayed(loaded.state)) {
-    const viewer = await viewerSeatForChat(db, chatId);
-    const resignedBy = resolveSeatDisplayName(loaded.state, viewer);
-    resultMessage = await recordTurnGameResultMessage({
-      db,
-      chatId,
-      engine: loaded.engine,
-      state: loaded.state,
-      status: "resigned",
-      resignedBy,
-    });
-  }
-  await createGameEngineStateStorage(db).deleteForChat(chatId, TURN_GAME_SCOPE);
-  return { resultMessage };
+  return withTurnGameChatLock(chatId, async () => {
+    let resultMessage: unknown | null = null;
+    // Resolve from the currently displayed swipe anchor (matching getTurnGameView and applyTurnGameMove)
+    // so resigning an active board on an older swipe still records its resignation accurately.
+    const loaded = await loadGame(db, chatId);
+    if (loaded && !loaded.engine.isTerminal(loaded.state).done && hasTurnGameMovesPlayed(loaded.state)) {
+      const viewer = await viewerSeatForChat(db, chatId);
+      const resignedBy = resolveSeatDisplayName(loaded.state, viewer);
+      resultMessage = await recordTurnGameResultMessage({
+        db,
+        chatId,
+        engine: loaded.engine,
+        state: loaded.state,
+        status: "resigned",
+        resignedBy,
+      });
+    }
+    await createGameEngineStateStorage(db).deleteForChat(chatId, TURN_GAME_SCOPE);
+    return { resultMessage };
+  });
 }

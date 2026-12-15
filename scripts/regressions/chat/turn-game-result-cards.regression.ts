@@ -48,7 +48,12 @@ type TestState = {
   moves: string[];
 };
 
-type TestMove = { type: "step" } | { type: "win" } | { type: "draw" } | { type: "win_with_announcement" };
+type TestMove =
+  | { type: "step" }
+  | { type: "win" }
+  | { type: "draw" }
+  | { type: "win_with_announcement" }
+  | { type: "win_with_failing_drain" };
 
 function createTestEngine(): AnyTurnGameEngine {
   return {
@@ -87,7 +92,13 @@ function createTestEngine(): AnyTurnGameEngine {
     },
     legalMoves(state: TestState, seatId: string): TestMove[] {
       if (state.status === "finished" || state.seats[state.turnIndex]?.seatId !== seatId) return [];
-      return [{ type: "step" }, { type: "win" }, { type: "draw" }, { type: "win_with_announcement" }];
+      return [
+        { type: "step" },
+        { type: "win" },
+        { type: "draw" },
+        { type: "win_with_announcement" },
+        { type: "win_with_failing_drain" },
+      ];
     },
     applyMove(state: TestState, seatId: string, move: TestMove) {
       if (state.status === "finished") return { ok: false as const, error: "Game is over", legalMoves: [] };
@@ -99,7 +110,7 @@ function createTestEngine(): AnyTurnGameEngine {
         lastAction: { seatId, summary: move.type },
         pendingAnnouncements: [...state.pendingAnnouncements],
       };
-      if (move.type === "win" || move.type === "win_with_announcement") {
+      if (move.type === "win" || move.type === "win_with_announcement" || move.type === "win_with_failing_drain") {
         next.status = "finished";
         next.winnerSeatId = seatId;
         if (move.type === "win_with_announcement") {
@@ -107,6 +118,8 @@ function createTestEngine(): AnyTurnGameEngine {
             type: "game_over",
             message: `${state.seatNames[seatId]} took the final trick.`,
           });
+        } else if (move.type === "win_with_failing_drain") {
+          next.pendingAnnouncements.push({ type: "throw_on_drain", message: "boom" });
         }
       } else if (move.type === "draw") {
         next.status = "finished";
@@ -165,7 +178,15 @@ function createTestEngine(): AnyTurnGameEngine {
     parseToolCall(name: string, args: Record<string, unknown>): TestMove | null {
       if (name !== "mini_move") return null;
       const t = args.type;
-      if (t === "step" || t === "win" || t === "draw" || t === "win_with_announcement") return { type: t };
+      if (
+        t === "step" ||
+        t === "win" ||
+        t === "draw" ||
+        t === "win_with_announcement" ||
+        t === "win_with_failing_drain"
+      ) {
+        return { type: t };
+      }
       return null;
     },
     announcerCharacterId(state: TestState) {
@@ -173,6 +194,9 @@ function createTestEngine(): AnyTurnGameEngine {
     },
     drainAnnouncements(state: TestState) {
       if (state.pendingAnnouncements.length === 0) return null;
+      if (state.pendingAnnouncements.some((a) => a.type === "throw_on_drain")) {
+        throw new Error("simulated announcement drain failure");
+      }
       return {
         state: { ...state, pendingAnnouncements: [] },
         announcements: state.pendingAnnouncements,
@@ -503,6 +527,56 @@ const cases: RegressionCase[] = [
         preparedAfterDelete.finalMessages.every((m) => !m.content.includes("Chat game result")),
         "deleted card no longer appears in prompt history",
       );
+    },
+  },
+  {
+    name: "concurrent resign requests record at most one card and a failing announcement drain does not drop a bot finish",
+    run: async () => {
+      // Concurrent resign calls on the same chat must serialize and save only one resigned card.
+      const raceChat = await createConvoChat("concurrent-resign");
+      await startTurnGame(db, raceChat.id, { gameType: "test-mini-game", humanFirst: true });
+      await applyTurnGameMove(db, raceChat.id, { type: "step" });
+      const [first, second] = await Promise.all([resignTurnGame(db, raceChat.id), resignTurnGame(db, raceChat.id)]);
+      const savedCount = [first.resultMessage, second.resultMessage].filter(Boolean).length;
+      assert.equal(savedCount, 1, "only one overlapping resign returns a saved resultMessage");
+      assert.equal((await chats.listMessages(raceChat.id)).length, 1, "only one resigned card persisted");
+
+      // A throwing final announcement drain must still persist and stream the bot-finished result card.
+      const drainChat = await createConvoChat("failing-drain");
+      await startTurnGame(db, drainChat.id, {
+        gameType: "test-mini-game",
+        humanFirst: true,
+        config: { dealerCharacterId: hope.id },
+      });
+      await applyTurnGameMove(db, drainChat.id, { type: "step" });
+      const events: Array<{ type?: unknown; data?: unknown }> = [];
+      const sink = createGenerationEventSink({
+        onEvent: (event) => events.push(event),
+        onFinish: () => {},
+      });
+      const fakeProvider = {
+        chatComplete: async () => ({
+          content: "",
+          toolCalls: [
+            {
+              id: "call-drain",
+              type: "function",
+              function: { name: "mini_move", arguments: JSON.stringify({ type: "win_with_failing_drain" }) },
+            },
+          ],
+        }),
+      };
+      await runTurnGameBotTurns({
+        db,
+        chatId: drainChat.id,
+        reply: sink,
+        provider: fakeProvider as never,
+        model: "fake-model",
+      });
+      const drainMessages = await chats.listMessages(drainChat.id);
+      assert.equal(drainMessages.length, 1, "bot result card persisted even when announcement drain threw");
+      assert.equal(drainMessages[0]!.role, "system");
+      assert.equal(events.filter((e) => e.type === "message_saved").length, 1);
     },
   },
 ];
