@@ -192,8 +192,12 @@ export async function resolveConversationPresenceRuntime(args: {
     respondingConvoCharInfo = respondingConvoCharInfo
       .filter((character) => effectiveStatus(character) !== "dnd")
       .sort((a, b) => Number(b.charId === groupExchangeOpenerId) - Number(a.charId === groupExchangeOpenerId));
-    // Nobody left to talk with: end quietly instead of saving an exchange with one speaker.
-    if (respondingConvoCharInfo.length < 2) {
+    // The opener gone, or nobody left to talk with: end quietly instead of saving an exchange someone else starts or
+    // one speaker has alone. Exchange turns skip the presence wait, so nothing removes responders after this.
+    if (
+      respondingConvoCharInfo.length < 2 ||
+      !respondingConvoCharInfo.some((character) => character.charId === groupExchangeOpenerId)
+    ) {
       args.writeSse({ type: "done" });
       args.endSse();
       return buildPresenceResult({
