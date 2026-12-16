@@ -1,10 +1,25 @@
-import { resolveMacros, type ChatSummaryContextSources, type MacroContext } from "@marinara-engine/shared";
+import {
+  omitCharacterTrackerFields,
+  resolveMacros,
+  type ChatSummaryContextSources,
+  type MacroContext,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
+import { parseGameStateRow, resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
+import {
+  buildCurrentGameStateJson,
+  loadCharacterTrackerFieldsOff,
+  trackerSectionsForPicked,
+} from "../agents/agent-tracker-context.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../chat-user-identity.js";
 import { cardPromptText } from "../prompt/card-text.js";
 import { loadCharacterPromptInfo } from "./character-prompt-context.js";
-import { buildSummaryContextBlock, type SummaryPersonaContext } from "./summary-context-sources.js";
+import {
+  buildSummaryContextBlock,
+  collectSummarySceneChanges,
+  type SummaryPersonaContext,
+} from "./summary-context-sources.js";
 import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
@@ -226,7 +241,42 @@ export async function buildRoleplaySummaryPromptContext(args: {
             publicFace: resolvePersonaText(personaFields?.publicFace) || undefined,
           }
         : null;
-    contextBlock = buildSummaryContextBlock({ sources, characters: roster, characterCards, persona });
+    let trackerStateJson: string | null = null;
+    let sceneChanges: ReturnType<typeof collectSummarySceneChanges> = [];
+    if (sources.trackerData) {
+      const sections = trackerSectionsForPicked(sources.trackerDataSections);
+      // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
+      const fieldsOff = await loadCharacterTrackerFieldsOff(createAgentsStorage(args.db));
+      const toState = (row: unknown) => {
+        if (!row || typeof row !== "object") return null;
+        const state = parseGameStateRow(row as Record<string, unknown>) as unknown as Record<string, unknown>;
+        return fieldsOff.length > 0 && Array.isArray(state.presentCharacters)
+          ? { ...state, presentCharacters: omitCharacterTrackerFields(state.presentCharacters, fieldsOff) }
+          : state;
+      };
+      // worldState is the snapshot as of the range's last message (resolveSummaryWorldState).
+      trackerStateJson = buildCurrentGameStateJson(toState(worldState), sections);
+      const rangeMessages = args.selectedMessages ?? [];
+      if (sections.has("scene") && rangeMessages.length > 1) {
+        const committed = await createGameStateStorage(args.db).getCommittedForMessages(args.chat.id, [
+          ...rangeMessages,
+        ]);
+        sceneChanges = collectSummarySceneChanges(
+          rangeMessages.map((message) => ({
+            messageNumber: messageNumbers.get(message.id) ?? 0,
+            state: toState(committed.get(message.id)),
+          })),
+        );
+      }
+    }
+    contextBlock = buildSummaryContextBlock({
+      sources,
+      characters: roster,
+      characterCards,
+      persona,
+      trackerStateJson,
+      sceneChanges,
+    });
   }
 
   return {

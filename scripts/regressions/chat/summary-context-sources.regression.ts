@@ -19,6 +19,7 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
 const db = await getDB();
@@ -86,14 +87,38 @@ try {
   assert(chat);
   // Bram is out of the current scene, but a summary may cover a scene he was in.
   await chats.patchMetadata(chat.id, { automaticSummaryEnabled: false, inactiveCharacterIds: [bram.id] });
-  for (let turn = 1; turn <= 4; turn++) {
-    await chats.createMessage({
+  const ids: string[] = [];
+  for (let turn = 1; turn <= 5; turn++) {
+    const message = await chats.createMessage({
       chatId: chat.id,
       role: turn % 2 ? "user" : "assistant",
       characterId: turn % 2 ? null : ayla.id,
       content: `Turn ${turn}.`,
     });
+    assert(message);
+    ids.push(message.id);
   }
+  // Tracker snapshots: the scene moves from the docks to the gate inside the range, and a later message
+  // (#5, past the range) and an unaccepted snapshot (#3) must not show.
+  const gameStates = createGameStateStorage(db);
+  const snapshot = (messageId: string, scene: { date: string; time: string; location: string }, committed = true) =>
+    gameStates.create({
+      chatId: chat.id,
+      messageId,
+      swipeIndex: 0,
+      ...scene,
+      weather: null,
+      temperature: null,
+      presentCharacters: [{ characterId: ayla.id, name: "Ayla", emoji: "", mood: "TRACKED-MOOD", stats: [] }],
+      recentEvents: [],
+      playerStats: null,
+      personaStats: null,
+      committed,
+    } as never);
+  await snapshot(ids[1]!, { date: "Day 1", time: "Night", location: "Docks" });
+  await snapshot(ids[2]!, { date: "Day 1", time: "Night", location: "UNACCEPTED-PLACE" }, false);
+  await snapshot(ids[3]!, { date: "Day 2", time: "Dawn", location: "Gate" });
+  await snapshot(ids[4]!, { date: "Day 9", time: "Noon", location: "LATER-PLACE" });
 
   const summarize = async () => {
     const response = await app.inject({
@@ -140,6 +165,29 @@ try {
   const off = await summarize();
   assert.match(off, /<characters_in_chat>/u);
   assert.doesNotMatch(off, /<lore>/u);
+
+  // Tracker Data off by default.
+  assert.doesNotMatch(defaults, /<tracker_state>|<scene_changes>/u);
+
+  // Tracker Data, scene only: the state as of the range's last message and the scene changes inside it.
+  await setSources({ characters: "off", persona: "off", trackerData: true, trackerDataSections: ["scene"] });
+  const scene = await summarize();
+  assert.match(
+    scene,
+    /<tracker_state>\nThe tracker as of the last message being summarized:\n\{[^\n]*"location":"Gate"/u,
+  );
+  assert.doesNotMatch(scene, /TRACKED-MOOD/u, "sections the chat didn't pick stay out");
+  assert.match(
+    scene,
+    /<scene_changes>\n.*\n- #2: date Day 1; time Night; location Docks\n- #4: date Day 2; time Dawn; location Gate\n<\/scene_changes>/u,
+  );
+  assert.doesNotMatch(scene, /LATER-PLACE|UNACCEPTED-PLACE/u);
+
+  // Characters section only: the tracked characters, no scene list.
+  await setSources({ characters: "off", persona: "off", trackerData: true, trackerDataSections: ["characters"] });
+  const tracked = await summarize();
+  assert.match(tracked, /TRACKED-MOOD/u);
+  assert.doesNotMatch(tracked, /<scene_changes>|"location"/u);
 
   // Null clears the override back to the default.
   await setSources(null);
