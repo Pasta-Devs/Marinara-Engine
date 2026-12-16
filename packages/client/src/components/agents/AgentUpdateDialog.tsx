@@ -140,7 +140,9 @@ export function AgentUpdateDialog({
         <p className="text-xs text-[var(--muted-foreground)]" role="status" aria-live="polite">
           {summary.filter(Boolean).join(" · ")}
         </p>
-        <ul className="max-h-[55vh] space-y-2 overflow-y-auto">
+        {/* The Modal body is the one scroller at every size: a list scrolling inside it
+            left its last rows under the footer on phones, upright or on their side (#10892). */}
+        <ul className="space-y-2">
           {updates.map((update) => {
             const entry = entryById.get(update.id);
             const result = results[update.id];
