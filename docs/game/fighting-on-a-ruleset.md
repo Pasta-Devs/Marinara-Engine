@@ -31,16 +31,16 @@ If you cannot act, an action may be missing from the menu on purpose. Check thes
 
 The menu groups its choices under these headings, when the ruleset has them:
 
-| Group | What it holds |
-| --- | --- |
-| **Attacks**, **Abilities**, **Items** | Your attacks, abilities and items. |
-| **Standard actions** | The ruleset's common actions. |
-| **Stat block actions** | Actions a creature's stat block lists. |
-| **Contests** | Grabs, shoves and breaking free (see [Contests](#contests)). |
-| **Movement** | Walking on a battlefield (see [On a battlefield](#on-a-battlefield)). |
-| **Spend symbols** | What leftover symbols buy, in a symbol-dice ruleset. |
-| **Reload**, **Switches** | Reloading, and switches the ruleset defines. |
-| **End of turn** | Ending your turn. |
+| Group                                 | What it holds                                                         |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| **Attacks**, **Abilities**, **Items** | Your attacks, abilities and items.                                    |
+| **Standard actions**                  | The ruleset's common actions.                                         |
+| **Stat block actions**                | Actions a creature's stat block lists.                                |
+| **Contests**                          | Grabs, shoves and breaking free (see [Contests](#contests)).          |
+| **Movement**                          | Walking on a battlefield (see [On a battlefield](#on-a-battlefield)). |
+| **Spend symbols**                     | What leftover symbols buy, in a symbol-dice ruleset.                  |
+| **Reload**, **Switches**              | Reloading, and switches the ruleset defines.                          |
+| **End of turn**                       | Ending your turn.                                                     |
 
 ## What a turn can hold
 
@@ -71,9 +71,10 @@ A ruleset that throws narrative symbol dice, such as a Genesys-style system, fig
 
 ## Contests
 
-A ruleset may let anyone in a fight start a contest: a roll against an opponent. You can grab someone, shove them over or push them back, or break free of a hold. Both sides roll and add their own number, the higher total wins, and the menu shows your chance to win before you choose.
+A ruleset may let anyone in a fight start a contest: a roll against an opponent. You can grab someone, shove them over or push them back, or break free of a hold. In most contests both sides roll and add their own number, and the higher total wins. In others only you roll, against a fixed number or one taken from your opponent's own save or skill. The menu shows your chance to win before you choose.
 
-- Winning a grab holds your opponent in place until they break free or you go down. Losing does nothing.
+- Winning a grab holds your opponent in place until they break free or you go down. Losing usually does nothing.
+- In a ruleset with critical successes and failures, a contest can do more on a critical success. A critical failure can also cost you, for example by knocking you down.
 - Breaking free is on the menu only while something holds you, and only against whoever holds you.
 - A push moves anyone only on a battlefield, and stops at walls and at anyone in the way.
 

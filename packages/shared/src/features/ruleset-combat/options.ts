@@ -76,7 +76,7 @@ import {
   rulesetPoolDistribution,
   rulesetSoakOf,
 } from "./pool.js";
-import { rulesetConditionAt, type RulesetSaveAgainst } from "../rulesets/check-effects.js";
+import { rulesetConditionAt, rulesetTierAddsProficiency, type RulesetSaveAgainst } from "../rulesets/check-effects.js";
 import {
   currentRulesetActor,
   rulesetActedThisRound,
@@ -2114,6 +2114,9 @@ export function rulesetContestChance(
    *  side gives up what a later attack of the turn does. */
   action?: RulesetCombatAction,
 ): number | null {
+  // Read off four results (1.862): both successes win.
+  const results = rulesetContestResults(definition, combat, actor, target, contest, state, action);
+  if (results) return results.reduce((win, one) => (one.success ? win + one.chance : win), 0);
   const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
   const mine = contestTotals(
     definition,
@@ -2122,10 +2125,12 @@ export function rulesetContestChance(
     rulesetContestCheck(actor, contest, "attacker"),
     state,
     later?.value ?? 0,
+    contestEased(combat, target, contest),
   );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
-  // actor meets to win (1.103).
-  const escapeDc = rulesetEscapeDc(actor, contest, target);
+  // actor meets to win (1.103), and so is one against the target's own DC (1.862).
+  const escapeDc =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
   if (mine && escapeDc !== undefined) {
     return mine.reduce((win, [total, chance]) => (total >= escapeDc ? win + chance : win), 0);
   }
@@ -2141,16 +2146,57 @@ export function rulesetContestChance(
   return win;
 }
 
-/** How likely each total one side of a contest reaches is. */
-function contestTotals(
+/** The floors under one of this combatant's checks (1.418), off their active conditions and levels:
+ *  the highest face and the highest total. A `proficient` one counts only on a skill their sheet adds
+ *  their whole proficiency to; a creature off a stat block has none of those. */
+export function rulesetCheckFloors(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  who: RulesetCombatant,
+  state: RulesetEncounterState | undefined,
+  skill: string | undefined,
+  ability: string | undefined,
+): { face?: number; total?: number } {
+  const out: { face?: number; total?: number } = {};
+  const floors = rulesetActiveConditions(definition, combat, who, state).flatMap((entry) =>
+    entry.checkFloor ? [entry.checkFloor] : [],
+  );
+  if (floors.length === 0) return out;
+  const about = (narrowed: readonly string[] | undefined, id: string | undefined) =>
+    !narrowed || (id !== undefined && narrowed.includes(id));
+  let trained: boolean | undefined;
+  const isTrained = () => {
+    if (trained !== undefined) return trained;
+    const sheet = who.sheet;
+    const tier =
+      sheet && skill
+        ? evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, who.abilityConditions).skillTiers[
+            skill
+          ]
+        : undefined;
+    return (trained = rulesetTierAddsProficiency(definition, tier));
+  };
+  for (const floor of floors) {
+    if (!about(floor.skills, skill) || !about(floor.abilities, ability)) continue;
+    if (floor.proficient && !isTrained()) continue;
+    if (floor.face !== undefined) out.face = Math.max(out.face ?? floor.face, floor.face);
+    const total = floor.total ? rulesetHolderValue(definition, who, floor.total) : undefined;
+    if (total !== undefined) out.total = Math.max(out.total ?? total, total);
+  }
+  return out;
+}
+
+/** What one side's conditions add to its contest check, whether it is rolled twice, and the floors
+ *  under it. */
+function contestSide(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   combatant: RulesetCombatant,
-  check: { check?: string; modifier: number },
+  check: { check?: string },
   state: RulesetEncounterState | undefined,
-  /** What a later attack of the turn takes off a summed total (1.856). */
-  shift = 0,
-): Array<[number, number]> | null {
+  /** What the contest itself puts on the roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
+) {
   // What is narrowed to the ability the check is made with counts (1.188), and to the skill it is read
   // off (1.290), as `throwCheck` rolls it.
   const ability = rulesetCheckAbility(definition, check.check);
@@ -2165,7 +2211,99 @@ function contestTotals(
     undefined,
     ability,
   );
-  const mode = rulesetCheckMode(definition, combat, combatant, state, skill, ability);
+  return {
+    modifiers,
+    mode: rulesetCheckMode(definition, combat, combatant, state, skill, ability, taken),
+    floors: rulesetCheckFloors(definition, combat, combatant, state, skill, ability),
+  };
+}
+
+/**
+ * Each result of a contest rolled against a fixed number, and its chance (1.862), where the fight reads
+ * four results and the roll reads them for this contest: one against the target's own DC, or one that
+ * says what a critical does. The actor's single die face by face, with all it adds and under the floors
+ * its checks have, through the fight's own bands, as the roll reads them. Undefined for every other
+ * contest, which is won or lost.
+ *
+ *  ponytail: what is added or taken off once the roll is made (a bonus or an entry held back for a
+ *  roll that falls short, dice an opponent takes off) is left out, as in every other contest forecast,
+ *  so the odds are off when one is in play. The upgrade path is a rescue choice that reads without
+ *  spending, shared with the roll, applied to each face before its band is read.
+ */
+export function rulesetContestResults(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+  /** The action it is made with, for what a later strike of the turn gives up. */
+  action?: RulesetCombatAction,
+): Array<{ id: string; success: boolean; critical: boolean; chance: number }> | undefined {
+  const outcomes = definition.resolution.outcomes;
+  if (!outcomes || combat.attackRoll?.outcomes !== "resolution") return undefined;
+  if (!contest.defenderDc && !contest.onCriticalWin && !contest.onCriticalLoss) return undefined;
+  const { count, sides } = combat.attackRoll.dice;
+  if (count !== 1 || rulesetCombatIsPool(combat) || rulesetCombatIsSymbol(combat)) return undefined;
+  const against =
+    rulesetContestDc(definition, combat, target, contest, state) ?? rulesetEscapeDc(actor, contest, target);
+  if (against === undefined) return undefined;
+  const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
+  const check = rulesetContestCheck(actor, contest, "attacker");
+  const { modifiers, mode, floors } = contestSide(
+    definition,
+    combat,
+    actor,
+    check,
+    state,
+    contestEased(combat, target, contest),
+  );
+  const bonus = bonusDistribution(rulesetBonusDice(modifiers));
+  if (!bonus) return undefined;
+  const modifier = check.modifier + (contest.attackerAdds ?? 0) + (later?.value ?? 0);
+  const results = new Map<string, { id: string; success: boolean; critical: boolean; chance: number }>();
+  for (const [amount, share] of bonus)
+    for (let face = 1; face <= sides; face++) {
+      // Under the floors as the roll takes them: the face lifted, natural and all, then the total.
+      const kept = Math.max(face, floors.face ?? face);
+      const total = Math.max(kept + modifier + amount, floors.total ?? -Infinity);
+      const band = rulesetOutcomeBand(outcomes, { face: kept, sides, total, against });
+      const chance = (share * rulesetKeptFaceWeight(mode, face, sides)) / (mode === "normal" ? sides : sides * sides);
+      const result = results.get(band.id) ?? { id: band.id, success: band.success, critical: band.critical, chance: 0 };
+      result.chance += chance;
+      results.set(band.id, result);
+    }
+  return [...results.values()];
+}
+
+/** Advantage on the actor's check where the contest gives it, as the roll takes it: against a target no
+ *  bigger than its size, or always. */
+function contestEased(
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+): { advantage: boolean; disadvantage: boolean } | undefined {
+  const atMost = contest.advantageAtMostSize
+    ? combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
+    : undefined;
+  const size = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(combat, target) : undefined;
+  const eased = (size !== undefined && atMost !== undefined && size <= atMost) || !!contest.attackerAdvantage;
+  return eased ? { advantage: true, disadvantage: false } : undefined;
+}
+
+/** How likely each total one side of a contest reaches is. */
+function contestTotals(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  check: { check?: string; modifier: number },
+  state: RulesetEncounterState | undefined,
+  /** What a later attack of the turn takes off a summed total (1.856). */
+  shift = 0,
+  /** What the contest itself puts on this side's roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
+): Array<[number, number]> | null {
+  const { modifiers, mode, floors } = contestSide(definition, combat, combatant, check, state, taken);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);
@@ -2194,8 +2332,10 @@ function contestTotals(
   for (let sum = 0; sum < thrown.length; sum++) {
     const share = thrown[sum]!;
     if (share === 0) continue;
+    // Under the floors as the roll takes them: a single die's face lifted, then the total.
+    const kept = count === 1 ? Math.max(sum, floors.face ?? sum) : sum;
     for (const [amount, chance] of bonus) {
-      const key = sum + check.modifier + amount + shift;
+      const key = Math.max(kept + check.modifier + amount + shift, floors.total ?? -Infinity);
       totals.set(key, (totals.get(key) ?? 0) + share * chance);
     }
   }
@@ -2232,6 +2372,47 @@ export function rulesetEscapeDc(
   }
   if (!contest.from) return contest.difficulty;
   return actor.tracked.find((entry) => entry.condition === contest.from)?.escapeDc;
+}
+
+/**
+ * The target's own DC a contest is rolled against (1.862): its `base` plus the target's number on that
+ * save or check, plus the flat changes its conditions make to that roll, one of each kind counted.
+ * Nobody rolls it, so nothing thrown or chosen as a roll is made counts: dice, advantage, a bonus held
+ * back, cover, an outright success or failure. Nothing without `defenderDc`.
+ */
+export function rulesetContestDc(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+  state?: RulesetEncounterState,
+): number | undefined {
+  const dc = contest.defenderDc;
+  if (!dc) return undefined;
+  const modifiers =
+    "save" in dc
+      ? rulesetConditionModifiers(definition, combat, target, "saves", state, dc.save)
+      : rulesetConditionModifiers(
+          definition,
+          combat,
+          target,
+          "checks",
+          state,
+          rulesetCheckSkill(definition, dc.check),
+          undefined,
+          rulesetCheckAbility(definition, dc.check),
+        );
+  // What its conditions add, a value read off the target's own sheet included, as its own roll counts it.
+  const changes = rulesetKindsCounted(modifiers, (one) => one.modifier).reduce(
+    (total, { modifier }) =>
+      total +
+      (modifier.flat ?? 0) +
+      (modifier.add ? (modifier.minus ? -1 : 1) * (rulesetHolderValue(definition, target, modifier.add) ?? 0) : 0),
+    0,
+  );
+  // A creature or an invented opponent with no number for it adds nothing.
+  const own = "save" in dc ? target.saves[dc.save] : target.checks?.[dc.check];
+  return dc.base + (own ?? 0) + changes;
 }
 
 /** Whoever holds this actor by the condition a breaking-free contest names, when they are still in
@@ -3454,7 +3635,7 @@ function forecastFor(
         (part.damage
           ? lands *
             modifiedAverage(
-              averageHarm(
+              rulesetAverageHarm(
                 definition,
                 combat,
                 rulesetDamageInEffect(definition, combat, actor, part.damage),
@@ -3498,7 +3679,7 @@ function forecastFor(
   // harm is what its dice are worth after what the first target soaks; healing is an amount.
   if (action.damage) {
     const damage = rulesetDamageInEffect(definition, combat, actor, action.damage);
-    const average = averageHarm(
+    const average = rulesetAverageHarm(
       definition,
       combat,
       damage,
@@ -3537,7 +3718,7 @@ function forecastFor(
       };
       forecast.averageDamage =
         Math.round(
-          averageHarm(
+          rulesetAverageHarm(
             definition,
             combat,
             scaled,
@@ -3949,7 +4130,7 @@ export function rulesetMarkedBy(combatant: RulesetCombatant, condition: string, 
 /** What one blow's harm is worth on average. A sum is its dice and flat part; in a pool fight each
  *  amount is its dice counted against the damage target, its automatic successes, and less what the
  *  target soaks of its kind, thrown or taken off the dice. Never below nothing. */
-function averageHarm(
+export function rulesetAverageHarm(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   damage: NonNullable<RulesetCombatAction["damage"]>,

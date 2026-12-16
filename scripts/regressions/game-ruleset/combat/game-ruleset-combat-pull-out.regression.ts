@@ -346,7 +346,10 @@ const takenIn = (monster: string, helper?: { x: number; y: number }) => {
     document((doc) => {
       Object.assign(doc.combat.contests.at(-1), change);
     });
-  refused(contestWith({ defender: { checks: ["might"] } }), /"defender" or a fixed "difficulty"/);
+  refused(
+    contestWith({ defender: { checks: ["might"] } }),
+    /"defender", a fixed "difficulty" or the target's own "defenderDc"/,
+  );
   refused(contestWith({ targetHolds: undefined }), /names the hold it pulls out of/);
   refused(contestWith({ targetHolds: "grappled" }), /"grappled" keeps nobody inside a creature/);
   const appliesWith = (change: Record<string, unknown>) =>

@@ -60,7 +60,10 @@ try {
   ]);
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const ember = JSON.parse(read("../../../../docs/examples/rulesets/ember-roads.json"));
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
   const guide = read("../../../../docs/extending/ruleset-checks.md").split("### `symbol-pool`")[1]!;
   const example = JSON.parse(`{${guide.split("```json\n")[1]!.split("```")[0]}}`).resolution;
 
@@ -235,6 +238,15 @@ try {
       "attack dice in a symbol fight",
     );
     refuses((document) => delete document.combat.symbols, /says what its symbols do in "symbols"/, "no symbols block");
+    refuses(
+      (document) => {
+        const grab = document.combat.contests[0];
+        delete grab.defender;
+        grab.defenderDc = { check: "brawn" };
+      },
+      /contests\.0\.defenderDc: A pool fight counts successes, so it has no total to meet the target's own DC with/,
+      "a contest against the target's own DC in a symbol fight",
+    );
     refuses(
       (document) => (document.combat.symbols.spends[2].max = 2),
       /A condition or a critical lands once/,
