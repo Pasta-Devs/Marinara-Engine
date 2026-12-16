@@ -203,11 +203,13 @@ export function Modal({
   // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
   // A drag still held when the dialog closes is dropped, so releasing it during the exit fade saves nothing.
   const dropResizeRef = useRef<(() => void) | null>(null);
+  // The same when it turns into a phone sheet mid-drag: its handles go, so nothing else would end the drag.
+  const sheetNow = narrowPhone && !mobileFullscreen && !modeless && !dragThrough;
   useEffect(() => {
-    if (open) return;
+    if (open && !sheetNow) return;
     dropResizeRef.current?.();
     setDragSize(null);
-  }, [open]);
+  }, [open, sheetNow]);
   useDialogFocusScope(
     open && mounted,
     panelRef,
@@ -419,7 +421,8 @@ export function Modal({
   const startResize = (edge: ResizeEdge) => (event: ReactPointerEvent<HTMLElement>) => {
     const panel = panelRef.current;
     const overlay = overlayRef.current;
-    if (event.button !== 0 || !resizeKey || !panel || !overlay) return;
+    // One drag at a time: a second finger on a handle is ignored.
+    if (event.button !== 0 || !resizeKey || !panel || !overlay || dropResizeRef.current) return;
     event.preventDefault();
     event.stopPropagation();
     const padding = getComputedStyle(overlay);
@@ -436,8 +439,9 @@ export function Modal({
     // A cancelled pointer (the browser took it over) or a closed dialog drops the drag for good: later moves and the
     // release save nothing.
     let dropped = false;
+    const pointerId = event.pointerId;
     const onMove = (move: PointerEvent) => {
-      if (dropped) return;
+      if (dropped || move.pointerId !== pointerId) return;
       next = resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room);
       last = resizedModalSize(savedSize, edge, next);
       setDragSize(last);
@@ -445,11 +449,16 @@ export function Modal({
     const drop = () => {
       dropped = true;
       last = null;
+      if (dropResizeRef.current === drop) dropResizeRef.current = null;
     };
     dropResizeRef.current = drop;
-    const onEnd = () => {
+    const onCancel = (cancel: PointerEvent) => {
+      if (cancel.pointerId === pointerId) drop();
+    };
+    const onEnd = (end: PointerEvent) => {
+      if (end.pointerId !== pointerId) return;
       handle.removeEventListener("pointermove", onMove);
-      handle.removeEventListener("pointercancel", drop);
+      handle.removeEventListener("pointercancel", onCancel);
       handle.removeEventListener("lostpointercapture", onEnd);
       if (dropResizeRef.current === drop) dropResizeRef.current = null;
       // Only the sides this drag changed, over the size saved now: a side another tab cleared meanwhile stays cleared.
@@ -460,7 +469,7 @@ export function Modal({
       setDragSize(null);
     };
     handle.addEventListener("pointermove", onMove);
-    handle.addEventListener("pointercancel", drop);
+    handle.addEventListener("pointercancel", onCancel);
     // Fires once the capture ends, after a release or a cancel.
     handle.addEventListener("lostpointercapture", onEnd);
   };
