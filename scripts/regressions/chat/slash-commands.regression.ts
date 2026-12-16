@@ -177,3 +177,35 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   const textOnly = await runAs("/as Mari hi", []);
   assert.equal(textOnly.posted[0].extra?.attachments, undefined, "no files, none stored");
 }
+
+// /dm texts a character from a Roleplay (#10937): `to=private` first, then the name and the text.
+{
+  const sent: Array<{ characterId: string; message: string; private: boolean }> = [];
+  const ctx = {
+    chatId: "rp",
+    mode: "roleplay",
+    characterNames: ["Raven", "Mari Lou"],
+    characters: [
+      { id: "raven", name: "Raven" },
+      { id: "mari", name: "Mari Lou" },
+    ],
+    sendPersonaDm: async (input: (typeof sent)[number]) => {
+      sent.push(input);
+    },
+  } as unknown as SlashCommandContext;
+  const dm = async (line: string) => {
+    const match = matchSlashCommand(line, { mode: "roleplay" });
+    assert.ok(match, `${line} must match`);
+    return match.command.execute(match.args, ctx);
+  };
+  assert.equal(matchSlashCommand("/dm Raven hi", { mode: "conversation" }), null, "Roleplay only");
+  await dm('/dm Raven "Where are you?"');
+  await dm('/dm to=private "Mari Lou" Just us.');
+  assert.deepEqual(sent, [
+    { characterId: "raven", message: "Where are you?", private: false },
+    { characterId: "mari", message: "Just us.", private: true },
+  ]);
+  assert.match(String((await dm("/dm Nobody hi")).feedback), /No character named "Nobody"/);
+  assert.match(String((await dm("/dm Raven")).feedback), /^Usage: \/dm/);
+  assert.equal(sent.length, 2, "nothing sent for a refused line");
+}

@@ -1,4 +1,8 @@
-import { formatRoleplayPersonaDmText, type RoleplayCommandActivity } from "@marinara-engine/shared";
+import {
+  formatRoleplayPersonaDmText,
+  normalizeGroupChatMode,
+  type RoleplayCommandActivity,
+} from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { parseExtra, isMessageHiddenFromAI } from "../../routes/generate/generate-route-utils.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
@@ -306,11 +310,16 @@ export async function sendPersonaRoleplayDm(args: {
     targetChat.id,
     roleplayChat.id,
   );
+  // Who answers, as the chat's group mode says: the texted character in a 1:1 chat or in Individual mode, the
+  // usual speakers of a Merged group.
+  const severalInChat = parseChatCharacterIdsForDm(targetChat.characterIds).length > 1;
+  const individual = normalizeGroupChatMode(parseExtra(targetChat.metadata).groupChatMode) === "individual";
   return {
     chatId: targetChat.id,
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
     linked: Boolean(linkedId),
+    replyFor: severalInChat && !individual ? null : args.characterId,
     messageId: sent.id,
     storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,
   };

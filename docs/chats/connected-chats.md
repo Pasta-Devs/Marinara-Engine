@@ -70,7 +70,21 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 - **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story.
 - **From** and the Roleplay's name, above a DM in the Conversation: the Roleplay message the DM answers.
 - **Passed to** and the Roleplay's name, under a Conversation reply: what that reply passed on with `<influence>`.
+- **You texted Raven**, in the Roleplay where you sent it: a text you sent from the story with **Text a character** or `/dm`.
 - **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. It appears as soon as it is sent. Your next Roleplay reply uses it and sees the last few texts that led to it, back to Raven's DM when it answers one.
+
+### Text a character from the story
+
+To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, the text goes to a private chat with that character, which Marinara creates the first time.
+
+- The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
+- The character answers right away, even if their schedule says they are busy. In a group Conversation, **Individual** mode has only the texted character answer; **Grouped** mode lets whoever would normally speak answer.
+- The Roleplay does not reply. It shows a **You texted** card, and the narrator reads the text on its next turn.
+
+```text
+/dm Raven "Running late, save me the window seat."
+/dm to=private Raven Just between us.
+```
 
 ### Conversation Notes
 
@@ -86,6 +100,6 @@ To keep the control inside Chat Settings, choose **Put back in Chat Settings**. 
 
 - **Discord webhook URL**: a box with no label, only a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. It has its own guide.
 - **Allow Noodle references**: lets the Noodle timeline pull recent messages from this chat. It is off by default and appears only when Noodle is installed.
-- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation, the message arrives there instead. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM. The Roleplay reply shows a **Text from** card where the DM was sent, and the narrator remembers it on later turns.
+- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation, the message arrives there instead. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM. The Roleplay reply shows a **Text from** card where the DM was sent, and the narrator remembers it on later turns. The narrator can also send a DM to a private chat with that character instead of the linked one.
 
 While you answer a character's DM, the Conversation is told that this is texting and that meeting that character in person continues in the Roleplay. It passes that on with `<influence>` when that tag is on, instead of starting a scene with `[scene]`. Plans with other characters in the same chat can still start a scene.

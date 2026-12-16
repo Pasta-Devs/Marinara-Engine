@@ -74,6 +74,8 @@ export interface SlashCommandContext {
    * offered; the command then posts.
    */
   impersonateDraft?: (direction: string) => Promise<boolean> | boolean;
+  /** Roleplay: texts a character from the story (/dm, #10937) and asks for their reply. Absent elsewhere. */
+  sendPersonaDm?: (input: { characterId: string; message: string; private: boolean }) => Promise<unknown>;
   /** Insert a message directly into the chat (no LLM) */
   createMessage: (data: {
     role: string;
@@ -905,6 +907,42 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       if (!args.trim()) return { handled: true, feedback: "Usage: /sys <message text>" };
       await ctx.createMessage({ role: "system", content: args.trim() });
+      return { handled: true };
+    },
+  },
+  {
+    name: "dm",
+    aliases: ["text"],
+    description: "Text a character from the story, in the linked chat or with to=private in a 1:1 chat",
+    usage: '/dm [to=private] [name] "message"',
+    modes: ["roleplay"],
+    local: true,
+    async execute(args, ctx) {
+      const usage = { handled: true, feedback: 'Usage: /dm [to=private] <character name> "message"' } as const;
+      if (!ctx.sendPersonaDm) return { handled: true, feedback: "/dm works in a Roleplay." };
+      let rest = args.trim();
+      let isPrivate = false;
+      const target = /^to\s*=\s*["']?(private|linked)["']?(?=\s|$)/iu.exec(rest);
+      if (target) {
+        isPrivate = target[1]!.toLowerCase() === "private";
+        rest = rest.slice(target[0].length).trim();
+      }
+      if (!rest) return usage;
+      const {
+        target: who,
+        requestedName,
+        message,
+      } = resolveAsCommandTarget(
+        rest,
+        (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
+      );
+      if (!who?.id) return { handled: true, feedback: `No character named "${requestedName}" in this story.` };
+      if (!message.trim()) return usage;
+      try {
+        await ctx.sendPersonaDm({ characterId: who.id, message: message.trim(), private: isPrivate });
+      } catch (error) {
+        return { handled: true, feedback: error instanceof Error ? error.message : "The text could not be sent." };
+      }
       return { handled: true };
     },
   },

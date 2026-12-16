@@ -12,7 +12,9 @@ import {
   normalizeAvatarCrop,
   getRoleplayWhispers,
   getRoleplayDirectMessages,
+  getRoleplayPersonaDm,
   getRoleplayStoryInfluence,
+  readRoleplayPersonaDmText,
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeDisplay,
   getRoleplayArtifacts,
@@ -4653,6 +4655,40 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
+  // A text you sent from the story with /dm (#10937).
+  const personaDm = isSystem && isRoleplay ? getRoleplayPersonaDm(extra) : null;
+  if (personaDm) {
+    return (
+      <RoleplayDmContextCard
+        kind="you-texted"
+        sourceChatName={null}
+        title={localizeUi("roleplay.linkedChat.youTexted", { name: personaDm.characterName })}
+        icon={linkedChatAvatar(personaDm.characterId, personaDm.characterName, "mt-0.5 h-6 w-6")}
+        openChatId={personaDm.chatId}
+        text={readRoleplayPersonaDmText(message.content)}
+        messageId={message.id}
+        messageRef={msgRef}
+        className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+        showActions={showActions}
+        onClick={handleMobileTap}
+        onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+        selection={
+          multiSelectMode && onToggleSelect
+            ? {
+                selected: !!isSelected,
+                onToggle: () =>
+                  onToggleSelect({
+                    messageId: message.id,
+                    orderIndex: messageOrderIndex ?? 0,
+                    checked: !isSelected,
+                    shiftKey: false,
+                  }),
+              }
+            : undefined
+        }
+      />
+    );
+  }
   // What the linked Conversation passed on, in the Roleplay story where it happened (#10825).
   const storyInfluence = isSystem && isRoleplay ? getRoleplayStoryInfluence(extra) : null;
   if (storyInfluence) {

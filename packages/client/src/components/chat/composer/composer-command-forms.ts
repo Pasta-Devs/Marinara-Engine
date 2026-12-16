@@ -29,13 +29,14 @@ export type ComposerFormCommand =
   | "impersonate_post"
   | "impersonate_prompt"
   | "as"
+  | "dm"
   | "scene"
   | "html"
   | "hide"
   | "unhide"
   | "goto";
 
-export type ComposerFormField = "status" | "time" | "range" | "number" | "who" | "dice" | "text";
+export type ComposerFormField = "status" | "time" | "range" | "number" | "who" | "where" | "dice" | "text";
 
 /** A chat character, as the commands find them: by name. */
 export interface FormCharacter {
@@ -58,6 +59,8 @@ export interface ComposerFormValues {
   rangeTo: number | null;
   /** A whole message number (Go to message). */
   number: number | null;
+  /** Text a character: a 1:1 chat instead of the linked one. */
+  dmPrivate: boolean;
 }
 
 export interface ComposerFormContext {
@@ -70,6 +73,8 @@ export interface ComposerFormContext {
   requiresGuideTarget?: boolean;
   /** The chat's impersonate prompt, if it has its own: what the Impersonate prompt form starts with. */
   impersonatePrompt?: string;
+  /** A Roleplay with a linked Conversation: Text a character asks where the text goes. */
+  hasLinkedChat?: boolean;
 }
 
 /** A starter text a form offers: one tap puts it in the text field. */
@@ -118,6 +123,8 @@ export interface ComposerFormSpec {
   range?: true | { required?: boolean; labelKey: string; hintKey: string };
   /** One whole message number, from 1. */
   number?: { labelKey: string; hintKey?: string };
+  /** Linked chat or a private 1:1 chat, when the chat has a linked one. */
+  where?: boolean;
 }
 
 export const ME = "me";
@@ -293,6 +300,19 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
         multiline: true,
       },
     },
+    dm: {
+      command: "dm",
+      titleKey: "chat.input.menu.commands.dm.label",
+      actionKey: `${KEY}.dm.action`,
+      who: { labelKey: `${KEY}.dm.who` },
+      where: true,
+      text: {
+        labelKey: `${KEY}.dm.text`,
+        placeholderKey: `${KEY}.dm.placeholder`,
+        required: true,
+        multiline: true,
+      },
+    },
     scene: SCENE_FORM,
     html: {
       command: "html",
@@ -328,6 +348,7 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
     // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
     if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
   }
+  if (spec.where && context.hasLinkedChat) fields.push("where");
   if (spec.dice) fields.push("dice");
   if (spec.text) fields.push("text");
   return fields;
@@ -419,7 +440,8 @@ function namedCharacterId(
         .join(" ");
       return findSceneCharacter(characters, requested)?.id;
     }
-    case "as": {
+    case "as":
+    case "dm": {
       // As the reader takes it: the quoted name, then whatever follows as the message.
       const read = resolveAsCommandTarget(`${quotedName(name)} and more`, characters);
       return read.message === "and more" ? (read.target?.id ?? undefined) : undefined;
@@ -508,6 +530,7 @@ export function initialComposerFormValues(spec: ComposerFormSpec, context: Compo
     rangeFrom: null,
     rangeTo: null,
     number: null,
+    dmPrivate: false,
     ...(spec.command === "impersonate_prompt" && context.impersonatePrompt ? { text: context.impersonatePrompt } : {}),
   };
 }
@@ -538,6 +561,9 @@ export function composerFormErrors(
     !currentWho(spec, values.who, context)
   ) {
     errors.push({ field: "who", key: `${KEY}.errors.asWho` });
+  }
+  if (spec.command === "dm" && !currentWho(spec, values.who, context)) {
+    errors.push({ field: "who", key: `${KEY}.errors.dmWho` });
   }
   if (spec.number && (values.number === null || values.number < 1)) {
     errors.push({ field: "number", key: `${KEY}.errors.gotoNumber` });
@@ -677,6 +703,13 @@ export function buildComposerCommandLine(
       // The command takes one pair of quote marks off a message, so one that starts with a quote mark is wrapped (and
       // escaped) to come back as written: "Hello there." stays in quotes.
       return line(name ? quotedName(name) : null, /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text);
+    case "dm":
+      // Read as /as reads it: a quoted name, then the text, which keeps a quote mark it starts with.
+      return line(
+        values.dmPrivate && shownFields.includes("where") ? "to=private" : null,
+        name ? quotedName(name) : null,
+        /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text,
+      );
     case "hide":
     case "unhide": {
       const range = messageRange(values);

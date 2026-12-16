@@ -938,6 +938,36 @@ async function runTyped(line: string): Promise<FormRun> {
   );
 }
 
+// ── Text a character (#10937): who, where (only with a linked chat), the text. ──
+{
+  const dmSpec = getComposerFormSpec("roleplay", "dm")!;
+  const linked = { mode: "roleplay" as const, characters: cast, persona, hasLinkedChat: true };
+  const alone = { ...linked, hasLinkedChat: false };
+  assert.deepEqual(composerFormFields(dmSpec, linked), ["who", "where", "text"]);
+  assert.deepEqual(composerFormFields(dmSpec, alone), ["who", "text"]);
+  const who = cast[0]!;
+  const values = { ...initialComposerFormValues(dmSpec, linked), who: who.id, text: " On my way " };
+  assert.equal(values.dmPrivate, false, "the linked chat by default");
+  assert.equal(buildComposerCommandLine(dmSpec, values, linked), `/dm "${who.name}" On my way`);
+  assert.equal(
+    buildComposerCommandLine(dmSpec, { ...values, dmPrivate: true }, linked),
+    `/dm to=private "${who.name}" On my way`,
+  );
+  // No linked chat: the choice isn't shown, and the command falls back to the private chat on its own.
+  assert.equal(buildComposerCommandLine(dmSpec, { ...values, dmPrivate: true }, alone), `/dm "${who.name}" On my way`);
+  assert.deepEqual(
+    composerFormErrors(dmSpec, { ...values, text: " " }, linked).map((error) => error.key),
+    ["chat.input.forms.errors.dmText"],
+  );
+  assert.deepEqual(
+    composerFormErrors(dmSpec, initialComposerFormValues(dmSpec, { ...linked, characters: [] }), {
+      ...linked,
+      characters: [],
+    }).map((error) => error.key),
+    ["chat.input.forms.errors.dmText", "chat.input.forms.errors.dmWho"],
+  );
+}
+
 // ── New scene and HTML panel. ──
 {
   const sceneSpec = getComposerFormSpec("roleplay", "scene")!;

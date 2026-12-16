@@ -112,6 +112,7 @@ try {
   const result = sent.json() as Record<string, unknown>;
   assert.equal(result.chatId, conversation.id);
   assert.equal(result.linked, true);
+  assert.equal(result.replyFor, raven.id, "a 1:1 chat: Raven answers");
 
   // The Conversation: where the story stands, then the player's text.
   const rows = await chats.listMessages(conversation.id);

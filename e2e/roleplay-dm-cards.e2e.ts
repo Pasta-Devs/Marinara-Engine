@@ -184,3 +184,53 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
     await request.delete(`/api/characters/${raven.id}`);
   }
 });
+
+// The player texts a character from the story (/dm, #10937): + › Text a character, the text goes to the linked
+// Conversation after a "From <roleplay>" card, and the Roleplay shows "You texted <name>" where it was sent.
+test("Text a character sends a text from the story", async ({ page, request }, info) => {
+  const raven = (await (
+    await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
+  ).json()) as { id: string };
+  const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
+  const conversation = await createChat(request, "Texts with Raven", "conversation", [raven.id]);
+  try {
+    const connected = await request.post(`/api/chats/${roleplay.id}/connect`, {
+      data: { targetChatId: conversation.id },
+    });
+    expect(connected.ok(), await connected.text()).toBeTruthy();
+    await addMessage(request, roleplay.id, buzz, {});
+
+    await openChat(page, roleplay.id, "dark");
+    await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+    await page.getByRole("menuitem", { name: /Text a character/ }).click();
+    const form = page.getByRole("dialog", { name: "Text a character", exact: true });
+    await expect(form.getByRole("button", { name: "Linked chat", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await form.getByLabel("Text", { exact: true }).fill("Running late, save me the window seat.");
+    await page.screenshot({ path: info.outputPath("text-a-character-form.png"), animations: "disabled" });
+    await form.getByRole("button", { name: "Send text", exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    const card = page.locator('[data-linked-chat-card="you-texted"]');
+    await expect(card).toContainText("You texted Raven");
+    await expect(card).toContainText("Running late, save me the window seat.");
+    await expect(card).not.toContainText("[Text message from");
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("you-texted-dark.png"), animations: "disabled" });
+    await openChat(page, roleplay.id, "light");
+    await expect(card).toContainText("You texted Raven");
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("you-texted-light.png"), animations: "disabled" });
+
+    await card.getByRole("button", { name: "Open chat" }).click();
+    await expect(page.locator('[data-linked-chat-card="from-roleplay"]')).toContainText("From Night Market");
+    await expect(page.getByText("Running late, save me the window seat.").first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath("you-texted-conversation.png"), animations: "disabled" });
+  } finally {
+    await request.delete(`/api/chats/${roleplay.id}`);
+    await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/characters/${raven.id}`);
+  }
+});

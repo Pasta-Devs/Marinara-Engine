@@ -48,6 +48,7 @@ assert.deepEqual(
     "chat:guided:form",
     "chat:impersonate:form",
     "chat:as:form",
+    "chat:dm:form",
     "chat:scene:form",
     "chat:hide:form",
     "chat:prompt:run",

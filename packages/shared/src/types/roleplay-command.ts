@@ -224,6 +224,14 @@ export function formatRoleplayPersonaDmText(personaName: string, characterName: 
   return `[Text message from ${personaName} to ${characterName}]\n${message}\n[End of text message]`;
 }
 
+/** The text a /dm story row holds, without the bracket lines around it. */
+export function readRoleplayPersonaDmText(content: string): string {
+  const lines = content.split("\n");
+  return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"
+    ? lines.slice(1, -1).join("\n")
+    : content;
+}
+
 /** A pending row from `ooc_influences` queued for the linked chat's next reply. */
 export interface PendingInfluence {
   id: string;

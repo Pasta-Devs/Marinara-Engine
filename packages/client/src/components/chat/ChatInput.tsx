@@ -12,6 +12,7 @@ import {
   Swords,
 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../lib/api-client";
 import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { updateCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
@@ -694,6 +695,25 @@ export const ChatInput = memo(function ChatInput({
         }),
       ...(mode === "roleplay"
         ? {
+            sendPersonaDm: async (input: { characterId: string; message: string; private: boolean }) => {
+              const sent = await api.post<{ chatId: string; created: boolean; replyFor: string | null }>(
+                `/chats/${activeChatId}/persona-dm`,
+                input,
+              );
+              for (const chatId of [activeChatId, sent.chatId]) {
+                void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+                void qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
+              }
+              if (sent.created) void qc.invalidateQueries({ queryKey: chatKeys.list() });
+              // The reply comes in the background, as a DM does; the Roleplay itself does not reply (#10937).
+              void generate({
+                chatId: sent.chatId,
+                connectionId: null,
+                skipPresenceDelay: true,
+                ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
+              }).catch(() => undefined);
+              return sent;
+            },
             impersonateDraft: (direction: string) => {
               // A refused start (busy chat) writes no draft, so the typed command comes back like a failed run.
               const previous = getImpersonateDraft(activeChatId);
@@ -733,6 +753,7 @@ export const ChatInput = memo(function ChatInput({
     };
   }, [
     activeChatId,
+    generate,
     openPictureForm,
     mode,
     generateWithNarrativeDirector,
@@ -2181,6 +2202,7 @@ export const ChatInput = memo(function ChatInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
+        hasLinkedChat={mode === "roleplay" && typeof activeChat?.connectedChatId === "string"}
         impersonatePrompt={
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }

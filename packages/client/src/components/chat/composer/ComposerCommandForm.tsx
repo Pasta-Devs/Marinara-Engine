@@ -88,6 +88,8 @@ interface ComposerCommandFormProps {
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
   requiresGuideTarget?: boolean;
+  /** A Roleplay with a linked Conversation (Text a character). */
+  hasLinkedChat?: boolean;
   /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
   impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
@@ -130,6 +132,7 @@ function ComposerCommandFormDialog({
   characters = NO_CHARACTERS,
   persona = null,
   requiresGuideTarget = false,
+  hasLinkedChat = false,
   impersonatePrompt,
   busy = false,
   readingFiles = false,
@@ -143,7 +146,14 @@ function ComposerCommandFormDialog({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget, impersonatePrompt };
+  const context: ComposerFormContext = {
+    mode,
+    characters,
+    persona,
+    requiresGuideTarget,
+    impersonatePrompt,
+    hasLinkedChat,
+  };
   const [values, setValues] = useState<ComposerFormValues>(
     () => savedForms.get(savedKey) ?? initialComposerFormValues(spec, context),
   );
@@ -410,6 +420,30 @@ function ComposerCommandFormDialog({
           { group: true, hint: who.hintKey ? t(who.hintKey) : undefined },
         );
       }
+      case "where":
+        return field(
+          "where",
+          t("chat.input.forms.dm.where"),
+          () => (
+            <div className="flex flex-wrap gap-1.5">
+              {([false, true] as const).map((isPrivate) => {
+                const on = values.dmPrivate === isPrivate;
+                return (
+                  <button
+                    key={String(isPrivate)}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => update({ dmPrivate: isPrivate })}
+                    className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
+                  >
+                    {t(isPrivate ? "chat.input.forms.dm.private" : "chat.input.forms.dm.linked")}
+                  </button>
+                );
+              })}
+            </div>
+          ),
+          { group: true, hint: t("chat.input.forms.dm.whereHint") },
+        );
       case "dice":
         return field(
           "dice",
