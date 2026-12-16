@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import { floatRemPx } from "./use-snap-float";
 
 /**
  * Two columns of cards in a grid of 1px rows, each card spanning its own height (#10004). The DOM order stays as it
@@ -71,6 +72,30 @@ function flowColumns(spans: number[]): Column[] {
     above += spans[index] ?? 0;
   }
   return spans.map((_, index) => (index < split ? 0 : 1));
+}
+
+/** Two columns of cards from this much room: two of about the sidebar's width each (#10124). */
+export const CARD_COLUMNS_MIN_REM = 44;
+
+/**
+ * Whether `rootRef` is wide enough for two columns of cards, followed as it is resized or docked. `active` says when
+ * the root is on screen (a dialog's content mounts when it opens).
+ */
+export function useCardColumns(rootRef: RefObject<HTMLElement | null>, active = true): boolean {
+  const [columns, setColumns] = useState(false);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!active || !root) {
+      setColumns(false);
+      return;
+    }
+    const measure = () => setColumns(root.clientWidth >= CARD_COLUMNS_MIN_REM * floatRemPx());
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [rootRef, active]);
+  return columns;
 }
 
 export function useCardPacking(

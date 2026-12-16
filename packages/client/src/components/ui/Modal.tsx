@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -29,7 +30,10 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
-import { useUIStore } from "../../stores/ui.store";
+import { useUIStore, type ModalSize } from "../../stores/ui.store";
+import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
+import { resizeCenteredModal } from "../../lib/modal-resize";
+import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 
 interface ModalProps {
@@ -47,6 +51,11 @@ interface ModalProps {
   children: ReactNode;
   /** Width class, e.g. "max-w-md", "max-w-lg" */
   width?: string;
+  /**
+   * Resizable on a computer from its edges and corners, with the floating windows' grips, and its size remembered on
+   * this device under this key (#10903). It stays centred. Phones keep the sheet.
+   */
+  resizeKey?: string;
   contentRef?: Ref<HTMLDivElement>;
   initialFocusRef?: RefObject<HTMLElement | null>;
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -146,6 +155,7 @@ export function Modal({
   titleSlot,
   children,
   width = "max-w-md",
+  resizeKey,
   contentRef,
   initialFocusRef,
   restoreFocusRef,
@@ -183,6 +193,9 @@ export function Modal({
   const enterRafRef = useRef<number | null>(null);
   const backdropDismiss = useBackdropDismiss(onClose, closeDisabled);
   const overlayRegistrationRef = useRef<ModalOverlayRegistration | null>(null);
+  const savedSize = useUIStore((s) => (resizeKey ? s.modalSizes[resizeKey] : undefined));
+  // The size while a grip is dragged; saved on release.
+  const [dragSize, setDragSize] = useState<ModalSize | null>(null);
   useDialogFocusScope(
     open && mounted,
     panelRef,
@@ -382,6 +395,41 @@ export function Modal({
   const sheet = !mobileFullscreen && !modeless && !dragThrough;
   const phoneSheet = sheet && window.matchMedia("(max-width: 639px)").matches;
   const pullClose = phoneSheet && pullToClose && !closeDisabled;
+  const resizable = Boolean(resizeKey) && !phoneSheet && !mobileFullscreen;
+  const size = resizable ? (dragSize ?? savedSize) : undefined;
+
+  // The dialog stays centred: a drag grows it on both sides, within the backdrop's padding.
+  const startResize = (edge: ResizeEdge) => (event: ReactPointerEvent<HTMLElement>) => {
+    const panel = panelRef.current;
+    const overlay = overlayRef.current;
+    if (event.button !== 0 || !resizeKey || !panel || !overlay) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const padding = getComputedStyle(overlay);
+    const room = {
+      width: overlay.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight),
+      height: overlay.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom),
+    };
+    const start = { width: panel.offsetWidth, height: panel.offsetHeight };
+    const from = { x: event.clientX, y: event.clientY };
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    let last: ModalSize | null = null;
+    const onMove = (move: PointerEvent) => {
+      last = resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room);
+      setDragSize(last);
+    };
+    const onEnd = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("lostpointercapture", onEnd);
+      if (last) useUIStore.getState().setModalSize(resizeKey, last);
+      setDragSize(null);
+    };
+    handle.addEventListener("pointermove", onMove);
+    // Fires on release and on cancel alike, once the capture ends.
+    handle.addEventListener("lostpointercapture", onEnd);
+  };
+  const resizeLabel = localizeUi("ui.ui.modal.dragToResize", { value1: localizedTitle });
 
   // overflow-clip: a phone sheet starts below the screen. Unclipped, it makes the page scrollable, and
   // WebKit scrolls the whole app up to show a field that takes focus before the sheet has slid in.
@@ -435,8 +483,18 @@ export function Modal({
             ? " max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]"
             : ""
         } ${sheet ? PHONE_BOTTOM_SHEET_CLASS : ""} ${panelClassName ?? ""}`}
+        data-modal-resizable={resizable ? "" : undefined}
         style={{
           ...panelStyle,
+          // A resized dialog keeps its size, as far as the screen has room for it.
+          ...(size
+            ? {
+                width: `min(${size.width}px, 100%)`,
+                maxWidth: "none",
+                height: `min(${size.height}px, 100%)`,
+                maxHeight: "100%",
+              }
+            : {}),
           // The shell's unlayered message-in keyframe would override this inline slide on phones.
           animation: phoneSheet || fadeOnly ? "none" : undefined,
           opacity: isEntering ? 1 : 0,
@@ -454,6 +512,19 @@ export function Modal({
         }}
       >
         {pullClose && <div aria-hidden="true" className={`${SHEET_GRABBER_CLASS} sm:hidden`} />}
+        {resizable &&
+          RESIZE_EDGES.map((edge) => (
+            <div
+              key={edge}
+              aria-hidden="true"
+              title={resizeLabel}
+              data-edge={edge}
+              className="mari-window__resize-handle"
+              onPointerDown={startResize(edge)}
+            >
+              {isWindowResizeCorner(edge) ? <WindowResizeGrip corner={edge} /> : null}
+            </div>
+          ))}
         {/* Header */}
         {!hideHeader && (
           <div

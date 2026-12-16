@@ -18,7 +18,8 @@ import {
   type PresetVariableOptionData,
 } from "../../lib/preset-choice-selection";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
-import { ChoiceOptionsField } from "./ChoiceOptionsField";
+import { ChoiceOptionsField, QUESTION_CARD_PACKING, QUESTION_DIALOG_WIDE } from "./ChoiceOptionsField";
+import { useCardColumns, useCardPacking } from "../ui/card-packing";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -54,6 +55,7 @@ function ChatChoiceSelectionModal({
   const updatePreset = useUpdatePreset();
 
   const [saveAsDefault, setSaveAsDefault] = useState(false);
+  const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
   // Parse variables from preset data
   const variables = useMemo<PresetVariableOptionData[]>(
@@ -108,6 +110,10 @@ function ChatChoiceSelectionModal({
 
   const allSelected = arePresetChoiceSelectionsComplete(variables, selections);
 
+  // Wide enough (it opens so on a computer, or was resized so), the variables sit in two columns.
+  const columns = useCardColumns(fieldsRef, open && variables.length > 1);
+  useCardPacking(fieldsRef, columns, QUESTION_CARD_PACKING);
+
   const handleConfirm = useCallback(() => {
     // Save selections to chat metadata
     if (onConfirm) onConfirm(selections);
@@ -123,7 +129,8 @@ function ChatChoiceSelectionModal({
       open={open}
       onClose={onClose}
       title={localizeUi("ui.presets.choiceselectionmodal.configurePresetVariables")}
-      width="max-w-lg"
+      width={variables.length > 1 ? QUESTION_DIALOG_WIDE : "max-w-lg"}
+      resizeKey="preset-choices"
       chatFloatingPanel={chatFloatingPanel}
       closeDisabled={updateMetadata.isPending}
       footer={
@@ -156,49 +163,56 @@ function ChatChoiceSelectionModal({
           </div>
         ) : null
       ) : (
-        <fieldset disabled={updateMetadata.isPending} className="min-w-0 space-y-4 p-4">
+        <fieldset
+          ref={fieldsRef}
+          disabled={updateMetadata.isPending}
+          data-question-columns={columns ? "" : undefined}
+          className="min-w-0 space-y-4 p-4"
+        >
           <p className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.presets.choiceselectionmodal.thisPresetHasConfigurableVariablesSelectOptionSFor")}
           </p>
 
-          {variables.map((v) => {
-            return (
-              <div key={v.id} className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">{v.question}</h4>
-                <div className="mb-2 flex items-center gap-2">
-                  <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.presets.choiceselectionmodal.variable")}{" "}
-                    <code className="text-[var(--foreground)]">{`{{${v.variableName}}}`}</code>
-                  </p>
-                  {v.options.length === 1 && !v.multiSelect && (
-                    <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.presets.choiceselectionmodal.booleanToggle")}
-                    </span>
-                  )}
-                  {(v.multiSelect || v.randomPick) && (
-                    <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
-                      {v.randomPick ? (
-                        <>
-                          <Shuffle size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.randomPick")}
-                        </>
-                      ) : (
-                        <>
-                          <ListChecks size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.multiSelect")}
-                        </>
-                      )}
-                    </span>
-                  )}
+          <div data-question-grid="" className="flex flex-col gap-4">
+            {variables.map((v) => {
+              return (
+                <div key={v.id} className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">{v.question}</h4>
+                  <div className="mb-2 flex items-center gap-2">
+                    <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.presets.choiceselectionmodal.variable")}{" "}
+                      <code className="text-[var(--foreground)]">{`{{${v.variableName}}}`}</code>
+                    </p>
+                    {v.options.length === 1 && !v.multiSelect && (
+                      <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
+                        {localizeUi("ui.presets.choiceselectionmodal.booleanToggle")}
+                      </span>
+                    )}
+                    {(v.multiSelect || v.randomPick) && (
+                      <span className="flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--foreground)]">
+                        {v.randomPick ? (
+                          <>
+                            <Shuffle size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.randomPick")}
+                          </>
+                        ) : (
+                          <>
+                            <ListChecks size="0.5625rem" /> {localizeUi("ui.presets.choiceselectionmodal.multiSelect")}
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <ChoiceOptionsField
+                    variable={v}
+                    selection={selections[v.variableName]}
+                    optionKey={(opt) => opt.value}
+                    onChange={(next) => setOverrides((prev) => ({ ...prev, [v.variableName]: next }))}
+                    ariaLabel={v.question}
+                  />
                 </div>
-                <ChoiceOptionsField
-                  variable={v}
-                  selection={selections[v.variableName]}
-                  optionKey={(opt) => opt.value}
-                  onChange={(next) => setOverrides((prev) => ({ ...prev, [v.variableName]: next }))}
-                  ariaLabel={v.question}
-                />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
           <div className="flex items-center justify-between gap-2 pt-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">

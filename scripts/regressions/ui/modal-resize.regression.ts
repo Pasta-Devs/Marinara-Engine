@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+
+// #10903: a question dialog (Configure Preset Variables, Create your persona) resizes from its edges and corners on a
+// computer. It stays centred, so it grows on both sides, and its size is remembered on this device per dialog.
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  },
+});
+
+const { useUIStore, pickPersistedUIState, normalizeModalSizes } =
+  await import("../../../packages/client/src/stores/ui.store.js");
+const { MODAL_RESIZE_MIN, resizeCenteredModal } = await import("../../../packages/client/src/lib/modal-resize.js");
+
+const START = { width: 800, height: 600 };
+const ROOM = { width: 1500, height: 900 };
+
+// Centred: the grabbed edge follows the pointer, so each side moves by the pointer's travel.
+{
+  assert.deepEqual(resizeCenteredModal(START, "e", 50, 0, ROOM), { width: 900, height: 600 });
+  assert.deepEqual(resizeCenteredModal(START, "w", 50, 0, ROOM), { width: 700, height: 600 }, "w grows to the left");
+  assert.deepEqual(resizeCenteredModal(START, "s", 0, 40, ROOM), { width: 800, height: 680 });
+  assert.deepEqual(resizeCenteredModal(START, "n", 0, 40, ROOM), { width: 800, height: 520 }, "n grows upward");
+  assert.deepEqual(resizeCenteredModal(START, "se", 10, 10, ROOM), { width: 820, height: 620 });
+  assert.deepEqual(resizeCenteredModal(START, "nw", 10, 10, ROOM), { width: 780, height: 580 });
+  assert.deepEqual(resizeCenteredModal(START, "e", 0, 500, ROOM), START, "a side edge leaves the height alone");
+}
+
+// Held between the minimum and the room it has.
+{
+  assert.deepEqual(resizeCenteredModal(START, "se", -1000, -1000, ROOM), MODAL_RESIZE_MIN);
+  assert.deepEqual(resizeCenteredModal(START, "se", 1000, 1000, ROOM), ROOM);
+  assert.deepEqual(
+    resizeCenteredModal(START, "se", 1000, 1000, { width: 100, height: 100 }),
+    MODAL_RESIZE_MIN,
+    "a screen smaller than the minimum still gets the minimum",
+  );
+}
+
+// Remembered per dialog, saved with the UI state; null forgets it.
+{
+  const ui = () => useUIStore.getState();
+  assert.deepEqual(ui().modalSizes, {}, "no size until resized");
+  ui().setModalSize("preset-choices", { width: 900, height: 700 });
+  ui().setModalSize("persona-questions", { width: 1000, height: 800 });
+  assert.deepEqual(pickPersistedUIState(ui()).modalSizes, {
+    "preset-choices": { width: 900, height: 700 },
+    "persona-questions": { width: 1000, height: 800 },
+  });
+  ui().setModalSize("preset-choices", null);
+  assert.deepEqual(ui().modalSizes, { "persona-questions": { width: 1000, height: 800 } });
+}
+
+// Loaded back: a size as it was stored; a malformed one is dropped, so that dialog opens at its default size.
+{
+  assert.deepEqual(normalizeModalSizes(undefined), {});
+  assert.deepEqual(normalizeModalSizes("nope"), {});
+  assert.deepEqual(
+    normalizeModalSizes({
+      good: { width: 900.4, height: 700.6 },
+      nan: { width: Number.NaN, height: 600 },
+      zero: { width: 0, height: 600 },
+      text: { width: "900", height: 600 },
+      empty: null,
+    }),
+    { good: { width: 900, height: 701 } },
+  );
+}
+
+console.log("modal-resize regression passed");
