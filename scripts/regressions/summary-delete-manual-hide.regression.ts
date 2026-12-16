@@ -201,6 +201,55 @@ try {
     assert.equal((await extraOf(failing.id, 0)).visibilityManual, true, "with the user's mark intact");
   }
 
+  // A by-hand hide whose flag write fails has already taken the hide from the summary, so neither deleting the
+  // summary nor turning hiding off shows the message (the hide the user asked for stays).
+  {
+    const db = await getDB();
+    const schema = await import("../../packages/server/src/db/schema/index.js");
+    const torn = await request("POST", "/api/chats", { name: "Torn hide", mode: "roleplay", characterIds: [] });
+    const rows = [];
+    for (const content of ["Bulk", "Single", "After"]) {
+      rows.push(await request("POST", `/api/chats/${torn.id}/messages`, { role: "user", content }));
+    }
+    await chats.patchMetadata(
+      torn.id,
+      {
+        hideSummarisedMessages: true,
+        summaryEntries: [
+          { id: "bulk-owner", content: "Bulk.", messageIds: [rows[0].id], hiddenMessageIds: [rows[0].id] },
+          { id: "single-owner", content: "Single.", messageIds: [rows[1].id], hiddenMessageIds: [rows[1].id] },
+        ],
+      },
+      { withSummaryEntries: true },
+    );
+    await chats.bulkSetHiddenFromAI(torn.id, [rows[0].id, rows[1].id], true);
+    const originalUpdate = db.update;
+    db.update = ((table: unknown) => {
+      if (table === schema.messages) throw new Error("injected message write failure");
+      return originalUpdate(table as never);
+    }) as typeof db.update;
+    try {
+      const bulk = await app!.inject({
+        method: "PATCH",
+        url: `/api/chats/${torn.id}/messages/bulk-hidden`,
+        payload: { messageIds: [rows[0].id], hidden: true },
+      });
+      assert.notEqual(bulk.statusCode, 200, "the bulk hide's flag write fails");
+      const single = await app!.inject({
+        method: "PATCH",
+        url: `/api/chats/${torn.id}/messages/${rows[1].id}/extra`,
+        payload: { hiddenFromAI: true },
+      });
+      assert.notEqual(single.statusCode, 200, "the single hide's flag write fails");
+    } finally {
+      db.update = originalUpdate;
+    }
+    await request("PATCH", `/api/chats/${torn.id}/summary-entries`, { operation: "delete", entryId: "bulk-owner" });
+    assert.equal(await hiddenFromAI(torn.id, 0), true, "deleting the summary keeps the bulk hide");
+    await request("PATCH", `/api/chats/${torn.id}/metadata`, { hideSummarisedMessages: false });
+    assert.equal(await hiddenFromAI(torn.id, 1), true, "turning hiding off keeps the single hide");
+  }
+
   console.log("summary delete manual hide regression passed");
 } finally {
   await app?.close();

@@ -3673,6 +3673,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         const syncSharedExtraAtomically =
           contextFlagChanged ||
           MESSAGE_MARK_EXTRA_KEYS.some((key) => Object.prototype.hasOwnProperty.call(partial, key));
+        // Release the summary's claim first: if the flag write then fails, the message keeps its hide, which is
+        // what the user asked for, and no summary can show it again later.
+        if (partial.hiddenFromAI === true) await releaseManualHides(req.params.chatId, [req.params.messageId]);
         const updated = syncSharedExtraAtomically
           ? await storage.updateMessageExtraWithContextStart(
               req.params.messageId,
@@ -3685,7 +3688,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? await storage.updateMessageExtra(req.params.messageId, partial)
             : await storage.updateMessageExtraForSwipe(req.params.messageId, swipeIndex, partial);
         if (!updated) return notFound(reply, "Message not found");
-        if (partial.hiddenFromAI === true) await releaseManualHides(req.params.chatId, [req.params.messageId]);
         // A lone user reaction (no text after it) is a valid turn: feed it to the
         // autonomous-messaging cadence so a character may notice and respond,
         // time-gated. Only when this update leaves the user with a reaction here
@@ -3749,11 +3751,12 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "hidden must be a boolean" });
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
+      // Release the summary's claim before the flag write, as the single-message hide does.
       return withChatMetadataPatchQueue(req.params.chatId, async () => {
+        if (hidden) await releaseManualHides(req.params.chatId, messageIds);
         const updated = (
           await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
         ).length;
-        if (hidden) await releaseManualHides(req.params.chatId, messageIds);
         return { updated };
       });
     },
@@ -6215,12 +6218,6 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const sourceMeta =
       typeof sourceChat.metadata === "string" ? JSON.parse(sourceChat.metadata) : (sourceChat.metadata ?? {});
-    const sourceSummaryEntries = normalizeChatSummaryEntries(
-      await storage.getSummaryEntries(sourceChat.id, sourceChat.metadata),
-      {
-        legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
-      },
-    );
     const advancedMemoryTransfer =
       sourceChat.mode === "roleplay"
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(sourceChat.id)
@@ -6233,7 +6230,20 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const { upToMessageId } = (req.body ?? {}) as { upToMessageId?: string };
 
-    const msgs = await storage.listMessages(req.params.id);
+    // Summary ownership, messages and swipes are read together under the queue the manual hides hold, so a hide
+    // that lands in between can't be undone in the copy by a stale ownership snapshot.
+    const { sourceSummaryEntries, msgs, swipesByMessageId } = await withChatMetadataPatchQueue(
+      sourceChat.id,
+      async () => {
+        const fresh = (await storage.getById(sourceChat.id)) ?? sourceChat;
+        const entries = normalizeChatSummaryEntries(await storage.getSummaryEntries(sourceChat.id, fresh.metadata), {
+          legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
+        });
+        const messages = await storage.listMessages(req.params.id);
+        const swipes = await storage.getSwipesByMessageId(messages.map((msg) => msg.id));
+        return { sourceSummaryEntries: entries, msgs: messages, swipesByMessageId: swipes };
+      },
+    );
     if (upToMessageId && !msgs.some((msg) => msg.id === upToMessageId)) {
       return notFound(reply, "Cutoff message not found in source chat");
     }
@@ -6312,7 +6322,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The branch starts from the chat variables at its cutoff (#8990): undo what the omitted
     // replies' shown swipes changed, newest first, as deleting them would.
     const omittedMessages = msgs.slice(sourceCutoffIndex + 1);
-    const swipesByMessageId = await storage.getSwipesByMessageId(msgs.map((msg) => msg.id));
     const omittedVariableChanges = omittedMessages
       .map((msg) => {
         const shown = swipesByMessageId.get(msg.id)?.find((swipe) => swipe.index === msg.activeSwipeIndex);
