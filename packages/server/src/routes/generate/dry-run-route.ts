@@ -850,15 +850,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       readSnapshot: () => loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
     });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
-    const historyDropStep = normalizeHistoryDropStep(chatMeta.historyDropStep);
-    if (
-      !advancedMemoryEnabled &&
-      contextMessageLimit &&
-      contextMessageLimit > 0 &&
-      chatMessages.length > contextMessageLimit
-    ) {
-      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
-    }
+    // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
+    const historyDropStep = advancedMemoryEnabled ? 1 : normalizeHistoryDropStep(chatMeta.historyDropStep);
 
     // Ephemeral user line (normal dry run only): mirrors an unsaved "what if I said this" turn.
     // Impersonate mode does NOT add userMessage to history — same as POST /generate; direction is injected later.
@@ -926,6 +919,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           activeSwipeIndex: 0,
         } as any,
       ];
+    }
+    // After the unsaved user line, as a real send saves the user message before its limit: with steps, applying the
+    // limit first could keep a whole step more than the send will.
+    if (
+      !advancedMemoryEnabled &&
+      contextMessageLimit &&
+      contextMessageLimit > 0 &&
+      chatMessages.length > contextMessageLimit
+    ) {
+      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
     }
     const promptIdleDuration = resolvePromptIdleDuration(chatMessages, { excludeMessageId: "__dryrun_user__" });
 

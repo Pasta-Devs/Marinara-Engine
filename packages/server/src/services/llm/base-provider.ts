@@ -517,7 +517,9 @@ function findOldestRemovableConversationBlock(
 }
 
 const HISTORY_OPEN_PREFIX = /^(?:<(chat|recent)_history>\n|## (Chat|Recent) History\n)/;
-const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>$/;
+// The closing tag ends the message, or only private notes follow it (appendRoleplayMessageNotes). A closing tag quoted
+// earlier in a message is not the boundary.
+const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>(?:\n\n\[The user's private note on this message[\s\S]*)?$/;
 
 /**
  * Remove the oldest history block and keep the history wrapper whole: when the removed message opened
@@ -732,6 +734,9 @@ export function fitMessagesToContext(
       while (newestHistoryIndex >= 0 && fittedMessages[newestHistoryIndex]!.contextKind !== "history")
         newestHistoryIndex--;
       if (!block || block.start + block.deleteCount > newestHistoryIndex) break;
+      // Rounding up is optional: it never reaches the newest user message, even when the budget alone could drop it.
+      const guardIndex = fittedMessages.indexOf((keep ?? newestUser)!);
+      if (guardIndex >= 0 && block.start + block.deleteCount > guardIndex) break;
       droppedHistory += block.deleteCount;
       estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
     }

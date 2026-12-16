@@ -1031,26 +1031,50 @@ export function computeSummaryHideIds(args: {
   messages: Array<{ id: string; extra?: unknown }>;
   entryMessageIds: string[];
   tail: number;
+  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
+  steppedTailCovered?: ReadonlySet<string>;
 }): string[] {
   const { messages, entryMessageIds, tail } = args;
   if (entryMessageIds.length === 0) return [];
-  const { MIN } = SUMMARY_TAIL_MESSAGES;
-  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
+  const tailIdSet = summaryTailIds(messages, tail, args.steppedTailCovered);
   const entryIdSet = new Set(entryMessageIds);
   return messages
     .filter((message) => entryIdSet.has(message.id) && !tailIdSet.has(message.id))
     .map((message) => message.id);
 }
 
-/** The ids of the newest `tail` visible messages, which "Hide summarised messages" keeps word for word. */
-function summaryTailIds(messages: ReadonlyArray<{ id: string; extra?: unknown }>, tail: number): Set<string> {
+/**
+ * The ids of the newest `tail` visible messages, which "Hide summarised messages" keeps word for word. With
+ * `steppedCovered` ("Drop Old Messages in Steps" on), the tail counts back from the newest visible message those ids
+ * cover and keeps every message after it, as `capSummarizedHistory` does, so a save never hides what the prompt keeps.
+ */
+function summaryTailIds(
+  messages: ReadonlyArray<{ id: string; extra?: unknown }>,
+  tail: number,
+  steppedCovered?: ReadonlySet<string>,
+): Set<string> {
   const { MIN } = SUMMARY_TAIL_MESSAGES;
   const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  if (clampedTail <= 0) return new Set();
   const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
+  if (steppedCovered) {
+    let newestCovered = -1;
+    visible.forEach((message, index) => {
+      if (steppedCovered.has(message.id)) newestCovered = index;
+    });
+    if (newestCovered >= 0) {
+      return new Set(visible.slice(Math.max(0, newestCovered + 1 - clampedTail)).map((message) => message.id));
+    }
+  }
+  if (clampedTail <= 0) return new Set();
   return new Set(visible.slice(-clampedTail).map((message) => message.id));
+}
+
+/** Every message an enabled summary entry covers, plus `extra` (a summary being saved). */
+export function enabledSummaryCoverage(
+  entries: readonly ChatSummaryEntry[],
+  extra: readonly string[] = [],
+): Set<string> {
+  return new Set([...entries.filter((entry) => entry.enabled).flatMap((entry) => entry.messageIds ?? []), ...extra]);
 }
 
 /**
@@ -1063,8 +1087,10 @@ export function summaryEntryHideCandidates(args: {
   entries: readonly ChatSummaryEntry[];
   tail: number;
   skipShown?: boolean;
+  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
+  steppedTailCovered?: ReadonlySet<string>;
 }): string[][] {
-  const tailIdSet = summaryTailIds(args.messages, args.tail);
+  const tailIdSet = summaryTailIds(args.messages, args.tail, args.steppedTailCovered);
   const byId = new Map(args.messages.map((message, index) => [message.id, { message, index }]));
   return args.entries.map((entry) => {
     if (!entry.enabled || !entry.messageIds?.length) return [];
@@ -1134,11 +1160,18 @@ export function planSummaryEntryHiding(args: {
   entries: readonly ChatSummaryEntry[];
   entryMessageIds: readonly string[];
   tail: number;
+  /** The chat's `historyDropStep`: with steps on, the tail ends at the newest summarised message. */
+  historyDropStep?: unknown;
 }): { entryHideIds: string[]; reclaimByEntry: string[][]; allIds: string[] } {
+  const steppedTailCovered =
+    normalizeHistoryDropStep(args.historyDropStep) > 1
+      ? enabledSummaryCoverage(args.entries, args.entryMessageIds)
+      : undefined;
   const entryHideIds = computeSummaryHideIds({
     messages: [...args.messages],
     entryMessageIds: [...args.entryMessageIds],
     tail: args.tail,
+    steppedTailCovered,
   });
   const taken = new Set(entryHideIds);
   const reclaimByEntry = summaryEntryHideCandidates({
@@ -1146,6 +1179,7 @@ export function planSummaryEntryHiding(args: {
     entries: args.entries,
     tail: args.tail,
     skipShown: true,
+    steppedTailCovered,
   }).map((ids) => ids.filter((id) => !taken.has(id)));
   return { entryHideIds, reclaimByEntry, allIds: Array.from(new Set([...entryHideIds, ...reclaimByEntry.flat()])) };
 }
@@ -1291,6 +1325,8 @@ export async function summaryHidingPatch(
       messages: allMessages,
       entries,
       tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
+      steppedTailCovered:
+        normalizeHistoryDropStep(next.historyDropStep) > 1 ? enabledSummaryCoverage(entries) : undefined,
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
     const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];

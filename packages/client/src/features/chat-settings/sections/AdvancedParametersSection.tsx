@@ -75,7 +75,8 @@ interface AdvancedParametersSectionProps {
   imageCaptioningEnabled: boolean | undefined;
   imageCaptioningConnectionId: string | null | undefined;
   onChatParametersChange: (chatParameters: Record<string, unknown>) => void;
-  onContextMessageLimitChange: (value: number | null) => void;
+  /** `withStep` is saved in the same metadata write (turning the limit on also turns steps on). */
+  onContextMessageLimitChange: (value: number | null, withStep?: { historyDropStep: number }) => void;
   /** "Drop in steps of": old messages leave the prompt this many at a time (null or 1 = one at a time). */
   historyDropStep: number | null | undefined;
   onHistoryDropStepChange: (value: number | null) => void;
@@ -325,13 +326,16 @@ export function AdvancedParametersSection({
           label={localizeUi("ui.chatSettings.advancedparameterssection.limitContextMessages")}
           description={localizeUi("ui.chatSettings.advancedparameterssection.onlySendTheLastNMessagesToTheModel")}
           checked={Boolean(contextMessageLimit)}
-          onChange={(checked) => {
-            onContextMessageLimitChange(checked ? 50 : null);
-            // A limit without steps drops a message every reply and breaks prompt caching, so steps come with it.
-            if (checked && !advancedMemoryManagesHistory && dropStep <= 1) {
-              onHistoryDropStepChange(HISTORY_DROP_STEP.SUGGESTED);
-            }
-          }}
+          onChange={(checked) =>
+            // A limit without steps drops a message every reply and breaks prompt caching, so steps come with it,
+            // saved in the same write as the limit.
+            onContextMessageLimitChange(
+              checked ? 50 : null,
+              checked && !advancedMemoryManagesHistory && dropStep <= 1
+                ? { historyDropStep: HISTORY_DROP_STEP.SUGGESTED }
+                : undefined,
+            )
+          }
           labelPosition="start"
           className={cn(
             "justify-between rounded-lg px-3 py-2.5 text-left",

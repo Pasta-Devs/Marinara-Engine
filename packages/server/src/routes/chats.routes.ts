@@ -1191,6 +1191,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               entries: plannedEntries,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
+              historyDropStep: latestMeta.historyDropStep,
             })
           : null;
       checkAborted();
