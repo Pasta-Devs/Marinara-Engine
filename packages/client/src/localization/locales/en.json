@@ -5877,6 +5877,7 @@
   "game.ruleset.startingGear.tooHeavyFree": "Weighs {{weight}}, more than the {{room}} {{who}} can still carry: with Free edit it goes in anyway, and {{who}} is over their limit.",
   "game.ruleset.startingGear.weighs": "Weighs {{weight}}.",
   "game.ruleset.startingGear.weight": "Weighs {{weight}}; {{who}} can carry {{room}} more.",
+  "game.session.conclude.connectionClosed": "The connection closed before the session ended. You can try again; the summary is written only once.",
   "game.setup.cancelled": "World setup stopped. Your choices are kept, so you can create the world again.",
   "game.setup.stillWaiting": "Still waiting on the model. A model that reasons first can take several minutes; stop it to lower the reasoning effort or pick another model.",
   "game.setup.stopGeneration": "Stop",

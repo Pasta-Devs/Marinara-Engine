@@ -6,7 +6,13 @@ import {
   roomHostIdentity,
   resolveRoomGenerationPolicy,
 } from "../services/multiplayer/generation-policy.js";
-import { rejectGenerationOutput, type GenerationOutput } from "./generate/sse.js";
+import {
+  rejectGenerationOutput,
+  sendSseEvent,
+  startSseKeepalive,
+  startSseReply,
+  type GenerationOutput,
+} from "./generate/sse.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../services/generation/output-token-limits.js";
@@ -144,7 +150,7 @@ import {
 } from "@marinara-engine/shared";
 import { buildGameDataEditPatch, sameGameDataValue } from "../services/game/game-data-edit.service.js";
 // Routes: Game Mode
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "../db/connection.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import { randomInt } from "node:crypto";
@@ -182,8 +188,9 @@ import {
   worldTownForEditor,
   worldInteriorForEditor,
 } from "../services/game/world-editor.service.js";
-import { GenerationTimeoutError } from "../lib/app-error.js";
+import { AppError, appErrorFields, GenerationTimeoutError } from "../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { failureLevel } from "../lib/log-context.js";
 import { narrateCombatBeats, NoCombatNarratorError } from "../services/game/combat-narration.service.js";
 import {
   buildWorldKitWritingPrompt,
@@ -4742,18 +4749,22 @@ type JsonRepairPayload = {
   applyBody: Record<string, unknown>;
 };
 
+function jsonRepairErrorBody(error: string, repair: JsonRepairPayload, validationError?: string) {
+  return {
+    error,
+    ...(validationError ? { validationError } : {}),
+    rawResponse: repair.rawJson,
+    jsonRepair: repair,
+  };
+}
+
 function sendJsonRepairError(
   reply: GenerationOutput,
   error: string,
   repair: JsonRepairPayload,
   validationError?: string,
 ): void {
-  rejectGenerationOutput(reply, 422, {
-    error,
-    ...(validationError ? { validationError } : {}),
-    rawResponse: repair.rawJson,
-    jsonRepair: repair,
-  });
+  rejectGenerationOutput(reply, 422, jsonRepairErrorBody(error, repair, validationError));
 }
 
 function buildJsonRepairPayload(args: {
@@ -4792,6 +4803,81 @@ function isJsonRepairRouteResult(value: unknown): value is JsonRepairRouteResult
 
 function sendJsonRepairRouteResult(reply: FastifyReply, result: JsonRepairRouteResult): void {
   sendJsonRepairError(reply, result.error, result.repair, result.validationError);
+}
+
+/** The status and body the error handler (middleware/error-handler.ts) answers `error` with, for a reply that is
+ *  already an event stream, and the line it logs: a 5xx AppError at warn, an unexpected failure at error with its
+ *  details kept off the wire. */
+function conclusionErrorEvent(error: unknown): { status: number; data: Record<string, unknown> } {
+  if (error instanceof AppError) {
+    if (error.statusCode >= 500) {
+      logger[failureLevel(error, "warn")](error, "[game/session/conclude] Session conclusion failed");
+    }
+    return { status: error.statusCode, data: { error: error.message, ...appErrorFields(error) } };
+  }
+  const statusCode = (error as { statusCode?: unknown } | null)?.statusCode;
+  if (error instanceof Error && typeof statusCode === "number" && statusCode > 0) {
+    return { status: statusCode, data: { error: error.message } };
+  }
+  logger.error(error, "[game/session/conclude] Session conclusion failed");
+  return { status: 500, data: { error: "Internal Server Error" } };
+}
+
+/**
+ * Answers POST /session/conclude with its result (#10901). A client that accepts an event stream gets the headers at
+ * once and a keepalive every 15 s, so a reverse proxy that closes a request with no answer (a Cloudflare Tunnel does
+ * after 100 s) no longer cuts a long summary short; the result is the stream's last event. The conclusion does not
+ * watch this reply: it finishes and saves after the client goes away, and a retry joins it or reads the saved summary.
+ */
+async function sendSessionConclusion(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  chatId: string,
+  conclusion: Promise<unknown>,
+): Promise<unknown> {
+  let answered = false;
+  const onClose = () => {
+    if (!answered) {
+      logger.info("[game/session/conclude] Client disconnected; the session keeps ending for chat %s", chatId);
+    }
+  };
+  reply.raw.once("close", onClose);
+  try {
+    if (!String(request.headers.accept ?? "").includes("text/event-stream")) {
+      const result = await conclusion;
+      if (isJsonRepairRouteResult(result)) {
+        sendJsonRepairRouteResult(reply, result);
+        return;
+      }
+      return result;
+    }
+
+    startSseReply(reply, { "X-Accel-Buffering": "no" });
+    reply.raw.flushHeaders?.();
+    const stopKeepalive = startSseKeepalive(reply);
+    try {
+      const result = await conclusion;
+      sendSseEvent(
+        reply,
+        isJsonRepairRouteResult(result)
+          ? {
+              type: "error",
+              status: 422,
+              data: jsonRepairErrorBody(result.error, result.repair, result.validationError),
+            }
+          : { type: "done", data: result },
+      );
+    } catch (error) {
+      sendSseEvent(reply, { type: "error", ...conclusionErrorEvent(error) });
+    } finally {
+      stopKeepalive();
+      // Ended after a disconnect too, so Fastify and the Game queue (sequential-tasks.ts) see a finished reply.
+      reply.raw.end();
+    }
+  } finally {
+    answered = true;
+    reply.raw.off("close", onClose);
+  }
 }
 
 function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
@@ -8507,14 +8593,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/session/conclude", async (req, reply) => {
     const { chatId, connectionId, streaming, nextSessionRequest } = gameRouteConcludeSessionSchema.parse(req.body);
     const existingConclusion = pendingSessionConclusions.get(chatId);
-    if (existingConclusion) {
-      const conclusionResult = await existingConclusion;
-      if (isJsonRepairRouteResult(conclusionResult)) {
-        sendJsonRepairRouteResult(reply, conclusionResult);
-        return;
-      }
-      return conclusionResult;
-    }
+    if (existingConclusion) return sendSessionConclusion(req, reply, chatId, existingConclusion);
 
     const conclusionRequest = (async () => {
       const trimmedNextSessionRequest = nextSessionRequest.trim();
@@ -8569,7 +8648,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const provider = await createGameMainProvider(connections, conn, baseUrl);
 
       const conclusionTimeoutMs = getChatGenerationTimeoutMs();
-      const conclusionAbort = createResponseAbortTracker(reply, conclusionTimeoutMs, "Game session conclusion");
+      // Only the time limit stops it: a client that goes away (#10901) still gets its summary saved.
+      const conclusionAbort = createResponseAbortTracker(null, conclusionTimeoutMs, "Game session conclusion");
       const conclusionOptions = gameGenOptions(
         conn.model,
         {
@@ -8763,12 +8843,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     pendingSessionConclusions.set(chatId, conclusionRequest);
     try {
-      const conclusionResult = await conclusionRequest;
-      if (isJsonRepairRouteResult(conclusionResult)) {
-        sendJsonRepairRouteResult(reply, conclusionResult);
-        return;
-      }
-      return conclusionResult;
+      return await sendSessionConclusion(req, reply, chatId, conclusionRequest);
     } finally {
       if (pendingSessionConclusions.get(chatId) === conclusionRequest) {
         pendingSessionConclusions.delete(chatId);
