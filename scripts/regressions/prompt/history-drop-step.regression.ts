@@ -109,6 +109,13 @@ const cases: RegressionCase[] = [
         "a step larger than the history still keeps the newest message",
       );
       assert.equal(applyContextMessageLimitWithPins(rows(25), 20)[0]!.id, "m6", "no step: unchanged");
+      // A group: the person's question, then two characters' replies. A step past the limit keeps the question.
+      const group = [...rows(8), { id: "g1", role: "assistant" as const, content: "G1", extra: {} }];
+      assert.deepEqual(
+        applyContextMessageLimitWithPins(group, 3, undefined, 10).map((row) => row.id),
+        ["m7", "m8", "g1"],
+        "the newest user message stays",
+      );
     },
   },
   {
@@ -120,6 +127,8 @@ const cases: RegressionCase[] = [
       assert.match(await first(30, 10), /^<chat_history>\nMSG_11$/u);
       assert.match(await first(31, 10), /^<chat_history>\nMSG_21$/u);
       assert.match(await first(25), /^<chat_history>\nMSG_6$/u, "no step: the last 20");
+      const kept = (await assembleWithMax(10, 3, 10)).filter((message) => /MSG_\d+/u.test(message.content));
+      assert.match(kept[0]!.content, /MSG_9/u, "the newest user message stays");
     },
   },
   {
@@ -160,6 +169,83 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "moving the opening tag keeps the question being answered when a step drops more",
+    run() {
+      // An oversized opening reply, the person's short question, then a reply after it: the fit drops the opener, its
+      // tag moves onto the question, and the step must still recognise the question as the turn it keeps.
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        { role: "assistant", content: `<chat_history>\nOPENER ${"word ".repeat(2000)}`, contextKind: "history" },
+        {
+          role: "user",
+          content: "QUESTION? OTHER_REPLY",
+          contextKind: "history",
+          scopedParts: [{ start: 10, text: "OTHER_REPLY" }],
+        },
+        { role: "assistant", content: "REPLY\n</chat_history>", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, {
+        maxContext: 1200,
+        maxTokens: 200,
+        keepLatestUserTurn: true,
+        historyDropStep: 2,
+      }).messages;
+      const question = fitted.find((message) => message.content.includes("QUESTION?"));
+      assert.ok(question, "the question stays");
+      assert.match(question.content, /^<chat_history>\nQUESTION\?/u, "and carries the opening tag");
+      for (const part of question.scopedParts ?? []) {
+        assert.ok(question.content.startsWith(part.text, part.start), "merged replies keep their recorded positions");
+      }
+    },
+  },
+  {
+    name: "rounding up to a step never takes the newest history message",
+    run() {
+      // U0 must go to fit; a step of 3 would round up through A0 and, skipping the protected U1, take A1, the newest.
+      const big = (label: string) => `${label} ${"word ".repeat(400)}`;
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        { role: "user", content: big("U0"), contextKind: "history" },
+        { role: "assistant", content: "A0", contextKind: "history" },
+        { role: "user", content: "U1", contextKind: "history" },
+        { role: "assistant", content: "A1", contextKind: "history" },
+        { role: "system", content: "GENERATION_GUIDE" },
+      ];
+      const fitted = fitMessagesToContext(messages, {
+        maxContext: 600,
+        maxTokens: 200,
+        keepLatestUserTurn: true,
+        historyDropStep: 3,
+      }).messages;
+      assert.ok(!fitted.some((message) => message.content.startsWith("U0")), "the fixture is over budget");
+      assert.ok(
+        fitted.some((message) => message.content === "A1"),
+        "the newest reply stays",
+      );
+    },
+  },
+  {
+    name: "the opening tag skips a depth injection to reach the next history message",
+    run() {
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        { role: "user", content: `<chat_history>\nOLD ${"word ".repeat(2000)}`, contextKind: "history" },
+        { role: "system", content: "DEPTH_NOTE" },
+        { role: "assistant", content: "KEPT_REPLY", contextKind: "history" },
+        { role: "user", content: "QUESTION?\n</chat_history>", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, { maxContext: 1200, maxTokens: 200 }).messages;
+      assert.ok(
+        fitted.some((message) => message.content === "DEPTH_NOTE"),
+        "the injection stays as it was",
+      );
+      assert.ok(
+        fitted.some((message) => message.content === "<chat_history>\nKEPT_REPLY"),
+        "the next history message opens the wrapper",
+      );
+    },
+  },
+  {
     name: "with steps on, summarised messages leave only when a new summary is saved",
     run() {
       // A summary covers m1-m20; the chat then grows without a new one.
@@ -180,6 +266,15 @@ const cases: RegressionCase[] = [
         ["m11", "m15", "m20"],
         "no step: slides per turn",
       );
+      // Steps do not hide the backlog: with nothing visible covered, it counts the same as without them.
+      const uncovered = (step?: number) =>
+        capSummarizedHistory(rows(10), {
+          ...meta(step),
+          summaryTailMessages: 2,
+          summaryEntries: [{ id: "e0", content: "Recap", enabled: true, messageIds: ["gone"] }],
+        }).backlog;
+      assert.equal(uncovered(10), uncovered());
+      assert.equal(uncovered(), 8);
       // The next summary covers up to m30: the start jumps once.
       const next = {
         ...meta(10),

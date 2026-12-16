@@ -530,7 +530,10 @@ function spliceHistoryBlock(messages: ChatMessage[], block: { start: number; del
     typeof removed[0]?.content === "string" ? HISTORY_OPEN_PREFIX.exec(removed[0].content)?.[0] : undefined;
   const lastRemoved = removed.at(-1)?.content;
   const partEnded = typeof lastRemoved === "string" && HISTORY_CLOSE_SUFFIX.test(lastRemoved);
-  const next = messages[block.start];
+  // A depth injection may sit between history messages: the tag goes to the next history message, not the injection.
+  let nextIndex = block.start;
+  while (nextIndex < messages.length && messages[nextIndex]!.contextKind !== "history") nextIndex++;
+  const next = messages[nextIndex];
   if (
     opener &&
     !partEnded &&
@@ -540,7 +543,12 @@ function spliceHistoryBlock(messages: ChatMessage[], block: { start: number; del
     !HISTORY_OPEN_PREFIX.test(next.content)
   ) {
     const added = estimateTextTokens(opener);
-    messages[block.start] = { ...next, content: `${opener}${next.content}` };
+    // In place, not a copy: the fit tracks the turn being answered by identity, and this may be that message.
+    next.content = `${opener}${next.content}`;
+    // Merged replies inside the turn are recorded by position, so they move with the text.
+    if (next.scopedParts?.length) {
+      next.scopedParts = next.scopedParts.map((part) => ({ ...part, start: part.start + opener.length }));
+    }
     return estimateMessagesTokens(removed) - added;
   }
   return estimateMessagesTokens(removed);
@@ -731,8 +739,10 @@ export function fitMessagesToContext(
     while (droppedHistory < target && fittedMessages.length > 1) {
       const block = findOldestRemovableConversationBlock(fittedMessages, "history", keep);
       // The step never takes the newest history message: the fit already kept it on purpose.
-      const historyLeft = fittedMessages.filter((message) => message.contextKind === "history").length;
-      if (!block || historyLeft - block.deleteCount < 1) break;
+      let newestHistoryIndex = fittedMessages.length - 1;
+      while (newestHistoryIndex >= 0 && fittedMessages[newestHistoryIndex]!.contextKind !== "history")
+        newestHistoryIndex--;
+      if (!block || block.start + block.deleteCount > newestHistoryIndex) break;
       droppedHistory += block.deleteCount;
       estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
     }
