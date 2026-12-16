@@ -206,10 +206,11 @@ function enumTableShape(node) {
   properties.table.maxProperties = 40;
 }
 
-// What a contest's result does is at least one thing: it applies, ends, pushes or stabilizes (1.193), or
-// deals damage (1.862). A refinement, so the editor is told here. Found by its shape: the first three side
-// by side. A contest is rolled against a defender, a fixed difficulty (1.193) or the target's own DC
-// (1.862), exactly one: found by the first two side by side.
+// What a contest's result does is at least one thing: it applies, ends, pushes (by `push`, `pushRead` or
+// both), stabilizes, or puts conditions on both sides (1.193), or deals damage (1.862). A refinement, so
+// the editor is told here. Found by its shape: the first three side by side. A contest is rolled against
+// a defender, a fixed difficulty (1.193) or the target's own DC (1.862), exactly one: found by the first
+// two side by side.
 function contestDoesSomething(node) {
   if (Array.isArray(node)) return node.forEach(contestDoesSomething);
   if (!node || typeof node !== "object") return;
@@ -226,7 +227,9 @@ function contestDoesSomething(node) {
     "applies",
     "ends",
     "push",
+    ...(properties.pushRead ? ["pushRead"] : []),
     ...(properties.stabilizes ? ["stabilizes"] : []),
+    ...(properties.both ? ["both"] : []),
     ...(properties.damage ? ["damage"] : []),
   ]);
 }

@@ -20850,7 +20850,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       if (dc) {
         if ("save" in dc && !saves.has(dc.save)) issue([...path, "defenderDc", "save"], `Unknown save "${dc.save}"`);
         if ("check" in dc) checkId(dc.check, [...path, "defenderDc", "check"]);
-        if (resolution.kind === "dice-pool")
+        if (resolution.kind === "dice-pool" || resolution.kind === "symbol-pool")
           issue(
             [...path, "defenderDc"],
             "A pool fight counts successes, so it has no total to meet the target's own DC with",
@@ -20905,8 +20905,15 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
           }
         });
         result.both?.applies.forEach((entry, entryIndex) => {
-          if (typeof entry !== "string") valued(entry, [...path, key, "both", "applies", entryIndex]);
+          const where = [...path, key, "both", "applies", entryIndex];
+          if (typeof entry === "string") conditionId(entry, where);
+          else {
+            conditionId(entry.condition, [...where, "condition"]);
+            valued(entry, where);
+          }
         });
+        if (result.both) conditionId(result.both.whileTargetHolds, [...path, key, "both", "whileTargetHolds"]);
+        if (result.pushRead !== undefined) checkRef(result.pushRead, [...path, key, "pushRead"], derivedIds);
         result.ends?.forEach((entry, entryIndex) =>
           conditionId(entry.condition, [...path, key, "ends", entryIndex, "condition"]),
         );
