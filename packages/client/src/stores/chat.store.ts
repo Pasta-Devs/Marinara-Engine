@@ -604,7 +604,16 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds.delete(chatId);
         const narrationSavedChatIds = new Set(state.narrationSavedChatIds);
         narrationSavedChatIds.delete(chatId);
-        return { abortControllers, backgroundIllustrationChatIds, narrationSavedChatIds };
+        // A new run owns the chat from here: an earlier swipe's target must not outlive it. A swipe sets its own next.
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        regenerateMessageIds.delete(chatId);
+        return {
+          abortControllers,
+          backgroundIllustrationChatIds,
+          narrationSavedChatIds,
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
+        };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
