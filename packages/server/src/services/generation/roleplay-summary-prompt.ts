@@ -54,10 +54,13 @@ async function resolveSummaryWorldState(args: {
     return null;
   }
   const clampedEnd = Math.min(args.allMessages.length, Math.max(1, Math.trunc(args.rangeEndIndex)));
-  const prefixAnchors = args.allMessages.slice(0, clampedEnd).map((message) => ({
-    messageId: message.id,
-    swipeIndex: typeof message.activeSwipeIndex === "number" ? message.activeSwipeIndex : 0,
-  }));
+  const prefixAnchors = [
+    { messageId: "", swipeIndex: 0 },
+    ...args.allMessages.slice(0, clampedEnd).map((message) => ({
+      messageId: message.id,
+      swipeIndex: typeof message.activeSwipeIndex === "number" ? message.activeSwipeIndex : 0,
+    })),
+  ];
   return gameStateStore.getLatestActiveSwipeForPrefix(args.chatId, prefixAnchors);
 }
 

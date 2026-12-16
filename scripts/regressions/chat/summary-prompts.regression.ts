@@ -1139,8 +1139,8 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snapSwipe0.id, chat.id);
-        await gameStates.create({
+        await gameStates.commit(snapSwipe0, chat.id);
+        const snapSwipe1 = await gameStates.create({
           chatId: chat.id,
           messageId: m2.id,
           swipeIndex: 1,
@@ -1164,7 +1164,10 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snapInactiveSwipe2.id, chat.id);
+        await gameStates.commit(snapInactiveSwipe2, chat.id);
+        assert.equal((await gameStates.getById(snapSwipe0, chat.id))?.committed, 1);
+        assert.equal((await gameStates.getById(snapSwipe1, chat.id))?.committed, 0);
+        assert.equal((await gameStates.getById(snapInactiveSwipe2, chat.id))?.committed, 1);
 
         const allMessages = await chats.listMessages(chat.id);
         const allWithActiveSwipe = [
@@ -1188,7 +1191,8 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snapLater.id, chat.id);
+        await gameStates.commit(snapLater, chat.id);
+        assert.equal((await gameStates.getById(snapLater, chat.id))?.committed, 1);
 
         const anchoredToSwipe1 = await buildRoleplaySummaryPromptContext({
           db,
@@ -1258,6 +1262,30 @@ const cases: RegressionCase[] = [
           selectedMessages: [allWithActiveSwipe[3]!],
         });
         assert.equal(unrangedLive.macroContext.worldState?.date, "December 20, 2025");
+
+        // A bootstrap snapshot (messageId: "") set before the first reply applies when no message snapshot exists yet.
+        const bootstrapId = await gameStates.create({
+          chatId: chat.id,
+          messageId: "",
+          swipeIndex: 0,
+          date: "May 31, 2025",
+          time: "Prologue",
+          location: "Train",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(bootstrapId, chat.id);
+        const withBootstrap = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: {},
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!],
+          rangeEndIndex: 1,
+        });
+        assert.equal(withBootstrap.macroContext.worldState?.date, "May 31, 2025");
         assert.ok(m1.id && m3.id);
       } finally {
         if (previousDataDir === undefined) delete process.env.DATA_DIR;
