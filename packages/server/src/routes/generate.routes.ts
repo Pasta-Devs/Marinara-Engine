@@ -14339,6 +14339,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   {},
                   {
                     respectManualIds: new Set(autoHidePlan.reclaimByEntry.flat()),
+                    clearManualWhenFlipped: true,
                   },
                 );
               } catch (err) {

@@ -3623,8 +3623,10 @@ export function createChatsStorage(db: DB) {
        * These messages stay as they are if the user set their visibility by hand (`visibilityManual`), checked
        * under the write lock so a choice made after the caller planned still wins: a summary save does not hide
        * one the user showed, and its rollback does not show one the user hid.
+       * `clearManualWhenFlipped`: a summary hide takes over the messages it flips, so their old by-hand mark goes
+       * and only a later by-hand choice sets it again (which the release then respects).
        */
-      options: { respectManualIds?: ReadonlySet<string> } = {},
+      options: { respectManualIds?: ReadonlySet<string>; clearManualWhenFlipped?: boolean } = {},
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
@@ -3636,10 +3638,9 @@ export function createChatsStorage(db: DB) {
           value === undefined ? Object.prototype.hasOwnProperty.call(previous, key) : previous[key] !== value,
         );
         if (!hiddenChanged && !extraChanged && previous.hiddenFromAI === hidden) return null;
-        return {
-          next: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }),
-          hiddenChanged,
-        };
+        const next: Record<string, unknown> = { ...previous, ...extra, hiddenFromAI: hidden };
+        if (hiddenChanged && options.clearManualWhenFlipped) delete next.visibilityManual;
+        return { next: JSON.stringify(next), hiddenChanged };
       };
       // Match ordinary message writers: acquire queues before opening the transaction.
       // Single-pass bulk updates avoid O(N^2) table copies on large chats (#10850) while

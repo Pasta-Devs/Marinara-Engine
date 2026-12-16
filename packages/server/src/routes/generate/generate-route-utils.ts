@@ -1241,7 +1241,7 @@ export async function summaryHidingPatch(
       messageIds: string[],
       hidden: boolean,
       extra?: Record<string, unknown>,
-      options?: { respectManualIds?: ReadonlySet<string> },
+      options?: { respectManualIds?: ReadonlySet<string>; clearManualWhenFlipped?: boolean },
     ): Promise<string[]>;
   },
   chatId: string,
@@ -1265,7 +1265,10 @@ export async function summaryHidingPatch(
       tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
-    const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
+    const flippedIds =
+      allEligibleIds.length > 0
+        ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true, {}, { clearManualWhenFlipped: true })
+        : [];
     nextEntries = claimHiddenSummaryMessages(entries, eligibleByEntry, flippedIds, now);
   } else {
     const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));

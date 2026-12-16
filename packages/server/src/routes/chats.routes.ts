@@ -1198,7 +1198,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               hidePlan.allIds,
               true,
               {},
-              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()) },
+              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()), clearManualWhenFlipped: true },
             )
           : [];
       const flipped = new Set(hideMessageIds);
@@ -6354,7 +6354,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       const messageExtra = await storage.prepareRoleplayInterruptionExtraForCopy(
         sanitizeBranchedMessageExtra(parseExportMetadata(msg.extra)),
       );
-      const clearSummaryHidden = droppedHiddenIds.has(msg.id) && !inheritedHiddenIds.has(msg.id);
+      // A message hidden by hand since the summary hid it stays hidden.
+      const clearSummaryHidden =
+        droppedHiddenIds.has(msg.id) && !inheritedHiddenIds.has(msg.id) && messageExtra.visibilityManual !== true;
       if (clearSummaryHidden && messageExtra.hiddenFromAI === true) {
         delete messageExtra.hiddenFromAI;
       }

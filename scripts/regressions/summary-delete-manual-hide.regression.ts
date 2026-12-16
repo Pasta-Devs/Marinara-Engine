@@ -74,6 +74,58 @@ try {
   await request("PATCH", `/api/chats/${chat.id}/summary-entries`, { operation: "delete", entryId: "owning" });
   assert.equal(await hiddenFromAI(chat.id, 2), true, "deleting the owning summary keeps a later manual hide");
 
+  // A message the user showed by hand that a summary hides later is the summary's to give back (#10925).
+  {
+    const shown = await request("POST", "/api/chats", { name: "Manual show", mode: "roleplay", characterIds: [] });
+    const rows = [];
+    for (const content of ["One", "Two", "Three"]) {
+      rows.push(await request("POST", `/api/chats/${shown.id}/messages`, { role: "user", content }));
+    }
+    await request("PATCH", `/api/chats/${shown.id}/messages/bulk-hidden`, { messageIds: [rows[0].id], hidden: false });
+    await request("PATCH", `/api/chats/${shown.id}/metadata`, { hideSummarisedMessages: true, summaryTailMessages: 0 });
+    await request("PATCH", `/api/chats/${shown.id}/summary-entries`, {
+      operation: "replace",
+      entry: { id: "saved", content: "One.", sourceMode: "range", rangeStartIndex: 1, rangeEndIndex: 1 },
+    });
+    assert.equal(await hiddenFromAI(shown.id, 0), true, "saving a summary of it hides it");
+    await request("PATCH", `/api/chats/${shown.id}/summary-entries`, { operation: "delete", entryId: "saved" });
+    assert.equal(await hiddenFromAI(shown.id, 0), false, "deleting that summary shows it again");
+
+    // Turning hiding on and off again does the same.
+    await request("PATCH", `/api/chats/${shown.id}/metadata`, { hideSummarisedMessages: false });
+    await request("PATCH", `/api/chats/${shown.id}/messages/bulk-hidden`, { messageIds: [rows[1].id], hidden: false });
+    await request("PATCH", `/api/chats/${shown.id}/summary-entries`, {
+      operation: "replace",
+      entry: { id: "kept", content: "Two.", sourceMode: "range", rangeStartIndex: 2, rangeEndIndex: 2 },
+    });
+    await request("PATCH", `/api/chats/${shown.id}/metadata`, { hideSummarisedMessages: true });
+    assert.equal(await hiddenFromAI(shown.id, 1), true, "turning hiding on hides it");
+    await request("PATCH", `/api/chats/${shown.id}/metadata`, { hideSummarisedMessages: false });
+    assert.equal(await hiddenFromAI(shown.id, 1), false, "turning hiding off shows it again");
+  }
+
+  // A branch that drops the owning summary keeps a later manual hide on its copy.
+  {
+    const source = await request("POST", "/api/chats", { name: "Branch source", mode: "roleplay", characterIds: [] });
+    const rows = [];
+    for (const content of ["A", "B", "C"]) {
+      rows.push(await request("POST", `/api/chats/${source.id}/messages`, { role: "user", content }));
+    }
+    await chats.patchMetadata(
+      source.id,
+      {
+        summaryEntries: [
+          { id: "spanning", content: "A to C.", messageIds: rows.map((row) => row.id), hiddenMessageIds: [rows[0].id] },
+        ],
+      },
+      { withSummaryEntries: true },
+    );
+    await chats.bulkSetHiddenFromAI(source.id, [rows[0].id], true);
+    await request("PATCH", `/api/chats/${source.id}/messages/bulk-hidden`, { messageIds: [rows[0].id], hidden: true });
+    const cut = await request("POST", `/api/chats/${source.id}/branch`, { upToMessageId: rows[1].id });
+    assert.equal(await hiddenFromAI(cut.id, 0), true, "the branch keeps the manual hide");
+  }
+
   console.log("summary delete manual hide regression passed");
 } finally {
   await app?.close();
