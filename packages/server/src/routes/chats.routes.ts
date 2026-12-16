@@ -3675,7 +3675,15 @@ export async function chatsRoutes(app: FastifyInstance) {
           MESSAGE_MARK_EXTRA_KEYS.some((key) => Object.prototype.hasOwnProperty.call(partial, key));
         // Release the summary's claim first: if the flag write then fails, the message keeps its hide, which is
         // what the user asked for, and no summary can show it again later.
-        if (partial.hiddenFromAI === true) await releaseManualHides(req.params.chatId, [req.params.messageId]);
+        if (partial.hiddenFromAI === true) {
+          // A swipe that is gone is refused below, so it must not take the hide from the summary first.
+          if (
+            swipeIndex !== undefined &&
+            !(await storage.getSwipes(req.params.messageId)).some((swipe) => swipe.index === swipeIndex)
+          )
+            return notFound(reply, "Message not found");
+          await releaseManualHides(req.params.chatId, [req.params.messageId]);
+        }
         const updated = syncSharedExtraAtomically
           ? await storage.updateMessageExtraWithContextStart(
               req.params.messageId,

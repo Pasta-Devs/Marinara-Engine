@@ -250,6 +250,29 @@ try {
     assert.equal(await hiddenFromAI(torn.id, 1), true, "turning hiding off keeps the single hide");
   }
 
+  // A hide sent to a swipe that doesn't exist is refused and leaves the summary owning its hide.
+  {
+    const gone = await request("POST", "/api/chats", { name: "Gone swipe", mode: "roleplay", characterIds: [] });
+    const row = await request("POST", `/api/chats/${gone.id}/messages`, { role: "user", content: "Only" });
+    await chats.patchMetadata(
+      gone.id,
+      {
+        hideSummarisedMessages: true,
+        summaryEntries: [{ id: "keeper", content: "Only.", messageIds: [row.id], hiddenMessageIds: [row.id] }],
+      },
+      { withSummaryEntries: true },
+    );
+    await chats.bulkSetHiddenFromAI(gone.id, [row.id], true);
+    const refused = await app!.inject({
+      method: "PATCH",
+      url: `/api/chats/${gone.id}/messages/${row.id}/extra?swipeIndex=99`,
+      payload: { hiddenFromAI: true },
+    });
+    assert.equal(refused.statusCode, 404, refused.body);
+    await request("PATCH", `/api/chats/${gone.id}/summary-entries`, { operation: "delete", entryId: "keeper" });
+    assert.equal(await hiddenFromAI(gone.id, 0), false, "the summary still gives its hide back");
+  }
+
   console.log("summary delete manual hide regression passed");
 } finally {
   await app?.close();
