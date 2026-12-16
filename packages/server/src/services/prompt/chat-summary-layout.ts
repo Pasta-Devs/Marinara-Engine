@@ -104,5 +104,6 @@ export function renderChatSummaryLayout(
         .join("\n\n")
     : join(inOrder);
   if (!text) return "";
-  return layout.presentRange ? `${layout.presentRange}\n\n${text}` : text;
+  // Last, so the line that changes every turn leaves the summaries above it in the prompt cache.
+  return layout.presentRange ? `${text}\n\n${layout.presentRange}` : text;
 }

@@ -136,9 +136,14 @@ try {
     ["Messages #1–#2 · Day 1 — Harbor", "Messages #3–#4 — Debt"],
   );
 
-  // One reader: the entry Maukie may not see leaves no header behind, and the range line leads.
+  // One reader: the entry Maukie may not see leaves no header behind, and the range line comes last, after
+  // the summaries, so the part that changes every turn doesn’t break the prompt cache for them.
   const single = await summaryBlock([maukie.id], true, { chatSummaryLayout: headed });
   assert.ok(single.includes(RANGE), single);
+  assert.ok(
+    single.indexOf(RANGE) > single.indexOf("Mari reached the harbor."),
+    `the range line comes last:\n${single}`,
+  );
   assert.ok(single.includes("Messages #1–#2 · Day 1 — Harbor:\n    Mari reached the harbor."), single);
   assert.ok(!single.includes("Debt") && !single.includes("#3–#4"), `no trace of the hidden entry:\n${single}`);
   assert.equal(
