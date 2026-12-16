@@ -65,13 +65,13 @@ Marinara Engine एक AI चैट ऐप है जिसमें Conversatio
 
 ### Zustand स्टोर (क्लाइंट स्टेट)
 
-UI और रनटाइम स्टेट के लिए क्लाइंट `packages/client/src/stores/` में Zustand स्टोर का एक सेट इस्तेमाल करता है। सिर्फ़ `ui.store.ts` ही परसिस्ट होता है। बाकी स्टोर चैट, एजेंट, गेम, लोकल मॉडल रनटाइम, ट्रांसलेशन, डायलॉग और बैकफ़िल की रनटाइम स्टेट रखते हैं।
+UI और रनटाइम स्टेट के लिए क्लाइंट `packages/client/src/stores/` में Zustand स्टोर का एक सेट इस्तेमाल करता है। परसिस्ट होने वाला स्टोर `ui.store.ts` है। `modal-sizes.store.ts` सिर्फ़ उन डायलॉग का आकार रखता है जिनका आकार बदला जा सकता है, और वह भी अपनी अलग स्टोरेज कुंजी में, ताकि आकार बदलने से UI स्नैपशॉट कभी दोबारा न लिखा जाए। बाकी स्टोर चैट, एजेंट, गेम, लोकल मॉडल रनटाइम, ट्रांसलेशन, डायलॉग और बैकफ़िल की रनटाइम स्टेट रखते हैं।
 
-अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है।
+अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है।
 
 #### `ui.store.ts`: सेटिंग्स और UI क्रोम
 
-यही अकेला परसिस्ट होने वाला स्टोर है (Zustand के `persist` मिडलवेयर के ज़रिए localStorage में)। इसमें रहता है:
+यह परसिस्ट होने वाला स्टोर है (Zustand के `persist` मिडलवेयर के ज़रिए localStorage में)। डायलॉग के आकार (`modal-sizes.store.ts`) को छोड़कर जो कुछ भी परसिस्ट होता है, वह यहीं रहता है। इसमें रहता है:
 
 - थीम: `visualTheme` ("default" या "sillytavern"), `data-theme` की वैल्यू (dark या light), और कस्टम रंग ओवरराइड।
 - अपीयरेंस: `fontSize`, `chatFontSize`, `fontFamily`, कस्टम फ़ॉन्ट, और कर्सर स्टाइल।
@@ -342,7 +342,7 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 
 | कंपोनेंट           | विवरण                                                                  |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | बेस विंडो, जिसमें बैकड्रॉप क्लिक, Esc कुंजी, खुलने और बंद होने के एनिमेशन हैं |
+| `Modal`            | बेस विंडो, जिसमें बैकड्रॉप क्लिक, Esc कुंजी, खुलने और बंद होने के एनिमेशन हैं। `resizeKey` देने पर कंप्यूटर पर इसका आकार बदला जा सकता है (किनारों और कोनों से, विंडो बीच में ही रहती है), और यह हर कुंजी के लिए अपना आकार अपने अलग स्टोर `modal-sizes.store.ts` में याद रखती है |
 | `ColorPicker`      | ठोस रंग या ग्रेडिएंट पिकर, प्रीसेट स्वैच के साथ                        |
 | `ExpandedTextarea` | बड़े टेक्स्ट ब्लॉक एडिट करने के लिए पूरी स्क्रीन वाला पोर्टल ओवरले      |
 | `EmojiPicker`      | सर्च वाला इमोजी पॉपओवर (पोर्टल से रेंडर होता है)                       |
