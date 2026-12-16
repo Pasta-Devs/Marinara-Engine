@@ -204,7 +204,9 @@ import { filterRelevantLorebooks, processLorebooks } from "../services/lorebook/
 import {
   deferConversationOutlets,
   fillConversationOutletMessages,
+  isOutletConditionOperand,
 } from "../services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../services/generation/conversation-context-macros.js";
 import { injectAtDepth } from "../services/lorebook/prompt-injector.js";
 import {
   resolveChatSummaryConnection,
@@ -4653,6 +4655,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                 .replace(/\{\{charName\}\}/g, charNameList)
                 .replace(/\{\{userName\}\}/g, personaName),
               conversationOutlets.macroContext(promptMacroContext),
+              { deferConditionalOperand: isOutletConditionOperand },
             );
             const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
             const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
@@ -4674,17 +4677,19 @@ export async function chatsRoutes(app: FastifyInstance) {
               resolveContent: resolvePromptMacros,
               resolveDecisions: lorebookDecisions,
             });
-            let messages: Parameters<typeof toPeekPromptMessages>[0] = fillConversationOutletMessages(
-              [
-                {
-                  role: "system" as const,
-                  content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
-                },
-                ...mappedMessages,
-              ],
-              conversationOutlets,
-              lorebookResult.outlets,
+            const promptMessages: Parameters<typeof toPeekPromptMessages>[0] = [
+              {
+                role: "system" as const,
+                content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
+              },
+              ...mappedMessages,
+            ];
+            decodeDeferredRelocationConditionals(
+              promptMessages,
+              {},
+              conversationOutlets.scannedContext(promptMacroContext, lorebookResult.outlets),
             );
+            let messages = fillConversationOutletMessages(promptMessages, conversationOutlets, lorebookResult.outlets);
             const loreContent = [
               lorebookResult.worldInfoBefore,
               lorebookResult.worldInfoAfter,

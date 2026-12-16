@@ -230,6 +230,37 @@ try {
   assert.equal(joined(conditionalSent).match(/OUTLET_PLACED/gu)?.length, 1, "the Outlet appears once");
   assertNoOutletLeft(conditionalSent);
 
+  // An {{#if}} that tests an Outlet is decided on the scanned text; a {{setvar}} saves the text, not a placeholder.
+  const gated = await conversation([mari.id], {
+    customSystemPrompt:
+      "CHAT_RULES\n{{#if {{outlet::missing}}}}GATED_YES{{else}}GATED_NO{{/if}}\n{{#if {{outlet::persona_extras}}}}HAS_EXTRAS{{/if}}\n{{setvar::saved::{{outlet::persona_extras}}}}END_RULES",
+  });
+  const [gatedSent] = await send(gated);
+  assert(gatedSent);
+  assert.match(joined(gatedSent), /GATED_NO\nHAS_EXTRAS\n/u, joined(gatedSent));
+  assert.doesNotMatch(joined(gatedSent), /GATED_YES/u, "an inactive Outlet takes the {{else}} branch");
+  assertNoOutletLeft(gatedSent);
+  const gatedChat = await chats.getById(gated);
+  const gatedMeta = typeof gatedChat?.metadata === "string" ? JSON.parse(gatedChat.metadata) : gatedChat?.metadata;
+  assert.equal(gatedMeta?.macroVariables?.saved, "OUTLET_PLACED", JSON.stringify(gatedMeta?.macroVariables));
+  for (const payload of [{ current: true }]) {
+    const gatedPeek = await app.inject({ method: "POST", url: `/api/chats/${gated}/peek-prompt`, payload });
+    assert.equal(gatedPeek.statusCode, 200, gatedPeek.body);
+    assert.match(
+      joined(gatedPeek.json().messages),
+      /GATED_NO\nHAS_EXTRAS/u,
+      "Show current context decides it the same way",
+    );
+  }
+  const gatedPreview = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: gated, returnPrompt: true, injectLorebook: true },
+  });
+  assert.equal(gatedPreview.statusCode, 200, gatedPreview.body);
+  assert.match(joined(gatedPreview.json().prompt.messages), /GATED_NO\nHAS_EXTRAS/u, "and so does the dry run");
+  assertNoOutletLeft(gatedPreview.json().prompt.messages);
+
   // ── Individual group: each responder's own Outlet ───────────────────────────
   const cara = await character("Cara");
   const dov = await character("Dov");
@@ -274,6 +305,19 @@ try {
   assert.match(dovConditional, /CHAT_RULES\n- DOV_OUTLET\n+END_RULES/u, "his block is dropped, his own line kept");
   assert.doesNotMatch(dovConditional, /CARA_OUTLET|LORE_ON/u);
   for (const request of conditionalRequests) assertNoOutletLeft(request);
+
+  // An {{#if}} that tests an Outlet is decided per responder, on that responder's scan.
+  const gatedGroup = await conversation([cara.id, dov.id], {
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+    customSystemPrompt:
+      'CHAT_RULES\n{{#if {{outlet::persona_extras}} contains "CARA"}}IS_CARA{{else}}NOT_CARA{{/if}}\nEND_RULES',
+  });
+  const gatedRequests = (await send(gatedGroup)).map(joined);
+  assert.equal(gatedRequests.length, 2);
+  assert.equal(gatedRequests.filter((prompt) => /IS_CARA/u.test(prompt)).length, 1, gatedRequests.join("\n====\n"));
+  assert.equal(gatedRequests.filter((prompt) => /NOT_CARA/u.test(prompt)).length, 1, gatedRequests.join("\n====\n"));
+  for (const prompt of gatedRequests) assert.doesNotMatch(prompt, /__MARINARA_OUTLET_|MARINARA_DEFERRED/u, prompt);
 
   console.log("Conversation outlets route regression passed.");
 } finally {

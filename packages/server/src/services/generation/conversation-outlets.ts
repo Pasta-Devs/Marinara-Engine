@@ -5,13 +5,21 @@
  * scanned later still, so `{{outlet::name}}` cannot read the scan's Outlets while the prompt renders. The prompt is
  * rendered with a placeholder for each Outlet instead, and the placeholders are filled once the scan is known
  * (#10934). Outlet text is put in after every macro pass, as the macro engine does, so an Outlet entry can never call
- * another Outlet.
+ * another Outlet. An `{{#if}}` that tests an Outlet is deferred (`isOutletConditionOperand`) and decoded with
+ * `scannedContext`, because a placeholder is never empty.
  */
 import type { MacroContext } from "@marinara-engine/shared";
 
 export type ConversationOutlets = {
   /** `context` for a render of the Conversation prompt: it answers every `{{outlet::…}}` with a placeholder. */
   macroContext(context: MacroContext): MacroContext;
+  /** `context` for a pass after the scan, such as the deferred `{{#if}}` decode: Outlets read as their scanned text. */
+  scannedContext(context: MacroContext, outlets: Readonly<Record<string, string>> | undefined): MacroContext;
+  /**
+   * Fills the placeholders a `{{setvar}}` stored in `context`'s variables, in place, so none is saved with the chat:
+   * the next request's placeholders differ.
+   */
+  settleVariables(context: MacroContext, outlets: Readonly<Record<string, string>> | undefined): void;
   /** Replaces every placeholder in `content` with its Outlet's text, or nothing for an Outlet with no active entry. */
   fill(content: string, outlets: Readonly<Record<string, string>> | undefined): string;
   /**
@@ -45,28 +53,54 @@ export function deferConversationOutlets(template: string): ConversationOutlets 
     if (name) placeholder(name);
   }
   const pattern = new RegExp(`__MARINARA_OUTLET_${nonce}_(\\d+)__`, "g");
-  // The macro engine checks an Outlet with hasOwnProperty, then reads it, so both answer for any name.
-  const outlets = new Proxy({} as Record<string, string>, {
-    get: (_target, key) => (typeof key === "string" ? placeholder(key) : undefined),
-    getOwnPropertyDescriptor: (_target, key) =>
-      typeof key === "string"
-        ? { value: placeholder(key), writable: false, enumerable: true, configurable: true }
-        : undefined,
-  });
+  const scannedText = (name: string, scanned: Readonly<Record<string, string>> | undefined) =>
+    scanned && Object.hasOwn(scanned, name) ? scanned[name]! : "";
+  // The macro engine checks an Outlet with hasOwnProperty, then reads it, so both answer for any name. Every read
+  // counts the name as placed.
+  const outletsAnswering = (answer: (name: string) => string) =>
+    new Proxy({} as Record<string, string>, {
+      get: (_target, key) => (typeof key === "string" ? answer(key) : undefined),
+      getOwnPropertyDescriptor: (_target, key) =>
+        typeof key === "string"
+          ? { value: answer(key), writable: false, enumerable: true, configurable: true }
+          : undefined,
+    });
+  const outlets = outletsAnswering(placeholder);
+  const fill = (content: string, scanned: Readonly<Record<string, string>> | undefined) =>
+    content.replace(pattern, (_match, index: string) => {
+      const name = names[Number(index)];
+      return name === undefined ? "" : scannedText(name, scanned);
+    });
 
   return {
     macroContext: (context) => ({ ...context, outlets }),
-    fill: (content, scanned) =>
-      content.replace(pattern, (_match, index: string) => {
-        const name = names[Number(index)];
-        return name !== undefined && scanned && Object.hasOwn(scanned, name) ? scanned[name]! : "";
+    scannedContext: (context, scanned) => ({
+      ...context,
+      outlets: outletsAnswering((name) => {
+        placeholder(name);
+        return scannedText(name, scanned);
       }),
+    }),
+    settleVariables: (context, scanned) => {
+      for (const variables of new Set([context.variables, context.localVariables])) {
+        if (!variables) continue;
+        for (const [key, value] of Object.entries(variables)) {
+          if (typeof value === "string" && value.includes("__MARINARA_OUTLET_")) variables[key] = fill(value, scanned);
+        }
+      }
+    },
+    fill,
     unplaced: (scanned) =>
       Object.entries(scanned ?? {})
         .filter(([name, text]) => !indexes.has(name) && text.trim())
         .map(([, text]) => text)
         .join("\n"),
   };
+}
+
+/** Whether an `{{#if}}` operand reads an Outlet: `{{outlet::name}}` or a bare `outlet::name`. */
+export function isOutletConditionOperand(operand: string): boolean {
+  return /^(?:\{\{\s*)?outlet::/i.test(operand.trim());
 }
 
 /** Fills the Outlet placeholders in every message, leaving untouched messages as they were. */

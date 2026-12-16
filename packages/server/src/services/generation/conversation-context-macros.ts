@@ -108,9 +108,13 @@ export function resolveConversationContextMacroSlots(template: string): Conversa
  */
 export function decodeDeferredRelocationConditionals(
   messages: GenerationPromptMessage[],
-  relocationValues: Record<ConversationRelocationMacroKey, string>,
+  relocationValues: Partial<Record<ConversationRelocationMacroKey, string>>,
   baseContext: MacroContext,
-  options: { preserveKeys?: ReadonlySet<ConversationRelocationMacroKey> } = {},
+  options: {
+    preserveKeys?: ReadonlySet<ConversationRelocationMacroKey>;
+    /** Keeps a block whose condition reads an operand this accepts, such as an Outlet scanned per responder. */
+    preserveOperand?: (operand: string) => boolean;
+  } = {},
 ): void {
   if (!messages.some((message) => hasDeferredRelocationConditionals(message.content))) return;
 
@@ -140,6 +144,7 @@ export function decodeDeferredRelocationConditionals(
           return "";
         }
         const preserved = collectDeferredRelocationConditionOperands(match).some((operand) => {
+          if (options.preserveOperand?.(operand)) return true;
           const key = relocationKeyForOperand(operand);
           return key ? options.preserveKeys?.has(key) === true : false;
         });

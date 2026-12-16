@@ -1908,9 +1908,7 @@ identifies the message a swipe replaces, and is always `null` (never `undefined`
 scan with no reply at all such as the preset editor's preview. `currentLocation` is null without a map owned
 by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
 Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
-Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
-Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
-not there.
+Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists.
 
 Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
 unclaimed contributions. With `entryId`, Engine resolves the enabled stored entry and verifies that it belongs to

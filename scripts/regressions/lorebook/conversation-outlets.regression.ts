@@ -6,8 +6,10 @@ import { processActivatedEntries } from "../../../packages/server/src/services/l
 import {
   deferConversationOutlets,
   fillConversationOutletMessages,
+  isOutletConditionOperand,
   markConversationOutletImagesUsed,
 } from "../../../packages/server/src/services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../../../packages/server/src/services/generation/conversation-context-macros.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const baseContext = (): MacroContext => ({
@@ -132,6 +134,47 @@ await runNamedCases([
         { id: "b", position: 0 },
       ]);
       assert.equal(markConversationOutletImagesUsed(undefined), undefined);
+    },
+  },
+  {
+    name: "an {{#if}} that tests an Outlet is decided on the scanned text, not on the placeholder",
+    run() {
+      const template =
+        '{{#if {{outlet::missing}}}}GATED{{else}}OPEN{{/if}}|{{#if outlet::persona_extras}}HAS {{outlet::persona_extras}}{{/if}}|{{#if {{outlet::memory_fragments}} contains "café"}}CAFE{{/if}}';
+      assert.ok(isOutletConditionOperand("{{outlet::x}}") && isOutletConditionOperand(" outlet::x "));
+      assert.ok(!isOutletConditionOperand("lorebook") && !isOutletConditionOperand('"outlet::x"'));
+      const render = (scanned: Record<string, string> | undefined) => {
+        const deferred = deferConversationOutlets(template);
+        const context = baseContext();
+        const rendered = resolveMacros(template, deferred.macroContext(context), {
+          deferConditionalOperand: isOutletConditionOperand,
+        });
+        assert.equal(rendered.replace(/\x1e[^\x1f]*\x1f/gu, "*"), "*|*|*", "every block waits for the scan");
+        const messages = [{ role: "system" as const, content: rendered }];
+        decodeDeferredRelocationConditionals(messages, {}, deferred.scannedContext(context, scanned));
+        return { content: deferred.fill(messages[0]!.content, scanned), deferred };
+      };
+      // (How `contains` treats an empty operand is the macro engine's call, the same as in a preset section.)
+      assert.match(render(undefined).content, /^OPEN\|\|/u);
+      const { content, deferred } = render(scannedOutlets());
+      assert.equal(content, "OPEN|HAS Ylli lives in Germany.\nYlli drinks oat lattes.|CAFE");
+      assert.equal(deferred.unplaced(scannedOutlets()), "Mari dreamt of rain.", "a tested Outlet counts as placed");
+    },
+  },
+  {
+    name: "a {{setvar}} that stores an Outlet keeps its text, never the placeholder",
+    run() {
+      const template = "{{setvar::saved::{{outlet::persona_extras}}}}[{{getvar::saved}}]";
+      for (const scanned of [scannedOutlets(), undefined]) {
+        const deferred = deferConversationOutlets(template);
+        const context = { ...baseContext(), localVariables: { kept: "plain" } };
+        deferred.fill(resolveMacros(template, deferred.macroContext(context)), scanned);
+        deferred.settleVariables(context, scanned);
+        assert.deepEqual(context.localVariables, {
+          kept: "plain",
+          saved: scanned ? "Ylli lives in Germany.\nYlli drinks oat lattes." : "",
+        });
+      }
     },
   },
 ]);

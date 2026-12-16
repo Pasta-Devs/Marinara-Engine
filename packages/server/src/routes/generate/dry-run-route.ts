@@ -116,8 +116,10 @@ import { processLorebooks } from "../../services/lorebook/index.js";
 import {
   deferConversationOutlets,
   fillConversationOutletMessages,
+  isOutletConditionOperand,
   markConversationOutletImagesUsed,
 } from "../../services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../../services/generation/conversation-context-macros.js";
 import { resolveLorebookScopeExclusions } from "../../services/lorebook/game-lorebook-scope.js";
 import { injectAtDepth } from "../../services/lorebook/prompt-injector.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
@@ -1802,6 +1804,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
                   variables,
                   localVariables: { ...(promptMacroContext.localVariables ?? variables) },
                 }),
+                { deferConditionalOperand: isOutletConditionOperand },
               );
             }
             const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
@@ -2206,6 +2209,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const renderedConversationPrompt = resolveMacros(
         conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
         conversationOutlets.macroContext(promptMacroContext),
+        // A block that tests an Outlet waits for the lorebook step, as in the live route.
+        { deferConditionalOperand: isOutletConditionOperand },
       );
       finalMessages = [
         {
@@ -2335,6 +2340,13 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
     // Without the lorebook step the Outlets stay empty, as they would with no active entry.
+    if (conversationOutlets) {
+      decodeDeferredRelocationConditionals(
+        finalMessages,
+        {},
+        conversationOutlets.scannedContext(promptMacroContext, previewOutlets),
+      );
+    }
     finalMessages = fillConversationOutletMessages(finalMessages, conversationOutlets, previewOutlets);
 
     // Like the live route: whenever the preset assembler didn't run (Conversation and Game skip it), inject here.
