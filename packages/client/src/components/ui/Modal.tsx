@@ -34,7 +34,7 @@ import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useUIStore } from "../../stores/ui.store";
 import { useModalSizesStore, type ModalSize } from "../../stores/modal-sizes.store";
 import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
-import { resizeCenteredModal, resizedModalSize } from "../../lib/modal-resize";
+import { resizeCenteredModal, resizedModalSize, type PanelSize } from "../../lib/modal-resize";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 
@@ -432,16 +432,14 @@ export function Modal({
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     let last: ModalSize | null = null;
+    let next: PanelSize | null = null;
     // A cancelled pointer (the browser took it over) or a closed dialog drops the drag for good: later moves and the
     // release save nothing.
     let dropped = false;
     const onMove = (move: PointerEvent) => {
       if (dropped) return;
-      last = resizedModalSize(
-        savedSize,
-        edge,
-        resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room),
-      );
+      next = resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room);
+      last = resizedModalSize(savedSize, edge, next);
       setDragSize(last);
     };
     const drop = () => {
@@ -454,7 +452,11 @@ export function Modal({
       handle.removeEventListener("pointercancel", drop);
       handle.removeEventListener("lostpointercapture", onEnd);
       if (dropResizeRef.current === drop) dropResizeRef.current = null;
-      if (last && !dropped) useModalSizesStore.getState().setModalSize(resizeKey, last);
+      // Only the sides this drag changed, over the size saved now: a side another tab cleared meanwhile stays cleared.
+      if (last && next && !dropped) {
+        const { sizes, setModalSize } = useModalSizesStore.getState();
+        setModalSize(resizeKey, resizedModalSize(sizes[resizeKey], edge, next));
+      }
       setDragSize(null);
     };
     handle.addEventListener("pointermove", onMove);
