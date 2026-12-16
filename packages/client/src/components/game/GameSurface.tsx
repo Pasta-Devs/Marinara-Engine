@@ -8147,9 +8147,15 @@ function GameSurfaceComponent({
     [activeChatId, chatMeta.gameJournal, updateChatMetadata, localizeUi],
   );
 
+  // Voice picks save one after another, so an older pick's NPC list never lands after a newer one's.
+  const updateNpcVoiceMetadata = useUpdateChatMetadata({ serialize: true });
+  // Each NPC's newest voice pick, by chat: only that pick's failed save may undo it.
+  const npcVoiceSavesRef = useRef(new Map<string, symbol>());
+
   const handleNpcVoiceChange = useCallback(
     async (npcName: string, voice: GameNpcVoice | null) => {
-      if (!activeChatId) return;
+      const chatId = activeChatId;
+      if (!chatId) return;
 
       const target = normalizeGameNpcJournalName(npcName);
       if (!target) return;
@@ -8165,20 +8171,28 @@ function GameSurfaceComponent({
       const previousVoice = currentNpcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
       const nextNpcs = withVoice(currentNpcs, voice);
       useGameModeStore.getState().setNpcs(nextNpcs);
+      const saveKey = `${chatId}\n${target}`;
+      const save = Symbol(saveKey);
+      npcVoiceSavesRef.current.set(saveKey, save);
 
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameNpcs: nextNpcs });
+        await updateNpcVoiceMetadata.mutateAsync({ id: chatId, gameNpcs: nextNpcs });
       } catch (error) {
-        useGameModeStore.getState().setNpcs(withVoice(useGameModeStore.getState().npcs, previousVoice));
+        // Undo the pick only in its own game, and only while no newer pick for this NPC has replaced it.
+        if (activeChatIdRef.current === chatId && npcVoiceSavesRef.current.get(saveKey) === save) {
+          useGameModeStore.getState().setNpcs(withVoice(useGameModeStore.getState().npcs, previousVoice));
+        }
         toastError(
           error,
           localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
             value1: cleanGameNpcDisplayName(npcName),
           }),
         );
+      } finally {
+        if (npcVoiceSavesRef.current.get(saveKey) === save) npcVoiceSavesRef.current.delete(saveKey);
       }
     },
-    [activeChatId, updateChatMetadata, localizeUi],
+    [activeChatId, updateNpcVoiceMetadata, localizeUi],
   );
 
   /** The chat's cached metadata follows every saved inventory, so a sync from it reads the same stacks. */
