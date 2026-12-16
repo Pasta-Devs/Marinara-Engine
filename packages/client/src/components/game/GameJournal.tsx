@@ -18,6 +18,7 @@ import {
   Check,
   Globe2,
   Download,
+  Palette,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
@@ -81,6 +82,8 @@ interface GameJournalProps {
   onNpcPortraitGenerate?: (npcName: string) => void;
   npcPortraitGenerationEnabled?: boolean;
   generatingNpcPortraitNames?: Set<string>;
+  /** Saves the player's own look for an NPC (`imageAppearance`); empty text clears it. Rejects when it fails. */
+  onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
   onNpcRemove?: (npcName: string) => Promise<void> | void;
   embedded?: boolean;
   /** The game has a generated world, so the journal has a World tab. */
@@ -165,7 +168,9 @@ function shouldShowJournalNpc(npc: GameNpc): boolean {
   const source = (npc as GameNpc & { descriptionSource?: string }).descriptionSource;
   const hasReputationChange = Number.isFinite(npc.reputation) && npc.reputation !== 0;
   const hasRelationshipNotes = Array.isArray(npc.notes) && npc.notes.some((note) => !!note.trim());
-  return source === "model" || source === "world" || hasReputationChange || hasRelationshipNotes;
+  // An NPC the player gave a look to stays listed, so the look can be changed again.
+  const hasImageAppearance = !!npc.imageAppearance?.trim();
+  return source === "model" || source === "world" || hasReputationChange || hasRelationshipNotes || hasImageAppearance;
 }
 
 function isDuplicateInventoryEntry(
@@ -206,6 +211,7 @@ export function GameJournal({
   onNpcPortraitGenerate,
   npcPortraitGenerationEnabled = false,
   generatingNpcPortraitNames,
+  onNpcImageAppearanceSave,
   onNpcRemove,
   embedded = false,
   hasWorld = false,
@@ -454,6 +460,7 @@ export function GameJournal({
             onNpcPortraitGenerate={onNpcPortraitGenerate}
             npcPortraitGenerationEnabled={npcPortraitGenerationEnabled}
             generatingNpcPortraitNames={generatingNpcPortraitNames}
+            onNpcImageAppearanceSave={onNpcImageAppearanceSave}
             onNpcRemove={onNpcRemove ? handleRemoveNpc : undefined}
             removingNpcName={removingNpcName}
           />
@@ -652,6 +659,7 @@ function NpcsView({
   onNpcPortraitGenerate,
   npcPortraitGenerationEnabled,
   generatingNpcPortraitNames,
+  onNpcImageAppearanceSave,
   onNpcRemove,
   removingNpcName,
 }: {
@@ -661,6 +669,7 @@ function NpcsView({
   onNpcPortraitGenerate?: (npcName: string) => void;
   npcPortraitGenerationEnabled?: boolean;
   generatingNpcPortraitNames?: Set<string>;
+  onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
   onNpcRemove?: (npcName: string) => void;
   removingNpcName?: string | null;
 }) {
@@ -668,6 +677,21 @@ function NpcsView({
   const trackedNpcs = npcs ?? [];
   const hasContent = trackedNpcs.length > 0;
   const [mobilePortraitActionsNpc, setMobilePortraitActionsNpc] = useState<string | null>(null);
+  const [editingLook, setEditingLook] = useState<{ key: string; name: string; value: string } | null>(null);
+  const [savingLook, setSavingLook] = useState(false);
+
+  const saveLook = useCallback(async () => {
+    if (!editingLook || !onNpcImageAppearanceSave || savingLook) return;
+    setSavingLook(true);
+    try {
+      await onNpcImageAppearanceSave(editingLook.name, editingLook.value);
+      setEditingLook(null);
+    } catch {
+      // The handler says what failed; the draft stays open to try again.
+    } finally {
+      setSavingLook(false);
+    }
+  }, [editingLook, onNpcImageAppearanceSave, savingLook]);
 
   const handleNpcPortraitAvatarClick = useCallback(
     (npcName: string) => {
@@ -723,6 +747,8 @@ function NpcsView({
         const isRemoving = removingNpcName
           ? normalizeNpcName(cleanNpcDisplayName(removingNpcName)) === normalizeNpcName(name)
           : false;
+        const lookDraft = editingLook?.key === normalizeNpcName(name) ? editingLook : null;
+        const savedLook = entry.npc.imageAppearance?.trim() ?? "";
         return (
           <div key={normalizeNpcName(name)} className="rounded-lg border border-white/5 bg-white/3 px-3 py-2">
             <div className="flex items-center gap-2">
@@ -777,6 +803,23 @@ function NpcsView({
                 {name}
               </span>
               {showReputation && <span className={cn("text-[10px] font-medium", rep.color)}>{rep.text}</span>}
+              {onNpcImageAppearanceSave && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingLook(
+                      lookDraft ? null : { key: normalizeNpcName(name), name: entry.originalName, value: savedLook },
+                    )
+                  }
+                  disabled={savingLook}
+                  aria-expanded={!!lookDraft}
+                  title={localizeUi("ui.game.npcsview.editImageAppearance")}
+                  aria-label={localizeUi("ui.game.npcsview.editImageAppearance")}
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                >
+                  <Palette size={12} />
+                </button>
+              )}
               {onNpcRemove && (
                 <button
                   type="button"
@@ -791,6 +834,47 @@ function NpcsView({
             </div>
             {shouldShowNpcDescription(entry.npc) && (
               <div className="mt-1 text-[0.6rem] text-white/40">{entry.npc.description}</div>
+            )}
+            {savedLook && !lookDraft && (
+              <div className="mt-1 text-[0.6rem] text-white/50">
+                {localizeUi("ui.game.npcsview.imageAppearanceValue", { value: savedLook })}
+              </div>
+            )}
+            {lookDraft && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <label className="flex flex-col gap-1 text-[0.625rem] text-white/50">
+                  {localizeUi("ui.game.npcsview.imageAppearance")}
+                  <textarea
+                    value={lookDraft.value}
+                    onChange={(event) =>
+                      setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
+                    }
+                    rows={3}
+                    placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
+                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 max-md:text-base"
+                  />
+                </label>
+                <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingLook(null)}
+                    disabled={savingLook}
+                    className="rounded-lg px-3 py-2 text-xs font-medium text-white/55 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  >
+                    {localizeUi("ui.game.npcsview.cancelImageAppearance")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void saveLook()}
+                    disabled={savingLook}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity disabled:opacity-50"
+                  >
+                    {savingLook ? <Spinner size="sm" /> : <Check size={13} />}
+                    {localizeUi("ui.game.npcsview.saveImageAppearance")}
+                  </button>
+                </div>
+              </div>
             )}
             {entry.npc?.location && <div className="mt-0.5 text-[0.6rem] text-white/30">📍 {entry.npc.location}</div>}
           </div>

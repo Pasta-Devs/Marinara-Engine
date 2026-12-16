@@ -1167,7 +1167,7 @@ async function buildStoryboardCharacterContext(args: {
   return { ...maps, allowedCharacterNames: cappedAllowedCharacterNames, personaName, trackedNpcs };
 }
 
-function collectIllustrationCharacterAssets(opts: {
+export function collectIllustrationCharacterAssets(opts: {
   illustration: SceneIllustrationRequest;
   characterNames: string[];
   trackedNpcs: Array<Record<string, unknown>>;
@@ -1190,9 +1190,17 @@ function collectIllustrationCharacterAssets(opts: {
     addNameLookupEntry(npcAvatarByName, name, avatarUrl);
     addNameLookupEntry(npcDescriptionByName, name, description);
   }
+  // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
+  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first.
+  const npcLookByName = new Map<string, string>();
+  const npcLookByAlias = new Map<string, string>();
   for (const npc of opts.gameNpcs) {
     addNameLookupEntry(npcAvatarByName, npc.name, npc.avatarUrl);
     addNameLookupEntry(npcDescriptionByName, npc.name, npc.description);
+    const look = normalizeIllustratorAppearance(npc.imageAppearance);
+    if (!look || typeof npc.name !== "string") continue;
+    npcLookByName.set(normalizeAvatarLookupName(npc.name), look);
+    addNameLookupEntry(npcLookByAlias, npc.name, look);
   }
 
   const requestedNames = (opts.illustration.characters?.length ? opts.illustration.characters : opts.characterNames)
@@ -1257,10 +1265,13 @@ function collectIllustrationCharacterAssets(opts: {
     }
 
     let appearanceAttached = false;
-    const appearance = includeCharacterDescriptions
-      ? (findCharAvatarFuzzy(name, opts.charDescriptionByName) ?? findCharAvatarFuzzy(name, npcDescriptionByName))
-      : undefined;
     const normalizedName = normalizeAvatarLookupName(name);
+    const appearance = includeCharacterDescriptions
+      ? (npcLookByName.get(normalizedName) ??
+        findCharAvatarFuzzy(name, opts.charDescriptionByName) ??
+        findCharAvatarFuzzy(name, npcLookByAlias) ??
+        findCharAvatarFuzzy(name, npcDescriptionByName))
+      : undefined;
     if (appearance && !described.has(normalizedName)) {
       described.add(normalizedName);
       characterDescriptions.push(compactIllustratorAppearanceLine(`${name}'s Appearance: ${appearance}`));
@@ -4990,6 +5001,10 @@ export function resolveNpcPortraitAppearance(
   metadataNpc: GameNpc | null,
   presentCharacter: Record<string, unknown> | null,
 ): string {
+  // The player's own look (#10908) is the whole appearance, as a card's Image Appearance replaces its appearance.
+  const playerLook = normalizeIllustratorAppearance(metadataNpc?.imageAppearance);
+  if (playerLook) return playerLook;
+
   const parts: string[] = [];
   const seenValues = new Set<string>();
   const metadataDescriptionIsCanonical =

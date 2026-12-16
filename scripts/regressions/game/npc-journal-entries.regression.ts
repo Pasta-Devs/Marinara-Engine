@@ -146,3 +146,111 @@ const reviewed = npcStoryProfilesFromRequest([
 assert.deepEqual([...reviewed.keys()], ["soot", "ash"], "blank descriptions are dropped");
 assert.deepEqual(reviewed.get("soot"), storyProfiles.get("soot"));
 assert.equal(reviewed.get("ash")?.gender, null, "a blank gender is missing");
+
+// #10908: the player could upload or draw an NPC's portrait but not say what they look like, so a recurring NPC
+// drifted from picture to picture. The look the player writes in the Journal (`imageAppearance`) is now what their
+// portraits and the scene illustrations they are in draw, in place of the description, and nothing automatic
+// writes or drops it.
+const { collectIllustrationCharacterAssets, resolveNpcPortraitAppearance } =
+  await import("../../../packages/server/src/routes/game.routes.js");
+const { buildNpcPortraitProviderPrompt, buildSceneIllustrationProviderPrompt } =
+  await import("../../../packages/server/src/services/game/game-asset-generation.js");
+const { addNameLookupEntry } = await import("../../../packages/server/src/services/game/npc-avatar-utils.js");
+const { processReputationActions } = await import("../../../packages/server/src/services/game/reputation.service.js");
+const { normalizeNextSessionNpcs } = await import("../../../packages/server/src/services/game/next-session-plan.js");
+
+const look = "short silver hair, black eyepatch, crimson longcoat";
+const mira: GameNpc = {
+  ...known,
+  id: "mira-id",
+  name: "Mira",
+  description: "A tall elf ranger in green leathers.",
+  descriptionSource: "model",
+  imageAppearance: `  ${look}\n`,
+};
+const miraRow = { name: "Mira", appearance: "Long blonde hair, a green cloak.", outfit: "Green cloak", mood: "Wary" };
+const imageRequest = { imgModel: "unused", imgBaseUrl: "", imgApiKey: "" };
+
+// Her portrait is drawn from the look alone: not her description, not the Character Tracker's row.
+const portraitAppearance = resolveNpcPortraitAppearance({ description: mira.description }, mira, miraRow);
+assert.equal(portraitAppearance, look);
+const portrait = await buildNpcPortraitProviderPrompt({
+  ...imageRequest,
+  chatId: "c",
+  npcName: "Mira",
+  appearance: portraitAppearance,
+});
+assert.ok(portrait.prompt.includes(look), "the look reaches the portrait prompt");
+assert.doesNotMatch(portrait.prompt, /elf ranger|blonde/u);
+// An empty look is today's portrait: her description and the tracker's row.
+assert.match(
+  resolveNpcPortraitAppearance({ description: null }, { ...mira, imageAppearance: " " }, miraRow),
+  /elf ranger/u,
+);
+
+// A scene with her in it. A library card that happens to share her name loses to the look this game set; Bram's card
+// still describes Bram.
+const cards = new Map<string, string>();
+addNameLookupEntry(cards, "Mira", "A bard with curly red hair.");
+addNameLookupEntry(cards, "Bram", "A stocky dwarf smith with a braided beard.");
+const sceneLines = (characters: string[], npc: GameNpc, cardLookup = cards) =>
+  collectIllustrationCharacterAssets({
+    illustration: { prompt: "An argument on the dock at dusk.", characters },
+    characterNames: [],
+    trackedNpcs: [{ name: "Mira", description: miraRow.appearance }],
+    gameNpcs: [npc],
+    charReferenceByName: new Map(),
+    charReferenceSourceByName: new Map(),
+    charAvatarByName: new Map(),
+    charDescriptionByName: cardLookup,
+    includeReferenceImages: false,
+  }).characterDescriptions;
+const scene = sceneLines(["Mira", "Bram"], mira);
+assert.deepEqual(scene, [
+  `Mira's Appearance: ${look}`,
+  "Bram's Appearance: A stocky dwarf smith with a braided beard.",
+]);
+const scenePrompt = await buildSceneIllustrationProviderPrompt({
+  ...imageRequest,
+  chatId: "c",
+  prompt: "An argument on the dock at dusk.",
+  characters: ["Mira", "Bram"],
+  characterDescriptions: scene,
+});
+assert.ok(scenePrompt.prompt.includes(look), "the look reaches the scene illustration prompt");
+assert.doesNotMatch(scenePrompt.prompt, /curly red hair|blonde|elf ranger/u);
+// The scene names her with a title: the look still comes before her description.
+const bramOnly = new Map<string, string>();
+addNameLookupEntry(bramOnly, "Bram", "A stocky dwarf smith with a braided beard.");
+assert.deepEqual(sceneLines(["Captain Mira"], mira, bramOnly), [`Captain Mira's Appearance: ${look}`]);
+// An empty look is today's scene: the card with her name first.
+assert.deepEqual(sceneLines(["Mira"], { ...mira, imageAppearance: "" }), [
+  "Mira's Appearance: A bard with curly red hair.",
+]);
+
+// Nothing automatic writes or drops the look: a portrait saved for her, a reputation change and the next session's
+// NPCs all keep it as the player wrote it.
+const [savedMira] = upsertGameNpcAvatarEntries(
+  [mira],
+  buildGeneratedNpcAvatarEntries({
+    generatedAvatars: [{ name: "Mira", avatarUrl: "/api/avatars/npc/c/mira.webp" }],
+    requested: [{ name: "Mira", description: miraRow.appearance }],
+    currentNpcs: [mira],
+    presentCharacters: [miraRow],
+    sceneLocation: "The dock",
+  }),
+);
+assert.equal(savedMira?.avatarUrl, "/api/avatars/npc/c/mira.webp");
+assert.equal(savedMira?.imageAppearance, mira.imageAppearance);
+const [helpedMira] = processReputationActions([mira], [{ npcId: "Mira", action: "helped" }]).npcs;
+assert.equal(helpedMira?.reputation, 25);
+assert.equal(helpedMira?.imageAppearance, mira.imageAppearance);
+const nextSessionNpcs = normalizeNextSessionNpcs(
+  [
+    { name: "Mira", description: "Rewritten by the model." },
+    { name: "Oren", description: "A ferryman." },
+  ],
+  [mira],
+);
+assert.equal(nextSessionNpcs[0]?.imageAppearance, mira.imageAppearance);
+assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player writes a look");

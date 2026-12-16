@@ -127,7 +127,19 @@ Each NPC in the **NPCs** tab shows a portrait, a name and a reputation label tha
 | **Hostile**    | Turned against you  |
 | **Enemy**      | Actively opposed    |
 
-Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on) and remove the NPC from the journal.
+Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on), set the NPC's look for pictures and remove the NPC from the journal.
+
+### Set how an NPC looks in pictures
+
+Portraits and scene illustrations draw an NPC from what the story has said about them, so a recurring NPC can look different from one picture to the next. Write their look yourself to keep it the same.
+
+1. On the **NPCs** tab, click or tap **Edit image appearance** (the palette button) on the NPC's row.
+2. Under **Image appearance**, describe how they look: hair, eyes, face, build, usual clothes.
+3. Click or tap **Save**.
+
+The look shows on the NPC's row. New portraits and scene illustrations with that NPC use it instead of their description, and the story never changes it. A portrait you already have stays until you generate a new one. To go back to the description, clear the text and save.
+
+When an NPC has the same name as one of your character cards, scene illustrations use the card's appearance until you write a look here.
 
 ## Game Master modes
 

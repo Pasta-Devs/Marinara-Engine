@@ -8113,6 +8113,38 @@ function GameSurfaceComponent({
     ],
   );
 
+  /** The player's own look for an NPC (#10908). Empty text clears it, so pictures use the description again. */
+  const handleNpcImageAppearanceSave = useCallback(
+    async (npcName: string, imageAppearance: string) => {
+      if (!activeChatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
+
+      const look = imageAppearance.trim();
+      const currentNpcs = useGameModeStore.getState().npcs;
+      const nextNpcs = currentNpcs.map((npc) => {
+        if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+        const { imageAppearance: _previous, ...rest } = npc;
+        return look ? { ...rest, imageAppearance: look } : rest;
+      });
+
+      try {
+        await updateChatMetadata.mutateAsync({ id: activeChatId, gameNpcs: nextNpcs });
+        useGameModeStore.getState().setNpcs(nextNpcs);
+      } catch (error) {
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.npcImageAppearanceSaveFailed", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+        throw error;
+      }
+    },
+    [activeChatId, updateChatMetadata, localizeUi],
+  );
+
   const handleRemoveNpcFromJournal = useCallback(
     async (npcName: string) => {
       if (!activeChatId) return;
@@ -13628,6 +13660,7 @@ function GameSurfaceComponent({
                 onNpcPortraitGenerate={handleNpcPortraitGenerate}
                 npcPortraitGenerationEnabled={gameImageGenerationEnabled}
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
+                onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
                 embedded
               />
