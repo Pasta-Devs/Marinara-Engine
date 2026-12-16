@@ -65,13 +65,13 @@ Die großen Editoren und schweren Komponenten lädt `AppShell.tsx` verzögert na
 
 ### Zustand-Stores (Client-Zustand)
 
-Für Oberflächen- und Laufzeitzustand nutzt der Client mehrere Zustand-Stores unter `packages/client/src/stores/`. Nur `ui.store.ts` wird persistiert. Die übrigen halten Laufzeitzustand für Chats, Agenten, Spiele, die lokale Modell-Laufzeit, Übersetzung, Dialogfenster und Backfill.
+Für Oberflächen- und Laufzeitzustand nutzt der Client mehrere Zustand-Stores unter `packages/client/src/stores/`. `ui.store.ts` ist der persistierte Store; `modal-sizes.store.ts` hält nur die Größen größenveränderbarer Dialogfenster, unter einem eigenen Speicherschlüssel, sodass eine Größenänderung nie den UI-Snapshot neu schreibt. Die übrigen halten Laufzeitzustand für Chats, Agenten, Spiele, die lokale Modell-Laufzeit, Übersetzung, Dialogfenster und Backfill.
 
-Aktuell existieren diese Store-Dateien: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` und `ui.store.ts`. Die Stores der Tischspiele sind in ihre herunterladbaren Pakete umgezogen; `conversation-games.store.ts` verfolgt nur noch die Spielauswahl und Einrichtung in Conversation. `combat-screen.store.ts` verfolgt die angezeigte Kampfansicht und ihre Runde, damit die obere Leiste nur dann Kampfsteuerungen zeigt. `roleplay-sheet.store.ts` merkt sich, für welches Mitglied ein Roleplay-Chat gerade einen Regelsatzbogen geöffnet hat.
+Aktuell existieren diese Store-Dateien: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` und `ui.store.ts`. Die Stores der Tischspiele sind in ihre herunterladbaren Pakete umgezogen; `conversation-games.store.ts` verfolgt nur noch die Spielauswahl und Einrichtung in Conversation. `combat-screen.store.ts` verfolgt die angezeigte Kampfansicht und ihre Runde, damit die obere Leiste nur dann Kampfsteuerungen zeigt. `roleplay-sheet.store.ts` merkt sich, für welches Mitglied ein Roleplay-Chat gerade einen Regelsatzbogen geöffnet hat.
 
 #### `ui.store.ts`: Einstellungen und Oberflächenrahmen
 
-Der einzige persistierte Store (localStorage über die Zustand-`persist`-Middleware). Er enthält:
+Der persistierte Store (localStorage über die Zustand-`persist`-Middleware); alles, was persistiert wird, landet hier, außer den Größen der Dialogfenster (`modal-sizes.store.ts`). Er enthält:
 
 - Theme: `visualTheme` („default“ oder „sillytavern“), den `data-theme`-Wert (dark oder light) und eigene Farbüberschreibungen.
 - Darstellung: `fontSize`, `chatFontSize`, `fontFamily`, eigene Schriften und Cursor-Stil.
@@ -340,7 +340,7 @@ Panels behalten ihren Zustand über ein `mountedPanels`-Set, das in einem `useSt
 
 | Komponente         | Beschreibung                                                           |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Basisfenster mit Klick auf den Hintergrund, Esc-Taste sowie Ein- und Ausblendanimation |
+| `Modal`            | Basisfenster mit Klick auf den Hintergrund, Esc-Taste sowie Ein- und Ausblendanimation. `resizeKey` macht es am Computer größenveränderbar (Kanten und Ecken, bleibt zentriert) und merkt sich seine Größe pro Schlüssel in einem eigenen Store, `modal-sizes.store.ts` |
 | `ColorPicker`      | Auswahl einer Volltonfarbe oder eines Verlaufs mit vorgegebenen Farbfeldern |
 | `ExpandedTextarea` | Bildschirmfüllendes Portal-Overlay zum Bearbeiten langer Texte        |
 | `EmojiPicker`      | Durchsuchbares Emoji-Popover (über ein Portal gerendert)              |

@@ -35,7 +35,7 @@ Eine Variable behält immer mindestens eine Option. Versuchst du, die letzte zu 
 
 Weist du einem Chat ein Preset mit Variablen zu, öffnet sich das Fenster **Configure Preset Variables** (Preset-Variablen konfigurieren). Darin steht: „This preset has configurable variables. Select option(s) for each to customize your experience.“
 
-Jede Variable zeigt ihre Frage, ihren Platzhalter, etwa `{{tone}}`, und gegebenenfalls ein Abzeichen (**Boolean toggle**, **Multi-select** oder **Random pick**).
+Jede Variable zeigt ihre Frage, ihren Platzhalter, etwa `{{tone}}`, und gegebenenfalls ein Abzeichen (**Boolean toggle**, **Multi-select** oder **Random pick**). Am Computer öffnet sich das Fenster breit genug für zwei Spalten mit Variablen, wenn das Preset mehr als eine hat. Zieh an einer Kante oder Ecke, um die Größe zu ändern. Beim nächsten Mal behält das Fenster diese Größe.
 
 1. Wähle für jede Variable einen Wert.
 2. Klick auf **Confirm Choices** (Auswahl bestätigen).
