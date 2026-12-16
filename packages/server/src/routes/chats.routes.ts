@@ -59,6 +59,7 @@ import {
   normalizeSummaryReadBehind,
   normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
+  resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
   resolveMacros,
@@ -249,6 +250,8 @@ import {
   isManualTrackerCharacterId,
   parseExtra,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplaySummaryTail,
   summaryHidingPatch,
   isMessageHiddenFromAI,
@@ -2211,6 +2214,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryMaxTokens")) {
       incoming.summaryMaxTokens = clampRoleplaySummaryMaxTokens(incoming.summaryMaxTokens);
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryIncludeHeaders")) {
+      incoming.summaryIncludeHeaders =
+        typeof incoming.summaryIncludeHeaders === "boolean" ? incoming.summaryIncludeHeaders : null;
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryReadBehind")) {
       incoming.summaryReadBehind = normalizeSummaryReadBehind(incoming.summaryReadBehind);
@@ -4835,6 +4842,23 @@ export async function chatsRoutes(app: FastifyInstance) {
             readSnapshot: readGameSnapshot,
           });
           const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
+          const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          );
+          const activeChatSummaryLayout =
+            activeChatSummary && includeSummaryHeaders
+              ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
+                  includeHeaders: true,
+                  historyContext: buildRoleplaySummaryHistoryContext({
+                    allMessages: chatMessages,
+                    visibleMessages: mappedMessages.flatMap((message) =>
+                      message.id ? [{ id: message.id, role: message.role }] : [],
+                    ),
+                    chatMetadata: chatMeta,
+                  }),
+                })
+              : null;
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
           // counts active characters: a lone active one has nobody else to see, so no reply gets the block.
@@ -4883,6 +4907,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                   ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
                 })
               : undefined,
+            chatSummaryLayout: activeChatSummaryLayout,
             enableAgents: chatMeta.enableAgents === true,
             activeAgentIds: activePromptAgentIds,
             activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds)

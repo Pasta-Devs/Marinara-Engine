@@ -208,6 +208,7 @@ import {
   parseLorebookWriterOrder,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
+  resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   DEFAULT_AGENT_MAX_TOKENS,
@@ -781,6 +782,7 @@ import {
   resolveRegenerationGameStateAnchor,
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
   resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
@@ -3600,9 +3602,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatMetadata: chatMeta,
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
-        const activeChatSummary = advancedMemoryEnabled
-          ? null
-          : await resolveRoleplayChatSummaryForPrompt({
+        const activeChatSummarySource = advancedMemoryEnabled
+          ? { text: null, layout: null }
+          : await resolveRoleplayChatSummaryPromptSource({
+              includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
+                chatMeta,
+                await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+              ),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
@@ -3614,6 +3620,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 signal: generationSignal,
               },
             });
+        const activeChatSummary = activeChatSummarySource.text;
         // Agents can run with narrower contextSize windows than the main prompt, so resolve their
         // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
         const agentChatSummary =
@@ -4378,6 +4385,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             lorebookScanMessages: toLorebookScanMessages(),
             chatSummary: activeChatSummary,
             chatSummaryReaders,
+            chatSummaryLayout: activeChatSummarySource.layout,
             ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
             enableAgents: chatEnableAgents,
             activeAgentIds: chatActiveAgentIds,
@@ -5577,6 +5585,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             promptMacroContext,
             deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
             chatSummaryReaders,
+            activeChatSummarySource.layout,
           );
         }
 

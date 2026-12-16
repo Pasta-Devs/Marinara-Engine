@@ -72,6 +72,7 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
       activeTemplateId: null,
       combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
       previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+      includeSummaryHeaders: false,
     };
   }
 
@@ -90,7 +91,21 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
         ? activeTemplateId
         : null,
     previousSummaryCount: clampChatSummaryPreviousCount(record.previousSummaryCount),
+    includeSummaryHeaders: record.includeSummaryHeaders === true,
   };
+}
+
+/**
+ * Whether the reply prompt gives summaries headers and the present message range: a per-chat override
+ * (`chatMetadata.summaryIncludeHeaders`) wins over the global default.
+ */
+export function resolveEffectiveChatSummaryIncludeHeaders(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): boolean {
+  const override = chatMetadata.summaryIncludeHeaders;
+  if (typeof override === "boolean") return override;
+  return normalizeChatSummaryPromptSettings(globalSettingsValue).includeSummaryHeaders === true;
 }
 
 /**

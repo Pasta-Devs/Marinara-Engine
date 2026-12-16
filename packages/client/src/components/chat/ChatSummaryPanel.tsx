@@ -117,6 +117,8 @@ interface ChatSummaryPanelProps {
   summaryConnectionId?: string | null;
   summaryMaxTokens?: number;
   summaryPreviousCount?: number | null;
+  /** Per-chat override for summary headers in the reply prompt; null follows the global default. */
+  summaryIncludeHeaders?: boolean | null;
   automaticSummaryEnabled?: boolean;
   advancedMemoryEnabled?: boolean;
   semanticSummaryRetrievalEnabled?: boolean;
@@ -336,6 +338,7 @@ export function ChatSummaryPanel({
   summaryConnectionId = null,
   summaryMaxTokens,
   summaryPreviousCount = null,
+  summaryIncludeHeaders = null,
   automaticSummaryEnabled = false,
   advancedMemoryEnabled = false,
   semanticSummaryRetrievalEnabled = false,
@@ -435,6 +438,11 @@ export function ChatSummaryPanel({
     value:
       typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount) ? summaryPreviousCount : null,
   };
+  const latestIncludeHeadersOverrideRef = useRef<{ chatId: string; value: boolean | null }>({
+    chatId,
+    value: summaryIncludeHeaders,
+  });
+  latestIncludeHeadersOverrideRef.current = { chatId, value: summaryIncludeHeaders };
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -588,6 +596,11 @@ export function ChatSummaryPanel({
   const globalActivePromptTemplateId = globalPromptSettings.data?.activeTemplateId ?? null;
   const globalCombinePrompt = globalPromptSettings.data?.combinePrompt ?? DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT;
   const globalPreviousSummaryCount = clampChatSummaryPreviousCount(globalPromptSettings.data?.previousSummaryCount);
+  const globalIncludeSummaryHeaders = globalPromptSettings.data?.includeSummaryHeaders === true;
+  const hasChatIncludeHeadersOverride = typeof summaryIncludeHeaders === "boolean";
+  const effectiveIncludeSummaryHeaders = hasChatIncludeHeadersOverride
+    ? summaryIncludeHeaders === true
+    : globalIncludeSummaryHeaders;
   const hasChatPreviousSummaryOverride =
     typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount);
   const effectivePreviousSummaryCount = hasChatPreviousSummaryOverride
@@ -635,14 +648,22 @@ export function ChatSummaryPanel({
         templates: cached.templates,
         activeTemplateId: cached.activeTemplateId?.trim() || null,
         previousSummaryCount: clampChatSummaryPreviousCount(cached.previousSummaryCount),
+        includeSummaryHeaders: cached.includeSummaryHeaders === true,
       };
     }
     return {
       templates: cleanedPromptTemplates,
       activeTemplateId: normalizedActivePromptTemplateId,
       previousSummaryCount: globalPreviousSummaryCount,
+      includeSummaryHeaders: globalIncludeSummaryHeaders,
     };
-  }, [cleanedPromptTemplates, globalPreviousSummaryCount, normalizedActivePromptTemplateId, queryClient]);
+  }, [
+    cleanedPromptTemplates,
+    globalIncludeSummaryHeaders,
+    globalPreviousSummaryCount,
+    normalizedActivePromptTemplateId,
+    queryClient,
+  ]);
 
   useEffect(() => {
     if (!combinePromptFocused.current) {
@@ -1503,6 +1524,7 @@ export function ChatSummaryPanel({
       activeId: string | null,
       combinePrompt = combinePromptDraft,
       previousSummaryCount?: number,
+      includeSummaryHeaders?: boolean,
     ): Promise<boolean> => {
       if (!globalPromptSettingsReady || promptSettingsSaveLockedRef.current) return false;
       promptSettingsSaveLockedRef.current = true;
@@ -1512,6 +1534,8 @@ export function ChatSummaryPanel({
       const resolvedPreviousCount = clampChatSummaryPreviousCount(
         previousSummaryCount ?? readCurrentPromptSettings().previousSummaryCount,
       );
+      // The settings are saved whole, so a template save must carry the headers default along.
+      const resolvedIncludeHeaders = includeSummaryHeaders ?? readCurrentPromptSettings().includeSummaryHeaders;
       const queuedSave = promptSettingsSaveQueueRef.current.then(async () => {
         try {
           await updateGlobalPromptSettings.mutateAsync({
@@ -1519,6 +1543,7 @@ export function ChatSummaryPanel({
             activeTemplateId: activeId,
             combinePrompt: normalizedCombinePrompt,
             previousSummaryCount: resolvedPreviousCount,
+            includeSummaryHeaders: resolvedIncludeHeaders,
           });
           return true;
         } catch {
@@ -1551,6 +1576,27 @@ export function ChatSummaryPanel({
         latestPreviousSummaryOverrideRef.current.value === clamped
       ) {
         updateMeta.mutate({ id: chatId, summaryPreviousCount: null });
+      }
+    },
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+  );
+
+  const handleSaveIncludeHeadersAsDefault = useCallback(
+    async (value: boolean) => {
+      const currentSettings = readCurrentPromptSettings();
+      const saved = await persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        currentSettings.previousSummaryCount,
+        value,
+      );
+      if (
+        saved &&
+        latestIncludeHeadersOverrideRef.current.chatId === chatId &&
+        latestIncludeHeadersOverrideRef.current.value === value
+      ) {
+        updateMeta.mutate({ id: chatId, summaryIncludeHeaders: null });
       }
     },
     [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
@@ -1801,6 +1847,51 @@ export function ChatSummaryPanel({
               <p className="px-1 text-[0.6875rem] font-semibold text-[var(--popover-foreground)]">
                 {localizeUi("ui.chat.summarypopover.display")}
               </p>
+              <SummarySettingsToggle
+                label={localizeUi("ui.chat.summarypopover.includeSummaryHeaders")}
+                checked={effectiveIncludeSummaryHeaders}
+                onChange={(checked) => updateMeta.mutate({ id: chatId, summaryIncludeHeaders: checked })}
+              />
+              <div className="space-y-0.5 px-1 pb-1">
+                <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.includeSummaryHeadersHelp")}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {hasChatIncludeHeadersOverride ? (
+                    <>
+                      <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveIncludeHeadersAsDefault(effectiveIncludeSummaryHeaders)}
+                        disabled={promptSettingsSaveLocked || updateMeta.isPending || !globalPromptSettingsReady}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesSaveAsDefault")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeta.mutate({ id: chatId, summaryIncludeHeaders: null })}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi(
+                          globalIncludeSummaryHeaders
+                            ? "ui.chat.summarypopover.includeSummaryHeadersResetOn"
+                            : "ui.chat.summarypopover.includeSummaryHeadersResetOff",
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <span>
+                      {localizeUi(
+                        globalIncludeSummaryHeaders
+                          ? "ui.chat.summarypopover.includeSummaryHeadersUsingDefaultOn"
+                          : "ui.chat.summarypopover.includeSummaryHeadersUsingDefaultOff",
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
               <SummarySettingsToggle
                 label={localizeUi("ui.chat.summarypopover.hideSummarisedMessages")}
                 checked={hideSummarisedResolved}

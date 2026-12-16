@@ -270,6 +270,11 @@ export interface ChatSummaryPromptSettings {
   combinePrompt: string;
   /** How many preceding enabled summaries to send to the summary model (0–20, default 3). */
   previousSummaryCount?: number;
+  /**
+   * Give each summary in the reply prompt a `Messages #X–#Y · timeframe — title` header and say which messages
+   * the prompt sends word for word. Off by default, so prompts don't change on their own.
+   */
+  includeSummaryHeaders?: boolean;
 }
 
 /** Rolling summary entry category. Extensible beyond rolling summaries later. */
@@ -422,6 +427,8 @@ export interface ChatMetadata {
   summaryMaxTokens?: number;
   /** Per-chat override for how many preceding enabled summaries are sent to the summary model (0–20). Null/omitted inherits the global default. */
   summaryPreviousCount?: number | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.includeSummaryHeaders`. Null/omitted inherits the global default. */
+  summaryIncludeHeaders?: boolean | null;
   /**
    * When true, the automatic roleplay rolling summary hides the
    * messages it summarized (hiddenFromAI=true) except the most-recent

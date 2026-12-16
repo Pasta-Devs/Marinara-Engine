@@ -103,7 +103,7 @@ Open **Chat Settings** and expand **Chat Summary**, under **Lorebooks**. On a co
 1. Under **Summary Scope**, choose **Last** for the most recent messages, or **Range** for a message range.
 2. Click **Generate** to have the AI write an entry, or click **Write** to type one yourself.
 
-Each entry shows a title, its source range or message count, and a token estimate. You can turn it on or off, expand it, **Edit** it or **Delete** it. **Show Inactive** and **Hide Inactive** change what the list shows. **Activate All** and **Deactivate All** switch every entry at once.
+Each entry shows a title, its source range or message count, its timeframe if it has one, and a token estimate. The timeframe says when in the story the entry happens, such as "Day 3, evening". The AI fills it in when its summary prompt asks for one, and the built-in prompt does. You can also set it in **Edit**. You can turn it on or off, expand it, **Edit** it or **Delete** it. **Show Inactive** and **Hide Inactive** change what the list shows. **Activate All** and **Deactivate All** switch every entry at once.
 
 To change several entries, tick them (on a computer, Shift-click to select a range), then use **Enable selected** or **Disable selected**.
 
@@ -114,8 +114,11 @@ If **Review Agent Outputs** is on, AI summaries wait for your approval. See [Age
 The **Automatic Summaries** panel keeps summaries current as you chat.
 
 1. Turn on **Enabled**.
-2. Set **Every** to how many user messages pass between summaries. The default is 5. The range is 1 to 200.
-3. Optional: click **Backfill Summary** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
+2. Set **Every** to how many messages, yours and the AI's, pass between summaries. The default is 5. The range is 1 to 200.
+3. Set **Read behind** to how many of the newest AI replies a summary waits for. The default is 1: the newest reply is summarized once the next one arrives, so swiping it never changes a reply a summary already covers. 0 includes the newest reply. The range is 0 to 20.
+4. Optional: click **Backfill Summary** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
+
+Each automatic summary covers only messages no summary covers yet. The count starts after the newest message any summary covers, so after a **Backfill** or a summary you made yourself, the next automatic one waits for **Every** new messages. In a chat with no summaries, the first automatic one covers only the newest messages. Use **Backfill Summary** for the rest.
 
 ### Summary prompt, provider and output size
 
@@ -125,6 +128,7 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 
 ### Display options
 
+- **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
 - **Hide summarised messages**: hides raw messages once a summary covers them. Off by default.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
 - **Collapse hidden messages**: changes how hidden messages look in the transcript.

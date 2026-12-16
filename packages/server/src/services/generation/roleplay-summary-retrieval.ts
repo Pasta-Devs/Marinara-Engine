@@ -4,6 +4,7 @@ import {
   normalizeChatSummaryEntries,
   normalizeSemanticSummaryRetrievalSettings,
   normalizeSummaryTailMessages,
+  sortChatSummaryEntries,
   type ChatSummaryEntry,
 } from "@marinara-engine/shared";
 
@@ -11,6 +12,9 @@ import { logger } from "../../lib/logger.js";
 import { calibrateLorebookSimilarity, cosineSimilarity, lorebookSimilarityBaseline } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../memory-recall.js";
 import { embedSummaryDocuments } from "./summary-document-embeddings.js";
+import type { ChatSummaryPromptLayout } from "../prompt/chat-summary-layout.js";
+import { formatPresentMessageRangeSentence } from "../prompt/present-message-range.js";
+import { formatSummaryEntryHeader } from "./roleplay-summary-runtime.js";
 const SEMANTIC_SUMMARY_CALIBRATION_TEXTS = [
   "A recipe explains how to bake a loaf of bread.",
   "A spacecraft studies distant galaxies and nebulae.",
@@ -29,6 +33,8 @@ export type RoleplaySummaryHistoryContext = {
   sentMessageIds?: ReadonlySet<string>;
   /** 1-based chat positions of messages actually in `sentMessageIds` (handles non-contiguous visible history). */
   sentPositions?: ReadonlySet<number>;
+  /** 1-based chat position of the newest user message among the sent ones, when there is one. */
+  lastUserPosition?: number;
 };
 
 const MESSAGE_OVERHEAD_TOKENS = 4;
@@ -46,7 +52,7 @@ const MESSAGE_OVERHEAD_TOKENS = 4;
  */
 export function buildRoleplaySummaryHistoryContext(args: {
   allMessages: ReadonlyArray<{ id: string }>;
-  visibleMessages: ReadonlyArray<{ id: string; content?: unknown }>;
+  visibleMessages: ReadonlyArray<{ id: string; content?: unknown; role?: unknown }>;
   chatMetadata: Record<string, unknown>;
   contextBudgetTokens?: number;
 }): RoleplaySummaryHistoryContext {
@@ -56,7 +62,7 @@ export function buildRoleplaySummaryHistoryContext(args: {
     if (id) messageOrder.set(id, index + 1);
   }
 
-  let trailing: ReadonlyArray<{ id: string; content?: unknown }> = args.visibleMessages;
+  let trailing: ReadonlyArray<{ id: string; content?: unknown; role?: unknown }> = args.visibleMessages;
   if (args.chatMetadata.hideSummarisedMessages === true) {
     const tail = normalizeSummaryTailMessages(args.chatMetadata.summaryTailMessages);
     trailing = tail > 0 ? trailing.slice(-tail) : [];
@@ -89,7 +95,9 @@ export function buildRoleplaySummaryHistoryContext(args: {
     const pos = messageOrder.get(message.id);
     if (pos !== undefined) sentPositions.add(pos);
   }
-  return { messageOrder, sentMessageIds, sentPositions };
+  const lastUser = [...trailing].reverse().find((message) => message.role === "user" && message.id);
+  const lastUserPosition = lastUser ? messageOrder.get(lastUser.id) : undefined;
+  return { messageOrder, sentMessageIds, sentPositions, ...(lastUserPosition ? { lastUserPosition } : {}) };
 }
 
 /** Resolve an entry's 1-based [start, end] story position from its messageIds or saved range indices. */
@@ -250,8 +258,7 @@ export function resolveRoleplayChatSummary(
   return retainedEntries.length === entries.length ? summary : compileChatSummaryEntries(retainedEntries);
 }
 
-/** Keep recent Roleplay summaries before sent history active while recalling only relevant older entries. */
-export async function resolveRoleplayChatSummaryForPrompt(args: {
+type RoleplaySummaryPromptArgs = {
   chatMode: string;
   chatMetadata: Record<string, unknown>;
   messages: readonly RoleplaySummaryQueryMessage[];
@@ -259,25 +266,97 @@ export async function resolveRoleplayChatSummaryForPrompt(args: {
   historyContext?: RoleplaySummaryHistoryContext;
   vectorizerAvailable: boolean;
   embeddingOptions?: MemoryRecallEmbeddingOptions;
-}): Promise<string | null> {
+};
+
+/** The summary text, the entries it was compiled from (null for a legacy summary), and the recalled older ones. */
+type RoleplaySummarySelection = {
+  text: string | null;
+  entries: ChatSummaryEntry[] | null;
+  recalledOlderIds?: ReadonlySet<string>;
+};
+
+/** Keep recent Roleplay summaries before sent history active while recalling only relevant older entries. */
+export async function resolveRoleplayChatSummaryForPrompt(args: RoleplaySummaryPromptArgs): Promise<string | null> {
+  return (await selectRoleplayChatSummary(args)).text;
+}
+
+/**
+ * The reply prompt's Chat Summary: its compiled text, and a layout when entries get headers (`includeHeaders`)
+ * or semantic retrieval recalled older summaries next to recent ones. A null layout keeps the text as it is.
+ */
+export async function resolveRoleplayChatSummaryPromptSource(
+  args: RoleplaySummaryPromptArgs & { includeHeaders: boolean },
+): Promise<{ text: string | null; layout: ChatSummaryPromptLayout | null }> {
+  const selection = await selectRoleplayChatSummary(args);
+  if (!selection.text || !selection.entries) return { text: selection.text, layout: null };
+  return {
+    text: selection.text,
+    layout: buildChatSummaryPromptLayout(selection.entries, {
+      includeHeaders: args.includeHeaders,
+      recalledOlderIds: selection.recalledOlderIds,
+      historyContext: args.historyContext,
+    }),
+  };
+}
+
+/**
+ * Entries as a prompt layout, or null when neither headers nor an older/recent split asks for one. Headers name
+ * each entry's live message range; the range sentence needs the sent history's positions.
+ */
+export function buildChatSummaryPromptLayout(
+  entries: readonly ChatSummaryEntry[],
+  options: {
+    includeHeaders: boolean;
+    recalledOlderIds?: ReadonlySet<string>;
+    historyContext?: RoleplaySummaryHistoryContext;
+  },
+): ChatSummaryPromptLayout | null {
+  const enabled = sortChatSummaryEntries([...entries]).filter((entry) => entry.enabled && entry.content.trim());
+  const older = options.recalledOlderIds;
+  const split = !!older?.size && enabled.some((entry) => older.has(entry.id)) && enabled.some((e) => !older.has(e.id));
+  if (enabled.length === 0 || (!options.includeHeaders && !split)) return null;
+  const order = options.historyContext?.messageOrder;
+  const sent = options.historyContext?.sentPositions;
+  return {
+    entries: enabled.map((entry) => ({
+      header: options.includeHeaders ? formatSummaryEntryHeader(entry, order) : "",
+      content: entry.content.trim(),
+      bucket: split ? (older!.has(entry.id) ? "older" : "recent") : null,
+    })),
+    presentRange:
+      options.includeHeaders && sent?.size
+        ? formatPresentMessageRangeSentence({
+            first: Math.min(...sent),
+            last: Math.max(...sent),
+            lastUser: options.historyContext?.lastUserPosition ?? null,
+          })
+        : null,
+  };
+}
+
+async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promise<RoleplaySummarySelection> {
   const fallbackSummary = resolveRoleplayChatSummary(args.chatMode, args.chatMetadata, {
     excludeMessageIds: args.excludeMessageIds,
   });
-  if (!fallbackSummary || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) {
-    return fallbackSummary;
-  }
-
   const entries = filterExcludedSummaryEntries(
     normalizeChatSummaryEntries(args.chatMetadata.summaryEntries),
     args.excludeMessageIds ?? [],
   );
   const enabledEntries = entries.filter((entry) => entry.enabled);
-  if (enabledEntries.length === 0) return fallbackSummary;
+  const fallback: RoleplaySummarySelection = {
+    text: fallbackSummary,
+    entries: enabledEntries.length > 0 ? enabledEntries : null,
+  };
+  if (!fallbackSummary || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
+  if (enabledEntries.length === 0) return fallback;
   const eligibleEntries = enabledEntries.filter((entry) => !startsInsideSentHistory(entry, args.historyContext));
-  if (eligibleEntries.length === 0) return null;
+  if (eligibleEntries.length === 0) return { text: null, entries: null };
 
-  const eligibleFallback =
-    eligibleEntries.length === enabledEntries.length ? fallbackSummary : compileChatSummaryEntries(eligibleEntries);
+  const eligibleFallback: RoleplaySummarySelection = {
+    text:
+      eligibleEntries.length === enabledEntries.length ? fallbackSummary : compileChatSummaryEntries(eligibleEntries),
+    entries: eligibleEntries,
+  };
   if (!args.vectorizerAvailable) return eligibleFallback;
 
   const query = buildRoleplaySummaryRetrievalQuery(args.messages);
@@ -292,7 +371,8 @@ export async function resolveRoleplayChatSummaryForPrompt(args: {
     args.historyContext?.messageOrder,
   );
   if (settings.semanticSummaryOlderCount === 0) {
-    return compileChatSummaryEntries(eligibleEntries.filter((entry) => newestEntryIds.has(entry.id)));
+    const newest = eligibleEntries.filter((entry) => newestEntryIds.has(entry.id));
+    return { text: compileChatSummaryEntries(newest), entries: newest };
   }
   const olderEntries = eligibleEntries.filter((entry) => !newestEntryIds.has(entry.id));
 
@@ -337,9 +417,8 @@ export async function resolveRoleplayChatSummaryForPrompt(args: {
         .map((match) => match.id),
     );
 
-    return compileChatSummaryEntries(
-      eligibleEntries.filter((entry) => newestEntryIds.has(entry.id) || relevantOlderIds.has(entry.id)),
-    );
+    const kept = eligibleEntries.filter((entry) => newestEntryIds.has(entry.id) || relevantOlderIds.has(entry.id));
+    return { text: compileChatSummaryEntries(kept), entries: kept, recalledOlderIds: relevantOlderIds };
   } catch (error) {
     logger.warn(error, "[roleplay-summary] Semantic retrieval failed; keeping all eligible summaries in context");
     return eligibleFallback;

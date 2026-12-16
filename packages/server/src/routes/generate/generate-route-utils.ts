@@ -89,7 +89,9 @@ export {
 export {
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 import {
   mergeModelContextLimit,
