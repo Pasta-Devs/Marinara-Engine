@@ -47,11 +47,57 @@ function streamReply(response: ServerResponse, beat: string) {
   });
 }
 
+// #10917: the other long Game routes' model calls, held until the test lets them answer with what each route reads.
+// A request that asks for a stream gets one.
+const heldReplies: Record<string, string> = {
+  summary: JSON.stringify({ summary: "The party went back through the tunnel." }),
+  plot: JSON.stringify({ storyArc: "The tunnel runs under the capital." }),
+  lore: JSON.stringify({
+    entries: [{ name: "The Long Tunnel", content: "A tunnel under the mountain.", keys: ["tunnel"] }],
+  }),
+  recap: "Last time, the party crossed the tunnel.",
+  map: JSON.stringify({
+    type: "node",
+    name: "The Long Tunnel",
+    description: "A tunnel under the mountain.",
+    nodes: [{ id: "mouth", label: "Mouth", x: 0, y: 0 }],
+    edges: [],
+    partyPosition: "mouth",
+  }),
+};
+const heldCalls = new Map<string, number>();
+const releaseHeld: (() => void)[] = [];
+
 let conclusionRequests = 0;
 // A summary that takes its time: the model answers only once the test lets it.
 let summaryRequests = 0;
 let writeSummary = () => {};
 const server = createServer((request, response) => {
+  const held = /^\/held-(\w+)\/chat\/completions$/.exec(request.url ?? "")?.[1];
+  if (held) {
+    let body = "";
+    request.setEncoding("utf8");
+    request.on("data", (part: string) => (body += part));
+    request.on("end", () => {
+      heldCalls.set(held, (heldCalls.get(held) ?? 0) + 1);
+      const content = heldReplies[held]!;
+      const streamed = JSON.parse(body).stream === true;
+      if (streamed) {
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.flushHeaders();
+      }
+      releaseHeld.push(() =>
+        streamed
+          ? response.end(chunk({ content }, "stop") + "data: [DONE]\n\n")
+          : response.writeHead(200, { "content-type": "application/json" }).end(
+              JSON.stringify({
+                choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+              }),
+            ),
+      );
+    });
+    return;
+  }
   request.resume();
   switch (request.url) {
     // No output for 12 s. SSE comments keep the socket busy, so only the Game wait can end it.
@@ -321,12 +367,129 @@ try {
     message.content.startsWith("**Session 1 Concluded**"),
   );
   assert.equal(endings.length, 1, "one Session Concluded message");
+
+  // #10917: Start session, Regenerate summary, Campaign progression, Lorebook Keeper regeneration and map generation
+  // answer the same way. Each stream sends a keepalive while the model works, the client goes away, and the result is
+  // still saved, from one model call each.
+  process.env.CHAT_GENERATION_TIMEOUT_MS = "60000"; // so only a client's leaving could stop a call
+  const heldConnection = async (name: string) => {
+    const created = await createConnectionsStorage(db).create({
+      name: `Held ${name}`,
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${port}/held-${name}`,
+      model: "slow-gm",
+      apiKey: "",
+    });
+    assert(created);
+    return created.id;
+  };
+  const oneSession = [{ sessionNumber: 1, summary: "The party crossed the tunnel." }];
+  const heldChat = async (name: string, metadata: Record<string, unknown>, groupId?: string) => {
+    const created = await chats.create({ name, mode: "game", characterIds: [], ...(groupId ? { groupId } : {}) });
+    assert(created);
+    await chats.patchMetadata(created.id, metadata);
+    return created.id;
+  };
+  const metadataOf = async (chatId: string) => JSON.parse((await chats.getById(chatId))!.metadata);
+  const regenerated = await heldChat("Regenerated", { gamePreviousSessionSummaries: oneSession });
+  const plotted = await heldChat("Plotted", { gameSessionNumber: 1 });
+  await chats.createMessage({ chatId: plotted, role: "user", characterId: null, content: "We walk into the tunnel." });
+  const kept = await heldChat("Kept", { gameLorebookKeeperEnabled: true, gamePreviousSessionSummaries: oneSession });
+  const mapped = await heldChat("Mapped", {});
+  const gameId = "tunnel-game";
+  await heldChat(
+    "Tunnel Game — Session 1",
+    { gameSessionNumber: 1, gameSessionStatus: "concluded", gamePreviousSessionSummaries: oneSession },
+    gameId,
+  );
+
+  const openStream = (path: string, payload: Record<string, unknown>) => {
+    const sent = httpRequest({
+      host: "127.0.0.1",
+      port: appPort,
+      method: "POST",
+      path: `/api/game/${path}`,
+      headers: { "content-type": "application/json", accept: "text/event-stream" },
+      agent: false,
+    });
+    sent.on("error", () => undefined); // the test closes it
+    let received = "";
+    const answered = new Promise<IncomingMessage>((resolve) =>
+      sent.once("response", (response) => {
+        response.setEncoding("utf8");
+        response.on("data", (part: string) => (received += part));
+        response.on("error", () => undefined);
+        resolve(response);
+      }),
+    );
+    sent.end(JSON.stringify(payload));
+    return { path, sent, answered, received: () => received };
+  };
+  const streams = [
+    openStream("session/start", { gameId, connectionId: await heldConnection("recap") }),
+    openStream("session/regenerate-conclusion", {
+      chatId: regenerated,
+      sessionNumber: 1,
+      connectionId: await heldConnection("summary"),
+    }),
+    openStream("session/update-campaign-progression", {
+      chatId: plotted,
+      sessionNumber: 1,
+      connectionId: await heldConnection("plot"),
+    }),
+    openStream("session/regenerate-lorebook", { chatId: kept, connectionId: await heldConnection("lore") }),
+    openStream("map/generate", { chatId: mapped, locationType: "tunnel", connectionId: await heldConnection("map") }),
+  ];
+  const until = async (done: () => boolean | Promise<boolean>, seconds: number, label: string) => {
+    for (const started = Date.now(); !(await done());) {
+      if (Date.now() - started > seconds * 1000) assert.fail(label);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
+  await until(() => heldCalls.size === streams.length, 5, `not every route called the model: ${[...heldCalls.keys()]}`);
+  for (const stream of streams) {
+    const response = await within(stream.answered, `${stream.path} waited for the model before answering`);
+    assert.equal(response.statusCode, 200, stream.path);
+    assert.match(String(response.headers["content-type"]), /^text\/event-stream/, stream.path);
+  }
+  // The keepalive comes every 15 s, well inside a Cloudflare Tunnel's 100.
+  await until(() => streams.every((stream) => stream.received().includes(": keepalive")), 20, "no keepalive arrived");
+  for (const stream of streams) stream.sent.destroy();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  for (const release of releaseHeld.splice(0)) release();
+
+  const startedSessions = async () => {
+    const sessions = await chats.listByGroup(gameId);
+    return sessions.filter((session) => JSON.parse(session.metadata).gameSessionNumber === 2);
+  };
+  await until(
+    async () =>
+      (await startedSessions()).length === 1 &&
+      (await metadataOf(regenerated)).gamePreviousSessionSummaries?.[0]?.summary ===
+        "The party went back through the tunnel." &&
+      (await metadataOf(plotted)).gameStoryArc === "The tunnel runs under the capital." &&
+      (await metadataOf(kept)).gameLorebookKeeperLastRun?.status === "success" &&
+      (await metadataOf(mapped)).gameMaps?.length === 1,
+    5,
+    "a route stopped when its client went away",
+  );
+  const [nextSession] = await startedSessions();
+  const recaps = (await chats.listMessages(nextSession!.id)).filter((message) => message.role === "narrator");
+  assert.deepEqual(
+    recaps.map((message) => message.content),
+    [heldReplies.recap],
+    "the next session starts with the recap",
+  );
+  assert.equal((await metadataOf(kept)).gameLorebookKeeperLastRun.entryCount, 1);
+  assert.equal((await metadataOf(mapped)).gameMaps[0].name, "The Long Tunnel");
+  assert.deepEqual(Object.fromEntries(heldCalls), { recap: 1, summary: 1, plot: 1, lore: 1, map: 1 }, "one call each");
   console.log(
     "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",
   );
 } finally {
   logger.warn = priorWarn;
   writeSummary(); // a check that failed first leaves the summary waiting, and the route with it
+  for (const release of releaseHeld.splice(0)) release();
   await app.close();
   await closeDB();
   server.closeAllConnections();

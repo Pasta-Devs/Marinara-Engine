@@ -5481,6 +5481,7 @@
   "game.partyLeave.message": "The Game Master's story has {{name}} leave the party. Take {{name}} out of the party?",
   "game.partyLeave.remove": "Take them out",
   "game.partyLeave.title": "{{name}} leaves the party?",
+  "game.request.connectionClosed": "The connection closed before the answer arrived. The server still finishes and saves it, so check again in a minute before you try again.",
   "game.room.fightResultFailed": "The fight's result could not reach the room. Try again from the room view.",
   "game.room.turnsInRoom": "In a shared room, turns go in through the room's action box.",
   "game.ruleset.battle.sheetNotice": "Health and resources come from the {{ruleset}} sheet. Health is carried as a share of the maximum, and damage uses Marinara's combat math.",
