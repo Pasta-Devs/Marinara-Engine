@@ -65,13 +65,13 @@ Los editores principales y los componentes pesados se cargan de forma diferida (
 
 ### Stores de Zustand (estado del cliente)
 
-El cliente usa un conjunto de stores de Zustand en `packages/client/src/stores/` para el estado de la interfaz y el estado en tiempo de ejecución. `ui.store.ts` es el único store persistido. Los demás guardan el estado en tiempo de ejecución de los chats, los agentes, los juegos, el runtime del modelo local, la traducción, los diálogos y el backfill.
+El cliente usa un conjunto de stores de Zustand en `packages/client/src/stores/` para el estado de la interfaz y el estado en tiempo de ejecución. `ui.store.ts` es el store persistido; `modal-sizes.store.ts` solo guarda los tamaños de los diálogos redimensionables, bajo su propia clave de almacenamiento, para que un cambio de tamaño nunca reescriba la instantánea de la interfaz. Los demás guardan el estado en tiempo de ejecución de los chats, los agentes, los juegos, el runtime del modelo local, la traducción, los diálogos y el backfill.
 
-Los archivos de store actuales son: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` y `ui.store.ts`. Los stores de los juegos de mesa se trasladaron a sus paquetes descargables; `conversation-games.store.ts` solo controla el selector y la configuración de los juegos de Conversation. `combat-screen.store.ts` controla qué pantalla de combate se muestra y en qué ronda está. Así la barra superior muestra los controles de combate solo mientras esa pantalla está abierta. `roleplay-sheet.store.ts` registra de qué miembro es la ficha de reglas abierta en un chat de Roleplay.
+Los archivos de store actuales son: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` y `ui.store.ts`. Los stores de los juegos de mesa se trasladaron a sus paquetes descargables; `conversation-games.store.ts` solo controla el selector y la configuración de los juegos de Conversation. `combat-screen.store.ts` controla qué pantalla de combate se muestra y en qué ronda está. Así la barra superior muestra los controles de combate solo mientras esa pantalla está abierta. `roleplay-sheet.store.ts` registra de qué miembro es la ficha de reglas abierta en un chat de Roleplay.
 
 #### `ui.store.ts`: ajustes y elementos de interfaz
 
-El único store persistido (en localStorage mediante el middleware `persist` de Zustand). Contiene:
+El store persistido (en localStorage mediante el middleware `persist` de Zustand); todo lo que se persiste va aquí, salvo los tamaños de los diálogos (`modal-sizes.store.ts`). Contiene:
 
 - Tema: `visualTheme` ("default" o "sillytavern"), el valor de `data-theme` (dark o light), y los colores personalizados que lo sobreescriben.
 - Apariencia: `fontSize`, `chatFontSize`, `fontFamily`, fuentes personalizadas y estilo del cursor.
@@ -342,7 +342,7 @@ Los paneles conservan su estado mediante un Set `mountedPanels` guardado en un `
 
 | Componente         | Descripción                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Ventana modal base con clic en el fondo, tecla escape, animaciones de entrada y salida |
+| `Modal`            | Ventana modal base con clic en el fondo, tecla escape, animaciones de entrada y salida. `resizeKey` la hace redimensionable en una computadora (bordes y esquinas, se mantiene centrada) y recuerda su tamaño por clave en su propio store, `modal-sizes.store.ts` |
 | `ColorPicker`      | Selector de color sólido o degradado con muestras predeterminadas     |
 | `ExpandedTextarea` | Superposición de portal a pantalla completa para editar bloques de texto grandes |
 | `EmojiPicker`      | Panel emergente de emoji con búsqueda (renderizado como portal)       |
