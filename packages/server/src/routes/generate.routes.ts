@@ -13087,7 +13087,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               content: fullResponse,
             },
             {
-              autonomous: input.autonomous === true,
+              // The chain after the user's own message (#10936) is part of the chat they are in: notify it as a reply.
+              autonomous: input.autonomous === true && input.autonomousIntentKey !== "exchange_after_user",
               clientDisconnected: clientGoneAtDelivery,
               regenerate: Boolean(input.regenerateMessageId),
               impersonate: Boolean(input.impersonate),

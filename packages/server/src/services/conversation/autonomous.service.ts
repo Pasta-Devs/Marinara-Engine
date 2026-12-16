@@ -685,7 +685,7 @@ export function checkCharacterExchange(
 
 /**
  * For group chats with Character Exchanges on (#10835): should a character start a conversation with the others?
- * Independent of check-ins. Due once the chat has been quiet (any message, or a turn in a followed Roleplay) for the
+ * Only asked while check-ins are on too (#10936), but not a check-in itself. Due once the chat has been quiet (any message, or a turn in a followed Roleplay) for the
  * character's check-in threshold, times one more for each exchange since the user last wrote, so openers slow down
  * while nobody answers them. Only characters who are due are weighed, by Talkativeness. The caller handles the
  * exchange caps, the daily limit and paused or scene-busy characters.

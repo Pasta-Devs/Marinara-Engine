@@ -134,8 +134,9 @@ const EXCHANGE_INTENT_HINTS: Record<ExchangeIntent, string> = {
     "You have a free moment and feel like talking with the other characters in this chat. Start something with them, not with the user: share something, ask one of them something, or pick up something from earlier.",
   exchange_reply:
     "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
+  // Same wording as exchange_reply: on later replies in the chain, the last speaker answered a character, not the user.
   exchange_after_user:
-    "Another character just answered the user in this chat. Now answer that character, not the user: you are talking with the other characters here.",
+    "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
 };
 
 export function isExchangeIntent(value: unknown): value is ExchangeIntent {

@@ -180,7 +180,7 @@ try {
     assert.equal(intents.isMessageIntent("exchange_after_user"), false);
     assert.equal(intents.isExchangeReplyIntent("exchange_after_user"), true, "counts toward the reply cap");
     assert.equal(intents.isExchangeReplyIntent("exchange_opener"), false);
-    assert.match(intents.getExchangeIntentHint("exchange_after_user"), /not the user/);
+    assert.match(intents.getExchangeIntentHint("exchange_after_user"), /not with the user/);
   }
 
   // ── Exchanges alone don't make a chat a background candidate (#10936) ──
