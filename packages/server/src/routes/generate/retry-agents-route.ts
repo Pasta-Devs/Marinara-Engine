@@ -1,6 +1,7 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
+import { normalizePromptTimeZone, resolveConversationTimeZone } from "../../services/conversation/timezone.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -1294,6 +1295,11 @@ async function buildRetryAgentContext(args: {
     chatId,
     lastGenerationType: "retry_agents",
     idleDuration: resolvePromptIdleDuration(recentMessages),
+    // The zone a normal turn uses: a retry has no browser zone, so it reads the one the chat saved.
+    timeZone:
+      chat.mode === "conversation"
+        ? resolveConversationTimeZone(chatMeta)
+        : normalizePromptTimeZone(chatMeta.promptTimeZone),
     macroSources: [
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
@@ -1511,6 +1517,8 @@ async function buildRetryAgentContext(args: {
     wrapFormat,
     // Only ever set for a directive; every other run reads the story.
     narrationOverride: args.beholderDirective,
+    idleDuration: promptMacroContext.idleDuration,
+    timeZone: promptMacroContext.timeZone,
     recentMessages: agentSlice.map((message: any, index: number) => {
       const resolved = resolvedAgentSlice[index];
       const nextMessage: AgentContext["recentMessages"][number] = {
@@ -1518,6 +1526,7 @@ async function buildRetryAgentContext(args: {
         role: message.role,
         content: roleplayAgentText(resolved?.content ?? message.content, message, agentWhisperNames),
         characterId: message.characterId ?? undefined,
+        ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
       };
       if (message.role === "assistant") {
         const messageSwipeIndex =

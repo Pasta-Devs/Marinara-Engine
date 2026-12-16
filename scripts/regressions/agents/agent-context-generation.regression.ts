@@ -596,6 +596,91 @@ try {
   } finally {
     removeProjection();
   }
+
+  // #10885: agents read the main prompt's time context on a turn and on a retry. {{idle_duration}} counts from the
+  // message before this turn, time macros use the chat's zone, and Conversation history carries each message's
+  // [DD.MM HH:MM] send time. Roleplay history stays unstamped: story time is not send time.
+  const timeZone = "Asia/Kathmandu"; // UTC+05:45 all year: neither UTC nor a likely server zone.
+  const timeAgent = await agents.create({
+    type: "custom-time-fixture",
+    name: "Time fixture",
+    phase: "pre_generation",
+    connectionId: connection.id,
+    promptTemplate: "CONTEXT_FIXTURE time idle={{idle_duration}} zone={{timezone}}",
+    settings: { resultType: "context_injection", contextSize: 5, contextSources: { chatHistory: true } },
+  });
+  const timeCharacter = await characterStore.create(characterDataSchema.parse({ name: "Aster" }));
+  assert.ok(timeAgent && timeCharacter);
+  // The sign-off two days back, at 09:30 UTC: 15:15 the same day in Kathmandu.
+  const signOff = new Date(Date.now() - 2 * 86_400_000);
+  signOff.setUTCHours(9, 30, 0, 0);
+  const dayMonth = `${String(signOff.getUTCDate()).padStart(2, "0")}.${String(signOff.getUTCMonth() + 1).padStart(2, "0")}`;
+  const sentAt = `[${dayMonth} 15:15] SIGN_OFF_REPLY`;
+  // Saved summaries for that day and its week leave the Conversation reply nothing to summarize.
+  const monday = new Date(signOff);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const dateKey = (date: Date) =>
+    `${String(date.getUTCDate()).padStart(2, "0")}.${String(date.getUTCMonth() + 1).padStart(2, "0")}.${date.getUTCFullYear()}`;
+  const timePrompt = (start: number) => prompts.slice(start).find((prompt) => prompt.includes("CONTEXT_FIXTURE time"));
+  const checkSendTimes = (mode: string, prompt: string) =>
+    mode === "conversation"
+      ? assert.ok(prompt.includes(sentAt), `send times like the main prompt\n${prompt}`)
+      : assert.doesNotMatch(prompt, /\[\d\d\.\d\d \d\d:\d\d\]/u, `${mode} history has no send times`);
+  for (const mode of ["conversation", "roleplay"] as const) {
+    const timeChat = await chats.create({
+      name: `Time ${mode}`,
+      mode,
+      characterIds: [timeCharacter.id],
+      connectionId: connection.id,
+      promptPresetId: null,
+    });
+    assert.ok(timeChat);
+    await chats.patchMetadata(timeChat.id, {
+      enableAgents: true,
+      activeAgentIds: [timeAgent.type],
+      conversationTimeZone: timeZone,
+      promptTimeZone: timeZone,
+      daySummaries: { [dateKey(signOff)]: { summary: "Said goodnight.", keyDetails: [] } },
+      weekSummaries: { [dateKey(monday)]: { summary: "A quiet week.", keyDetails: [] } },
+    });
+    await chats.createMessage(
+      { chatId: timeChat.id, role: "user", content: "ok heading out, talk later" },
+      { createdAt: new Date(signOff.getTime() - 60_000).toISOString() },
+    );
+    await chats.createMessage(
+      { chatId: timeChat.id, role: "assistant", characterId: timeCharacter.id, content: "SIGN_OFF_REPLY night!" },
+      { createdAt: signOff.toISOString() },
+    );
+    const turnStart = prompts.length;
+    const turn = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: timeChat.id, userMessage: "hey, back again" },
+    });
+    assert.equal(turn.statusCode, 200, turn.body);
+    assert.ok(!turn.body.includes('"type":"error"'), turn.body);
+    const turnPrompt = timePrompt(turnStart);
+    assert.ok(turnPrompt, `${mode}: the time agent ran on the turn`);
+    assert.match(turnPrompt, /idle=\d+ days?\b/u, `${mode}: {{idle_duration}} counts from the sign-off`);
+    assert.ok(turnPrompt.includes(`zone=${timeZone}`), `${mode}: time macros use the chat's zone\n${turnPrompt}`);
+    assert.ok(turnPrompt.includes("SIGN_OFF_REPLY"), turnPrompt);
+    checkSendTimes(mode, turnPrompt);
+
+    const reply = (await chats.listMessages(timeChat.id)).filter((message) => message.role === "assistant").at(-1);
+    assert.ok(reply && !reply.content.includes("SIGN_OFF_REPLY"));
+    const retryStart = prompts.length;
+    const retry = await app.inject({
+      method: "POST",
+      url: "/api/generate/retry-agents",
+      payload: { chatId: timeChat.id, agentTypes: [timeAgent.type], forMessageId: reply.id },
+    });
+    assert.equal(retry.statusCode, 200, retry.body);
+    assert.ok(!retry.body.includes('"type":"error"'), retry.body);
+    const retryPrompt = timePrompt(retryStart);
+    assert.ok(retryPrompt, `${mode}: the time agent ran on the retry`);
+    assert.ok(retryPrompt.includes(`zone=${timeZone}`), `${mode}: a retry uses the chat's zone\n${retryPrompt}`);
+    checkSendTimes(mode, retryPrompt);
+  }
 } finally {
   await provider.close();
   await app.close();
