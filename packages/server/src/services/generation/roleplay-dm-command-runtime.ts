@@ -176,11 +176,11 @@ async function ensureRoleplayContextCard(
 }
 
 /** The Roleplay's linked Conversation, or null when it has none. */
-async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<string | null> {
+async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<ChatRow | null> {
   const roleplay = await chats.getById(roleplayChatId);
   const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
   const connected = connectedId ? await chats.getById(connectedId) : null;
-  return connected?.mode === "conversation" ? connected.id : null;
+  return connected?.mode === "conversation" ? connected : null;
 }
 
 /** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
@@ -241,8 +241,8 @@ export async function sendPersonaRoleplayDm(args: {
 
   // The linked Conversation, if the character is in it: only its characters can answer there. Otherwise the text
   // goes to the private chat, the same silent fallback as having no link.
-  const linkedId = await linkedConversationOf(args.chats, roleplayChat.id);
-  const linkedRow = linkedId ? await args.chats.getById(linkedId) : null;
+  const linkedRow = await linkedConversationOf(args.chats, roleplayChat.id);
+  const linkedId = linkedRow?.id ?? null;
   const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(args.characterId);
   // Checked here, where the text is written, as well as in the route: the cast can change in between.
   if (!inLinkedCast && !parseChatCharacterIdsForDm(roleplayChat.characterIds).includes(args.characterId)) {
@@ -411,7 +411,7 @@ async function runRoleplayDmCommand(
     }));
   };
 
-  const linkedConversationId = await linkedConversationOf(args.chats, args.chatId);
+  const linkedConversationId = (await linkedConversationOf(args.chats, args.chatId))?.id ?? null;
 
   // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937).
   if (linkedConversationId && command.to !== "private") {

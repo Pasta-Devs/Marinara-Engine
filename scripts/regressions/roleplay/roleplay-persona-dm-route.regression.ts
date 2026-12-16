@@ -24,6 +24,8 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
+const { sendPersonaRoleplayDm, PersonaDmError } =
+  await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
 
 const extraOf = (row: { extra?: unknown }) =>
   (typeof row.extra === "string" ? JSON.parse(row.extra) : (row.extra ?? {})) as Record<string, any>;
@@ -251,6 +253,27 @@ try {
   >;
   assert.equal(fresh.created, true);
   assert.notEqual(fresh.chatId, first.chatId);
+
+  // The service checks the cast itself, where it writes: someone in neither chat (say, removed after the route's
+  // check) gets nothing written and no thread opened.
+  const ghost = await characters.create(characterDataSchema.parse({ name: "Ghost" }));
+  assert.ok(ghost);
+  const chatCount = (await chats.list()).length;
+  const roleplayRows = (await chats.listMessages(roleplay.id)).length;
+  await assert.rejects(
+    sendPersonaRoleplayDm({
+      chats,
+      roleplayChatId: roleplay.id,
+      characterId: ghost.id,
+      characterName: "Ghost",
+      personaName: "Ylli",
+      message: "Are you there?",
+      private: true,
+    }),
+    PersonaDmError,
+  );
+  assert.equal((await chats.list()).length, chatCount, "no private thread for someone outside both casts");
+  assert.equal((await chats.listMessages(roleplay.id)).length, roleplayRows, "no receipt in the Roleplay");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));
