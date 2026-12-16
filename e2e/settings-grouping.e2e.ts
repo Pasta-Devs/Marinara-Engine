@@ -469,6 +469,9 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
   await page.keyboard.press(shortcut);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   const search = dialog.getByRole("searchbox", { name: "Search Marinara", exact: true });
+  // The omnibar focuses its search box and selects the kept query a frame after it opens. A late frame would take
+  // focus from the switch below, and Space would then replace the query.
+  await expect(search).toBeFocused();
   await search.fill("text to speech");
   await expect(dialog.locator('[data-result-id="settings-control:text-to-speech"]')).toBeVisible();
   await expect(dialog.locator('[data-result-id="tts-settings"]')).toHaveCount(0);
@@ -488,6 +491,7 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
     ["Reduced effects", "reduce-ambient-effects", "reduceAmbientEffects"],
   ] as const) {
     await page.keyboard.press(shortcut);
+    await expect(search).toBeFocused();
     await search.fill(query);
     const row = dialog.locator('[data-result-id="settings-control:' + id + '"]');
     await expect(row).toHaveCount(1);

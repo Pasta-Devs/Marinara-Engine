@@ -95,7 +95,7 @@ test.describe("The host namespace agent packages use", () => {
         queryClient: { getQueryCache(): { getAll(): unknown[] } };
         components: { Modal: unknown };
         data: { emojiCatalog: Record<string, unknown> };
-        api: Record<string, unknown>;
+        api: Record<string, unknown> & { api: Record<string, unknown> };
       };
       const load = <T>(path: string) => import(path as string) as Promise<T>;
       const host = (globalThis as { __MARINARA_HOST__?: HostNamespace }).__MARINARA_HOST__!;
@@ -129,6 +129,11 @@ test.describe("The host namespace agent packages use", () => {
         // A non-writable property throws here in strict code; either way it must keep the Engine's namespace.
       }
       const sample = (specifier: string, name: string) => typeof host.modules[specifier]?.[name];
+      // Same names, and every value the Engine's own except the one the namespace wraps.
+      const sameExcept = (copy: Record<string, unknown>, source: Record<string, unknown>, wrapped: string) =>
+        Object.keys(copy).sort().join() === Object.keys(source).sort().join() &&
+        Object.keys(source).every((name) => name === wrapped || copy[name] === source[name]);
+      const engineApi = api.api as Record<string, unknown>;
       return {
         definedAtImport: (globalThis as { __e2eHostAtImport?: unknown }).__e2eHostAtImport === host,
         version: host.version,
@@ -158,7 +163,12 @@ test.describe("The host namespace agent packages use", () => {
             ["downloadUrlToDevice", "prepareImageSave", "savePreparedImageToDevice", "shouldUseIosImageShare"].every(
               (name) => host.services.imageDownloads[name] === imageDownloads[name],
             ),
-          api: host.api.api === api.api && host.api.ApiError === api.ApiError,
+          // `api.post` also refreshes a chat's messages after a turn-game move or resign saves a result.
+          api:
+            sameExcept(host.api, api, "api") &&
+            sameExcept(host.api.api, engineApi, "post") &&
+            typeof host.api.api.post === "function" &&
+            host.api.api.post !== engineApi.post,
           emojiCatalog: host.data.emojiCatalog.EMOJI_CATEGORIES === emojiCatalog.EMOJI_CATEGORIES,
           Modal: host.components.Modal === modal.Modal,
         },
@@ -191,6 +201,8 @@ test.describe("The host namespace agent packages use", () => {
           host.modules,
           host.components,
           host.data,
+          host.api,
+          host.api.api,
         ].every(Object.isFrozen),
       };
     });
