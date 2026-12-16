@@ -1190,19 +1190,20 @@ export function collectIllustrationCharacterAssets(opts: {
 }): IllustrationCharacterAssets {
   const npcAvatarByName = new Map<string, string>();
   const npcDescriptionByName = new Map<string, string>();
+  // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
+  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first, and one
+  // that is exactly another NPC's name, in the game's NPCs or the tracker's, never takes it.
+  const npcNames = new Set<string>();
+  const npcLookByName = new Map<string, string>();
+  const npcLookByAlias = new Map<string, string>();
   for (const npc of opts.trackedNpcs) {
     const name = typeof npc.name === "string" ? npc.name : null;
     const avatarUrl = typeof npc.avatarUrl === "string" ? npc.avatarUrl : null;
     const description = typeof npc.description === "string" ? npc.description.trim() : "";
     addNameLookupEntry(npcAvatarByName, name, avatarUrl);
     addNameLookupEntry(npcDescriptionByName, name, description);
+    if (name) npcNames.add(normalizeAvatarLookupName(name));
   }
-  // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
-  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first, and one
-  // that is exactly another NPC's name never takes it.
-  const npcNames = new Set<string>();
-  const npcLookByName = new Map<string, string>();
-  const npcLookByAlias = new Map<string, string>();
   for (const npc of opts.gameNpcs) {
     addNameLookupEntry(npcAvatarByName, npc.name, npc.avatarUrl);
     addNameLookupEntry(npcDescriptionByName, npc.name, npc.description);
