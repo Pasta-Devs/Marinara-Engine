@@ -2344,11 +2344,17 @@ def find_packet(ctx, index, messages, **options):
             f"This is part {number} of {len(parts)} of the packet. Review only these focus files: {', '.join(part)}."
             for number, part in enumerate(parts, 1)
         ]
+        deadline = options.get("deadline") or ctx.deadline
+
+        def find_part(note):
+            # The cap may land just before the deadline and a part's worker start after it, when run_agent would still
+            # send the part's first request, forced to submit, into the checker's reserve.
+            if time.monotonic() > deadline:
+                raise RuntimeError("the finder's deadline passed before it started")
+            return run_agent(ctx, "finder", [*messages, {"role": "user", "content": note}], SUBMIT_FINDINGS, effort=effort, **options)
+
         with ThreadPoolExecutor(max_workers=len(parts)) as pool:
-            futures = [
-                pool.submit(run_agent, ctx, "finder", [*messages, {"role": "user", "content": note}], SUBMIT_FINDINGS, effort=effort, **options)
-                for note in notes
-            ]
+            futures = [pool.submit(find_part, note) for note in notes]
         reports = []
         for number, future in enumerate(futures, 1):
             try:

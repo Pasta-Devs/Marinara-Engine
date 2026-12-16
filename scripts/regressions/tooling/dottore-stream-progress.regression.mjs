@@ -463,11 +463,19 @@ class StreamProgress(unittest.TestCase):
             for number, part in ((1, files[:13]), (2, files[13:]))
         ]
         # A reply is capped when capped(note) holds for its part's note, "" for the whole packet; each reply takes the
-        # given seconds. The parts run at once, so the fixture keeps its record under a lock.
-        def run(effort="high", capped=lambda note: not note, chunk=files, seconds=0, deadline=3600):
+        # given seconds, and each worker starts the start seconds after its job is submitted. The parts run at once, so
+        # the fixture keeps its record under a lock.
+        def run(effort="high", capped=lambda note: not note, chunk=files, seconds=0, deadline=3600, start=0):
             lock = threading.Lock()
             clock = [0]
             seen = NS(calls=[], out=io.StringIO(), reports=None, error=None)
+            class LatePool(ThreadPoolExecutor):
+                def submit(self, function, *args, **kwargs):
+                    def late(*args, **kwargs):
+                        with lock:
+                            clock[0] += start
+                        return function(*args, **kwargs)
+                    return super().submit(late, *args, **kwargs)
             def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
                 note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
                 with lock:
@@ -484,7 +492,7 @@ class StreamProgress(unittest.TestCase):
                      stats={"roles": {"finder": defaultdict(int)}})
             try:
                 with patch.object(reviewer, "chat", chat), patch.object(reviewer.time, "monotonic", lambda: clock[0]), \
-                        patch.object(reviewer, "finder_count", lambda: 1), \
+                        patch.object(reviewer, "ThreadPoolExecutor", LatePool), patch.object(reviewer, "finder_count", lambda: 1), \
                         patch.object(reviewer, "finder_instructions", lambda ctx: "find"), contextlib.redirect_stdout(seen.out):
                     seen.reports = reviewer.run_finders(ctx)
             except Exception as error:
@@ -520,6 +528,11 @@ class StreamProgress(unittest.TestCase):
             seen = run(seconds=524, deadline=1000)
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
+        with self.subTest("a part whose worker starts after the finder's deadline sends nothing and names the part"):
+            # The cap at medium lands at 995, before the deadline at 1000; the part workers start at 1010 and 1025.
+            seen = run(seconds=490, deadline=1000, start=15)
+            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
+            self.assertEqual(str(seen.error), "the finder's deadline passed before it started on part 1 of 2 of packet 1")
 
     def test_unjudged_candidates_are_recorded_and_carried_to_the_next_head(self):
         with tempfile.TemporaryDirectory() as tree:
