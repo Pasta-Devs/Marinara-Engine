@@ -29,7 +29,9 @@ import {
   isStockMarinaraUniversalPreset,
   resolveProviderReasoningEffort,
   resolveMacros,
+  CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   DEFAULT_CONVERSATION_PROMPT,
+  resolveEffectiveChatSummaryIncludeHeaders,
   DEFAULT_GAME_SYSTEM_PROMPT,
   normalizeGameStoryboardKeyframeCount,
   type GenerationParameterSendMap,
@@ -207,7 +209,7 @@ import {
   resolveRegenerationGameStateAnchor,
   resolveProviderTopK,
   buildRoleplaySummaryHistoryContext,
-  resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
   resolveSummaryHistoryBudgetTokens,
   normalizeServiceTier,
   resolveVisibleGameStateAnchor,
@@ -1144,9 +1146,13 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             (message): message is (typeof mappedMessages)[number] & { id: string } =>
               typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
           );
-    const activeChatSummary = advancedMemoryEnabled
-      ? null
-      : await resolveRoleplayChatSummaryForPrompt({
+    const activeChatSummarySource = advancedMemoryEnabled
+      ? { text: null, layout: null }
+      : await resolveRoleplayChatSummaryPromptSource({
+          includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await decisionSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          ),
           chatMode,
           chatMetadata: chatMeta,
           messages: mappedMessages,
@@ -1160,6 +1166,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           vectorizerAvailable: summaryVectorizerAvailable,
           embeddingOptions: { embeddingSource: summaryEmbeddingSource },
         });
+    const activeChatSummary = activeChatSummarySource.text;
 
     // Persona resolution (same strategy as generation; read-only)
     let personaId: string | null = null;
@@ -2049,6 +2056,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         lorebookScanMessages: previewScanMessages(),
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
+        chatSummaryLayout: activeChatSummarySource.layout,
         ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
         runtimeAgentData,
         enableAgents: false,

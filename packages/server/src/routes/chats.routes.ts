@@ -56,7 +56,10 @@ import {
   reassignMessagePersonaSchema,
   nameToXmlTag,
   normalizeChatSummaryEntries,
+  normalizeSummaryReadBehind,
+  normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
+  resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
   resolveMacros,
@@ -238,14 +241,18 @@ import { normalizeTimestampOverrides } from "../services/import/import-timestamp
 import {
   appendNonLeadingSystemMessagesToLastUser,
   capSummarizedHistory,
-  computeSummaryHideIds,
+  claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
+  planSummaryEntryHiding,
+  releaseSummaryHideOwnership,
   selectSummaryRangeMessages,
   selectRollingSummaryMessages,
   findTrackerContextInsertIndex,
   isManualTrackerCharacterId,
   parseExtra,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplaySummaryTail,
   summaryHidingPatch,
   isMessageHiddenFromAI,
@@ -645,6 +652,19 @@ export function pageChatList<T extends { updatedAt: string }>(
   let end = limit;
   while (end < older.length && older[end]!.updatedAt === older[end - 1]!.updatedAt) end++;
   return older.slice(0, end);
+}
+
+/**
+ * A combined summary's timeframe: the model's, else the first and last combined entries' ("Day 1 – Day 3"),
+ * in the order they were combined.
+ */
+function combinedTimeframe(parsed: string, entries: readonly ChatSummaryEntry[]): string {
+  if (parsed) return parsed;
+  const known = entries.map((entry) => entry.timeframe?.trim() ?? "").filter(Boolean);
+  if (known.length === 0) return "";
+  const first = known[0]!;
+  const last = known.at(-1)!;
+  return normalizeChatSummaryTimeframe(first === last ? first : `${first} – ${last}`);
 }
 
 type SummaryEntriesPatchBody =
@@ -1128,7 +1148,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   /**
    * Append a summary entry and recompile the prompt-facing summary without replacing concurrent metadata
    * changes. When the chat hides summarized messages, the entry's messages (minus the protected tail) are
-   * hidden first. Hiding and the entry write share the per-chat queue with deletion, so neither can
+   * hidden first, along with older summarized messages that have aged out of the tail since (their entries
+   * own those). Hiding and the entry write share the per-chat queue with deletion, so neither can
    * interleave between them, and a failed write unhides again. `req` is the summarizing route's request, whose
    * chat id keys that queue.
    */
@@ -1158,17 +1179,31 @@ export async function chatsRoutes(app: FastifyInstance) {
           legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
         }).some((existing) => existing.id === entry.id);
       if (alreadySaved) return withSummaryEntries(latestChat);
-      const eligibleToHide =
+      const plannedEntries = normalizeChatSummaryEntries(latestMeta.summaryEntries, {
+        legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
+      });
+      const hidePlan =
         latestMeta.hideSummarisedMessages === true
-          ? computeSummaryHideIds({
+          ? planSummaryEntryHiding({
               messages: latestMessages,
+              entries: plannedEntries,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
             })
-          : [];
+          : null;
       checkAborted();
       hideMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(req.params.id, eligibleToHide, true) : [];
+        hidePlan && hidePlan.allIds.length > 0
+          ? await storage.bulkSetHiddenFromAI(
+              req.params.id,
+              hidePlan.allIds,
+              true,
+              {},
+              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()) },
+            )
+          : [];
+      const flipped = new Set(hideMessageIds);
+      const entryHiddenMessageIds = (hidePlan?.entryHideIds ?? []).filter((id) => flipped.has(id));
 
       try {
         const updated = await storage.patchMetadata(
@@ -1176,11 +1211,27 @@ export async function chatsRoutes(app: FastifyInstance) {
           (freshMeta) => {
             checkAborted();
             const now = new Date().toISOString();
+            // Older entries take the messages hidden for them before the append prunes old automated entries,
+            // so an entry that now owns a hidden message is kept.
+            const claimedMeta = hidePlan
+              ? {
+                  ...freshMeta,
+                  summaryEntries: claimReclaimedSummaryHiding(
+                    normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+                      legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+                    }),
+                    plannedEntries,
+                    hidePlan,
+                    hideMessageIds,
+                    now,
+                  ),
+                }
+              : freshMeta;
             appended = appendChatSummaryEntryToMetadata(
-              freshMeta,
+              claimedMeta,
               {
                 ...entry,
-                ...(hideMessageIds.length > 0 ? { hiddenMessageIds: hideMessageIds } : {}),
+                ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                 createdAt: entry.createdAt ?? now,
                 updatedAt: now,
               },
@@ -2183,6 +2234,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryMaxTokens")) {
       incoming.summaryMaxTokens = clampRoleplaySummaryMaxTokens(incoming.summaryMaxTokens);
     }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryIncludeHeaders")) {
+      incoming.summaryIncludeHeaders =
+        typeof incoming.summaryIncludeHeaders === "boolean" ? incoming.summaryIncludeHeaders : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryReadBehind")) {
+      incoming.summaryReadBehind = normalizeSummaryReadBehind(incoming.summaryReadBehind);
+    }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryPreviousCount")) {
       incoming.summaryPreviousCount =
         incoming.summaryPreviousCount === null ||
@@ -2573,6 +2631,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           ? payload.promptTemplateId.trim()
           : null;
       const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
+      const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
       const rangeStartIndex =
         typeof payload.rangeStartIndex === "number" &&
         Number.isInteger(payload.rangeStartIndex) &&
@@ -2599,6 +2658,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               origin: "automated",
               sourceMode: "agent",
               ...(summaryTitle ? { title: summaryTitle } : {}),
+              ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
               content: text,
               enabled: true,
               ...(messageCount ? { messageCount } : {}),
@@ -3613,6 +3673,17 @@ export async function chatsRoutes(app: FastifyInstance) {
         const syncSharedExtraAtomically =
           contextFlagChanged ||
           MESSAGE_MARK_EXTRA_KEYS.some((key) => Object.prototype.hasOwnProperty.call(partial, key));
+        // Release the summary's claim first: if the flag write then fails, the message keeps its hide, which is
+        // what the user asked for, and no summary can show it again later.
+        if (partial.hiddenFromAI === true) {
+          // A swipe that is gone is refused below, so it must not take the hide from the summary first.
+          if (
+            swipeIndex !== undefined &&
+            !(await storage.getSwipes(req.params.messageId)).some((swipe) => swipe.index === swipeIndex)
+          )
+            return notFound(reply, "Message not found");
+          await releaseManualHides(req.params.chatId, [req.params.messageId]);
+        }
         const updated = syncSharedExtraAtomically
           ? await storage.updateMessageExtraWithContextStart(
               req.params.messageId,
@@ -3655,6 +3726,27 @@ export async function chatsRoutes(app: FastifyInstance) {
       }),
   );
 
+  /**
+   * A by-hand "Hide from AI" (the global flag, not a per-character choice) makes the hide the user's, so no
+   * summary gives it back on delete or when hiding is turned off. The caller holds the chat's metadata queue.
+   */
+  const releaseManualHides = async (chatId: string, messageIds: readonly string[]) => {
+    await storage.patchMetadata(
+      chatId,
+      (freshMeta) => {
+        const released = releaseSummaryHideOwnership(
+          normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+            legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+          }),
+          messageIds,
+          new Date().toISOString(),
+        );
+        return released ? { summaryEntries: released } : {};
+      },
+      { metadataQueueHeld: true, withSummaryEntries: true },
+    );
+  };
+
   // Bulk-set hiddenFromAI on many messages (iterates per message through the storage layer)
   app.patch<{ Params: { chatId: string }; Body: { messageIds: string[]; hidden: boolean } }>(
     "/:chatId/messages/bulk-hidden",
@@ -3667,10 +3759,14 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "hidden must be a boolean" });
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
-      const updated = (
-        await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
-      ).length;
-      return { updated };
+      // Release the summary's claim before the flag write, as the single-message hide does.
+      return withChatMetadataPatchQueue(req.params.chatId, async () => {
+        if (hidden) await releaseManualHides(req.params.chatId, messageIds);
+        const updated = (
+          await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
+        ).length;
+        return { updated };
+      });
     },
   );
 
@@ -4308,7 +4404,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           setLorebookEntryCounts,
           normalizeChatMacroVariables,
         } = await import("../services/prompt/index.js");
-        const { parsePresetParameters } = await import("../services/prompt/assembler.js");
+        const { parsePresetParameters, appendFallbackChatSummaryToSystemPrompt } =
+          await import("../services/prompt/assembler.js");
         const { resolveReasoningMacroValue } = await import("../services/generation/provider-generation-runtime.js");
         const presetStore = createPromptsStorage(app.db);
         const charStore = createCharactersStorage(app.db);
@@ -4738,6 +4835,33 @@ export async function chatsRoutes(app: FastifyInstance) {
               agentNote: livePreviewNote,
             };
           }
+          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
+          const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          );
+          const activeChatSummaryLayout =
+            activeChatSummary && includeSummaryHeaders
+              ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
+                  includeHeaders: true,
+                  historyContext: buildRoleplaySummaryHistoryContext({
+                    allMessages: chatMessages,
+                    visibleMessages: mappedMessages.flatMap((message) =>
+                      message.id ? [{ id: message.id, role: message.role }] : [],
+                    ),
+                    chatMetadata: chatMeta,
+                  }),
+                })
+              : null;
+          const activeChatSummaryReaders = activeChatSummary
+            ? mergedChatSummaryReaders({
+                characterIds: assistantCharacterIds,
+                individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+                impersonate: false,
+                narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
+                ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
+              })
+            : undefined;
           if (!preset && chatMode === "roleplay") {
             const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
               chatId: req.params.id,
@@ -4775,6 +4899,16 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
+            // Preset-less generation appends the summary to the system block; the preview shows it the same way.
+            messages = appendFallbackChatSummaryToSystemPrompt(
+              messages,
+              activeChatSummary,
+              normalizePromptWrapFormat(null),
+              promptMacroContext,
+              undefined,
+              activeChatSummaryReaders,
+              activeChatSummaryLayout,
+            );
             await withPackageContext(messages, lorebookResult);
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
@@ -4800,7 +4934,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             readSnapshot: readGameSnapshot,
           });
-          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
           // counts active characters: a lone active one has nobody else to see, so no reply gets the block.
@@ -4840,15 +4973,8 @@ export async function chatsRoutes(app: FastifyInstance) {
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
-            chatSummaryReaders: activeChatSummary
-              ? mergedChatSummaryReaders({
-                  characterIds: assistantCharacterIds,
-                  individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
-                  impersonate: false,
-                  narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
-                  ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
-                })
-              : undefined,
+            chatSummaryReaders: activeChatSummaryReaders,
+            chatSummaryLayout: activeChatSummaryLayout,
             enableAgents: chatMeta.enableAgents === true,
             activeAgentIds: activePromptAgentIds,
             activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds)
@@ -6100,12 +6226,6 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const sourceMeta =
       typeof sourceChat.metadata === "string" ? JSON.parse(sourceChat.metadata) : (sourceChat.metadata ?? {});
-    const sourceSummaryEntries = normalizeChatSummaryEntries(
-      await storage.getSummaryEntries(sourceChat.id, sourceChat.metadata),
-      {
-        legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
-      },
-    );
     const advancedMemoryTransfer =
       sourceChat.mode === "roleplay"
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(sourceChat.id)
@@ -6118,7 +6238,20 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const { upToMessageId } = (req.body ?? {}) as { upToMessageId?: string };
 
-    const msgs = await storage.listMessages(req.params.id);
+    // Summary ownership, messages and swipes are read together under the queue the manual hides hold, so a hide
+    // that lands in between can't be undone in the copy by a stale ownership snapshot.
+    const { sourceSummaryEntries, msgs, swipesByMessageId } = await withChatMetadataPatchQueue(
+      sourceChat.id,
+      async () => {
+        const fresh = (await storage.getById(sourceChat.id)) ?? sourceChat;
+        const entries = normalizeChatSummaryEntries(await storage.getSummaryEntries(sourceChat.id, fresh.metadata), {
+          legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
+        });
+        const messages = await storage.listMessages(req.params.id);
+        const swipes = await storage.getSwipesByMessageId(messages.map((msg) => msg.id));
+        return { sourceSummaryEntries: entries, msgs: messages, swipesByMessageId: swipes };
+      },
+    );
     if (upToMessageId && !msgs.some((msg) => msg.id === upToMessageId)) {
       return notFound(reply, "Cutoff message not found in source chat");
     }
@@ -6197,7 +6330,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The branch starts from the chat variables at its cutoff (#8990): undo what the omitted
     // replies' shown swipes changed, newest first, as deleting them would.
     const omittedMessages = msgs.slice(sourceCutoffIndex + 1);
-    const swipesByMessageId = await storage.getSwipesByMessageId(msgs.map((msg) => msg.id));
     const omittedVariableChanges = omittedMessages
       .map((msg) => {
         const shown = swipesByMessageId.get(msg.id)?.find((swipe) => swipe.index === msg.activeSwipeIndex);
@@ -6873,11 +7005,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           const starts = selected.flatMap((entry) => entry.rangeStartIndex ?? []);
           const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
           const now = new Date().toISOString();
+          const timeframe = combinedTimeframe(parsedSummary.timeframe, selected);
           combinedEntry = createChatSummaryEntry(
             {
               kind: "rolling",
               origin: "manual",
               title: parsedSummary.title || "Combined summary",
+              ...(timeframe ? { timeframe } : {}),
               content: summaryText,
               enabled: selected.some((entry) => entry.enabled),
               sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
@@ -7043,6 +7177,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         origin: "manual",
         sourceMode: hasRange ? "range" : "last",
         ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
+        ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
         content: summaryText,
         enabled: true,
         messageCount: selectedMessages.length,

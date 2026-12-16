@@ -28,6 +28,7 @@ import {
 } from "@marinara-engine/shared";
 import { wrapContent, wrapGroup } from "./format-engine.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
+import { renderChatSummaryLayout, type ChatSummaryPromptLayout } from "./chat-summary-layout.js";
 import {
   createPromptCardTexts,
   joinReaders,
@@ -204,6 +205,8 @@ export interface AssemblerInput {
   chatSummary?: string | null;
   /** Characters a merged group reply may voice; the Chat Summary marks who knows what (#7252). */
   chatSummaryReaders?: readonly CharacterMacroProfile[];
+  /** The summary as headed entries or older/recent buckets; omitted or null keeps the compiled text. */
+  chatSummaryLayout?: ChatSummaryPromptLayout | null;
   /** Presence enables advanced memory placement; values must already be audience-scoped. */
   advancedMemory?: AdvancedMemoryPromptParts;
   /** Leave opaque slots for per-responder finalization without repeating lorebook/macro side effects. */
@@ -375,6 +378,7 @@ export function extractPresetOutletNames(sections: Array<{ enabled?: boolean; co
 export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOutput> {
   const wrapFormat = (input.preset.wrapFormat || "xml") as WrapFormat;
   const chatSummary = input.advancedMemory ? null : (input.chatSummary ?? null);
+  const chatSummaryLayout = chatSummary ? (input.chatSummaryLayout ?? null) : null;
   const advancedMemoryPlacements: AdvancedMemoryPlacement[] = [];
   const parameters = getPresetGenerationParameters(input.preset);
   const formatting = { ...DEFAULT_GENERATION_PARAMS, ...parameters };
@@ -747,6 +751,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     lorebookScanMessages: input.lorebookScanMessages,
     chatSummary,
     chatSummaryReaders: input.chatSummaryReaders,
+    chatSummaryLayout,
     advancedMemory: input.advancedMemory,
     wrapFormat,
     enableAgents: input.enableAgents ?? true,
@@ -1124,6 +1129,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       macroCtx,
       deferAllMacroOptions(),
       input.chatSummaryReaders,
+      chatSummaryLayout,
     );
   }
 
@@ -1541,10 +1547,12 @@ export function appendFallbackChatSummaryToSystemPrompt(
   macroCtx: MacroContext,
   macroOptions?: ResolveMacroOptions,
   readers?: readonly CharacterMacroProfile[],
+  layout?: ChatSummaryPromptLayout | null,
 ): ChatMLMessage[] {
-  const summary = sanitizePromptLeaf(
-    resolveChatSummaryMacros(chatSummary ?? "", macroCtx, macroOptions, readers),
-    wrapFormat,
+  const summary = (
+    layout && chatSummary
+      ? renderChatSummaryLayout(layout, macroCtx, macroOptions, readers, wrapFormat)
+      : sanitizePromptLeaf(resolveChatSummaryMacros(chatSummary ?? "", macroCtx, macroOptions, readers), wrapFormat)
   ).trim();
   if (!summary) return messages;
 

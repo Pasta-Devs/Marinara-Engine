@@ -3619,6 +3619,11 @@ export function createChatsStorage(db: DB) {
       hidden: boolean,
       /** Extra fields saved with the flag, e.g. a user's `visibilityManual` choice (#7192). */
       extra: Record<string, unknown> = {},
+      /**
+       * When hiding, these messages stay shown if the user showed them by hand (`visibilityManual`), checked
+       * under the write lock so a choice made after the caller planned still wins.
+       */
+      options: { respectManualIds?: ReadonlySet<string> } = {},
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
@@ -3646,6 +3651,14 @@ export function createChatsStorage(db: DB) {
             .update(messages)
             .set((row: Readonly<Record<string, unknown>>) => {
               const id = typeof row.id === "string" ? row.id : "";
+              if (
+                hidden &&
+                id &&
+                options.respectManualIds?.has(id) &&
+                parseExtraRecord(row.extra).visibilityManual === true
+              ) {
+                return null;
+              }
               if (id) matchedIds.push(id);
               const patched = patchExtraJson(row.extra);
               if (!patched) return null;

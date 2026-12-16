@@ -6,6 +6,7 @@ import {
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   isLongTermMemoryChatSummaryPromptAllowed,
   normalizeChatSummaryPromptSettings,
+  normalizeChatSummaryTimeframe,
   resolveMacros,
   type ChatSummaryEntry,
   type MacroContext,
@@ -200,6 +201,8 @@ function isRangeLabelTitle(title: string, start: number, end: number): boolean {
   const normalized = title.trim().toLowerCase();
   if (!normalized) return true;
   if (GENERIC_SUMMARY_TITLES.has(normalized)) return true;
+  // A range title from before messages were deleted no longer matches the live range, but is still a range.
+  if (/^messages?\s+#?\d+(?:\s*[–-]\s*#?\d+)?$/u.test(normalized)) return true;
   const variants = new Set([
     `messages #${start}–#${end}`,
     `messages #${start}-#${end}`,
@@ -215,19 +218,37 @@ export function formatSummaryEntryForPrompt(
   entry: ChatSummaryEntry,
   messageOrder?: ReadonlyMap<string, number>,
 ): string {
+  // The summary model has always seen an unranged entry under its own title, generic or not.
+  const header = formatSummaryEntryHeader(entry, messageOrder, { keepUnrangedTitle: true }) || "Summary";
+  return `${header}:\n${entry.content.trim()}`;
+}
+
+/**
+ * An entry's prompt header, `Messages #X–#Y · <timeframe> — <title>`, leaving out parts it lacks: a generic or
+ * range-repeating title, a missing timeframe or range. Empty when the entry has none of them.
+ */
+export function formatSummaryEntryHeader(
+  entry: ChatSummaryEntry,
+  messageOrder?: ReadonlyMap<string, number>,
+  options: { keepUnrangedTitle?: boolean } = {},
+): string {
   const bounds = resolveSummaryEntryBounds(entry, messageOrder);
   const trimmedTitle = entry.title.trim();
-
-  let header: string;
-  if (bounds) {
-    const { start, end } = bounds;
-    const rangeLabel = start === end ? `Messages #${start}` : `Messages #${start}–#${end}`;
-    header = isRangeLabelTitle(trimmedTitle, start, end) ? rangeLabel : `${rangeLabel} — ${trimmedTitle}`;
-  } else {
-    header = trimmedTitle || "Summary";
-  }
-
-  return `${header}:\n${entry.content.trim()}`;
+  const timeframe = entry.timeframe?.trim() ?? "";
+  const rangeLabel = bounds
+    ? bounds.start === bounds.end
+      ? `Messages #${bounds.start}`
+      : `Messages #${bounds.start}–#${bounds.end}`
+    : "";
+  const title = bounds
+    ? isRangeLabelTitle(trimmedTitle, bounds.start, bounds.end)
+      ? ""
+      : trimmedTitle
+    : options.keepUnrangedTitle || !GENERIC_SUMMARY_TITLES.has(trimmedTitle.toLowerCase())
+      ? trimmedTitle
+      : "";
+  const lead = [rangeLabel, timeframe].filter(Boolean).join(" · ");
+  return [lead, title].filter(Boolean).join(" — ");
 }
 
 /**
@@ -421,6 +442,8 @@ export function resolveChatSummaryCombinePrompt(globalSettingsValue?: string | n
 export interface ParsedChatSummaryResult {
   summary: string;
   title: string;
+  /** The story timeframe the model gave (`timeframe` or `storyTimeframe`), or empty. */
+  timeframe: string;
 }
 
 export function normalizeChatSummaryTitle(value: unknown): string {
@@ -442,10 +465,11 @@ export function parseChatSummaryResult(rawContent: string): ParsedChatSummaryRes
       return {
         summary: parsed.summary.trim(),
         title: normalizeChatSummaryTitle(parsed.name ?? parsed.title),
+        timeframe: normalizeChatSummaryTimeframe(parsed.timeframe ?? parsed.storyTimeframe),
       };
     }
   }
-  return { summary: cleaned.trim(), title: "" };
+  return { summary: cleaned.trim(), title: "", timeframe: "" };
 }
 
 function resolvePromptFromTemplates(templates: unknown[], selectedId: string): string | null {

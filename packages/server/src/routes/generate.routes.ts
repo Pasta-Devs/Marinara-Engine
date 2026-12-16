@@ -208,6 +208,7 @@ import {
   parseLorebookWriterOrder,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
+  resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   DEFAULT_AGENT_MAX_TOKENS,
@@ -699,7 +700,6 @@ import {
 } from "../services/conversation/transcript-sanitize.js";
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../services/conversation/timezone.js";
 import { resolveStoryClockSource } from "../services/conversation/story-clock.js";
-import { countConversationMessagesAfterSummaryAnchor } from "../services/conversation/auto-summary.service.js";
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
 import { executeKnowledgeRouter } from "../services/agents/knowledge-router.js";
@@ -749,9 +749,10 @@ import {
   postProcessMessages,
   appendSeparateAgentInjectionMessage,
   capSummarizedHistory,
-  computeSummaryHideIds,
+  claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
-  selectRollingSummaryMessages,
+  planSummaryEntryHiding,
+  selectAutomaticRoleplaySummary,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   getMessageConversationStartCharacterIds,
@@ -781,6 +782,7 @@ import {
   resolveRegenerationGameStateAnchor,
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
   resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
@@ -1002,7 +1004,6 @@ import {
 import {
   CONTINUE_ASSISTANT_MESSAGE_PROMPT,
   CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT,
-  clampRoleplaySummaryContextSize,
   clampRoleplaySummaryInterval,
   clampRoleplaySummaryMaxTokens,
   formatRoleplaySummaryChatLog,
@@ -3601,9 +3602,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatMetadata: chatMeta,
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
-        const activeChatSummary = advancedMemoryEnabled
-          ? null
-          : await resolveRoleplayChatSummaryForPrompt({
+        const activeChatSummarySource = advancedMemoryEnabled
+          ? { text: null, layout: null }
+          : await resolveRoleplayChatSummaryPromptSource({
+              includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
+                chatMeta,
+                await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+              ),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
@@ -3615,6 +3620,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 signal: generationSignal,
               },
             });
+        const activeChatSummary = activeChatSummarySource.text;
         // Agents can run with narrower contextSize windows than the main prompt, so resolve their
         // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
         const agentChatSummary =
@@ -4379,6 +4385,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             lorebookScanMessages: toLorebookScanMessages(),
             chatSummary: activeChatSummary,
             chatSummaryReaders,
+            chatSummaryLayout: activeChatSummarySource.layout,
             ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
             enableAgents: chatEnableAgents,
             activeAgentIds: chatActiveAgentIds,
@@ -5578,6 +5585,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             promptMacroContext,
             deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
             chatSummaryReaders,
+            activeChatSummarySource.layout,
           );
         }
 
@@ -14176,25 +14184,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (freshChat) {
             chatMeta = await withChatSummaryEntries(freshChat.metadata);
           }
-          const lastAutomaticSummaryMessageId =
-            typeof chatMeta.lastAutomaticSummaryMessageId === "string" && chatMeta.lastAutomaticSummaryMessageId.trim()
-              ? chatMeta.lastAutomaticSummaryMessageId.trim()
-              : null;
-          const messagesSinceLastSummary = countConversationMessagesAfterSummaryAnchor(
-            freshMessages,
-            lastAutomaticSummaryMessageId,
-          );
-          const interval = clampRoleplaySummaryInterval(chatMeta.summaryRunInterval);
-          if (messagesSinceLastSummary < interval) return;
-
-          const contextSize = clampRoleplaySummaryContextSize(chatMeta.summaryContextSize);
-          const summaryMaxTokens = clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens);
-          const selectedMessages = selectRollingSummaryMessages({
+          // Counts from the newest summarized message too, so Backfill and manual summaries move the
+          // countdown, and covers only what no summary covers yet.
+          const automaticPlan = selectAutomaticRoleplaySummary({
             messages: freshMessages,
-            contextSize,
             summaryEntries: chatMeta.summaryEntries as ChatSummaryEntry[] | undefined,
+            lastAutomaticSummaryMessageId:
+              typeof chatMeta.lastAutomaticSummaryMessageId === "string"
+                ? chatMeta.lastAutomaticSummaryMessageId
+                : null,
+            interval: clampRoleplaySummaryInterval(chatMeta.summaryRunInterval),
+            readBehind: chatMeta.summaryReadBehind,
           });
-          if (selectedMessages.length === 0) return;
+          if (!automaticPlan.due) return;
+          const processedSummaryMessageId = automaticPlan.processedMessageId;
+          const selectedMessages = automaticPlan.messages;
+          if (selectedMessages.length === 0) {
+            await chats.patchMetadata(input.chatId, { lastAutomaticSummaryMessageId: processedSummaryMessageId });
+            return;
+          }
+
+          const summaryMaxTokens = clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens);
 
           const resolvedSummaryConnection = await resolveChatSummaryConnection({
             chatConnectionId: chat.connectionId,
@@ -14287,38 +14297,63 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             signal: generationSignal,
           });
           if (generationSignal.aborted) return;
-          const parsedSummary = result.content ? parseChatSummaryResult(result.content) : { summary: "", title: "" };
+          const parsedSummary = result.content
+            ? parseChatSummaryResult(result.content)
+            : { summary: "", title: "", timeframe: "" };
           const newText = parsedSummary.summary;
 
           let createdEntry: ChatSummaryEntry | null = null;
           let summaryEntries: ChatSummaryEntry[] = [];
           const shouldReviewSummary = requireAgentWriteApproval && !!newText;
           let hiddenMessageIds: string[] = [];
+          let turnedOffDuringRun = false;
           const updatedChat = await withChatMetadataPatchQueue(input.chatId, async () => {
             const [latestChatBeforeSummaryHide, latestMessagesBeforeSummaryHide] = await Promise.all([
               chats.getById(input.chatId),
               chats.listMessages(input.chatId),
             ]);
             if (!latestChatBeforeSummaryHide) return null;
-            const latestMetaBeforeSummaryHide = parseExtra(latestChatBeforeSummaryHide.metadata) as Record<
-              string,
-              unknown
-            >;
-            const autoHideIds =
+            // Summary entries live beside the metadata (#10629); the catch-up hiding needs them.
+            const latestMetaBeforeSummaryHide = await withChatSummaryEntries(latestChatBeforeSummaryHide.metadata);
+            // Turned off while the model was answering: the user's newer choice wins, so nothing is saved or hidden
+            // and the setting is not switched back on.
+            if (!isAutomaticRoleplaySummaryEnabled(latestMetaBeforeSummaryHide)) {
+              turnedOffDuringRun = true;
+              return null;
+            }
+            const existingEntriesBeforeSummaryHide = normalizeChatSummaryEntries(
+              latestMetaBeforeSummaryHide.summaryEntries,
+              {
+                legacySummary:
+                  typeof latestMetaBeforeSummaryHide.summary === "string" ? latestMetaBeforeSummaryHide.summary : null,
+              },
+            );
+            const autoHidePlan =
               newText && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
-                ? computeSummaryHideIds({
+                ? planSummaryEntryHiding({
                     messages: latestMessagesBeforeSummaryHide,
+                    entries: existingEntriesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
                   })
-                : [];
-            if (autoHideIds.length > 0) {
+                : null;
+            if (autoHidePlan && autoHidePlan.allIds.length > 0) {
               try {
-                hiddenMessageIds = await chats.bulkSetHiddenFromAI(input.chatId, autoHideIds, true);
+                hiddenMessageIds = await chats.bulkSetHiddenFromAI(
+                  input.chatId,
+                  autoHidePlan.allIds,
+                  true,
+                  {},
+                  {
+                    respectManualIds: new Set(autoHidePlan.reclaimByEntry.flat()),
+                  },
+                );
               } catch (err) {
                 logger.error(err, "[chat-summary] Failed to auto-hide summarized roleplay messages");
               }
             }
+            const hiddenMessageIdSet = new Set(hiddenMessageIds);
+            const entryHiddenMessageIds = (autoHidePlan?.entryHideIds ?? []).filter((id) => hiddenMessageIdSet.has(id));
 
             try {
               const updated = await chats.patchMetadata(
@@ -14327,26 +14362,43 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const activeAgentIds = withoutRetiredChatSummaryAgentIds(currentMeta);
                   const basePatch: Record<string, unknown> = {
                     automaticSummaryEnabled: true,
-                    lastAutomaticSummaryMessageId: latestAssistantMessageId,
+                    lastAutomaticSummaryMessageId: processedSummaryMessageId,
                     ...(activeAgentIds ? { activeAgentIds } : {}),
                   };
                   if (!newText || shouldReviewSummary) return basePatch;
 
                   const now = new Date().toISOString();
+                  // Older entries take the messages hidden for them before the append prunes old automated
+                  // entries, so an entry that now owns a hidden message is kept.
+                  const claimedMeta = autoHidePlan
+                    ? {
+                        ...currentMeta,
+                        summaryEntries: claimReclaimedSummaryHiding(
+                          normalizeChatSummaryEntries(currentMeta.summaryEntries, {
+                            legacySummary: typeof currentMeta.summary === "string" ? currentMeta.summary : null,
+                          }),
+                          existingEntriesBeforeSummaryHide,
+                          autoHidePlan,
+                          hiddenMessageIds,
+                          now,
+                        ),
+                      }
+                    : currentMeta;
                   const appended = appendChatSummaryEntryToMetadata(
-                    currentMeta,
+                    claimedMeta,
                     {
                       kind: "rolling",
                       origin: "automated",
                       sourceMode: "agent",
                       ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
+                      ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
                       content: newText,
                       enabled: true,
                       messageCount: selectedMessages.length,
                       rangeStartIndex: autoRangeStartIndex,
                       rangeEndIndex: autoRangeEndIndex,
                       messageIds: autoEntryMessageIds,
-                      ...(hiddenMessageIds.length > 0 ? { hiddenMessageIds } : {}),
+                      ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                       promptTemplateId:
                         typeof chatMeta.activeSummaryPromptTemplateId === "string"
                           ? chatMeta.activeSummaryPromptTemplateId
@@ -14358,7 +14410,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   );
                   createdEntry = appended.entry;
                   summaryEntries = appended.entries;
-                  return { ...basePatch, summary: appended.summary, summaryEntries: appended.entries };
+                  return {
+                    ...basePatch,
+                    summary: appended.summary,
+                    summaryEntries,
+                  };
                 },
                 { touchUpdatedAt: false, metadataQueueHeld: true, withSummaryEntries: true },
               );
@@ -14374,6 +14430,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           });
 
+          if (turnedOffDuringRun) return;
           if (updatedChat) {
             chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
@@ -14390,6 +14447,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messageIds: selectedMessages.map((message: any) => message.id),
                     messageCount: selectedMessages.length,
                     summaryTitle: parsedSummary.title,
+                    summaryTimeframe: parsedSummary.timeframe,
                     rangeStartIndex: autoRangeStartIndex,
                     rangeEndIndex: autoRangeEndIndex,
                     promptTemplateId:
