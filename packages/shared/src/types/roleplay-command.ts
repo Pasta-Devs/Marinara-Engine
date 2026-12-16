@@ -14,6 +14,7 @@ export const ROLEPLAY_COMMAND_KEYS = [
   "dm",
   "interrupt",
   "whisper",
+  "gallery",
 ] as const;
 
 export type RoleplayCommandKey = (typeof ROLEPLAY_COMMAND_KEYS)[number];
@@ -52,7 +53,9 @@ export type RoleplayCommand =
   | { type: "combat" }
   | { type: "dm"; character: string; message: string }
   | { type: "whisper"; character: string; text: string }
-  | { type: "interrupt"; part: string };
+  | { type: "interrupt"; part: string }
+  /** A picture already in a character's Gallery, named by the id the prompt listed it under (#10889). */
+  | { type: "gallery"; id: string };
 
 export interface RoleplayWhisperRecipient {
   id: string;

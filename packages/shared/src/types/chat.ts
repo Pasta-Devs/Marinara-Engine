@@ -100,6 +100,7 @@ export const CONVERSATION_COMMAND_KEYS = [
   "influence",
   "note",
   "react",
+  "gallery",
 ] as const;
 
 export type ConversationCommandKey = (typeof CONVERSATION_COMMAND_KEYS)[number];
@@ -126,9 +127,12 @@ export function readConversationCommandToggles(value: unknown): ConversationComm
   return toggles;
 }
 
-/** Whether a Conversation command is on. Videos is opt-in, unlike the other commands: each video message is a video request. */
+/**
+ * Whether a Conversation command is on. Videos and Gallery pictures are opt-in, unlike the other commands: each video
+ * message is a video request, and Gallery pictures are only for chats that ask for them (#10889).
+ */
 export function isConversationCommandToggleOn(toggles: ConversationCommandToggles, command: string): boolean {
-  return command === "video" ? toggles.video === true : toggles[command] !== false;
+  return command === "video" || command === "gallery" ? toggles[command] === true : toggles[command] !== false;
 }
 
 /** Downloadable agent package that owns each optional Conversation command. */
