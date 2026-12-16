@@ -511,9 +511,17 @@ try {
     const sessions = await chats.listByGroup(gameId);
     return sessions.filter((session) => JSON.parse(session.metadata).gameSessionNumber === 2);
   };
+  // The new session is saved before its recap is asked for, and the recap message after the model answers.
+  const nextSessionRecaps = async () => {
+    const [nextSession] = await startedSessions();
+    if (!nextSession) return [];
+    const messages = await chats.listMessages(nextSession.id);
+    return messages.filter((message) => message.role === "narrator").map((message) => message.content);
+  };
   await until(
     async () =>
       (await startedSessions()).length === 1 &&
+      (await nextSessionRecaps()).length > 0 &&
       (await metadataOf(regenerated)).gamePreviousSessionSummaries?.[0]?.summary ===
         "The party went back through the tunnel." &&
       (await metadataOf(plotted)).gameStoryArc === "The tunnel runs under the capital." &&
@@ -522,13 +530,7 @@ try {
     5,
     "a route stopped when its client went away",
   );
-  const [nextSession] = await startedSessions();
-  const recaps = (await chats.listMessages(nextSession!.id)).filter((message) => message.role === "narrator");
-  assert.deepEqual(
-    recaps.map((message) => message.content),
-    [heldReplies.recap],
-    "the next session starts with the recap",
-  );
+  assert.deepEqual(await nextSessionRecaps(), [heldReplies.recap], "the next session starts with the recap");
   assert.equal((await metadataOf(kept)).gameLorebookKeeperLastRun.entryCount, 1);
   assert.equal((await metadataOf(mapped)).gameMaps[0].name, "The Long Tunnel");
   for (const chatId of edited) {
