@@ -117,7 +117,6 @@ import {
   deferConversationOutlets,
   fillConversationOutletMessages,
   markConversationOutletImagesUsed,
-  type ConversationOutlets,
 } from "../../services/generation/conversation-outlets.js";
 import { resolveLorebookScopeExclusions } from "../../services/lorebook/game-lorebook-scope.js";
 import { injectAtDepth } from "../../services/lorebook/prompt-injector.js";
@@ -1507,6 +1506,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       messages: T[],
     ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
     const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+    // The Conversation prompt and its {{outlet::…}} placeholders, filled after a lorebook step below (#10934).
+    const conversationPromptTemplate =
+      chatMode === "conversation"
+        ? ((typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
+            ? (chatMeta.customSystemPrompt as string)
+            : null) ??
+          (presetStringField(effectivePreset as Record<string, unknown> | null, "conversationPrompt") ||
+            DEFAULT_CONVERSATION_PROMPT))
+        : "";
+    const conversationOutlets =
+      chatMode === "conversation" ? deferConversationOutlets(conversationPromptTemplate) : null;
+    let previewOutlets: Record<string, string> | undefined;
     // What the live route's lorebook and wardrobe keyword scans read (#10176): the history, a regenerated user
     // message (kept out of the history), and the narrator / guide direction.
     const regeneratedUserMessage = regenerateMessageId
@@ -1817,8 +1828,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               resolveContent: resolvePromptMacrosForLorebook,
               resolveDecisions: lorebookDecisions,
             });
+            if (conversationOutlets) {
+              lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
+              previewOutlets = lorebookResult.outlets;
+            }
             lorebookImageEntries = lorebookResult.imageEntries ?? [];
-            const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+            const loreContent = [
+              lorebookResult.worldInfoBefore,
+              lorebookResult.worldInfoAfter,
+              conversationOutlets?.unplaced(lorebookResult.outlets),
+            ]
               .filter((content): content is string => typeof content === "string" && content.length > 0)
               .join("\n");
             const loreBlock = wrapContent(loreContent, "Lore", wrapFormat);
@@ -2164,29 +2183,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }));
     }
 
-    // The Conversation prompt's {{outlet::…}} placeholders, filled after the lorebook step below (#10934).
-    let conversationOutlets: ConversationOutlets | null = null;
-    let previewOutlets: Record<string, string> | undefined;
-    if (chatMode === "conversation") {
-      const customPrompt =
-        typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
-          ? (chatMeta.customSystemPrompt as string)
-          : null;
-      const selectedConversationPrompt = presetStringField(
-        effectivePreset as Record<string, unknown> | null,
-        "conversationPrompt",
-      );
+    if (conversationOutlets) {
       const characterNamesById = await resolveCharacterNameMap(promptCharacterIds, (id) => chars.getById(id, chatId));
       const charNameList =
         promptCharacterIds
           .map((id) => characterNamesById.get(id))
           .filter((name): name is string => Boolean(name))
           .join(", ") || "Character";
-      const conversationPromptTemplate = customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
-      conversationOutlets = deferConversationOutlets(promptMacroContext);
       const renderedConversationPrompt = resolveMacros(
         conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
-        conversationOutlets.macroContext,
+        conversationOutlets.macroContext(promptMacroContext),
       );
       finalMessages = [
         {

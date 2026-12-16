@@ -2,6 +2,7 @@
 // - the Conversation prompt's {{outlet::name}} gets the active Outlet entries, sent to the model and shown in the dry run;
 // - an Outlet the prompt never places joins the Lore block instead of being lost;
 // - in an Individual group each responder's prompt gets its own Outlet entries, not another character's;
+// - Peek shows the filled Outlet, both the saved prompt and Show current context;
 // - no placeholder or raw Outlet macro reaches the model.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -16,6 +17,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -40,6 +42,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 
 const PROMPT = "CHAT_RULES for {{user}}.\n- {{outlet::persona_extras}}\nEND_RULES";
 const text = (message: PromptMessage) =>
@@ -96,12 +99,12 @@ try {
     });
     return chat.id;
   };
-  const send = async (chatId: string) => {
+  const send = async (chatId: string, extra: Record<string, unknown> = {}) => {
     requests.length = 0;
     const result = await app.inject({
       method: "POST",
       url: "/api/generate/",
-      payload: { chatId, userMessage: "Hello there.", streaming: true },
+      payload: { chatId, userMessage: "Hello there.", streaming: true, ...extra },
     });
     assert.equal(result.statusCode, 200, result.body);
     assert(!result.body.includes('"type":"error"'), result.body);
@@ -128,6 +131,26 @@ try {
   assert.equal(joined(sent).match(/OUTLET_PLACED/gu)?.length, 1, "a placed Outlet appears once");
   assert.doesNotMatch(lore, /OUTLET_PLACED/u, "a placed Outlet is not added to the Lore block too");
   assertNoOutletLeft(sent);
+  // Peek shows the prompt saved with the reply.
+  const peek = await app.inject({ method: "POST", url: `/api/chats/${solo}/peek-prompt`, payload: {} });
+  assert.equal(peek.statusCode, 200, peek.body);
+  assert.equal(peek.json().source, "cached", peek.body);
+  const peekMessages = peek.json().messages as PromptMessage[];
+  assert.match(joined(peekMessages), /- OUTLET_PLACED\nEND_RULES/u, "Peek shows the filled Outlet");
+  assertNoOutletLeft(peekMessages);
+  // Peek's Show current context builds the prompt again without sending it.
+  const current = await app.inject({
+    method: "POST",
+    url: `/api/chats/${solo}/peek-prompt`,
+    payload: { current: true },
+  });
+  assert.equal(current.statusCode, 200, current.body);
+  assert.equal(current.json().source, "live_preview", current.body);
+  const currentMessages = current.json().messages as PromptMessage[];
+  assert.match(joined(currentMessages), /- OUTLET_PLACED\nEND_RULES/u, "Show current context fills the Outlet");
+  assert.match(joined(currentMessages), /WORLD_LORE[\s\S]*OUTLET_UNPLACED/u, "and shows the Lore block");
+  assert.equal(joined(currentMessages).match(/OUTLET_PLACED/gu)?.length, 1);
+  assertNoOutletLeft(currentMessages);
 
   const preview = await app.inject({
     method: "POST",
@@ -146,6 +169,27 @@ try {
   });
   assert.equal(previewWithoutLore.statusCode, 200, previewWithoutLore.body);
   assertNoOutletLeft(previewWithoutLore.json().prompt.messages as PromptMessage[]);
+  // The extension preview (promptParts) runs its own lorebook step.
+  const parts = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: solo, returnPrompt: true, promptParts: { includeLorebook: true, includeHistory: true } },
+  });
+  assert.equal(parts.statusCode, 200, parts.body);
+  const partsMessages = parts.json().prompt.messages as PromptMessage[];
+  assert.match(joined(partsMessages), /- OUTLET_PLACED\nEND_RULES/u, "the promptParts preview fills it too");
+  assert.match(joined(partsMessages), /OUTLET_UNPLACED/u, "and puts the unplaced Outlet in its Lore block");
+  assertNoOutletLeft(partsMessages);
+
+  // An Outlet inside {{#if lorebook}} is filled when that block is decoded, after the scan, and not moved into Lore.
+  const conditional = await conversation([mari.id], {
+    customSystemPrompt: "CHAT_RULES\n{{#if lorebook}}LORE_ON\n- {{outlet::persona_extras}}{{/if}}\nEND_RULES",
+  });
+  const [conditionalSent] = await send(conditional);
+  assert(conditionalSent);
+  assert.match(joined(conditionalSent), /LORE_ON\n- OUTLET_PLACED/u, joined(conditionalSent));
+  assert.equal(joined(conditionalSent).match(/OUTLET_PLACED/gu)?.length, 1, "the Outlet appears once");
+  assertNoOutletLeft(conditionalSent);
 
   // ── Individual group: each responder's own Outlet ───────────────────────────
   const cara = await character("Cara");
@@ -165,6 +209,32 @@ try {
   assert.match(dovPrompt!, /- DOV_OUTLET\nEND_RULES/u);
   assert.doesNotMatch(dovPrompt!, /CARA_OUTLET/u);
   for (const request of groupRequests) assertNoOutletLeft(request);
+  // One member asked for by name scans once before the prompt is built, not per responder.
+  const targeted = await send(group, { forCharacterId: dov.id });
+  assert.equal(targeted.length, 1, "only the asked-for character answers");
+  assert.match(joined(targeted[0]!), /- DOV_OUTLET\nEND_RULES/u);
+  assert.doesNotMatch(joined(targeted[0]!), /CARA_OUTLET/u, "another member's Outlet entry stays out");
+  assertNoOutletLeft(targeted[0]!);
+
+  // The same {{#if lorebook}} block in an Individual group is decoded per responder.
+  const conditionalGroup = await conversation([cara.id, dov.id], {
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+    customSystemPrompt:
+      "CHAT_RULES\n{{#if lorebook}}LORE_ON\n{{/if}}- {{outlet::persona_extras}}\n{{#if lorebook}}- {{outlet::persona_extras}}{{/if}}\nEND_RULES",
+  });
+  await lorebookFor(cara.id, [{ name: "Cara world", content: "CARA_WORLD", position: 0 }]);
+  const conditionalRequests = await send(conditionalGroup);
+  assert.equal(conditionalRequests.length, 2);
+  // Only Cara has lore, so only her {{#if lorebook}} block is kept (the template takes over where Lore goes).
+  const caraConditional = conditionalRequests.map(joined).find((prompt) => /CARA_OUTLET/u.test(prompt));
+  const dovConditional = conditionalRequests.map(joined).find((prompt) => /DOV_OUTLET/u.test(prompt));
+  assert(caraConditional && dovConditional, conditionalRequests.map(joined).join("\n=====\n"));
+  assert.match(caraConditional, /LORE_ON\n- CARA_OUTLET\n- CARA_OUTLET\nEND_RULES/u, "in and out of her block");
+  assert.doesNotMatch(caraConditional, /DOV_OUTLET/u);
+  assert.match(dovConditional, /CHAT_RULES\n- DOV_OUTLET\n+END_RULES/u, "his block is dropped, his own line kept");
+  assert.doesNotMatch(dovConditional, /CARA_OUTLET|LORE_ON/u);
+  for (const request of conditionalRequests) assertNoOutletLeft(request);
 
   console.log("Conversation outlets route regression passed.");
 } finally {

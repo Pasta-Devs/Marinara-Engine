@@ -32,8 +32,8 @@ await runNamedCases([
   {
     name: "an Outlet the Conversation prompt names is filled after the scan",
     run() {
-      const deferred = deferConversationOutlets(baseContext());
-      const rendered = resolveMacros(PROMPT, deferred.macroContext);
+      const deferred = deferConversationOutlets(PROMPT);
+      const rendered = resolveMacros(PROMPT, deferred.macroContext(baseContext()));
       assert.doesNotMatch(rendered, /Ylli lives/, "the scan is not known while the prompt renders");
       const [system] = fillConversationOutletMessages(
         [{ role: "system", content: rendered }],
@@ -49,11 +49,9 @@ await runNamedCases([
   {
     name: "only Outlets the prompt did not place fall back into the Lore block",
     run() {
-      const deferred = deferConversationOutlets(baseContext());
-      resolveMacros(PROMPT, deferred.macroContext);
+      const deferred = deferConversationOutlets(PROMPT);
       assert.equal(deferred.unplaced(scannedOutlets()), "Mari dreamt of rain.");
-      const unnamed = deferConversationOutlets(baseContext());
-      resolveMacros("No outlets here.", unnamed.macroContext);
+      const unnamed = deferConversationOutlets("No outlets here.");
       assert.equal(
         unnamed.unplaced(scannedOutlets()),
         "Ylli lives in Germany.\nYlli drinks oat lattes.\nThey met at a café.\nMari dreamt of rain.",
@@ -64,9 +62,9 @@ await runNamedCases([
   {
     name: "each Individual responder fills the shared prompt from its own scan, and no placeholder survives",
     run() {
-      const deferred = deferConversationOutlets(baseContext());
+      const deferred = deferConversationOutlets(PROMPT);
       const shared = [
-        { role: "system" as const, content: resolveMacros(PROMPT, deferred.macroContext) },
+        { role: "system" as const, content: resolveMacros(PROMPT, deferred.macroContext(baseContext())) },
         { role: "user" as const, content: "hi" },
       ];
       const forMari = fillConversationOutletMessages(shared, deferred, { persona_extras: "Mari's note" });
@@ -85,8 +83,9 @@ await runNamedCases([
     name: "Outlet text is inserted as written, never resolved again, and the shared context keeps no Outlets",
     run() {
       const context = baseContext();
-      const deferred = deferConversationOutlets(context);
-      const rendered = resolveMacros("A {{outlet::persona_extras}} B {{outlet::toString}}", deferred.macroContext);
+      const template = "A {{outlet::persona_extras}} B {{outlet::toString}}";
+      const deferred = deferConversationOutlets(template);
+      const rendered = resolveMacros(template, deferred.macroContext(context));
       const [filled] = fillConversationOutletMessages([{ content: rendered }], deferred, {
         persona_extras: "{{outlet::memory_fragments}} {{user}}",
         memory_fragments: "nested",
@@ -94,6 +93,31 @@ await runNamedCases([
       assert.equal(filled!.content, "A {{outlet::memory_fragments}} {{user}} B ");
       assert.equal(context.outlets, undefined);
       assert.equal(resolveMacros("{{outlet::persona_extras}}", context), "");
+    },
+  },
+  {
+    name: "an Outlet the prompt names inside a false {{#if}} is dropped, not moved into Lore",
+    run() {
+      const template = "{{#if {{getvar::show}} == yes}}- {{outlet::persona_extras}}{{/if}}Done.";
+      const deferred = deferConversationOutlets(template);
+      const rendered = resolveMacros(template, deferred.macroContext(baseContext()));
+      assert.equal(deferred.fill(rendered, scannedOutlets()), "Done.");
+      assert.equal(deferred.unplaced({ persona_extras: "Hidden" }), "");
+    },
+  },
+  {
+    name: "an Outlet a macro pulls into the prompt is filled and not doubled in Lore",
+    run() {
+      const deferred = deferConversationOutlets("Persona: {{persona}}");
+      const rendered = resolveMacros(
+        "Persona: {{persona}}",
+        deferred.macroContext({
+          ...baseContext(),
+          personaFields: { description: "Likes: {{outlet::persona_extras}}" },
+        }),
+      );
+      assert.equal(deferred.fill(rendered, { persona_extras: "tea" }), "Persona: Likes: tea");
+      assert.equal(deferred.unplaced({ persona_extras: "tea" }), "");
     },
   },
   {

@@ -3547,6 +3547,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let conversationLorebookBlockValue = "";
         // The Conversation prompt's {{outlet::…}} placeholders, filled once its lorebook scan is known (#10934).
         let conversationOutlets: ConversationOutlets | null = null;
+        let conversationOutletValues: Record<string, string> | undefined;
         let conversationMemoriesBlockValue = "";
         let conversationReplyRulesBlockValue = "";
         const buildConversationRelocationValues = (
@@ -4703,10 +4704,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           ).replace(/\{\{userName\}\}/g, personaName);
           // The lorebook scan runs after this render (per responder in Individual groups), so Outlets render as
           // placeholders the lorebook injection below fills (#10934).
-          conversationOutlets = deferConversationOutlets(promptMacroContext);
+          conversationOutlets = deferConversationOutlets(aliasedConversationPrompt);
           const renderedConversationPrompt = resolveMacros(
             aliasedConversationPrompt,
-            conversationOutlets.macroContext,
+            conversationOutlets.macroContext(promptMacroContext),
             // Defer {{#if}} blocks that test a relocation macro — their value is
             // filled in later; the decode pass below evaluates them (#3448).
             {
@@ -4987,6 +4988,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               const lorebookResult = await scanConversationLorebooks(promptCharacterIds);
               lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
               lorebookPromptScanResult = lorebookResult;
+              conversationOutletValues = lorebookResult.outlets;
               finalMessages = fillConversationOutletMessages(
                 finalMessages,
                 conversationOutlets,
@@ -6611,12 +6613,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // Every relocation value is now known: evaluate {{#if memories != ""}} /
         // {{#if lorebook contains "x"}} etc. and fill in their inner macros.
         if (chatMode === "conversation") {
+          // An Outlet inside a decoded block gets a placeholder too, filled now or per responder (#10934).
           decodeDeferredRelocationConditionals(
             finalMessages,
             buildConversationRelocationValues(conversationLorebookBlockValue),
-            promptMacroContext,
+            conversationOutlets?.macroContext(promptMacroContext) ?? promptMacroContext,
             deferConversationLorebookScanToResponder ? { preserveKeys: new Set(["lorebook"]) } : undefined,
           );
+          if (!deferConversationLorebookScanToResponder) {
+            finalMessages = fillConversationOutletMessages(
+              finalMessages,
+              conversationOutlets,
+              conversationOutletValues,
+            );
+          }
         }
 
         if (
@@ -9512,9 +9522,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           decodeDeferredRelocationConditionals(
             prepared,
             buildConversationRelocationValues(loreBlock),
-            promptMacroContext,
+            conversationOutlets?.macroContext(promptMacroContext) ?? promptMacroContext,
           );
-          return prepared;
+          return fillConversationOutletMessages(prepared, conversationOutlets, lorebookResult.outlets);
         };
 
         // Only the outgoing prompt counts toward the memory cutoff: the first main-model input
