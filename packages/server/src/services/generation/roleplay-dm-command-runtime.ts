@@ -169,6 +169,11 @@ async function ensureRoleplayContextCard(
 }
 
 /** The Roleplay's linked Conversation, or null when it has none. */
+/** A reply hidden from one character (`/hide N Name`) must not reach that character through a DM's story card. */
+function hiddenFromCharacter(ids: unknown, characterId: string): boolean {
+  return Array.isArray(ids) && ids.includes(characterId);
+}
+
 async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<string | null> {
   const roleplay = await chats.getById(roleplayChatId);
   const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
@@ -186,7 +191,9 @@ async function findOrCreateRoleplayDmChat(
     const meta = parseExtra(candidate.metadata) as Record<string, unknown>;
     if (meta.dmOriginChatId !== args.roleplayChat.id) return false;
     if (typeof meta.dmTargetCharacterId === "string" && meta.dmTargetCharacterId !== args.targetCharId) return false;
-    return parseChatCharacterIdsForDm(candidate.characterIds).includes(args.targetCharId);
+    // Private means one-to-one: a thread someone added characters to is a group now, so a new chat starts.
+    const ids = parseChatCharacterIdsForDm(candidate.characterIds);
+    return ids.length === 1 && ids[0] === args.targetCharId;
   });
   if (existing) return { chat: existing, created: false };
   const chat = await chats.create({
@@ -247,7 +254,12 @@ export async function sendPersonaRoleplayDm(args: {
   const roleplayMessages = await args.chats.listMessages(roleplayChat.id);
   const storySoFar = [...roleplayMessages]
     .reverse()
-    .find((message) => message.role === "assistant" && !isMessageHiddenFromAI(message));
+    .find(
+      (message) =>
+        message.role === "assistant" &&
+        !isMessageHiddenFromAI(message) &&
+        !hiddenFromCharacter(parseExtra(message.extra).hiddenFromAICharacterIds, args.characterId),
+    );
   const storyText =
     storySoFar && typeof storySoFar.id === "string"
       ? stripConversationPromptTimestamps(String(storySoFar.content ?? ""))

@@ -66,7 +66,11 @@ import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
-import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
+import {
+  isGenerationSendBlocked,
+  isGenerationStartBlocked,
+  isIosWebKitBrowser,
+} from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
@@ -706,26 +710,32 @@ export const ChatInput = memo(function ChatInput({
               }
               if (sent.created) void qc.invalidateQueries({ queryKey: chatKeys.list() });
               // The reply comes in the background, as a DM does; the Roleplay itself does not reply (#10937). A chat
-              // still answering an earlier text refuses a second generation, so wait for it, then ask again: its
-              // prompt was built before this text.
+              // still answering an earlier text would refuse this one, and its prompt was built before this text, so
+              // wait until it is free (as generate itself judges it), then ask once. Texts sent in a row queue up
+              // this way, and a reply you Stop stays stopped.
+              const busy = () => {
+                const state = useChatStore.getState();
+                return isGenerationStartBlocked({
+                  activeController: state.abortControllers.has(sent.chatId),
+                  backgroundIllustration: state.backgroundIllustrationChatIds.has(sent.chatId),
+                });
+              };
               const reply = async () => {
-                for (let attempt = 0; attempt < 3; attempt++) {
-                  const started = await generate({
-                    chatId: sent.chatId,
-                    connectionId: null,
-                    skipPresenceDelay: true,
-                    ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
-                  });
-                  if (started !== false) return;
+                while (busy()) {
                   await new Promise<void>((resolve) => {
-                    if (!useChatStore.getState().abortControllers.has(sent.chatId)) return resolve();
-                    const unsubscribe = useChatStore.subscribe((state) => {
-                      if (state.abortControllers.has(sent.chatId)) return;
+                    const unsubscribe = useChatStore.subscribe(() => {
+                      if (busy()) return;
                       unsubscribe();
                       resolve();
                     });
                   });
                 }
+                await generate({
+                  chatId: sent.chatId,
+                  connectionId: null,
+                  skipPresenceDelay: true,
+                  ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
+                });
               };
               void reply().catch(() => undefined);
               return sent;

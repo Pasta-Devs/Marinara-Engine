@@ -621,6 +621,15 @@ const QUOTE_PAIRS: Record<string, string> = {
 };
 
 export function parseQuotedParam(params: string, key: string, allowEmpty = false): string | undefined {
+  const range = quotedParamRange(params, key);
+  if (!range) return undefined;
+  const value = decodeQuotedParamValue(range.rawValue);
+  if (!allowEmpty && value.length === 0) return undefined;
+  return value;
+}
+
+/** Where a quoted `key="…"` sits: from the key to its closing quote, which is followed by the end, a comma or a key. */
+function quotedParamRange(params: string, key: string): { start: number; end: number; rawValue: string } | undefined {
   const match = params.match(new RegExp(`${key}\\s*=\\s*(["\u201c\u201d\u2018\u2019])`));
   if (!match || match.index === undefined) return undefined;
 
@@ -652,10 +661,7 @@ export function parseQuotedParam(params: string, key: string, allowEmpty = false
   }
 
   if (index >= params.length) return undefined;
-
-  const value = decodeQuotedParamValue(rawValue);
-  if (!allowEmpty && value.length === 0) return undefined;
-  return value;
+  return { start: match.index, end: index + 1, rawValue };
 }
 
 function parseCommandTextParam(params: string, keys: string[]): string {
@@ -1758,7 +1764,10 @@ export function directMessageSpans(
  * The dm command's `to` value. Reads the params pair by pair, so `to="private"` written inside the message text is
  * part of that text, not the target.
  */
-function parseDirectMessageTarget(params: string): "private" | undefined {
+function parseDirectMessageTarget(rawParams: string): "private" | undefined {
+  // The message as parseQuotedParam reads it, quotes inside it included, is text: leave it out of the scan.
+  const message = quotedParamRange(rawParams, "message");
+  const params = message ? rawParams.slice(0, message.start) + " " + rawParams.slice(message.end) : rawParams;
   // The quote marks parseQuotedParam reads ("…", “…”, ”…”, ‘…’, ’…’), plus '…' and bare values.
   const pairs =
     /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|[“”]([^”]*)”|[‘’]([^’]*)’|'((?:\\.|[^'\\])*)'|([^\s"'“”‘’>/\]]+))/giu;

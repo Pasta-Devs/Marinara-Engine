@@ -209,4 +209,8 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
   assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
+  // A failed send throws, so the composer gives the typed line back.
+  const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
+  const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
+  await assert.rejects(failMatch.command.execute(failMatch.args, failing), /chat\.slash\.dm\.failed/);
 }

@@ -943,7 +943,8 @@ const COMMANDS: SlashCommand[] = [
       try {
         await ctx.sendPersonaDm({ characterId: who.id, message: message.trim(), private: isPrivate });
       } catch {
-        return { handled: true, feedback: await translateSlash("chat.slash.dm.failed") };
+        // Thrown, not returned: the composer then gives back what you typed, with the error.
+        throw new Error(await translateSlash("chat.slash.dm.failed"));
       }
       return { handled: true };
     },

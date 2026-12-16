@@ -201,6 +201,14 @@ try {
   const ylli = await characters.createPersona({ persona: { name: "Ylli", description: "The player." } });
   assert.ok(ylli);
   await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id], personaId: ylli.id });
+  // A reply hidden from the Stranger (`/hide N Stranger`) stays out of the Stranger's story card.
+  const hidden = await chats.createMessage({
+    chatId: roleplay.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "Raven whispers the secret plan to you alone.",
+  });
+  await chats.updateMessageExtra(hidden!.id, { hiddenFromAICharacterIds: [stranger.id] });
   const unlinked = (await send({ characterId: stranger.id, message: "Who are you?" })).json() as Record<
     string,
     unknown
@@ -226,6 +234,17 @@ try {
   const noLink = (await send({ characterId: raven.id, message: "Back yet?" })).json() as Record<string, unknown>;
   assert.equal(noLink.linked, false);
   assert.equal(noLink.chatId, first.chatId, "Raven's private chat, reused");
+  const strangerCard = (await chats.listMessages(unlinked.chatId as string)).find((row) => row.role === "system");
+  assert.ok(strangerCard && !String(strangerCard.content).includes("secret plan"), "hidden narration stays out");
+
+  // Private is one-to-one: once the thread has another character, a new 1:1 chat starts.
+  await chats.update(first.chatId as string, { characterIds: [raven.id, stranger.id] });
+  const fresh = (await send({ characterId: raven.id, message: "Just us again.", private: true })).json() as Record<
+    string,
+    unknown
+  >;
+  assert.equal(fresh.created, true);
+  assert.notEqual(fresh.chatId, first.chatId);
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

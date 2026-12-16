@@ -13527,6 +13527,7 @@
   "ui.chat.setupgenerationparameterspanel.leaveThisOffToUseTheSelectedConnectionS": "Leave this off to use the selected model's saved defaults for this chat.",
   "ui.chat.setupwizardshell.closeSetup": "Close setup",
   "ui.chat.setupwizardshell.goToValue1": "Go to {{value1}}",
+  "ui.chat.slash.description.dm": "Text a character from the story, in the linked chat or with to=private in a 1:1 chat",
   "ui.chat.slash.description.impersonate_draft": "Write your character's ({{user}}) next message into the message box to edit before sending",
   "ui.chat.slash.description.impersonate_post": "Generate and post your character's ({{user}}) next message right away",
   "ui.chat.slash.description.photo": "Generate a picture to attach to your next message",
