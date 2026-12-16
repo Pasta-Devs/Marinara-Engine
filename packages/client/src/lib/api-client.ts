@@ -466,7 +466,8 @@ export const api = {
 
   /**
    * Stream an SSE endpoint. Returns an async iterable of all typed events. With `readFailureMessage`, a connection
-   * that drops after the stream opened throws an Error with that message instead of the transport's own error.
+   * that drops after the stream opened throws an Error with that message instead of the transport's own error; one
+   * `signal` aborted still throws its AbortError.
    */
   streamEvents: async function* (
     path: string,
@@ -555,7 +556,7 @@ export const api = {
         try {
           result = resumeDisconnect ? await Promise.race([read, resumeDisconnect]) : await read;
         } catch (error) {
-          if (options?.readFailureMessage && !(error instanceof StreamResumeDisconnectError)) {
+          if (options?.readFailureMessage && !signal?.aborted && !(error instanceof StreamResumeDisconnectError)) {
             throw new Error(options.readFailureMessage, { cause: error });
           }
           throw error;

@@ -17,7 +17,7 @@ import { patchChatMetadata } from "../lib/chat-metadata-patch";
 import { readSetupDismissed } from "../lib/game-setup-dismissed";
 import { useGameAssetStore } from "../stores/game-asset.store";
 import { useGameStateStore } from "../stores/game-state.store";
-import { useChatStore } from "../stores/chat.store";
+import { abortGenerationForChat, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import type {
   GameActiveState,
@@ -188,13 +188,19 @@ interface UpdateGameWidgetsResponse {
 }
 
 /**
- * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917): a reverse proxy that closes a
- * request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The result
- * is the last event; an error event throws the ApiError the plain JSON answer would have. A stream that ends or drops
- * without either throws `connectionClosed`.
+ * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917, #10939): a reverse proxy that
+ * closes a request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The
+ * result is the last event; an error event throws the ApiError the plain JSON answer would have, its body (a refusal's
+ * `issues`, say) as the payload. A stream that ends or drops without either throws `connectionClosed`; one `signal`
+ * aborts throws the AbortError.
  */
-async function postGameStream<T>(path: string, body: unknown, connectionClosed: string): Promise<T> {
-  for await (const event of api.streamEvents(path, body, undefined, { readFailureMessage: connectionClosed })) {
+export async function postGameStream<T>(
+  path: string,
+  body: unknown,
+  connectionClosed: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  for await (const event of api.streamEvents(path, body, signal, { readFailureMessage: connectionClosed })) {
     if (event.type === "done") return event.data as T;
     if (event.type === "error") {
       const data = isJsonRecord(event.data) ? event.data : {};
@@ -278,14 +284,15 @@ export function isRequestCancelled(error: unknown): boolean {
 }
 
 /**
- * World setup. `cancel` stops a setup in flight: the request is dropped, and the server stops the model call when
- * it sees the connection close (a setup at maximum reasoning ran 33 minutes with no way out).
+ * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out): the
+ * request is dropped, and the chat's generation Stop stops the model call, which a closed request no longer does
+ * (#10939).
  */
 export function useGameSetup() {
   const qc = useQueryClient();
   const store = useGameModeStore;
   const { t } = useTranslation();
-  const controllerRef = useRef<AbortController | null>(null);
+  const runningRef = useRef<{ chatId: string; controller: AbortController } | null>(null);
 
   const mutation = useMutation({
     mutationFn: (data: {
@@ -295,24 +302,23 @@ export function useGameSetup() {
       preferences: string;
       keepSetupActive?: boolean;
     }) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      return api
-        .post<SetupResponse>(
-          "/game/setup",
-          {
-            chatId: data.chatId,
-            connectionId: data.connectionId,
-            promptPresetId: data.promptPresetId,
-            preferences: data.preferences,
-            streaming: useUIStore.getState().enableStreaming,
-            debugMode: useUIStore.getState().debugMode,
-          },
-          { signal: controller.signal },
-        )
-        .finally(() => {
-          if (controllerRef.current === controller) controllerRef.current = null;
-        });
+      const running = { chatId: data.chatId, controller: new AbortController() };
+      runningRef.current = running;
+      return postGameStream<SetupResponse>(
+        "/game/setup",
+        {
+          chatId: data.chatId,
+          connectionId: data.connectionId,
+          promptPresetId: data.promptPresetId,
+          preferences: data.preferences,
+          streaming: useUIStore.getState().enableStreaming,
+          debugMode: useUIStore.getState().debugMode,
+        },
+        t("game.request.connectionClosed"),
+        running.controller.signal,
+      ).finally(() => {
+        if (runningRef.current === running) runningRef.current = null;
+      });
     },
     onSuccess: (res, variables) => {
       if (!variables.keepSetupActive) store.getState().setSetupActive(false);
@@ -338,7 +344,10 @@ export function useGameSetup() {
       toast.error(err.message || "Game setup failed. Try again or use a different model.", { duration: 10000 });
     },
   });
-  const cancel = useCallback(() => controllerRef.current?.abort(), []);
+  const cancel = useCallback(() => {
+    const running = runningRef.current;
+    if (running) void abortGenerationForChat(running.chatId, running.controller).catch(() => undefined);
+  }, []);
   return { ...mutation, cancel };
 }
 

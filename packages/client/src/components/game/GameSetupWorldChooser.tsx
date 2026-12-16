@@ -25,7 +25,8 @@ import {
   worldSnapshot,
   type WorldSnapshot,
 } from "@marinara-engine/shared";
-import { ApiError, api } from "../../lib/api-client";
+import { postGameStream } from "../../hooks/use-game";
+import { ApiError } from "../../lib/api-client";
 import { downloadJsonFile } from "../../lib/download-json";
 import { parseExperienceSeed } from "../../lib/game-experience-setup";
 import { cn } from "../../lib/utils";
@@ -278,7 +279,11 @@ export function GameSetupWorldChooser({
     setBusy(kind);
     setMessage(null);
     try {
-      const value = await api.post<T>(path, { ...body, debugMode: useUIStore.getState().debugMode });
+      const value = await postGameStream<T>(
+        path,
+        { ...body, debugMode: useUIStore.getState().debugMode },
+        t("game.world.setup.failed"),
+      );
       if (latest.current !== asked) return;
       const next = structuredClone(asked);
       apply(value, next);

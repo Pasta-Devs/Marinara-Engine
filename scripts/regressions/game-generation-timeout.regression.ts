@@ -15,6 +15,8 @@ import { join } from "node:path";
 // on that stream still gets the error handler's log line.
 // #10923: a model that sends nothing at all ends in the same 504 generation_timeout as one that stops partway, on the
 // event stream and the plain JSON answer, logged at warn.
+// #10939: Create world and the world wizard answer the same way; world setup's Stop is the chat's generation Stop, and a
+// wizard refusal's issues reach the stream. Lorebook Keeper regeneration times out with the same 504.
 process.env.CHAT_GENERATION_TIMEOUT_MS = "10000";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-game-generation-timeout-"));
 process.env.DATA_DIR = dataDir;
@@ -23,6 +25,7 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const { runGameChatComplete, gameRoutes } = await import("../../packages/server/src/routes/game.routes.js");
+const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createLLMProvider } = await import("../../packages/server/src/services/llm/provider-registry.js");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
@@ -66,9 +69,29 @@ const heldReplies: Record<string, string> = {
     edges: [],
     partyPosition: "mouth",
   }),
+  setup: JSON.stringify({
+    storyArc: "The tunnel hides a city.",
+    worldOverview: "A mountain with a tunnel under it.",
+    plotTwists: ["The tunnel was dug from the far side."],
+    startingNpcs: [{ name: "Ama", description: "A guide who knows the tunnel." }],
+  }),
+  kit: "Not a kit.",
 };
+heldReplies.stopped = heldReplies.setup!;
 const heldCalls = new Map<string, number>();
 const releaseHeld: (() => void)[] = [];
+// The held calls whose route stopped them before the test let them answer.
+const heldStopped = new Set<string>();
+const answer = (response: ServerResponse, streamed: boolean, content: string) =>
+  streamed
+    ? response
+        .writeHead(200, { "content-type": "text/event-stream" })
+        .end(chunk({ content }, "stop") + "data: [DONE]\n\n")
+    : response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(
+          JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }),
+        );
 
 let conclusionRequests = 0;
 // A summary that takes its time: the model answers only once the test lets it.
@@ -88,16 +111,23 @@ const server = createServer((request, response) => {
         response.writeHead(200, { "content-type": "text/event-stream" });
         response.flushHeaders();
       }
-      releaseHeld.push(() =>
-        streamed
-          ? response.end(chunk({ content }, "stop") + "data: [DONE]\n\n")
-          : response.writeHead(200, { "content-type": "application/json" }).end(
-              JSON.stringify({
-                choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
-              }),
-            ),
-      );
+      response.on("close", () => {
+        if (!response.writableEnded) heldStopped.add(held);
+      });
+      releaseHeld.push(() => {
+        if (response.destroyed) return;
+        if (streamed) response.end(chunk({ content }, "stop") + "data: [DONE]\n\n");
+        else answer(response, false, content);
+      });
     });
+    return;
+  }
+  // #10939: a model that never writes a setting kit, at once.
+  if (request.url === "/no-kit/chat/completions") {
+    let body = "";
+    request.setEncoding("utf8");
+    request.on("data", (part: string) => (body += part));
+    request.on("end", () => answer(response, JSON.parse(body).stream === true, "Not a kit."));
     return;
   }
   request.resume();
@@ -153,7 +183,10 @@ const generate = (route: string, totalCapMs?: number) => {
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
+// As registerRoutes does: the Game routes and the generation Stop share one registry of running generations.
+app.decorate("activeGenerations", new Map());
 await app.register(gameRoutes, { prefix: "/api/game" });
+await app.register(generateRoutes, { prefix: "/api/generate" });
 const warnings: unknown[][] = [];
 const errors: unknown[][] = [];
 const priorWarn = logger.warn;
@@ -183,7 +216,12 @@ try {
   const silent = await gameChat("Session 1, no answer");
   const plotting = await gameChat("Session 1, plot arcs");
   const mapping = await gameChat("Session 1, a map");
-  assert(playing && ended && silent && plotting && mapping);
+  const keeping = await gameChat("Session 1, a lorebook");
+  assert(playing && ended && silent && plotting && mapping && keeping);
+  await chats.patchMetadata(keeping.id, {
+    gameLorebookKeeperEnabled: true,
+    gamePreviousSessionSummaries: [{ sessionNumber: 1, summary: "The gate was opened." }],
+  });
   await chats.patchMetadata(ended.id, { gamePreviousSessionSummaries: [{ summary: "The gate was opened." }] });
   await chats.patchMetadata(plotting.id, { gameSessionNumber: 1 });
   await chats.createMessage({ chatId: plotting.id, role: "user", characterId: null, content: "We open the gate." });
@@ -225,8 +263,9 @@ try {
     { accept: "text/event-stream" },
   );
   const silentAsStream = post("conclude", { chatId: silent.id }, { accept: "text/event-stream" });
-  // #10917's routes time out the same way when the model never answers.
+  // #10917's routes time out the same way when the model never answers, Lorebook Keeper regeneration too (#10939).
   const replotting = post("update-campaign-progression", { chatId: plotting.id, sessionNumber: 1 });
+  const rekeeping = post("regenerate-lorebook", { chatId: keeping.id, sessionNumber: 1 });
   const mapStarted = Date.now();
   const remapping = app
     .inject({
@@ -235,8 +274,8 @@ try {
       payload: { chatId: mapping.id, locationType: "tunnel", connectionId: connection.id },
     })
     .then((response) => ({ response, seconds: (Date.now() - mapStarted) / 1000 }));
-  // The routes read the setting after loading the chat, so wait until all six have called the model.
-  for (let attempt = 0; conclusionRequests < 6; attempt++) {
+  // The routes read the setting after loading the chat, so wait until all seven have called the model.
+  for (let attempt = 0; conclusionRequests < 7; attempt++) {
     if (attempt === 250) assert.fail("the session-ending routes never called the model");
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -275,6 +314,7 @@ try {
     ["Game session conclusion regeneration", await reconcluding],
     ["Game campaign progression update", await replotting],
     ["Game map generation", await remapping],
+    ["Game lorebook keeper regeneration", await rekeeping],
   ] as const) {
     assert.equal(response.json().message, `${label} timed out after 10 seconds`, response.body);
     assert.ok(seconds < QUIET_MS / 1000, `${label} ends at the setting, not later (${seconds}s)`);
@@ -435,6 +475,22 @@ try {
   await chats.createMessage({ chatId: plotted, role: "user", characterId: null, content: "We walk into the tunnel." });
   const kept = await heldChat("Kept", { gameLorebookKeeperEnabled: true, gamePreviousSessionSummaries: oneSession });
   const mapped = await heldChat("Mapped", {});
+  const settingUp = {
+    gameSessionStatus: "setup",
+    gameSetupConfig: {
+      genre: "Fantasy",
+      setting: "A mountain with a tunnel",
+      tone: "Quiet",
+      difficulty: "normal",
+      playerGoals: "Cross the mountain",
+      gmMode: "standalone",
+      rating: "sfw",
+      partyCharacterIds: [],
+    },
+  };
+  const worldMade = await heldChat("A world, through a tunnel", settingUp);
+  const worldStopped = await heldChat("A world, stopped", settingUp);
+  const kitAsked = { genre: "Fantasy", setting: "A mountain with a tunnel", tone: "Quiet" };
   const gameId = "tunnel-game";
   await heldChat(
     "Tunnel Game — Session 1",
@@ -453,16 +509,18 @@ try {
     });
     sent.on("error", () => undefined); // the test closes it
     let received = "";
+    let ended = false;
     const answered = new Promise<IncomingMessage>((resolve) =>
       sent.once("response", (response) => {
         response.setEncoding("utf8");
         response.on("data", (part: string) => (received += part));
+        response.on("end", () => (ended = true));
         response.on("error", () => undefined);
         resolve(response);
       }),
     );
     sent.end(JSON.stringify(payload));
-    return { path, sent, answered, received: () => received };
+    return { path, sent, answered, received: () => received, ended: () => ended };
   };
   const streams = [
     openStream("session/start", { gameId, connectionId: await heldConnection("recap") }),
@@ -478,19 +536,67 @@ try {
     }),
     openStream("session/regenerate-lorebook", { chatId: kept, connectionId: await heldConnection("lore") }),
     openStream("map/generate", { chatId: mapped, locationType: "tunnel", connectionId: await heldConnection("map") }),
+    // #10939: Create world and the world wizard.
+    openStream("setup", { chatId: worldMade, connectionId: await heldConnection("setup"), streaming: false }),
+    openStream("world-kit", { ...kitAsked, connectionId: await heldConnection("kit") }),
   ];
+  // Stop (#10939): the chat's generation Stop ends world setup's model call while its stream is still open.
+  const stopping = openStream("setup", {
+    chatId: worldStopped,
+    connectionId: await heldConnection("stopped"),
+    streaming: false,
+  });
   const until = async (done: () => boolean | Promise<boolean>, seconds: number, label: string) => {
     for (const started = Date.now(); !(await done());) {
       if (Date.now() - started > seconds * 1000) assert.fail(label);
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   };
-  await until(() => heldCalls.size === streams.length, 5, `not every route called the model: ${[...heldCalls.keys()]}`);
-  for (const stream of streams) {
+  await until(
+    () => heldCalls.size === streams.length + 1,
+    5,
+    `not every route called the model: ${[...heldCalls.keys()]}`,
+  );
+  for (const stream of [...streams, stopping]) {
     const response = await within(stream.answered, `${stream.path} waited for the model before answering`);
     assert.equal(response.statusCode, 200, stream.path);
     assert.match(String(response.headers["content-type"]), /^text\/event-stream/, stream.path);
   }
+  // A wizard refusal's issues reach the stream's error event.
+  const noKit = await createConnectionsStorage(db).create({
+    name: "No kit",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${port}/no-kit`,
+    model: "slow-gm",
+    apiKey: "",
+  });
+  assert(noKit);
+  const refused = openStream("world-kit", { ...kitAsked, connectionId: noKit.id });
+  await until(refused.ended, 5, "the refused setting kit never ended");
+  assert.deepEqual(lastEvent(refused.received()), {
+    type: "error",
+    status: 422,
+    data: {
+      error: "The model could not write a setting kit that holds together.",
+      issues: ["kit: The reply was not JSON"],
+    },
+  });
+  const stopped = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: worldStopped } });
+  assert.deepEqual(stopped.json(), { aborted: true, count: 1 }, "Stop finds the world setup");
+  await until(() => heldStopped.has("stopped"), 5, "Stop did not end world setup's model call");
+  await until(stopping.ended, 5, "world setup did not answer its Stop");
+  assert.deepEqual(
+    lastEvent(stopping.received()),
+    { type: "error", status: 499, data: { error: "World setup stopped." } },
+    "a stopped world setup says so",
+  );
+  assert.equal((await metadataOf(worldStopped)).gameSessionStatus, "setup", "a stopped world setup saves no world");
+  assert.equal(
+    (await app.inject({ method: "GET", url: `/api/generate/status/${worldStopped}` })).json().active,
+    false,
+    "a stopped world setup leaves the chat's generation Stop",
+  );
+
   // The keepalive comes every 15 s, well inside a Cloudflare Tunnel's 100.
   await until(() => streams.every((stream) => stream.received().includes(": keepalive")), 20, "no keepalive arrived");
   for (const stream of streams) stream.sent.destroy();
@@ -526,17 +632,25 @@ try {
         "The party went back through the tunnel." &&
       (await metadataOf(plotted)).gameStoryArc === "The tunnel runs under the capital." &&
       (await metadataOf(kept)).gameLorebookKeeperLastRun?.status === "success" &&
-      (await metadataOf(mapped)).gameMaps?.length === 1,
+      (await metadataOf(mapped)).gameMaps?.length === 1 &&
+      (await metadataOf(worldMade)).gameSessionStatus === "ready",
     5,
     "a route stopped when its client went away",
   );
+  assert.equal((await metadataOf(worldMade)).gameStoryArc, "The tunnel hides a city.", "the world is saved");
+  // The wizard saves nothing, so it stops a call whose answer no one would read.
+  assert.ok(heldStopped.has("kit"), "the world wizard stops when its client goes away");
   assert.deepEqual(await nextSessionRecaps(), [heldReplies.recap], "the next session starts with the recap");
   assert.equal((await metadataOf(kept)).gameLorebookKeeperLastRun.entryCount, 1);
   assert.equal((await metadataOf(mapped)).gameMaps[0].name, "The Long Tunnel");
   for (const chatId of edited) {
     assert.equal((await metadataOf(chatId)).gamePlayerNotes, "Mind the far end.", "notes saved during the call stay");
   }
-  assert.deepEqual(Object.fromEntries(heldCalls), { recap: 1, summary: 1, plot: 1, lore: 1, map: 1 }, "one call each");
+  assert.deepEqual(
+    Object.fromEntries(heldCalls),
+    { recap: 1, summary: 1, plot: 1, lore: 1, map: 1, setup: 1, kit: 1, stopped: 1 },
+    "one call each",
+  );
   console.log(
     "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",
   );
