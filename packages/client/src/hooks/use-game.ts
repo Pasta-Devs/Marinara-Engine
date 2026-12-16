@@ -187,6 +187,27 @@ interface UpdateGameWidgetsResponse {
   ok: boolean;
 }
 
+/**
+ * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917): a reverse proxy that closes a
+ * request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The result
+ * is the last event; an error event throws the ApiError the plain JSON answer would have. A stream that ends or drops
+ * without either throws `connectionClosed`.
+ */
+async function postGameStream<T>(path: string, body: unknown, connectionClosed: string): Promise<T> {
+  for await (const event of api.streamEvents(path, body, undefined, { readFailureMessage: connectionClosed })) {
+    if (event.type === "done") return event.data as T;
+    if (event.type === "error") {
+      const data = isJsonRecord(event.data) ? event.data : {};
+      throw new ApiError(
+        typeof event.status === "number" ? event.status : 500,
+        getApiErrorMessage(data.error, ""),
+        data,
+      );
+    }
+  }
+  throw new Error(connectionClosed);
+}
+
 // Mirror a guarded snapshot into the active-chat store when it targets the
 // active chat: several game surfaces read useChatStore.activeChat directly,
 // and AppShell only re-syncs it from the detail cache in a later effect —
@@ -350,10 +371,11 @@ export function useStartGame() {
 export function useStartSession() {
   const qc = useQueryClient();
   const store = useGameModeStore;
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { gameId: string; sourceChatId?: string; connectionId?: string }) =>
-      api.post<StartSessionResponse>("/game/session/start", data),
+      postGameStream<StartSessionResponse>("/game/session/start", data, t("game.request.connectionClosed")),
     onMutate: (variables) => {
       toast.loading("Starting the next session and generating recap...", {
         id: `game-session-start:${variables.gameId}`,
@@ -391,25 +413,12 @@ export function useConcludeSession() {
   const { t } = useTranslation();
 
   return useMutation({
-    // An event stream the server keeps alive (#10901): a reverse proxy that closes a request with no answer, such
-    // as a Cloudflare Tunnel after 100 s, no longer cuts a long summary short. The result is the last event.
-    mutationFn: async (data: { chatId: string; connectionId?: string; nextSessionRequest?: string }) => {
-      for await (const event of api.streamEvents("/game/session/conclude", {
-        ...data,
-        streaming: useUIStore.getState().enableStreaming,
-      })) {
-        if (event.type === "done") return event.data as ConcludeSessionResponse;
-        if (event.type === "error") {
-          const body = isJsonRecord(event.data) ? event.data : {};
-          throw new ApiError(
-            typeof event.status === "number" ? event.status : 500,
-            getApiErrorMessage(body.error, ""),
-            body,
-          );
-        }
-      }
-      throw new Error(t("game.session.conclude.connectionClosed"));
-    },
+    mutationFn: (data: { chatId: string; connectionId?: string; nextSessionRequest?: string }) =>
+      postGameStream<ConcludeSessionResponse>(
+        "/game/session/conclude",
+        { ...data, streaming: useUIStore.getState().enableStreaming },
+        t("game.session.conclude.connectionClosed"),
+      ),
     onMutate: (variables) => {
       console.info("[game/session/conclude] Starting conclude request", variables);
       toast.loading("Ending session and generating summary...", {
@@ -450,10 +459,15 @@ export function useConcludeSession() {
 
 export function useRegenerateSessionConclusion() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<RegenerateSessionConclusionResponse>("/game/session/regenerate-conclusion", data),
+      postGameStream<RegenerateSessionConclusionResponse>(
+        "/game/session/regenerate-conclusion",
+        data,
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Regenerating session ${variables.sessionNumber} conclusion...`, {
         id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
@@ -484,13 +498,15 @@ export function useRegenerateSessionConclusion() {
 
 export function useRegenerateSessionLorebook() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<RegenerateSessionLorebookResponse>("/game/session/regenerate-lorebook", {
-        ...data,
-        streaming: useUIStore.getState().enableStreaming,
-      }),
+      postGameStream<RegenerateSessionLorebookResponse>(
+        "/game/session/regenerate-lorebook",
+        { ...data, streaming: useUIStore.getState().enableStreaming },
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Regenerating session ${variables.sessionNumber} lorebook...`, {
         id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
@@ -524,10 +540,15 @@ export function useRegenerateSessionLorebook() {
 
 export function useUpdateCampaignProgression() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<UpdateCampaignProgressionResponse>("/game/session/update-campaign-progression", data),
+      postGameStream<UpdateCampaignProgressionResponse>(
+        "/game/session/update-campaign-progression",
+        data,
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Updating plot arcs from session ${variables.sessionNumber}...`, {
         id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
@@ -714,10 +735,11 @@ export function useTransitionGameState() {
 export function useGenerateMap() {
   const qc = useQueryClient();
   const store = useGameModeStore;
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; locationType: string; context: string; connectionId?: string }) =>
-      api.post<MapGenerateResponse>("/game/map/generate", data),
+      postGameStream<MapGenerateResponse>("/game/map/generate", data, t("game.request.connectionClosed")),
     onSuccess: (res, variables) => {
       if (res.maps?.length) {
         store.getState().setMaps(res.maps, res.activeGameMapId);
