@@ -23,7 +23,7 @@ import { mockUILanguagePacks, selectUILanguage, uiLanguageRow } from "./ui-langu
 import { chooseConnection } from "./connection-picker.js";
 import { chooseOption } from "./select-field.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import {
   chatSettingsDrawer,
   chatSettingsWindow,
@@ -6748,6 +6748,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
     page,
     request,
   }, testInfo) => {
+    await syncUISettingsWithServer(page);
     const mobile = testInfo.project.name.includes("mobile");
     const preference =
       mode === "conversation" ? "alwaysDisplayConversationSwipeMenu" : "alwaysDisplayRoleplaySwipeMenu";
