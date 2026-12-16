@@ -109,7 +109,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.FloatingWindow` | Capability API 1.848以降で使えるEngine共通のフローティングウィンドウです(`id`、`title`、`closeLabel`、`getDefaultLayout`、`children`)。移動、サイズ変更、ピン留め、ロック、最小化バブル、ポップアウトに対応しています。 |
 | `components.HelpTooltip` | Capability API 1.851以降で使えるEngineの`?`ヘルプアイコンです(`text`、任意で`label`、`ariaLabel`、`side`、`wide`、`icon`)。ホバーまたはタップでヘルプが表示され、同時に開くのは1つだけです。 |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts`モジュール。 |
-| `api` | `lib/api-client.ts`モジュール(`api`、`ApiError`、`getApiErrorMessage`、...)。 |
+| `api` | `lib/api-client.ts`モジュール(`api`、`ApiError`、`getApiErrorMessage`、...)。その`api.post`は、ターン制ゲームの一手や投了で結果が保存されたあと、チャットのメッセージも更新します。 |
 
 パッケージは、メンバーを確認してから読み取ります。たとえば`const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`のようにします。画像のダウンロードには`shouldUseIosImageShare()`を使い、ギャラリーと同じプラットフォーム方針に従います。iPhoneでは保存操作の前に`prepareImageSave(url, filename)`で画像を準備し、その操作から直接`savePreparedImageToDevice(prepared)`を呼び出します。共有のキャンセルはエラー表示を出さずに処理し、共有に失敗してもWebKitのダウンロードプレビューへ切り替えません。他のプラットフォームでは`downloadUrlToDevice`を使います。これらの関数は、EngineサーバーがDockerで動いていてもクライアント端末に保存します。名前空間は増える一方です。新しいメンバーはCapability APIのマイナーバージョンとともに追加され、それを必要とするパッケージはそのマイナーバージョンを要求します。名前空間向けにビルドしたパッケージは、名前空間を追加したCapability APIのバージョンを要求するので、古いEngineはそれをインストールせず、今あるバージョンを使い続けます。それでもメンバーが欠けている場合、パッケージは状態を持つEngineのサービスを、同梱のコピーで代用することはありません。`ui`と`chat`のストアは書き込みをしない読み取り専用のコピーになり、それ以外のメンバーはすべて、その機能には新しいMarinara Engineが必要だと報告します。
 

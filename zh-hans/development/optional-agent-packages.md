@@ -86,7 +86,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.FloatingWindow` | 从 Capability API 1.848 起提供 Engine 共用的浮动窗口（`id`、`title`、`closeLabel`、`getDefaultLayout`、`children`），支持移动、调整大小、固定、锁定、最小化为气泡和弹出。 |
 | `components.HelpTooltip` | 从 Capability API 1.851 起提供 Engine 的 `?` 帮助图标（`text`，以及可选的 `label`、`ariaLabel`、`side`、`wide`、`icon`）。悬停或轻点即可显示帮助内容；同一时间只会打开一个。 |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts` 模块。 |
-| `api` | `lib/api-client.ts` 模块（`api`、`ApiError`、`getApiErrorMessage` 等）。 |
+| `api` | `lib/api-client.ts` 模块（`api`、`ApiError`、`getApiErrorMessage` 等）。它的 `api.post` 还会在回合制游戏中的一步行动或认输保存结果后，刷新该聊天的消息。 |
 
 包只有先检查过某个成员，才会读取它，例如 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`。
 下载图片时，使用 `shouldUseIosImageShare()` 遵循图库的平台策略。在 iPhone 上，先在用户执行保存手势之前用 `prepareImageSave(url, filename)` 准备图片，再从该手势直接调用 `savePreparedImageToDevice(prepared)`。取消分享时不会显示错误；分享失败也不会改用 WebKit 下载预览。其他平台使用 `downloadUrlToDevice`。即使 Engine 服务器在 Docker 中运行，这些函数也会把图片保存到客户端设备。

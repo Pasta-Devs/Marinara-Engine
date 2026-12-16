@@ -110,7 +110,7 @@ Die Eigenschaft ist weder beschreibbar noch konfigurierbar, und der Namensraum s
 | `components.FloatingWindow` | Ab Capability API 1.848: das gemeinsame schwebende Fenster der Engine (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), mit Unterstützung für Verschieben, Größenänderung, Anheften, Sperren, Minimieren als Blase und Herauslösen. |
 | `components.HelpTooltip` | Ab Capability API 1.851: das `?`-Hilfesymbol der Engine (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Zeigt die Hilfe beim Draufzeigen oder Antippen; es ist immer nur eine offen. |
 | `data.emojiCatalog` | Das Modul `lib/emoji-catalog.generated.ts`. |
-| `api` | Das Modul `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). |
+| `api` | Das Modul `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Sein `api.post` aktualisiert außerdem die Nachrichten eines Chats, nachdem ein Zug oder das Aufgeben in einem Turn-Game ein Ergebnis gespeichert hat. |
 
 Ein Paket liest ein Mitglied erst nach einer Prüfung, zum Beispiel
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.

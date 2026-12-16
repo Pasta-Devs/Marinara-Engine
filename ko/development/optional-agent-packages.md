@@ -109,7 +109,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.FloatingWindow` | Capability API 1.848부터 쓰는 Engine의 공용 떠 있는 창입니다(`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`). 이동, 크기 조절, 고정, 잠금, 최소화 버블, 팝아웃을 지원합니다. |
 | `components.HelpTooltip` | Capability API 1.851부터 쓰는 Engine의 `?` 도움말 아이콘입니다(`text`, 선택 사항으로 `label`, `ariaLabel`, `side`, `wide`, `icon`). 마우스를 올리거나 탭하면 도움말이 표시되며 한 번에 하나만 열립니다. |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts` 모듈입니다. |
-| `api` | `lib/api-client.ts` 모듈(`api`, `ApiError`, `getApiErrorMessage`, ...)입니다. |
+| `api` | `lib/api-client.ts` 모듈(`api`, `ApiError`, `getApiErrorMessage`, ...)입니다. 이 모듈의 `api.post`는 턴제 게임에서 수를 두거나 기권해 결과가 저장되면 채팅의 메시지도 새로 고칩니다. |
 
 패키지는 멤버를 확인한 뒤에만 읽습니다. 예를 들면
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`처럼 확인합니다.
