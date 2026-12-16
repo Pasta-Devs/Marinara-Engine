@@ -124,19 +124,27 @@ export function isMessageIntent(value: string): value is MessageIntent {
 
 /**
  * Why a character exchange turn happens (#10835). Kept apart from MessageIntent, so these never show in schedule
- * settings, intent cooldowns or check-in follow-up counts.
+ * settings, intent cooldowns or check-in follow-up counts. `exchange_after_user` is a reply in the chain that follows
+ * the user's own message (#10936): it needs no check-ins and uses no daily limit.
  */
-export type ExchangeIntent = "exchange_opener" | "exchange_reply";
+export type ExchangeIntent = "exchange_opener" | "exchange_reply" | "exchange_after_user";
 
 const EXCHANGE_INTENT_HINTS: Record<ExchangeIntent, string> = {
   exchange_opener:
     "You have a free moment and feel like talking with the other characters in this chat. Start something with them, not with the user: share something, ask one of them something, or pick up something from earlier.",
   exchange_reply:
     "Another character just wrote in this chat. Answer them: you are talking with the other characters here, not with the user.",
+  exchange_after_user:
+    "Another character just answered the user in this chat. Now answer that character, not the user: you are talking with the other characters here.",
 };
 
 export function isExchangeIntent(value: unknown): value is ExchangeIntent {
-  return value === "exchange_opener" || value === "exchange_reply";
+  return value === "exchange_opener" || value === "exchange_reply" || value === "exchange_after_user";
+}
+
+/** A reply in an exchange, after a check-in, an opener or the user's message: counts toward the reply cap. */
+export function isExchangeReplyIntent(value: unknown): boolean {
+  return value === "exchange_reply" || value === "exchange_after_user";
 }
 
 export function getExchangeIntentHint(intent: ExchangeIntent): string {

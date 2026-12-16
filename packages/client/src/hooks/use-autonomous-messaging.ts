@@ -32,7 +32,9 @@ interface BusyDelayResult {
 
 /**
  * Polls the autonomous messaging endpoint and triggers generation
- * when a character wants to send a message unprompted.
+ * when a character wants to send a message unprompted (only while `enabled`).
+ * With `exchangesEnabled`, other characters may answer what was just said: after
+ * a check-in, and after the answers to the user's own message (#10936).
  *
  * Returns helpers to record user & assistant activity.
  */
@@ -50,10 +52,19 @@ export function useAutonomousMessaging(
   const generatingRef = useRef(false);
   const onAutonomousMessageRef = useRef(onAutonomousMessage);
   onAutonomousMessageRef.current = onAutonomousMessage;
+  // Bumped by every user message: a pending exchange reply from before it doesn't go out.
+  const userTurnRef = useRef(0);
+  const afterUserTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startAfterUserTurnRef = useRef<((lastSpeakerCharId: string) => void) | null>(null);
 
   // Record that the user sent a message
   const recordUserActivity = useCallback(async () => {
     if (!chatId) return;
+    userTurnRef.current += 1;
+    if (afterUserTimerRef.current) {
+      clearTimeout(afterUserTimerRef.current);
+      afterUserTimerRef.current = null;
+    }
     await recordUserMessageActivity(chatId, {
       preserveGenerationInProgress: useChatStore.getState().abortControllers.has(chatId),
     });
@@ -87,9 +98,14 @@ export function useAutonomousMessaging(
     [chatId],
   );
 
-  // Polling logic
+  // After the characters answered the user's message, another may answer them (#10936).
+  const startExchangeAfterUserTurn = useCallback((lastSpeakerCharId: string) => {
+    startAfterUserTurnRef.current?.(lastSpeakerCharId);
+  }, []);
+
+  // Polling logic (check-ins) and exchange reply chains
   useEffect(() => {
-    if (!chatId || !enabled) return;
+    if (!chatId || (!enabled && !exchangesEnabled)) return;
     // Set by cleanup: a check still in flight when the chat or the switches change must not start a generation.
     let cancelled = false;
     const releaseClaim = (startedAt?: number) => {
@@ -235,6 +251,12 @@ export function useAutonomousMessaging(
       generatingRef.current = true;
       let produced: boolean | undefined = false;
       let shouldSchedulePoll = true;
+      const afterUser = autonomousIntentKey === "exchange_after_user";
+      // Stop ends the chain, even when the stopped reply was already partly saved.
+      let generationController: AbortController | undefined;
+      const unsubscribe = useChatStore.subscribe((state) => {
+        generationController ??= state.abortControllers.get(chatId);
+      });
       try {
         produced = await generate({
           chatId,
@@ -249,12 +271,13 @@ export function useAutonomousMessaging(
           qc.invalidateQueries({ queryKey: chatKeys.list() });
           // The open chat's metadata carries the unseen exchange count, which AppShell clears once it shows up.
           qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
-          // Fire notification callback
-          onAutonomousMessageRef.current?.(characterId);
+          // Fire notification callback; a reply in the chain after your own message is part of the chat you're in.
+          if (!afterUser) onAutonomousMessageRef.current?.(characterId);
         }
       } catch {
         // generation failed — non-critical
       } finally {
+        unsubscribe();
         // Successful generations are recorded by the server when it saves the
         // assistant message. On failure/empty response, clear the in-progress
         // autonomous flag so polling does not get stuck until timeout.
@@ -265,11 +288,14 @@ export function useAutonomousMessaging(
       }
 
       // In group chats: check if another character wants to reply to what was just said
-      if (produced && exchangesEnabled && chainExchangeReplies !== false) {
+      const stopped = generationController?.signal.aborted === true;
+      if (produced && !stopped && exchangesEnabled && chainExchangeReplies !== false) {
         try {
+          const userTurn = userTurnRef.current;
           const exchange = await api.post<AutonomousCheckResult>("/conversation/autonomous/exchange", {
             chatId,
             lastSpeakerCharId: characterId,
+            afterUserMessage: afterUser,
           });
           if (cancelled) {
             releaseClaim(exchange.generationStartedAt);
@@ -284,6 +310,7 @@ export function useAutonomousMessaging(
                 busyTimerRef.current = null;
                 busyGenerationStartedAtRef.current = undefined;
                 if (
+                  userTurnRef.current === userTurn &&
                   !shouldSuppressAutonomousMessages(useUIStore.getState().userStatus) &&
                   !generatingRef.current &&
                   !useChatStore.getState().abortControllers.has(chatId)
@@ -322,16 +349,66 @@ export function useAutonomousMessaging(
 
     const schedulePoll = () => {
       // A finished generation from an earlier effect must not replace the newer effect's timer.
-      if (cancelled) return;
+      if (cancelled || !enabled) return;
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       pollTimerRef.current = setTimeout(poll, 30_000); // Poll every 30 seconds
     };
 
+    // The chain after the user's message: a short pause after the last answer, then maybe a reply to it (#10936).
+    startAfterUserTurnRef.current = exchangesEnabled
+      ? (lastSpeakerCharId) => {
+          if (afterUserTimerRef.current) clearTimeout(afterUserTimerRef.current);
+          const userTurn = userTurnRef.current;
+          afterUserTimerRef.current = setTimeout(
+            async () => {
+              afterUserTimerRef.current = null;
+              if (
+                cancelled ||
+                userTurnRef.current !== userTurn ||
+                generatingRef.current ||
+                useChatStore.getState().abortControllers.has(chatId) ||
+                shouldSuppressAutonomousMessages(useUIStore.getState().userStatus)
+              ) {
+                return;
+              }
+              try {
+                const exchange = await api.post<AutonomousCheckResult>("/conversation/autonomous/exchange", {
+                  chatId,
+                  lastSpeakerCharId,
+                  afterUserMessage: true,
+                });
+                if (cancelled || userTurnRef.current !== userTurn) {
+                  releaseClaim(exchange.generationStartedAt);
+                  return;
+                }
+                if (exchange.shouldTrigger && exchange.characterIds.length > 0) {
+                  await triggerAutonomousGeneration(
+                    exchange.characterIds[0]!,
+                    exchange.autonomousIntentKey,
+                    true,
+                    exchange.generationStartedAt,
+                    exchange.chainExchangeReplies,
+                  );
+                }
+              } catch {
+                // non-critical
+              }
+            },
+            2000 + Math.random() * 3000,
+          );
+        }
+      : null;
+
     // Start polling after a short initial delay
-    pollTimerRef.current = setTimeout(poll, 10_000);
+    if (enabled) pollTimerRef.current = setTimeout(poll, 10_000);
 
     return () => {
       cancelled = true;
+      startAfterUserTurnRef.current = null;
+      if (afterUserTimerRef.current) {
+        clearTimeout(afterUserTimerRef.current);
+        afterUserTimerRef.current = null;
+      }
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       if (busyTimerRef.current) {
         clearTimeout(busyTimerRef.current);
@@ -352,5 +429,6 @@ export function useAutonomousMessaging(
   return {
     recordUserActivity,
     recordAssistantActivity,
+    startExchangeAfterUserTurn,
   };
 }

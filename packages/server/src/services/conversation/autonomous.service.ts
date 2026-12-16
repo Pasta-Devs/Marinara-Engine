@@ -622,6 +622,8 @@ export function checkCharacterExchange(
   statusOverrides: Record<string, ConversationStatusOverride> = {},
   now: Date = new Date(),
   scheduleNow: Date = now,
+  /** afterUserMessage: the chain after the user's own message (#10936), which needs no quiet time first. */
+  opts: { afterUserMessage?: boolean; random?: () => number } = {},
 ): AutonomousCheckResult {
   const noTrigger: AutonomousCheckResult = {
     shouldTrigger: false,
@@ -629,6 +631,7 @@ export function checkCharacterExchange(
     reason: "none",
     inactivityMs: 0,
   };
+  const random = opts.random ?? Math.random;
 
   const state = activityStates.get(chatId);
   if (!state) return noTrigger;
@@ -640,9 +643,10 @@ export function checkCharacterExchange(
     }
   }
 
-  // Only allow character exchanges if user has been inactive for at least 30 seconds
+  // After a check-in, only once the user has been inactive for at least 30 seconds. The chain after the user's own
+  // message starts right after the answers to it.
   const inactivityMs = Date.now() - state.lastUserMessageAt;
-  if (inactivityMs < 30_000) return noTrigger;
+  if (!opts.afterUserMessage && inactivityMs < 30_000) return noTrigger;
   if ((state.exchangeReplyCount ?? 0) >= EXCHANGE_MAX_REPLIES) return { ...noTrigger, reason: "exchange_cap" };
 
   const eligible: Array<{ id: string; weight: number }> = [];
@@ -664,11 +668,11 @@ export function checkCharacterExchange(
   // A character with talkativeness 80 has an 80% chance of responding
   const shuffledEligible = [...eligible];
   for (let index = shuffledEligible.length - 1; index > 0; index--) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = Math.floor(random() * (index + 1));
     [shuffledEligible[index], shuffledEligible[swapIndex]] = [shuffledEligible[swapIndex]!, shuffledEligible[index]!];
   }
   const candidate = shuffledEligible[0]!;
-  const roll = Math.random() * 100;
+  const roll = random() * 100;
   if (roll > candidate.weight) return noTrigger;
 
   return {

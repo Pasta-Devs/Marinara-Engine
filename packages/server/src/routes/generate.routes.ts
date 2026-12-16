@@ -690,6 +690,7 @@ import {
 import {
   buildIntentCooldownPatch,
   isExchangeIntent,
+  isExchangeReplyIntent,
   isMessageIntent,
 } from "../services/conversation/intent.service.js";
 import { buildImpersonateInstruction } from "../services/conversation/impersonate-prompt.js";
@@ -1993,6 +1994,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
     const recordSavedAutonomousGeneration = async (characterId: string | null | undefined) => {
       if (!shouldAccountAutonomousGeneration || !characterId) return;
+      // The chain after the user's own message (#10936) uses no daily limit, but its replies count toward the cap.
+      if (input.autonomousIntentKey === "exchange_after_user") {
+        recordAutonomousExchangeTurn(input.chatId, true);
+        return;
+      }
       try {
         const updatedChat = await chats.patchMetadata(
           input.chatId,
@@ -2005,7 +2011,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }),
           { touchUpdatedAt: false },
         );
-        recordAutonomousExchangeTurn(input.chatId, input.autonomousIntentKey === "exchange_reply");
+        recordAutonomousExchangeTurn(input.chatId, isExchangeReplyIntent(input.autonomousIntentKey));
         if (updatedChat) {
           chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }

@@ -3,7 +3,8 @@
 // followed Roleplay); only after the user's first message; the two caps and the per-exchange reply cap; exchange
 // intents stay out of check-in intents and drop the persona status line; the real /autonomous/check and
 // /autonomous/exchange routes start nothing with Autonomous Messages off (#10936) and still start chats with both on;
-// and the storage resets (opening the chat, writing in it).
+// the chain after the user's own message (#10936: no quiet wait, no daily limit, Individual only, reply cap); and the
+// storage resets (opening the chat, writing in it).
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -151,6 +152,37 @@ try {
     assert.equal(reply().shouldTrigger, true, "a user message starts over too");
   }
 
+  // ── The chain after the user's own message (#10936) ──
+  {
+    seed("after-user", 1000, 500);
+    const answer = (afterUserMessage: boolean) =>
+      autonomy.checkCharacterExchange("after-user", "a", { b: schedule(50) }, {}, new Date(), new Date(), {
+        afterUserMessage,
+        random: () => 0,
+      });
+    assert.equal(answer(false).shouldTrigger, false, "after a check-in, the user's message a second ago holds it back");
+    const afterUser = answer(true);
+    assert.equal(afterUser.shouldTrigger, true, "after the user's own message, no quiet wait first");
+    assert.deepEqual(afterUser.characterIds, ["b"], "never the character who just spoke");
+    assert.equal(
+      autonomy.checkCharacterExchange("after-user", "a", { b: schedule(50) }, {}, new Date(), new Date(), {
+        afterUserMessage: true,
+        random: () => 0.99,
+      }).shouldTrigger,
+      false,
+      "Talkativeness still decides whether anyone answers",
+    );
+    autonomy.recordUserActivity("after-user", { occurredAt: Date.now() });
+    for (let i = 0; i < autonomy.EXCHANGE_MAX_REPLIES; i++) autonomy.recordAutonomousExchangeTurn("after-user", true);
+    assert.equal(answer(true).reason, "exchange_cap", "three replies per message of the user");
+
+    assert.equal(intents.isExchangeIntent("exchange_after_user"), true, "an exchange turn, not a check-in");
+    assert.equal(intents.isMessageIntent("exchange_after_user"), false);
+    assert.equal(intents.isExchangeReplyIntent("exchange_after_user"), true, "counts toward the reply cap");
+    assert.equal(intents.isExchangeReplyIntent("exchange_opener"), false);
+    assert.match(intents.getExchangeIntentHint("exchange_after_user"), /not the user/);
+  }
+
   // ── Exchanges alone don't make a chat a background candidate (#10936) ──
   {
     const { isBackgroundAutonomousCandidate } =
@@ -208,6 +240,8 @@ try {
     const chatsToSeed: Record<string, Record<string, unknown>> = {
       "group-exchanges": { characterExchanges: true },
       "group-both": { characterExchanges: true, autonomousMessages: true },
+      "group-individual": { characterExchanges: true, groupChatMode: "individual", autonomousDailyCapOverride: 0 },
+      "group-individual-off": { groupChatMode: "individual" },
       "group-capped": { characterExchanges: true, autonomousMessages: true, autonomousExchangeRunsUnseen: 2 },
       "group-off": {},
     };
@@ -252,6 +286,25 @@ try {
       "disabled",
       "no reply chain after an autonomous message once Autonomous Messages is off",
     );
+    const afterUser = async (chatId: string) => {
+      const response = await app!.inject({
+        method: "POST",
+        url: "/api/conversation/autonomous/exchange",
+        payload: { chatId, lastSpeakerCharId: "char-a", afterUserMessage: true },
+      });
+      assert.equal(response.statusCode, 200);
+      return response.json() as { shouldTrigger: boolean; reason: string; autonomousIntentKey?: string };
+    };
+    assert.equal((await afterUser("group-exchanges")).reason, "grouped", "a Grouped reply already holds the group");
+    assert.equal((await afterUser("group-individual-off")).reason, "exchanges_disabled");
+    // Talkativeness rolls here, so only what can't depend on the roll is pinned.
+    const individual = await afterUser("group-individual");
+    assert.ok(
+      !["disabled", "grouped", "daily_budget_exhausted"].includes(individual.reason),
+      `the chain after your message needs neither Autonomous Messages nor daily limit (got ${individual.reason})`,
+    );
+    if (individual.shouldTrigger) assert.equal(individual.autonomousIntentKey, "exchange_after_user");
+
     // The seeded chat has been quiet for months, so a check-in may come before an opener: only the start is pinned.
     assert.equal((await check("group-both")).shouldTrigger, true, "with both on, the chat still starts on its own");
     assert.notEqual(
