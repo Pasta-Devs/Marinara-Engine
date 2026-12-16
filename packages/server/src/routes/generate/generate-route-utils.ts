@@ -1454,7 +1454,9 @@ export function selectAutomaticRoleplaySummary<T extends { id: string; role: str
     while (start > 0 && selected[start]!.role !== "user") start--;
     selected = selected.slice(start);
   } else if (selected.length > MAX_AUTOMATIC_SUMMARY_MESSAGES) {
-    selected = selected.slice(-MAX_AUTOMATIC_SUMMARY_MESSAGES);
+    // The oldest pending batch first; the marker stops after it, so the next run picks up the rest.
+    selected = selected.slice(0, MAX_AUTOMATIC_SUMMARY_MESSAGES);
+    return { due: true, messages: selected, processedMessageId: selected.at(-1)!.id };
   }
   return { due: true, messages: selected, processedMessageId: eligible.at(-1)!.id };
 }

@@ -811,6 +811,9 @@ const cases: RegressionCase[] = [
         "not due",
         "#126-#130 are only five messages",
       );
+      // Past the 500-message cap, the oldest pending batch goes first and the marker stops after it, so the next
+      // run picks up the rest instead of skipping it.
+      assert.equal(plan(622), "m121-m620@m620", "502 pending: #121-#620 now, #621-#622 next time");
     },
   },
   {

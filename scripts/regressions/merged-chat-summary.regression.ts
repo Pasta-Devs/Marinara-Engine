@@ -318,8 +318,18 @@ try {
   );
   assert.match(
     peek,
-    /chatSummary: activeChatSummary,\n[^\n]*\n\s+chatSummaryReaders: activeChatSummary\s+\? mergedChatSummaryReaders\(/u,
+    /const activeChatSummaryReaders = activeChatSummary\s+\? mergedChatSummaryReaders\(/u,
     "Peek Prompt's live preview reads the summary as generation does",
+  );
+  assert.match(
+    peek,
+    /chatSummary: activeChatSummary,\n[^\n]*\n\s+chatSummaryReaders: activeChatSummaryReaders,/u,
+    "Peek Prompt's preset preview passes the readers to the assembler",
+  );
+  assert.match(
+    peek,
+    /appendFallbackChatSummaryToSystemPrompt\(\s*messages,\s*activeChatSummary,[^;]*?activeChatSummaryReaders,\s*activeChatSummaryLayout,\s*\)/u,
+    "Peek Prompt's preset-less preview shows the summary as preset-less generation does",
   );
 } finally {
   closeDB?.();

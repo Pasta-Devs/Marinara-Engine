@@ -14332,7 +14332,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : null;
             if (autoHidePlan && autoHidePlan.allIds.length > 0) {
               try {
-                hiddenMessageIds = await chats.bulkSetHiddenFromAI(input.chatId, autoHidePlan.allIds, true);
+                hiddenMessageIds = await chats.bulkSetHiddenFromAI(
+                  input.chatId,
+                  autoHidePlan.allIds,
+                  true,
+                  {},
+                  {
+                    keepManuallyShownIds: new Set(autoHidePlan.reclaimByEntry.flat()),
+                  },
+                );
               } catch (err) {
                 logger.error(err, "[chat-summary] Failed to auto-hide summarized roleplay messages");
               }
@@ -14353,8 +14361,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   if (!newText || shouldReviewSummary) return basePatch;
 
                   const now = new Date().toISOString();
+                  // Older entries take the messages hidden for them before the append prunes old automated
+                  // entries, so an entry that now owns a hidden message is kept.
+                  const claimedMeta = autoHidePlan
+                    ? {
+                        ...currentMeta,
+                        summaryEntries: claimReclaimedSummaryHiding(
+                          normalizeChatSummaryEntries(currentMeta.summaryEntries, {
+                            legacySummary: typeof currentMeta.summary === "string" ? currentMeta.summary : null,
+                          }),
+                          existingEntriesBeforeSummaryHide,
+                          autoHidePlan,
+                          hiddenMessageIds,
+                          now,
+                        ),
+                      }
+                    : currentMeta;
                   const appended = appendChatSummaryEntryToMetadata(
-                    currentMeta,
+                    claimedMeta,
                     {
                       kind: "rolling",
                       origin: "automated",
@@ -14378,16 +14402,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     { createId: newId, now },
                   );
                   createdEntry = appended.entry;
-                  // Older summarized messages that aged out of the tail are now hidden too; their entries own them.
-                  summaryEntries = autoHidePlan
-                    ? claimReclaimedSummaryHiding(
-                        appended.entries,
-                        existingEntriesBeforeSummaryHide,
-                        autoHidePlan,
-                        hiddenMessageIds,
-                        now,
-                      )
-                    : appended.entries;
+                  summaryEntries = appended.entries;
                   return {
                     ...basePatch,
                     summary: appended.summary,

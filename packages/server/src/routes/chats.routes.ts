@@ -1193,7 +1193,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       checkAborted();
       hideMessageIds =
         hidePlan && hidePlan.allIds.length > 0
-          ? await storage.bulkSetHiddenFromAI(req.params.id, hidePlan.allIds, true)
+          ? await storage.bulkSetHiddenFromAI(
+              req.params.id,
+              hidePlan.allIds,
+              true,
+              {},
+              { keepManuallyShownIds: new Set(hidePlan.reclaimByEntry.flat()) },
+            )
           : [];
       const flipped = new Set(hideMessageIds);
       const entryHiddenMessageIds = (hidePlan?.entryHideIds ?? []).filter((id) => flipped.has(id));
@@ -1204,8 +1210,24 @@ export async function chatsRoutes(app: FastifyInstance) {
           (freshMeta) => {
             checkAborted();
             const now = new Date().toISOString();
+            // Older entries take the messages hidden for them before the append prunes old automated entries,
+            // so an entry that now owns a hidden message is kept.
+            const claimedMeta = hidePlan
+              ? {
+                  ...freshMeta,
+                  summaryEntries: claimReclaimedSummaryHiding(
+                    normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+                      legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+                    }),
+                    plannedEntries,
+                    hidePlan,
+                    hideMessageIds,
+                    now,
+                  ),
+                }
+              : freshMeta;
             appended = appendChatSummaryEntryToMetadata(
-              freshMeta,
+              claimedMeta,
               {
                 ...entry,
                 ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
@@ -1214,11 +1236,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               },
               { createId: newId, now },
             );
-            const summaryEntries = hidePlan
-              ? claimReclaimedSummaryHiding(appended.entries, plannedEntries, hidePlan, hideMessageIds, now)
-              : appended.entries;
-            appended = { ...appended, entries: summaryEntries };
-            return { summary: appended.summary, summaryEntries, ...options.metadata };
+            return { summary: appended.summary, summaryEntries: appended.entries, ...options.metadata };
           },
           { metadataQueueHeld: true, withSummaryEntries: true },
         );
@@ -4349,7 +4367,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           setLorebookEntryCounts,
           normalizeChatMacroVariables,
         } = await import("../services/prompt/index.js");
-        const { parsePresetParameters } = await import("../services/prompt/assembler.js");
+        const { parsePresetParameters, appendFallbackChatSummaryToSystemPrompt } =
+          await import("../services/prompt/assembler.js");
         const { resolveReasoningMacroValue } = await import("../services/generation/provider-generation-runtime.js");
         const presetStore = createPromptsStorage(app.db);
         const charStore = createCharactersStorage(app.db);
@@ -4779,6 +4798,33 @@ export async function chatsRoutes(app: FastifyInstance) {
               agentNote: livePreviewNote,
             };
           }
+          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
+          const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          );
+          const activeChatSummaryLayout =
+            activeChatSummary && includeSummaryHeaders
+              ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
+                  includeHeaders: true,
+                  historyContext: buildRoleplaySummaryHistoryContext({
+                    allMessages: chatMessages,
+                    visibleMessages: mappedMessages.flatMap((message) =>
+                      message.id ? [{ id: message.id, role: message.role }] : [],
+                    ),
+                    chatMetadata: chatMeta,
+                  }),
+                })
+              : null;
+          const activeChatSummaryReaders = activeChatSummary
+            ? mergedChatSummaryReaders({
+                characterIds: assistantCharacterIds,
+                individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+                impersonate: false,
+                narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
+                ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
+              })
+            : undefined;
           if (!preset && chatMode === "roleplay") {
             const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
               chatId: req.params.id,
@@ -4816,6 +4862,16 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
+            // Preset-less generation appends the summary to the system block; the preview shows it the same way.
+            messages = appendFallbackChatSummaryToSystemPrompt(
+              messages,
+              activeChatSummary,
+              normalizePromptWrapFormat(null),
+              promptMacroContext,
+              undefined,
+              activeChatSummaryReaders,
+              activeChatSummaryLayout,
+            );
             await withPackageContext(messages, lorebookResult);
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
@@ -4841,24 +4897,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             readSnapshot: readGameSnapshot,
           });
-          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
-          const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
-            chatMeta,
-            await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
-          );
-          const activeChatSummaryLayout =
-            activeChatSummary && includeSummaryHeaders
-              ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
-                  includeHeaders: true,
-                  historyContext: buildRoleplaySummaryHistoryContext({
-                    allMessages: chatMessages,
-                    visibleMessages: mappedMessages.flatMap((message) =>
-                      message.id ? [{ id: message.id, role: message.role }] : [],
-                    ),
-                    chatMetadata: chatMeta,
-                  }),
-                })
-              : null;
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
           // counts active characters: a lone active one has nobody else to see, so no reply gets the block.
@@ -4898,15 +4936,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
-            chatSummaryReaders: activeChatSummary
-              ? mergedChatSummaryReaders({
-                  characterIds: assistantCharacterIds,
-                  individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
-                  impersonate: false,
-                  narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
-                  ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
-                })
-              : undefined,
+            chatSummaryReaders: activeChatSummaryReaders,
             chatSummaryLayout: activeChatSummaryLayout,
             enableAgents: chatMeta.enableAgents === true,
             activeAgentIds: activePromptAgentIds,

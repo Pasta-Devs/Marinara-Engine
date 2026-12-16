@@ -453,6 +453,17 @@ try {
     "recent summary picks the newest summary before the sent tail by story position",
   );
 
+  // With hiding on, the present range covers the history the prompt keeps (here #1-#2 and #7-#8 after the cap),
+  // while retrieval still checks against the tail.
+  const cappedContext = buildRoleplaySummaryHistoryContext({
+    allMessages: rows,
+    visibleMessages: ["m1", "m2", "m7", "m8"].map((id, index) => ({ id, role: index % 2 ? "assistant" : "user" })),
+    chatMetadata: { hideSummarisedMessages: true, summaryTailMessages: 2 },
+  });
+  assert.deepEqual([...cappedContext.sentPositions!], [7, 8], "retrieval keeps the tail");
+  assert.deepEqual([...cappedContext.presentPositions!], [1, 2, 7, 8], "the range sentence counts what is sent");
+  assert.equal(cappedContext.lastUserPosition, 7);
+
   // With Hide summarised messages OFF, contextBudgetTokens bounds the sent window to the trailing messages that fit.
   const budgetedMessages = rows.map((row) => ({ ...row, content: "word ".repeat(20) }));
   const budgetedContext = buildRoleplaySummaryHistoryContext({

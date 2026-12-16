@@ -33,7 +33,12 @@ export type RoleplaySummaryHistoryContext = {
   sentMessageIds?: ReadonlySet<string>;
   /** 1-based chat positions of messages actually in `sentMessageIds` (handles non-contiguous visible history). */
   sentPositions?: ReadonlySet<number>;
-  /** 1-based chat position of the newest user message among the sent ones, when there is one. */
+  /**
+   * 1-based positions of every message the prompt keeps word for word (the history passed in, after the
+   * summarized-history cap), for the present-range sentence. `sentPositions` stays the tail retrieval checks.
+   */
+  presentPositions?: ReadonlySet<number>;
+  /** 1-based chat position of the newest user message among `presentPositions`, when there is one. */
   lastUserPosition?: number;
 };
 
@@ -95,9 +100,23 @@ export function buildRoleplaySummaryHistoryContext(args: {
     const pos = messageOrder.get(message.id);
     if (pos !== undefined) sentPositions.add(pos);
   }
-  const lastUser = [...trailing].reverse().find((message) => message.role === "user" && message.id);
+  // With hiding on, the history passed in is already capped to what the prompt sends; otherwise the budget
+  // estimate above is the best guess.
+  const present = args.chatMetadata.hideSummarisedMessages === true ? args.visibleMessages : trailing;
+  const presentPositions = new Set<number>();
+  for (const message of present) {
+    const pos = message.id ? messageOrder.get(message.id) : undefined;
+    if (pos !== undefined) presentPositions.add(pos);
+  }
+  const lastUser = [...present].reverse().find((message) => message.role === "user" && message.id);
   const lastUserPosition = lastUser ? messageOrder.get(lastUser.id) : undefined;
-  return { messageOrder, sentMessageIds, sentPositions, ...(lastUserPosition ? { lastUserPosition } : {}) };
+  return {
+    messageOrder,
+    sentMessageIds,
+    sentPositions,
+    presentPositions,
+    ...(lastUserPosition ? { lastUserPosition } : {}),
+  };
 }
 
 /** Resolve an entry's 1-based [start, end] story position from its messageIds or saved range indices. */
@@ -316,7 +335,7 @@ export function buildChatSummaryPromptLayout(
   const split = !!older?.size && enabled.some((entry) => older.has(entry.id)) && enabled.some((e) => !older.has(e.id));
   if (enabled.length === 0 || (!options.includeHeaders && !split)) return null;
   const order = options.historyContext?.messageOrder;
-  const sent = options.historyContext?.sentPositions;
+  const sent = options.historyContext?.presentPositions ?? options.historyContext?.sentPositions;
   return {
     entries: enabled.map((entry) => ({
       header: options.includeHeaders ? formatSummaryEntryHeader(entry, order) : "",

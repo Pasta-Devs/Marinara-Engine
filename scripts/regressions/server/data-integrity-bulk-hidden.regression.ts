@@ -97,6 +97,17 @@ try {
   const concurrent = JSON.parse((await storage.getMessage(ids[0]!))!.extra);
   assert.equal(concurrent.concurrent, "kept");
   assert.equal(concurrent.hiddenFromAI, false);
+  // A summary save hiding older messages leaves one the user showed by hand, read under the write lock.
+  await storage.bulkSetHiddenFromAI(chat.id, [ids[0]!], false, { visibilityManual: true });
+  await storage.bulkSetHiddenFromAI(chat.id, ids.slice(1), false, { visibilityManual: undefined });
+  assert.deepEqual(
+    await storage.bulkSetHiddenFromAI(chat.id, ids, true, {}, { keepManuallyShownIds: new Set(ids) }),
+    ids.slice(1),
+    "only the messages nobody showed by hand are hidden",
+  );
+  const kept = JSON.parse((await storage.getMessage(ids[0]!))!.extra);
+  assert.equal(kept.hiddenFromAI, false, "the manually shown message stays visible");
+  assert.equal(kept.visibilityManual, true);
 } finally {
   await closeDB();
   rmSync(dir, { recursive: true, force: true });
