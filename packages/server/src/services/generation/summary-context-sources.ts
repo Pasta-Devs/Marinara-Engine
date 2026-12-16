@@ -224,9 +224,8 @@ export async function scanSummaryLorebookEntries(args: {
   );
   return (
     result.activatedEntries
-      // Keyword matches only: always-on (constant) lore is chat-wide, not what these messages mention, and would
-      // ride along with every Backfill chunk.
-      .filter((entry) => entry.matchType === "keyword" && entry.content.trim())
+      // Keyword matches plus always-on (constant) entries, as agents get them (Ylli, 2026-12-16).
+      .filter((entry) => entry.content.trim())
       .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }))
   );
 }

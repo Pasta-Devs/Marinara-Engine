@@ -133,7 +133,7 @@ What the summary model gets besides the prompt and the messages it summarizes, c
 - **Characters**: the cards of every character in the chat. **Public Face** sends only each name and Public Face. On at Public Face by default.
 - **Persona**: your persona's card, at **Public Face** or **Full card**. On at Public Face by default.
 - **Tracker data**: the tracker as of the last message being summarized, or only the sections you pick, plus the date, time and location wherever they changed inside those messages. Off by default.
-- **Lorebook entries**: the entries whose keywords appear in the messages being summarized, all of them, whatever the lorebook's scan depth. Off by default.
+- **Lorebook entries**: always-on entries, and the entries whose keywords appear anywhere in the messages being summarized, whatever the lorebook's scan depth. Off by default.
 - **Author notes**: the chat's current author notes. Off by default.
 
 Like the display options below, these apply to every Roleplay chat until you change them in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.

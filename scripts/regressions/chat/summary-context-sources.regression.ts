@@ -221,7 +221,7 @@ try {
     /<lorebook_entries>\n[^\n]*\n[\s\S]*<entry id="[^"]+" name="Harbor">\nHARBOR-LORE for Mari\n<\/entry>\n[\s\S]*<\/lorebook_entries>/u,
   );
   assert.doesNotMatch(lore, /ZEPPELIN-LORE/u, "messages after the range don't activate entries");
-  assert.doesNotMatch(lore, /CONSTANT-LORE/u, "always-on entries aren't what the messages mention");
+  assert.match(lore, /CONSTANT-LORE/u, "always-on entries come along, as agents get them");
   assert.match(lore, /READY-LORE/u, "a delay that ran out counts, today's cooldown doesn't");
   assert.doesNotMatch(lore, /WAITING-LORE/u, "an entry still delayed today was delayed then too");
   assert.deepEqual(
