@@ -1110,15 +1110,29 @@ function resolveRetryTargetCharacterId(
 
 /**
  * {{idle_duration}} as the retried turn read it (#10885): a normal turn counts from the activity before the user
- * message that started it, so a retry leaves out the retried reply and that message too.
+ * message that started it. A reply saved with a typed message's triggers counts from before the newest user message
+ * ahead of it, past the earlier group replies of its turn; any other reply counts from before itself, and from before
+ * a user message right ahead of it.
+ * ponytail: replies keep no turn id, so a group turn with no typed message (autonomous, Continue, guided) still
+ * counts from its own earlier replies; save the turn id on each reply to bound those too.
  */
-function resolveRetryIdleDuration(messages: any[], reply: { id?: unknown } | null | undefined): string {
+function resolveRetryIdleDuration(
+  messages: any[],
+  reply: { id?: unknown; extra?: unknown } | null | undefined,
+): string {
   const replyIndex = reply ? messages.findIndex((message) => message.id === reply.id) : -1;
   const beforeReply = replyIndex >= 0 ? messages.slice(0, replyIndex) : messages;
-  const turnMessage = beforeReply.at(-1);
-  return resolvePromptIdleDuration(beforeReply, {
-    excludeMessageId: turnMessage?.role === "user" ? turnMessage.id : null,
-  });
+  const extra = parseExtra(reply?.extra);
+  const typedTurn =
+    Array.isArray(extra.lorebookGenerationTriggers) &&
+    extra.lorebookGenerationTriggers.includes("chat") &&
+    !normalizeGenerationReplay(extra.generationReplay)?.generationGuide;
+  const turnIndex = typedTurn
+    ? beforeReply.map((message) => message.role).lastIndexOf("user")
+    : beforeReply.at(-1)?.role === "user"
+      ? beforeReply.length - 1
+      : -1;
+  return resolvePromptIdleDuration(turnIndex >= 0 ? beforeReply.slice(0, turnIndex) : beforeReply);
 }
 
 export function resolveRetryAgentPhaseToolInputs(args: {
@@ -1307,7 +1321,8 @@ async function buildRetryAgentContext(args: {
     lastInput: [...recentMessages].reverse().find((message: any) => message.role === "user")?.content,
     chatId,
     lastGenerationType: "retry_agents",
-    idleDuration: resolveRetryIdleDuration(recentMessages, lastAssistant),
+    // A pre-generation retry reads the history before its reply and has no last assistant, so it names the reply.
+    idleDuration: resolveRetryIdleDuration(recentMessages, lastAssistant ?? args.selectedTargetMessage),
     // The zone a normal turn uses: a retry has no browser zone, so it reads the one the chat saved.
     timeZone:
       chat.mode === "conversation"

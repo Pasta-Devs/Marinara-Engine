@@ -729,7 +729,7 @@ assert.match(
 );
 
 // #10885: Conversation agents read each message after its [DD.MM HH:MM] send time. An edit that copies the stamp
-// saves the text alone, or the next read would show it twice; brackets anywhere else stay.
+// saves the text alone, or the next read would show it twice; brackets anywhere else stay, code blocks included.
 const savedEdits: string[] = [];
 const conversationEditor = makeAgent("conversation-editor", "custom-editor", editorSettings);
 await resolveAgentGenerationTools({
@@ -746,11 +746,22 @@ await resolveAgentGenerationTools({
   agentContext: { ...historicalContext, chatMode: "conversation" },
 });
 const bracketsElsewhere = "Wait, [16.12 09:30] was yesterday? [laughs]";
-for (const content of ["[16.12 09:30] see you tonight", bracketsElsewhere]) {
+const clockInCode = "Saved the times:\n```json\n[12.30]\n```";
+for (const content of ["[16.12 09:30] see you tonight", bracketsElsewhere, `[16.12 09:31] ${clockInCode}`]) {
   const edit = await callTool(conversationEditor, "edit_chat_message", { messageId: "retry-target", content });
   assert.equal(edit.applied, true, JSON.stringify(edit));
 }
-assert.deepEqual(savedEdits, ["see you tonight", bracketsElsewhere], "an edit saves without the copied send time");
+assert.deepEqual(
+  savedEdits,
+  ["see you tonight", bracketsElsewhere, clockInCode],
+  "an edit saves without the copied send time",
+);
+const stampOnly = await callTool(conversationEditor, "edit_chat_message", {
+  messageId: "retry-target",
+  content: "[16.12 09:30]",
+});
+assert.match(String(stampOnly.error), /non-empty content/, "an edit that is only a send time never blanks a message");
+assert.equal(savedEdits.length, 3);
 
 const unavailableSpotifyAgent = makeAgent("no-spotify", "custom-no-spotify", {
   enabledTools: ["roll_dice", "spotify_search"],

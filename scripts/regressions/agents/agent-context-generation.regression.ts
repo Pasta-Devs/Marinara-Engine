@@ -682,6 +682,66 @@ try {
     assert.ok(retryPrompt.includes(`zone=${timeZone}`), `${mode}: a retry uses the chat's zone\n${retryPrompt}`);
     checkSendTimes(mode, retryPrompt);
   }
+
+  // A group turn's later reply reads its turn's idle time too: it counts from before the typed message, past the
+  // turn's earlier replies. A turn with no typed message still counts from the reply before it.
+  const groupCharacter = await characterStore.create(characterDataSchema.parse({ name: "Bryn" }));
+  assert.ok(groupCharacter);
+  const groupChat = await chats.create({
+    name: "Time group",
+    mode: "roleplay",
+    characterIds: [timeCharacter.id, groupCharacter.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(groupChat);
+  await chats.patchMetadata(groupChat.id, {
+    enableAgents: true,
+    activeAgentIds: [timeAgent.type],
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+  });
+  await chats.createMessage(
+    { chatId: groupChat.id, role: "user", content: "ok heading out, talk later" },
+    { createdAt: new Date(signOff.getTime() - 60_000).toISOString() },
+  );
+  await chats.createMessage(
+    { chatId: groupChat.id, role: "assistant", characterId: timeCharacter.id, content: "SIGN_OFF_REPLY night!" },
+    { createdAt: signOff.toISOString() },
+  );
+  const groupTurnThenRetry = async (payload: Record<string, unknown>) => {
+    const repliesBefore = (await chats.listMessages(groupChat.id)).filter((message) => message.role === "assistant");
+    const turn = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: groupChat.id, ...payload },
+    });
+    assert.equal(turn.statusCode, 200, turn.body);
+    assert.ok(!turn.body.includes('"type":"error"'), turn.body);
+    const replies = (await chats.listMessages(groupChat.id)).filter((message) => message.role === "assistant");
+    assert.equal(replies.length, repliesBefore.length + 2, "both group members replied in one turn");
+    const retryStart = prompts.length;
+    const retry = await app.inject({
+      method: "POST",
+      url: "/api/generate/retry-agents",
+      payload: { chatId: groupChat.id, agentTypes: [timeAgent.type], forMessageId: replies.at(-1)!.id },
+    });
+    assert.equal(retry.statusCode, 200, retry.body);
+    assert.ok(!retry.body.includes('"type":"error"'), retry.body);
+    const retryPrompt = timePrompt(retryStart);
+    assert.ok(retryPrompt, "the time agent ran on the group retry");
+    return retryPrompt;
+  };
+  assert.match(
+    await groupTurnThenRetry({ userMessage: "hey, back again" }),
+    /idle=\d+ days?\b/u,
+    "a group reply's retry counts from before the typed message, not from the turn's first reply",
+  );
+  assert.match(
+    await groupTurnThenRetry({}),
+    /idle=\d+ seconds?\b/u,
+    "a turn with no typed message counts from the reply before it",
+  );
 } finally {
   await provider.close();
   await app.close();

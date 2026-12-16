@@ -50,10 +50,11 @@ import {
   getZonedDateParts,
   resolveConversationTimeZone,
 } from "../conversation/timezone.js";
-import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 const LORE_SEARCH_MIN_SIMILARITY = 0.25;
+/** The `[DD.MM HH:MM] ` that formatConversationSendTimePrefix puts before a Conversation message an agent reads. */
+const CONVERSATION_SEND_TIME_PREFIX_RE = /^\[\d{2}\.\d{2} \d{2}:\d{2}\]\s*/;
 const HOME_WIDGET_PUBLISH_TOOL_NAME = "home_widget_publish";
 
 type CustomToolsStore = {
@@ -1143,9 +1144,11 @@ async function resolveToolRuntime(
       return { error: "Only user or assistant messages can be edited.", messageId: input.messageId };
     }
     // Conversation agents read each message after its [DD.MM HH:MM] send time (#10885). That stamp is the prompt's,
-    // so an edit that copies it saves the text alone, as a Conversation reply does.
+    // so an edit that starts with it saves the rest; clock-like text anywhere else, code blocks included, stays.
     const content =
-      agentContext.chatMode === "conversation" ? stripConversationPromptTimestamps(input.content) : input.content;
+      agentContext.chatMode === "conversation"
+        ? input.content.replace(CONVERSATION_SEND_TIME_PREFIX_RE, "")
+        : input.content;
     if (!content) return { error: "edit_chat_message requires non-empty content", messageId: input.messageId };
     await chats.updateMessageContent(input.messageId, content);
     return {
