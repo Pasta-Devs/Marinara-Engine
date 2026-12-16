@@ -614,6 +614,8 @@ export function checkAutonomousMessaging(
  * For group chats: check if characters should chat with each other.
  * Asked after a check-in or an exchange turn saved a message, to see if another
  * character wants to respond to what was just said (at most EXCHANGE_MAX_REPLIES per exchange, #10835).
+ * Who answers is drawn weighted by Talkativeness; that character then rolls against it. The first reply after the
+ * user's own message skips the roll, so the chain doesn't depend on luck (#10936).
  */
 export function checkCharacterExchange(
   chatId: string,
@@ -658,26 +660,26 @@ export function checkCharacterExchange(
     if (status === "offline") continue;
     if (status === "dnd") continue; // Busy characters don't join casual exchanges
 
-    // Weight based on talkativeness — more talkative characters more likely to jump in
-    eligible.push({ id: charId, weight: schedule.talkativeness });
+    // Talkativeness 0 never jumps in.
+    if (schedule.talkativeness > 0) eligible.push({ id: charId, weight: schedule.talkativeness });
   }
 
   if (eligible.length === 0) return noTrigger;
 
-  // Probabilistic: roll dice weighted by talkativeness
-  // A character with talkativeness 80 has an 80% chance of responding
-  const shuffledEligible = [...eligible];
-  for (let index = shuffledEligible.length - 1; index > 0; index--) {
-    const swapIndex = Math.floor(random() * (index + 1));
-    [shuffledEligible[index], shuffledEligible[swapIndex]] = [shuffledEligible[swapIndex]!, shuffledEligible[index]!];
-  }
-  const candidate = shuffledEligible[0]!;
-  const roll = random() * 100;
-  if (roll > candidate.weight) return noTrigger;
+  // Order by a draw weighted by Talkativeness (exponential keys, sampling without replacement), so a character with
+  // talkativeness 80 is picked first eight times as often as one with 10.
+  const ordered = eligible
+    .map((entry) => ({ ...entry, key: -Math.log(1 - random()) / entry.weight }))
+    .sort((a, b) => a.key - b.key);
+  const candidate = ordered[0]!;
+  // The picked character then rolls: talkativeness 80 answers 80% of the time. Not the first reply after the user's
+  // own message, which always comes.
+  const firstAfterUser = opts.afterUserMessage === true && (state.exchangeReplyCount ?? 0) === 0;
+  if (!firstAfterUser && random() * 100 > candidate.weight) return noTrigger;
 
   return {
     shouldTrigger: true,
-    characterIds: shuffledEligible.map((entry) => entry.id),
+    characterIds: ordered.map((entry) => entry.id),
     reason: "character_exchange",
     inactivityMs,
   };

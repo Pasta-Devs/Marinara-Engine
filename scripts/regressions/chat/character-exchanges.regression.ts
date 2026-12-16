@@ -152,6 +152,30 @@ try {
     assert.equal(reply().shouldTrigger, true, "a user message starts over too");
   }
 
+  // ── Who answers is weighted by Talkativeness (#10936) ──
+  {
+    seed("weighted-pick", 10 * HOUR, 10 * HOUR);
+    const pick = (rolls: number[]) => {
+      let i = 0;
+      return autonomy.checkCharacterExchange(
+        "weighted-pick",
+        "a",
+        { quiet: schedule(10), chatty: schedule(90), mute: schedule(0) },
+        {},
+        new Date(),
+        new Date(),
+        { random: () => rolls[i++ % rolls.length]! },
+      );
+    };
+    assert.deepEqual(pick([0.5, 0.5, 0]).characterIds, ["chatty", "quiet"], "same draw: the chattier one goes first");
+    assert.deepEqual(
+      pick([0.001, 0.999, 0]).characterIds,
+      ["quiet", "chatty"],
+      "a quiet character can still win the draw",
+    );
+    assert.equal(pick([0.5, 0.5, 0.95]).shouldTrigger, false, "the picked character rolls against its Talkativeness");
+  }
+
   // ── The chain after the user's own message (#10936) ──
   {
     seed("after-user", 1000, 500);
@@ -164,15 +188,16 @@ try {
     const afterUser = answer(true);
     assert.equal(afterUser.shouldTrigger, true, "after the user's own message, no quiet wait first");
     assert.deepEqual(afterUser.characterIds, ["b"], "never the character who just spoke");
-    assert.equal(
+    const unlucky = () =>
       autonomy.checkCharacterExchange("after-user", "a", { b: schedule(50) }, {}, new Date(), new Date(), {
         afterUserMessage: true,
         random: () => 0.99,
-      }).shouldTrigger,
-      false,
-      "Talkativeness still decides whether anyone answers",
-    );
+      }).shouldTrigger;
+    assert.equal(unlucky(), true, "the first reply after the user's message always comes");
+    autonomy.recordAutonomousExchangeTurn("after-user", true);
+    assert.equal(unlucky(), false, "later replies roll against Talkativeness");
     autonomy.recordUserActivity("after-user", { occurredAt: Date.now() });
+    assert.equal(unlucky(), true, "the next message of the user gets its sure reply again");
     for (let i = 0; i < autonomy.EXCHANGE_MAX_REPLIES; i++) autonomy.recordAutonomousExchangeTurn("after-user", true);
     assert.equal(answer(true).reason, "exchange_cap", "three replies per message of the user");
 
