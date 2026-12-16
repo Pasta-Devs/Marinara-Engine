@@ -203,13 +203,14 @@ export function Modal({
   // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
   // A drag still held when the dialog closes is dropped, so releasing it during the exit fade saves nothing.
   const dropResizeRef = useRef<(() => void) | null>(null);
-  // The same when it turns into a phone sheet mid-drag: its handles go, so nothing else would end the drag.
-  const sheetNow = narrowPhone && !mobileFullscreen && !modeless && !dragThrough;
+  // The same whenever it stops being resizable mid-drag (a phone sheet, a caller dropping `resizeKey` when its
+  // questions go down to one): its handles go, so nothing else would end the drag. Kept above the early return.
+  const resizableNow = open && Boolean(resizeKey) && !mobileFullscreen && !(narrowPhone && !modeless && !dragThrough);
   useEffect(() => {
-    if (open && !sheetNow) return;
+    if (resizableNow) return;
     dropResizeRef.current?.();
     setDragSize(null);
-  }, [open, sheetNow]);
+  }, [resizableNow]);
   useDialogFocusScope(
     open && mounted,
     panelRef,
