@@ -190,6 +190,7 @@ import {
 } from "../services/game/world-editor.service.js";
 import { AppError, appErrorFields, GenerationTimeoutError } from "../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { failureLevel } from "../lib/log-context.js";
 import { narrateCombatBeats, NoCombatNarratorError } from "../services/game/combat-narration.service.js";
 import {
   buildWorldKitWritingPrompt,
@@ -4805,9 +4806,13 @@ function sendJsonRepairRouteResult(reply: FastifyReply, result: JsonRepairRouteR
 }
 
 /** The status and body the error handler (middleware/error-handler.ts) answers `error` with, for a reply that is
- *  already an event stream. An unexpected failure is logged here and its details stay off the wire. */
+ *  already an event stream, and the line it logs: a 5xx AppError at warn, an unexpected failure at error with its
+ *  details kept off the wire. */
 function conclusionErrorEvent(error: unknown): { status: number; data: Record<string, unknown> } {
   if (error instanceof AppError) {
+    if (error.statusCode >= 500) {
+      logger[failureLevel(error, "warn")](error, "[game/session/conclude] Session conclusion failed");
+    }
     return { status: error.statusCode, data: { error: error.message, ...appErrorFields(error) } };
   }
   const statusCode = (error as { statusCode?: unknown } | null)?.statusCode;
