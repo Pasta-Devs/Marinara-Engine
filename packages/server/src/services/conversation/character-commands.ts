@@ -164,6 +164,8 @@ export interface DirectMessageCommand {
   character: string;
   /** Text the character sends in the generated conversation DM */
   message: string;
+  /** `private`: a 1:1 chat with the character even when the Roleplay has a linked Conversation (#10937). */
+  to?: "private";
   /** Original command text, used to strip or visible-fallback individual commands. */
   raw?: string;
   /** Resolved by the generation route once the target is verified as a real character card. */
@@ -1752,6 +1754,20 @@ export function directMessageSpans(
   return spans;
 }
 
+/**
+ * The dm command's `to` value. Reads the params pair by pair, so `to="private"` written inside the message text is
+ * part of that text, not the target.
+ */
+function parseDirectMessageTarget(params: string): "private" | undefined {
+  const pairs = /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|“([^”]*)”|'((?:\\.|[^'\\])*)'|([^\s"'“>/\]]+))/giu;
+  for (const match of params.matchAll(pairs)) {
+    if (match[1]!.toLowerCase() !== "to") continue;
+    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? "").trim().toLowerCase();
+    return value === "private" ? "private" : undefined;
+  }
+  return undefined;
+}
+
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
@@ -1768,7 +1784,8 @@ export function parseDirectMessageCommands(content: string): {
     const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
-      commands.push({ type: "dm", character, message: cleanMessage, raw });
+      const to = parseDirectMessageTarget(match.params);
+      commands.push({ type: "dm", character, message: cleanMessage, raw, ...(to ? { to } : {}) });
     } else ignored.push({ start: match.start, end: match.end });
     cleanContent += content.slice(cursor, match.start);
     cursor = match.end;

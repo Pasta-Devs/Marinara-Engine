@@ -41,6 +41,17 @@ assert.deepEqual(dm(mimoTwo), {
   ],
 });
 
+// `to="private"` picks the 1:1 chat (#10937); the same words inside the message are only text.
+const target = (text: string) => parseDirectMessageCommands(text).commands.map(({ message, to }) => ({ message, to }));
+assert.deepEqual(target('[dm: character="Raven" to="private" message="Just us."]'), [
+  { message: "Just us.", to: "private" },
+]);
+assert.deepEqual(target('<dm character="Raven" to=private>Just us.</dm>'), [{ message: "Just us.", to: "private" }]);
+assert.deepEqual(target('[dm: character="Raven" message="Say to=\\"private\\" to me."]'), [
+  { message: 'Say to="private" to me.', to: undefined },
+]);
+assert.deepEqual(target('[dm: character="Raven" to="linked" message="Hi."]'), [{ message: "Hi.", to: undefined }]);
+
 // The other tag shapes: no colon, no self-close, the message as the tag's body, `>` inside a value, curly quotes.
 assert.deepEqual(dm('A <dm character="Raven" message="hi" /> B'), {
   text: "A  B",

@@ -50,7 +50,7 @@ export type RoleplayCommand =
       dc?: number;
     }
   | { type: "combat" }
-  | { type: "dm"; character: string; message: string }
+  | { type: "dm"; character: string; message: string; to?: "private" }
   | { type: "whisper"; character: string; text: string }
   | { type: "interrupt"; part: string };
 

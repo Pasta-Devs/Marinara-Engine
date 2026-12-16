@@ -193,7 +193,8 @@ async function runRoleplayDmCommand(
   const connectedChat = connectedId ? await args.chats.getById(connectedId) : null;
   const linkedConversationId = connectedChat?.mode === "conversation" ? connectedChat.id : null;
 
-  if (linkedConversationId) {
+  // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937).
+  if (linkedConversationId && command.to !== "private") {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
     const dmMessage = await args.chats.createMessage({
       chatId: linkedConversationId,
