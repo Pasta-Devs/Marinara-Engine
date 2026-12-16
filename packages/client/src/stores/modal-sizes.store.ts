@@ -33,9 +33,37 @@ interface ModalSizesState {
   clearModalSizes: () => void;
 }
 
+const MODAL_SIZES_KEY = "marinara-engine-modal-sizes";
+
+/** A size is a nicety: a full or blocked storage leaves it in memory and never stops the caller (a reset, a drag). */
+const sizesStorage = {
+  getItem: (name: string) => {
+    try {
+      return localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: string) => {
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      // Kept in memory for this tab.
+    }
+  },
+  removeItem: (name: string) => {
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      // Nothing saved to remove.
+    }
+  },
+};
+
 /**
  * Kept apart from the UI store's snapshot (#10904): a resize then writes only the sizes, so a tab that is out of date
- * cannot put its older UI settings back by resizing a dialog.
+ * cannot put its older UI settings back by resizing a dialog. The one exception to "only ui.store.ts persists"
+ * (packages/client/.instructions.md).
  */
 export const useModalSizesStore = create<ModalSizesState>()(
   persist(
@@ -49,9 +77,9 @@ export const useModalSizesStore = create<ModalSizesState>()(
       clearModalSizes: () => set({ sizes: {} }),
     }),
     {
-      name: "marinara-engine-modal-sizes",
+      name: MODAL_SIZES_KEY,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => sizesStorage),
       partialize: (state) => ({ sizes: state.sizes }),
       merge: (persisted, current) => ({
         ...current,
@@ -60,3 +88,10 @@ export const useModalSizesStore = create<ModalSizesState>()(
     },
   ),
 );
+
+// Another tab's resize or Reset appearance: load its sizes, so this tab's next resize does not bring back old ones.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === MODAL_SIZES_KEY || event.key === null) void useModalSizesStore.persist.rehydrate();
+  });
+}

@@ -73,6 +73,22 @@ const ROOM = { width: 1500, height: 900 };
   assert.deepEqual(sizes().sizes, {}, "Reset appearance forgets them");
 }
 
+// A full or blocked storage keeps the size in memory and never stops the caller (a reset, the end of a drag).
+{
+  const setItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => {
+    throw new Error("QuotaExceededError");
+  };
+  try {
+    useModalSizesStore.getState().setModalSize("preset-choices", { width: 950 });
+    assert.deepEqual(useModalSizesStore.getState().sizes, { "preset-choices": { width: 950 } });
+    useModalSizesStore.getState().clearModalSizes();
+    assert.deepEqual(useModalSizesStore.getState().sizes, {});
+  } finally {
+    globalThis.localStorage.setItem = setItem;
+  }
+}
+
 // Loaded back: a size as it was stored; a malformed one is dropped, so that dialog opens at its default size.
 {
   assert.deepEqual(normalizeModalSizes(undefined), {});

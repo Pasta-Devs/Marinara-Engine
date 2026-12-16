@@ -395,6 +395,11 @@ export function Modal({
       panel.removeEventListener("touchmove", onMove);
       panel.removeEventListener("touchend", onEnd);
       panel.removeEventListener("touchcancel", onEnd);
+      // Torn down mid-pull (the window widened past phone width): put the sheet back without closing it.
+      if (dragging) {
+        panel.style.transition = prevTransition;
+        panel.style.transform = "";
+      }
     };
   }, [open, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough, narrowPhone]);
 
