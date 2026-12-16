@@ -268,6 +268,8 @@ export interface ChatSummaryPromptSettings {
   templates: ChatSummaryPromptTemplate[];
   activeTemplateId: string | null;
   combinePrompt: string;
+  /** How many preceding enabled summaries to send to the summary model (0–20, default 3). */
+  previousSummaryCount?: number;
 }
 
 /** Rolling summary entry category. Extensible beyond rolling summaries later. */
@@ -399,6 +401,8 @@ export interface ChatMetadata {
   summaryConnectionId?: string | null;
   /** Maximum output tokens requested from the model for manual and automatic Roleplay chat summaries. */
   summaryMaxTokens?: number;
+  /** Per-chat override for how many preceding enabled summaries are sent to the summary model (0–20). Null/omitted inherits the global default. */
+  summaryPreviousCount?: number | null;
   /**
    * When true, the automatic roleplay rolling summary hides the
    * messages it summarized (hiddenFromAI=true) except the most-recent

@@ -1634,6 +1634,10 @@ export function ChatRoleplaySurface({
     typeof chatMeta.summaryMaxTokens === "number" && Number.isFinite(chatMeta.summaryMaxTokens)
       ? chatMeta.summaryMaxTokens
       : undefined;
+  const summaryPreviousCount =
+    typeof chatMeta.summaryPreviousCount === "number" && Number.isFinite(chatMeta.summaryPreviousCount)
+      ? chatMeta.summaryPreviousCount
+      : null;
   const hideSummarisedMessages =
     typeof chatMeta.hideSummarisedMessages === "boolean" ? chatMeta.hideSummarisedMessages : undefined;
   const summaryTailMessages =
@@ -1782,6 +1786,7 @@ export function ChatRoleplaySurface({
             longTermMemorySummaryPromptAvailable={longTermMemorySummaryPromptAvailable}
             summaryConnectionId={typeof chatMeta.summaryConnectionId === "string" ? chatMeta.summaryConnectionId : null}
             summaryMaxTokens={summaryMaxTokens}
+            summaryPreviousCount={summaryPreviousCount}
             automaticSummaryEnabled={automaticSummaryEnabled}
             advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}
