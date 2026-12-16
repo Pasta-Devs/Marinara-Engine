@@ -3964,21 +3964,21 @@ export function useGenerate() {
               title: replyNotificationTitle(chat?.mode ?? chatModeForGeneration, characterName),
               tag: `marinara-chat-${params.chatId}`,
             };
+            // A reply in the chain after your own message is a reply to you, not a message sent on its own (#10936).
+            const sentOnItsOwn = params.autonomous && params.autonomousIntentKey !== "exchange_after_user";
             notifyWhenReady(() => {
               const uiState = useUIStore.getState();
               void showLocalMessageNotification({
                 ...notification,
                 allowWhenFocused: uiState.notificationsWhenFocused,
-                enabled: params.autonomous
+                enabled: sentOnItsOwn
                   ? uiState.conversationBrowserNotifications
                   : uiState.generationBrowserNotifications,
               });
               showNativeMessageNotification({
                 ...notification,
                 allowWhenFocused: uiState.notificationsWhenFocused,
-                enabled: params.autonomous
-                  ? uiState.conversationMobileNotifications
-                  : uiState.generationMobileNotifications,
+                enabled: sentOnItsOwn ? uiState.conversationMobileNotifications : uiState.generationMobileNotifications,
               });
             });
           }

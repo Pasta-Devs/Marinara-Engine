@@ -339,13 +339,24 @@ try {
     );
     if (individual.shouldTrigger) assert.equal(individual.autonomousIntentKey, "exchange_after_user");
 
-    // The seeded chat has been quiet for months, so a check-in may come before an opener: only the start is pinned.
-    assert.equal((await check("group-both")).shouldTrigger, true, "with both on, the chat still starts on its own");
-    assert.notEqual(
-      (await check("group-capped")).autonomousIntentKey,
+    // Quiet for six hours (not long enough for a long-absence check-in), and both characters have used up their
+    // check-ins, so only an opener can start the chat.
+    for (const chatId of ["group-both", "group-capped"]) {
+      const sent = Date.now() - 6 * HOUR;
+      autonomy.initializeActivityFromMessages(chatId, [
+        { role: "user", createdAt: new Date(sent - 1000).toISOString() },
+        { role: "assistant", characterId: "char-a", createdAt: new Date(sent).toISOString() },
+      ]);
+      for (const characterId of ["char-a", "char-b"]) {
+        autonomy.getActivityState(chatId)!.autonomousMessages.set(characterId, { count: 3, lastSentAt: sent });
+      }
+    }
+    assert.equal(
+      (await check("group-both")).autonomousIntentKey,
       "exchange_opener",
-      "two unseen exchanges pause the openers",
+      "with both on, the characters start on their own",
     );
+    assert.equal((await check("group-capped")).reason, "exchange_cap", "two unseen exchanges pause the openers");
     assert.equal((await check("group-off")).reason, "disabled", "with both switches off nothing runs");
 
     const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");

@@ -252,6 +252,8 @@ export function useAutonomousMessaging(
       let produced: boolean | undefined = false;
       let shouldSchedulePoll = true;
       const afterUser = autonomousIntentKey === "exchange_after_user";
+      // A message you send while this reply generates ends the chain, even if the reply still finishes.
+      const userTurn = userTurnRef.current;
       // Stop ends the chain, even when the stopped reply was already partly saved.
       let generationController: AbortController | undefined;
       const unsubscribe = useChatStore.subscribe((state) => {
@@ -289,9 +291,14 @@ export function useAutonomousMessaging(
 
       // In group chats: check if another character wants to reply to what was just said
       const stopped = generationController?.signal.aborted === true;
-      if (produced && !stopped && exchangesEnabled && chainExchangeReplies !== false) {
+      if (
+        produced &&
+        !stopped &&
+        userTurnRef.current === userTurn &&
+        exchangesEnabled &&
+        chainExchangeReplies !== false
+      ) {
         try {
-          const userTurn = userTurnRef.current;
           const exchange = await api.post<AutonomousCheckResult>("/conversation/autonomous/exchange", {
             chatId,
             lastSpeakerCharId: characterId,
