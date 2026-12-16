@@ -1376,6 +1376,8 @@ export function ChatSummaryPanel({
         ? {
             id: entry.id,
             title,
+            // "" clears a timeframe: the server keeps fields a replace leaves out.
+            timeframe: entry.timeframe?.trim() ?? "",
             content,
             tokenEstimate: estimateChatSummaryTokens(content),
           }
