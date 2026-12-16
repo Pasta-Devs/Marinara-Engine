@@ -2228,8 +2228,15 @@ export function useBulkExportChats() {
 export function useBranchChat() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ chatId, upToMessageId }: { chatId: string; upToMessageId?: string }) =>
-      api.post<Chat>(`/chats/${chatId}/branch`, { upToMessageId }),
+    mutationFn: ({
+      chatId,
+      upToMessageId,
+      branchName,
+    }: {
+      chatId: string;
+      upToMessageId?: string;
+      branchName?: string;
+    }) => api.post<Chat>(`/chats/${chatId}/branch`, { upToMessageId, branchName }),
     onSuccess: (newChat, { chatId }) => {
       if (newChat) {
         copyLocalSpriteVisualSettings(chatId, newChat.id);

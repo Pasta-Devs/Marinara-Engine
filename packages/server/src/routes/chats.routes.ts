@@ -223,6 +223,7 @@ import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../servic
 import { newId } from "../utils/id-generator.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
+import { resolveBranchName } from "../services/chat-branch-name.js";
 import {
   isStoryTranscriptMessage,
   renderTranscriptHtml,
@@ -5786,7 +5787,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       )
       .sort((left, right) => left.messageIndex - right.messageIndex || left.swipeIndex - right.swipeIndex);
 
-    const branchName = typeof metadata.branchName === "string" ? metadata.branchName : "";
+    // An excerpt leaves the branch name out of its title and header: a name suggested from the fork
+    // message would carry text from outside the range.
+    const branchName = !range && typeof metadata.branchName === "string" ? metadata.branchName : "";
 
     // Build a characterId → name map for all characters in this chat
     const charNameMap = new Map<string, string>();
@@ -6236,7 +6239,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Scene chats cannot be branched" });
     }
 
-    const { upToMessageId } = (req.body ?? {}) as { upToMessageId?: string };
+    const { upToMessageId, branchName: requestedBranchName } = (req.body ?? {}) as {
+      upToMessageId?: string;
+      branchName?: unknown;
+    };
 
     // Summary ownership, messages and swipes are read together under the queue the manual hides hold, so a hide
     // that lands in between can't be undone in the copy by a stale ownership snapshot.
@@ -6534,17 +6540,35 @@ export async function chatsRoutes(app: FastifyInstance) {
     // be stale by the time the engine rows are copied further down, so the copy loop raises the
     // floor a second time against what it actually copied.
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
-    await storage.updateMetadata(newChat.id, {
-      ...settingsToKeep,
-      branchName: "New Branch",
-      branchParentChatId: sourceChat.id,
-      branchParentMessageId: forkSourceMessage?.id ?? null,
-      branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
-      summary: compileChatSummaryEntries(inheritedEntries),
-      summaryEntries: inheritedEntries,
-      ...(inheritedLastAutomaticSummaryMessageId
-        ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
-        : {}),
+    // One branch at a time per group reads the taken names and saves its own, so two branches
+    // made at once cannot both keep the same name. A rename at the same moment is not covered:
+    // names may repeat, and the number is a convenience. The key is not a chat id, so this never
+    // waits on a chat's own metadata writes.
+    await withChatMetadataPatchQueue(`branch-name:${groupId}`, async () => {
+      let takenNames: string[] = [];
+      try {
+        takenNames = (await storage.listByGroup(groupId))
+          .filter((chat) => chat.id !== newChat.id)
+          .map((chat) => {
+            const siblingName = parseChatMetadata(chat.metadata).branchName;
+            return typeof siblingName === "string" && siblingName.trim() ? siblingName : chat.name;
+          });
+      } catch (err) {
+        // The name is a label: a failed lookup must not fail the branch, it only skips the suffix.
+        logger.warn(err, "Failed to read sibling branch names while branching chat");
+      }
+      await storage.updateMetadata(newChat.id, {
+        ...settingsToKeep,
+        branchName: resolveBranchName(requestedBranchName, takenNames),
+        branchParentChatId: sourceChat.id,
+        branchParentMessageId: forkSourceMessage?.id ?? null,
+        branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
+        summary: compileChatSummaryEntries(inheritedEntries),
+        summaryEntries: inheritedEntries,
+        ...(inheritedLastAutomaticSummaryMessageId
+          ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
+          : {}),
+      });
     });
     try {
       await createCharactersStorage(app.db).copyCardFieldAlternativePicks(sourceChat.id, newChat.id);
