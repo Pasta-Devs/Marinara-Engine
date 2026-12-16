@@ -19,6 +19,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -66,6 +67,7 @@ app.decorate("db", db);
 app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
+await app.register(appSettingsRoutes, { prefix: "/api/app-settings" });
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
   const address = provider.address();
@@ -216,8 +218,28 @@ try {
   const storyCards = async () =>
     (await chats.listMessages(roleplay.id)).filter((message) => Boolean(extraOf(message).roleplayStoryInfluence));
 
-  // 1. Deleting an already-consumed Roleplay story card skips Message Trash, strips connectedInfluences across all
-  //    swipes of the reply that used it, and removes the sister "Passed to" entry on the Conversation message.
+  // 1. Enable Message Trash so the bypass is actually exercised: an ordinary Roleplay message goes to trash,
+  //    while deleting an already-consumed story card bypasses trash, strips connectedInfluences across all swipes
+  //    of the reply that used it, and removes the sister "Passed to" entry on the Conversation message.
+  const enableTrash = await app.inject({
+    method: "PUT",
+    url: "/api/app-settings/features",
+    payload: { messageTrash: true },
+  });
+  assert.equal(enableTrash.statusCode, 200, enableTrash.body);
+  const ordinaryMsg = await chats.createMessage({
+    chatId: roleplay.id,
+    role: "user",
+    content: "ordinary control message",
+  });
+  assert.ok(ordinaryMsg);
+  const deleteOrdinary = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${roleplay.id}/messages/${ordinaryMsg.id}`,
+  });
+  assert.equal(deleteOrdinary.statusCode, 200, deleteOrdinary.body);
+  assert.deepEqual(JSON.parse(deleteOrdinary.body), { trashed: true, trashedCount: 1 });
+
   const deleteConsumed = await app.inject({
     method: "DELETE",
     url: `/api/chats/${roleplay.id}/messages/${storyRow.id}`,
@@ -231,6 +253,11 @@ try {
   for (const swipe of await chats.getSwipes(saved.id)) {
     assert.deepEqual(extraOf(swipe).connectedInfluences, [], "every swipe drops the deleted influence");
   }
+  await app.inject({
+    method: "PUT",
+    url: "/api/app-settings/features",
+    payload: { messageTrash: false },
+  });
 
   // 2. Deleting a pending Roleplay story card cancels the queued influence and removes the sister "Passed to" card.
   const anchor2 = await chats.createMessage({
@@ -391,6 +418,93 @@ try {
   assert.equal(regenConv2.statusCode, 200, regenConv2.body);
   assert.deepEqual(await pending(), []);
   assert.equal((await storyCards()).length, 0);
+
+  // 7. Deleting copied influence cards in branched chats must never mutate the original linked chats.
+  const origAnchor = await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "original branch source",
+  });
+  assert.ok(origAnchor);
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "Original live steer." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: origAnchor.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  const origInfluenceId = (extraOf(await chats.getMessage(origAnchor.id)).sentInfluences as any[])[0].influenceId;
+  const branchedRoleplay = await chats.create({
+    name: "Night Market (branch)",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  const branchedConv = await chats.create({
+    name: "Texts with Raven (branch)",
+    mode: "conversation",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(branchedRoleplay && branchedConv);
+  const clonedStoryCard = await chats.createMessage({
+    chatId: branchedRoleplay.id,
+    role: "system",
+    content: "Original live steer.",
+    extra: {
+      hiddenFromAI: true,
+      roleplayStoryInfluence: {
+        influenceId: origInfluenceId,
+        sourceChatId: conversation.id,
+        sourceChatName: "Texts with Raven",
+        sourceMessageId: origAnchor.id,
+        characterId: raven.id,
+        characterName: "Raven",
+      },
+    },
+  });
+  const clonedPassedTo = await chats.createMessage({
+    chatId: branchedConv.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "cloned branch source",
+    extra: {
+      sentInfluences: [
+        {
+          influenceId: origInfluenceId,
+          targetChatId: roleplay.id,
+          targetChatName: "Night Market",
+          content: "Original live steer.",
+        },
+      ],
+    },
+  });
+  assert.ok(clonedStoryCard && clonedPassedTo);
+
+  const delBranchStory = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${branchedRoleplay.id}/messages/${clonedStoryCard.id}`,
+  });
+  assert.equal(delBranchStory.statusCode, 200, delBranchStory.body);
+  assert.deepEqual(await pending(), ["Original live steer."], "branch story-card delete keeps original queue");
+  assert.equal(
+    (extraOf(await chats.getMessage(origAnchor.id)).sentInfluences as any[]).length,
+    1,
+    "branch story-card delete keeps original Passed-to card",
+  );
+
+  const delBranchPassed = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${branchedConv.id}/influences/${origInfluenceId}?sourceMessageId=${clonedPassedTo.id}`,
+  });
+  assert.equal(delBranchPassed.statusCode, 200, delBranchPassed.body);
+  assert.deepEqual(extraOf(await chats.getMessage(clonedPassedTo.id)).sentInfluences, []);
+  assert.deepEqual(await pending(), ["Original live steer."], "branch Passed-to delete keeps original queue");
+  assert.equal((await storyCards()).length, 1, "branch Passed-to delete keeps original Roleplay story card");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

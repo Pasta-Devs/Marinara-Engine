@@ -87,6 +87,11 @@ export interface RemoveInfluenceOptions {
    * If another turn already consumed it, leave its story cards and history untouched.
    */
   pendingOnly?: boolean;
+  /**
+   * When true, remove only records local to the originating chat (used when deleting a copied card in a branched
+   * chat so the original linked chats and live `ooc_influences` row stay untouched).
+   */
+  localOnly?: boolean;
   /** Optional pre-fetched target messages list to avoid rescanning when clearing a batch. */
   prefetchedTargetMessages?: StoredMessage[];
 }
@@ -162,6 +167,57 @@ async function findConnectedInfluenceMessageIds(
 }
 
 /**
+ * Verify whether a target chat (Roleplay/Game) owns the sister `sentInfluences` receipt on `sourceChatId`
+ * (guards against branched Roleplay chats that copied `roleplayStoryInfluence` pointing to the original Conversation).
+ */
+async function sourceReceiptBelongsToTarget(
+  chats: Pick<InfluenceLifecycleStore, "getMessage" | "getSwipes" | "listMessages">,
+  sourceChatId: string,
+  sourceMessageId: string | null,
+  influenceId: string,
+  targetChatId: string,
+): Promise<boolean> {
+  if (sourceMessageId) {
+    const message = await chats.getMessage(sourceMessageId);
+    if (!message || message.chatId !== sourceChatId) return false;
+    const match = await findSentInfluenceOnMessage(chats, message.id, message.extra, influenceId);
+    return match?.targetChatId === targetChatId;
+  }
+  const messages = await chats.listMessages(sourceChatId);
+  for (const message of messages) {
+    if (message.role !== "assistant" || !extraMentionsId(message.extra, influenceId)) continue;
+    const match = getConversationSentInfluences(parseJsonRecord(message.extra)).find(
+      (item) => item.influenceId === influenceId,
+    );
+    if (match) return match.targetChatId === targetChatId;
+  }
+  return false;
+}
+
+/**
+ * Verify whether a Conversation message owns the target chat's story card when no `ooc_influences` row exists
+ * (guards against branched Conversation chats that copied `sentInfluences` pointing to the original Roleplay).
+ */
+async function targetCardBelongsToSource(
+  chats: Pick<InfluenceLifecycleStore, "listMessages">,
+  targetChatId: string,
+  influenceId: string,
+  sourceChatId: string,
+  sourceMessageId: string | null,
+): Promise<boolean> {
+  const targetMessages = await chats.listMessages(targetChatId);
+  for (const message of targetMessages) {
+    if (!extraMentionsId(message.extra, influenceId)) continue;
+    const story = getRoleplayStoryInfluence(parseJsonRecord(message.extra));
+    if (story?.influenceId !== influenceId) continue;
+    if (story.sourceChatId !== sourceChatId) return false;
+    if (story.sourceMessageId && sourceMessageId && story.sourceMessageId !== sourceMessageId) return false;
+    return true;
+  }
+  return false;
+}
+
+/**
  * Remove one influence everywhere it lives: the `ooc_influences` queue row, the Roleplay `From your texts`
  * story card, the Conversation message's `sentInfluences` entry, and (by default) any Roleplay reply's
  * saved `connectedInfluences` history across all swipes.
@@ -169,8 +225,9 @@ async function findConnectedInfluenceMessageIds(
  * Ordering:
  * - `pendingOnly: true`: atomically delete the pending `ooc_influences` row FIRST so a concurrently consumed
  *   influence never loses its cards or history.
- * - Explicit delete (`pendingOnly: false`): remove sister cards and extras FIRST and delete the `ooc_influences`
- *   row LAST so any mid-way write failure keeps the influence identifiable on retry from the same chat.
+ * - Explicit delete (`pendingOnly: false`): strip `connectedInfluences` and `sentInfluences` FIRST, then delete
+ *   target story cards, then delete the `ooc_influences` row LAST so any mid-way write failure (even rowless
+ *   deletes after a disconnect) keeps an identifying record on the originating chat for retry.
  */
 export async function removeInfluenceEverywhere(
   chats: InfluenceLifecycleStore,
@@ -181,15 +238,18 @@ export async function removeInfluenceEverywhere(
     skipStoryCardMessageId = null,
     stripConnectedHistory = true,
     pendingOnly = false,
+    localOnly = false,
     prefetchedTargetMessages,
   } = options;
   let targetChatId = options.targetChatId ?? null;
   let sourceChatId = options.sourceChatId ?? null;
   let sourceMessageId = options.sourceMessageId ?? null;
 
-  const existingRow = targetChatId
-    ? await chats.getInfluenceById(influenceId, targetChatId)
-    : await chats.getInfluenceById(influenceId);
+  const existingRow = localOnly
+    ? null
+    : targetChatId
+      ? await chats.getInfluenceById(influenceId, targetChatId)
+      : await chats.getInfluenceById(influenceId);
 
   if (existingRow) {
     targetChatId = targetChatId ?? existingRow.targetChatId;
@@ -197,11 +257,11 @@ export async function removeInfluenceEverywhere(
     sourceMessageId = sourceMessageId ?? existingRow.anchorMessageId ?? null;
   }
 
-  if (!targetChatId && sourceChatId) {
+  if (!localOnly && !targetChatId && sourceChatId) {
     const sourceChat = await chats.getById(sourceChatId);
     if (typeof sourceChat?.connectedChatId === "string") targetChatId = sourceChat.connectedChatId;
   }
-  if (!sourceChatId && targetChatId) {
+  if (!localOnly && !sourceChatId && targetChatId) {
     const targetChat = await chats.getById(targetChatId);
     if (typeof targetChat?.connectedChatId === "string") sourceChatId = targetChat.connectedChatId;
   }
@@ -210,6 +270,7 @@ export async function removeInfluenceEverywhere(
   let removed = false;
 
   if (pendingOnly) {
+    if (localOnly) return { removed: false, affectedChatIds: [] };
     const deletedPending = await chats.deletePendingInfluence(
       influenceId,
       existingRow?.targetChatId ?? targetChatId ?? undefined,
@@ -226,25 +287,21 @@ export async function removeInfluenceEverywhere(
     removed = true;
   }
 
-  if (targetChatId) {
-    const targetMessages = prefetchedTargetMessages ?? (await chats.listMessages(targetChatId));
-    const storyCardIds: string[] = [];
+  const targetMessages = targetChatId ? (prefetchedTargetMessages ?? (await chats.listMessages(targetChatId))) : [];
+  const storyCardIds: string[] = [];
 
+  if (targetChatId) {
     for (const message of targetMessages) {
       if (!extraMentionsId(message.extra, influenceId)) continue;
       const extra = parseJsonRecord(message.extra);
       const story = getRoleplayStoryInfluence(extra);
       if (story?.influenceId === influenceId) {
-        if (!sourceChatId) sourceChatId = story.sourceChatId;
-        if (!sourceMessageId && story.sourceMessageId) sourceMessageId = story.sourceMessageId;
+        if (!localOnly) {
+          if (!sourceChatId) sourceChatId = story.sourceChatId;
+          if (!sourceMessageId && story.sourceMessageId) sourceMessageId = story.sourceMessageId;
+        }
         if (message.id !== skipStoryCardMessageId) storyCardIds.push(message.id);
       }
-    }
-
-    if (storyCardIds.length > 0) {
-      await chats.removeMessages(storyCardIds, targetChatId);
-      affected.add(targetChatId);
-      removed = true;
     }
 
     if (stripConnectedHistory) {
@@ -261,6 +318,8 @@ export async function removeInfluenceEverywhere(
     }
   }
 
+  // Patch the source Conversation message before removing the target story card so a rowless retry from the target
+  // chat still has its story card if the source update fails.
   if (sourceChatId) {
     const candidateSourceMessageIds: string[] = [];
     if (sourceMessageId) {
@@ -285,7 +344,13 @@ export async function removeInfluenceEverywhere(
     }
   }
 
-  if (!pendingOnly) {
+  if (targetChatId && storyCardIds.length > 0) {
+    await chats.removeMessages(storyCardIds, targetChatId);
+    affected.add(targetChatId);
+    removed = true;
+  }
+
+  if (!pendingOnly && !localOnly) {
     if (existingRow) {
       await chats.deleteInfluence(influenceId, existingRow.targetChatId);
       affected.add(existingRow.targetChatId);
@@ -302,16 +367,18 @@ export async function removeInfluenceEverywhere(
 /**
  * Scoped delete for `DELETE /api/chats/:id/influences/:influenceId`.
  * Authorizes against `:id` as either the target chat (Roleplay/Game) or the source chat (Conversation)
- * so one chat cannot delete an unrelated chat's influence by guessing an id.
+ * so one chat cannot delete an unrelated chat's influence by guessing an id, and ensures branched copies
+ * clean up only local history without mutating the original linked chats.
  */
 export async function deleteInfluenceForChat(
   chats: InfluenceLifecycleStore,
   chatId: string,
   influenceId: string,
   requestedSourceMessageId?: string | null,
-): Promise<{ found: boolean; affectedChatIds: string[] }> {
+  options: { pendingOnly?: boolean } = {},
+): Promise<{ found: boolean; removed: boolean; affectedChatIds: string[] }> {
   const chat = await chats.getById(chatId);
-  if (!chat) return { found: false, affectedChatIds: [] };
+  if (!chat) return { found: false, removed: false, affectedChatIds: [] };
 
   if (chat.mode === "conversation") {
     let matchedMessageId: string | null = null;
@@ -348,27 +415,57 @@ export async function deleteInfluenceForChat(
       }
     }
 
-    const row =
+    const rawTargetRow =
       ownedConnectedRow ??
       (matchedTargetChatId ? await chats.getInfluenceById(influenceId, matchedTargetChatId) : null);
-    const ownedRow = row && row.sourceChatId === chatId ? row : null;
+    const ownedRow =
+      rawTargetRow &&
+      rawTargetRow.sourceChatId === chatId &&
+      (!rawTargetRow.anchorMessageId || !matchedMessageId || rawTargetRow.anchorMessageId === matchedMessageId)
+        ? rawTargetRow
+        : null;
 
     if (!matchedMessageId && !ownedRow) {
-      return { found: false, affectedChatIds: [] };
+      return { found: false, removed: false, affectedChatIds: [] };
     }
+
+    // Branch safety: if a live row exists for another chat/message, or no live row exists and the target's story
+    // card belongs to a different source chat/message, treat this card as local branched history only.
+    const foreignRow = rawTargetRow !== null && ownedRow === null;
+    const targetOwnsThisSource =
+      ownedRow !== null ||
+      (!foreignRow &&
+        matchedTargetChatId !== null &&
+        (chat.connectedChatId === matchedTargetChatId ||
+          (await targetCardBelongsToSource(chats, matchedTargetChatId, influenceId, chatId, matchedMessageId))));
 
     const result = await removeInfluenceEverywhere(chats, {
       influenceId,
       sourceChatId: chatId,
       sourceMessageId: matchedMessageId ?? ownedRow?.anchorMessageId ?? null,
-      targetChatId: matchedTargetChatId ?? ownedRow?.targetChatId ?? null,
-      stripConnectedHistory: true,
+      targetChatId: targetOwnsThisSource ? (matchedTargetChatId ?? ownedRow?.targetChatId ?? null) : null,
+      stripConnectedHistory: targetOwnsThisSource,
+      localOnly: !targetOwnsThisSource,
     });
-    return { found: true, affectedChatIds: result.affectedChatIds };
+    return { found: true, removed: result.removed, affectedChatIds: result.affectedChatIds };
   }
 
   // Target chat side (Roleplay or Game).
   const row = await chats.getInfluenceById(influenceId, chatId);
+  const pendingOnly = options.pendingOnly === true;
+  if (pendingOnly) {
+    if (!row) return { found: false, removed: false, affectedChatIds: [] };
+    const result = await removeInfluenceEverywhere(chats, {
+      influenceId,
+      targetChatId: chatId,
+      sourceChatId: row.sourceChatId,
+      sourceMessageId: row.anchorMessageId ?? null,
+      stripConnectedHistory: false,
+      pendingOnly: true,
+    });
+    return { found: true, removed: result.removed, affectedChatIds: result.affectedChatIds };
+  }
+
   let storySourceChatId: string | null = null;
   let storySourceMessageId: string | null = null;
   let foundOnTargetMessage = false;
@@ -394,18 +491,26 @@ export async function deleteInfluenceForChat(
   }
 
   if (!row && !foundOnTargetMessage) {
-    return { found: false, affectedChatIds: [] };
+    return { found: false, removed: false, affectedChatIds: [] };
   }
+
+  // Branch safety: when no row exists on `chatId`, only cascade to `storySourceChatId` if that Conversation's
+  // `sentInfluences` receipt actually points back to `chatId` (not to an original parent Roleplay chat).
+  const sourceMatchesTarget =
+    row !== null ||
+    (storySourceChatId !== null &&
+      (await sourceReceiptBelongsToTarget(chats, storySourceChatId, storySourceMessageId, influenceId, chatId)));
 
   const result = await removeInfluenceEverywhere(chats, {
     influenceId,
     targetChatId: chatId,
-    sourceChatId: row?.sourceChatId ?? storySourceChatId,
-    sourceMessageId: row?.anchorMessageId ?? storySourceMessageId,
+    sourceChatId: sourceMatchesTarget ? (row?.sourceChatId ?? storySourceChatId) : null,
+    sourceMessageId: sourceMatchesTarget ? (row?.anchorMessageId ?? storySourceMessageId) : null,
     stripConnectedHistory: true,
+    localOnly: !sourceMatchesTarget,
     prefetchedTargetMessages: targetMessages,
   });
-  return { found: true, affectedChatIds: result.affectedChatIds };
+  return { found: true, removed: result.removed, affectedChatIds: result.affectedChatIds };
 }
 
 /**
@@ -443,11 +548,11 @@ export async function clearPendingInfluencesForChat(
 }
 
 /**
- * Cascade influence cleanup before one or more messages in `chatId` are deleted:
- * - Deleting a Roleplay `From your texts` card removes its queued row, sister `Passed to` card, and saved
- *   `connectedInfluences` history.
- * - Deleting a Conversation assistant message removes any still-pending influences anchored on it (and their
- *   sister Roleplay story cards), leaving already-consumed story history intact.
+ * Cascade influence cleanup inside message deletion before removing rows:
+ * - Deleting a Roleplay `From your texts` card removes its queued row, sister `Passed to` card (only when this
+ *   chat owns the influence, never from a branched copy), and local `connectedInfluences` history.
+ * - Deleting a Conversation assistant message removes any still-pending influences owned by that chat/message
+ *   (and their sister Roleplay story cards), leaving already-consumed story history intact.
  */
 export async function cleanupDeletedMessagesInfluences(
   chats: InfluenceLifecycleStore,
@@ -467,13 +572,24 @@ export async function cleanupDeletedMessagesInfluences(
     const extra = parseJsonRecord(message.extra);
     const story = getRoleplayStoryInfluence(extra);
     if (story) {
+      const row = await chats.getInfluenceById(story.influenceId, chatId);
+      const sourceMatchesTarget =
+        row !== null ||
+        (await sourceReceiptBelongsToTarget(
+          chats,
+          story.sourceChatId,
+          story.sourceMessageId,
+          story.influenceId,
+          chatId,
+        ));
       const result = await removeInfluenceEverywhere(chats, {
         influenceId: story.influenceId,
         targetChatId: chatId,
-        sourceChatId: story.sourceChatId,
-        sourceMessageId: story.sourceMessageId,
+        sourceChatId: sourceMatchesTarget ? story.sourceChatId : null,
+        sourceMessageId: sourceMatchesTarget ? story.sourceMessageId : null,
         skipStoryCardMessageId: message.id,
         stripConnectedHistory: true,
+        localOnly: !sourceMatchesTarget,
       });
       for (const id of result.affectedChatIds) affected.add(id);
       continue;
@@ -572,7 +688,11 @@ export async function cancelPendingInfluencesForRegeneratedMessage(
   return { cancelledCount, affectedChatIds: [...affected] };
 }
 
-/** Cancel still-pending influences that were sent by deleted Conversation swipe(s), matched by stable influenceId. */
+/**
+ * Cancel still-pending influences owned by deleted Conversation swipe(s), matched by stable influenceId.
+ * Verifies the live row's `sourceChatId` and `anchorMessageId` so deleting a swipe in a branched copy
+ * never removes the original linked chat's pending influence.
+ */
 export async function cleanupDeletedSwipePendingInfluences(
   chats: InfluenceLifecycleStore,
   sourceChatId: string,
@@ -586,9 +706,18 @@ export async function cleanupDeletedSwipePendingInfluences(
     for (const sent of getConversationSentInfluences(parseJsonRecord(swipe.extra))) {
       if (seen.has(sent.influenceId)) continue;
       seen.add(sent.influenceId);
+      const row = await chats.getInfluenceById(sent.influenceId, sent.targetChatId);
+      if (
+        !row ||
+        row.consumed !== "false" ||
+        row.sourceChatId !== sourceChatId ||
+        (row.anchorMessageId && row.anchorMessageId !== messageId)
+      ) {
+        continue;
+      }
       const result = await removeInfluenceEverywhere(chats, {
-        influenceId: sent.influenceId,
-        targetChatId: sent.targetChatId,
+        influenceId: row.id,
+        targetChatId: row.targetChatId,
         sourceChatId,
         sourceMessageId: messageId,
         stripConnectedHistory: false,
@@ -601,22 +730,40 @@ export async function cleanupDeletedSwipePendingInfluences(
   return [...affected];
 }
 
-/** Collect every `targetChatId` referenced by `sentInfluences` across a message and its swipes before deletion. */
-export async function collectMessageSentInfluenceTargets(
-  chats: Pick<InfluenceLifecycleStore, "getSwipes">,
-  message: { id: string; role: string; extra?: unknown },
-): Promise<string[]> {
-  if (message.role !== "assistant") return [];
-  const targets = new Set<string>();
-  for (const sent of getConversationSentInfluences(parseJsonRecord(message.extra))) {
-    targets.add(sent.targetChatId);
-  }
-  for (const swipe of await chats.getSwipes(message.id)) {
-    for (const sent of getConversationSentInfluences(parseJsonRecord(swipe.extra))) {
+/**
+ * Batch-collect `targetChatId`s referenced by `sentInfluences` across Conversation assistant messages and
+ * their swipes before deletion, using a single `listSwipesByMessageIds` call and skipping non-Conversation chats.
+ */
+export async function collectMessagesSentInfluenceTargets(
+  chats: Pick<InfluenceLifecycleStore, "listSwipesByMessageIds">,
+  chatMode: string | null | undefined,
+  messages: Array<{ id: string; role: string; extra?: unknown }>,
+): Promise<Map<string, string[]>> {
+  const byMessageId = new Map<string, Set<string>>();
+  if (chatMode !== "conversation") return new Map();
+
+  const assistantIds: string[] = [];
+  for (const message of messages) {
+    if (message.role !== "assistant") continue;
+    assistantIds.push(message.id);
+    const targets = new Set<string>();
+    for (const sent of getConversationSentInfluences(parseJsonRecord(message.extra))) {
       targets.add(sent.targetChatId);
     }
+    byMessageId.set(message.id, targets);
   }
-  return [...targets];
+
+  if (assistantIds.length > 0) {
+    for (const swipe of await chats.listSwipesByMessageIds(assistantIds)) {
+      const targets = byMessageId.get(swipe.messageId);
+      if (!targets) continue;
+      for (const sent of getConversationSentInfluences(parseJsonRecord(swipe.extra))) {
+        targets.add(sent.targetChatId);
+      }
+    }
+  }
+
+  return new Map([...byMessageId.entries()].map(([id, targets]) => [id, [...targets]]));
 }
 
 async function findSentInfluenceOnMessage(

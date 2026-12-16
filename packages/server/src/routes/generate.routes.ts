@@ -12747,7 +12747,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 };
               }
             }
-            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            // Reconcile against the fitted prompt: if last-resort context fitting evicted the connected-influence
+            // injection block, do not record or consume influences the model never received (#10870).
+            const influenceBlockSent =
+              connectedInfluenceUse !== null &&
+              (connectedInfluenceUse.influences.length === 0 ||
+                finalPromptSent.some(
+                  (message) =>
+                    message.content.includes("<story_texts>") || message.content.includes("<ooc_influences>"),
+                ));
+            const influencesUsed =
+              chatMode === "roleplay" && !input.continueMessageId && influenceBlockSent ? connectedInfluenceUse : null;
             if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
             // Whether the message that keeps them was saved; with split parts that is the first part.
             let influencesOwnerSaved: boolean | null = null;
@@ -16670,15 +16680,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
 
         // Regenerating a Conversation reply cancels any still-pending influences from its previous swipe(s)
-        // before the new swipe's own commands run, so regenerating never stacks duplicates (#10870).
-        // Failures here are isolated from the already-saved reply and unrelated commands, and skip only
-        // replacement `<influence>` commands so a retry can finish cleanup without stacking.
+        // as soon as the replacement swipe is committed — even if Stop arrived right after save — so regenerating
+        // never leaves stale pending influences behind (#10870). Failures here are isolated from the already-saved
+        // reply and unrelated commands, and skip only replacement `<influence>` commands until cleanup succeeds.
         let regenerateInfluenceCleanupFailed = false;
         if (
           chatMode === "conversation" &&
           input.regenerateMessageId &&
-          lastSavedMsg?.id === input.regenerateMessageId &&
-          !generationSignal.aborted
+          lastSavedMsg?.id === input.regenerateMessageId
         ) {
           try {
             const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
@@ -16686,17 +16695,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               input.chatId,
               input.regenerateMessageId,
             );
-            for (const affectedChatId of cancelled.affectedChatIds) {
-              if (affectedChatId === input.chatId) continue;
-              sendSseEvent(reply, {
-                type: "assistant_action",
-                data: {
-                  action: "influence_removed",
-                  chatId: input.chatId,
-                  messageId: input.regenerateMessageId,
-                  targetChatId: affectedChatId,
-                },
-              });
+            if (!generationSignal.aborted) {
+              for (const affectedChatId of cancelled.affectedChatIds) {
+                if (affectedChatId === input.chatId) continue;
+                sendSseEvent(reply, {
+                  type: "assistant_action",
+                  data: {
+                    action: "influence_removed",
+                    chatId: input.chatId,
+                    messageId: input.regenerateMessageId,
+                    targetChatId: affectedChatId,
+                  },
+                });
+              }
             }
           } catch (err) {
             regenerateInfluenceCleanupFailed = true;

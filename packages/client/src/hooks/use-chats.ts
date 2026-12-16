@@ -799,17 +799,23 @@ export function useChatPendingInfluences(chatId: string | null, enabled = true) 
 export function useDeleteChatInfluence(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: string | { influenceId: string; sourceMessageId?: string | null }) => {
+    mutationFn: (input: string | { influenceId: string; sourceMessageId?: string | null; pendingOnly?: boolean }) => {
       if (!chatId) throw new Error("Chat ID is required");
-      const { influenceId, sourceMessageId } =
-        typeof input === "string" ? { influenceId: input, sourceMessageId: null } : input;
-      const query = sourceMessageId ? `?sourceMessageId=${encodeURIComponent(sourceMessageId)}` : "";
+      const { influenceId, sourceMessageId, pendingOnly } =
+        typeof input === "string" ? { influenceId: input, sourceMessageId: null, pendingOnly: false } : input;
+      const params = new URLSearchParams();
+      if (sourceMessageId) params.set("sourceMessageId", sourceMessageId);
+      if (pendingOnly) params.set("pendingOnly", "true");
+      const query = params.size > 0 ? `?${params.toString()}` : "";
       return api.delete<{ deleted: boolean; affectedChatIds?: string[] }>(
         `/chats/${chatId}/influences/${encodeURIComponent(influenceId)}${query}`,
       );
     },
     onSuccess: (result) => {
       invalidateInfluenceAffectedChats(qc, chatId, result?.affectedChatIds);
+    },
+    onError: (error) => {
+      toast.error(chatMutationErrorMessage(error, translate("roleplay.linkedChat.removeInfluenceFailed")));
     },
   });
 }
@@ -823,6 +829,9 @@ export function useClearChatInfluences(chatId: string | null) {
     },
     onSuccess: (result) => {
       invalidateInfluenceAffectedChats(qc, chatId, result?.affectedChatIds);
+    },
+    onError: (error) => {
+      toast.error(chatMutationErrorMessage(error, translate("roleplay.linkedChat.clearPendingInfluencesFailed")));
     },
   });
 }

@@ -834,6 +834,7 @@ async function refreshMessagesAuthoritatively(
 
   // Also refresh the total message count used for absolute numbering
   qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
+  qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
   qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
   // Peek windows (sidebar hover, secret-plot panel) cache the same rows under
   // their own limit-keyed queries; a mounted panel must not keep serving a

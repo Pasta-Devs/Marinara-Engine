@@ -169,6 +169,7 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
     await page.getByRole("button", { name: "Remove influence", exact: true }).click();
     await expect(passedToDelete).toHaveCount(0);
     await openChat(page, roleplay.id, "dark");
+    await expect(page.locator('[data-linked-chat-card="dm"]')).toContainText("Text from Raven");
     await expect(page.locator('[data-linked-chat-card="from-texts"]')).toHaveCount(0);
 
     // A deleted chat leaves the card as a record, without Open chat.
