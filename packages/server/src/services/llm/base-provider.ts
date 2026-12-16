@@ -517,8 +517,9 @@ function findOldestRemovableConversationBlock(
 }
 
 const HISTORY_OPEN_PREFIX = /^(?:<(chat|recent)_history>\n|## (Chat|Recent) History\n)/;
-// A private note may follow the closing tag (appendRoleplayMessageNotes), so the tag need not end the message.
-const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>(?:\n|$)/;
+// The closing tag ends the message, or only private notes follow it (appendRoleplayMessageNotes). A closing tag quoted
+// earlier in a message is not the boundary.
+const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>(?:\n\n\[The user's private note on this message[\s\S]*)?$/;
 
 /**
  * Remove the oldest history block and keep the history wrapper whole: when the removed message opened

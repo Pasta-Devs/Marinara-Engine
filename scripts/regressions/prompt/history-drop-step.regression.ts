@@ -319,6 +319,27 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a closing tag quoted inside an old message is not the end of the history part",
+    run() {
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        {
+          role: "user",
+          content: `<chat_history>\nOLD it ends with\n</chat_history>\nlike that ${"word ".repeat(2000)}`,
+          contextKind: "history",
+        },
+        { role: "assistant", content: "KEPT_REPLY", contextKind: "history" },
+        { role: "user", content: "QUESTION?\n</chat_history>", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, { maxContext: 1200, maxTokens: 200 }).messages;
+      assert.ok(!fitted.some((message) => message.content.includes("OLD")), "the fixture is over budget");
+      assert.ok(
+        fitted.some((message) => message.content === "<chat_history>\nKEPT_REPLY"),
+        "the tag still moves",
+      );
+    },
+  },
+  {
     name: "rounding up to a step stops before the newest user message even when nothing must keep it",
     run() {
       // An auxiliary fit (no keepLatestUserTurn) ending with a reply: the budget drops only the old reply, and a step of
