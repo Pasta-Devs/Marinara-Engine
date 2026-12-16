@@ -274,6 +274,39 @@ try {
   );
   assert.equal((await chats.list()).length, chatCount, "no private thread for someone outside both casts");
   assert.equal((await chats.listMessages(roleplay.id)).length, roleplayRows, "no receipt in the Roleplay");
+
+  // A text that fails to save takes its new story card with it, in a chat that already existed.
+  await chats.createMessage({
+    chatId: roleplay.id,
+    role: "assistant",
+    characterId: null,
+    content: "*Rain on the glass.*",
+  });
+  const linkedRows = (await chats.listMessages(conversation.id)).length;
+  const failingChats = new Proxy(chats, {
+    get(target, key) {
+      const value = Reflect.get(target, key);
+      if (key === "createMessage") {
+        return async (message: { role: string }) => {
+          if (message.role === "user") throw new Error("disk full");
+          return value.call(target, message);
+        };
+      }
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  }) as typeof chats;
+  await assert.rejects(
+    sendPersonaRoleplayDm({
+      chats: failingChats,
+      roleplayChatId: roleplay.id,
+      characterId: raven.id,
+      characterName: "Raven",
+      personaName: "Ylli",
+      message: "This one won't save.",
+    }),
+    /disk full/,
+  );
+  assert.equal((await chats.listMessages(conversation.id)).length, linkedRows, "no orphan story card");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

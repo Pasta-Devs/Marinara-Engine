@@ -37,6 +37,7 @@ type ChatsStore = {
   getById(id: string): Promise<ChatRow | null>;
   list(): Promise<ChatRow[]>;
   listMessages(chatId: string): Promise<MessageRow[]>;
+  removeMessage(id: string): Promise<unknown>;
   create(input: {
     name: string;
     mode: string;
@@ -281,6 +282,7 @@ export async function sendPersonaRoleplayDm(args: {
   // Private: the text didn't go to the linked chat, asked for or as the fallback.
   const isPrivate = targetChat.id !== linkedId;
   let sent: Awaited<ReturnType<ChatsStore["createMessage"]>>;
+  let newCard: Awaited<ReturnType<typeof ensureRoleplayContextCard>> = null;
   try {
     if (isPrivate) {
       await args.chats.patchMetadata(targetChat.id, {
@@ -291,7 +293,7 @@ export async function sendPersonaRoleplayDm(args: {
       });
     }
     if (storyText) {
-      await ensureRoleplayContextCard(args.chats, {
+      newCard = await ensureRoleplayContextCard(args.chats, {
         targetChatId: targetChat.id,
         roleplayChat,
         sourceMessageId: storySoFar!.id as string,
@@ -318,7 +320,9 @@ export async function sendPersonaRoleplayDm(args: {
       },
     });
   } catch (error) {
+    // Nothing reaches the chat without the text: drop a story card this send added to an existing chat too.
     if (created) await args.chats.remove(targetChat.id).catch(() => undefined);
+    else if (typeof newCard?.id === "string") await args.chats.removeMessage(newCard.id).catch(() => undefined);
     throw error;
   }
   if (typeof sent?.id !== "string") throw new Error("Failed to save the DM");
