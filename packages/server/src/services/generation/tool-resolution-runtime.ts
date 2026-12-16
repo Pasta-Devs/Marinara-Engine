@@ -50,6 +50,7 @@ import {
   getZonedDateParts,
   resolveConversationTimeZone,
 } from "../conversation/timezone.js";
+import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 const LORE_SEARCH_MIN_SIMILARITY = 0.25;
@@ -1141,7 +1142,12 @@ async function resolveToolRuntime(
     if (message.role !== "user" && message.role !== "assistant") {
       return { error: "Only user or assistant messages can be edited.", messageId: input.messageId };
     }
-    await chats.updateMessageContent(input.messageId, input.content);
+    // Conversation agents read each message after its [DD.MM HH:MM] send time (#10885). That stamp is the prompt's,
+    // so an edit that copies it saves the text alone, as a Conversation reply does.
+    const content =
+      agentContext.chatMode === "conversation" ? stripConversationPromptTimestamps(input.content) : input.content;
+    if (!content) return { error: "edit_chat_message requires non-empty content", messageId: input.messageId };
+    await chats.updateMessageContent(input.messageId, content);
     return {
       applied: true,
       messageId: input.messageId,

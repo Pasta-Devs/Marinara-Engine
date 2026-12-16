@@ -686,16 +686,14 @@ assert.equal(customResult.result, "historical-ok");
 const deniedResult = await callTool(composedAgent, "invalid_probe", {});
 assert.match(String(deniedResult.error), /not allowed/i, "invalid custom schemas must not enter the allowlist");
 
-const editAgent = makeAgent("editor", "custom-editor", {
-  enabledTools: ["edit_chat_message"],
-  customCapabilities: { edit_messages: true },
-});
-await resolveAgentGenerationTools({
+const editorSettings = { enabledTools: ["edit_chat_message"], customCapabilities: { edit_messages: true } };
+const editAgent = makeAgent("editor", "custom-editor", editorSettings);
+const editToolArgs: Parameters<typeof resolveAgentGenerationTools>[0] = {
   requestBody: {},
   chatId: "retry-chat",
   chatMetadata: metadata,
   chats: {
-    getMessage: async (id) => ({ id, chatId: "another-chat", role: "assistant" }),
+    getMessage: async (id: string) => ({ id, chatId: "another-chat", role: "assistant" }),
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
     // Summary entries live in their own table (#10629); these chats have none.
@@ -722,12 +720,37 @@ await resolveAgentGenerationTools({
   gameSpotifyMusicEnabled: false,
   agentContext: historicalContext,
   emitMetadataPatch: () => {},
-});
+};
+await resolveAgentGenerationTools(editToolArgs);
 assert.match(
   String((await callTool(editAgent, "edit_chat_message", { messageId: "other-chat-message", content: "no" })).error),
   /not found in this chat/i,
   "message editing must retain same-chat ownership enforcement",
 );
+
+// #10885: Conversation agents read each message after its [DD.MM HH:MM] send time. An edit that copies the stamp
+// saves the text alone, or the next read would show it twice; brackets anywhere else stay.
+const savedEdits: string[] = [];
+const conversationEditor = makeAgent("conversation-editor", "custom-editor", editorSettings);
+await resolveAgentGenerationTools({
+  ...editToolArgs,
+  chats: {
+    ...editToolArgs.chats,
+    getMessage: async (id: string) => ({ id, chatId: "retry-chat", role: "assistant" }),
+    updateMessageContent: async (_id: string, content: string) => {
+      savedEdits.push(content);
+      return {};
+    },
+  },
+  resolvedAgents: [conversationEditor],
+  agentContext: { ...historicalContext, chatMode: "conversation" },
+});
+const bracketsElsewhere = "Wait, [16.12 09:30] was yesterday? [laughs]";
+for (const content of ["[16.12 09:30] see you tonight", bracketsElsewhere]) {
+  const edit = await callTool(conversationEditor, "edit_chat_message", { messageId: "retry-target", content });
+  assert.equal(edit.applied, true, JSON.stringify(edit));
+}
+assert.deepEqual(savedEdits, ["see you tonight", bracketsElsewhere], "an edit saves without the copied send time");
 
 const unavailableSpotifyAgent = makeAgent("no-spotify", "custom-no-spotify", {
   enabledTools: ["roll_dice", "spotify_search"],

@@ -678,6 +678,7 @@ try {
     assert.ok(!retry.body.includes('"type":"error"'), retry.body);
     const retryPrompt = timePrompt(retryStart);
     assert.ok(retryPrompt, `${mode}: the time agent ran on the retry`);
+    assert.match(retryPrompt, /idle=\d+ days?\b/u, `${mode}: a retry counts from before the turn's message`);
     assert.ok(retryPrompt.includes(`zone=${timeZone}`), `${mode}: a retry uses the chat's zone\n${retryPrompt}`);
     checkSendTimes(mode, retryPrompt);
   }
