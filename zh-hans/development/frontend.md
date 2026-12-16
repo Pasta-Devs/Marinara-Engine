@@ -65,13 +65,13 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 ### Zustand store(客户端状态)
 
-客户端在 `packages/client/src/stores/` 下放了一组 Zustand store，用来管理界面和运行时状态。只有 `ui.store.ts` 会持久化，其余保存的是聊天、智能体、游戏、本地模型运行时、翻译、窗口和回填的运行时状态。
+客户端在 `packages/client/src/stores/` 下放了一组 Zustand store，用来管理界面和运行时状态。持久化的是 `ui.store.ts`；`modal-sizes.store.ts` 只保存可调整大小的对话框的尺寸，而且用的是自己的存储键，所以调整大小永远不会重写界面快照。其余保存的是聊天、智能体、游戏、本地模型运行时、翻译、窗口和回填的运行时状态。
 
-现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。
+现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。
 
 #### `ui.store.ts`：设置与界面外壳
 
-唯一持久化的 store(通过 Zustand 的 `persist` 中间件写入 localStorage)。它保存：
+持久化的 store(通过 Zustand 的 `persist` 中间件写入 localStorage)。除了对话框尺寸（`modal-sizes.store.ts`），所有需要持久化的内容都放在这里。它保存：
 
 - 主题：`visualTheme`(“default”或“sillytavern”)、`data-theme` 的值（dark 或 light），以及自定义配色覆盖。
 - 外观：`fontSize`、`chatFontSize`、`fontFamily`、自定义字体和光标样式。
@@ -342,7 +342,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 | 组件 | 说明 |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal` | 基础窗口，支持点击遮罩关闭、Esc 关闭、进出场动画 |
+| `Modal` | 基础窗口，支持点击遮罩关闭、Esc 关闭、进出场动画。传入 `resizeKey` 后，它在电脑上可以通过边缘和角落调整大小（始终居中），并按键把尺寸记在专用的 store `modal-sizes.store.ts` 里 |
 | `ColorPicker` | 纯色或渐变选择器，带预设色板 |
 | `ExpandedTextarea` | 全屏 portal 浮层，用于编辑大段文本 |
 | `EmojiPicker` | 可搜索的表情弹出框（portal 渲染） |
