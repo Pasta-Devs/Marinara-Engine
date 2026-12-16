@@ -4682,7 +4682,8 @@ export async function chatsRoutes(app: FastifyInstance) {
                 role: "system" as const,
                 content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
               },
-              ...mappedMessages,
+              // Tagged as history so a depth entry counts chat messages only, as in generation.
+              ...mappedMessages.map((message) => ({ ...message, contextKind: "history" as const })),
             ];
             conversationOutlets.settleVariables(promptMacroContext, lorebookResult.outlets);
             decodeDeferredRelocationConditionals(

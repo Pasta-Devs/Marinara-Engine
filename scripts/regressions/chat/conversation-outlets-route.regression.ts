@@ -69,6 +69,7 @@ try {
     characters.create(
       characterDataSchema.parse({
         name,
+        description: `${name.toUpperCase()}_DESC`,
         extensions: { conversationStatusOverride: { status: "online", createdAt: new Date().toISOString() } },
       }),
     );
@@ -274,6 +275,25 @@ try {
   );
   assertNoOutletLeft(gatedPreview.json().prompt.messages);
 
+  // Show current context counts a depth entry from the chat messages, not the instructions and Lore.
+  const eve = await character("Eve");
+  assert(eve);
+  await lorebookFor(eve.id, [
+    { name: "Eve world", content: "EVE_WORLD", position: 0 },
+    { name: "Eve deep", content: "EVE_DEPTH", position: 2, depth: 3 },
+  ]);
+  const deep = await conversation([eve.id]);
+  await send(deep);
+  const deepPeek = await app.inject({
+    method: "POST",
+    url: `/api/chats/${deep}/peek-prompt`,
+    payload: { current: true },
+  });
+  assert.equal(deepPeek.statusCode, 200, deepPeek.body);
+  const deepText = joined(deepPeek.json().messages as PromptMessage[]);
+  assert(deepText.indexOf("EVE_DEPTH") > deepText.indexOf("EVE_WORLD"), deepText);
+  assert(deepText.indexOf("EVE_WORLD") > deepText.indexOf("END_RULES"), deepText);
+
   // ── Individual group: each responder's own Outlet ───────────────────────────
   const cara = await character("Cara");
   const dov = await character("Dov");
@@ -324,7 +344,7 @@ try {
     groupChatMode: "individual",
     groupResponseOrder: "sequential",
     customSystemPrompt:
-      'CHAT_RULES\n{{#if {{outlet::persona_extras}} contains "CARA"}}IS_CARA{{else}}NOT_CARA{{/if}}\n{{#if {{outlet::missing}}}}NO{{else}}IN_{{char}}{{/if}}|OUT_{{char}}\nEND_RULES',
+      'CHAT_RULES\n{{#if {{outlet::persona_extras}} contains "CARA"}}IS_CARA{{else}}NOT_CARA{{/if}}\n{{#if {{outlet::missing}}}}NO{{else}}IN_{{char}}:{{description}}{{/if}}|OUT_{{char}}\nEND_RULES',
   });
   const gatedRequests = (await send(gatedGroup)).map(joined);
   assert.equal(gatedRequests.length, 2);
@@ -333,7 +353,7 @@ try {
   for (const prompt of gatedRequests) assert.doesNotMatch(prompt, /__MARINARA_OUTLET_|MARINARA_DEFERRED/u, prompt);
   // A decoded branch names the responder, not the shared context's character.
   for (const [prompt, own] of gatedRequests.map((prompt) => [prompt, /IS_CARA/u.test(prompt) ? "Cara" : "Dov"])) {
-    assert.match(prompt!, new RegExp(`IN_${own}\\|OUT_${own}`, "u"), prompt);
+    assert.match(prompt!, new RegExp(`IN_${own}:${own.toUpperCase()}_DESC\\|OUT_${own}`, "u"), prompt);
   }
 
   console.log("Conversation outlets route regression passed.");
