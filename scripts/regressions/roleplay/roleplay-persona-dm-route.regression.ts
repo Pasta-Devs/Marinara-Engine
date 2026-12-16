@@ -198,14 +198,34 @@ try {
   );
 
   // A story character who isn't in the linked Conversation couldn't answer there: their text goes to a private chat.
-  await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id] });
+  const ylli = await characters.createPersona({ persona: { name: "Ylli", description: "The player." } });
+  assert.ok(ylli);
+  await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id], personaId: ylli.id });
   const unlinked = (await send({ characterId: stranger.id, message: "Who are you?" })).json() as Record<
     string,
     unknown
   >;
   assert.equal(unlinked.linked, false);
   assert.equal(unlinked.replyFor, stranger.id);
-  assert.equal((await chats.getById(unlinked.chatId as string))!.name, "DM with Stranger");
+  const readExtra = (value: unknown): Record<string, any> =>
+    (typeof value === "string" ? JSON.parse(value) : (value ?? {})) as Record<string, any>;
+  const strangerChat = (await chats.getById(unlinked.chatId as string))!;
+  assert.equal(strangerChat.name, "DM with Stranger");
+  const strangerMeta =
+    typeof strangerChat.metadata === "string" ? JSON.parse(strangerChat.metadata) : strangerChat.metadata;
+  assert.equal(strangerMeta.dmOriginChatId, roleplay.id, "the fallback chat is a Roleplay DM thread");
+  const strangerReceipt = (await chats.listMessages(roleplay.id))
+    .map((row) => readExtra(row.extra).roleplayPersonaDm as { chatId?: string; private?: boolean } | undefined)
+    .find((receipt) => receipt?.chatId === unlinked.chatId);
+  assert.equal(strangerReceipt?.private, true);
+  const strangerText = (await chats.listMessages(unlinked.chatId as string)).find((row) => row.role === "user");
+  assert.equal(readExtra(strangerText?.extra).personaSnapshot?.name, "Ylli", "the text keeps who sent it");
+
+  // No link at all: a plain /dm goes to the private chat.
+  await chats.disconnectChat(roleplay.id);
+  const noLink = (await send({ characterId: raven.id, message: "Back yet?" })).json() as Record<string, unknown>;
+  assert.equal(noLink.linked, false);
+  assert.equal(noLink.chatId, first.chatId, "Raven's private chat, reused");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

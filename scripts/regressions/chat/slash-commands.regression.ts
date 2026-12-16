@@ -205,7 +205,8 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
     { characterId: "raven", message: "Where are you?", private: false },
     { characterId: "mari", message: "Just us.", private: true },
   ]);
-  assert.match(String((await dm("/dm Nobody hi")).feedback), /No character named "Nobody"/);
-  assert.match(String((await dm("/dm Raven")).feedback), /^Usage: \/dm/);
+  // Feedback goes through translateSlash, which gives back the key outside the app.
+  assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
+  assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
 }

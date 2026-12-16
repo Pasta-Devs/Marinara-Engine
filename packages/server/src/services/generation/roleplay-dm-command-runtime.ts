@@ -17,6 +17,7 @@ type ChatRow = {
   metadata?: unknown;
   characterIds?: unknown;
   personaId?: unknown;
+  personaCharacterId?: unknown;
   connectionId?: unknown;
   connectedChatId?: unknown;
 };
@@ -38,6 +39,7 @@ type ChatsStore = {
     characterIds: string[];
     groupId: string | null;
     personaId: string | null;
+    personaCharacterId?: string | null;
     promptPresetId: string | null;
     connectionId: string | null;
   }): Promise<ChatRow | null>;
@@ -193,6 +195,8 @@ async function findOrCreateRoleplayDmChat(
     characterIds: [args.targetCharId],
     groupId: null,
     personaId: typeof args.roleplayChat.personaId === "string" ? args.roleplayChat.personaId : null,
+    personaCharacterId:
+      typeof args.roleplayChat.personaCharacterId === "string" ? args.roleplayChat.personaCharacterId : null,
     promptPresetId: null,
     connectionId: typeof args.roleplayChat.connectionId === "string" ? args.roleplayChat.connectionId : null,
   });
@@ -216,6 +220,8 @@ export async function sendPersonaRoleplayDm(args: {
   personaName: string;
   message: string;
   private?: boolean;
+  /** Who sent it, as user messages keep it (`personaSnapshot`), so a later persona change doesn't rename it. */
+  personaSnapshot?: Record<string, unknown> | null;
 }) {
   const text = stripConversationPromptTimestamps(args.message).trim().slice(0, 4000);
   if (!text) throw new PersonaDmError("message is required");
@@ -249,9 +255,11 @@ export async function sendPersonaRoleplayDm(args: {
           .slice(0, 4000)
       : "";
 
+  // Private: the text didn't go to the linked chat, asked for or as the fallback.
+  const isPrivate = targetChat.id !== linkedId;
   let sent: Awaited<ReturnType<ChatsStore["createMessage"]>>;
   try {
-    if (!linkedId) {
+    if (isPrivate) {
       await args.chats.patchMetadata(targetChat.id, {
         dmOriginChatId: roleplayChat.id,
         dmOriginChatName: roleplayChat.name ?? null,
@@ -266,7 +274,7 @@ export async function sendPersonaRoleplayDm(args: {
         sourceMessageId: storySoFar!.id as string,
         sourceText: storyText,
         targetCharId: args.characterId,
-        dedupePerTarget: !linkedId,
+        dedupePerTarget: isPrivate,
       });
     }
     // The row says where it came from, so the Conversation reads the exchange as texting from the story (#10825).
@@ -282,6 +290,7 @@ export async function sendPersonaRoleplayDm(args: {
           fromPersona: true,
           characterId: args.characterId,
         },
+        ...(args.personaSnapshot ? { personaSnapshot: args.personaSnapshot } : {}),
       },
     });
   } catch (error) {
@@ -302,14 +311,14 @@ export async function sendPersonaRoleplayDm(args: {
         messageId: sent.id,
         characterId: args.characterId,
         characterName: args.characterName,
-        private: !linkedId,
+        private: isPrivate,
       },
     },
   });
   logger.info(
     "[commands] Persona DM to %s posted to %s chat %s from roleplay %s",
     args.characterName,
-    linkedId ? "linked" : "private",
+    isPrivate ? "private" : "linked",
     targetChat.id,
     roleplayChat.id,
   );
@@ -321,7 +330,7 @@ export async function sendPersonaRoleplayDm(args: {
     chatId: targetChat.id,
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
-    linked: targetChat.id === linkedId,
+    linked: !isPrivate,
     replyFor: severalInChat && !individual ? null : args.characterId,
     messageId: sent.id,
     storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,

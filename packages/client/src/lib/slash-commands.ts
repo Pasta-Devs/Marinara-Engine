@@ -918,8 +918,8 @@ const COMMANDS: SlashCommand[] = [
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
-      const usage = { handled: true, feedback: "Usage: /dm [to=private] [name] [message]" } as const;
-      if (!ctx.sendPersonaDm) return { handled: true, feedback: "/dm works in a Roleplay." };
+      const usage = async () => ({ handled: true, feedback: await translateSlash("chat.slash.dm.usage") });
+      if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
       let rest = args.trim();
       let isPrivate = false;
       const target = /^to\s*=\s*["']?(private|linked)["']?(?=\s|$)/iu.exec(rest);
@@ -927,7 +927,7 @@ const COMMANDS: SlashCommand[] = [
         isPrivate = target[1]!.toLowerCase() === "private";
         rest = rest.slice(target[0].length).trim();
       }
-      if (!rest) return usage;
+      if (!rest) return usage();
       const {
         target: who,
         requestedName,
@@ -936,12 +936,14 @@ const COMMANDS: SlashCommand[] = [
         rest,
         (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
       );
-      if (!who?.id) return { handled: true, feedback: `No character named "${requestedName}" in this story.` };
-      if (!message.trim()) return usage;
+      if (!who?.id) {
+        return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
+      }
+      if (!message.trim()) return usage();
       try {
         await ctx.sendPersonaDm({ characterId: who.id, message: message.trim(), private: isPrivate });
-      } catch (error) {
-        return { handled: true, feedback: error instanceof Error ? error.message : "The text could not be sent." };
+      } catch {
+        return { handled: true, feedback: await translateSlash("chat.slash.dm.failed") };
       }
       return { handled: true };
     },

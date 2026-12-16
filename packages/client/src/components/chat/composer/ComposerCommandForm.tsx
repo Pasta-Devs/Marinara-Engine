@@ -424,8 +424,13 @@ function ComposerCommandFormDialog({
         return field(
           "where",
           t("chat.input.forms.dm.where"),
-          () => (
-            <div className="flex flex-wrap gap-1.5">
+          ({ labelId, describedBy }) => (
+            <div
+              role="group"
+              aria-labelledby={labelId}
+              aria-describedby={describedBy}
+              className="flex flex-wrap gap-1.5"
+            >
               {([false, true] as const).map((isPrivate) => {
                 const on = values.dmPrivate === isPrivate;
                 return (

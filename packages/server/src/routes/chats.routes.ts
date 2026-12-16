@@ -2864,6 +2864,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         characterId: body.characterId,
         characterName,
         personaName: persona?.name?.trim() || "User",
+        personaSnapshot: persona ? personaSnapshotFromIdentity(persona) : null,
         message: body.message,
         private: body.private === true,
       });
