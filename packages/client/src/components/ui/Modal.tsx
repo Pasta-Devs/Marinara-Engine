@@ -197,8 +197,12 @@ export function Modal({
   // The size while a grip is dragged; saved on release.
   const [dragSize, setDragSize] = useState<ModalSize | null>(null);
   // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
+  // A drag still held when the dialog closes is dropped, so releasing it during the exit fade saves nothing.
+  const dropResizeRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!open) setDragSize(null);
+    if (open) return;
+    dropResizeRef.current?.();
+    setDragSize(null);
   }, [open]);
   useDialogFocusScope(
     open && mounted,
@@ -427,14 +431,22 @@ export function Modal({
       );
       setDragSize(last);
     };
+    // A cancelled pointer (the browser took it over) or a closed dialog drops the drag instead of saving it.
+    const drop = () => {
+      last = null;
+    };
+    dropResizeRef.current = drop;
     const onEnd = () => {
       handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointercancel", drop);
       handle.removeEventListener("lostpointercapture", onEnd);
+      if (dropResizeRef.current === drop) dropResizeRef.current = null;
       if (last) useUIStore.getState().setModalSize(resizeKey, last);
       setDragSize(null);
     };
     handle.addEventListener("pointermove", onMove);
-    // Fires on release and on cancel alike, once the capture ends.
+    handle.addEventListener("pointercancel", drop);
+    // Fires once the capture ends, after a release or a cancel.
     handle.addEventListener("lostpointercapture", onEnd);
   };
   const resizeLabel = localizeUi("ui.ui.modal.dragToResize", { value1: localizedTitle });

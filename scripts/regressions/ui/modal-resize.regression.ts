@@ -16,6 +16,7 @@ const { useUIStore, pickPersistedUIState, normalizeModalSizes } =
   await import("../../../packages/client/src/stores/ui.store.js");
 const { MODAL_RESIZE_MIN, resizeCenteredModal, resizedModalSize } =
   await import("../../../packages/client/src/lib/modal-resize.js");
+const { flowColumns } = await import("../../../packages/client/src/components/ui/card-packing.js");
 
 const START = { width: 800, height: 600 };
 const ROOM = { width: 1500, height: 900 };
@@ -80,6 +81,15 @@ const ROOM = { width: 1500, height: 900 };
     { good: { width: 900, height: 701 }, widthOnly: { width: 900 }, nan: { height: 600 } },
     "a broken side is dropped, a good one kept",
   );
+}
+
+// Two columns in reading order: a lone question stays in the first column instead of leaving it empty (#10904).
+{
+  assert.deepEqual(flowColumns([]), []);
+  assert.deepEqual(flowColumns([120]), [0], "a lone card goes in the first column");
+  assert.deepEqual(flowColumns([100, 100]), [0, 1]);
+  assert.deepEqual(flowColumns([50, 50, 100]), [0, 0, 1], "the split that keeps the columns most even");
+  assert.deepEqual(flowColumns([300, 50, 50]), [0, 1, 1]);
 }
 
 console.log("modal-resize regression passed");

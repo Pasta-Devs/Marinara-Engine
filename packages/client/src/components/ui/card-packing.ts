@@ -57,13 +57,16 @@ function pageKey(grid: HTMLElement, isCard: (child: HTMLElement) => boolean): st
     .join(",");
 }
 
-/** Flow order: the first column takes the cards up to the split that leaves the two columns most even. */
-function flowColumns(spans: number[]): Column[] {
+/**
+ * Flow order: the first column takes the cards up to the split that leaves the two columns most even. It never stays
+ * empty: a lone card goes in the first column, not the second (#10904).
+ */
+export function flowColumns(spans: number[]): Column[] {
   const total = spans.reduce((sum, span) => sum + span, 0);
   let split = 0;
   let best = Infinity;
-  let above = 0;
-  for (let index = 0; index <= spans.length; index++) {
+  let above = spans[0] ?? 0;
+  for (let index = 1; index <= spans.length; index++) {
     const taller = Math.max(above, total - above);
     if (taller < best) {
       best = taller;
