@@ -396,13 +396,17 @@ function appendPromptSectionBlocks(result: DisplaySection[], segment: PromptSegm
     return;
   }
 
-  if (/^## Last Message\n?/i.test(segment.content)) {
-    result.push({
-      kind: "section",
-      label: "last_message",
-      role: segment.role,
-      content: segment.content.replace(/^## Last Message\n?/i, "").trim(),
-    });
+  const markdownLastMatch = /(?:^|\n)## Last Message\n?/i.exec(segment.content);
+  if (markdownLastMatch) {
+    const beforeHeading = segment.content.slice(0, markdownLastMatch.index).trim();
+    const afterHeading = segment.content.slice(markdownLastMatch.index + markdownLastMatch[0].length).trim();
+    if (beforeHeading) {
+      const pre = parseXmlSections(beforeHeading, segment.role);
+      for (const block of pre) result.push(block);
+    }
+    if (afterHeading) {
+      result.push({ kind: "section", label: "last_message", role: segment.role, content: afterHeading });
+    }
     return;
   }
 
