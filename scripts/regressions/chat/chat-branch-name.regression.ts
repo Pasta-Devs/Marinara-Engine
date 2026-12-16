@@ -21,6 +21,12 @@ assert.equal(
 );
 assert.equal(branchNameSnippet("```js\nconst a = 1;\n```\nAfter the code"), "After the code");
 assert.equal(branchNameSnippet("~~~js\nconst a = 1;\n~~~\nAfter the code"), "After the code");
+assert.equal(
+  branchNameSnippet("~~~~\n~~~\ncode\n~~~~\nAfter"),
+  "After",
+  "a shorter fence inside does not close the block",
+);
+assert.equal(branchNameSnippet("Before\n```\ncode with no closing fence"), "Before");
 const long = branchNameSnippet("The quick brown fox jumps over the lazy dog and keeps running far away");
 assert.equal(long, "The quick brown fox jumps over the lazy…");
 assert.equal(branchNameSnippet("x".repeat(200)), `${"x".repeat(40)}…`);

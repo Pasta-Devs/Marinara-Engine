@@ -5645,7 +5645,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       )
       .sort((left, right) => left.messageIndex - right.messageIndex || left.swipeIndex - right.swipeIndex);
 
-    const branchName = typeof metadata.branchName === "string" ? metadata.branchName : "";
+    // An excerpt leaves the branch name out of its title and header: a name suggested from the fork
+    // message would carry text from outside the range.
+    const branchName = !range && typeof metadata.branchName === "string" ? metadata.branchName : "";
 
     // Build a characterId → name map for all characters in this chat
     const charNameMap = new Map<string, string>();
@@ -6391,7 +6393,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     // floor a second time against what it actually copied.
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
     // One branch at a time per group reads the taken names and saves its own, so two branches
-    // made at once cannot both keep the same name. The key is not a chat id, so this never
+    // made at once cannot both keep the same name. A rename at the same moment is not covered:
+    // names may repeat, and the number is a convenience. The key is not a chat id, so this never
     // waits on a chat's own metadata writes.
     await withChatMetadataPatchQueue(`branch-name:${groupId}`, async () => {
       let takenNames: string[] = [];
