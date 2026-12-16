@@ -2341,6 +2341,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     }
     // Without the lorebook step the Outlets stay empty, as they would with no active entry.
     if (conversationOutlets) {
+      conversationOutlets.settleVariables(promptMacroContext, previewOutlets);
       decodeDeferredRelocationConditionals(
         finalMessages,
         {},

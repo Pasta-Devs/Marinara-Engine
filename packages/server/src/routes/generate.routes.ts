@@ -3749,6 +3749,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           promptGroupChatMode === "individual" &&
           (promptGroupResponseOrder !== "manual" || chatMode === "conversation") &&
           input.impersonate !== true;
+        // A decoded {{#if}} branch keeps {{char}} and the character fields for the per-responder pass, as the prompt
+        // render does, so an Individual responder never gets the shared context's character there (#10934).
+        const conversationDecodeCharacterOptions = deferCharacterMacros
+          ? { resolveOptions: { deferCharacterMacros: "all" as const } }
+          : {};
         const shouldPrefixGroupHistorySpeakers =
           characterIds.length > 1 &&
           chatMode !== "game" &&
@@ -4981,6 +4986,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Lorebook injection for conversation mode
           {
             if (deferConversationLorebookScanToResponder) {
+              // No single responder's Outlets apply to the shared variables, so a {{setvar}} of one stays empty, as
+              // before Outlets were filled here. Settled now, so no placeholder can be saved with the chat (#10934).
+              conversationOutlets?.settleVariables(promptMacroContext, undefined);
               // Smart and Sequential Individual generations do not know the responder yet.
               // Preserve the requested prompt location and scan with only the target
               // character once each separate provider generation begins.
@@ -4992,6 +5000,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
               lorebookPromptScanResult = lorebookResult;
               conversationOutletValues = lorebookResult.outlets;
+              conversationOutlets?.settleVariables(promptMacroContext, lorebookResult.outlets);
               finalMessages = fillConversationOutletMessages(
                 finalMessages,
                 conversationOutlets,
@@ -6620,12 +6629,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // {{#if lorebook contains "x"}} etc. and fill in their inner macros.
         if (chatMode === "conversation") {
           // The scan has run unless each responder scans on its own. Then a block that tests the Lore or an Outlet
-          // waits for that responder, an Outlet elsewhere keeps its placeholder, and a variable a {{setvar}} gave
-          // one is left empty, as before Outlets were filled here (#10934).
-          conversationOutlets?.settleVariables(
-            promptMacroContext,
-            deferConversationLorebookScanToResponder ? undefined : conversationOutletValues,
-          );
+          // waits for that responder, and an Outlet elsewhere keeps its placeholder (#10934).
           decodeDeferredRelocationConditionals(
             finalMessages,
             buildConversationRelocationValues(conversationLorebookBlockValue),
@@ -6633,9 +6637,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ? conversationOutlets?.macroContext(promptMacroContext)
               : conversationOutlets?.scannedContext(promptMacroContext, conversationOutletValues)) ??
               promptMacroContext,
-            deferConversationLorebookScanToResponder
-              ? { preserveKeys: new Set(["lorebook"]), preserveOperand: isOutletConditionOperand }
-              : undefined,
+            {
+              ...(deferConversationLorebookScanToResponder
+                ? { preserveKeys: new Set(["lorebook"] as const), preserveOperand: isOutletConditionOperand }
+                : {}),
+              ...conversationDecodeCharacterOptions,
+            },
           );
           if (!deferConversationLorebookScanToResponder) {
             finalMessages = fillConversationOutletMessages(
@@ -9508,6 +9515,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               unscanned,
               buildConversationRelocationValues(""),
               conversationOutlets?.scannedContext(promptMacroContext, undefined) ?? promptMacroContext,
+              conversationDecodeCharacterOptions,
             );
             return fillConversationOutletMessages(unscanned, conversationOutlets, undefined);
           }
@@ -9548,6 +9556,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             prepared,
             buildConversationRelocationValues(loreBlock),
             conversationOutlets?.scannedContext(promptMacroContext, lorebookResult.outlets) ?? promptMacroContext,
+            conversationDecodeCharacterOptions,
           );
           return fillConversationOutletMessages(prepared, conversationOutlets, lorebookResult.outlets);
         };

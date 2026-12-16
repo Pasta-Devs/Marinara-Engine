@@ -4666,7 +4666,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               forcedEntryIds: forcedLorebookEntryIds,
               excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
               excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-              capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+              // No lorebook provider here, as before: package context below still runs, read-only.
               wrapFormat,
               swipeOverride: peekLoreSwipeOverride,
               tokenBudget: lorebookTokenBudget,
@@ -4684,6 +4684,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               },
               ...mappedMessages,
             ];
+            conversationOutlets.settleVariables(promptMacroContext, lorebookResult.outlets);
             decodeDeferredRelocationConditionals(
               promptMessages,
               {},

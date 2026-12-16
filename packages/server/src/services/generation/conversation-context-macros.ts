@@ -4,6 +4,7 @@
  */
 import {
   resolveMacros,
+  type ResolveMacroOptions,
   hasDeferredRelocationConditionals,
   collectDeferredRelocationConditionOperands,
   DEFERRED_RELOCATION_CONDITIONAL_TOKEN_RE,
@@ -114,6 +115,8 @@ export function decodeDeferredRelocationConditionals(
     preserveKeys?: ReadonlySet<ConversationRelocationMacroKey>;
     /** Keeps a block whose condition reads an operand this accepts, such as an Outlet scanned per responder. */
     preserveOperand?: (operand: string) => boolean;
+    /** Passed to the selected branch's render, e.g. to keep `{{char}}` for the responder pass in Individual groups. */
+    resolveOptions?: Pick<ResolveMacroOptions, "deferCharacterMacros">;
   } = {},
 ): void {
   if (!messages.some((message) => hasDeferredRelocationConditionals(message.content))) return;
@@ -150,7 +153,7 @@ export function decodeDeferredRelocationConditionals(
         });
         if (preserved) return match;
         const selected = selectConditionalPayloadBranch(payload, evalContext, { trimResult: false });
-        return resolveMacros(selected, evalContext, { trimResult: false });
+        return resolveMacros(selected, evalContext, { ...options.resolveOptions, trimResult: false });
       }),
     };
   }

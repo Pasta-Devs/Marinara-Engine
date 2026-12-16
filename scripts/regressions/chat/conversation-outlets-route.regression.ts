@@ -233,22 +233,31 @@ try {
   // An {{#if}} that tests an Outlet is decided on the scanned text; a {{setvar}} saves the text, not a placeholder.
   const gated = await conversation([mari.id], {
     customSystemPrompt:
-      "CHAT_RULES\n{{#if {{outlet::missing}}}}GATED_YES{{else}}GATED_NO{{/if}}\n{{#if {{outlet::persona_extras}}}}HAS_EXTRAS{{/if}}\n{{setvar::saved::{{outlet::persona_extras}}}}END_RULES",
+      "CHAT_RULES\n{{#if {{outlet::missing}}}}GATED_YES{{else}}GATED_NO{{/if}}\n{{#if {{outlet::persona_extras}}}}HAS_EXTRAS{{/if}}\n{{setvar::saved::{{outlet::persona_extras}}}}{{#if outlet::persona_extras == getvar::saved}}SAVED_MATCH{{else}}SAVED_MISMATCH{{/if}}\nEND_RULES",
   });
   const [gatedSent] = await send(gated);
   assert(gatedSent);
-  assert.match(joined(gatedSent), /GATED_NO\nHAS_EXTRAS\n/u, joined(gatedSent));
+  assert.match(joined(gatedSent), /GATED_NO\nHAS_EXTRAS\nSAVED_MATCH\n/u, joined(gatedSent));
   assert.doesNotMatch(joined(gatedSent), /GATED_YES/u, "an inactive Outlet takes the {{else}} branch");
   assertNoOutletLeft(gatedSent);
   const gatedChat = await chats.getById(gated);
   const gatedMeta = typeof gatedChat?.metadata === "string" ? JSON.parse(gatedChat.metadata) : gatedChat?.metadata;
   assert.equal(gatedMeta?.macroVariables?.saved, "OUTLET_PLACED", JSON.stringify(gatedMeta?.macroVariables));
+  // The next request reads the saved text, not an old request's placeholder.
+  await chats.patchMetadata(gated, { customSystemPrompt: "CHAT_RULES\nSAVED=[{{getvar::saved}}]\nEND_RULES" });
+  const [rereadSent] = await send(gated);
+  assert(rereadSent);
+  assert.match(joined(rereadSent), /SAVED=\[OUTLET_PLACED\]/u, joined(rereadSent));
+  assertNoOutletLeft(rereadSent);
+  await chats.patchMetadata(gated, {
+    customSystemPrompt: gatedMeta.customSystemPrompt,
+  });
   for (const payload of [{ current: true }]) {
     const gatedPeek = await app.inject({ method: "POST", url: `/api/chats/${gated}/peek-prompt`, payload });
     assert.equal(gatedPeek.statusCode, 200, gatedPeek.body);
     assert.match(
       joined(gatedPeek.json().messages),
-      /GATED_NO\nHAS_EXTRAS/u,
+      /GATED_NO\nHAS_EXTRAS\nSAVED_MATCH/u,
       "Show current context decides it the same way",
     );
   }
@@ -258,7 +267,11 @@ try {
     payload: { chatId: gated, returnPrompt: true, injectLorebook: true },
   });
   assert.equal(gatedPreview.statusCode, 200, gatedPreview.body);
-  assert.match(joined(gatedPreview.json().prompt.messages), /GATED_NO\nHAS_EXTRAS/u, "and so does the dry run");
+  assert.match(
+    joined(gatedPreview.json().prompt.messages),
+    /GATED_NO\nHAS_EXTRAS\nSAVED_MATCH/u,
+    "and so does the dry run",
+  );
   assertNoOutletLeft(gatedPreview.json().prompt.messages);
 
   // ── Individual group: each responder's own Outlet ───────────────────────────
@@ -311,13 +324,17 @@ try {
     groupChatMode: "individual",
     groupResponseOrder: "sequential",
     customSystemPrompt:
-      'CHAT_RULES\n{{#if {{outlet::persona_extras}} contains "CARA"}}IS_CARA{{else}}NOT_CARA{{/if}}\nEND_RULES',
+      'CHAT_RULES\n{{#if {{outlet::persona_extras}} contains "CARA"}}IS_CARA{{else}}NOT_CARA{{/if}}\n{{#if {{outlet::missing}}}}NO{{else}}IN_{{char}}{{/if}}|OUT_{{char}}\nEND_RULES',
   });
   const gatedRequests = (await send(gatedGroup)).map(joined);
   assert.equal(gatedRequests.length, 2);
   assert.equal(gatedRequests.filter((prompt) => /IS_CARA/u.test(prompt)).length, 1, gatedRequests.join("\n====\n"));
   assert.equal(gatedRequests.filter((prompt) => /NOT_CARA/u.test(prompt)).length, 1, gatedRequests.join("\n====\n"));
   for (const prompt of gatedRequests) assert.doesNotMatch(prompt, /__MARINARA_OUTLET_|MARINARA_DEFERRED/u, prompt);
+  // A decoded branch names the responder, not the shared context's character.
+  for (const [prompt, own] of gatedRequests.map((prompt) => [prompt, /IS_CARA/u.test(prompt) ? "Cara" : "Dov"])) {
+    assert.match(prompt!, new RegExp(`IN_${own}\\|OUT_${own}`, "u"), prompt);
+  }
 
   console.log("Conversation outlets route regression passed.");
 } finally {
