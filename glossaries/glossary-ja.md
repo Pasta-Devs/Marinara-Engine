@@ -894,3 +894,11 @@ Precedents from the six-issue catchup (#10070, #10079, #10086, #10191, #10284 an
 - Capability API 1.858 (#10839): *clean* (speech text) is 整える (読み上げ用のテキストを整える, 整える前のテキスト), the noun *cleanup* クリーンアップ, *scene tags* シーンタグ.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/ja.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so these glosses are coined (recheck when the UI pack ships those keys): **Edit image appearance**(画像用の見た目を編集), **Image appearance**(画像用の見た目), **Voice:**(声), **Automatic**(自動), **Use automatic voice**(自動の声を使う). **Preview**(試聴) and **Random NPC voices**(NPCのランダムな声) follow `media/tts-setup.md`, and the **Voice** job is **Voice**(音声)の役割 as there. The status line is bold English, no gloss.
+- The portrait stays the file's 顔画像; *scene illustrations* are シーンのイラスト, an NPC's *look* 見た目, the card's Appearance field 外見 (as **Appearance**(外見)), an NPC's *lines* せりふ, *narration* 語り.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

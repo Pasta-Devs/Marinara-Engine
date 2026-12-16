@@ -60,6 +60,8 @@ Pour que l'IA recrée la feuille, clique sur **Retry** pendant la modification. 
 
 Dans une partie qui utilise un ensemble de règles, chaque feuille commence par un bloc **Ruleset sheet** (fiche de l'ensemble de règles) disposé par l'ensemble de règles : ses ressources, ses pistes, ses états, ses repos et un résumé de la construction du personnage, que le GM tient à jour au fil de sa narration. Voir [La fiche de l'ensemble de règles](rulesets.md#the-ruleset-sheet).
 
+<a id="recruit-and-remove-party-members"></a>
+
 ## Recruter et retirer des membres de l'équipe
 
 Le GM décide qui fait partie de ton équipe à travers la narration. Il n'existe pas de bouton "ajouter un compagnon".
@@ -131,7 +133,33 @@ Chaque PNJ de l'onglet **NPCs** affiche un portrait, un nom et une étiquette de
 | **Hostile** | Retourné contre toi |
 | **Enemy** | Ouvertement opposé |
 
-Chaque ligne de PNJ permet aussi de téléverser ou de remplacer le portrait, de générer un portrait avec l'IA (si la génération d'images est activée) et de retirer le PNJ du journal.
+Chaque ligne de PNJ permet aussi de téléverser ou de remplacer le portrait, de générer un portrait avec l'IA (si la génération d'images est activée), de définir l'apparence du PNJ sur les images et de retirer le PNJ du journal.
+
+### Définir l'apparence d'un PNJ sur les images
+
+Les portraits et les illustrations de scène dessinent un PNJ d'après ce que l'histoire a dit de lui : un PNJ récurrent peut donc changer d'apparence d'une image à l'autre. Décris toi-même son apparence pour qu'elle reste la même.
+
+1. Dans l'onglet **NPCs**, clique ou touche **Edit image appearance** (modifier l'apparence pour les images), le bouton en forme de palette, sur la ligne du PNJ.
+2. Sous **Image appearance** (apparence pour les images), décris son physique : cheveux, yeux, visage, carrure, vêtements habituels.
+3. Clique ou touche **Save**.
+
+L'apparence s'affiche sur la ligne du PNJ. Les nouveaux portraits et les nouvelles illustrations de scène avec ce PNJ l'utilisent à la place de sa description, et l'histoire ne la modifie jamais. Un portrait que tu as déjà reste en place jusqu'à ce que tu en génères un nouveau. Pour revenir à la description, vide le texte et enregistre.
+
+Quand un PNJ porte le même nom qu'une de tes fiches de personnage, les illustrations de scène utilisent l'apparence de la fiche jusqu'à ce que tu écrives une apparence ici.
+
+<a id="npc-voices"></a>
+
+### Les voix des PNJ
+
+Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (voix) et la voix avec laquelle ce PNJ parle. **Automatic** (automatique) est la voix que Game Mode lui attribue : la voix d'un personnage du même nom, un choix tiré de **Random NPC voices** (voix aléatoires des PNJ) ou ta voix par défaut. Voir [Configuration du Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Sélectionne **Voice:** sous le PNJ.
+2. Choisis une voix dans la liste. Elle s'enregistre aussitôt et lit les répliques du PNJ dans la narration et en combat, dans cette partie uniquement.
+3. Sélectionne **Preview** (aperçu) pour l'écouter.
+
+Pour revenir en arrière, sélectionne **Use automatic voice** (utiliser la voix automatique).
+
+Une voix choisie appartient au modèle vocal sur lequel elle a été choisie. Si tu choisis un autre modèle pour la tâche **Voice**, le PNJ parle avec la voix automatique et la ligne affiche **The picked voice belongs to another voice model, so the automatic voice plays.** Choisis de nouveau une voix, ou reviens au modèle précédent.
 
 ## Les modes de Game Master
 

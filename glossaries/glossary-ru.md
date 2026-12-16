@@ -1006,3 +1006,11 @@ The earlier 132-of-9,123 UI coverage measurement describes its historical snapsh
 - `development/optional-agent-packages.md` gains `### Capability API 1.858: очистка текста для озвучивания так же, как у кнопки Speak` under `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>`. *Speech text* is **текст для озвучивания**; cleaned and raw text are **очищенный** and **необработанный текст**. English's unbolded *Speak* is read as the button: **кнопка Speak**, unbolded and unglossed, the carrier `media/tts-setup.md` uses (кнопка **Speak**).
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/ru.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so **Edit image appearance** (изменить внешность для изображений), **Image appearance** (внешность для изображений), **Voice:** (голос), **Automatic** (автоматический) and **Use automatic voice** (использовать автоматический голос) are coined; recheck them when the UI pack ships those keys. **Preview** (прослушать) and **Random NPC voices** (случайные голоса NPC) keep the `media/tts-setup.md` glosses. The status line is Pattern B: bold English, no gloss.
+- *Scene illustrations* are **иллюстрации сцен**, an NPC's *look* **внешность**, a *voice model* **голосовая модель**; the Adventure Journal is the file's lowercase **журнал приключений**; *yourself* is **самостоятельно**, which stays gender-neutral.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

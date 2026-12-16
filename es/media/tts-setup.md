@@ -127,6 +127,8 @@ Se usa cuando el hablante de una línea es Narrator, GM, Game Master o System, e
 
 Si esa cuenta se elimina o esa fuente deja de ofrecerse, por ejemplo después de quitar el modelo integrado, la narración vuelve al modelo de las voces de los personajes y a la voz del narrador. **Voice settings** lo indica debajo de **Narrator source** hasta que elijas otra fuente.
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### Voces aleatorias para NPC (solo en Game Mode)
 
 Esto da voces sobrantes a los personajes menores del juego que Game Mode rastrea. No tiene efecto en Roleplay ni en Conversation.
@@ -135,6 +137,8 @@ Esto da voces sobrantes a los personajes menores del juego que Game Mode rastrea
 2. Marca voces en **Male NPC defaults** (Valores predeterminados para NPC masculinos) y **Female NPC defaults** (Valores predeterminados para NPC femeninos).
 
 Un NPC (personaje no jugador) rastreado sin una voz personal recibe una elección estable del grupo correspondiente y la conserva durante la sesión. Un NPC con una voz asignada conserva esa voz. Los NPC de género poco claro eligen de ambos grupos. Si la app no encuentra voces etiquetadas como masculinas o femeninas, cada grupo usa la lista completa.
+
+Para elegir por tu cuenta la voz de un NPC concreto, usa la fila del NPC en el Adventure Journal. Consulta [Voces de los NPC](../game/party-and-npcs.md#npc-voices).
 
 ## Formato de audio y velocidad
 

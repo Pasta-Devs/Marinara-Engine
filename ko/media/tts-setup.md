@@ -127,6 +127,8 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 
 그 계정이 삭제되거나, 내장 모델을 제거한 뒤처럼 그 소스를 더 이상 고를 수 없게 되면 서술은 캐릭터 목소리에 쓰는 모델과 내레이터 목소리로 돌아갑니다. 다른 소스를 고를 때까지 **Voice settings**의 **Narrator source** 아래에 이 내용이 표시됩니다.
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### 랜덤 NPC 목소리(Game Mode 전용)
 
 이 기능은 Game Mode가 추적하는 비중이 작은 게임 캐릭터에게 남는 목소리를 나눠 줍니다. Roleplay나 Conversation에서는 아무 효과가 없습니다.
@@ -135,6 +137,8 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 2. **Male NPC defaults**(남성 NPC 기본값)와 **Female NPC defaults**(여성 NPC 기본값)에서 쓸 목소리에 체크하세요.
 
 개인 목소리가 없는 추적 대상 NPC(플레이어가 아닌 캐릭터)는 해당 묶음에서 일정하게 정해진 목소리를 받고, 세션 동안 그 목소리를 유지합니다. 목소리가 배정된 NPC는 그 목소리를 그대로 씁니다. 성별이 분명하지 않은 NPC는 두 묶음 모두에서 고릅니다. 앱이 남성이나 여성으로 표시된 목소리를 찾지 못하면 각 묶음은 전체 목록을 사용합니다.
+
+NPC 한 명의 목소리를 직접 고르려면 Adventure Journal에서 그 NPC의 행을 사용하세요. [NPC 목소리](../game/party-and-npcs.md#npc-voices)를 참고하세요.
 
 ## 오디오 형식과 속도
 

@@ -84,6 +84,8 @@ Abra **Chat Settings → Agents** (configurações do chat → agentes) e locali
 
 No Game Mode, um sprite de corpo inteiro aparece automaticamente para quem estiver falando ou lutando. Você não precisa do Expression Engine, só de sprites de corpo inteiro para aquele personagem. Veja [Game Mode: primeiros passos](../game/getting-started.md).
 
+Um NPC com exatamente o mesmo nome de um dos seus cards de personagem também mostra os sprites desse card, sem entrar na sua equipe. Isso só funciona quando um único card tem esse nome. Um NPC que está na sua equipe como o personagem do próprio jogo não mostra nenhum. Veja [Recrutar e remover integrantes da equipe](../game/party-and-npcs.md#recruit-and-remove-party-members).
+
 ### Mova e redimensione os sprites
 
 Assim que um dono de sprites está ativado, o cartão **Expression Engine** mostra **Sprite Layout** (disposição dos sprites).

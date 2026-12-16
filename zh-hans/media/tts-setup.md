@@ -127,6 +127,8 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 如果该账号被删除，或该来源不再提供（例如删除内置模型之后），旁白会退回使用角色声音的模型和旁白声音。在你选择另一个来源之前，**Voice settings** 会在 **Narrator source** 下方提示这一情况。
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### 随机 NPC 声音（仅限 Game Mode）
 
 这个功能会给 Game Mode 追踪的次要游戏角色分配备用声音。在 Roleplay 和 Conversation 里没有效果。
@@ -135,6 +137,8 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 2. 在 **Male NPC defaults**(男性 NPC 默认声音) 和 **Female NPC defaults**(女性 NPC 默认声音) 里勾选声音。
 
 被追踪的 NPC(玩家之外的角色) 如果没有单独配声，会从对应的声音池里得到一个固定的选择，并在整个会话中保持不变。已指定声音的 NPC 保留那个声音。性别不明确的 NPC 从两个池子里挑选。如果应用找不到标注为男声或女声的声音，每个池子都使用完整的声音列表。
+
+想自己为某一个 NPC 选声音，就在冒险日志里使用这个 NPC 所在的那一行。参见 [NPC 声音](../game/party-and-npcs.md#npc-voices)。
 
 ## 音频格式和语速
 

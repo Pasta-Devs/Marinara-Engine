@@ -127,6 +127,8 @@ Sie wird verwendet, wenn der Sprecher einer Zeile Narrator, GM, Game Master oder
 
 Wird dieses Konto gelöscht oder wird diese Quelle nicht mehr angeboten, etwa nachdem das eingebaute Modell entfernt wurde, kehrt die Erzählung zum Modell der Charakterstimmen und zur Erzählerstimme zurück. **Voice settings** weist unter **Narrator source** darauf hin, bis du eine andere Quelle wählst.
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### Zufällige NPC-Stimmen (nur im Game Mode)
 
 Damit bekommen Nebencharaktere, die der Game Mode mitführt, übrige Stimmen. In Roleplay und Conversation hat das keine Wirkung.
@@ -135,6 +137,8 @@ Damit bekommen Nebencharaktere, die der Game Mode mitführt, übrige Stimmen. In
 2. Setz Häkchen bei Stimmen in **Male NPC defaults** und **Female NPC defaults**.
 
 Ein mitgeführter NPC (Nicht-Spieler-Charakter) ohne eigene Stimme bekommt eine feste Zuteilung aus dem passenden Pool und behält sie für die Sitzung. Ein NPC mit zugewiesener Stimme behält diese Stimme. NPCs mit unklarem Geschlecht wählen aus beiden Pools. Findet die App keine als männlich oder weiblich gekennzeichneten Stimmen, nutzt jeder Pool die vollständige Liste.
+
+Um die Stimme eines einzelnen NPCs selbst zu wählen, nutze seine Zeile im Adventure Journal. Siehe [NPC-Stimmen](../game/party-and-npcs.md#npc-voices).
 
 ## Audioformat und Tempo
 

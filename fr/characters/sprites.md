@@ -84,6 +84,8 @@ Ouvre **Chat Settings → Agents** (réglages du chat → Agents) et repère la 
 
 En Game Mode, un sprite en pied s'affiche automatiquement pour le personnage qui parle ou qui combat. Tu n'as pas besoin de l'Expression Engine, seulement de sprites en pied pour ce personnage. Voir [Game Mode : premiers pas](../game/getting-started.md).
 
+Un PNJ qui porte exactement le nom d'une de tes fiches de personnage affiche lui aussi les sprites de cette fiche, sans rejoindre ton équipe. Cela ne fonctionne que si une seule fiche porte ce nom. Un PNJ présent dans ton équipe en tant que personnage propre au jeu n'en affiche aucun. Voir [Recruter et retirer des membres de l'équipe](../game/party-and-npcs.md#recruit-and-remove-party-members).
+
 ### Déplacer et redimensionner les sprites
 
 Dès qu'un porteur de sprites est activé, la carte **Expression Engine** affiche **Sprite Layout** (disposition des sprites).

@@ -84,6 +84,8 @@ Roleplay에서는 Expression Engine 에이전트가 스프라이트를 담당합
 
 Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가 자동으로 표시됩니다. Expression Engine은 필요 없고, 그 캐릭터의 전신 스프라이트만 있으면 됩니다. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
+내 캐릭터 카드 중 하나와 이름이 정확히 같은 NPC는 파티에 합류하지 않아도 그 카드의 스프라이트를 보여 줍니다. 이 기능은 그 이름을 가진 카드가 하나뿐일 때만 작동합니다. 게임 자체의 캐릭터로 파티에 있는 NPC는 스프라이트를 보여 주지 않습니다. [파티원 영입과 제외](../game/party-and-npcs.md#recruit-and-remove-party-members)를 참고하세요.
+
 ### 스프라이트 이동과 크기 조절
 
 스프라이트 소유자를 켜면 **Expression Engine** 카드에 **Sprite Layout**(스프라이트 배치)이 나타납니다.

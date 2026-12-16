@@ -62,6 +62,8 @@ Przyciski **Retry** (ponów), **Save Sheet** (zapisanie arkusza) i **Cancel** (a
 
 W grze z zestawem zasad każdy arkusz zaczyna się od bloku **Ruleset sheet** (arkusz zestawu zasad) o układzie określonym przez zestaw zasad: jego zasoby, tory, stany, odpoczynki i podsumowanie budowy postaci, które GM aktualizuje na bieżąco podczas narracji. Zobacz [Arkusz zestawu zasad](rulesets.md#the-ruleset-sheet).
 
+<a id="recruit-and-remove-party-members"></a>
+
 ## Werbowanie i usuwanie członków drużyny
 
 O składzie drużyny decyduje GM przez narrację. Nie ma przycisku "dodaj towarzysza".
@@ -133,7 +135,33 @@ Przy każdej postaci NPC na zakładce **NPCs** widać portret, imię i etykietę
 | **Hostile** | Zwrócona przeciwko tobie |
 | **Enemy** | Czynnie wroga |
 
-W każdym wierszu postaci NPC możesz też wgrać albo podmienić portret, wygenerować portret przez AI (jeśli generowanie obrazów jest włączone) i usunąć postać NPC z dziennika.
+W każdym wierszu postaci NPC możesz też wgrać albo podmienić portret, wygenerować portret przez AI (jeśli generowanie obrazów jest włączone), ustawić wygląd postaci NPC na obrazach i usunąć postać NPC z dziennika.
+
+### Ustawianie wyglądu postaci NPC na obrazach
+
+Portrety i ilustracje scen pokazują postać NPC na podstawie tego, co powiedziała o niej opowieść, więc powracająca postać NPC może wyglądać inaczej na każdym obrazie. Opisz jej wygląd samodzielnie, żeby się nie zmieniał.
+
+1. Na zakładce **NPCs** kliknij lub dotknij w wierszu postaci NPC przycisk **Edit image appearance** (edycja wyglądu na obrazach, ikona palety).
+2. W polu **Image appearance** (wygląd na obrazach) opisz wygląd postaci: włosy, oczy, twarz, budowę ciała, zwykły strój.
+3. Kliknij lub dotknij **Save**.
+
+Wygląd pojawi się w wierszu postaci NPC. Nowe portrety i ilustracje scen z tą postacią używają go zamiast jej opisu, a opowieść nigdy go nie zmienia. Istniejący portret zostaje, dopóki nie wygenerujesz nowego. Aby wrócić do opisu, wyczyść tekst i zapisz.
+
+Gdy postać NPC ma takie samo imię jak jedna z twoich kart postaci, ilustracje scen korzystają z wyglądu z karty, dopóki nie wpiszesz tu własnego opisu wyglądu.
+
+<a id="npc-voices"></a>
+
+### Głosy postaci NPC
+
+Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** (głos) i głos, którym ta postać mówi. **Automatic** (automatyczny) to głos, który przydziela jej tryb Game Mode: głos postaci o tym samym imieniu, wybór z **Random NPC voices** (losowe głosy postaci NPC) albo twój domyślny głos. Zobacz [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Wybierz **Voice:** pod postacią NPC.
+2. Wybierz głos z listy. Zapisuje się od razu i czyta kwestie postaci NPC w narracji i w walce, tylko w tej grze.
+3. Wybierz **Preview** (Odsłuchaj), żeby go posłuchać.
+
+Aby wrócić, wybierz **Use automatic voice** (użycie automatycznego głosu).
+
+Wybrany głos należy do modelu głosowego, na którym go wybrano. Jeśli wybierzesz inny model dla zadania **Voice**, postać NPC mówi głosem automatycznym, a wiersz pokazuje **The picked voice belongs to another voice model, so the automatic voice plays.** Wybierz głos ponownie albo wróć do poprzedniego modelu.
 
 ## Tryby mistrza gry
 

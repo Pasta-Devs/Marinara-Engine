@@ -127,6 +127,8 @@ Elle sert quand le locuteur d'une réplique est Narrator, GM, Game Master ou Sys
 
 Si ce compte est supprimé ou si cette source n'est plus proposée, par exemple après la suppression du modèle intégré, la narration revient au modèle des voix des personnages et à la voix du narrateur. **Voice settings** le signale sous **Narrator source** jusqu'à ce que tu choisisses une autre source.
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### Voix aléatoires des PNJ (Game Mode uniquement)
 
 Ce réglage attribue des voix de réserve aux personnages secondaires du jeu que Game Mode suit, les PNJ (personnages non-joueurs). Il n'a aucun effet en Roleplay ni en Conversation.
@@ -135,6 +137,8 @@ Ce réglage attribue des voix de réserve aux personnages secondaires du jeu que
 2. Coche des voix dans **Male NPC defaults** (voix par défaut des PNJ masculins) et **Female NPC defaults** (voix par défaut des PNJ féminins).
 
 Un PNJ suivi sans voix personnelle reçoit une voix stable tirée de la réserve correspondante et la garde pendant toute la session. Un PNJ à qui une voix a été attribuée garde cette voix. Les PNJ dont le genre est incertain puisent dans les deux réserves. Si l'application ne trouve pas de voix étiquetées masculines ou féminines, chaque réserve utilise la liste complète.
+
+Pour choisir toi-même la voix d'un PNJ, utilise sa ligne dans l'Adventure Journal. Voir [Les voix des PNJ](../game/party-and-npcs.md#npc-voices).
 
 ## Format audio et vitesse
 

@@ -127,6 +127,8 @@ Aplikacja używa go, gdy mówiącym w danej kwestii jest Narrator, GM, Game Mast
 
 Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, na przykład po usunięciu modelu wbudowanego, narracja wraca do modelu głosów postaci i do głosu narratora. **Voice settings** informuje o tym pod **Narrator source**, dopóki nie wybierzesz innego źródła.
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### Losowe głosy postaci NPC (tylko w trybie Game Mode)
 
 Ta funkcja przydziela zapasowe głosy pobocznym postaciom w grze, które śledzi tryb Game Mode. W trybie Roleplay ani Conversation nie ma żadnego efektu.
@@ -135,6 +137,8 @@ Ta funkcja przydziela zapasowe głosy pobocznym postaciom w grze, które śledzi
 2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie).
 
 Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej puli i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu pul. Jeśli aplikacja nie znajdzie głosów oznaczonych jako męskie lub żeńskie, każda pula korzysta z pełnej listy.
+
+Aby samodzielnie wybrać głos jednej postaci NPC, użyj jej wiersza w panelu Adventure Journal. Zobacz [Głosy postaci NPC](../game/party-and-npcs.md#npc-voices).
 
 ## Format dźwięku i prędkość
 
