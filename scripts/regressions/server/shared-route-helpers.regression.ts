@@ -231,15 +231,26 @@ for (let index = 0; index < 3000; index += 1) {
     const insert = pick([" ", "\n", "\t", "=", "-", "_", "+", "/", "!", String.fromCharCode(Math.floor(randomUnit()))]);
     encoded = random() < 0.2 ? encoded.slice(0, at) : encoded.slice(0, at) + insert + encoded.slice(at);
   }
-  base64Texts.push(encoded, randomText(24));
+  base64Texts.push(encoded, String.fromCharCode(...randomBytes(24)));
 }
+// Buffer read a UTF-16 unit above 0xFF by its low byte before Node 24.24 and skips it from then on, as the plain path
+// does on every Node. So the random junk above keeps to units that fit in a byte, decoding is compared with Buffer only
+// on text whose units all fit in a byte, and the plain path is checked on wider units against the Node 24.24 results.
+const byteTexts = base64Texts.filter((text) => !/[\u0100-\uffff]/.test(text));
+const wideTextBytes: Record<string, number[]> = {
+  "\u0141\u0141": [],
+  "Q\u013dQ": [65],
+  "\u0100Q\u0151": [],
+  "\ud83d\ude00QQ": [65],
+  "QQ\u0141QQ": [65, 4, 16],
+};
 
 const helperResults = () => ({
   utf8ByteLength: texts.map(utf8ByteLength),
   base64ByteLength: base64Texts.map(base64ByteLength),
   bytesToBase64: byteArrays.map(bytesToBase64),
   bytesToBase64Url: byteArrays.map(bytesToBase64Url),
-  base64ToBytes: base64Texts.map((text) => Array.from(base64ToBytes(text))),
+  base64ToBytes: byteTexts.map((text) => Array.from(base64ToBytes(text))),
 });
 const nodeBuffer = Buffer;
 const bufferResults = {
@@ -247,9 +258,9 @@ const bufferResults = {
   base64ByteLength: base64Texts.map((text) => nodeBuffer.byteLength(text, "base64")),
   bytesToBase64: byteArrays.map((bytes) => nodeBuffer.from(bytes).toString("base64")),
   bytesToBase64Url: byteArrays.map((bytes) => nodeBuffer.from(bytes).toString("base64url")),
-  base64ToBytes: base64Texts.map((text) => Array.from(nodeBuffer.from(text, "base64"))),
+  base64ToBytes: byteTexts.map((text) => Array.from(nodeBuffer.from(text, "base64"))),
 };
-const inputsOf = { utf8ByteLength: texts, base64ByteLength: base64Texts, base64ToBytes: base64Texts };
+const inputsOf = { utf8ByteLength: texts, base64ByteLength: base64Texts, base64ToBytes: byteTexts };
 function assertSameAsBuffer(path: string, results: ReturnType<typeof helperResults>) {
   for (const [name, values] of Object.entries(results) as [keyof typeof bufferResults, unknown[]][]) {
     const index = values.findIndex((value, at) => !isDeepStrictEqual(value, bufferResults[name][at]));
@@ -264,11 +275,16 @@ const bufferDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Buffer")!;
 Object.defineProperty(globalThis, "Buffer", { value: undefined, configurable: true, writable: true });
 let plainResults: ReturnType<typeof helperResults>;
 let plainDecodeType: unknown;
+let plainWideBytes: Record<string, number[]>;
 try {
   plainResults = helperResults();
   plainDecodeType = Object.getPrototypeOf(base64ToBytes("QQ=="));
+  plainWideBytes = Object.fromEntries(
+    Object.keys(wideTextBytes).map((text) => [text, Array.from(base64ToBytes(text))]),
+  );
 } finally {
   Object.defineProperty(globalThis, "Buffer", bufferDescriptor);
 }
 assert.equal(plainDecodeType, Uint8Array.prototype, "the plain path ran without Buffer");
 assertSameAsBuffer("plain path", plainResults);
+assert.deepEqual(plainWideBytes, wideTextBytes, "plain path base64ToBytes skips units above 0xFF");
