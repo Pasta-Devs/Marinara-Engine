@@ -76,6 +76,7 @@ runs:
       run: |
         # Deal spec files by measured time: --shard splits by test count in file order, so the slow game specs
         # land together. The listing names the project's current files, including ones with no time recorded yet.
+        # A file longer than one shard's share comes in parts, as file:line arguments for its tests.
         selection=()
         if (( ${{ inputs.total-shards }} > 1 )); then
           # The listing loads the spec files, and some import app code that needs the shared package built. The
