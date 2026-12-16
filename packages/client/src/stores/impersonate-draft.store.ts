@@ -79,6 +79,7 @@ export async function startImpersonateDraft(input: {
   const controller = new AbortController();
   controllers.set(chatId, controller);
   let text = "";
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
   const before = input.before;
   setDraft(chatId, { status: "writing", text, direction, before });
 
@@ -132,13 +133,19 @@ export async function startImpersonateDraft(input: {
       } else {
         continue;
       }
-      if (getImpersonateDraft(chatId)?.status === "writing")
-        setDraft(chatId, { status: "writing", text, direction, before });
+      // One store write per task, not per token: a chunk of many tokens is read in one go of microtasks.
+      if (!flushTimer)
+        flushTimer = setTimeout(() => {
+          flushTimer = null;
+          if (getImpersonateDraft(chatId)?.status === "writing")
+            setDraft(chatId, { status: "writing", text, direction, before });
+        }, 0);
     }
   } catch (error) {
     if (!controller.signal.aborted)
       failure = error instanceof Error ? error.message : translate("ui.chat.impersonateDraft.failed");
   } finally {
+    if (flushTimer) clearTimeout(flushTimer);
     controllers.delete(chatId);
   }
   // A Stop keeps what was written so far; a failure keeps it too, and says why.
