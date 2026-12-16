@@ -27,6 +27,10 @@ assert.equal(
   "a shorter fence inside does not close the block",
 );
 assert.equal(branchNameSnippet("Before\n```\ncode with no closing fence"), "Before");
+// A long run of fence marks with no newline after it is not rescanned once per mark.
+const longRunStart = performance.now();
+assert.equal(branchNameSnippet(`Before\n${"~".repeat(40_000)}`), "Before");
+assert.ok(performance.now() - longRunStart < 500, "a long final fence run is handled quickly");
 const long = branchNameSnippet("The quick brown fox jumps over the lazy dog and keeps running far away");
 assert.equal(long, "The quick brown fox jumps over the lazy…");
 assert.equal(branchNameSnippet("x".repeat(200)), `${"x".repeat(40)}…`);

@@ -3150,17 +3150,16 @@ const LocalChatArea = memo(function LocalChatArea({
       branchPendingRef.current = true;
       // Suggest a name from the message the branch forks at, in the branch graph's wording.
       const forkIndex = messages?.findIndex((message) => message.id === messageId) ?? -1;
-      const forkMessage = forkIndex >= 0 ? messages![forkIndex]! : null;
+      // A system message is left out of story exports, so its text is not put in a name they show.
+      const forkMessage = forkIndex >= 0 && messages![forkIndex]!.role !== "system" ? messages![forkIndex]! : null;
       const speaker = !forkMessage
         ? ""
         : forkMessage.role === "user"
           ? localizeUi("chat.settings.branchGraphSpeakerYou")
           : forkMessage.role === "narrator"
             ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
-            : forkMessage.role === "system"
-              ? localizeUi("chat.settings.branchGraphSpeakerSystem")
-              : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
-                localizeUi("chat.settings.branchGraphSpeakerReply");
+            : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
+              localizeUi("chat.settings.branchGraphSpeakerReply");
       const suggestedName = forkMessage
         ? localizeUi("chat.settings.branchGraphPoint", {
             number: messageOffset + forkIndex + 1,

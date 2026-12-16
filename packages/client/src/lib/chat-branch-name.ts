@@ -6,7 +6,7 @@ const SNIPPET_LENGTH = 40;
 export function branchNameSnippet(content: string): string {
   const plain = content
     // A fenced block ends at a line of the same mark, at least as long as the opening one, or at the end.
-    .replace(/^ {0,3}(([`~])\2{2,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1\2*[ \t]*$|(?![\s\S]))/gm, " ")
+    .replace(/^ {0,3}(([`~])\2{2,})(?!\2)[^\n]*\n[\s\S]*?(?:^ {0,3}\1\2*[ \t]*$|(?![\s\S]))/gm, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s{0,3}(?:#{1,6}|>+|[-*+]|\d+\.)\s+/gm, "")
