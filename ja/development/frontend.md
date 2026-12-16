@@ -65,7 +65,7 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 
 ### Zustandストア(クライアント側の状態)
 
-UIと実行時の状態には、`packages/client/src/stores/`にあるZustandストア群を使います。永続化しているストアは`ui.store.ts`です。ただし、サイズを変えられるダイアログのサイズだけは`modal-sizes.store.ts`が専用のストレージキーで保持するので、サイズを変えてもUIのスナップショットが書き直されることはありません。残りは、チャット、エージェント、ゲーム、ローカルモデルのランタイム、翻訳、ダイアログ、バックフィルの実行時状態を保持します。
+UIと実行時の状態には、`packages/client/src/stores/`にあるZustandストア群を使います。永続化しているストアは`ui.store.ts`です。ただし、サイズを変えられるダイアログのサイズだけは`modal-sizes.store.ts`が専用のストレージキーで保持するので、サイズを変えてもUIのスナップショットが書き換えられることはありません。残りは、チャット、エージェント、ゲーム、ローカルモデルのランタイム、翻訳、ダイアログ、バックフィルの実行時状態を保持します。
 
 現在のストアファイルは次のとおりです: `agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts`、`ui.store.ts`。テーブルゲームのストアは、それぞれのダウンロードできるパッケージに移りました。`conversation-games.store.ts`が扱うのは、Conversationのゲームの選択と準備だけです。`combat-screen.store.ts`は表示中の戦闘画面とラウンドを追跡し、戦闘画面の表示中だけ上部バーに戦闘操作を表示します。`roleplay-sheet.store.ts`はRoleplayチャットで開いているメンバーのルールセットシートを追跡します。
 
@@ -342,7 +342,7 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 
 | コンポーネント          | 説明                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | 基本のウィンドウ。背景クリック、Escキー、開閉アニメーションに対応。`resizeKey`を指定すると、コンピューターで辺や角からサイズを変えられるようになり(中央に置かれたまま)、サイズをキーごとに専用のストア`modal-sizes.store.ts`に記憶します |
+| `Modal`            | 基本のウィンドウ。背景クリック、Escキー、開閉アニメーションに対応。`resizeKey`を指定すると、コンピューターで辺や角からサイズを変えられるようになり(中央に保たれたまま)、サイズをキーごとに専用のストア`modal-sizes.store.ts`に記憶します |
 | `ColorPicker`      | 単色またはグラデーションのピッカー。プリセットの見本付き                   |
 | `ExpandedTextarea` | 長い文章を編集するための全画面ポータルオーバーレイ              |
 | `EmojiPicker`      | 検索できる絵文字のポップオーバー(ポータルで描画)                            |
