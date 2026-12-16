@@ -633,10 +633,10 @@ globalThis.__e2eMountTabs = (dir, scale) => {
         pageTop: document.scrollingElement?.scrollTop ?? 0,
         rowLeft: row.scrollLeft,
         tabInRow: tabBox.left >= rowBox.left - 1 && tabBox.right <= rowBox.right + 1,
-        // The overflow arrows sit at the wrapper's edges: "back" on the left, "forward" on the right.
+        // The overflow arrows sit at the wrapper's left and right edges.
         arrows: [...row.parentElement!.children]
           .filter((child) => child.tagName === "BUTTON")
-          .map((button) => (Math.abs(button.getBoundingClientRect().left - wrapper.left) < 1 ? "back" : "forward")),
+          .map((button) => (Math.abs(button.getBoundingClientRect().left - wrapper.left) < 1 ? "left" : "right")),
       };
     });
 
@@ -660,16 +660,25 @@ globalThis.__e2eMountTabs = (dir, scale) => {
       let state = await read();
       expect(state).toMatchObject({ sheetTop: 0, pageTop: 0 });
       expect(dir === "ltr" ? state.rowLeft > 0 : state.rowLeft < 0).toBe(true);
-      // The arrows follow the new scroll. They read scrollLeft as left-to-right (a right-to-left row always shows the
-      // right arrow, before this change too), so only ltr checks them.
-      if (dir === "ltr") await expect.poll(async () => (await read()).arrows).toEqual(["back"]);
+      // The arrows follow the new scroll. At the row's end only the arrow on its start side shows (the right one in a
+      // right-to-left row, whose scrollLeft runs negative), and it scrolls the row 70% of its width back.
+      const [startSide, endSide] = dir === "ltr" ? ["left", "right"] : ["right", "left"];
+      await expect.poll(async () => (await read()).arrows).toEqual([startSide]);
+      // A dispatched click, as a real one would first scroll the sheet to the arrow.
+      await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
+      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeLessThan(Math.abs(state.rowLeft) - 167);
+      await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
 
       // A new value from outside the row brings its tab in the same way.
       await page.evaluate(() => (globalThis as { __e2eSelectTab?: (id: string) => void }).__e2eSelectTab!("tab-0"));
       await expect.poll(async () => Math.abs((await read()).rowLeft) < 1).toBe(true);
       state = await read();
       expect(state).toMatchObject({ sheetTop: 0, pageTop: 0, tabInRow: true });
-      if (dir === "ltr") await expect.poll(async () => (await read()).arrows).toEqual(["forward"]);
+      // At the start only the arrow on the end side shows, and it scrolls the row toward its end.
+      await expect.poll(async () => (await read()).arrows).toEqual([endSide]);
+      await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
+      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeGreaterThan(167);
+      await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
     });
   }
 });
