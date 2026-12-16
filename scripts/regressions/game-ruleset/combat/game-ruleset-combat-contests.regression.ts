@@ -1009,12 +1009,16 @@ try {
             { id: "fumbling", label: "Fumbling" },
             { id: "steadied", label: "Steadied" },
             { id: "inspired", label: "Inspired" },
+            { id: "reliable", label: "Reliable" },
+            { id: "mighty", label: "Mighty" },
           );
           doc.combat.conditions.push(
             { condition: "clumsy", modifiers: [{ to: "saves", flat: -1, kind: "status", saves: ["dex_save"] }] },
             { condition: "fumbling", modifiers: [{ to: "saves", flat: -1, kind: "status" }] },
             { condition: "steadied", modifiers: [{ to: "checks", flat: 1, rescue: true }] },
             { condition: "inspired", modifiers: [{ to: "checks", flat: 10, rescue: true }] },
+            { condition: "reliable", checkFloor: { face: 10 } },
+            { condition: "mighty", checkFloor: { total: { const: 30 } } },
           );
         },
         "the contests rolled against a DC",
@@ -1692,6 +1696,25 @@ try {
       const option = rulesetCombatOptions(eased, opened(eased), "fighter").find((one) => one.id === "contest:trip")!;
       assert.equal(option.forecast?.hitChance, 0.878, "and the menu says the same, to three places");
     }
+    // Floors under a check are forecast as they are rolled, face by face: a die under 10 counts as 10, so +7
+    // against DC 15 never fails; a total that cannot fall below 30 meets a difficulty of 30; and a defender
+    // whose total cannot fall below 30 is never beaten.
+    {
+      const holding = (definition: RulesetDefinition, id: string, condition: string) => {
+        const state = opened(definition);
+        who(state, id).tracked.push({ condition, rounds: null });
+        return state;
+      };
+      const { results, chance } = odds(four, holding(four, "fighter", "reliable"), "trip");
+      assert.deepEqual(shares(results), { critical_success: 0.15, success: 0.85 });
+      near(chance, 1, "a die under 10 counts as 10");
+      const { contest } = tripped(holding(four, "fighter", "reliable"), 1);
+      assert.deepEqual([contest.attacker.total, contest.band], [17, "success"], "as the roll reads it");
+      near(odds(two, holding(two, "fighter", "reliable"), "trip").chance, 1, "a DC in a two-result fight");
+      near(odds(four, holding(four, "fighter", "mighty"), "brace").chance, 1, "a total floor meets a difficulty");
+      near(odds(four, holding(four, "target", "mighty"), "wrestle").chance, 0, "a defender's total floor");
+    }
+
     // Opponents weigh all four results: a likely critical failure on itself makes the contest worth less,
     // what a critical success deals is damage, and what it sets up stays between 0 and 0.3.
     {

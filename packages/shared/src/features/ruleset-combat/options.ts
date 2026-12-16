@@ -76,7 +76,7 @@ import {
   rulesetPoolDistribution,
   rulesetSoakOf,
 } from "./pool.js";
-import { rulesetConditionAt, type RulesetSaveAgainst } from "../rulesets/check-effects.js";
+import { rulesetConditionAt, rulesetTierAddsProficiency, type RulesetSaveAgainst } from "../rulesets/check-effects.js";
 import {
   currentRulesetActor,
   rulesetActedThisRound,
@@ -2146,7 +2146,48 @@ export function rulesetContestChance(
   return win;
 }
 
-/** What one side's conditions add to its contest check, and whether it is rolled twice. */
+/** The floors under one of this combatant's checks (1.418), off their active conditions and levels:
+ *  the highest face and the highest total. A `proficient` one counts only on a skill their sheet adds
+ *  their whole proficiency to; a creature off a stat block has none of those. */
+export function rulesetCheckFloors(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  who: RulesetCombatant,
+  state: RulesetEncounterState | undefined,
+  skill: string | undefined,
+  ability: string | undefined,
+): { face?: number; total?: number } {
+  const out: { face?: number; total?: number } = {};
+  const floors = rulesetActiveConditions(definition, combat, who, state).flatMap((entry) =>
+    entry.checkFloor ? [entry.checkFloor] : [],
+  );
+  if (floors.length === 0) return out;
+  const about = (narrowed: readonly string[] | undefined, id: string | undefined) =>
+    !narrowed || (id !== undefined && narrowed.includes(id));
+  let trained: boolean | undefined;
+  const isTrained = () => {
+    if (trained !== undefined) return trained;
+    const sheet = who.sheet;
+    const tier =
+      sheet && skill
+        ? evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, who.abilityConditions).skillTiers[
+            skill
+          ]
+        : undefined;
+    return (trained = rulesetTierAddsProficiency(definition, tier));
+  };
+  for (const floor of floors) {
+    if (!about(floor.skills, skill) || !about(floor.abilities, ability)) continue;
+    if (floor.proficient && !isTrained()) continue;
+    if (floor.face !== undefined) out.face = Math.max(out.face ?? floor.face, floor.face);
+    const total = floor.total ? rulesetHolderValue(definition, who, floor.total) : undefined;
+    if (total !== undefined) out.total = Math.max(out.total ?? total, total);
+  }
+  return out;
+}
+
+/** What one side's conditions add to its contest check, whether it is rolled twice, and the floors
+ *  under it. */
 function contestSide(
   definition: RulesetDefinition,
   combat: RulesetCombat,
@@ -2170,18 +2211,24 @@ function contestSide(
     undefined,
     ability,
   );
-  return { modifiers, mode: rulesetCheckMode(definition, combat, combatant, state, skill, ability, taken) };
+  return {
+    modifiers,
+    mode: rulesetCheckMode(definition, combat, combatant, state, skill, ability, taken),
+    floors: rulesetCheckFloors(definition, combat, combatant, state, skill, ability),
+  };
 }
 
 /**
  * Each result of a contest rolled against a fixed number, and its chance (1.862), where the fight reads
  * four results and the roll reads them for this contest: one against the target's own DC, or one that
- * says what a critical does. The actor's single die face by face, with all it adds, through the fight's
- * own bands, as the roll reads them. Undefined for every other contest, which is won or lost.
+ * says what a critical does. The actor's single die face by face, with all it adds and under the floors
+ * its checks have, through the fight's own bands, as the roll reads them. Undefined for every other
+ * contest, which is won or lost.
  *
- *  ponytail: check floors and bonuses held back for after the roll are left out, as in every other
- *  contest forecast, so the odds run low when either is in play. The upgrade path is to raise each
- *  face by the floors and spend an eligible rescue before reading its band, for all contests at once.
+ *  ponytail: what is added or taken off once the roll is made (a bonus or an entry held back for a
+ *  roll that falls short, dice an opponent takes off) is left out, as in every other contest forecast,
+ *  so the odds are off when one is in play. The upgrade path is a rescue choice that reads without
+ *  spending, shared with the roll, applied to each face before its band is read.
  */
 export function rulesetContestResults(
   definition: RulesetDefinition,
@@ -2203,7 +2250,7 @@ export function rulesetContestResults(
   if (against === undefined) return undefined;
   const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
   const check = rulesetContestCheck(actor, contest, "attacker");
-  const { modifiers, mode } = contestSide(
+  const { modifiers, mode, floors } = contestSide(
     definition,
     combat,
     actor,
@@ -2217,7 +2264,10 @@ export function rulesetContestResults(
   const results = new Map<string, { id: string; success: boolean; critical: boolean; chance: number }>();
   for (const [amount, share] of bonus)
     for (let face = 1; face <= sides; face++) {
-      const band = rulesetOutcomeBand(outcomes, { face, sides, total: face + modifier + amount, against });
+      // Under the floors as the roll takes them: the face lifted, natural and all, then the total.
+      const kept = Math.max(face, floors.face ?? face);
+      const total = Math.max(kept + modifier + amount, floors.total ?? -Infinity);
+      const band = rulesetOutcomeBand(outcomes, { face: kept, sides, total, against });
       const chance = (share * rulesetKeptFaceWeight(mode, face, sides)) / (mode === "normal" ? sides : sides * sides);
       const result = results.get(band.id) ?? { id: band.id, success: band.success, critical: band.critical, chance: 0 };
       result.chance += chance;
@@ -2253,7 +2303,7 @@ function contestTotals(
   /** What the contest itself puts on this side's roll. */
   taken?: { advantage: boolean; disadvantage: boolean },
 ): Array<[number, number]> | null {
-  const { modifiers, mode } = contestSide(definition, combat, combatant, check, state, taken);
+  const { modifiers, mode, floors } = contestSide(definition, combat, combatant, check, state, taken);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);
@@ -2282,8 +2332,10 @@ function contestTotals(
   for (let sum = 0; sum < thrown.length; sum++) {
     const share = thrown[sum]!;
     if (share === 0) continue;
+    // Under the floors as the roll takes them: a single die's face lifted, then the total.
+    const kept = count === 1 ? Math.max(sum, floors.face ?? sum) : sum;
     for (const [amount, chance] of bonus) {
-      const key = sum + check.modifier + amount + shift;
+      const key = Math.max(kept + check.modifier + amount + shift, floors.total ?? -Infinity);
       totals.set(key, (totals.get(key) ?? 0) + share * chance);
     }
   }
