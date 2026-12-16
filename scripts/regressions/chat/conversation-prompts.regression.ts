@@ -685,6 +685,39 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Conversation Context states the weekday in the chat's time zone (#10887)",
+    run() {
+      const block = (nowIso: string, promptTimeZone: string, todaySchedule?: string) =>
+        buildConversationCurrentContextBlock({
+          nowInstant: new Date(nowIso),
+          promptTimeZone,
+          convoCharInfo: [{ name: "Dottore", status: "online", activity: "", todaySchedule }],
+          finalMessages: [{ role: "user" }],
+          personaName: "Mari",
+          userStatus: "active",
+          wrapFormat: "none",
+        });
+      assert.equal(
+        block("2026-07-21T13:58:00.000Z", "Europe/Warsaw"),
+        "Your current status: online.\nMari's status: online.\nThe current time and date: 15:58, Tuesday 21.07.2026.",
+      );
+      // Already Wednesday in Tokyo while it is still Tuesday in UTC: weekday and date follow the chat's zone.
+      assert.match(
+        block("2026-07-21T23:30:00.000Z", "Asia/Tokyo"),
+        /The current time and date: 08:30, Wednesday 22\.07\.2026\.$/u,
+      );
+      assert.equal(
+        block("2026-07-21T13:58:00.000Z", "Europe/Warsaw", "09:00: work, 18:00: gym"),
+        [
+          "Your current status: online.",
+          "Mari's status: online.",
+          "Your schedule today (Tuesday): 09:00: work, 18:00: gym",
+          "The current time and date: 15:58, Tuesday 21.07.2026.",
+        ].join("\n"),
+      );
+    },
+  },
+  {
     name: "individual Conversation turns attach only the responding character card",
     run() {
       const scoped = scopeIndividualGroupMessagesForTarget(

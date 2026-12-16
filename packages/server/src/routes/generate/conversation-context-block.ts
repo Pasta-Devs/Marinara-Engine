@@ -107,7 +107,7 @@ export function buildConversationCurrentContextBlock(args: {
     ...(mentionLine ? [mentionLine] : []),
     ...(intentHint ? [`What prompted this message: ${intentHint}`] : []),
     ...scheduleLines,
-    `The current time and date: ${timeStr}, ${dateStr}.`,
+    `The current time and date: ${timeStr}, ${dayName} ${dateStr}.`,
   ];
 
   return wrapContent(contextLines.join("\n"), "Context", args.wrapFormat);
