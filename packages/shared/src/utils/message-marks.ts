@@ -12,6 +12,8 @@ export const HISTORY_DROP_STEP = { MIN: 1, MAX: 100, SUGGESTED: 10 } as const;
 
 /** Read a chat's `historyDropStep`; anything unset or invalid means 1 (one message at a time). */
 export function normalizeHistoryDropStep(value: unknown): number {
+  // Only numbers and numeric strings: Number() can throw on an object saved through the metadata API.
+  if (typeof value !== "number" && typeof value !== "string") return HISTORY_DROP_STEP.MIN;
   const parsed = Math.floor(Number(value));
   if (!Number.isFinite(parsed) || parsed < HISTORY_DROP_STEP.MIN) return HISTORY_DROP_STEP.MIN;
   return Math.min(HISTORY_DROP_STEP.MAX, parsed);

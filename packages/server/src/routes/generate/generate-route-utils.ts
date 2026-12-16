@@ -1040,17 +1040,44 @@ export function computeSummaryHideIds(args: {
   messages: Array<{ id: string; extra?: unknown }>;
   entryMessageIds: string[];
   tail: number;
+  /** The chat's `historyDropStep`: with steps on, the tail ends at the newest summarised message. */
+  historyDropStep?: unknown;
 }): string[] {
   const { messages, entryMessageIds, tail } = args;
   if (entryMessageIds.length === 0) return [];
-  const { MIN } = SUMMARY_TAIL_MESSAGES;
-  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
   const entryIdSet = new Set(entryMessageIds);
+  const tailIdSet = summaryTailIds(
+    messages,
+    tail,
+    normalizeHistoryDropStep(args.historyDropStep) > 1 ? entryIdSet : undefined,
+  );
   return messages
     .filter((message) => entryIdSet.has(message.id) && !tailIdSet.has(message.id))
     .map((message) => message.id);
+}
+
+/**
+ * The ids of the newest `tail` visible messages, which "Hide summarised messages" keeps word for word. With
+ * `summarizedIds` ("Drop Old Messages in Steps" on) the tail ends at the newest summarised message instead, as
+ * `capSummarizedHistory` counts it, so a save never hides what the prompt keeps.
+ */
+function summaryTailIds(
+  messages: ReadonlyArray<{ id: string; extra?: unknown }>,
+  tail: number,
+  summarizedIds?: ReadonlySet<string>,
+): Set<string> {
+  const { MIN } = SUMMARY_TAIL_MESSAGES;
+  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
+  if (clampedTail <= 0) return new Set();
+  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
+  let end = visible.length;
+  if (summarizedIds) {
+    end = 0;
+    visible.forEach((message, index) => {
+      if (summarizedIds.has(message.id)) end = index + 1;
+    });
+  }
+  return new Set(visible.slice(Math.max(0, end - clampedTail), end).map((message) => message.id));
 }
 
 /**
@@ -1238,11 +1265,13 @@ export async function summaryHidingPatch(
 
   if (hide) {
     const allMessages = await storage.listMessages(chatId);
-    const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
-    const { MIN } = SUMMARY_TAIL_MESSAGES;
-    const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-    const visible = allMessages.filter((message) => !isMessageHiddenFromAI(message));
-    const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
+    const tailIdSet = summaryTailIds(
+      allMessages,
+      resolveRoleplaySummaryTail(next.summaryTailMessages),
+      normalizeHistoryDropStep(next.historyDropStep) > 1
+        ? new Set(entries.filter((entry) => entry.enabled).flatMap((entry) => entry.messageIds ?? []))
+        : undefined,
+    );
     const messagePosition = new Map(allMessages.map((message, index) => [message.id, index]));
 
     const eligibleByEntry = entries.map((entry) => {
