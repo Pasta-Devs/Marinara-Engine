@@ -65,13 +65,13 @@ Os editores principais e os componentes pesados são carregados sob demanda em `
 
 ### Stores Zustand (estado do cliente)
 
-O cliente usa um conjunto de stores Zustand em `packages/client/src/stores/` para o estado da interface e de execução. A `ui.store.ts` é a única store persistida. As outras guardam o estado de execução de chats, agentes, jogos, runtime de modelo local, tradução, janelas e backfill.
+O cliente usa um conjunto de stores Zustand em `packages/client/src/stores/` para o estado da interface e de execução. A `ui.store.ts` é a store persistida; a `modal-sizes.store.ts` guarda só o tamanho das janelas redimensionáveis, com uma chave de armazenamento própria, para que redimensionar nunca reescreva o snapshot da interface. As outras guardam o estado de execução de chats, agentes, jogos, runtime de modelo local, tradução, janelas e backfill.
 
-Os arquivos de store atuais são: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` e `ui.store.ts`. As stores dos jogos de mesa foram para os pacotes para download deles; `conversation-games.store.ts` só acompanha o seletor e a configuração de jogos do Conversation. A `combat-screen.store.ts` acompanha a tela de combate exibida e sua rodada, para a barra superior só mostrar os controles de combate nesse momento. A `roleplay-sheet.store.ts` indica de qual integrante é a ficha do conjunto de regras aberta em um chat de Roleplay.
+Os arquivos de store atuais são: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` e `ui.store.ts`. As stores dos jogos de mesa foram para os pacotes para download deles; `conversation-games.store.ts` só acompanha o seletor e a configuração de jogos do Conversation. A `combat-screen.store.ts` acompanha a tela de combate exibida e sua rodada, para a barra superior só mostrar os controles de combate nesse momento. A `roleplay-sheet.store.ts` indica de qual integrante é a ficha do conjunto de regras aberta em um chat de Roleplay.
 
 #### `ui.store.ts`: configurações e elementos de interface
 
-A única store persistida (em localStorage, pelo middleware `persist` do Zustand). Ela guarda:
+A store persistida (em localStorage, pelo middleware `persist` do Zustand); tudo o que é persistido fica aqui, exceto o tamanho das janelas (`modal-sizes.store.ts`). Ela guarda:
 
 - Tema: `visualTheme` ("default" ou "sillytavern"), o valor de `data-theme` (dark ou light) e as cores personalizadas.
 - Aparência: `fontSize`, `chatFontSize`, `fontFamily`, fontes personalizadas e estilo do cursor.
@@ -342,7 +342,7 @@ Os painéis preservam o estado por meio de um Set `mountedPanels` mantido em um 
 
 | Componente          | Descrição                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Janela base, com clique no fundo, tecla Esc e animações de entrada e saída |
+| `Modal`            | Janela base, com clique no fundo, tecla Esc e animações de entrada e saída. `resizeKey` a torna redimensionável no computador (bordas e cantos, continua centralizada) e lembra o tamanho por chave numa store própria, a `modal-sizes.store.ts` |
 | `ColorPicker`      | Seletor de cor sólida ou gradiente, com amostras prontas                   |
 | `ExpandedTextarea` | Sobreposição em portal e tela cheia para editar blocos grandes de texto              |
 | `EmojiPicker`      | Popover de emojis com busca (renderizado em portal)                            |
