@@ -15523,10 +15523,13 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   expect(errors).toEqual([]);
 });
 
-test("on a phone the finished Agent updates sheet scrolls to the last agent's error and Retry", async ({
+test("the finished Agent updates sheet scrolls to the last agent's error and Retry at every size", async ({
   page,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("mobile"), "The Agent updates bottom sheet is phone-only.");
+  test.skip(
+    !testInfo.project.name.includes("mobile"),
+    "It taps a touchscreen; the sizes below include a desktop window.",
+  );
   // The run from #10892: 21 updates, 20 of them needing a restart, and the last one failing with a long error.
   const names = [
     "Saucelings",
@@ -15594,10 +15597,12 @@ test("on a phone the finished Agent updates sheet scrolls to the last agent's er
   const footer = sheet.getByRole("button", { name: "Restart now", exact: true }).locator("..");
   await expect(lastRow).toContainText(failure);
 
-  // An iPhone SE and a large iPhone.
+  // An iPhone SE, a large iPhone, an iPhone on its side (wider than the sm breakpoint) and a desktop window.
   for (const [size, retries] of [
     [{ width: 375, height: 667 }, 2],
     [{ width: 430, height: 932 }, 3],
+    [{ width: 844, height: 390 }, 4],
+    [{ width: 1280, height: 800 }, 5],
   ] as const) {
     await page.setViewportSize(size);
     await sheet.evaluate((dialog) => dialog.querySelectorAll("*").forEach((element) => (element.scrollTop = 0)));
@@ -15623,10 +15628,12 @@ test("on a phone the finished Agent updates sheet scrolls to the last agent's er
       if (!moved) break;
     }
 
-    // The whole failed row, its error included, sits above the sheet's buttons, and its Retry is what a tap hits.
-    const footerTop = (await footer.boundingBox())!.y;
+    // The sheet's buttons stay on screen, the whole failed row, its error included, sits above them, and its Retry
+    // is what a tap hits.
+    const footerBox = (await footer.boundingBox())!;
+    expect(footerBox.y + footerBox.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(size.height);
     const row = (await lastRow.boundingBox())!;
-    expect(row.y + row.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(footerTop);
+    expect(row.y + row.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(footerBox.y);
     const center = await retry.evaluate((button) => {
       const box = button.getBoundingClientRect();
       const x = box.x + box.width / 2;
