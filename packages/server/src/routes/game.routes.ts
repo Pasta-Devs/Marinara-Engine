@@ -9656,13 +9656,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     // Only the plot fields, into the metadata as it is now: the model call can take minutes, and what was saved
     // meanwhile, such as player notes, stays (#10917).
-    const progressionPatch = {
-      gameStoryArc: updatedProgression.storyArc,
-      gamePlotTwists: updatedProgression.plotTwists,
-      gamePartyArcs: updatedProgression.partyArcs,
-    };
-    await chats.patchMetadata(currentChat.id, progressionPatch);
-    if (targetSession.id !== currentChat.id) await chats.patchMetadata(targetSession.id, progressionPatch);
+    for (const sessionId of new Set([currentChat.id, targetSession.id])) {
+      await chats.patchMetadata(sessionId, {
+        gameStoryArc: updatedProgression.storyArc,
+        gamePlotTwists: updatedProgression.plotTwists,
+        gamePartyArcs: updatedProgression.partyArcs,
+      });
+    }
 
     const sessionChat = await chats.getById(currentChat.id);
     if (!sessionChat) throw new Error("Failed to reload game session");
