@@ -3,7 +3,17 @@
 // Browsable auto-journal panel showing
 // NPC notes, locations, inventory, and events —
 // all assembled from committed snapshots, no LLM.
-import { useState, useEffect, useRef, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import {
   X,
   MapPin,
@@ -162,6 +172,9 @@ function pruneJournalNpc(journal: Journal, npcName: string): Journal {
   };
 }
 
+/** The look being written for one NPC in the NPCs tab. */
+type NpcLookDraft = { key: string; name: string; value: string };
+
 function shouldShowNpcDescription(npc: GameNpc): boolean {
   const source = (npc as GameNpc & { descriptionSource?: string }).descriptionSource;
   return (source === "model" || source === "world") && !!npc.description?.trim();
@@ -233,6 +246,9 @@ export function GameJournal({
   const [playerNotes, setPlayerNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(true);
   const [removingNpcName, setRemovingNpcName] = useState<string | null>(null);
+  // Kept here, not in the NPCs tab, so another tab and back still shows the look being written and its save.
+  const [editingLook, setEditingLook] = useState<NpcLookDraft | null>(null);
+  const [savingLook, setSavingLook] = useState(false);
   const [editingEntry, setEditingEntry] = useState<{
     index: number;
     title: string;
@@ -299,6 +315,19 @@ export function GameJournal({
     },
     [onNpcRemove],
   );
+
+  const saveLook = useCallback(async () => {
+    if (!editingLook || !onNpcImageAppearanceSave || savingLook) return;
+    setSavingLook(true);
+    try {
+      await onNpcImageAppearanceSave(editingLook.name, editingLook.value);
+      setEditingLook(null);
+    } catch {
+      // The handler says what failed; the draft stays open to try again.
+    } finally {
+      setSavingLook(false);
+    }
+  }, [editingLook, onNpcImageAppearanceSave, savingLook]);
 
   const beginEditingEntry = useCallback(
     (entry: JournalEntry) => {
@@ -464,7 +493,10 @@ export function GameJournal({
             onNpcPortraitGenerate={onNpcPortraitGenerate}
             npcPortraitGenerationEnabled={npcPortraitGenerationEnabled}
             generatingNpcPortraitNames={generatingNpcPortraitNames}
-            onNpcImageAppearanceSave={onNpcImageAppearanceSave}
+            onSaveLook={onNpcImageAppearanceSave ? saveLook : undefined}
+            editingLook={editingLook}
+            onEditingLookChange={setEditingLook}
+            savingLook={savingLook}
             onNpcRemove={onNpcRemove ? handleRemoveNpc : undefined}
             removingNpcName={removingNpcName}
             onNpcVoiceChange={onNpcVoiceChange}
@@ -664,7 +696,10 @@ function NpcsView({
   onNpcPortraitGenerate,
   npcPortraitGenerationEnabled,
   generatingNpcPortraitNames,
-  onNpcImageAppearanceSave,
+  onSaveLook,
+  editingLook,
+  onEditingLookChange: setEditingLook,
+  savingLook,
   onNpcRemove,
   removingNpcName,
   onNpcVoiceChange,
@@ -675,7 +710,11 @@ function NpcsView({
   onNpcPortraitGenerate?: (npcName: string) => void;
   npcPortraitGenerationEnabled?: boolean;
   generatingNpcPortraitNames?: Set<string>;
-  onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
+  /** Saves `editingLook`; without it the NPCs have no look to edit. */
+  onSaveLook?: () => Promise<void>;
+  editingLook: NpcLookDraft | null;
+  onEditingLookChange: Dispatch<SetStateAction<NpcLookDraft | null>>;
+  savingLook: boolean;
   onNpcRemove?: (npcName: string) => void;
   removingNpcName?: string | null;
   onNpcVoiceChange?: (npcName: string, voice: GameNpcVoice | null) => Promise<void> | void;
@@ -684,21 +723,6 @@ function NpcsView({
   const trackedNpcs = npcs ?? [];
   const hasContent = trackedNpcs.length > 0;
   const [mobilePortraitActionsNpc, setMobilePortraitActionsNpc] = useState<string | null>(null);
-  const [editingLook, setEditingLook] = useState<{ key: string; name: string; value: string } | null>(null);
-  const [savingLook, setSavingLook] = useState(false);
-
-  const saveLook = useCallback(async () => {
-    if (!editingLook || !onNpcImageAppearanceSave || savingLook) return;
-    setSavingLook(true);
-    try {
-      await onNpcImageAppearanceSave(editingLook.name, editingLook.value);
-      setEditingLook(null);
-    } catch {
-      // The handler says what failed; the draft stays open to try again.
-    } finally {
-      setSavingLook(false);
-    }
-  }, [editingLook, onNpcImageAppearanceSave, savingLook]);
 
   const handleNpcPortraitAvatarClick = useCallback(
     (npcName: string) => {
@@ -810,7 +834,7 @@ function NpcsView({
                 {name}
               </span>
               {showReputation && <span className={cn("text-[10px] font-medium", rep.color)}>{rep.text}</span>}
-              {onNpcImageAppearanceSave && (
+              {onSaveLook && (
                 <button
                   type="button"
                   onClick={() =>
@@ -874,7 +898,7 @@ function NpcsView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => void saveLook()}
+                    onClick={() => void onSaveLook?.()}
                     disabled={savingLook}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity disabled:opacity-50"
                   >

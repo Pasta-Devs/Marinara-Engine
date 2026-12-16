@@ -191,6 +191,98 @@ test("a look saved after the player opened another game leaves that game's NPCs 
   }
 });
 
+/** Holds a game's first save of its NPC list until `release()`; `answered` settles once the server has saved it. */
+async function holdFirstNpcListSave(page: Page, chatId: string) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let markSent!: () => void;
+  const sent = new Promise<void>((resolve) => (markSent = resolve));
+  let markAnswered!: () => void;
+  const answered = new Promise<void>((resolve) => (markAnswered = resolve));
+  let saves = 0;
+  await page.route(`**/api/chats/${chatId}/metadata`, async (route) => {
+    const body = route.request().postDataJSON() as { gameNpcs?: unknown } | null;
+    if (route.request().method() !== "PATCH" || !body?.gameNpcs || saves++ > 0) return route.continue();
+    markSent();
+    await held;
+    await route.fulfill({ response: await route.fetch() });
+    markAnswered();
+  });
+  return { sent, release, answered };
+}
+
+test("two NPC looks saved while the first is still saving both stay", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    const miraSave = await holdFirstNpcListSave(page, first);
+    await openFirstGameNpcs(page, [first, second]);
+    const journal = journalOf(page);
+    await writeMiraLook(page, "Silver braid, eyepatch");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await miraSave.sent;
+
+    // Another tab and back: Mira's look is still saving, and no other look can be saved meanwhile.
+    await journal.getByRole("button", { name: "Timeline", exact: true }).click();
+    await journal.getByRole("button", { name: "NPCs", exact: true }).click();
+    await expect(journal.locator("textarea")).toHaveValue("Silver braid, eyepatch");
+    await expect(journal.locator("textarea")).toBeDisabled();
+    await expect(journal.getByRole("button", { name: "Edit image appearance" }).last()).toBeDisabled();
+
+    // Session History and back opens a new Journal, where Oren's look is saved before Mira's is.
+    const session = page.locator('.mari-window[data-window="control:session"]');
+    await session.getByRole("button", { name: "Session History", exact: true }).click();
+    await session.getByRole("button", { name: "Journal", exact: true }).click();
+    await journal.getByRole("button", { name: "NPCs", exact: true }).click();
+    await journal.getByRole("button", { name: "Edit image appearance" }).last().click();
+    await journal.locator("textarea").fill("Grey beard, a ferryman's pole");
+    const orenSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/chats/${first}/metadata`) &&
+        response.request().method() === "PATCH" &&
+        (response.request().postData() ?? "").includes("Grey beard"),
+    );
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    miraSave.release();
+    await Promise.all([miraSave.answered, orenSaved]);
+
+    await expect
+      .poll(() => savedNpcs(request, first))
+      .toEqual([
+        ["Mira", "Silver braid, eyepatch"],
+        ["Oren", "Grey beard, a ferryman's pole"],
+      ]);
+    await expect(journal.getByText("Image appearance: Silver braid, eyepatch")).toBeVisible();
+    await expect(journal.getByText("Image appearance: Grey beard, a ferryman's pole")).toBeVisible();
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("an NPC removed while a look is saving stays removed", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    const miraSave = await holdFirstNpcListSave(page, first);
+    await openFirstGameNpcs(page, [first, second]);
+    const journal = journalOf(page);
+    await writeMiraLook(page, "Silver braid, eyepatch");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await miraSave.sent;
+
+    // Oren goes while Mira's look is saving, and the look's late answer brings him back nowhere.
+    await journal.getByRole("button", { name: "Remove this NPC from the journal" }).last().click();
+    miraSave.release();
+    await miraSave.answered;
+    await expect.poll(() => savedNpcs(request, first)).toEqual([["Mira", "Silver braid, eyepatch"]]);
+    await expect(page.getByText("Oren removed from the NPC journal")).toBeVisible();
+    await expect(journal.getByText("Oren", { exact: true })).toHaveCount(0);
+    await expect(journal.getByText("Image appearance: Silver braid, eyepatch")).toBeVisible();
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
+
 test("a world game's journal has a World tab with where the party is, its standing and its deeds", async ({
   page,
   request,
