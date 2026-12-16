@@ -6798,6 +6798,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             content: roleplayAgentText(resolved?.content ?? (m.content as string), m, agentWhisperNames),
             characterId: m.characterId ?? undefined,
             ...(speakerName ? { speakerName } : {}),
+            ...(typeof m.createdAt === "string" ? { createdAt: m.createdAt } : {}),
           };
           if (m.role === "assistant") {
             const messageSwipeIndex =
@@ -6888,6 +6889,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatId: input.chatId,
           chatMode,
           wrapFormat,
+          // Agents read the main prompt's time context: {{idle_duration}}, its time zone and send times (#10885).
+          idleDuration: promptMacroContext.idleDuration,
+          timeZone: promptMacroContext.timeZone,
           recentMessages: recentMsgs,
           loadPreviousOutput: (agentId) =>
             agentsStore.getPreviousOutput(

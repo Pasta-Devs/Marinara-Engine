@@ -150,6 +150,11 @@ export function formatZonedConversationDate(date: Date, timeZone?: string, rollo
   return `${String(parts.day).padStart(2, "0")}.${String(parts.month).padStart(2, "0")}.${parts.year}`;
 }
 
+/** The `[DD.MM HH:MM]` send time a Conversation prompt puts before a message. */
+export function formatConversationSendTimePrefix(date: Date, timeZone?: string): string {
+  return `[${formatZonedConversationDate(date, timeZone).slice(0, 5)} ${formatZonedConversationTime(date, timeZone)}]`;
+}
+
 export function zonedLogicalDateKey(date: Date, timeZone?: string, rolloverHour = 0): string {
   const shifted = new Date(date.getTime() - rolloverHour * 3_600_000);
   const parts = getZonedDateParts(shifted, timeZone);
