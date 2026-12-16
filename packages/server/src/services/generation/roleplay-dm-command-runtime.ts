@@ -222,11 +222,14 @@ export async function sendPersonaRoleplayDm(args: {
   const roleplayChat = await args.chats.getById(args.roleplayChatId);
   if (!roleplayChat || roleplayChat.mode !== "roleplay") throw new PersonaDmError("Roleplay chat not found");
 
+  // The linked Conversation, if the character is in it: only its characters can answer there. Otherwise the text
+  // goes to the private chat, the same silent fallback as having no link.
   const linkedId = args.private ? null : await linkedConversationOf(args.chats, roleplayChat.id);
+  const linkedChat = linkedId ? await args.chats.getById(linkedId) : null;
   let targetChat: ChatRow;
   let created = false;
-  if (linkedId) {
-    targetChat = (await args.chats.getById(linkedId))!;
+  if (linkedChat && parseChatCharacterIdsForDm(linkedChat.characterIds).includes(args.characterId)) {
+    targetChat = linkedChat;
   } else {
     ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
       roleplayChat,
@@ -318,7 +321,7 @@ export async function sendPersonaRoleplayDm(args: {
     chatId: targetChat.id,
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
-    linked: Boolean(linkedId),
+    linked: targetChat.id === linkedId,
     replyFor: severalInChat && !individual ? null : args.characterId,
     messageId: sent.id,
     storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,

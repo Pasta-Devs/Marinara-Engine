@@ -51,6 +51,13 @@ assert.deepEqual(target('[dm: character="Raven" message="Say to=\\"private\\" to
   { message: 'Say to="private" to me.', to: undefined },
 ]);
 assert.deepEqual(target('[dm: character="Raven" to="linked" message="Hi."]'), [{ message: "Hi.", to: undefined }]);
+// Curly quotes around the message hide a to= inside it too.
+assert.deepEqual(target('[dm: character="Raven" message=\u2018Say to=private please.\u2019]'), [
+  { message: "Say to=private please.", to: undefined },
+]);
+assert.deepEqual(target("[dm: character=\u201cRaven\u201d to=\u201cprivate\u201d message=\u201cJust us.\u201d]"), [
+  { message: "Just us.", to: "private" },
+]);
 
 // The other tag shapes: no colon, no self-close, the message as the tag's body, `>` inside a value, curly quotes.
 assert.deepEqual(dm('A <dm character="Raven" message="hi" /> B'), {

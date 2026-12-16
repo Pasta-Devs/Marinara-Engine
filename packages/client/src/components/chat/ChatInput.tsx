@@ -705,13 +705,29 @@ export const ChatInput = memo(function ChatInput({
                 void qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
               }
               if (sent.created) void qc.invalidateQueries({ queryKey: chatKeys.list() });
-              // The reply comes in the background, as a DM does; the Roleplay itself does not reply (#10937).
-              void generate({
-                chatId: sent.chatId,
-                connectionId: null,
-                skipPresenceDelay: true,
-                ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
-              }).catch(() => undefined);
+              // The reply comes in the background, as a DM does; the Roleplay itself does not reply (#10937). A chat
+              // still answering an earlier text refuses a second generation, so wait for it, then ask again: its
+              // prompt was built before this text.
+              const reply = async () => {
+                for (let attempt = 0; attempt < 3; attempt++) {
+                  const started = await generate({
+                    chatId: sent.chatId,
+                    connectionId: null,
+                    skipPresenceDelay: true,
+                    ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
+                  });
+                  if (started !== false) return;
+                  await new Promise<void>((resolve) => {
+                    if (!useChatStore.getState().abortControllers.has(sent.chatId)) return resolve();
+                    const unsubscribe = useChatStore.subscribe((state) => {
+                      if (state.abortControllers.has(sent.chatId)) return;
+                      unsubscribe();
+                      resolve();
+                    });
+                  });
+                }
+              };
+              void reply().catch(() => undefined);
               return sent;
             },
             impersonateDraft: (direction: string) => {

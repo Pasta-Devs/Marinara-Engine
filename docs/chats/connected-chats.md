@@ -75,7 +75,7 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 
 ### Text a character from the story
 
-To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, the text goes to a private chat with that character, which Marinara creates the first time.
+To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, or when that character isn't in the linked chat, the text goes to a private chat with them, which Marinara creates the first time.
 
 - The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
 - The character answers right away, even if their schedule says they are busy. In a group Conversation, **Individual** mode has only the texted character answer; **Grouped** mode lets whoever would normally speak answer.

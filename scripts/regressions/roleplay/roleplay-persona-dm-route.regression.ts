@@ -196,6 +196,16 @@ try {
     1,
     "the linked Conversation got nothing from the private texts",
   );
+
+  // A story character who isn't in the linked Conversation couldn't answer there: their text goes to a private chat.
+  await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id] });
+  const unlinked = (await send({ characterId: stranger.id, message: "Who are you?" })).json() as Record<
+    string,
+    unknown
+  >;
+  assert.equal(unlinked.linked, false);
+  assert.equal(unlinked.replyFor, stranger.id);
+  assert.equal((await chats.getById(unlinked.chatId as string))!.name, "DM with Stranger");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

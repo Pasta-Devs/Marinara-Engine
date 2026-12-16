@@ -1759,10 +1759,12 @@ export function directMessageSpans(
  * part of that text, not the target.
  */
 function parseDirectMessageTarget(params: string): "private" | undefined {
-  const pairs = /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|“([^”]*)”|'((?:\\.|[^'\\])*)'|([^\s"'“>/\]]+))/giu;
+  // The quote marks parseQuotedParam reads ("…", “…”, ”…”, ‘…’, ’…’), plus '…' and bare values.
+  const pairs =
+    /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|[“”]([^”]*)”|[‘’]([^’]*)’|'((?:\\.|[^'\\])*)'|([^\s"'“”‘’>/\]]+))/giu;
   for (const match of params.matchAll(pairs)) {
     if (match[1]!.toLowerCase() !== "to") continue;
-    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? "").trim().toLowerCase();
+    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "").trim().toLowerCase();
     return value === "private" ? "private" : undefined;
   }
   return undefined;
