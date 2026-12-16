@@ -204,6 +204,12 @@ import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party
 import type { Journal } from "../services/game/journal.service.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import { filterRelevantLorebooks, processLorebooks } from "../services/lorebook/index.js";
+import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  isOutletConditionOperand,
+} from "../services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../services/generation/conversation-context-macros.js";
 import { injectAtDepth } from "../services/lorebook/prompt-injector.js";
 import {
   resolveChatSummaryConnection,
@@ -4740,21 +4746,70 @@ export async function chatsRoutes(app: FastifyInstance) {
             const conversationPromptTemplate =
               customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
             const charNameList = promptMacroContext.characters.join(", ") || "Character";
+            // As in the live route: Outlets fill after the lorebook scan, and unplaced ones join Lore (#10934).
+            const conversationOutlets = deferConversationOutlets(conversationPromptTemplate);
             const renderedConversationPrompt = resolveMacros(
               conversationPromptTemplate
                 .replace(/\{\{charName\}\}/g, charNameList)
                 .replace(/\{\{userName\}\}/g, personaName),
-              promptMacroContext,
+              conversationOutlets.macroContext(promptMacroContext),
+              { deferConditionalOperand: isOutletConditionOperand },
             );
             const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
-            const messages = [
+            const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
+              chatId: req.params.id,
+              characterIds: lorebookCharacterIds,
+              personaId,
+              activeLorebookIds,
+              forcedEntryIds: forcedLorebookEntryIds,
+              excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+              excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              // No lorebook provider here, as before: package context below still runs, read-only.
+              wrapFormat,
+              swipeOverride: peekLoreSwipeOverride,
+              tokenBudget: lorebookTokenBudget,
+              entryStateOverrides,
+              entryTimingStates,
+              generationTriggers,
+              previewOnly: true,
+              resolveContent: resolvePromptMacros,
+              resolveDecisions: lorebookDecisions,
+            });
+            const promptMessages: Parameters<typeof toPeekPromptMessages>[0] = [
               {
                 role: "system" as const,
                 content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
               },
-              ...mappedMessages,
+              // Tagged as history so a depth entry counts chat messages only, as in generation.
+              ...mappedMessages.map((message) => ({ ...message, contextKind: "history" as const })),
             ];
-            await withPackageContext(messages, null, wrapFormat);
+            conversationOutlets.settleVariables(promptMacroContext, lorebookResult.outlets);
+            decodeDeferredRelocationConditionals(
+              promptMessages,
+              {},
+              conversationOutlets.scannedContext(promptMacroContext, lorebookResult.outlets),
+            );
+            let messages = fillConversationOutletMessages(promptMessages, conversationOutlets, lorebookResult.outlets);
+            const loreContent = [
+              lorebookResult.worldInfoBefore,
+              lorebookResult.worldInfoAfter,
+              conversationOutlets.unplaced(lorebookResult.outlets),
+            ]
+              .filter(Boolean)
+              .join("\n");
+            if (loreContent) {
+              const firstHistoryIndex = messages.findIndex(
+                (message) => message.role === "user" || message.role === "assistant",
+              );
+              messages.splice(firstHistoryIndex >= 0 ? firstHistoryIndex : messages.length, 0, {
+                role: "system",
+                content: wrapContent(loreContent, "Lore", wrapFormat),
+              });
+            }
+            if (lorebookResult.depthEntries.length > 0) {
+              messages = injectAtDepth(messages, lorebookResult.depthEntries);
+            }
+            await withPackageContext(messages, lorebookResult, wrapFormat);
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
