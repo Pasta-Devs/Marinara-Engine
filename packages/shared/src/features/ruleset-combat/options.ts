@@ -3635,7 +3635,7 @@ function forecastFor(
         (part.damage
           ? lands *
             modifiedAverage(
-              averageHarm(
+              rulesetAverageHarm(
                 definition,
                 combat,
                 rulesetDamageInEffect(definition, combat, actor, part.damage),
@@ -3679,7 +3679,7 @@ function forecastFor(
   // harm is what its dice are worth after what the first target soaks; healing is an amount.
   if (action.damage) {
     const damage = rulesetDamageInEffect(definition, combat, actor, action.damage);
-    const average = averageHarm(
+    const average = rulesetAverageHarm(
       definition,
       combat,
       damage,
@@ -3718,7 +3718,7 @@ function forecastFor(
       };
       forecast.averageDamage =
         Math.round(
-          averageHarm(
+          rulesetAverageHarm(
             definition,
             combat,
             scaled,
@@ -4130,7 +4130,7 @@ export function rulesetMarkedBy(combatant: RulesetCombatant, condition: string, 
 /** What one blow's harm is worth on average. A sum is its dice and flat part; in a pool fight each
  *  amount is its dice counted against the damage target, its automatic successes, and less what the
  *  target soaks of its kind, thrown or taken off the dice. Never below nothing. */
-function averageHarm(
+export function rulesetAverageHarm(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   damage: NonNullable<RulesetCombatAction["damage"]>,

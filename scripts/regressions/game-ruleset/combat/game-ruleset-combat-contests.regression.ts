@@ -1963,6 +1963,39 @@ try {
         `a release on the critical success alone: ${slipped.candidate.setup}`,
       );
 
+      // Care for a friend is read per result: a critical success that ends the hold treats it, and so does a
+      // success that does, by the chance of any success.
+      const gripping = (state: RulesetEncounterState) => {
+        who(state, "blank").side = "party";
+        who(state, "blank").tracked.push({ condition: "grappled", rounds: null });
+      };
+      const careFor = (contest: Record<string, unknown>) =>
+        ranked(
+          rules([
+            {
+              id: "ease",
+              targets: "ally",
+              label: "Ease",
+              budget: "action",
+              attacker: { checks: ["might"] },
+              defenderDc: { save: "dex_save" },
+              ...contest,
+            },
+          ]),
+          "ease",
+          gripping,
+        ).find((one) => one.candidate.targetId === "blank");
+      const eased = careFor({
+        onWin: { ends: [{ condition: "restrained", on: "target" }] },
+        onCriticalWin: { ends: [{ condition: "grappled", on: "target" }] },
+      });
+      assert.ok(
+        (eased?.candidate.healing ?? 0) > 0,
+        `a critical success that frees a friend: ${eased?.candidate.healing}`,
+      );
+      const freed = careFor({ onWin: { ends: [{ condition: "grappled", on: "target" }] } });
+      near(freed?.candidate.healing, 0.5 * 0.9, "half a heal, by the chance of any success against DC 10");
+
       // What a critical failure costs the fighter is kept as risk when winning only deals damage and so sets
       // nothing up to set it against.
       const jolt = (cost: boolean) =>
@@ -2104,95 +2137,114 @@ try {
       await import("../../../../packages/server/src/services/game/combat-director.service.js");
     const { rankRulesetChoices } =
       await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-    const pool = variant(
-      read("../../../../docs/examples/rulesets/gravewatch.json"),
-      (doc) => {
-        delete doc.combat.initiative.each;
-        doc.combat.checks = [{ id: "might", label: "Might", value: { abilityMod: "sinew" } }];
-        doc.combat.contests = [
-          {
-            id: "jab",
-            label: "Jab",
-            budget: "act",
-            attacker: { checks: ["might"] },
-            defender: { checks: ["might"] },
-            onWin: { damage: { dice: "1d6" } },
+    // The jab as the fight weighs it against rats with `health` and `soak`, under the orders given.
+    const jabbed = (damage: string, health: number, soak = 0, orders?: Record<string, unknown>) => {
+      const pool = variant(
+        read("../../../../docs/examples/rulesets/gravewatch.json"),
+        (doc) => {
+          delete doc.combat.initiative.each;
+          doc.combat.checks = [{ id: "might", label: "Might", value: { abilityMod: "sinew" } }];
+          doc.combat.contests = [
+            {
+              id: "jab",
+              label: "Jab",
+              budget: "act",
+              attacker: { checks: ["might"] },
+              defender: { checks: ["might"] },
+              onWin: { damage: { dice: damage } },
+            },
+          ];
+          doc.catalogs[1].entries[0].creature.checks = { might: 2 };
+          // The rats take only the soak given, taken off the dice before they are thrown.
+          delete doc.catalogs[1].entries[0].creature.soak;
+          if (soak) {
+            doc.combat.pool.soak.roll = false;
+            doc.catalogs[1].entries[0].creature.soak = { all: soak };
+          }
+        },
+        "Gravewatch with a jab",
+      );
+      const catalogs = Object.fromEntries((pool.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]));
+      const grave = (id: string): RulesetCombatantInput =>
+        ({
+          id,
+          name: id,
+          side: "party",
+          build: rulesetSheetBuildSchema.parse({
+            abilities: { sinew: 3, nerve: 2, warmth: 2 },
+            skills: { dig: "rating_1", wrestle: "rating_2", ward: "rating_2" },
+            lists: { arms: [{ name: "Spade", rating: "sinew", trade: "dig", dice: "2d10", harm: "tearing" }] },
+          }),
+          live: {},
+          catalogs,
+        }) as RulesetCombatantInput;
+      const state = createRulesetEncounter({
+        definition: pool,
+        seed: 3,
+        combatants: [
+          grave("ada"),
+          grave("bea"),
+          { id: "rats", name: "Rats", side: "enemy", creature: { catalogId: "night", entryId: "grave-rats" } },
+        ],
+        bestiary: catalogs,
+        roller: () => 5,
+        board: {
+          grid: {
+            width: 4,
+            height: 2,
+            tiles: [
+              ["plains", "plains", "plains", "plains"],
+              ["plains", "plains", "plains", "plains"],
+            ],
           },
-        ];
-        doc.catalogs[1].entries[0].creature.checks = { might: 2 };
-      },
-      "Gravewatch with a jab",
-    );
-    const catalogs = Object.fromEntries((pool.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]));
-    const grave = (id: string): RulesetCombatantInput =>
-      ({
+          placements: { ada: { x: 1, y: 0 }, bea: { x: 0, y: 1 }, rats: { x: 2, y: 0 } },
+        },
+      });
+      state.order = ["ada", "bea", "rats"];
+      state.turn = 0;
+      rulesetCombatant(state, "rats")!.health = { value: health, max: 10, temp: 0 };
+      const unit = (id: string, side: string) => ({
         id,
         name: id,
-        side: "party",
-        build: rulesetSheetBuildSchema.parse({
-          abilities: { sinew: 3, nerve: 2, warmth: 2 },
-          skills: { dig: "rating_1", wrestle: "rating_2", ward: "rating_2" },
-          lists: { arms: [{ name: "Spade", rating: "sinew", trade: "dig", dice: "2d10", harm: "tearing" }] },
-        }),
-        live: {},
-        catalogs,
-      }) as RulesetCombatantInput;
-    const state = createRulesetEncounter({
-      definition: pool,
-      seed: 3,
-      combatants: [
-        grave("ada"),
-        grave("bea"),
-        { id: "rats", name: "Rats", side: "enemy", creature: { catalogId: "night", entryId: "grave-rats" } },
-      ],
-      bestiary: catalogs,
-      roller: () => 5,
-      board: {
-        grid: {
-          width: 4,
-          height: 2,
-          tiles: [
-            ["plains", "plains", "plains", "plains"],
-            ["plains", "plains", "plains", "plains"],
-          ],
-        },
-        placements: { ada: { x: 1, y: 0 }, bea: { x: 0, y: 1 }, rats: { x: 2, y: 0 } },
-      },
-    });
-    state.order = ["ada", "bea", "rats"];
-    state.turn = 0;
-    rulesetCombatant(state, "rats")!.health = { value: 3, max: 10, temp: 0 };
-    const unit = (id: string, side: string) => ({
-      id,
-      name: id,
-      side,
-      hp: 40,
-      maxHp: 40,
-      attack: 8,
-      defense: 6,
-      speed: 6,
-      level: 5,
-      skills: [],
-      aiHints: { proficiency: "master", temperament: "disciplined" },
-    });
-    const director = createCombatDirector({
-      id: "fight",
-      anchor: "anchor",
-      style: "ruleset",
-      party: [unit("ada", "player"), unit("bea", "player")],
-      enemies: [unit("rats", "enemy")],
-      gm: false,
-      difficulty: "normal",
-      seed: 3,
-    } as never);
-    Object.assign(director.party[0]!, { orders: { posture: "hold", spare: true } });
-    const menu = rulesetCombatOptions(pool, state, "ada").filter((one) => one.id === "contest:jab");
-    assert.equal(menu.length, 1, "the jab is on the menu");
-    const kept = rankRulesetChoices(pool, director, state, "ada", 400, menu).find(
-      (one) => one.candidate.targetId === "rats" && !one.candidate.action.to,
-    );
+        side,
+        hp: 40,
+        maxHp: 40,
+        attack: 8,
+        defense: 6,
+        speed: 6,
+        level: 5,
+        skills: [],
+        aiHints: { proficiency: "master", temperament: "disciplined" },
+      });
+      const director = createCombatDirector({
+        id: "fight",
+        anchor: "anchor",
+        style: "ruleset",
+        party: [unit("ada", "player"), unit("bea", "player")],
+        enemies: [unit("rats", "enemy")],
+        gm: false,
+        difficulty: "normal",
+        seed: 3,
+      } as never);
+      if (orders) Object.assign(director.party[0]!, { orders });
+      const menu = rulesetCombatOptions(pool, state, "ada").filter((one) => one.id === "contest:jab");
+      assert.equal(menu.length, 1, "the jab is on the menu");
+      return rankRulesetChoices(pool, director, state, "ada", 400, menu).find(
+        (one) => one.candidate.targetId === "rats" && !one.candidate.action.to,
+      );
+    };
+    const spare = { posture: "hold", spare: true };
+    const kept = jabbed("1d6", 3, 0, spare);
     assert.ok(kept, "a 1d6 jab at 3 health is kept under orders to spare");
     assert.equal(kept.candidate.finish, undefined, "and is no finishing blow");
+    // Soak that is not thrown comes off the dice first: 2d10 against soak 1 leaves one die, too few to drop 2 health.
+    const soaked = jabbed("2d10", 2, 1, spare);
+    assert.ok(soaked, "a 2d10 jab against soak 1 is kept under orders to spare");
+    assert.equal(soaked.candidate.finish, undefined, "and is no finishing blow");
+    assert.equal(soaked.candidate.action.drops, undefined, "nor one that could drop it");
+    // A negative flat part takes nothing off the dice's own most: 2d10-2 could still drop a target on 2.
+    const worn = jabbed("2d10-2", 2);
+    assert.deepEqual(worn?.candidate.action.drops, ["rats"], "2d10-2 at 2 health could drop it");
   }
 
   console.info("game ruleset combat contest regressions passed.");

@@ -102,6 +102,9 @@ import {
   rulesetCombatIsPool,
   rulesetPoolChance,
   rulesetDamageAverage,
+  rulesetAverageHarm,
+  rulesetSoakOf,
+  rulesetTargetDamageKind,
   planRulesetCombatCost,
   rulesetActionUses,
   rulesetInnateSlot,
@@ -5394,7 +5397,9 @@ function rulesetCandidatesFrom(
         if (!target) continue;
         // Treating somebody (1.193): steadying a friend who is dying, or ending what holds a friend.
         const ally = target.side === actor.side;
-        const steadies = ally && !!contest.stabilizes && target.dying && !target.stable && !target.defeated;
+        const steadiesBy = (result: RulesetCombatContestResult) =>
+          ally && !!result.stabilizes && target.dying && !target.stable && !target.defeated;
+        const steadies = steadiesBy(contest) || (!!contest.onCriticalWin && steadiesBy(contest.onCriticalWin));
         if (target.down && !steadies) continue;
         const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter, own) ?? 0.5;
         const held = new Set(rulesetCombatConditions(definition, actor));
@@ -5402,8 +5407,8 @@ function rulesetCandidatesFrom(
         // Whether a result ends what holds the actor: each won result is read for its own.
         const releases = (result: RulesetCombatContestResult) =>
           (result.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
-        const treats =
-          ally && (contest.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
+        const treats = (result: RulesetCombatContestResult) =>
+          ally && (result.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
         // What a result puts on them that they do not hold yet, or hold at a lower number.
         const adds = (entry: { condition: string; value?: number }) =>
           !theirs.has(entry.condition) ||
@@ -5438,14 +5443,10 @@ function rulesetCandidatesFrom(
         const worthOf = (result: RulesetCombatContestResult) =>
           releases(result) ? 1 : mine ? 0 : Math.min(0.3, resultWorth(result));
         const worth = worthOf(contest);
-        // A treatment is weighed as the heal it stands in for.
-        const care = steadies ? 1 : treats ? 0.5 : 0;
         // Read off four results (1.862): each weighed by its own chance, a critical failure's cost to
         // itself taken off, and what a success deals counted as damage. A result that frees the actor is
         // worth a release; what that cost leaves over past the setup is weighed as risk.
-        const results = !ally
-          ? rulesetContestResults(definition, combat, actor, target, contest, encounter, own)
-          : undefined;
+        const results = rulesetContestResults(definition, combat, actor, target, contest, encounter, own);
         const banded = !!results;
         const share = (success: boolean, critical: boolean) =>
           (results ?? []).reduce(
@@ -5456,6 +5457,11 @@ function rulesetCandidatesFrom(
           ? weighContestResults(definition, combat, encounter, actor, contest, share, worthOf)
           : { setup: worth * chance, risk: 0 };
         const setup = weighed.setup;
+        // A treatment is weighed as the heal it stands in for, by the chance of the result that gives it.
+        const careOf = (result: RulesetCombatContestResult) => (steadiesBy(result) ? 1 : treats(result) ? 0.5 : 0);
+        const care = results
+          ? share(true, true) * careOf(contest.onCriticalWin ?? contest) + share(true, false) * careOf(contest)
+          : chance * careOf(contest);
         // What a won result deals, by its own chance: a critical success's, else winning's.
         const harm = ally
           ? undefined
@@ -5482,7 +5488,7 @@ function rulesetCandidatesFrom(
           },
           targetId,
           ...(care > 0
-            ? { healing: care * chance }
+            ? { healing: care }
             : {
                 setup,
                 ...(damage > 0 ? { damage } : {}),
@@ -6613,13 +6619,16 @@ function weighContestHarm(
       encounter,
       target,
       { damage: amount } as RulesetCombatAction,
-      pool
-        ? rulesetDamageAverage(definition, combat, amount.count) + Math.max(0, amount.flat)
-        : rulesetAverageDamage(amount),
+      pool ? rulesetAverageHarm(definition, combat, amount, target) : rulesetAverageDamage(amount),
     );
     expected += chance * worth;
     if (dealt >= left) finish += chance;
-    const most = pool ? Math.max(dealt, rulesetPoolDamageMost(amount)) : dealt * rulesetDamageCeiling(amount);
+    // Soak taken off the dice before they are thrown leaves fewer to succeed; soak thrown may come up empty.
+    const kind = pool ? rulesetTargetDamageKind(definition, combat, target, damage.type).kind : undefined;
+    const taken = pool && combat.pool?.soak && !combat.pool.soak.roll ? rulesetSoakOf(target, kind) : 0;
+    const most = pool
+      ? Math.max(dealt, rulesetPoolDamageMost({ ...amount, count: Math.max(0, amount.count - taken) }))
+      : dealt * rulesetDamageCeiling(amount);
     if (dealt > 0 && most >= left) drops = true;
   }
   const damage =
@@ -9303,12 +9312,13 @@ function rulesetFairOdds(
  *  as the automatic successes it is, and its clauses dealt to anyone the same way. */
 function rulesetPoolDamageMost(damage: RulesetCombatAction["damage"] | undefined): number {
   if (!damage || !("sides" in damage)) return 0;
+  // Automatic successes are never fewer than none, as the fight counts them.
   return (
     damage.count +
-    damage.flat +
+    Math.max(0, damage.flat) +
     (damage.plus ?? [])
       .filter((one) => !one.targetIs && !one.onCritical && one.whileOn === undefined)
-      .reduce((sum, one) => sum + one.count + one.flat, 0)
+      .reduce((sum, one) => sum + one.count + Math.max(0, one.flat), 0)
   );
 }
 

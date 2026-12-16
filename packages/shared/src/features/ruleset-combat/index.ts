@@ -225,6 +225,7 @@ export {
   type RulesetBoardPropInput,
   rulesetBoardProps,
   rulesetAttackNamed,
+  rulesetTargetDamageKind,
 } from "./encounter.js";
 export {
   rulesetAreaCells,
@@ -400,6 +401,7 @@ export {
   RULESET_LAND_OPTION,
   RULESET_TAKE_OFF_OPTION,
   RULESET_FLY_CEILING,
+  rulesetAverageHarm,
   type RulesetBonusDice,
   type RulesetCombatCost,
   type RulesetOptionReach,
