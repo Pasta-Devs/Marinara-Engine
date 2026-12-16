@@ -15,7 +15,10 @@ assert.equal(
   branchNameSnippet('  *You hear* the **door**\n<i>creak</i> — "Who\'s there?"  '),
   "You hear the door creak — Who's there?",
 );
-assert.equal(branchNameSnippet("# Chapter 2\n> [The inn](https://example.com/inn) is quiet"), "Chapter 2 The inn is quiet");
+assert.equal(
+  branchNameSnippet("# Chapter 2\n> [The inn](https://example.com/inn) is quiet"),
+  "Chapter 2 The inn is quiet",
+);
 assert.equal(branchNameSnippet("```js\nconst a = 1;\n```\nAfter the code"), "After the code");
 assert.equal(branchNameSnippet("~~~js\nconst a = 1;\n~~~\nAfter the code"), "After the code");
 const long = branchNameSnippet("The quick brown fox jumps over the lazy dog and keeps running far away");
