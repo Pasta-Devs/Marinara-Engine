@@ -8131,7 +8131,10 @@ function GameSurfaceComponent({
 
       try {
         await updateChatMetadata.mutateAsync({ id: activeChatId, gameNpcs: nextNpcs });
-        useGameModeStore.getState().setNpcs(nextNpcs);
+        // A save that answers after the player opened another game is already in its own chat; the NPCs on
+        // screen are the other game's now.
+        const gameStore = useGameModeStore.getState();
+        if (gameStore.activeSessionChatId === activeChatId) gameStore.setNpcs(nextNpcs);
       } catch (error) {
         toastError(
           error,
@@ -13647,6 +13650,8 @@ function GameSurfaceComponent({
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <Suspense fallback={null}>
               <GameJournal
+                // Another game opens a fresh Journal, so nothing half-written follows the player there.
+                key={activeChatId}
                 chatId={activeChatId}
                 rulesetPin={chatMeta.gameRuleset}
                 hasWorld={Boolean(chatMeta.gameWorld)}

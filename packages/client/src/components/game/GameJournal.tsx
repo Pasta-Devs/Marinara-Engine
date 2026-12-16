@@ -849,9 +849,10 @@ function NpcsView({
                     onChange={(event) =>
                       setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
                     }
+                    disabled={savingLook}
                     rows={3}
                     placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
-                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 max-md:text-base"
+                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 disabled:opacity-50 max-md:text-base"
                   />
                 </label>
                 <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>

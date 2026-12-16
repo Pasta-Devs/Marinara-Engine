@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 import { openChatTool } from "./chat-settings-tools.js";
@@ -34,6 +34,162 @@ async function openJournal(page: Page) {
   const session = await openChatTool(page, "control:session");
   await session.getByRole("button", { name: "Journal", exact: true }).click();
 }
+
+/** Two games that both met a Mira, each with one other NPC: Oren in the first, Tamsin in the second. */
+async function twoGamesWithMira(request: APIRequestContext) {
+  const ids: string[] = [];
+  for (const other of ["Oren", "Tamsin"]) {
+    const created = await request.post("/api/chats", {
+      data: { name: `Mira and ${other}`, mode: "game", characterIds: [] },
+    });
+    expect(created.ok()).toBeTruthy();
+    const chatId = ((await created.json()) as { id: string }).id;
+    ids.push(chatId);
+    const npc = (name: string) => ({
+      id: `${name.toLowerCase()}-${chatId}`,
+      name,
+      description: `${name}, met in the ${other} game.`,
+      descriptionSource: "model",
+      location: "",
+      reputation: 0,
+      notes: [],
+    });
+    const meta = await request.patch(`/api/chats/${chatId}/metadata`, {
+      data: {
+        gameId: `npc-looks-${chatId}`,
+        gameSessionStatus: "active",
+        gameIntroPresented: true,
+        gameImageAutoGenerationEnabled: false,
+        enableAgents: false,
+        enableTools: false,
+        gameNpcs: [npc("Mira"), npc(other)],
+      },
+    });
+    expect(meta.ok(), await meta.text()).toBeTruthy();
+    const said = await request.post(`/api/chats/${chatId}/messages`, {
+      data: { role: "assistant", content: `Mira waits by the gate with ${other}.` },
+    });
+    expect(said.ok()).toBeTruthy();
+  }
+  return ids as [string, string];
+}
+
+const journalOf = (page: Page) => page.locator('[data-game-section="journal"]');
+
+/** Opens the other game, waits for its NPCs, then shows the Journal's NPCs tab again. */
+async function switchToGame(page: Page, chatId: string, npcName: string) {
+  await page.evaluate(async (id) => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setActiveChatId(id);
+  }, chatId);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { useGameModeStore } = await import("/src/stores/game-mode.store.ts" as string);
+        const state = useGameModeStore.getState();
+        return [state.activeSessionChatId, ...state.npcs.map((npc: { name: string }) => npc.name)];
+      }),
+    )
+    .toEqual([chatId, "Mira", npcName]);
+  if (!(await journalOf(page).isVisible())) await openJournal(page);
+  await journalOf(page).getByRole("button", { name: "NPCs", exact: true }).click();
+}
+
+/** Opens Mira's look (first in the NPCs tab) and writes one. */
+async function writeMiraLook(page: Page, look: string) {
+  const journal = journalOf(page);
+  await journal.getByRole("button", { name: "Edit image appearance" }).first().click();
+  await journal.locator("textarea").fill(look);
+}
+
+/**
+ * The first game's Journal on its NPCs tab. The second game was open first with its Session window showing, so
+ * the window (and the Journal in it) stays open when the player goes back to the second game.
+ */
+async function openFirstGameNpcs(page: Page, [first, second]: [string, string]) {
+  await openGame(page, second);
+  await openJournal(page);
+  await switchToGame(page, first, "Oren");
+}
+
+async function savedNpcs(request: APIRequestContext, chatId: string) {
+  const metadata = ((await (await request.get(`/api/chats/${chatId}`)).json()) as { metadata: unknown }).metadata;
+  const meta = (typeof metadata === "string" ? JSON.parse(metadata) : metadata) as {
+    gameNpcs?: Array<{ name: string; imageAppearance?: string }>;
+  };
+  return (meta.gameNpcs ?? []).map((npc) => [npc.name, npc.imageAppearance ?? null]);
+}
+
+test("an NPC look being written stays with its own game when the player opens another", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    await openFirstGameNpcs(page, [first, second]);
+    await writeMiraLook(page, "Silver braid, eyepatch");
+
+    // The other game's Mira has no look being written, so its Save cannot write the first game's draft.
+    await switchToGame(page, second, "Tamsin");
+    await expect(journalOf(page).getByText("Tamsin", { exact: true })).toBeVisible();
+    await expect(journalOf(page).locator("textarea")).toHaveCount(0);
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("a look saved after the player opened another game leaves that game's NPCs alone", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    // The first game's save is held until the player is in the second game.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let saving!: () => void;
+    const sent = new Promise<void>((resolve) => (saving = resolve));
+    await page.route(`**/api/chats/${first}/metadata`, async (route) => {
+      const body = route.request().postDataJSON() as { gameNpcs?: unknown } | null;
+      if (route.request().method() === "PATCH" && body?.gameNpcs) {
+        saving();
+        await held;
+      }
+      await route.continue();
+    });
+    await openFirstGameNpcs(page, [first, second]);
+    const journal = journalOf(page);
+    await writeMiraLook(page, "Silver braid, eyepatch");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await sent;
+    // Nothing typed while it saves can be lost when the box closes.
+    await expect(journal.locator("textarea")).toBeDisabled();
+
+    await switchToGame(page, second, "Tamsin");
+    const answered = page.waitForResponse(
+      (response) => response.url().endsWith(`/api/chats/${first}/metadata`) && response.request().method() === "PATCH",
+    );
+    release();
+    await answered;
+    // The first game keeps its save.
+    await expect
+      .poll(() => savedNpcs(request, first))
+      .toEqual([
+        ["Mira", "Silver braid, eyepatch"],
+        ["Oren", null],
+      ]);
+
+    // The second game still lists its own NPCs, and its own save keeps Tamsin.
+    await expect(journal.getByText("Tamsin", { exact: true })).toBeVisible();
+    await expect(journal.getByText("Oren", { exact: true })).toHaveCount(0);
+    await writeMiraLook(page, "Red hood");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await expect
+      .poll(() => savedNpcs(request, second))
+      .toEqual([
+        ["Mira", "Red hood"],
+        ["Tamsin", null],
+      ]);
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
 
 test("a world game's journal has a World tab with where the party is, its standing and its deeds", async ({
   page,
