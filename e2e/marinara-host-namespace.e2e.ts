@@ -597,7 +597,7 @@ const React = host.modules.react;
 const h = React.createElement;
 const items = Array.from({ length: 12 }, (_, index) => ({ id: "tab-" + index, label: "Section " + index }));
 let root = null;
-globalThis.__e2eMountTabs = (dir) => {
+globalThis.__e2eMountTabs = (dir, scale) => {
   root?.unmount();
   document.querySelector("[data-testid=e2e-tabs-sheet]")?.remove();
   const sheet = document.createElement("div");
@@ -610,7 +610,7 @@ globalThis.__e2eMountTabs = (dir) => {
     globalThis.__e2eSelectTab = setValue;
     return h("div", null,
       h("div", { style: { height: "150vh" } }),
-      h("div", { style: { width: "240px" } },
+      h("div", { style: { width: "240px", transform: "scale(" + scale + ")" } },
         h(host.components.Tabs, { variant: "underline", label: "Profile sections", items, value, onChange: setValue })));
   }
   root = host.modules["react-dom/client"].createRoot(sheet);
@@ -640,11 +640,19 @@ globalThis.__e2eMountTabs = (dir) => {
       };
     });
 
-  for (const dir of ["ltr", "rtl"] as const) {
-    await test.step(dir, async () => {
+  // A desktop Modal panel enters at scale(0.97), which draws the row smaller than its own pixels: the tab must still
+  // end fully inside the row.
+  for (const [dir, scale] of [
+    ["ltr", 1],
+    ["rtl", 1],
+    ["ltr", 0.97],
+    ["rtl", 0.97],
+  ] as const) {
+    await test.step(`${dir} at scale ${scale}`, async () => {
       await page.evaluate(
-        (one) => (globalThis as { __e2eMountTabs?: (dir: string) => void }).__e2eMountTabs!(one),
-        dir,
+        ([one, factor]) =>
+          (globalThis as { __e2eMountTabs?: (dir: string, scale: number) => void }).__e2eMountTabs!(one, factor),
+        [dir, scale] as const,
       );
       await expect(sheet.getByRole("tab", { name: "Section 11" })).toHaveAttribute("aria-selected", "true");
       // On mount the last tab, outside the row's visible part, comes into the row; the sheet and page stay at the top.

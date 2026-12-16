@@ -174,10 +174,13 @@ export function Tabs<T extends string>({
     if (!list || !tab) return;
     // Only the row scrolls: scrollIntoView also scrolls the page and every panel around it, so a bar below the fold
     // pulled them down to it. Screen edges give the same delta in a right-to-left row, whose scrollLeft runs negative.
+    // A scaled ancestor (a desktop Modal enters at scale(0.97)) shrinks screen pixels, so the delta is divided back
+    // into the row's own.
     const row = list.getBoundingClientRect();
     const box = tab.getBoundingClientRect();
-    if (box.left < row.left) list.scrollLeft += box.left - row.left;
-    else if (box.right > row.right) list.scrollLeft += box.right - row.right;
+    const scale = row.width / list.offsetWidth || 1;
+    if (box.left < row.left) list.scrollLeft += (box.left - row.left) / scale;
+    else if (box.right > row.right) list.scrollLeft += (box.right - row.right) / scale;
   }, [pill, value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
