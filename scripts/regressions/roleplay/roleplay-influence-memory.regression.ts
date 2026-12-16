@@ -402,6 +402,7 @@ const promptOf = () => [
     influenceId: "inf-1",
     sourceChatId: "dm",
     sourceChatName: null,
+    sourceMessageId: "m1",
     characterId: "raven",
     characterName: "Raven",
   });

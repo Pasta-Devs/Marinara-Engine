@@ -3,10 +3,19 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {
   activeWardrobeOutfitText,
+  getRoleplayStoryInfluence,
   parseLorebookWriterOrder,
   partialInput,
   personaStatBarSchema,
 } from "@marinara-engine/shared";
+import {
+  cleanupDeletedMessagesInfluences,
+  cleanupDeletedSwipePendingInfluences,
+  clearPendingInfluencesForChat,
+  collectMessageSentInfluenceTargets,
+  deleteInfluenceForChat,
+} from "../services/conversation/influence-lifecycle.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
@@ -2820,6 +2829,33 @@ export async function chatsRoutes(app: FastifyInstance) {
     return storage.listPendingInfluences(req.params.id);
   });
 
+  // Delete a single influence (scoped to either the receiving Roleplay/Game chat or the sending Conversation)
+  app.delete<{ Params: { id: string; influenceId: string }; Querystring: { sourceMessageId?: string } }>(
+    "/:id/influences/:influenceId",
+    async (req, reply) => {
+      const chat = await storage.getById(req.params.id);
+      if (!chat) return notFound(reply, "Chat not found");
+      const result = await deleteInfluenceForChat(
+        storage,
+        req.params.id,
+        req.params.influenceId,
+        typeof req.query.sourceMessageId === "string" && req.query.sourceMessageId.trim()
+          ? req.query.sourceMessageId.trim()
+          : null,
+      );
+      if (!result.found) return notFound(reply, "Influence not found");
+      return { deleted: true, affectedChatIds: result.affectedChatIds };
+    },
+  );
+
+  // Clear every pending influence targeting a chat and remove their sister cards
+  app.delete<{ Params: { id: string } }>("/:id/influences", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    const result = await clearPendingInfluencesForChat(storage, req.params.id);
+    return { deletedCount: result.deletedCount, affectedChatIds: result.affectedChatIds };
+  });
+
   // List durable conversation notes targeting a chat
   app.get<{ Params: { id: string } }>("/:id/notes", async (req) => {
     return storage.listNotes(req.params.id);
@@ -3273,16 +3309,22 @@ export async function chatsRoutes(app: FastifyInstance) {
   }>("/:chatId/messages/:messageId", async (req, reply) => {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+    // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
+    const isStoryInfluence = getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null;
+    const sentTargetChatIds = await collectMessageSentInfluenceTargets(storage, message);
     // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       const trashed =
-        req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
+        req.query.trash === "false" || isStoryInfluence || !(await chatUsesMessageTrash(req.params.chatId))
           ? []
           : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
       if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
       return trashed;
     });
-    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
+    const affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, [
+      { id: message.id, role: message.role, extra: message.extra, sentTargetChatIds },
+    ]);
+    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length, affectedChatIds });
   });
 
   app.post<{ Params: { chatId: string } }>("/:chatId/messages/bulk-delete", async (req, reply) => {
@@ -3290,15 +3332,41 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (!Array.isArray(messageIds) || messageIds.length === 0) {
       return reply.status(400).send({ error: "messageIds array is required" });
     }
-    const ids = messageIds.filter((id): id is string => typeof id === "string");
+    const ids = [...new Set(messageIds.filter((id): id is string => typeof id === "string"))];
+    const idSet = new Set(ids);
+    const existingRows =
+      ids.length <= 32
+        ? (await Promise.all(ids.map((id) => storage.getMessage(id)))).filter(
+            (row): row is NonNullable<typeof row> => row !== null && row.chatId === req.params.chatId,
+          )
+        : (await storage.listMessages(req.params.chatId)).filter((row) => idSet.has(row.id));
+    const deletedSnapshots = await Promise.all(
+      existingRows.map(async (row) => ({
+        id: row.id,
+        role: row.role,
+        extra: row.extra,
+        sentTargetChatIds: await collectMessageSentInfluenceTargets(storage, row),
+      })),
+    );
+    const storyInfluenceIds = existingRows
+      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null)
+      .map((row) => row.id);
+    const storyInfluenceIdSet = new Set(storyInfluenceIds);
+    const normalIds = ids.filter((id) => !storyInfluenceIdSet.has(id));
+
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      if (storyInfluenceIds.length > 0) {
+        await storage.removeMessages(storyInfluenceIds, req.params.chatId);
+      }
+      if (normalIds.length === 0) return [];
       const trashed = (await chatUsesMessageTrash(req.params.chatId))
-        ? await messageTrashStore.trashMessages(req.params.chatId, ids)
+        ? await messageTrashStore.trashMessages(req.params.chatId, normalIds)
         : [];
-      if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+      if (trashed.length === 0) await storage.removeMessages(normalIds, req.params.chatId);
       return trashed;
     });
-    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
+    const affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, deletedSnapshots);
+    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length, affectedChatIds });
   });
 
   app.get<{ Params: { chatId: string } }>("/:chatId/trash", async (req, reply) => {
@@ -5225,6 +5293,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!updated) {
           return notFound(reply, "Message not found");
         }
+        await cleanupDeletedSwipePendingInfluences(storage, req.params.chatId, req.params.messageId, [target]);
         return updated;
       });
     },
@@ -5254,10 +5323,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
           return generationRunning(reply);
         }
-        for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
-          if (swipe.index === keepIndex) continue;
+        const removedSwipes = [...swipes].filter((swipe: any) => swipe.index !== keepIndex);
+        for (const swipe of [...removedSwipes].sort((a: any, b: any) => b.index - a.index)) {
           await storage.removeSwipe(req.params.messageId, swipe.index);
         }
+        await cleanupDeletedSwipePendingInfluences(storage, req.params.chatId, req.params.messageId, removedSwipes);
         return storage.getMessage(req.params.messageId);
       });
     },

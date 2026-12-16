@@ -18,6 +18,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -28,7 +29,7 @@ const { characterDataSchema } = await import("../../../packages/shared/src/schem
 
 const prompts: string[] = [];
 let fail = false;
-const content = "*Raven pushes off the wall.*";
+let content = "*Raven pushes off the wall.*";
 const provider = createServer(async (req, res) => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(Buffer.from(chunk));
@@ -64,6 +65,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
   const address = provider.address();
@@ -209,6 +211,186 @@ try {
   );
   assert.ok(nextPrompt.includes("- Arrived after the reply."), nextPrompt);
   assert.deepEqual(await pending(), []);
+
+  // --- #10870 lifecycle tests ---
+  const storyCards = async () =>
+    (await chats.listMessages(roleplay.id)).filter((message) => Boolean(extraOf(message).roleplayStoryInfluence));
+
+  // 1. Deleting an already-consumed Roleplay story card skips Message Trash, strips connectedInfluences across all
+  //    swipes of the reply that used it, and removes the sister "Passed to" entry on the Conversation message.
+  const deleteConsumed = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${roleplay.id}/messages/${storyRow.id}`,
+  });
+  assert.equal(deleteConsumed.statusCode, 200, deleteConsumed.body);
+  const deleteConsumedBody = JSON.parse(deleteConsumed.body) as { trashed: boolean; affectedChatIds: string[] };
+  assert.equal(deleteConsumedBody.trashed, false, "story-influence cards bypass Message Trash");
+  assert.ok(deleteConsumedBody.affectedChatIds.includes(conversation.id), deleteConsumed.body);
+  assert.deepEqual(extraOf(await chats.getMessage(anchor.id)).sentInfluences, []);
+  assert.deepEqual(extraOf(await chats.getMessage(saved.id)).connectedInfluences, []);
+  for (const swipe of await chats.getSwipes(saved.id)) {
+    assert.deepEqual(extraOf(swipe).connectedInfluences, [], "every swipe drops the deleted influence");
+  }
+
+  // 2. Deleting a pending Roleplay story card cancels the queued influence and removes the sister "Passed to" card.
+  const anchor2 = await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "on my way now",
+  });
+  assert.ok(anchor2);
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "Pending steer one." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: anchor2.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  assert.deepEqual(await pending(), ["Pending steer one."]);
+  const pendingCard1 = (await storyCards()).find((m) => m.content === "Pending steer one.");
+  assert.ok(pendingCard1);
+  const delPendingCard = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${roleplay.id}/messages/${pendingCard1.id}`,
+  });
+  assert.equal(delPendingCard.statusCode, 200, delPendingCard.body);
+  assert.deepEqual(await pending(), []);
+  assert.deepEqual(extraOf(await chats.getMessage(anchor2.id)).sentInfluences, []);
+
+  // 3. Deleting via the Conversation "Passed to" route cleans up the queue, Roleplay card, and commandOnly visibility;
+  //    an unrelated chat gets 404.
+  const cmdOnlyAnchor = await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "",
+    extra: { commandOnly: true, hiddenFromUser: true },
+  });
+  assert.ok(cmdOnlyAnchor);
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "Steer from command-only reply." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: cmdOnlyAnchor.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  assert.equal(extraOf(await chats.getMessage(cmdOnlyAnchor.id)).hiddenFromUser, false);
+  const cmdOnlyInfluenceId = (extraOf(await chats.getMessage(cmdOnlyAnchor.id)).sentInfluences as any[])[0].influenceId;
+  const strangerChat = await chats.create({
+    name: "Unrelated",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(strangerChat);
+  const forbidden = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${strangerChat.id}/influences/${cmdOnlyInfluenceId}`,
+  });
+  assert.equal(forbidden.statusCode, 404);
+  const delPassedTo = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${conversation.id}/influences/${cmdOnlyInfluenceId}?sourceMessageId=${cmdOnlyAnchor.id}`,
+  });
+  assert.equal(delPassedTo.statusCode, 200, delPassedTo.body);
+  assert.deepEqual(await pending(), []);
+  assert.equal((await storyCards()).length, 0);
+  const afterCmdOnly = extraOf(await chats.getMessage(cmdOnlyAnchor.id));
+  assert.deepEqual(afterCmdOnly.sentInfluences, []);
+  assert.equal(afterCmdOnly.hiddenFromUser, true, "command-only anchor re-hides once its last Passed-to card is gone");
+
+  // 4. Clearing all pending influences clears the queue and sister cards in both chats.
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "Batch steer A." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: anchor2.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "Batch steer B." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: anchor2.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  assert.equal((await pending()).length, 2);
+  const clearRes = await app.inject({ method: "DELETE", url: `/api/chats/${roleplay.id}/influences` });
+  assert.equal(clearRes.statusCode, 200, clearRes.body);
+  assert.deepEqual(await pending(), []);
+  assert.equal((await storyCards()).length, 0);
+  assert.deepEqual(extraOf(await chats.getMessage(anchor2.id)).sentInfluences, []);
+
+  // 5. Deleting a Conversation message cancels its still-pending influences and sister Roleplay cards.
+  const anchorToDelete = await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "wait for me",
+  });
+  assert.ok(anchorToDelete);
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "From deleted convo message." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: anchorToDelete.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  assert.deepEqual(await pending(), ["From deleted convo message."]);
+  const delConvoMsg = await app.inject({
+    method: "DELETE",
+    url: `/api/chats/${conversation.id}/messages/${anchorToDelete.id}`,
+  });
+  assert.equal(delConvoMsg.statusCode, 200, delConvoMsg.body);
+  assert.deepEqual(await pending(), []);
+  assert.equal((await storyCards()).length, 0);
+
+  // 6. Regenerating a Conversation reply cancels its previous pending influence so it never duplicates ([V-S5014-9]).
+  const regenConvAnchor = await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: raven.id,
+    content: "first take",
+  });
+  assert.ok(regenConvAnchor);
+  await handleConversationSideEffectCommand({
+    command: { type: "influence", content: "First take steer." } as any,
+    characterId: raven.id,
+    chatId: conversation.id,
+    messageId: regenConvAnchor.id,
+    chars: createCharactersStorage(db),
+    chats,
+  });
+  assert.deepEqual(await pending(), ["First take steer."]);
+  content = "second take <influence>Second take steer.</influence>";
+  const regenConv1 = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: conversation.id, regenerateMessageId: regenConvAnchor.id },
+  });
+  assert.equal(regenConv1.statusCode, 200, regenConv1.body);
+  assert.deepEqual(await pending(), ["Second take steer."], "old pending influence replaced, not stacked");
+  assert.deepEqual(
+    (await storyCards()).map((card) => card.content),
+    ["Second take steer."],
+  );
+  // Regenerating again with no <influence> cancels the pending one cleanly.
+  content = "third take, nothing to pass on";
+  const regenConv2 = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: conversation.id, regenerateMessageId: regenConvAnchor.id },
+  });
+  assert.equal(regenConv2.statusCode, 200, regenConv2.body);
+  assert.deepEqual(await pending(), []);
+  assert.equal((await storyCards()).length, 0);
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

@@ -974,6 +974,7 @@ import {
 import { handleTurnGameCommand } from "../services/generation/turn-game-command-runtime.js";
 import { dispatchCapabilityConversationAction } from "../services/capability-packages/capability-command-registry.service.js";
 import { handleConversationSideEffectCommand } from "../services/generation/conversation-side-effect-command-runtime.js";
+import { cancelPendingInfluencesForRegeneratedMessage } from "../services/conversation/influence-lifecycle.js";
 import { handleConversationCallCommand } from "../services/generation/conversation-call-command-runtime.js";
 import { handleConversationMusicCommand } from "../services/generation/conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "../services/generation/conversation-react-command-runtime.js";
@@ -16666,6 +16667,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // persisted edit (or no-op result) before releasing TTS.
         if (activatedTextRewriteRunAgents.length > 0) {
           await sendAssistantMessageReady();
+        }
+
+        // Regenerating a Conversation reply cancels any still-pending influences from its previous swipe(s)
+        // before the new swipe's own commands run, so regenerating never stacks duplicates (#10870).
+        if (
+          chatMode === "conversation" &&
+          input.regenerateMessageId &&
+          lastSavedMsg?.id === input.regenerateMessageId &&
+          !generationSignal.aborted
+        ) {
+          const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
+            chats,
+            input.chatId,
+            input.regenerateMessageId,
+          );
+          for (const affectedChatId of cancelled.affectedChatIds) {
+            if (affectedChatId === input.chatId) continue;
+            sendSseEvent(reply, {
+              type: "assistant_action",
+              data: {
+                action: "influence_removed",
+                chatId: input.chatId,
+                messageId: input.regenerateMessageId,
+                targetChatId: affectedChatId,
+              },
+            });
+          }
         }
 
         if (!recoveredAlreadyAppliedOwnerTurn && !generationSignal.aborted) {
