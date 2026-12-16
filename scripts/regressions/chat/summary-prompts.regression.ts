@@ -773,6 +773,8 @@ const cases: RegressionCase[] = [
       // A later automatic run moves the anchor too, also when it wrote nothing.
       assert.equal(plan(135, { lastAutomaticSummaryMessageId: "m130" }), "not due");
       assert.equal(plan(140, { lastAutomaticSummaryMessageId: "m130" }), "m131-m140@m140");
+      // Read behind raised after a run: what that run processed is not summarized again.
+      assert.equal(plan(141, { lastAutomaticSummaryMessageId: "m141", readBehind: 1 }), "not due");
       // Hidden messages count toward the interval but are never summarized.
       assert.equal(
         ranged(
@@ -1149,6 +1151,11 @@ const cases: RegressionCase[] = [
       // Formatting strips duplicate range titles and generic titles, while keeping custom titles.
       assert.equal(formatSummaryEntryForPrompt(entries[2]!), "Messages #1–#50:\nContent of s1.");
       assert.equal(formatSummaryEntryForPrompt(entries[3]!), "Messages #51–#100:\nContent of s2.");
+      // A range title left over from before a deletion is dropped like a current one.
+      assert.equal(
+        formatSummaryEntryForPrompt({ ...entries[3]!, title: "Messages #61–#110" }),
+        "Messages #51–#100:\nContent of s2.",
+      );
       assert.equal(
         formatSummaryEntryForPrompt(entries[4]!),
         "Messages #101–#150 — Day 3 — Danger Room:\nContent of s3.",

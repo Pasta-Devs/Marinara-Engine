@@ -326,8 +326,9 @@ export function buildChatSummaryPromptLayout(
     presentRange:
       options.includeHeaders && sent?.size
         ? formatPresentMessageRangeSentence({
-            first: Math.min(...sent),
-            last: Math.max(...sent),
+            // Not Math.min(...sent): a long chat's history can pass the engine's argument limit.
+            first: [...sent].reduce((low, position) => Math.min(low, position)),
+            last: [...sent].reduce((high, position) => Math.max(high, position)),
             lastUser: options.historyContext?.lastUserPosition ?? null,
           })
         : null,

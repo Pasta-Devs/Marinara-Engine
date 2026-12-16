@@ -1431,6 +1431,10 @@ export function selectAutomaticRoleplaySummary<T extends { id: string; role: str
     for (const id of entry?.hiddenMessageIds ?? []) covered.add(id);
   }
   const lastAutomatic = args.lastAutomaticSummaryMessageId?.trim() || null;
+  // A last run past the read-behind cutoff (Read behind was raised) has processed everything eligible.
+  if (lastAutomatic && args.messages.slice(end).some((message) => message.id === lastAutomatic)) {
+    return { due: false };
+  }
   let anchorIndex = -1;
   for (let index = eligible.length - 1; index >= 0; index--) {
     const id = eligible[index]!.id;
@@ -1439,11 +1443,6 @@ export function selectAutomaticRoleplaySummary<T extends { id: string; role: str
       break;
     }
   }
-  // A last run past the read-behind cutoff (Read behind was raised) still counts as processed.
-  if (anchorIndex < 0 && lastAutomatic && args.messages.slice(end).some((message) => message.id === lastAutomatic)) {
-    return { due: false };
-  }
-
   const after = eligible.slice(anchorIndex + 1);
   const interval = Math.max(1, Math.floor(args.interval));
   const counted = after.filter((message) => message.role === "user" || message.role === "assistant").length;

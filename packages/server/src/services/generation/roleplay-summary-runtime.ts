@@ -201,6 +201,8 @@ function isRangeLabelTitle(title: string, start: number, end: number): boolean {
   const normalized = title.trim().toLowerCase();
   if (!normalized) return true;
   if (GENERIC_SUMMARY_TITLES.has(normalized)) return true;
+  // A range title from before messages were deleted no longer matches the live range, but is still a range.
+  if (/^messages?\s+#?\d+(?:\s*[–-]\s*#?\d+)?$/u.test(normalized)) return true;
   const variants = new Set([
     `messages #${start}–#${end}`,
     `messages #${start}-#${end}`,
