@@ -101,13 +101,21 @@ try {
   await storage.bulkSetHiddenFromAI(chat.id, [ids[0]!], false, { visibilityManual: true });
   await storage.bulkSetHiddenFromAI(chat.id, ids.slice(1), false, { visibilityManual: undefined });
   assert.deepEqual(
-    await storage.bulkSetHiddenFromAI(chat.id, ids, true, {}, { keepManuallyShownIds: new Set(ids) }),
+    await storage.bulkSetHiddenFromAI(chat.id, ids, true, {}, { respectManualIds: new Set(ids) }),
     ids.slice(1),
     "only the messages nobody showed by hand are hidden",
   );
   const kept = JSON.parse((await storage.getMessage(ids[0]!))!.extra);
   assert.equal(kept.hiddenFromAI, false, "the manually shown message stays visible");
   assert.equal(kept.visibilityManual, true);
+  // Its rollback leaves a message the user hid by hand in the meantime.
+  await storage.bulkSetHiddenFromAI(chat.id, [ids[1]!], true, { visibilityManual: true });
+  assert.deepEqual(
+    await storage.bulkSetHiddenFromAI(chat.id, ids.slice(1), false, {}, { respectManualIds: new Set(ids) }),
+    ids.slice(2),
+    "the rollback shows only what the save hid",
+  );
+  assert.equal(JSON.parse((await storage.getMessage(ids[1]!))!.extra).hiddenFromAI, true);
 } finally {
   await closeDB();
   rmSync(dir, { recursive: true, force: true });

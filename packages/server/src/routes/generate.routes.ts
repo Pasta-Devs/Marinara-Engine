@@ -14338,7 +14338,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   true,
                   {},
                   {
-                    keepManuallyShownIds: new Set(autoHidePlan.reclaimByEntry.flat()),
+                    respectManualIds: new Set(autoHidePlan.reclaimByEntry.flat()),
                   },
                 );
               } catch (err) {
@@ -14412,12 +14412,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 { touchUpdatedAt: false, metadataQueueHeld: true, withSummaryEntries: true },
               );
               if (!updated && hiddenMessageIds.length > 0) {
-                await chats.bulkSetHiddenFromAI(input.chatId, hiddenMessageIds, false);
+                await chats.bulkSetHiddenFromAI(
+                  input.chatId,
+                  hiddenMessageIds,
+                  false,
+                  {},
+                  { respectManualIds: new Set(hiddenMessageIds) },
+                );
               }
               return updated;
             } catch (err) {
               if (hiddenMessageIds.length > 0) {
-                await chats.bulkSetHiddenFromAI(input.chatId, hiddenMessageIds, false);
+                await chats.bulkSetHiddenFromAI(
+                  input.chatId,
+                  hiddenMessageIds,
+                  false,
+                  {},
+                  { respectManualIds: new Set(hiddenMessageIds) },
+                );
               }
               throw err;
             }

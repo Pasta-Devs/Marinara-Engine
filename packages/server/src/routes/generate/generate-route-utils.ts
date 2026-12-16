@@ -1431,8 +1431,9 @@ export function selectAutomaticRoleplaySummary<T extends { id: string; role: str
     for (const id of entry?.hiddenMessageIds ?? []) covered.add(id);
   }
   const lastAutomatic = args.lastAutomaticSummaryMessageId?.trim() || null;
-  // A last run past the read-behind cutoff (Read behind was raised) has processed everything eligible.
-  if (lastAutomatic && args.messages.slice(end).some((message) => message.id === lastAutomatic)) {
+  // A last run or a summary past the read-behind cutoff (Read behind was raised, or a manual summary took the
+  // newest messages) leaves nothing eligible to summarize after it.
+  if (args.messages.slice(end).some((message) => message.id === lastAutomatic || covered.has(message.id))) {
     return { due: false };
   }
   let anchorIndex = -1;
@@ -1450,9 +1451,12 @@ export function selectAutomaticRoleplaySummary<T extends { id: string; role: str
 
   let selected = after.filter((message) => !isMessageHiddenFromAI(message));
   if (anchorIndex < 0) {
+    // Back to the start of that user turn, but no further than one more interval: a long run of replies with
+    // no user message must not turn the newest interval into the whole history.
     let start = Math.max(0, selected.length - interval);
-    while (start > 0 && selected[start]!.role !== "user") start--;
-    selected = selected.slice(start);
+    const floor = Math.max(0, start - interval);
+    while (start > floor && selected[start]!.role !== "user") start--;
+    selected = selected.slice(start).slice(-MAX_AUTOMATIC_SUMMARY_MESSAGES);
   } else if (selected.length > MAX_AUTOMATIC_SUMMARY_MESSAGES) {
     // The oldest pending batch first; the marker stops after it, so the next run picks up the rest.
     selected = selected.slice(0, MAX_AUTOMATIC_SUMMARY_MESSAGES);

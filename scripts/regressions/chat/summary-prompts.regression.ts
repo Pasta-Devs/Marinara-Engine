@@ -814,6 +814,25 @@ const cases: RegressionCase[] = [
       // Past the 500-message cap, the oldest pending batch goes first and the marker stops after it, so the next
       // run picks up the rest instead of skipping it.
       assert.equal(plan(622), "m121-m620@m620", "502 pending: #121-#620 now, #621-#622 next time");
+      // System messages never count toward the interval.
+      const withNote = [...chat(129, hiddenUpTo100), { id: "note", role: "system", extra: {} }];
+      assert.equal(
+        ranged(
+          selectAutomaticRoleplaySummary({ messages: withNote, summaryEntries: backfill, interval: 10, readBehind: 0 }),
+        ),
+        "not due",
+        "#121-#129 are nine messages; the system note is not the tenth",
+      );
+      // A manual summary of the newest messages, past the read-behind cutoff, holds the next run back.
+      assert.equal(
+        plan(142, { readBehind: 3, summaryEntries: [...backfill, { messageIds: ids(139, 140) }] }),
+        "not due",
+        "#139-#140 are summarized while read behind keeps #121-#137 eligible",
+      );
+      // No anchor and only replies: the first run stays near the newest interval.
+      const replies = Array.from({ length: 40 }, (_, index) => ({ id: `r${index + 1}`, role: "assistant", extra: {} }));
+      const lone = selectAutomaticRoleplaySummary({ messages: replies, interval: 5, readBehind: 1 });
+      assert.equal(lone.due && lone.messages.length, 10, "at most two intervals without a user message");
     },
   },
   {

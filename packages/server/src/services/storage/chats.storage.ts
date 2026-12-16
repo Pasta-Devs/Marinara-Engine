@@ -3620,10 +3620,11 @@ export function createChatsStorage(db: DB) {
       /** Extra fields saved with the flag, e.g. a user's `visibilityManual` choice (#7192). */
       extra: Record<string, unknown> = {},
       /**
-       * When hiding, these messages stay as they are if the user showed them by hand (`visibilityManual`),
-       * checked under the write lock so a choice made after the caller planned still wins.
+       * These messages stay as they are if the user set their visibility by hand (`visibilityManual`), checked
+       * under the write lock so a choice made after the caller planned still wins: a summary save does not hide
+       * one the user showed, and its rollback does not show one the user hid.
        */
-      options: { keepManuallyShownIds?: ReadonlySet<string> } = {},
+      options: { respectManualIds?: ReadonlySet<string> } = {},
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
@@ -3651,12 +3652,7 @@ export function createChatsStorage(db: DB) {
             .update(messages)
             .set((row: Readonly<Record<string, unknown>>) => {
               const id = typeof row.id === "string" ? row.id : "";
-              if (
-                hidden &&
-                id &&
-                options.keepManuallyShownIds?.has(id) &&
-                parseExtraRecord(row.extra).visibilityManual === true
-              ) {
+              if (id && options.respectManualIds?.has(id) && parseExtraRecord(row.extra).visibilityManual === true) {
                 return null;
               }
               if (id) matchedIds.push(id);

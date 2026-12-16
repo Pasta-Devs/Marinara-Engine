@@ -1198,7 +1198,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               hidePlan.allIds,
               true,
               {},
-              { keepManuallyShownIds: new Set(hidePlan.reclaimByEntry.flat()) },
+              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()) },
             )
           : [];
       const flipped = new Set(hideMessageIds);
@@ -1241,12 +1241,24 @@ export async function chatsRoutes(app: FastifyInstance) {
           { metadataQueueHeld: true, withSummaryEntries: true },
         );
         if (!updated && hideMessageIds.length > 0) {
-          await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
+          await storage.bulkSetHiddenFromAI(
+            req.params.id,
+            hideMessageIds,
+            false,
+            {},
+            { respectManualIds: new Set(hideMessageIds) },
+          );
         }
         return maskChatRowSecrets(await withSummaryEntries(updated));
       } catch (err) {
         if (hideMessageIds.length > 0) {
-          await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
+          await storage.bulkSetHiddenFromAI(
+            req.params.id,
+            hideMessageIds,
+            false,
+            {},
+            { respectManualIds: new Set(hideMessageIds) },
+          );
         }
         throw err;
       }

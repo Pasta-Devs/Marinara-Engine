@@ -210,6 +210,58 @@ try {
     "the first automatic summary owns Seeds 61-62",
   );
 
+  // A chat no summary covers yet (#8831): the first automatic run covers only the newest messages, and the
+  // older ones are still sent and counted as a backlog until Backfill covers them.
+  {
+    const uncovered = await chats.create({
+      name: "Uncovered history",
+      mode: "roleplay",
+      characterIds: [alice.id],
+      connectionId: connection.id,
+      promptPresetId: preset.id,
+    });
+    assert(uncovered);
+    for (let index = 1; index <= 64; index++) {
+      await chats.createMessage({
+        chatId: uncovered.id,
+        role: index % 2 ? "user" : "assistant",
+        characterId: index % 2 ? null : alice.id,
+        content: `Seed ${index}.`,
+      });
+    }
+    await chats.patchMetadata(uncovered.id, {
+      enableAgents: false,
+      enableTools: false,
+      automaticSummaryEnabled: true,
+      hideSummarisedMessages: true,
+      summaryTailMessages: 10,
+      summaryContextSize: 50,
+      summaryRunInterval: 5,
+    });
+    const before = summarizedLines.length;
+    const uncoveredSent: number[] = [];
+    const uncoveredBacklogs: Array<number | string> = [];
+    for (let turn = 1; turn <= 2; turn++) {
+      await chats.createMessage({ chatId: uncovered.id, role: "user", characterId: null, content: `Turn ${turn}.` });
+      const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: uncovered.id } });
+      assert.equal(response.statusCode, 200, response.body);
+      uncoveredSent.push(historyCount(mainPrompts.at(-1)));
+      const backlogResponse = await app.inject({ method: "GET", url: `/api/chats/${uncovered.id}/summary-backlog` });
+      uncoveredBacklogs.push(
+        backlogResponse.statusCode === 200
+          ? (backlogResponse.json() as { backlog: number }).backlog
+          : `HTTP ${backlogResponse.statusCode}`,
+      );
+    }
+    assert.deepEqual(
+      summarizedLines.slice(before),
+      [["Seed 61.", "Seed 62.", "Seed 63.", "Seed 64.", "Turn 1."]],
+      "the first run covers the newest interval from the start of its user turn",
+    );
+    assert.deepEqual(uncoveredSent, [65, 67], "uncovered older messages are still sent word for word");
+    assert.deepEqual(uncoveredBacklogs, [56, 58], "and counted as a backlog for Backfill");
+  }
+
   // Peek Prompt opens on the request sent for the last reply; `current` builds what the next one starts from.
   const peek = async (payload: Record<string, unknown>) => {
     const response = await app.inject({ method: "POST", url: `/api/chats/${chat.id}/peek-prompt`, payload });
