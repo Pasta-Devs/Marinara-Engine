@@ -31,7 +31,7 @@ import {
   rulesetMoreUsesOf,
   rulesetOwnUsesMax,
 } from "../ruleset-combat/dice.js";
-import { rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
+import { rulesetAppliedValueRef, rulesetPoolMaxSuccesses } from "../../schemas/ruleset.schema.js";
 import {
   rollRulesetCheckModifiers,
   rulesetCheckEffects,
@@ -48,19 +48,27 @@ import {
   raiseRulesetLiveAbilities,
   readRulesetLive,
   readRulesetWoundPenalty,
+  rulesetConditionSaid,
+  rulesetLiveConditionLasts,
   rulesetLiveWithDayClock,
+  rulesetLiveWithoutClocks,
   rulesetLiveWithWornFrom,
+  rulesetLiveWornLinks,
+  rulesetLiveWornOff,
   rulesetItemNeedsMet,
+  rulesetPointsHeld,
   rulesetRecoverPicks,
   type RulesetLiveState,
   type RulesetSheetOp,
 } from "./live-state.js";
 import {
   resolveRulesetValueRef,
+  rulesetAppliesOn,
   rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
   rulesetOutcomeBand,
+  type RulesetOutcomeBand,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
@@ -304,11 +312,79 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   };
   // What they carry counts on the sheet the use writes to (an Amulet of Health's maximum).
   const carried = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
+  // The stacks they carry but do not wear, one this item's draw put away among them.
+  const putAway = new Set(carried.flatMap((one) => (!one.worn && one.stack ? [one.stack.id] : [])));
   const write = (op: RulesetSheetOp): string | undefined => {
     const result = applyRulesetSheetOp(definition, user.build, live, op, undefined, carried);
     if (!result.ok) return undefined;
     live = result.live;
     return result.now;
+  };
+  /** Puts a condition on its user and names it, or says nothing where it cannot go on. `timed` is for
+   *  what may have a clock of its own outside a fight. One that holds a number (1.860) always may, and
+   *  keeps the higher of the two with its clock, or of two at one number the longer. */
+  const putOn = (
+    applies: Pick<NonNullable<typeof use.applies>[number], "condition" | "value" | "lastsDays" | "whileItemWorn">,
+    timed: boolean,
+  ): string | undefined => {
+    const { condition, value } = applies;
+    const most = definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+    // A number kept on by a stack they carry but no longer wear (one this item's draw put away) is not held
+    // any longer, as the sheet reads it, so it is neither a higher number nor a clock to keep. A
+    // link to a stack they do not carry at all is left as it is: the inventory clears those.
+    const links = rulesetLiveWornLinks(live);
+    const keptBy = Object.hasOwn(links, condition) ? links[condition] : undefined;
+    if (most && keptBy !== undefined && putAway.has(keptBy))
+      live = rulesetLiveWithoutClocks(
+        rulesetLiveWornOff(live, new Set(Object.values(links).filter((id) => id !== keptBy))).live,
+        condition,
+      );
+    const read = () => readRulesetLive(definition, user.build, live).conditions.find((one) => one.id === condition);
+    const said = () => rulesetConditionSaid(read() ?? { label: condition });
+    const held = most && read()?.points;
+    const points = most && rulesetPointsHeld(most, value === undefined ? 1 : sheetValue(rulesetAppliedValueRef(value)));
+    if (held !== undefined && points !== undefined && held > points) return said();
+    const before = live;
+    const op = {
+      op: "condition",
+      condition,
+      active: true,
+      ...(points !== undefined ? { value: points } : {}),
+    } as const;
+    if (!write(op)) return undefined;
+    if (!timed && !most) return said();
+    const clocked = live;
+    if (most) live = rulesetLiveWithoutClocks(live, condition);
+    // Kept on while the item is worn (1.664), by its stack.
+    const needs = gameInventoryWearNeeds(item);
+    const linked = applies.whileItemWorn && (needs.equipped || needs.bound);
+    if (linked) live = rulesetLiveWithWornFrom(live, condition, stack.id);
+    // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass: read with the
+    // condition kept on by this item, not one its draw put away.
+    const ref = applies.lastsDays;
+    // Rolled as it goes on (1.756), resting days counting more.
+    const days =
+      ref === undefined
+        ? undefined
+        : ref === "midnight"
+          ? 1
+          : typeof ref === "object" && "dice" in ref
+            ? (rolled(ref)?.total ?? 0)
+            : sheetValue(ref);
+    // What it rolled no days for leaves the clock it has, as for a condition that holds no number.
+    if (most && days !== undefined && days < 1)
+      live = linked ? rulesetLiveWithWornFrom(clocked, condition, stack.id) : clocked;
+    if (days !== undefined && days >= 1) {
+      const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
+      live = rulesetLiveWithDayClock(live, condition, days, resting);
+    }
+    if (
+      held === points &&
+      held !== undefined &&
+      rulesetLiveConditionLasts(before, condition) >= rulesetLiveConditionLasts(live, condition)
+    )
+      live = before;
+    return said();
   };
   const rolled = (amount: { dice?: string; flat?: number } | undefined) => {
     if (!amount) return null;
@@ -401,31 +477,12 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         parts.push({ kind: "raise", amount: raise.by, label: ability?.label ?? id, now: String(scores[id]) });
       }
     }
-    for (const applies of use.applies ?? []) {
+    // Nothing is rolled here, so where results put different things on (1.860), a plain failure's go on.
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, false)) {
       // Read off the user as it applies (1.167), what came before it included.
       if (applies.when && !sheetWithin(applies.when)) continue;
-      if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-      // Kept on while the item is worn (1.664), by its stack.
-      const needs = gameInventoryWearNeeds(item);
-      if (applies.whileItemWorn && (needs.equipped || needs.bound))
-        live = rulesetLiveWithWornFrom(live, applies.condition, stack.id);
-      // Its days (1.663), off its user's sheet, or until midnight (1.751), counted as days pass.
-      if (applies.lastsDays !== undefined) {
-        const ref = applies.lastsDays;
-        // Rolled as it goes on (1.756), resting days counting more.
-        const days =
-          ref === "midnight"
-            ? 1
-            : typeof ref === "object" && "dice" in ref
-              ? (rolled(ref)?.total ?? 0)
-              : sheetValue(ref);
-        const resting = typeof ref === "object" && "dice" in ref ? ref.restingCounts : undefined;
-        if (days >= 1) live = rulesetLiveWithDayClock(live, applies.condition, days, resting);
-      }
-      const label =
-        definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-        applies.condition;
-      parts.push({ kind: "condition", label });
+      const label = putOn(applies, true);
+      if (label !== undefined) parts.push({ kind: "condition", label });
     }
   }
 
@@ -438,6 +495,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     let saveSaid: string | undefined;
     // Whether the save landed in a critical band of its result, for a basic save (1.855).
     let savedCritical = false;
+    let band: RulesetOutcomeBand | undefined;
     if (use.save && use.saveDifficulty !== undefined) {
       const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
       const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -462,11 +520,12 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      // A basic save (1.855) reads only its band, as a fight's save does: by the margin and the kept
-      // die's natural, never the check's own natural success (a natural 20 short of the DC fails).
+      // A basic save (1.855), and one whose results put different things on (1.860), reads only its band, as
+      // a fight's save does: by the margin and the kept die's natural, never the check's own natural success
+      // (a natural 20 short of the DC fails).
       const { resolution } = definition;
-      const band =
-        use.save.onSuccess === "basic" &&
+      band =
+        (use.save.onSuccess === "basic" || use.applies?.some((applies) => applies.on)) &&
         definition.combat?.attackRoll?.outcomes === "resolution" &&
         resolution.kind === "dice-sum" &&
         resolution.outcomes &&
@@ -516,15 +575,11 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         });
       }
     } else if (saveSaid) parts.push({ kind: "harm", amount: 0, rolls: dealt?.rolls ?? [], save: saveSaid });
-    if (!saved)
-      for (const applies of use.applies ?? []) {
-        if (applies.when && !sheetWithin(applies.when)) continue;
-        if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-        const label =
-          definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-          applies.condition;
-        parts.push({ kind: "condition", label });
-      }
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, saved, band)) {
+      if (applies.when && !sheetWithin(applies.when)) continue;
+      const label = putOn(applies, false);
+      if (label !== undefined) parts.push({ kind: "condition", label });
+    }
   }
 
   // Used again before its user rested (1.744): past the first such use, its save, failed costing them.
@@ -557,8 +612,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         harms.push(`${label} ${now}`);
       }
       for (const condition of again.conditions ?? []) {
-        if (!write({ op: "condition", condition, active: true })) continue;
-        harms.push(definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition);
+        const label = putOn({ condition }, false);
+        if (label !== undefined) harms.push(label);
       }
     }
     againSaid = { save: save?.label ?? again.save.save, ...rolled, harms };

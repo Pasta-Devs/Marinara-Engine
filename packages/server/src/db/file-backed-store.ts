@@ -356,7 +356,7 @@ type InsertBuilder = {
 };
 
 type UpdateSetBuilder = {
-  set: (patch: Row) => UpdateWhereBuilder;
+  set: (patch: Row | ((row: Readonly<Row>) => Row | null)) => UpdateWhereBuilder;
 };
 
 type UpdateWhereBuilder = Executable<void> & {
@@ -1798,8 +1798,10 @@ class FileTableStore {
             const nextRows = target.map((row, index) => {
               const ctx = this.contextForRow(meta, row);
               if (!evaluateCondition(condition, ctx)) return row;
+              const rowPatch = typeof patch === "function" ? patch(row) : patch;
+              if (!rowPatch) return row;
               const candidate = cloneRow(row);
-              for (const [key, value] of Object.entries(patch)) {
+              for (const [key, value] of Object.entries(rowPatch)) {
                 const column = meta.byKey.get(key) ?? meta.byDbName.get(key);
                 candidate[column?.key ?? key] = resolveValue(value, ctx);
               }

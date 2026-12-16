@@ -326,7 +326,8 @@ for (const kind of ["characters", "personas"] as const) {
         route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
       );
       await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
-      const value = page.getByRole("spinbutton", { name: "HP value", exact: true });
+      // The value is the shared draft number field, a text box with a numeric keyboard, since #10746.
+      const value = page.getByRole("textbox", { name: "HP value", exact: true });
       const max = page.getByRole("spinbutton", { name: "HP max", exact: true });
       const open = async () => {
         await page.goto("/");
@@ -360,8 +361,9 @@ for (const kind of ["characters", "personas"] as const) {
       await open();
       await expect(value).toHaveValue("50");
       await expect(max).toHaveValue("50");
-      // A value typed above the maximum stops at it.
+      // A value typed above the maximum stops at it once the field commits (#10746 keeps the draft until then).
       await value.fill("90");
+      await value.press("Enter");
       await expect(value).toHaveValue("50");
     } finally {
       await request.delete(url + "/" + id);

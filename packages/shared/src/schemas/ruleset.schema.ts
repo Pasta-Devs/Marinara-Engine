@@ -233,6 +233,11 @@ export const rulesetValueRefSchema = z
   });
 
 export type RulesetValueRef = z.infer<typeof rulesetValueRefSchema>;
+/** The value an applied condition carries as a reference: a plain whole number (Capability API 1.860) is
+ *  the constant it says, and a reference is as it was. */
+export function rulesetAppliedValueRef(value: RulesetValueRef | number): RulesetValueRef {
+  return typeof value === "number" ? { const: value } : value;
+}
 /** How many days an applied condition lasts outside a fight: a number off the sheet, until midnight
  *  (1.751), or rolled (1.756), resting days counting `restingCounts` each. */
 export type RulesetLastsDays = RulesetValueRef | "midnight" | { dice: string; restingCounts?: number };
@@ -5799,7 +5804,11 @@ export interface RulesetCatalogApplies {
   harmsPerCostStep?: { dice?: string; flat?: number };
   raisesMax?: { dice?: string; flat?: number; perStep?: number };
   destroysUpTo?: RulesetDestroysUpTo[];
-  value?: RulesetValueRef;
+  /** A number read off the sheet of whoever applies it (1.274), or, for a condition that holds a
+   *  `value`, the whole number it goes on at (1.860). */
+  value?: RulesetValueRef | number;
+  /** The result bands (`resolution.outcomes.tiers` ids) of the action's save that put it on (1.860). */
+  on?: string[];
   lastsDays?: RulesetLastsDays;
   whileItemWorn?: true;
   targetHolds?: RulesetTargetHolds;
@@ -5829,6 +5838,10 @@ export interface RulesetDestroysUpTo {
   tier: string;
   when?: { value: RulesetValueRef; atLeast?: number; atMost?: number };
 }
+
+/** What a number an action puts a condition on at may be (1.860): said of one that is out of range or no
+ *  whole number, as the union it is in would say only that the input is invalid. */
+const CONDITION_VALUE_RANGE = "A condition's value is a whole number from 1 to 100";
 
 const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
   .object({
@@ -6053,7 +6066,15 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
     /** A number read off the sheet of whoever applies it, fixed as it goes on (Capability API
      *  1.274), for the condition's `temporary` to give: 5e's Heroism, its caster's spellcasting
      *  modifier. */
-    value: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
+    value: z
+      .union([rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>, z.number().int()], {
+        error: (issue) => (typeof issue.input === "number" ? CONDITION_VALUE_RANGE : undefined),
+      })
+      .optional(),
+    /** Put on only when its action's save lands in one of these result bands (Capability API 1.860), a
+     *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
+     *  success. Without it, as before, on a failed save. */
+    on: uniqueIds(8).optional(),
     /** With `duration: "until-dispelled"`, it lasts this many days, read off the sheet of whoever
      *  applies it as it goes on (Capability API 1.663): no clock in the fight, and on a sheet it is
      *  still on as the fight ends, counted down by the days that pass. 5e's Quivering Palm, "a
@@ -6101,6 +6122,13 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
   })
   .strict()
   .superRefine((applies, ctx) => {
+    if (typeof applies.value === "number" && (applies.value < 1 || applies.value > 100)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["value"],
+        message: CONDITION_VALUE_RANGE,
+      });
+    }
     if (applies.endsOnTarget?.includes(applies.condition)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -12903,6 +12931,9 @@ const catalogEntrySchema = z
     }
   });
 
+/** How a catalog of rows written with entries but no `feeds` is refused (see `parseRulesetWithCatalogFiles`). */
+const CATALOG_ROWS_WITHOUT_FEEDS = 'A catalog of rows names the lists it "feeds"';
+
 const catalogSchema = z
   .object({
     id: sheetId,
@@ -12998,7 +13029,7 @@ const catalogSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["feeds"],
-          message: 'A catalog of rows names the lists it "feeds"',
+          message: CATALOG_ROWS_WITHOUT_FEEDS,
         });
       }
     }
@@ -13425,6 +13456,13 @@ const combatModifierBaseSchema = z
      *  attacks and spells deal an extra 1d8 necrotic damage to the target". */
     alsoUnrolled: z.literal(true).optional(),
     flat: z.number().int().min(-100).max(100).optional(),
+    /** A flat change times the value its condition holds (Capability API 1.860): `-1` under frightened
+     *  2 is -2. Only a condition that declares a `value` takes it. */
+    perValue: z.number().int().min(-100).max(100).optional(),
+    /** The kind of change it is (Capability API 1.860), a name the ruleset picks: on any one number the
+     *  best bonus and the worst penalty of each kind count, and changes of different kinds, or of none,
+     *  add. A flat or `perValue` change only. */
+    kind: sheetId.optional(),
     dice: catalogDice.optional(),
     minus: z.literal(true).optional(),
     times: z.union([z.literal(0.5), z.literal(2)]).optional(),
@@ -13538,6 +13576,24 @@ const combatModifierBaseSchema = z
       add("orDamage", '"orDamage" moves a held-back change to attacks ("rescue") onto the damage');
     if (modifier.proficient && modifier.to !== "checks") add("proficient", '"proficient" narrows checks');
     if (modifier.for !== undefined && modifier.to !== "checks") add("for", '"for" narrows checks to their purpose');
+    if (modifier.perValue !== undefined) {
+      for (const key of ["flat", "dice", "times", "mode", "atLeast"] as const) {
+        if (modifier[key] !== undefined)
+          add("perValue", `"perValue" is a flat change times a value, so it goes without "${key}"`);
+      }
+      if (modifier.perValue === 0) add("perValue", "A perValue of 0 changes nothing");
+    }
+    if (modifier.kind !== undefined) {
+      for (const key of ["dice", "times", "diceTimes", "criticalDice", "mode", "add", "atLeast", "rescue"] as const) {
+        if (modifier[key] !== undefined)
+          add(
+            "kind",
+            `"kind" names a flat or perValue change that competes with others of its kind, so it goes without "${key}"`,
+          );
+      }
+      if (modifier.flat === undefined && modifier.perValue === undefined)
+        add("kind", '"kind" names the kind of a flat or perValue change, so it needs one of them');
+    }
     if (modifier.atLeast !== undefined) {
       if (modifier.to !== "defense") add("atLeast", '"atLeast" is a floor under defense only');
       if (
@@ -13551,6 +13607,7 @@ const combatModifierBaseSchema = z
     }
     if (
       modifier.flat === undefined &&
+      modifier.perValue === undefined &&
       modifier.dice === undefined &&
       modifier.times === undefined &&
       modifier.diceTimes === undefined &&
@@ -13581,19 +13638,27 @@ const combatModifierBaseSchema = z
     }
     if (
       modifier.to === "attacks-taken" &&
-      (modifier.mode === undefined || modifier.flat !== undefined || modifier.dice !== undefined)
+      (modifier.mode === undefined ||
+        modifier.flat !== undefined ||
+        modifier.perValue !== undefined ||
+        modifier.dice !== undefined)
     ) {
       add("to", '"attacks-taken" rolls attacks against the holder twice, so it takes a "mode" and nothing else');
     }
     if (
       modifier.to === "checks-taken" &&
-      (modifier.mode === undefined || modifier.flat !== undefined || modifier.dice !== undefined)
+      (modifier.mode === undefined ||
+        modifier.flat !== undefined ||
+        modifier.perValue !== undefined ||
+        modifier.dice !== undefined)
     ) {
       add("to", '"checks-taken" rolls checks to find the holder twice, so it takes a "mode" and nothing else');
     }
     if (
       modifier.to === "save-difficulty" &&
-      (modifier.flat === undefined || modifier.dice !== undefined || modifier.times !== undefined)
+      ((modifier.flat === undefined && modifier.perValue === undefined) ||
+        modifier.dice !== undefined ||
+        modifier.times !== undefined)
     ) {
       add("to", '"save-difficulty" moves the difficulty of the saves the holder calls for by a flat amount only');
     }
@@ -13663,7 +13728,10 @@ const combatModifierBaseSchema = z
         '"rescue" adds dice or a positive flat number, or a value off the sheet, to the holder\'s own attack, save or check, and nothing else',
       );
     }
-    if (modifier.to === "health-max" && (modifier.times !== 0.5 || modifier.flat !== undefined)) {
+    if (
+      modifier.to === "health-max" &&
+      (modifier.times !== 0.5 || modifier.flat !== undefined || modifier.perValue !== undefined)
+    ) {
       add("times", 'The health maximum is only halved: "times": 0.5 and nothing else');
     }
   });
@@ -13671,6 +13739,49 @@ const combatModifierBaseSchema = z
  *  to write (1.553). */
 export interface RulesetCombatModifierDeclaration extends z.infer<typeof combatModifierBaseSchema> {}
 const combatModifierSchema: z.ZodType<RulesetCombatModifierDeclaration, unknown> = combatModifierBaseSchema;
+
+/** `perValue` multiplies the value of the condition that holds the modifier (Capability API 1.860), so a
+ *  level, an item or an applied effect, which hold none, take only a flat change. */
+function modifiersTakeNoPerValue(
+  holder: string,
+  modifiers: readonly { perValue?: number }[] | undefined,
+  ctx: z.RefinementCtx,
+): void {
+  modifiers?.forEach((modifier, index) => {
+    if (modifier.perValue !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["modifiers", index, "perValue"],
+        message: `"perValue" multiplies the value of a condition that declares one, and ${holder} holds none, so write "flat"`,
+      });
+    }
+  });
+}
+
+/** The number a combat condition holds (Capability API 1.860): a whole number from 1 to `max`, and what
+ *  counts it down as its holder's turn starts or ends. */
+export interface RulesetConditionValue {
+  max: number;
+  decreases?: { at: "turn-start" | "turn-end"; by: number };
+}
+const conditionValueSchema: z.ZodType<RulesetConditionValue, unknown> = z
+  .object({
+    max: z.number().int().min(1).max(100),
+    decreases: z
+      .object({ at: z.enum(["turn-start", "turn-end"]), by: z.number().int().min(1).max(100) })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.decreases && value.decreases.by > value.max) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["decreases", "by"],
+        message: `"by" is at most the value's "max" of ${value.max}`,
+      });
+    }
+  });
 
 /** What a condition does to saves has to be about saves: `saves` narrows the save effects and the
  *  modifiers to saves, and nothing else reads it. */
@@ -13829,6 +13940,7 @@ const combatLevelSchema = z
   })
   .strict()
   .superRefine((entry, ctx) => {
+    modifiersTakeNoPerValue("a level", entry.modifiers, ctx);
     if ((entry.track === undefined) === (entry.derived === undefined)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15358,10 +15470,27 @@ const combatConditionSchema = z
      *   lethargy is.
      */
     budgets: z
-      .array(z.object({ budget: sheetId, flat: z.number().int().min(-10).max(10) }).strict())
+      .array(
+        z
+          .object({
+            budget: sheetId,
+            flat: z.number().int().min(-10).max(10).optional(),
+            /** That much for each of the condition's `value` (Capability API 1.860): slowed 2 with `-1`
+             *  takes two actions. One of `flat` and `perValue`. */
+            perValue: z.number().int().min(-10).max(10).optional(),
+          })
+          .strict()
+          .refine((entry) => (entry.flat === undefined) !== (entry.perValue === undefined), {
+            message: 'A budget changes by "flat" or by "perValue", one of the two',
+          }),
+      )
       .min(1)
       .max(4)
       .optional(),
+    /** The number it holds (Capability API 1.860): put on, it is a whole number from 1 to `max`, 1 where
+     *  nothing says more, counted down by `decreases`. A modifier's or budget's `perValue` is for each
+     *  of it. Put on again, the higher number stays and numbers never add. */
+    value: conditionValueSchema.optional(),
     grants: conditionGrantsSchema.optional(),
     exclusive: z.tuple([sheetId, sheetId]).optional(),
     attacksPerTurn: z.number().int().min(0).max(10).optional(),
@@ -15558,6 +15687,33 @@ const combatConditionSchema = z
     if (entry.exclusive && entry.exclusive[0] === entry.exclusive[1]) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["exclusive"], message: "Two different budgets" });
     }
+    if (entry.value !== undefined) {
+      for (const key of ["stacks", "oneAtATime"] as const) {
+        if (entry[key] !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `A condition that holds a "value" is one number, so it goes without "${key}"`,
+          });
+      }
+    } else {
+      entry.modifiers?.forEach((modifier, index) => {
+        if (modifier.perValue !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["modifiers", index, "perValue"],
+            message: '"perValue" multiplies the condition\'s "value", so the condition declares one',
+          });
+      });
+      entry.budgets?.forEach((budget, index) => {
+        if (budget.perValue !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["budgets", index, "perValue"],
+            message: '"perValue" multiplies the condition\'s "value", so the condition declares one',
+          });
+      });
+    }
     if (entry.stacks !== undefined && !entry.harms) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15629,6 +15785,7 @@ export const rulesetContextualSchema = z
   })
   .strict()
   .superRefine((entry, ctx) => {
+    modifiersTakeNoPerValue("an applied effect", entry.modifiers, ctx);
     if (!entry.effects && !entry.modifiers && !entry.check)
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15829,6 +15986,7 @@ const rulesetItemEffectObjectSchema = z
         });
       }
     }
+    modifiersTakeNoPerValue("an item", entry.modifiers, ctx);
     savesNeedSomethingToNarrow(entry, ctx);
     skillsNeedSomethingToNarrow(entry, ctx);
   });
@@ -20058,6 +20216,12 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
   }
 
+  // The conditions an action puts on, against the ruleset's own (1.860). Inline catalogs are read entry by
+  // entry in rulesetCatalogEntryIssues.
+  conditionValueIssues(def, { combat: { conditions: def.combat?.conditions } }, (path, message) =>
+    issue(path, message),
+  );
+
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
@@ -22059,6 +22223,52 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
+/** A ruleset document parsed with each catalog file's entries written inline in place of its `asset`, so
+ *  that every name pointing into a catalog file is checked, as an inline catalog's is. `catalogFile` gives
+ *  a file's parsed JSON by its asset path; a file it lacks has no entries. */
+export function parseRulesetWithCatalogFiles(
+  ruleset: unknown,
+  catalogFile: (asset: string) => unknown,
+): RulesetParseResult {
+  if (!ruleset || typeof ruleset !== "object" || !Array.isArray((ruleset as { catalogs?: unknown }).catalogs))
+    return parseRulesetDefinition(ruleset);
+  // A file of no entries is read in empty, so a name into it is refused. Only one of rows with no `feeds`
+  // stays its header, since written inline it would need them, and is read empty once the ruleset parses.
+  const emptyFiles = new Set<number>();
+  const catalogs = (ruleset as { catalogs: unknown[] }).catalogs.map((header, index) => {
+    if (!header || typeof header !== "object" || typeof (header as { asset?: unknown }).asset !== "string")
+      return header;
+    const { asset, ...inline } = header as { asset: string };
+    const file = catalogFile(asset);
+    const entries = file && typeof file === "object" ? (file as { entries?: unknown }).entries : undefined;
+    const { holds = "rows", feeds } = inline as { holds?: unknown; feeds?: unknown };
+    if (Array.isArray(entries) && entries.length === 0 && holds === "rows" && feeds === undefined) {
+      emptyFiles.add(index);
+      return header;
+    }
+    return { ...inline, entries: entries ?? [] };
+  });
+  const parsed = parseRulesetDefinition({ ...ruleset, catalogs });
+  if (!parsed.ok || emptyFiles.size === 0) return parsed;
+  // The whole ruleset's checks again, with those catalogs read in as having no entries.
+  const issues: string[] = [];
+  const ctx = {
+    addIssue: (found: z.IssueData) => {
+      const path = found.path ?? [];
+      // The party sheet's own parse reads its catalogs again, and refuses one read in empty as it would one
+      // written inline with no feeds. Every other catalog passed that parse above, and these did as headers.
+      if (path[0] === "party" && path[1] === "catalogs" && found.message === CATALOG_ROWS_WITHOUT_FEEDS) return;
+      issues.push(`${path.join(".") || "(root)"}: ${found.message}`);
+    },
+    path: [],
+  } as unknown as z.RefinementCtx;
+  const catalogsRead = parsed.definition.catalogs?.map((one, index) =>
+    emptyFiles.has(index) ? { ...one, asset: undefined, entries: [] } : one,
+  );
+  refineRulesetDefinition({ ...parsed.definition, catalogs: catalogsRead }, ctx);
+  return issues.length ? { ok: false, issues: issues.slice(0, 40) } : parsed;
+}
+
 // Catalog helpers
 
 export type RulesetCatalogHeader = z.infer<typeof catalogSchema>;
@@ -22347,7 +22557,7 @@ function targetTestIssues(
     applies?: ReadonlyArray<{
       targetIs?: RulesetTargetIs;
       destroysUpTo?: RulesetDestroysUpTo[];
-      value?: RulesetValueRef;
+      value?: RulesetValueRef | number;
     }>;
     targetTypes?: {
       is?: RulesetTargetIs;
@@ -22395,7 +22605,7 @@ function targetTestIssues(
   );
   // The value it is put on with (1.274) is read off its applier's sheet.
   carrier.applies?.forEach((entry, index) => {
-    if (!entry.value) return;
+    if (!entry.value || typeof entry.value === "number") return;
     const names = rulesetSheetNames(definition.sheet, definition.items);
     for (const found of rulesetValueRefIssues(entry.value, names, names.derived)) {
       add([...at, "applies", index, "value", found.key], found.message);
@@ -24047,8 +24257,55 @@ function freedomIssues(
   }
 }
 
+/** The texts a row's column may read, trimmed and lower case: what it starts as and, scaled by steps of
+ *  text (1.411), each one the sheet may bring it to. */
+function rowColumnTexts(row: RulesetCatalogEntryRow, column: string): string[] {
+  const start = row.values?.[column];
+  return [
+    ...(typeof start === "string" ? [start] : []),
+    ...(row.scaled?.[column]?.texts ?? []).map(([, text]) => text),
+  ].map((text) => text.trim().toLowerCase());
+}
+
 /** Hanging on at 1 (1.400): health in points, harm the ruleset has, and on a sheet its own saves and
  *  pools. A creature's block has no sheet, so it neither spends nor tallies. */
+/** The names, trimmed and lower case, of the rows catalog entries write into lists that keep pools: the
+ *  counters a hang-on's `spends` (1.404) names. */
+function poolRowNames(definition: RulesetDefinition): Set<string> {
+  const rowNames = new Set<string>();
+  for (const list of definition.sheet.lists) {
+    if (!list.pools) continue;
+    for (const catalog of definition.catalogs ?? [])
+      for (const entry of catalog.entries ?? [])
+        for (const row of entry.rows ?? [])
+          if (row.list === list.id) for (const name of rowColumnTexts(row, list.pools.nameColumn)) rowNames.add(name);
+  }
+  return rowNames;
+}
+
+/** The names an entry's `usesOf` (1.239) finds another entry's counter by, trimmed and lower case: its
+ *  counter rows' own, and as a sheet finds any entry, its label and the name its rows are shown under,
+ *  of an entry that writes a row into a list that keeps pools. */
+function usesOfNames(definition: RulesetDefinition): Set<string> {
+  const names = poolRowNames(definition);
+  const lists = new Map(definition.sheet.lists.map((list) => [list.id, list]));
+  for (const catalog of definition.catalogs ?? [])
+    for (const entry of catalog.entries ?? []) {
+      if (!entry.rows?.some((row) => lists.get(row.list)?.pools)) continue;
+      names.add(entry.label.trim().toLowerCase());
+      for (const row of entry.rows) {
+        const list = lists.get(row.list);
+        // The column `rulesetEntryNameColumn` reads.
+        const shown =
+          definition.gm.sheetSummary.lists.find((one) => one.list === row.list)?.nameColumn ??
+          list?.pools?.nameColumn ??
+          list?.columns.find((column) => column.type === "text")?.id;
+        if (shown) for (const name of rowColumnTexts(row, shown)) names.add(name);
+      }
+    }
+  return names;
+}
+
 /** A hang-on's `spends` and `tally` (1.404): a declared pool by id, or a list row's pool by its name,
  *  a row some catalog entry writes into a list that keeps pools. */
 function hangsOnNameIssues(
@@ -24058,16 +24315,7 @@ function hangsOnNameIssues(
   add: (path: (string | number)[], message: string) => void,
 ): void {
   const pools = new Set(definition.sheet.live.pools.map((pool) => pool.id));
-  const rowNames = new Set<string>();
-  for (const list of definition.sheet.lists) {
-    if (!list.pools) continue;
-    for (const catalog of definition.catalogs ?? [])
-      for (const entry of catalog.entries ?? [])
-        for (const row of entry.rows ?? []) {
-          const name = row.list === list.id ? row.values?.[list.pools.nameColumn] : undefined;
-          if (typeof name === "string") rowNames.add(name.trim().toLowerCase());
-        }
-  }
+  const rowNames = poolRowNames(definition);
   const known = (name: string) => pools.has(name) || rowNames.has(name.trim().toLowerCase());
   if (hangs.spends !== undefined && !known(hangs.spends)) add([...at, "spends"], `Unknown pool "${hangs.spends}"`);
   if (hangs.save?.tally !== undefined && !known(hangs.save.tally))
@@ -24812,6 +25060,7 @@ export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCa
   if (definition.combat?.attackRoll?.outcomes !== "resolution")
     basicSaveIssues(item, [], (_path, message) => found.push(message));
   lighterIssues(definition, [{ item }], (_path, message) => found.push(message));
+  conditionValueIssues(definition, item, (_path, message) => found.push(message));
   return found;
 }
 
@@ -25489,6 +25738,251 @@ export function eachRulesetActionPrice856(document: unknown, visit: (path: (stri
   each(combat?.abilities, ["combat", "abilities"], read);
 }
 
+/** The keys under which a condition an action puts on is written, as one entry or a list of them. */
+const RULESET_APPLIES_KEYS = ["applies", "appliesSelf", "saved"] as const;
+
+/** Keys holding the author's own data, whose inner names and columns are theirs: a creature's sheet and
+ *  its lists, an entry's rows, a combat attack list's `always` rows. A list of rows called `applies`
+ *  with the columns `condition` and `duration` is no condition put on. */
+const RULESET_AUTHOR_DATA_KEYS = new Set([...RULESET_FREE_DATA_KEYS, "sheet", "lists", "rows", "always"]);
+
+/** The only places in a ruleset or a catalog file that put conditions on: a catalog entry (a file's
+ *  `entries`, the ruleset's own and each catalog's inline ones) and `combat.conditions`. The top-level
+ *  `sheet`, `items`, `battle` and the rest hold none. Paths in the result are the document's own. */
+function rulesetAppliedScope(document: unknown): unknown {
+  const root =
+    document !== null && typeof document === "object" && !Array.isArray(document)
+      ? (document as Record<string, any>)
+      : {};
+  return {
+    entries: root.entries,
+    catalogs: Array.isArray(root.catalogs)
+      ? root.catalogs.map((catalog: any) => ({ entries: catalog?.entries }))
+      : undefined,
+    combat: { conditions: root.combat?.conditions },
+  };
+}
+
+/** Where one condition an action puts on is written, for `eachRulesetApplied`. */
+interface RulesetAppliedSite {
+  /** The entry's own path, and the list it is in. */
+  path: (string | number)[];
+  list: Record<string, unknown>[];
+  /** Which of `RULESET_APPLIES_KEYS` it is under, and whether that key's own object rolls a save, or
+   *  is the `failedBy` of one that does. */
+  key: string;
+  rollsSave: boolean;
+  failedBy: boolean;
+  /** The object that key is on, and for a charge's, the action it charges, whose drop or slay it keeps. */
+  holder: Record<string, unknown>;
+  outer?: Record<string, unknown>;
+}
+
+/** Every condition an action puts on inside `value`: an object with a `condition` and a `duration`
+ *  under one of `RULESET_APPLIES_KEYS`, wherever the key is written. Read by that shape and that key, so
+ *  a map keyed by an author's own ids is no list of them. `visit` also gets whether the object holding
+ *  the list rolls a save (it has one), or is the `failedBy` of one that does. */
+function eachRulesetApplied(
+  value: unknown,
+  visit: (entry: Record<string, unknown>, site: RulesetAppliedSite) => void,
+  path: (string | number)[] = [],
+  holder?: { key: string; parent: Record<string, unknown> },
+  depth = 0,
+): void {
+  if (depth > 40 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((one, index) => eachRulesetApplied(one, visit, [...path, index], holder, depth + 1));
+    return;
+  }
+  const node = value as Record<string, unknown>;
+  for (const [key, one] of Object.entries(node)) {
+    if (RULESET_AUTHOR_DATA_KEYS.has(key)) continue;
+    if ((RULESET_APPLIES_KEYS as readonly string[]).includes(key)) {
+      const single = one !== null && typeof one === "object" && !Array.isArray(one);
+      const list = (Array.isArray(one) ? one : single ? [one] : []).filter(
+        (entry): entry is Record<string, unknown> =>
+          entry !== null &&
+          typeof entry === "object" &&
+          typeof (entry as Record<string, unknown>).condition === "string" &&
+          (entry as Record<string, unknown>).duration !== undefined,
+      );
+      const failedBy = holder?.key === "failedBy";
+      // An engulf's own save is the one its action rolls (1.403).
+      const engulfs = (node.engulf as Record<string, unknown> | undefined)?.save !== undefined;
+      // A charge with no save of its own rolls its action's (1.186).
+      const charges = holder?.key === "charge" && holder.parent.save !== undefined;
+      list.forEach((entry) =>
+        visit(entry, {
+          path: [...path, key, ...(Array.isArray(one) ? [(one as unknown[]).indexOf(entry)] : [])],
+          list,
+          key,
+          rollsSave: node.save !== undefined || engulfs || charges || (failedBy && holder?.parent.save !== undefined),
+          failedBy,
+          holder: node,
+          ...(holder?.key === "charge" ? { outer: holder.parent } : {}),
+        }),
+      );
+    }
+    eachRulesetApplied(one, visit, [...path, key], { key, parent: node }, depth + 1);
+  }
+}
+
+/** Every use of the keys of Capability API 1.860 in a ruleset or a catalog file: `value` on a combat
+ *  condition, `perValue` and `kind` on the modifiers of a condition, a level, an item and an applied
+ *  effect and `perValue` on a condition's budget, and a whole-number `value` or an `on` on a condition an
+ *  action puts on. Read by position, never by key name alone: only the objects that accept the keys are
+ *  looked at, because a field, a budget or a map may use the same names as ids the author chose, and an
+ *  applied `value` that is a reference (1.274) is not new. `visit` gets the path of the key. The import
+ *  check and the package gate read these alike. */
+export function eachRulesetConditionValue860(document: unknown, visit: (path: (string | number)[]) => void): void {
+  const plain = (value: unknown): Record<string, unknown> | undefined =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  const each = (value: unknown, path: (string | number)[], inside: (one: unknown, at: (string | number)[]) => void) =>
+    list(value).forEach((one, index) => inside(one, [...path, index]));
+  const modifiers = (holder: unknown, path: (string | number)[]) =>
+    each(plain(holder)?.modifiers, [...path, "modifiers"], (one, at) => {
+      const modifier = plain(one);
+      if (modifier?.perValue !== undefined) visit([...at, "perValue"]);
+      if (modifier?.kind !== undefined) visit([...at, "kind"]);
+    });
+  const entry = (value: unknown, at: (string | number)[]) => {
+    const one = plain(value);
+    if (!one) return;
+    modifiers(plain(one.mechanics)?.contextual, [...at, "mechanics", "contextual"]);
+    const item = plain(one.item);
+    if (item) {
+      modifiers(item.worn, [...at, "item", "worn"]);
+      modifiers(item.carried, [...at, "item", "carried"]);
+      each(item.requires, [...at, "item", "requires"], (row, where) =>
+        modifiers(plain(row)?.otherwise, [...where, "otherwise"]),
+      );
+      // Each place an item writes a use.
+      const use = (holder: unknown, where: (string | number)[]) =>
+        modifiers(plain(plain(holder)?.use)?.contextual, [...where, "use", "contextual"]);
+      use(item, [...at, "item"]);
+      each(item.useTable, [...at, "item", "useTable"], use);
+      each(item.moreUses, [...at, "item", "moreUses"], use);
+    }
+  };
+  const root = plain(document);
+  if (!root) return;
+  each(root.entries, ["entries"], entry);
+  each(root.catalogs, ["catalogs"], (catalog, at) => each(plain(catalog)?.entries, [...at, "entries"], entry));
+  const combat = plain(root.combat);
+  each(combat?.conditions, ["combat", "conditions"], (condition, at) => {
+    const one = plain(condition);
+    if (!one) return;
+    if (one.value !== undefined) visit([...at, "value"]);
+    modifiers(one, at);
+    each(one.budgets, [...at, "budgets"], (budget, where) => {
+      if (plain(budget)?.perValue !== undefined) visit([...where, "perValue"]);
+    });
+  });
+  each(combat?.levels, ["combat", "levels"], modifiers);
+  eachRulesetApplied(rulesetAppliedScope(document), (applied, site) => {
+    if (typeof applied.value === "number") visit([...site.path, "value"]);
+    if (applied.on !== undefined) visit([...site.path, "on"]);
+  });
+}
+
+/** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.860) goes on a
+ *  condition that declares one, no higher than its `max`; `raisesMax` goes on one that declares none, as
+ *  several may hold such a condition and each would raise it; `on` names the result bands of the save of the
+ *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
+ *  extra things a bad failure puts on; and one condition put on more than once with an `on` each does
+ *  not name the same band twice, whatever their `paidSteps`, nor stand beside "appliesOneOf", which
+ *  would make a pick of each. Nor does `on` go where its result would put nothing on: where the action
+ *  never rolls its save, where a failure fells its target, on a band no save reaches, or at a result that
+ *  leaves out the condition it ends with. */
+function conditionValueIssues(
+  definition: RulesetDefinition,
+  value: unknown,
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  const declared = new Map((definition.combat?.conditions ?? []).map((one) => [one.condition, one]));
+  const tiers = new Map((definition.resolution.outcomes?.tiers ?? []).map((tier) => [tier.id, tier]));
+  const failing = [...tiers.values()].filter((tier) => !tier.success && !tier.on).map((tier) => tier.id);
+  const bandsOf = (applied: Record<string, unknown>): string[] =>
+    Array.isArray(applied.on) ? (applied.on as string[]) : failing;
+  eachRulesetApplied(value, (applied, site) => {
+    const condition = applied.condition as string;
+    if (typeof applied.value === "number") {
+      const held = declared.get(condition)?.value;
+      if (!held) {
+        add(
+          [...site.path, "value"],
+          `"${condition}" holds no value, so write one under its combat.conditions entry before an action puts it on at ${applied.value}`,
+        );
+      } else if (applied.value > held.max) {
+        add([...site.path, "value"], `"${condition}" holds a value of ${held.max} at most, not ${applied.value}`);
+      }
+    }
+    if (applied.raisesMax !== undefined && declared.get(condition)?.value)
+      add(
+        [...site.path, "raisesMax"],
+        `"${condition}" holds a value, so it goes without "raisesMax": raise the health with a condition of its own`,
+      );
+    const parents = site.list.filter((other) => other !== applied && other.condition === applied.endsWith);
+    if (parents.some((one) => one.on) || (applied.on && parents.length)) {
+      const alone = bandsOf(applied).find((band) => !parents.some((one) => bandsOf(one).includes(band)));
+      if (alone !== undefined)
+        add(
+          [...site.path, "endsWith"],
+          `"${condition}" ends with "${applied.endsWith}", which a result of "${alone}" does not put on, so it would end with nothing`,
+        );
+    }
+    if (!Array.isArray(applied.on)) return;
+    const on = [...site.path, "on"];
+    const { holder } = site;
+    if (definition.combat?.attackRoll?.outcomes !== "resolution")
+      add(on, '"on" reads the outcome bands of a save, so it needs combat.attackRoll.outcomes "resolution"');
+    if (!site.rollsSave || site.key !== "applies")
+      add(on, '"on" reads the result of a save, so it goes on what an action that rolls one applies');
+    if (
+      holder.strikesWith !== undefined ||
+      (holder.calls !== undefined &&
+        (holder.appliesToCalled || (!holder.area && holder.amount === undefined && holder.damage === undefined)))
+    )
+      add(on, '"on" reads the result of a save, and a weapon an action strikes with or what it calls rolls no save');
+    const fells = [holder, site.outer].some(
+      (one) => one && (one.dropsOnFailedSave || (one.slaysOnFailedSave && one.slaysHealthAtMost === undefined)),
+    );
+    for (const band of applied.on) {
+      const tier = typeof band === "string" ? tiers.get(band) : undefined;
+      if (tiers.size > 0 && !tier) add(on, `"${String(band)}" is not one of the bands of resolution.outcomes.tiers`);
+      else if (tier?.success && site.failedBy)
+        add(on, `"${tier.id}" is a success, and what a bad failure puts on goes on a failure`);
+      else if (tier?.on) add(on, `"${tier.id}" is reached by a critical alone, which no save in a fight is`);
+      else if (tier && !tier.success && fells)
+        add(on, `a failed save drops or slays whoever rolled it, so "${tier.id}" puts nothing on them`);
+    }
+    const same = site.list.filter((other) => other.condition === condition);
+    if (holder.appliesOneOf && same.length > 1) {
+      add(
+        on,
+        `"appliesOneOf" picks one entry, so "${condition}" is listed once, with every result it goes on at in its "on"; to put it on differently at each result, leave out "appliesOneOf"`,
+      );
+      return;
+    }
+    if (same.some((other) => !Array.isArray(other.on)))
+      add(on, `"${condition}" is put on more than once in this list, so each entry says its result with "on"`);
+    // What is kept up later starts again at one number of rounds for each condition, whatever put it on.
+    if (holder.sustains && same.some((other) => JSON.stringify(other.duration) !== JSON.stringify(applied.duration)))
+      add(
+        on,
+        `"sustains" starts "${condition}" again at one number of rounds, so every result puts it on for the same "duration"`,
+      );
+    const before = site.list.slice(0, site.list.indexOf(applied));
+    for (const band of applied.on) {
+      if (before.some((other) => other.condition === condition && Array.isArray(other.on) && other.on.includes(band)))
+        add(on, `"${String(band)}" is already named by another "${condition}" in this list`);
+    }
+  });
+}
+
 /** An attack marked lighter (1.856) takes steps the ruleset has to write. Only entries can carry the mark. */
 function lighterIssues(
   definition: RulesetDefinition,
@@ -25516,6 +26010,7 @@ export function rulesetCatalogEntryIssues(
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
   if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
   lighterIssues(definition, entries, (path, message) => add(path.slice(1), message));
+  conditionValueIssues(definition, entries, add);
   if (catalog.asset)
     builderChoicesIssues(
       {
@@ -25562,6 +26057,11 @@ export function rulesetCatalogEntryIssues(
       catalogId === catalog.id || (definition.catalogs ?? []).some((each) => each.id === catalogId && each.entries)
     );
   };
+  // The counters entries write, where every catalog that may write rows is here: none of them in a file of
+  // its own or borrowed. Only a catalog that feeds a list writes rows: a bestiary's, an item catalog's and
+  // one of entries that only grant write none.
+  const rowsUnseen = definition.catalogs?.some((each) => each.feeds && ((each.asset && !each.entries) || each.from));
+  let counterNames: Set<string> | undefined;
 
   const seen = new Set<string>();
   entries.forEach((entry, index) => {
@@ -25682,6 +26182,22 @@ export function rulesetCatalogEntryIssues(
       });
     }
     if (entry.creature) creatureIssues(definition, entry.creature, [index, "creature"], add, narrowedByLayers);
+    // What a creature carries is an item of the ruleset's (1.795). A catalog kept in its own file has no
+    // entries here yet: the whole ruleset's pass checks it. A borrowed creature names its lender's
+    // items, which a fight just leaves out where this ruleset has no item of that name (none, or an entry
+    // that is no item), so it is not dropped for one.
+    if (!catalog.from)
+      entry.creature?.inventory?.forEach((line, lineIndex) => {
+        if (line.item === undefined) return;
+        const at = [index, "creature", "inventory", lineIndex, "item"];
+        const catalogId = line.item.slice(0, line.item.indexOf("/"));
+        const other = definition.catalogs?.find((one) => one.id === catalogId);
+        if (!other) return add(at, `Unknown entry "${line.item}"`);
+        if (!other.entries || other.from) return;
+        const carried = other.entries.find((one) => `${catalogId}/${one.id}` === line.item);
+        if (!carried) add(at, `Unknown entry "${line.item}"`);
+        else if (!carried.item) add(at, `"${line.item}" is not an item`);
+      });
     if (entry.item) itemIssues(definition, entry.item, [index, "item"], add);
 
     for (const [filterId, value] of Object.entries(entry.filters ?? {})) {
@@ -26360,11 +26876,28 @@ export function rulesetCatalogEntryIssues(
         add([index, "mechanics", "amends", amendIndex, "entry"], `Unknown entry "${amend.entry}"`);
     });
     if (mechanics?.ignoresSurpriseWith) {
-      const catalogId = mechanics.ignoresSurpriseWith.slice(0, mechanics.ignoresSurpriseWith.indexOf("/"));
-      if (!definition.catalogs?.some((catalog) => catalog.id === catalogId)) {
-        add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
-      }
+      const ref = mechanics.ignoresSurpriseWith;
+      const catalogId = ref.slice(0, ref.indexOf("/"));
+      const target = definition.catalogs?.find((one) => one.id === catalogId);
+      if (!target) add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
+      // An entry used first, so one with mechanics. A catalog kept in its own file has no entries here
+      // yet: the whole ruleset's pass checks it. A borrowed entry names its lender's entry, which held
+      // here just shakes nothing off where this ruleset has none, so it is not dropped for one.
+      else if (
+        !catalog.from &&
+        target.entries &&
+        !target.from &&
+        !target.entries.some((one) => `${catalogId}/${one.id}` === ref && one.mechanics)
+      )
+        add([index, "mechanics", "ignoresSurpriseWith"], `No entry "${ref}" with mechanics to use`);
     }
+    // The counter it spends instead of its own (1.239), once every catalog's rows are here.
+    if (
+      mechanics?.usesOf !== undefined &&
+      !rowsUnseen &&
+      !(counterNames ??= usesOfNames(definition)).has(mechanics.usesOf.trim().toLowerCase())
+    )
+      add([index, "mechanics", "usesOf"], `No entry writes a counter named "${mechanics.usesOf}"`);
     if (mechanics?.zone?.obscures) {
       sightIssues(definition, mechanics.zone.obscures.pierced, [index, "mechanics", "zone", "obscures"], add);
     }
@@ -26846,17 +27379,9 @@ export function parseBorrowedRulesetCatalog(
   return { ok: true, entries, dropped };
 }
 
-/** Read a catalog asset against the ruleset that declares it. Never throws: an asset the Engine
- *  cannot use comes back as plain `path: message` lines, the same way a ruleset file does. */
-export function parseRulesetCatalogFile(
-  definition: RulesetDefinition,
-  catalogId: string,
-  input: unknown,
-  /** True when `definition` may have its layers applied: a game's, rather than the file as written. */
-  narrowedByLayers = false,
-): RulesetCatalogParseResult {
-  const catalog = definition.catalogs?.find((entry) => entry.id === catalogId);
-  if (!catalog) return { ok: false, issues: [`(root): "${catalogId}" is not a catalog of this ruleset`] };
+/** A catalog asset read for its shape alone, before `parseRulesetCatalogFile` reads its entries
+ *  against the ruleset. Never throws. */
+export function readRulesetCatalogFileShape(catalogId: string, input: unknown): RulesetCatalogParseResult {
   const shape = rulesetShapeIssue(input);
   if (shape) return { ok: false, issues: [shape] };
   const parsed = rulesetCatalogFileSchema.safeParse(stripRulesetComments(input));
@@ -26869,14 +27394,30 @@ export function parseRulesetCatalogFile(
   if (parsed.data.catalog !== catalogId) {
     return { ok: false, issues: [`catalog: this file is for "${parsed.data.catalog}", not "${catalogId}"`] };
   }
-  const issues = rulesetCatalogEntryIssues(definition, catalog, parsed.data.entries, narrowedByLayers);
+  return { ok: true, entries: parsed.data.entries };
+}
+
+/** Read a catalog asset against the ruleset that declares it. Never throws: an asset the Engine
+ *  cannot use comes back as plain `path: message` lines, the same way a ruleset file does. */
+export function parseRulesetCatalogFile(
+  definition: RulesetDefinition,
+  catalogId: string,
+  input: unknown,
+  /** True when `definition` may have its layers applied: a game's, rather than the file as written. */
+  narrowedByLayers = false,
+): RulesetCatalogParseResult {
+  const catalog = definition.catalogs?.find((entry) => entry.id === catalogId);
+  if (!catalog) return { ok: false, issues: [`(root): "${catalogId}" is not a catalog of this ruleset`] };
+  const read = readRulesetCatalogFileShape(catalogId, input);
+  if (!read.ok) return read;
+  const issues = rulesetCatalogEntryIssues(definition, catalog, read.entries, narrowedByLayers);
   if (issues.length > 0) {
     return {
       ok: false,
       issues: issues.slice(0, 40).map((issue) => `entries.${issue.path.join(".")}: ${issue.message}`),
     };
   }
-  return { ok: true, entries: parsed.data.entries };
+  return read;
 }
 
 // Stored sheets

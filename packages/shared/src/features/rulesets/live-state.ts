@@ -83,6 +83,9 @@ export interface RulesetLiveState {
   wounds?: Record<string, RulesetLiveWounds>;
   text?: Record<string, string>;
   conditions?: string[];
+  /** The number each held condition that holds one is at (1.860), keyed by condition id, where it is
+   *  above 1: one that is held and not here is at 1. Dropped once the condition is. */
+  conditionPoints?: Record<string, number>;
   /** Live states away from their default, keyed by state id: the value they are at. */
   states?: Record<string, string>;
   /** What each condition's rests took off health's maximum for good (1.261), keyed by condition
@@ -237,6 +240,8 @@ const liveAbilityRaiseSchema = z
   .object({ score: z.number().int().min(0).max(1000), max: z.number().int().min(0).max(1000) })
   .strict();
 
+/** The number a condition is at (1.860). The most it goes to is the ruleset's, which a read holds it to. */
+const liveConditionPoints = z.number().int().min(1).max(MAX_LIVE_NUMBER);
 const liveDayClock = z.number().int().min(1).max(3650);
 const liveDayRest = z.number().int().min(2).max(7);
 const liveStackId = z.string().min(1).max(MAX_LIVE_KEY_LENGTH);
@@ -291,6 +296,7 @@ export const rulesetLiveStateSchema = z
     wounds: boundedRecord(rulesetLiveWoundsSchema, MAX_LIVE_TRACKS, "wound tracks").optional(),
     text: boundedRecord(liveTextValue, MAX_LIVE_TEXTS, "text fields").optional(),
     conditions: z.array(z.string().max(MAX_LIVE_CONDITION_LENGTH)).max(MAX_LIVE_CONDITIONS).optional(),
+    conditionPoints: boundedRecord(liveConditionPoints, MAX_LIVE_CONDITIONS, "conditions' numbers").optional(),
     states: boundedRecord(liveStateValue, MAX_LIVE_STATES, "states").optional(),
     lowered: boundedRecord(liveNumber, MAX_LIVE_CONDITIONS, "lowered maximums").optional(),
     raised: boundedRecord(liveNumber.min(0), MAX_LIVE_CONDITIONS, "raised maximums").optional(),
@@ -482,7 +488,9 @@ export interface ResolvedRulesetLive {
     wound?: ResolvedRulesetWounds;
   }>;
   text: Array<{ id: string; label: string; maxLength: number; value: string }>;
-  conditions: Array<{ id: string; label: string; active: boolean }>;
+  /** One that holds a number (1.860) carries the most it goes to as `max`, and as `points` what it is at
+   *  while it is active. */
+  conditions: Array<{ id: string; label: string; active: boolean; points?: number; max?: number }>;
   /** Every state the sheet shows, at its value: what is stored when the state still offers it, else
    *  its default. A state the sheet hides is left out. */
   states: Array<{
@@ -807,7 +815,84 @@ function readStoredLiveState(
   build: RulesetSheetBuild,
   stored: unknown,
 ): RulesetLiveState {
-  return migrateLiveState(definition, build, readStoredLiveStateAsIs(stored));
+  const state = readStoredLiveStateAsIs(stored);
+  if (state.conditionPoints) {
+    // Only what a condition of this ruleset can be at (1.860).
+    state.conditionPoints = Object.fromEntries(
+      Object.keys(state.conditionPoints).flatMap((id) => {
+        const value = conditionValue(definition, id);
+        return value ? [[id, rulesetLiveConditionPoints(value, state, id)]] : [];
+      }),
+    );
+  }
+  return migrateLiveState(definition, build, state);
+}
+
+function conditionValue(definition: RulesetDefinition, condition: string): { max: number } | undefined {
+  return definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
+}
+
+/** Whether the condition a command names, by its id or its label, holds a number (1.860). */
+export function rulesetConditionHoldsNumber(definition: RulesetDefinition, named: string): boolean {
+  const condition = definition.sheet.live.conditions.find(
+    (entry) => sameName(entry.id, named) || sameName(entry.label, named),
+  );
+  return !!condition && !!conditionValue(definition, condition.id);
+}
+
+/** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.860): first
+ *  the whole days it lasts if every one is spent resting, where a resting day counts as `rests` (days pass
+ *  whole, so a clock is over on the first resting day that reaches it), then on a tie its days, as the sheet
+ *  keeps only one clock; more than any days for one that ends with no count, as the item it came from is
+ *  taken off or a save is made; and nothing longer than one with neither. */
+export function rulesetClockLasts(days: number | undefined, ends: boolean, rests?: number): number {
+  // Days stay far below 4096, so they only break a tie of resting days.
+  if (days !== undefined) return Math.ceil(days / Math.max(1, rests ?? 1)) * 4096 + days;
+  return ends ? Number.MAX_SAFE_INTEGER : Infinity;
+}
+
+/** The same, of a condition as a live state holds it. */
+export function rulesetLiveConditionLasts(stored: unknown, condition: string): number {
+  const live = readStoredLiveStateAsIs(stored);
+  return rulesetClockLasts(
+    own(live.dayClocks, condition),
+    own(live.wornFrom, condition) !== undefined || own(live.daySaves, condition) !== undefined,
+    own(live.dayRests, condition),
+  );
+}
+
+/** A live state whose `condition` nothing takes off by itself: what that went by was for a number it is
+ *  no longer at (1.860). */
+// ponytail: a sheet holds one number and one clock of a condition, so a lower one that would have
+// outlasted a higher, timed one is forgotten. Keeping it needs a list of entries here, as a fight has.
+export function rulesetLiveWithoutClocks(stored: unknown, condition: string): RulesetLiveState {
+  const state = readStoredLiveStateAsIs(stored);
+  for (const key of ["dayClocks", "dayRests", "daySaves", "wornFrom"] as const) {
+    if (!state[key]) continue;
+    delete state[key]![condition];
+    if (Object.keys(state[key]!).length === 0) delete state[key];
+  }
+  return state;
+}
+
+/** A condition's number as it may be held (1.860): whole, and from 1 to the most it goes to. Anything
+ *  that is no number is the 1 a condition is put on at when nothing says more. */
+export function rulesetPointsHeld(value: { max: number }, points: unknown): number {
+  return typeof points === "number" && Number.isFinite(points)
+    ? Math.max(1, Math.min(value.max, Math.trunc(points)))
+    : 1;
+}
+
+/** The number a live state holds a condition at (1.860), as stored: the fight reads a sheet it has not
+ *  written yet, which nothing has cleaned. What no sheet writes reads as none, which is 1. */
+export function rulesetLiveConditionPoints(value: { max: number }, live: RulesetLiveState, condition: string): number {
+  const stored = liveConditionPoints.safeParse(own(live.conditionPoints, condition));
+  return rulesetPointsHeld(value, stored.data);
+}
+
+/** A condition as everything names it: with its number, where it holds one (1.860). */
+export function rulesetConditionSaid(condition: { label: string; points?: number }): string {
+  return condition.points === undefined ? condition.label : `${condition.label} ${condition.points}`;
 }
 
 /**
@@ -899,6 +984,8 @@ function readStoredLiveStateAsIs(stored: unknown): RulesetLiveState {
     ].slice(0, MAX_LIVE_CONDITIONS);
     if (conditions.length > 0) state.conditions = conditions;
   }
+  const conditionPoints = keepValid(source.conditionPoints, liveConditionPoints, MAX_LIVE_CONDITIONS);
+  if (conditionPoints) state.conditionPoints = conditionPoints;
   const states = keepValid(source.states, liveStateValue, MAX_LIVE_STATES);
   if (states) state.states = states;
   const lowered = keepValid(source.lowered, liveNumber, MAX_LIVE_CONDITIONS);
@@ -947,6 +1034,9 @@ function normalizeLiveState(state: RulesetLiveState): RulesetLiveState {
   const held = new Set(state.conditions ?? []);
   const raised = Object.entries(state.raised ?? {}).filter(([condition, amount]) => held.has(condition) && amount > 0);
   if (raised.length > 0) normalized.raised = Object.fromEntries(raised);
+  // So does a condition's number (1.860), kept where it is not the 1 one is at anyway.
+  const points = Object.entries(state.conditionPoints ?? {}).filter(([condition, at]) => held.has(condition) && at > 1);
+  if (points.length > 0) normalized.conditionPoints = Object.fromEntries(points);
   // Raised for good (1.516): kept through every other change to the sheet.
   if (state.abilities && Object.keys(state.abilities).length > 0) normalized.abilities = state.abilities;
   if (state.usedOn && Object.keys(state.usedOn).length > 0) normalized.usedOn = state.usedOn;
@@ -987,6 +1077,9 @@ function resolveLive(
   items?: ReadonlyArray<RulesetSheetItem>,
 ): ResolvedRulesetLive {
   const active = new Set(state.conditions ?? []);
+  const numbered = new Map(
+    definition.combat?.conditions?.flatMap((one) => (one.value ? [[one.condition, one.value] as const] : [])),
+  );
   // Health's maximum raised by what its conditions raise it by (1.473): Aid.
   const health = definition.combat?.health;
   const healthKey = health && "pool" in health ? health.pool : undefined;
@@ -1068,11 +1161,17 @@ function resolveLive(
     })),
     // A condition the definition no longer declares is not shown; its id stays stored in case it
     // comes back, exactly like a hidden pool's value.
-    conditions: definition.sheet.live.conditions.map((condition) => ({
-      id: condition.id,
-      label: condition.label,
-      active: active.has(condition.id),
-    })),
+    conditions: definition.sheet.live.conditions.map((condition) => {
+      const on = active.has(condition.id);
+      const value = numbered.get(condition.id);
+      return {
+        id: condition.id,
+        label: condition.label,
+        active: on,
+        ...(value && on ? { points: rulesetLiveConditionPoints(value, state, condition.id) } : {}),
+        ...(value ? { max: value.max } : {}),
+      };
+    }),
     // A stored value the state no longer offers reads as its default, as an enum field's does; it
     // stays stored, like a hidden pool's value, in case the value comes back.
     states: definition.sheet.live.states.flatMap((entry) => {
@@ -1155,6 +1254,11 @@ export function rulesetLiveWithWornFrom(stored: unknown, condition: string, stac
   return { ...state, wornFrom: { ...state.wornFrom, [condition]: stackId } };
 }
 
+/** The inventory stack that alone keeps each condition on (1.664), by condition. */
+export function rulesetLiveWornLinks(stored: unknown): Readonly<Record<string, string>> {
+  return readStoredLiveStateAsIs(stored).wornFrom ?? {};
+}
+
 /** A live state without what only a worn item kept on (1.664) once that item is not worn: `worn` is
  *  the inventory stacks worn now. Says which conditions came off; the state as it was when none did. */
 export function rulesetLiveWornOff(
@@ -1169,6 +1273,11 @@ export function rulesetLiveWornOff(
   const { wornFrom: _wornFrom, ...rest } = state;
   const wornFrom = { ...state.wornFrom };
   for (const condition of off) delete wornFrom[condition];
+  if (rest.conditionPoints) {
+    const kept = Object.entries(rest.conditionPoints).filter(([condition]) => !off.includes(condition));
+    if (kept.length > 0) rest.conditionPoints = Object.fromEntries(kept);
+    else delete rest.conditionPoints;
+  }
   return {
     live: {
       ...rest,
@@ -1400,7 +1509,9 @@ export type RulesetSheetOp =
   | { op: "track"; track: string; to?: number; by?: number; upTo?: number }
   /** Practice toward a skill's next rank (1.829): `by` adds, `to` sets, held to 0..99. */
   | { op: "practice"; skill: string; to?: number; by?: number }
-  | { op: "condition"; condition: string; active: boolean }
+  /** `value` sets the number of one that holds a number (1.860), exactly: no higher than its most, and
+   *  off at 0. Without it one already on keeps its number, and any other goes on at 1. */
+  | { op: "condition"; condition: string; active: boolean; value?: number }
   /** Health's maximum raised by `amount` while `condition` is held, and health with it (1.473), in
    *  place of what it raised it by before. */
   | { op: "raise"; condition: string; amount: number }
@@ -2103,20 +2214,28 @@ export function applyRulesetSheetOp(
     if (!condition) return { ok: false, reason: "unknown-condition" };
     const active = new Set(next.conditions ?? []);
     const was = active.has(condition.id);
-    if (op.active) active.add(condition.id);
+    // Only one that holds a number (1.860) is set to one.
+    const value = op.active ? conditionValue(definition, condition.id) : undefined;
+    const set = value && op.value;
+    if (set !== undefined && !isAmount(set, true)) return { ok: false, reason: "bad-amount" };
+    const on = op.active && set !== 0;
+    if (on) active.add(condition.id);
     else active.delete(condition.id);
+    const points = value && rulesetPointsHeld(value, set ?? condition.points);
+    if (points !== undefined) next.conditionPoints = { ...next.conditionPoints, [condition.id]: points };
     next.conditions = [...active].slice(0, MAX_LIVE_CONDITIONS);
-    const restored = !op.active && was ? giveBackLowered(condition.id) : "";
+    const restored = !on && was ? giveBackLowered(condition.id) : "";
     // A shape's condition taken off ends the shape it held them in (1.801), as `dismiss` does, so
     // the next fight does not start them in a form the story already ended.
     const ended =
-      !op.active &&
+      !on &&
       next.shaped &&
       definition.combat?.conditions?.some((entry) => entry.shape && entry.condition === condition.id)
         ? next.shaped.as
         : undefined;
     if (ended) delete next.shaped;
-    return done(`${condition.label} ${op.active ? "on" : "off"}${restored}${ended ? `, ${ended} shape ended` : ""}`);
+    const said = on ? `${rulesetConditionSaid({ label: condition.label, points })} on` : `${condition.label} off`;
+    return done(`${said}${restored}${ended ? `, ${ended} shape ended` : ""}`);
   }
 
   if (op.op === "raise") {
@@ -2591,8 +2710,11 @@ export function applyRulesetSheetOp(
         if (put.when.atMost !== undefined && value > put.when.atMost) continue;
       }
       next.conditions = [...(next.conditions ?? []), put.condition];
+      // Put on anew, whatever number this rest took off (1.860).
+      delete next.conditionPoints?.[put.condition];
       const label = definition.sheet.live.conditions.find((one) => one.id === put.condition)?.label ?? put.condition;
-      changes.push(`${label} on`);
+      const points = conditionValue(definition, put.condition) && 1;
+      changes.push(`${rulesetConditionSaid({ label, points })} on`);
     }
   }
 

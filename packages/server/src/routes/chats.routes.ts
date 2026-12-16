@@ -16,6 +16,7 @@ import {
   EDITABLE_CHARACTER_CARD_FIELDS,
   chatPreviewText,
   mergeBuiltInAgentSettings,
+  getRoleplayStoryInfluence,
   parseLorebookWriterOrder,
   partialInput,
   PLACEHOLDER_BRANCH_NAME,
@@ -32,6 +33,14 @@ import {
   applyCardUpdates,
   summaryTurnIsNext,
 } from "../services/chat-summary/summary-paced-agents.js";
+import {
+  cleanupDeletedMessagesInfluences,
+  cleanupDeletedSwipePendingInfluences,
+  clearPendingInfluencesForChat,
+  collectMessagesSentInfluenceTargets,
+  deleteInfluenceForChat,
+} from "../services/conversation/influence-lifecycle.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
@@ -3044,6 +3053,47 @@ export async function chatsRoutes(app: FastifyInstance) {
     return storage.listPendingInfluences(req.params.id);
   });
 
+  // Delete a single influence (scoped to either the receiving Roleplay/Game chat or the sending Conversation)
+  app.delete<{
+    Params: { id: string; influenceId: string };
+    Querystring: { sourceMessageId?: string; pendingOnly?: string };
+  }>("/:id/influences/:influenceId", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    const pendingOnly = req.query.pendingOnly === "true" || req.query.pendingOnly === "1";
+    const active = (app as unknown as { activeGenerations?: Map<string, unknown> }).activeGenerations;
+    if (pendingOnly && active?.has(req.params.id)) {
+      return reply
+        .status(409)
+        .send({ error: "Wait for the current generation to finish before removing pending influences." });
+    }
+    const result = await deleteInfluenceForChat(
+      storage,
+      req.params.id,
+      req.params.influenceId,
+      typeof req.query.sourceMessageId === "string" && req.query.sourceMessageId.trim()
+        ? req.query.sourceMessageId.trim()
+        : null,
+      { pendingOnly },
+    );
+    if (!result.found) return notFound(reply, "Influence not found");
+    return { deleted: result.removed, affectedChatIds: result.affectedChatIds };
+  });
+
+  // Clear every pending influence targeting a chat and remove their sister cards
+  app.delete<{ Params: { id: string } }>("/:id/influences", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    const active = (app as unknown as { activeGenerations?: Map<string, unknown> }).activeGenerations;
+    if (active?.has(req.params.id)) {
+      return reply
+        .status(409)
+        .send({ error: "Wait for the current generation to finish before clearing pending influences." });
+    }
+    const result = await clearPendingInfluencesForChat(storage, req.params.id);
+    return { deletedCount: result.deletedCount, affectedChatIds: result.affectedChatIds };
+  });
+
   // List durable conversation notes targeting a chat
   app.get<{ Params: { id: string } }>("/:id/notes", async (req) => {
     return storage.listNotes(req.params.id);
@@ -3651,16 +3701,35 @@ export async function chatsRoutes(app: FastifyInstance) {
   }>("/:chatId/messages/:messageId", async (req, reply) => {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+    const chat = await storage.getById(req.params.chatId);
+    // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
+    const isStoryInfluence = getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null;
+    const sentTargetsByMessage = await collectMessagesSentInfluenceTargets(storage, chat?.mode, [message]);
     // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
+    // Run influence cleanup inside the delete callback (after AM's pre-delete read succeeds, before row removal)
+    // so an AM failure never mutates the linked chat and a cleanup failure leaves the message retryable.
+    let affectedChatIds: string[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, [
+        {
+          id: message.id,
+          role: message.role,
+          extra: message.extra,
+          sentTargetChatIds: sentTargetsByMessage.get(message.id) ?? [],
+        },
+      ]);
       const trashed =
-        req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
+        req.query.trash === "false" || isStoryInfluence || !(await chatUsesMessageTrash(req.params.chatId))
           ? []
           : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
       if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
       return trashed;
     });
-    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
+    return reply.send({
+      trashed: trashed.length > 0,
+      trashedCount: trashed.length,
+      ...(affectedChatIds.length > 0 ? { affectedChatIds } : {}),
+    });
   });
 
   app.post<{ Params: { chatId: string } }>("/:chatId/messages/bulk-delete", async (req, reply) => {
@@ -3668,15 +3737,46 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (!Array.isArray(messageIds) || messageIds.length === 0) {
       return reply.status(400).send({ error: "messageIds array is required" });
     }
-    const ids = messageIds.filter((id): id is string => typeof id === "string");
+    const chat = await storage.getById(req.params.chatId);
+    const ids = [...new Set(messageIds.filter((id): id is string => typeof id === "string"))];
+    const idSet = new Set(ids);
+    const existingRows =
+      ids.length <= 32
+        ? (await Promise.all(ids.map((id) => storage.getMessage(id)))).filter(
+            (row): row is NonNullable<typeof row> => row !== null && row.chatId === req.params.chatId,
+          )
+        : (await storage.listMessages(req.params.chatId)).filter((row) => idSet.has(row.id));
+    const sentTargetsByMessage = await collectMessagesSentInfluenceTargets(storage, chat?.mode, existingRows);
+    const deletedSnapshots = existingRows.map((row) => ({
+      id: row.id,
+      role: row.role,
+      extra: row.extra,
+      sentTargetChatIds: sentTargetsByMessage.get(row.id) ?? [],
+    }));
+    const storyInfluenceIds = existingRows
+      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null)
+      .map((row) => row.id);
+    const storyInfluenceIdSet = new Set(storyInfluenceIds);
+    const normalIds = ids.filter((id) => !storyInfluenceIdSet.has(id));
+
+    let affectedChatIds: string[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, deletedSnapshots);
+      if (storyInfluenceIds.length > 0) {
+        await storage.removeMessages(storyInfluenceIds, req.params.chatId);
+      }
+      if (normalIds.length === 0) return [];
       const trashed = (await chatUsesMessageTrash(req.params.chatId))
-        ? await messageTrashStore.trashMessages(req.params.chatId, ids)
+        ? await messageTrashStore.trashMessages(req.params.chatId, normalIds)
         : [];
-      if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+      if (trashed.length === 0) await storage.removeMessages(normalIds, req.params.chatId);
       return trashed;
     });
-    return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
+    return reply.send({
+      trashed: trashed.length > 0,
+      trashedCount: trashed.length,
+      ...(affectedChatIds.length > 0 ? { affectedChatIds } : {}),
+    });
   });
 
   app.get<{ Params: { chatId: string } }>("/:chatId/trash", async (req, reply) => {
@@ -5656,6 +5756,8 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
           return generationRunning(reply);
         }
+        // Clean up pending influences from this swipe before removing it so a failed cleanup stays retryable.
+        await cleanupDeletedSwipePendingInfluences(storage, req.params.chatId, req.params.messageId, [target]);
         // Storage moves every per-swipe record with the swipes, the game's inventory tellings included.
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
@@ -5690,8 +5792,10 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
           return generationRunning(reply);
         }
-        for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
-          if (swipe.index === keepIndex) continue;
+        const removedSwipes = [...swipes].filter((swipe: any) => swipe.index !== keepIndex);
+        // Clean up pending influences from removed swipes before deleting them so a failed cleanup stays retryable.
+        await cleanupDeletedSwipePendingInfluences(storage, req.params.chatId, req.params.messageId, removedSwipes);
+        for (const swipe of [...removedSwipes].sort((a: any, b: any) => b.index - a.index)) {
           await storage.removeSwipe(req.params.messageId, swipe.index);
         }
         return storage.getMessage(req.params.messageId);

@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 
 const { injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
+const { postProcessMessages } = await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
+const { dropPromptHistoryMessages } =
+  await import("../../../packages/server/src/services/generation/prompt-message-scope.js");
 const { conversationPromptHistoryContent } =
   await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { handleConversationSideEffectCommand } =
@@ -92,15 +95,22 @@ const promptOf = () => [
   assert.ok(!block.includes("too old to show"), "only the last four texts up to the anchor");
   assert.ok(!block.includes("hidden from the model"));
   assert.ok(!block.includes("after the anchor"));
-  // The block opens the last user message: after the history, right before what was just said, in one message so
-  // no later step can fold it into an earlier one.
+  // Maintainer-requested behavior change (#10870): the block now sits as its own positioned user injection
+  // (`contextKind: "injection"`) right before the last user turn instead of mutating that history message, so
+  // history re-wrapping never swallows it into <last_message> and Peek Prompt splits it into its own section.
   assert.ok(
     finalMessages.every((message) => message.role === "user" || !message.content.includes("<ooc_influences>")),
     "no separate system message for the block",
   );
+  assert.equal(finalMessages.at(-2)!.role, "user");
+  assert.equal((finalMessages.at(-2) as { contextKind?: string }).contextKind, "injection");
+  assert.ok(finalMessages.at(-2)!.content.startsWith("<ooc_influences>"));
   assert.equal(finalMessages.at(-1)!.role, "user");
-  assert.ok(finalMessages.at(-1)!.content.startsWith("<ooc_influences>"));
-  assert.ok(finalMessages.at(-1)!.content.endsWith("\n\nI walk in."));
+  assert.equal(finalMessages.at(-1)!.content, "I walk in.");
+  const merged = postProcessMessages(finalMessages, { strictRoleFormatting: true });
+  assert.equal(merged.at(-1)!.role, "user");
+  assert.ok(merged.at(-1)!.content.startsWith("<ooc_influences>"));
+  assert.ok(merged.at(-1)!.content.endsWith("\n\nI walk in."));
   assert.deepEqual(use.influences, [
     {
       id: "i1",
@@ -402,6 +412,7 @@ const promptOf = () => [
     influenceId: "inf-1",
     sourceChatId: "dm",
     sourceChatName: null,
+    sourceMessageId: "m1",
     characterId: "raven",
     characterName: "Raven",
   });
@@ -428,7 +439,7 @@ const promptOf = () => [
     personaName: "Ylli",
     characterName,
   });
-  const block = finalMessages.at(-1)!.content;
+  const block = finalMessages.find((message) => message.content.includes("<ooc_influences>"))!.content;
   assert.match(block, /\[Raven\]: hurry up/);
   assert.match(block, /\[Raven\]: x{10}/, "the DM itself is in");
   assert.ok(!block.includes("where are you"), "texts before the DM are left out");
@@ -471,11 +482,86 @@ const promptOf = () => [
     personaName: "Ylli",
     characterName,
   });
-  const block = finalMessages.at(-1)!.content;
+  const block = finalMessages.find((message) => message.content.includes("<ooc_influences>"))!.content;
   assert.match(block, /\[Raven\]: the DM/);
   assert.match(block, /\[Raven\]: see you there/);
   assert.ok(!block.includes("an older, unrelated text"), block);
   assert.ok(!block.includes("hidden 0"), block);
+}
+
+// --- History scoping (`dropPromptHistoryMessages` -> `reassignHistoryLastMessageWrapper`) must leave
+//     `<story_texts>` outside `<last_message>` without creating nested `<last_message>` tags (#10870).
+{
+  const store = makeStore();
+  store.influences.push({
+    id: "s1",
+    content: "Raven is waiting outside.",
+    sourceChatId: "dm",
+    anchorMessageId: "c6",
+    used: false,
+  });
+  store.getById = async (chatId: string) =>
+    chatId === "dm"
+      ? {
+          mode: "conversation",
+          name: "Texts with Raven",
+          connectedChatId: "rp",
+          metadata: {},
+        }
+      : {
+          mode: "roleplay",
+          name: "Night Market",
+          connectedChatId: "dm",
+          metadata: { roleplayDmCommandsEnabled: true },
+        };
+  const scopedPrompt: Array<{
+    role: "system" | "user" | "assistant";
+    content: string;
+    contextKind?: "history" | "injection";
+    sourceMessageId?: string;
+  }> = [
+    { role: "system", content: "You narrate." },
+    { role: "user", content: "<chat_history>\nEarlier turn.", contextKind: "history", sourceMessageId: "m-drop" },
+    {
+      role: "assistant",
+      content: "Earlier reply.\n</chat_history>",
+      contextKind: "history",
+      sourceMessageId: "m-keep-1",
+    },
+    {
+      role: "user",
+      content: "<last_message>\nI walk in.\n</last_message>",
+      contextKind: "history",
+      sourceMessageId: "m-last",
+    },
+  ];
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: "dm",
+    isSceneChat: false,
+    chatId: "rp",
+    chats: store,
+    finalMessages: scopedPrompt,
+    influenceMode: "preview",
+    personaName: "Ylli",
+    characterName,
+  });
+  dropPromptHistoryMessages(scopedPrompt, (message) => message.sourceMessageId === "m-drop");
+  const processed = postProcessMessages(scopedPrompt, { strictRoleFormatting: true });
+  const finalUser = processed.at(-1)!;
+  assert.equal(finalUser.role, "user");
+  const openCount = (finalUser.content.match(/<last_message>/g) ?? []).length;
+  const closeCount = (finalUser.content.match(/<\/last_message>/g) ?? []).length;
+  assert.equal(openCount, 1, `expected exactly one <last_message>, got:\n${finalUser.content}`);
+  assert.equal(closeCount, 1, `expected exactly one </last_message>, got:\n${finalUser.content}`);
+  const storyCloseIdx = finalUser.content.indexOf("</story_texts>");
+  const lastMsgOpenIdx = finalUser.content.indexOf("<last_message>");
+  assert.ok(storyCloseIdx >= 0, `expected </story_texts> in final user turn, got:\n${finalUser.content}`);
+  assert.ok(lastMsgOpenIdx >= 0, `expected <last_message> in final user turn, got:\n${finalUser.content}`);
+  assert.ok(
+    storyCloseIdx < lastMsgOpenIdx,
+    `<story_texts> must stay outside <last_message>, got:\n${finalUser.content}`,
+  );
 }
 
 // --- Saved records that lost their shape are dropped, not shown.

@@ -1,6 +1,7 @@
 // Who an NPC is, read from the story, for a portrait asked for before anything described them (#10307 follow-up).
 // The Character Tracker is optional in a game, and with it off a name-only portrait request had nothing to draw
 // from or to save to the Journal, even when the story had introduced the NPC several times.
+import { sliceTextToLength } from "@marinara-engine/shared";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { parseGameJsonish } from "./jsonish.js";
 import { normalizeCharacterLookupName } from "./name-normalization.js";
@@ -15,10 +16,7 @@ export function buildNpcStoryProfileMessages(args: {
   transcript: string;
   setting?: string | null;
 }): ChatMessage[] {
-  const transcript =
-    args.transcript.length > NPC_STORY_PROFILE_TRANSCRIPT_CHARS
-      ? args.transcript.slice(-NPC_STORY_PROFILE_TRANSCRIPT_CHARS)
-      : args.transcript;
+  const transcript = sliceTextToLength(args.transcript, NPC_STORY_PROFILE_TRANSCRIPT_CHARS, true);
   const system = [
     "You keep the NPC journal of a roleplaying game.",
     "For each NPC named below, write who they are as the story so far shows them: what they are (species, kind or role) and how they look, in one or two sentences, then their manner if the story shows it.",

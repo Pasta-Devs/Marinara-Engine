@@ -46,16 +46,18 @@ const INFLUENCE_EXCERPT_CHARS = 300;
 const INFLUENCES_WITH_EXCERPTS = 3;
 
 /**
- * Opens the last user message with the block, so it sits after the history and right before what was just said. A
- * separate system message there got folded into an earlier user message, out of order (#10825).
+ * Splices the block as a positioned `injection` message right before the last user turn, so it sits after history
+ * and right before what was just said without mutating the `<last_message>` history turn (#10825, #10870).
+ * Keeping `contextKind: "injection"` leaves history re-wrapping (`reassignHistoryLastMessageWrapper`) strictly on
+ * `contextKind: "history"` turns, so `<story_texts>` stays outside `<last_message>` as its own Peek Prompt section,
+ * and using `role: "user"` keeps it out of the leading system prompt on turn 1 while merging cleanly in place.
  */
 function injectBeforeLastUser(messages: PromptMessage[], content: string): void {
   const lastUserIdx = messages.map((m) => m.role).lastIndexOf("user");
-  const last = lastUserIdx >= 0 ? messages[lastUserIdx] : undefined;
-  if (last && typeof last.content === "string") {
-    messages[lastUserIdx] = { ...last, content: `${content}\n\n${last.content}` };
+  if (lastUserIdx >= 0) {
+    messages.splice(lastUserIdx, 0, { role: "user", content, contextKind: "injection" });
   } else {
-    messages.push({ role: "system", content });
+    messages.push({ role: "system", content, contextKind: "injection" });
   }
 }
 

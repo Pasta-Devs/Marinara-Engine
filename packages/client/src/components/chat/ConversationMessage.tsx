@@ -28,6 +28,7 @@ import {
   parseGroupedSpeakerSegments,
   type Message,
   type MessageReaction,
+  type TurnGameResultRecord,
 } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { useUIStore, type ConversationMessageStyle, selectChatFontColor, chatFontSizeCss } from "../../stores/ui.store";
@@ -37,6 +38,7 @@ import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { toastError } from "../../lib/error-text";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
+import { TurnGameResultCard } from "./TurnGameResultCard";
 import { ConversationPassedToCards } from "./LinkedChatCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -289,6 +291,28 @@ export const ConversationMessage = memo(function ConversationMessage({
     isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
       ? (extra.roleplayDmContext as { sourceChatName?: unknown; sourceChatId?: unknown })
       : null;
+  const turnGameResult = useMemo<TurnGameResultRecord | null>(() => {
+    if (
+      !isSystem ||
+      !extra.turnGameResult ||
+      typeof extra.turnGameResult !== "object" ||
+      Array.isArray(extra.turnGameResult)
+    ) {
+      return null;
+    }
+    const candidate = extra.turnGameResult as Record<string, unknown>;
+    if (candidate.status !== "finished" && candidate.status !== "resigned") return null;
+    const gameType = typeof candidate.gameType === "string" ? candidate.gameType.trim() : "";
+    const gameLabel = typeof candidate.gameLabel === "string" ? candidate.gameLabel.trim() : "";
+    if (!gameType && !gameLabel) return null;
+    return {
+      gameType,
+      gameLabel,
+      status: candidate.status,
+      winnerName: typeof candidate.winnerName === "string" ? candidate.winnerName : null,
+      resignedBy: typeof candidate.resignedBy === "string" ? candidate.resignedBy : null,
+    };
+  }, [isSystem, extra.turnGameResult]);
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
   const {
@@ -1276,6 +1300,34 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // System message
   if (isSystem) {
+    if (turnGameResult) {
+      return (
+        <TurnGameResultCard
+          result={turnGameResult}
+          text={message.content}
+          messageId={message.id}
+          messageRef={msgRef}
+          className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+          showActions={showActions}
+          onClick={handleMobileTap}
+          onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+          selection={
+            multiSelectMode && onToggleSelect
+              ? {
+                  selected: !!isSelected,
+                  onToggle: () =>
+                    onToggleSelect({
+                      messageId: message.id,
+                      orderIndex: messageOrderIndex ?? 0,
+                      checked: !isSelected,
+                      shiftKey: false,
+                    }),
+                }
+              : undefined
+          }
+        />
+      );
+    }
     if (roleplayDmContext) {
       return (
         <RoleplayDmContextCard
@@ -1448,10 +1500,14 @@ export const ConversationMessage = memo(function ConversationMessage({
     !isUser && !isStreaming && !editing && !isHiddenCollapsed && extra.sceneRequest ? (
       <ConversationSceneInvitation chatId={message.chatId} request={extra.sceneRequest} />
     ) : null;
-  // What this reply passed on to the linked Roleplay (#10825).
+  // What this reply passed on to the linked Roleplay (#10825, #10870).
   const passedTo =
     !isUser && !isStreaming && !editing && !isHiddenCollapsed ? (
-      <ConversationPassedToCards extra={extra as Record<string, unknown>} />
+      <ConversationPassedToCards
+        chatId={message.chatId}
+        messageId={message.id}
+        extra={extra as Record<string, unknown>}
+      />
     ) : null;
 
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).

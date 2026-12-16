@@ -126,8 +126,9 @@ test("effective parameter sources and preset edits survive saved chat overrides 
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).fill("12288");
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).blur();
     await expect(advanced.getByText("In use: 12288 · this chat", { exact: true })).toBeVisible();
+    // An active scene no longer forces its own 8192 (#10832): it keeps the chat's value like any Roleplay chat.
     await patch({ sceneStatus: "active" });
-    expect((await preview()).maxTokens).toMatchObject({ value: 8192, source: "scene" });
+    expect((await preview()).maxTokens).toMatchObject({ value: 12288, source: "chat" });
     await patch({ sceneStatus: "inactive" });
     await request.patch(`/api/connections/${connection.id}`, { data: { maxTokensOverride: 16 } });
     expect((await preview()).maxTokens).toMatchObject({ value: 16, source: "outputCap" });

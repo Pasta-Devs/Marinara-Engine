@@ -62,9 +62,14 @@ test("a long Mari chat stays light under the RGB accent and while you type", asy
   expect(restart.ok(), await restart.text()).toBeTruthy();
   const chatId = ((await restart.json()) as { id: string }).id;
   // A failed run in an earlier spec leaves the server's last error, which shows her "broken" in every chat and
-  // keeps typing below from turning her to "composing". Clear it the way her Dismiss does.
-  const reset = await request.post("/api/professor-mari/workspace/reset", { data: { keepRun: true } });
+  // keeps typing below from turning her to "composing". An earlier spec can also end while its run still goes on
+  // (mari-composer-stack's live run line), and that run fails later, in the middle of this test. The thread lock keeps
+  // every other Mari spec out, so a run still going is a leftover: stop it, clear the error, and let it end first.
+  const reset = await request.post("/api/professor-mari/workspace/reset", { data: {} });
   expect(reset.ok(), await reset.text()).toBeTruthy();
+  type Status = { latestRun?: { outcome: string } | null };
+  const status = async () => (await (await request.get("/api/professor-mari/workspace/status")).json()) as Status;
+  await expect.poll(async () => (await status()).latestRun?.outcome).not.toBe("running");
   try {
     const turns = 30;
     const t0 = Date.parse("2026-09-01T10:00:00Z");

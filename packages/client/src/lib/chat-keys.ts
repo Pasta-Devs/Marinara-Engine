@@ -27,6 +27,7 @@ export const chatKeys = {
   personaAttributions: (chatId: string) => [...chatKeys.all, "personaAttributions", chatId] as const,
   memories: (chatId: string) => [...chatKeys.all, "memories", chatId] as const,
   notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
+  influences: (chatId: string) => [...chatKeys.all, "influences", chatId] as const,
   group: (groupId: string) => [...chatKeys.all, "group", groupId] as const,
   /** Under `group`, so anything that invalidates a group (branching, deleting) redraws its graph too. */
   branchGraph: (groupId: string) => [...chatKeys.group(groupId), "branchGraph"] as const,

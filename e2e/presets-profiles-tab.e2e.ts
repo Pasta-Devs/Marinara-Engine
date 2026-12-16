@@ -154,7 +154,8 @@ test("the profile editor shows its sections, save state and where the profile ap
     for (const id of ["chat", "story", "pictures", "behind", "where"]) {
       await expect(shell.locator(`[data-editor-section="${id}"]`)).toHaveCount(1);
     }
-    await expect(shell.getByText("Where it applies").first()).toBeVisible();
+    // Its heading is on the page; a phone keeps the section list, which names it too, in a closed drawer (#10218).
+    await expect(shell.getByRole("heading", { name: "Where it applies", exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Clean: nothing to save, and Apply works on the saved profile once a chat is ticked.

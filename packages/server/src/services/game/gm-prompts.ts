@@ -1577,6 +1577,11 @@ function renderRulesetSheetSection(
     (track.levels || track.boxes) && track.kinds ? [{ ...track, kinds: track.kinds }] : [],
   );
   const plainTracks = ruleset.sheet.live.tracks.filter((track) => !track.levels && !track.boxes);
+  // The conditions that hold a number (1.860), by the most each goes to. Nothing is said without one.
+  const numbered = ruleset.sheet.live.conditions.flatMap((condition) => {
+    const value = ruleset.combat?.conditions?.find((one) => one.condition === condition.id)?.value;
+    return value ? [`${condition.label} (up to ${value.max})`] : [];
+  });
   const lines = [
     ``,
     `CHARACTER SHEETS:`,
@@ -1609,7 +1614,7 @@ function renderRulesetSheetSection(
             : []),
         ]
       : []),
-    `- [sheet: who="Name" op="condition" condition="Condition" state="on|off"]`,
+    `- [sheet: who="Name" op="condition" condition="Condition" state="on|off"]${numbered.length > 0 ? ` - value="2" sets the number of one that holds one: ${numbered.join(", ")}. Without it, one that goes on starts at 1 and one already on keeps its number; value="0" takes it off.` : ""}`,
     ...(ruleset.sheet.live.states.length > 0
       ? [`- [sheet: who="Name" op="state" state="State" value="Value"] - sets a state to one of its values.`]
       : []),

@@ -427,6 +427,7 @@ import {
   rulesetPurseText,
   leadingSceneBreak,
   splitAtSceneBreaks,
+  sliceTextToLength,
   type RoleplayCommandActivity,
   type RulesetDefinition,
   type RulesetItemBook,
@@ -822,7 +823,9 @@ import {
   resolvePromptCharacterIdsForTarget,
   resolveRegenerationGameStateFallbackMessageIds,
   resolveRegenerationGameStateAnchor,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
   resolveKnowledgeSourceLorebookIds,
@@ -1021,6 +1024,7 @@ import {
 import { handleTurnGameCommand } from "../services/generation/turn-game-command-runtime.js";
 import { dispatchCapabilityConversationAction } from "../services/capability-packages/capability-command-registry.service.js";
 import { handleConversationSideEffectCommand } from "../services/generation/conversation-side-effect-command-runtime.js";
+import { cancelPendingInfluencesForRegeneratedMessage } from "../services/conversation/influence-lifecycle.js";
 import { handleConversationCallCommand } from "../services/generation/conversation-call-command-runtime.js";
 import { handleConversationMusicCommand } from "../services/generation/conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "../services/generation/conversation-react-command-runtime.js";
@@ -2352,6 +2356,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (isRoleplaySummaryMode(chatMode) && !advancedMemoryEnabled) {
         chatMessages = capSummarizedHistory(chatMessages, chatMeta, {
           excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+          allMessages: allChatMessages,
         }).messages;
         chatMessages = retireStoredHistory(
           chatMessages,
@@ -3669,6 +3674,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
+          policy: modelAccessPolicy,
+          baseMaxTokens: maxTokens,
+          parameterLayers: [
+            resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+            parseStoredGenerationParameters(conn.defaultParameters),
+            parseStoredGenerationParameters(chatMeta.chatParameters),
+          ],
+        });
+        const summaryHistoryContext = buildRoleplaySummaryHistoryContext({
+          allMessages: allChatMessages,
+          visibleMessages: chatMessages,
+          chatMetadata: chatMeta,
+          contextBudgetTokens: summaryHistoryBudgetTokens,
+        });
         const activeChatSummary = advancedMemoryEnabled
           ? null
           : await resolveRoleplayChatSummaryForPrompt({
@@ -3676,12 +3696,32 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
               excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+              historyContext: summaryHistoryContext,
               vectorizerAvailable: memoryRecallVectorizerAvailable,
               embeddingOptions: {
                 embeddingSource: memoryRecallEmbeddingSource,
                 signal: generationSignal,
               },
             });
+        // Agents can run with narrower contextSize windows than the main prompt, so resolve their
+        // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
+        const agentChatSummary =
+          !advancedMemoryEnabled &&
+          shouldAttachSummariesToAgents(chatMode, chatMeta) &&
+          chatMeta.semanticSummaryRetrievalEnabled === true
+            ? await resolveRoleplayChatSummaryForPrompt({
+                chatMode,
+                chatMetadata: chatMeta,
+                messages: currentInputMessages(),
+                excludeMessageIds: input.regenerateMessageId ? [input.regenerateMessageId] : undefined,
+                historyContext: { messageOrder: summaryHistoryContext.messageOrder },
+                vectorizerAvailable: memoryRecallVectorizerAvailable,
+                embeddingOptions: {
+                  embeddingSource: memoryRecallEmbeddingSource,
+                  signal: generationSignal,
+                },
+              })
+            : activeChatSummary;
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
           enableAgents: chatEnableAgents,
           activeAgentIds: chatActiveAgentIds,
@@ -7093,7 +7133,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           lorebookEntryCounts: promptMacroContext.lorebookEntryCounts,
           lorebookIncludes: promptMacroContext.lorebookIncludes,
           writableLorebookIds: null,
-          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? activeChatSummary : null,
+          chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? agentChatSummary : null,
           authorNotes: authorNotes || null,
           authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
           activatedLorebookEntries: lorebookScanSnapshot.activatedEntries.map((entry) => ({
@@ -7750,11 +7790,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const file = getFilePageSource(fileId);
                   return file ? [file] : [];
                 });
-                const query = agentContext.recentMessages
-                  .slice(-4)
-                  .map((message) => message.content)
-                  .join("\n")
-                  .slice(-4000);
+                const query = sliceTextToLength(
+                  agentContext.recentMessages
+                    .slice(-4)
+                    .map((message) => message.content)
+                    .join("\n"),
+                  4000,
+                  true,
+                );
                 // A model on record as refusing pictures gets none, and so no page that is only a picture: those
                 // are left out of the search, so they take no place from a page with words.
                 const refusesPictures = writerRejectsPictures(
@@ -12996,7 +13039,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 };
               }
             }
-            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            // Reconcile against the fitted prompt: if last-resort context fitting evicted the connected-influence
+            // injection block, do not record or consume influences the model never received (#10870).
+            const influenceBlockSent =
+              connectedInfluenceUse !== null &&
+              (connectedInfluenceUse.influences.length === 0 ||
+                finalPromptSent.some(
+                  (message) =>
+                    message.content.includes("<story_texts>") || message.content.includes("<ooc_influences>"),
+                ));
+            const influencesUsed =
+              chatMode === "roleplay" && !input.continueMessageId && influenceBlockSent ? connectedInfluenceUse : null;
             if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
             // Whether the message that keeps them was saved; with split parts that is the first part.
             let influencesOwnerSaved: boolean | null = null;
@@ -16981,6 +17034,46 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await sendAssistantMessageReady();
         }
 
+        // Regenerating a Conversation reply cancels any still-pending influences from its previous swipe(s)
+        // as soon as the replacement swipe is committed — even if Stop arrived right after save — so regenerating
+        // never leaves stale pending influences behind (#10870). Failures here are isolated from the already-saved
+        // reply and unrelated commands, and skip only replacement `<influence>` commands until cleanup succeeds.
+        let regenerateInfluenceCleanupFailed = false;
+        if (
+          chatMode === "conversation" &&
+          input.regenerateMessageId &&
+          lastSavedMsg?.id === input.regenerateMessageId
+        ) {
+          try {
+            const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
+              chats,
+              input.chatId,
+              input.regenerateMessageId,
+            );
+            if (!generationSignal.aborted) {
+              for (const affectedChatId of cancelled.affectedChatIds) {
+                if (affectedChatId === input.chatId) continue;
+                sendSseEvent(reply, {
+                  type: "assistant_action",
+                  data: {
+                    action: "influence_removed",
+                    chatId: input.chatId,
+                    messageId: input.regenerateMessageId,
+                    targetChatId: affectedChatId,
+                  },
+                });
+              }
+            }
+          } catch (err) {
+            regenerateInfluenceCleanupFailed = true;
+            logger.warn(
+              err,
+              "[commands] Could not cancel pending influences for regenerated message %s; skipping replacement influence commands",
+              input.regenerateMessageId,
+            );
+          }
+        }
+
         if (!recoveredAlreadyAppliedOwnerTurn && !generationSignal.aborted) {
           try {
             await runAutomaticRoleplaySummary();
@@ -17180,14 +17273,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                const sideEffectHandled = await handleConversationSideEffectCommand({
-                  command,
-                  characterId,
-                  chatId: input.chatId,
-                  messageId,
-                  chars,
-                  chats,
-                });
+                const sideEffectHandled =
+                  regenerateInfluenceCleanupFailed && command.type === "influence"
+                    ? false
+                    : await handleConversationSideEffectCommand({
+                        command,
+                        characterId,
+                        chatId: input.chatId,
+                        messageId,
+                        chars,
+                        chats,
+                      });
                 // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
                 if (sideEffectHandled && command.type === "influence") {
                   sendSseEvent(reply, {

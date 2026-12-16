@@ -69,6 +69,7 @@ import {
   estimateChatSummaryTokens,
   estimateTextTokens,
   normalizeChatSummaryEntries,
+  sortChatSummaryEntryIdsByRange,
   type ChatSummaryEntry,
   type ChatSummaryPromptSettings,
   type ChatSummaryPromptTemplate,
@@ -118,6 +119,7 @@ interface ChatSummaryPanelProps {
   summaryConnectionId?: string | null;
   summaryMaxTokens?: number;
   automaticSummaryEnabled?: boolean;
+  advancedMemoryEnabled?: boolean;
   semanticSummaryRetrievalEnabled?: boolean;
   semanticSummaryRecentCount?: number;
   semanticSummaryOlderCount?: number;
@@ -334,6 +336,7 @@ export function ChatSummaryPanel({
   summaryConnectionId = null,
   summaryMaxTokens,
   automaticSummaryEnabled = false,
+  advancedMemoryEnabled = false,
   semanticSummaryRetrievalEnabled = false,
   semanticSummaryRecentCount = 2,
   semanticSummaryOlderCount = 3,
@@ -416,7 +419,8 @@ export function ChatSummaryPanel({
   const batchRunTokenRef = useRef(0);
   const batchEntryRangesRef = useRef<ChatSummaryBatchEntryRange[]>([]);
   const generateSummary = useGenerateSummary();
-  const updateMeta = useUpdateChatMetadata();
+  const updateMeta = useUpdateChatMetadata({ serialize: true });
+  const pendingTailSaveRef = useRef<{ chatId: string; promise: Promise<unknown> } | null>(null);
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -1150,6 +1154,20 @@ export function ChatSummaryPanel({
     [chatId, displayEntries, localizeUi, reorderSummaryEntries],
   );
 
+  const hasRangedEntries = useMemo(
+    () => displayEntries.some((entry) => entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined),
+    [displayEntries],
+  );
+  const sortedByRangeEntryIds = useMemo(() => sortChatSummaryEntryIdsByRange(displayEntries), [displayEntries]);
+  const handleSortEntriesByRange = useCallback(async () => {
+    if (!sortedByRangeEntryIds) return;
+    try {
+      await reorderSummaryEntries.mutateAsync({ chatId, entryIds: sortedByRangeEntryIds });
+    } catch {
+      toast.error(localizeUi("ui.chat.summarypopover.couldNotReorderSummaryEntries"));
+    }
+  }, [chatId, localizeUi, reorderSummaryEntries, sortedByRangeEntryIds]);
+
   const handleSummaryDragStart = useCallback((entryIndex: number, event: ReactDragEvent) => {
     setDraggingEntryIndex(entryIndex);
     event.dataTransfer.effectAllowed = "move";
@@ -1729,8 +1747,22 @@ export function ChatSummaryPanel({
             <SummarySettingsToggle
               label={localizeUi("ui.chat.summarypopover.hideSummarisedMessages")}
               checked={hideSummarisedResolved}
-              // Writes per-chat metadata only — never the global ui.store.
-              onChange={(checked) => updateMeta.mutate({ id: chatId, hideSummarisedMessages: checked })}
+              // Writes per-chat metadata only — never the global ui.store. Turning it on waits for a tail edit still
+              // saving, so messages never hide against a stale tail.
+              onChange={(checked) => {
+                const pendingTail = pendingTailSaveRef.current;
+                if (checked && pendingTail && pendingTail.chatId === chatId) {
+                  void pendingTail.promise
+                    .then(() => {
+                      updateMeta.mutate({ id: chatId, hideSummarisedMessages: true });
+                    })
+                    .catch(() => {
+                      // Tail save failed; do not hide messages with a stale tail.
+                    });
+                  return;
+                }
+                updateMeta.mutate({ id: chatId, hideSummarisedMessages: checked });
+              }}
             />
             {hideSummarisedResolved && (
               <div className="space-y-1 px-1 pb-0.5">
@@ -1740,12 +1772,19 @@ export function ChatSummaryPanel({
                     ariaLabel={localizeUi("ui.chat.summarypopover.recentMessageTail")}
                     min={SUMMARY_TAIL_MESSAGES.MIN}
                     value={summaryTail}
-                    onCommit={(value) =>
-                      updateMeta.mutate({
+                    onCommit={(value) => {
+                      const promise = updateMeta.mutateAsync({
                         id: chatId,
                         summaryTailMessages: value,
-                      })
-                    }
+                      });
+                      const entry = { chatId, promise };
+                      pendingTailSaveRef.current = entry;
+                      void promise
+                        .catch(() => undefined)
+                        .finally(() => {
+                          if (pendingTailSaveRef.current === entry) pendingTailSaveRef.current = null;
+                        });
+                    }}
                     className="w-16 rounded-md bg-[var(--secondary)] px-2 py-1 text-right text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
                   />
                 </label>
@@ -1754,7 +1793,7 @@ export function ChatSummaryPanel({
                   <span className="font-medium">0</span>{" "}
                   {localizeUi("ui.chat.summarypopover.toHideTheWholeBatchHigherValuesIncreasePrompt")}
                 </p>
-                {summaryBacklog > 0 && (
+                {hideSummarisedResolved && summaryBacklog > 0 && (
                   <p role="status" className="text-[0.625rem] text-[var(--popover-foreground)]">
                     {localizeUi("ui.chat.summarypopover.summaryBacklog", { count: summaryBacklog })}
                   </p>
@@ -1853,23 +1892,36 @@ export function ChatSummaryPanel({
 
               {import.meta.env.VITE_MARINARA_LITE !== "true" && (
                 <div>
-                  <SummarySettingsToggle
-                    label={localizeUi("ui.chat.summarypopover.semanticRetrieval")}
-                    checked={semanticSummaryRetrievalEnabled}
-                    onChange={(checked) => updateMeta.mutate({ id: chatId, semanticSummaryRetrievalEnabled: checked })}
-                  />
-                  <SemanticSummaryRetrievalControls
-                    enabled={semanticSummaryRetrievalEnabled}
-                    recentCount={semanticSummaryRecentCount}
-                    olderCount={semanticSummaryOlderCount}
-                    minSimilarity={semanticSummaryMinSimilarity}
-                    recentLabel={localizeUi("ui.chat.chatsettingsdrawer.recentSummaryCount")}
-                    olderLabel={localizeUi("ui.chat.chatsettingsdrawer.olderSummaryCount")}
-                    thresholdLabel={localizeUi("ui.chat.chatsettingsdrawer.summaryRelevanceThreshold")}
-                    onChange={(field: SemanticSummaryRetrievalControlField, value) =>
-                      updateMeta.mutate({ id: chatId, [field]: value })
-                    }
-                  />
+                  <div className={cn(advancedMemoryEnabled && "opacity-70")}>
+                    <SummarySettingsToggle
+                      label={localizeUi("ui.chat.summarypopover.semanticRetrieval")}
+                      checked={semanticSummaryRetrievalEnabled}
+                      onChange={(checked) =>
+                        updateMeta.mutate({ id: chatId, semanticSummaryRetrievalEnabled: checked })
+                      }
+                    />
+                    <SemanticSummaryRetrievalControls
+                      enabled={semanticSummaryRetrievalEnabled}
+                      recentCount={semanticSummaryRecentCount}
+                      olderCount={semanticSummaryOlderCount}
+                      minSimilarity={semanticSummaryMinSimilarity}
+                      recentLabel={localizeUi("ui.chat.chatsettingsdrawer.recentSummaryCount")}
+                      olderLabel={localizeUi("ui.chat.chatsettingsdrawer.olderSummaryCount")}
+                      thresholdLabel={localizeUi("ui.chat.chatsettingsdrawer.summaryRelevanceThreshold")}
+                      onChange={(field: SemanticSummaryRetrievalControlField, value) =>
+                        updateMeta.mutate({ id: chatId, [field]: value })
+                      }
+                    />
+                  </div>
+                  {advancedMemoryEnabled && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/40 px-2 py-1.5 text-[0.625rem] leading-snug text-[var(--muted-foreground)]"
+                    >
+                      <Info size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                      <span>{localizeUi("ui.chat.summarypopover.semanticRetrievalBypassedByAdvancedMemory")}</span>
+                    </div>
+                  )}
                   <p className="px-1.5 pb-1 text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.summarypopover.semanticRetrievalDescription")}
                   </p>
@@ -2242,6 +2294,16 @@ export function ChatSummaryPanel({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {displayEntries.length > 1 && hasRangedEntries && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSortEntriesByRange()}
+                      disabled={entryMutationPending || !sortedByRangeEntryIds}
+                      className="min-h-11 rounded-md px-1 py-0.5 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                    >
+                      {localizeUi("ui.chat.summarypopover.sortByRange")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleToggleSelectAllEntries}

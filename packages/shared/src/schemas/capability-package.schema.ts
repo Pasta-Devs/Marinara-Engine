@@ -1724,7 +1724,16 @@ const capabilityPackageManifestBaseSchema = z
 //        `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`,
 //        `targetDocument`), with viewport clamping, divider support (`dividerBefore`), keyboard navigation, and
 //        mobile bottom-sheet layout. Soft seam: feature-detect the component. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 859 } as const);
+// 1.860: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
+//        (a whole number up to `max`, counted down by `decreases`), `perValue` on its modifiers and
+//        budgets, a whole-number `value` and `on` (the result bands that put it on) on a condition an
+//        action applies, and `kind` on a modifier of a condition, a level or an item, so changes of one
+//        kind do not add up. Not a soft seam: an Engine that cannot read them refuses the whole ruleset
+//        file, so a package that ships any declares 1.860. No permission.
+// 1.861: a package's client script may compile and run WebAssembly (#10847): the page policy allows
+//        'wasm-unsafe-eval', and eval() and new Function() stay refused. A package that needs it declares
+//        1.861 so an older Engine, which refuses WebAssembly, does not install it. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 861 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -38,6 +38,7 @@ import {
   rulesetUseKeptCall,
   rulesetUseKeptForm,
   rulesetPoolNowText,
+  rulesetConditionHoldsNumber,
   rulesetPoolKeyNamed,
   rulesetRecoveriesOfGroup,
   rulesetRestOnlyPool,
@@ -633,11 +634,21 @@ export function applySheetCommandTags(
   const rewritten = content.replace(createSheetCommandTagRegex(), (_match, rawBody: string) => {
     const body = rawBody ?? "";
     const parsed = parseSheetCommandTagBody(body);
+    // A `value` says something only of a condition that holds a number (1.860): on any other it is not
+    // part of the command, nor of its record.
+    const numbered = parsed.op?.op === "condition" && rulesetConditionHoldsNumber(ctx.definition, parsed.op.condition);
+    if (parsed.op?.op === "condition" && !numbered) delete parsed.op.value;
     // Once the target is known the tag says so, even where the Game Master left it implied: the
     // saved reply is the record, and "who did this happen to" is the first thing it has to answer.
     const record = (who: string, outcome: SheetCommandTagOutcome, named?: string): string => {
       const tag = serializeSheetCommandTag(
-        { op: parsed.op, sheet: parsed.sheet, who: named ?? parsed.who, raw: body },
+        {
+          op: parsed.op,
+          sheet: parsed.sheet,
+          who: named ?? parsed.who,
+          raw: body,
+          ...(numbered && parsed.badValue !== undefined ? { badValue: parsed.badValue } : {}),
+        },
         outcome,
       );
       outcomes.push({
@@ -679,6 +690,7 @@ export function applySheetCommandTags(
 
     const targets = findTargets(parsed.who);
     if ("refusal" in targets) return record(named, { ok: false, reason: targets.refusal });
+    if (numbered && parsed.badValue !== undefined) return record(named, { ok: false, reason: "bad-amount" });
 
     // A pool left out is health's, where the ruleset keeps health in a pool.
     const health = ctx.definition.combat?.health;

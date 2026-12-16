@@ -3678,6 +3678,45 @@ export function createChatsStorage(db: DB) {
       });
     },
 
+    /**
+     * Apply a patch function to every swipe of `id` and to the message row itself under one hold of its patch queue.
+     * Used when removing a record (such as an influence id) that may be replicated across swipes.
+     */
+    async updateMessageExtraAcrossSwipes(
+      id: string,
+      update: (existing: Record<string, unknown>) => Record<string, unknown> | null,
+    ): Promise<boolean> {
+      return withPatchQueue(messageExtraPatchQueues, id, async () => {
+        const msg = await this.getMessage(id);
+        if (!msg) return false;
+        let changed = false;
+
+        const swipes = await this.getSwipes(id);
+        for (const swipe of swipes) {
+          const swipeExtra = parseExtraRecord(swipe.extra);
+          const partial = update(swipeExtra);
+          if (!partial) continue;
+          await db
+            .update(messageSwipes)
+            .set({ extra: JSON.stringify({ ...swipeExtra, ...partial }) })
+            .where(and(eq(messageSwipes.messageId, id), eq(messageSwipes.id, swipe.id)));
+          changed = true;
+        }
+
+        const msgExtra = parseExtraRecord(msg.extra);
+        const msgPartial = update(msgExtra);
+        if (msgPartial) {
+          await db
+            .update(messages)
+            .set({ extra: JSON.stringify({ ...msgExtra, ...msgPartial }) })
+            .where(eq(messages.id, id));
+          changed = true;
+        }
+
+        return changed;
+      });
+    },
+
     /** Merge partial data into a specific swipe and mirror it to the message only if that swipe is active. */
     async updateMessageExtraForSwipe(
       id: string,
@@ -3791,33 +3830,45 @@ export function createChatsStorage(db: DB) {
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
+      const extraEntries = Object.entries(extra);
+      const patchExtraJson = (rawExtra: unknown): { next: string; hiddenChanged: boolean } | null => {
+        const previous = parseExtraRecord(rawExtra);
+        const hiddenChanged = (previous.hiddenFromAI === true) !== hidden;
+        const extraChanged = extraEntries.some(([key, value]) =>
+          value === undefined ? Object.prototype.hasOwnProperty.call(previous, key) : previous[key] !== value,
+        );
+        if (!hiddenChanged && !extraChanged && previous.hiddenFromAI === hidden) return null;
+        return {
+          next: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }),
+          hiddenChanged,
+        };
+      };
       // Match ordinary message writers: acquire queues before opening the transaction.
-      // Read inside it and write directly, avoiding reentrant queue acquisition and
-      // restoring exact extras (including absent keys) if any message or swipe fails.
+      // Single-pass bulk updates avoid O(N^2) table copies on large chats (#10850) while
+      // keeping atomic rollback across messages and their swipes.
       return withPatchQueues(messageExtraPatchQueues, uniqueIds, () =>
         db.transaction(async (tx) => {
           const flipped: string[] = [];
-          const CHUNK = 500;
-          for (let i = 0; i < uniqueIds.length; i += CHUNK) {
-            const rows = await tx
-              .select({ id: messages.id, extra: messages.extra })
-              .from(messages)
-              .where(and(eq(messages.chatId, chatId), inArray(messages.id, uniqueIds.slice(i, i + CHUNK))));
-            for (const row of rows) {
-              const previous = parseExtraRecord(row.extra);
-              await tx
-                .update(messages)
-                .set({ extra: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }) })
-                .where(eq(messages.id, row.id));
-              const swipes = await tx.select().from(messageSwipes).where(eq(messageSwipes.messageId, row.id));
-              for (const swipe of swipes) {
-                await tx
-                  .update(messageSwipes)
-                  .set({ extra: JSON.stringify({ ...parseExtraRecord(swipe.extra), ...extra, hiddenFromAI: hidden }) })
-                  .where(eq(messageSwipes.id, swipe.id));
-              }
-              if ((previous.hiddenFromAI === true) !== hidden) flipped.push(row.id);
-            }
+          const matchedIds: string[] = [];
+          await tx
+            .update(messages)
+            .set((row: Readonly<Record<string, unknown>>) => {
+              const id = typeof row.id === "string" ? row.id : "";
+              if (id) matchedIds.push(id);
+              const patched = patchExtraJson(row.extra);
+              if (!patched) return null;
+              if (patched.hiddenChanged && id) flipped.push(id);
+              return { extra: patched.next };
+            })
+            .where(and(eq(messages.chatId, chatId), inArray(messages.id, uniqueIds)));
+          if (matchedIds.length > 0) {
+            await tx
+              .update(messageSwipes)
+              .set((row: Readonly<Record<string, unknown>>) => {
+                const patched = patchExtraJson(row.extra);
+                return patched ? { extra: patched.next } : null;
+              })
+              .where(inArray(messageSwipes.messageId, matchedIds));
           }
           return flipped;
         }),
@@ -4715,6 +4766,59 @@ export function createChatsStorage(db: DB) {
         .from(oocInfluences)
         .where(and(eq(oocInfluences.targetChatId, targetChatId), eq(oocInfluences.consumed, "false")))
         .orderBy(oocInfluences.createdAt);
+    },
+
+    /** Look up one influence row by id, scoped to targetChatId when known so sharded storage stays unit-scoped. */
+    async getInfluenceById(id: string, targetChatId?: string) {
+      const condition = targetChatId
+        ? and(eq(oocInfluences.targetChatId, targetChatId), eq(oocInfluences.id, id))
+        : eq(oocInfluences.id, id);
+      const [row] = await db.select().from(oocInfluences).where(condition);
+      return row ?? null;
+    },
+
+    /** Get unconsumed influences anchored on a specific Conversation message. */
+    async listPendingInfluencesByAnchor(targetChatId: string, sourceChatId: string, anchorMessageId: string) {
+      return db
+        .select()
+        .from(oocInfluences)
+        .where(
+          and(
+            eq(oocInfluences.targetChatId, targetChatId),
+            eq(oocInfluences.sourceChatId, sourceChatId),
+            eq(oocInfluences.anchorMessageId, anchorMessageId),
+            eq(oocInfluences.consumed, "false"),
+          ),
+        )
+        .orderBy(oocInfluences.createdAt);
+    },
+
+    /** Delete one influence row by id, scoped to targetChatId when known. */
+    async deleteInfluence(id: string, targetChatId?: string) {
+      const condition = targetChatId
+        ? and(eq(oocInfluences.targetChatId, targetChatId), eq(oocInfluences.id, id))
+        : eq(oocInfluences.id, id);
+      await db.delete(oocInfluences).where(condition);
+    },
+
+    /**
+     * Atomically delete an influence only while it is still pending (`consumed === "false"`).
+     * Returns true if a pending row was deleted, false if it was already consumed or gone.
+     */
+    async deletePendingInfluence(id: string, targetChatId?: string): Promise<boolean> {
+      return db.transaction(async () => {
+        const condition = targetChatId
+          ? and(
+              eq(oocInfluences.targetChatId, targetChatId),
+              eq(oocInfluences.id, id),
+              eq(oocInfluences.consumed, "false"),
+            )
+          : and(eq(oocInfluences.id, id), eq(oocInfluences.consumed, "false"));
+        const [row] = await db.select({ id: oocInfluences.id }).from(oocInfluences).where(condition);
+        if (!row) return false;
+        await db.delete(oocInfluences).where(condition);
+        return true;
+      });
     },
 
     /**

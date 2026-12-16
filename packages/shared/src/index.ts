@@ -368,6 +368,7 @@ export * from "./features/rulesets/plan-memo.js";
 export * from "./features/rulesets/combat-styles.js";
 export * from "./features/rulesets/item-fight.js";
 export * from "./features/rulesets/check-effects.js";
+export * from "./features/rulesets/modifier-kinds.js";
 export * from "./features/rulesets/package-file.js";
 export * from "./features/rulesets/invented-items.js";
 export * from "./features/rulesets/item-use.js";

@@ -59,6 +59,7 @@ import {
   MARINARA_HOST_VERSION,
   type MarinaraHostV1,
 } from "./marinara-host-contract";
+import { chatKeys } from "../hooks/use-chats";
 import { queryClient } from "./query-client";
 import * as tts from "./tts-service";
 
@@ -67,6 +68,25 @@ function assertKeys(member: string, actual: object, expected: readonly string[])
   if (keys.join() !== expected.join()) {
     throw new Error(`__MARINARA_HOST__.${member} must list ${expected.join(", ")}; it lists ${keys.join(", ")}.`);
   }
+}
+
+const TURN_GAME_RESULT_POST_PATH = /^\/turn-games\/([^/]+)\/(?:move|resign)(?:$|\?)/;
+
+function createHostApiModule(): typeof api {
+  const wrappedApi = Object.freeze({
+    ...api.api,
+    post: async <T>(path: string, body?: unknown, init?: RequestInit): Promise<T> => {
+      const result = await api.api.post<T>(path, body, init);
+      const match = TURN_GAME_RESULT_POST_PATH.exec(path);
+      if (match?.[1] && result && typeof result === "object" && "resultMessage" in result && result.resultMessage) {
+        const chatId = decodeURIComponent(match[1]);
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
+      }
+      return result;
+    },
+  });
+  return Object.freeze({ ...api, api: wrappedApi });
 }
 
 function defineMarinaraHost(): MarinaraHostV1 {
@@ -144,7 +164,7 @@ function defineMarinaraHost(): MarinaraHostV1 {
       showConfirmDialog,
     }),
     data: Object.freeze({ emojiCatalog }),
-    api,
+    api: createHostApiModule(),
   }) satisfies MarinaraHostV1;
   Object.defineProperty(globalThis, "__MARINARA_HOST__", {
     value: host,

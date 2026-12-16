@@ -1096,6 +1096,16 @@ export interface MariComposerReference {
 }
 
 /** Additional data attached to a message. */
+export interface TurnGameResultRecord {
+  gameType: string;
+  gameLabel: string;
+  status: "finished" | "resigned";
+  /** Winning player's display name, or null on a draw, multi-winner tie, or resign. */
+  winnerName?: string | null;
+  /** Display name of the player who resigned mid-game (resigned status only). */
+  resignedBy?: string | null;
+}
+
 export interface MessageExtra {
   /** Quoted snapshot shown in the transcript and included only for the latest user turn in prompts. */
   replyTo?: MessageReply;
@@ -1224,6 +1234,11 @@ export interface MessageExtra {
    * that message; the card and the prompt label it as Roleplay context, not as something the user wrote here.
    */
   roleplayDmContext?: { sourceChatId: string; sourceChatName: string | null; sourceUserMessageId: string } | null;
+  /**
+   * A system row in a Conversation that records the outcome of a finished or mid-game-resigned chat game (#10864).
+   * The row's content holds the engine's deterministic summary; deleting the card removes this row from chat history.
+   */
+  turnGameResult?: TurnGameResultRecord | null;
   /** When true, the visible message is excluded from future AI prompt context */
   hiddenFromAI?: boolean;
   /** User bookmark shown in chat tools. Never sent to the model. */

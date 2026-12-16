@@ -21,6 +21,7 @@ import type {
   TacticalTerrain,
 } from "@marinara-engine/shared";
 import { rulesetAreaCells, rulesetWallShape, TERRAIN_DATA, type TacticalGrid } from "@marinara-engine/shared";
+import { rulesetConditionName } from "./ruleset-condition-name";
 import type { TFunction } from "i18next";
 import type { RulesetAimLay, RulesetMenuStep } from "./ruleset-combat-menu";
 
@@ -564,11 +565,12 @@ export function rulesetCellSentences(cell: RulesetBoardCell, view: DirectedRules
       said.push(
         t("game.combat.ruleset.board.conditions", {
           list: held
-            .map((condition) =>
-              condition.rounds !== undefined
-                ? t("game.combat.ruleset.board.conditionRounds", { label: condition.label, count: condition.rounds })
-                : condition.label,
-            )
+            .map((condition) => {
+              const label = rulesetConditionName({ label: condition.label, points: condition.points }, t);
+              return condition.rounds !== undefined
+                ? t("game.combat.ruleset.board.conditionRounds", { label, count: condition.rounds })
+                : label;
+            })
             .join(", "),
         }),
       );

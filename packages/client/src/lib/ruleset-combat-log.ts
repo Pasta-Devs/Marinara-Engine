@@ -25,6 +25,7 @@ import type {
 import { readRulesetFightNote } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { rulesetDistanceText } from "./ruleset-combat-board";
+import { rulesetConditionName } from "./ruleset-condition-name";
 
 /** Everything a line needs to name something the ruleset named. Built once per render. */
 export interface RulesetCombatNames {
@@ -282,6 +283,9 @@ function guardedText(
     guards: guards
       .map((guard) => {
         const name = named(guard);
+        // A name that ends in its own number (1.860) is not followed by another.
+        if (guard.points !== undefined)
+          return t("game.combat.ruleset.roll.bonus", { value: signed(guard.value), name });
         const own = new RegExp(`\\(\\s*${guard.value < 0 ? "-" : "\\+"}\\s*${Math.abs(guard.value)}\\s*\\)`);
         return own.test(name) ? name : t("game.combat.ruleset.roll.guard", { name, value: signed(guard.value) });
       })
@@ -308,7 +312,7 @@ function bonusNamer(names: RulesetCombatNames, t: TFunction): (bonus: RulesetCon
       : bonus.level === undefined
         ? bonus.item || bonus.entry
           ? bonus.condition
-          : names.condition(bonus.condition)
+          : rulesetConditionName({ label: names.condition(bonus.condition), points: bonus.points }, t)
         : t("game.combat.ruleset.roll.level", {
             track: (bonus.derived ? names.derived : names.track)(bonus.condition),
             level: bonus.level,
@@ -625,12 +629,27 @@ export function rulesetCombatEventLine(
         value: event.value,
         max: event.max,
       });
-    case "condition":
+    case "condition": {
+      const target = names.combatant(event.targetId);
+      const label = names.condition(event.condition);
+      const at = (points: number | undefined) => rulesetConditionName({ label, points }, t);
+      // With a number (1.860): lowered, already held as high, or waiting beneath a higher one.
+      if (event.reason === "lowered")
+        return key("conditionLowered", { target, condition: label, points: event.points });
+      if (event.reason === "already" && event.points !== undefined)
+        return key("conditionNotRaised", { target, condition: at(event.points) });
+      if (event.under !== undefined)
+        return key(event.under === event.points ? "conditionBeside" : "conditionBeneath", {
+          target,
+          condition: at(event.points),
+          over: at(event.under),
+        });
       return key(`condition${event.reason[0]!.toUpperCase()}${event.reason.slice(1)}`, {
-        target: names.combatant(event.targetId),
-        condition: names.condition(event.condition),
+        target,
+        condition: at(event.points),
         ...(event.stacks !== undefined ? { stacks: event.stacks } : {}),
       });
+    }
     // Readying (1.288).
     case "ready":
       return key(

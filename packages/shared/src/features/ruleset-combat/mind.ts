@@ -140,7 +140,7 @@ export function rulesetCombatantRole(
   const raisesDefense = (condition: string) =>
     !!definition?.combat?.conditions
       ?.find((rule) => rule.condition === condition)
-      ?.modifiers?.some((modifier) => modifier.to === "defense" && (modifier.flat ?? 0) > 0);
+      ?.modifiers?.some((modifier) => modifier.to === "defense" && (modifier.perValue ?? modifier.flat ?? 0) > 0);
   if (
     actions.some(
       (action) =>

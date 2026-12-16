@@ -15,6 +15,7 @@ import {
   mergeNegativePrompt,
   normalizeTextForMatch,
   readImageAppearanceOverride,
+  sliceTextToLength,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -438,7 +439,11 @@ async function generateSelfie(
     selfieSystemPrompt,
     resolveImagePromptWriterInstructions(imgConnFull),
   )}\n\n${SELFIE_CAPTION_INSTRUCTION}`;
-  const recentConversation = args.recentConversation?.trim().slice(-SELFIE_CONVERSATION_MAX_CHARS);
+  const recentConversation = sliceTextToLength(
+    args.recentConversation?.trim() ?? "",
+    SELFIE_CONVERSATION_MAX_CHARS,
+    true,
+  );
   // The request comes last, so it steers the moment the conversation sets.
   const userPrompt = [
     recentConversation ? `The latest moment of this conversation:\n${recentConversation}` : "",

@@ -432,6 +432,22 @@ function appendPromptSectionBlocks(result: DisplaySection[], segment: PromptSegm
     return;
   }
 
+  // Only split on an embedded `## Last Message` when preceded exclusively by XML prompt sections (such as
+  // `<story_texts>` or `<context>` merged before it), so authored Markdown prompt sections stay intact (#10870).
+  const markdownLastMatch = /\n## Last Message\n?/i.exec(segment.content);
+  if (markdownLastMatch) {
+    const beforeHeading = segment.content.slice(0, markdownLastMatch.index).trim();
+    const pre = beforeHeading.startsWith("<") ? parseXmlSections(beforeHeading, segment.role) : [];
+    if (pre.length > 0 && pre.every((block) => block.label !== segment.role)) {
+      for (const block of pre) result.push(block);
+      const afterHeading = segment.content.slice(markdownLastMatch.index + markdownLastMatch[0].length).trim();
+      if (afterHeading) {
+        result.push({ kind: "section", label: "last_message", role: segment.role, content: afterHeading });
+      }
+      return;
+    }
+  }
+
   const blocks = parseXmlSections(segment.content, segment.role);
   for (const block of blocks) result.push(block);
 }

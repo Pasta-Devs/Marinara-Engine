@@ -18,7 +18,13 @@ import {
 } from "../../schemas/ruleset.schema.js";
 import { rulesetCheckSources, rulesetHideLines } from "./check-effects.js";
 import { rulesetItemEffectFacts, rulesetItemEffectText } from "./item-book.js";
-import { readRulesetLive, rulesetKeptCalls, rulesetKeptForm, rulesetSkillKeepsPractice } from "./live-state.js";
+import {
+  readRulesetLive,
+  rulesetConditionSaid,
+  rulesetKeptCalls,
+  rulesetKeptForm,
+  rulesetSkillKeepsPractice,
+} from "./live-state.js";
 import { rulesetCatalogEntriesByRef } from "./scaled-rows.js";
 import { rulesetItemAccess } from "./sheet-builder.js";
 import {
@@ -223,7 +229,9 @@ export function renderRulesetSheetBlock(
     if (facts.length) push(`${safeValue(source.name)}: ${facts.map(rulesetItemEffectText).join("; ")}`);
   }
 
-  const conditions = live.conditions.flatMap((condition) => (condition.active ? [condition.label] : []));
+  const conditions = live.conditions.flatMap((condition) =>
+    condition.active ? [rulesetConditionSaid(condition)] : [],
+  );
   if (conditions.length > 0) push(`Conditions: ${conditions.join(", ")}`);
   // What a use outside a fight called and keeps (1.798), which comes into every fight with them.
   const kept = rulesetKeptCalls(stored).map((call) =>

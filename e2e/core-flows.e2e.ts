@@ -1211,10 +1211,14 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
     await settingsProfileField.click();
     await expect(profilePicker).toBeHidden();
     // #8555 added the profile builder's Edit and New buttons: Edit carries the same "Cannot save" title for the
-    // Default profile, and New (from this chat's settings) replaced the save-as-new icon.
-    await expect(
-      drawer.getByRole("button", { name: "Cannot save into the Default profile", exact: true }),
-    ).toBeDisabled();
+    // Default profile, and New (from this chat's settings) replaced the save-as-new icon. #10788 named the icon
+    // buttons by their action; the title still says why Save is off.
+    const saveIntoProfile = drawer.getByRole("button", {
+      name: "Save current chat settings into this profile",
+      exact: true,
+    });
+    await expect(saveIntoProfile).toBeDisabled();
+    await expect(saveIntoProfile).toHaveAttribute("title", "Cannot save into the Default profile");
     await expect(drawer.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
     await expect(drawer.getByTitle("Cannot rename the Default profile")).toBeDisabled();
     await expect(drawer.getByTitle("New profile from this chat's settings")).toBeEnabled();

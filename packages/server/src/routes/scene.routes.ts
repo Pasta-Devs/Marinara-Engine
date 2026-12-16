@@ -16,6 +16,7 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { resolveGameConnection } from "../services/game/connection.service.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../services/storage/characters.storage.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
+import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../services/llm/connection-fallback-provider.js";
@@ -34,6 +35,10 @@ import {
   gameContentBoundariesBlock,
   resolveGameContentBoundaries,
   resolveGameRatingGuidelines,
+  sliceTextToLength,
+  normalizeSceneSummaryPromptSettings,
+  resolveSceneSummaryPrompt,
+  SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
 } from "@marinara-engine/shared";
 import type {
   SceneCreateRequest,
@@ -129,7 +134,7 @@ function normalizeScenePromptPreferences(value: unknown): ScenePromptPreferences
     record.tense === "past" || record.tense === "present" || record.tense === "future" ? record.tense : null;
   if (!pov || !tense) return null;
   const extraInstructions =
-    typeof record.extraInstructions === "string" ? record.extraInstructions.trim().slice(0, 2000) : "";
+    typeof record.extraInstructions === "string" ? sliceTextToLength(record.extraInstructions.trim(), 2000) : "";
   return { pov, tense, extraInstructions };
 }
 
@@ -328,6 +333,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   const chats = createChatsStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const chars = createCharactersStorage(app.db);
+  const appSettings = createAppSettingsStorage(app.db);
 
   const releaseSceneParticipants = (originChatId: string, sceneChatId: string) =>
     chats.patchMetadata(originChatId, (current) =>
@@ -398,7 +404,10 @@ export async function sceneRoutes(app: FastifyInstance) {
         lorebookIds: Array.isArray(context.lorebookIds)
           ? context.lorebookIds.filter((id): id is string => typeof id === "string")
           : [],
-        notes: typeof context.notes === "string" && context.notes.trim() ? context.notes.trim().slice(0, 8000) : null,
+        notes:
+          typeof context.notes === "string" && context.notes.trim()
+            ? sliceTextToLength(context.notes.trim(), 8000)
+            : null,
         history: async (limit) => transcript.slice(-limit),
       };
     }
@@ -564,9 +573,11 @@ export async function sceneRoutes(app: FastifyInstance) {
       origin.chat?.id,
     );
     const initiatorName = initiatorCharId ? await getCharacterName(chars, initiatorCharId) : "User";
-    const historyText = (await origin.history(30, { persona: personaName, character: initiatorName }))
-      .join("\n\n")
-      .slice(-3000);
+    const historyText = sliceTextToLength(
+      (await origin.history(30, { persona: personaName, character: initiatorName })).join("\n\n"),
+      3000,
+      true,
+    );
 
     // Store scene metadata on the new chat (single write)
     // Inherit lorebooks from the origin
@@ -750,6 +761,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
+    const summarySettings = await appSettings.get(SCENE_SUMMARY_PROMPT_SETTINGS_KEY);
     const summaryPrompt: ChatMessage[] = [
       {
         role: "system",
@@ -778,18 +790,22 @@ export async function sceneRoutes(app: FastifyInstance) {
           ``,
           sceneText,
           ``,
-          `Write a vivid but concise narrative summary of what happened during this scene (max 200 words).`,
-          `Write in past tense, third person. Include the emotional beats and key moments.`,
-          `Use an outside narrator's point of view. Name the participant whose thoughts or feelings you describe, and do not present this recap as dialogue spoken by a character.`,
-          `This summary will become a permanent memory for the character(s) involved.`,
-          `Do NOT use asterisks, em-dashes, or markdown formatting. Write natural prose.`,
-          `Start directly with the narrative — no preamble like "Here's a summary".`,
+          // The Scene Summary prompt saved in the End Scene window, or the built-in default.
+          resolveSceneSummaryPrompt(summarySettings),
         ].join("\n"),
       },
     ];
+    logDebugOverride(
+      req.body.debugMode === true || isDebugAgentsEnabled(),
+      "[scene/conclude] Final scene summary prompt:\n%s",
+      debugJson(summaryPrompt),
+    );
 
     let result: ChatCompletionResult;
-    const summaryMaxTokens = provider.maxTokensOverrideValue ?? 1024;
+    // About two tokens a word, so a long word limit is not cut off by the 1,024 default.
+    const summaryMaxTokens =
+      provider.maxTokensOverrideValue ??
+      Math.max(1024, normalizeSceneSummaryPromptSettings(summarySettings).maxWords * 2);
     try {
       result = await provider.chatComplete(summaryPrompt, {
         model: conn.model,
@@ -1235,7 +1251,7 @@ export async function sceneRoutes(app: FastifyInstance) {
           ``,
           ...(origin.notes ? [`<origin_context>`, origin.notes, `</origin_context>`, ``] : []),
           `Recent conversation:`,
-          historyText.slice(-2000),
+          sliceTextToLength(historyText, 2000, true),
         ].join("\n"),
       },
       {
@@ -1408,7 +1424,7 @@ export async function sceneRoutes(app: FastifyInstance) {
 
     const fullPlan: SceneFullPlan = {
       name: (() => {
-        const raw = String(parsed.name || (prompt || "A new scene").slice(0, 50));
+        const raw = String(parsed.name || sliceTextToLength(prompt || "A new scene", 50));
         return raw.startsWith("Scene:") ? raw : `Scene: ${raw}`;
       })(),
       description: String(parsed.description || prompt),

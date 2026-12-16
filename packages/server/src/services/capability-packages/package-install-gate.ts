@@ -18,10 +18,11 @@ import {
   RULESET_EARLIER_MAX_BYTES,
   RULESET_FIELDS_MAX_BEFORE_1203,
   eachRulesetActionPrice856,
+  eachRulesetConditionValue860,
   eachRulesetBasicSave,
   isRulesetCatalogAssetPath,
   isRulesetLocaleAssetPath,
-  parseRulesetDefinition,
+  parseRulesetWithCatalogFiles,
   rulesetFakeIssue,
   type CapabilityCatalogPackage,
   type PackagedAgentDefinition,
@@ -7818,6 +7819,17 @@ function carriesActionPrice856(value: unknown): boolean {
   return found;
 }
 
+/** A combat condition that holds a number, a modifier of one kind or per value, or a condition an action
+ *  puts on at a number or by result band (1.860), wherever one is written, read as the import check reads
+ *  them. */
+function carriesConditionValue860(value: unknown): boolean {
+  let found = false;
+  eachRulesetConditionValue860(value, () => {
+    found = true;
+  });
+  return found;
+}
+
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
  *  the import check reads it. */
 function carriesBasicSave855(value: unknown): boolean {
@@ -8952,6 +8964,9 @@ function capabilityPackageInstallIssueFor(
   }
   if (!declaresApi(856) && inRulesetOrCatalogs(carriesActionPrice856)) {
     return 'A ruleset with actions that cost more than one ("actions") or lighter attacks ("lighter") requires schemaVersion 2 and capabilityApi 1.856 or newer';
+  }
+  if (!declaresApi(860) && inRulesetOrCatalogs(carriesConditionValue860)) {
+    return 'A ruleset with conditions that hold a number ("value", "perValue"), modifiers of one kind ("kind") or conditions put on by result ("on") requires schemaVersion 2 and capabilityApi 1.860 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
@@ -13367,19 +13382,11 @@ function capabilityPackageInstallIssueFor(
   ) {
     return "A ruleset with zones that go off later or burn away requires schemaVersion 2 and capabilityApi 1.183 or newer";
   }
-  // A hang-on off a list row's pool (1.404) names a row a catalog file may write (1.405).
+  // A hang-on off a list row's pool (1.404) names a row a catalog file may write (1.405). (A catalog install
+  // reads every ruleset package whole, catalog files in, through readRulesetPackageFile before this gate.)
   if (carriesCreatureSpellcasting || carriesHangsOnRows388(ruleset, pools)) {
     // The references can only be checked once the catalog files are beside their headers.
-    const complete = {
-      ...ruleset,
-      catalogs: (Array.isArray(catalogs) ? catalogs : []).map((raw) => {
-        const header = plainRecord(raw);
-        if (!header || typeof header.asset !== "string") return raw;
-        const { asset, ...inline } = header;
-        return { ...inline, entries: plainRecord(catalogDocuments?.get(asset))?.entries ?? [] };
-      }),
-    };
-    const parsed = parseRulesetDefinition(complete);
+    const parsed = parseRulesetWithCatalogFiles(ruleset, (asset) => catalogDocuments?.get(asset));
     if (!parsed.ok) return parsed.issues.slice(0, 5).join("; ");
   }
   // Sizes and escape DCs, 1.103: new keys on the strict combat block, contest, creature and applies.

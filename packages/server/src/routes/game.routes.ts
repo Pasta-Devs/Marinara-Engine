@@ -168,7 +168,7 @@ import { z } from "zod";
 import { pickFallbackGameBackgroundTag } from "@marinara-engine/shared";
 import { partialInput } from "@marinara-engine/shared";
 import { type MarinaraArchetype } from "@marinara-engine/shared";
-import { estimateTextTokens, sliceTextToTokenBudget } from "@marinara-engine/shared";
+import { estimateTextTokens, sliceTextToLength, sliceTextToTokenBudget } from "@marinara-engine/shared";
 import { carryGameInventory, rulesetInventedItemRef } from "@marinara-engine/shared";
 import { eq } from "../db/file-query.js";
 import { IMPORTED_GAME_ENGINE_ANCHOR_PREFIX } from "../db/file-backed-store.js";
@@ -1403,7 +1403,7 @@ function compactGameTurnNarration(value: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (clean.length <= 12000) return clean;
-  return `${clean.slice(0, 7600).trim()}\n\n[Middle of turn omitted]\n\n${clean.slice(-3600).trim()}`;
+  return `${sliceTextToLength(clean, 7600).trim()}\n\n[Middle of turn omitted]\n\n${sliceTextToLength(clean, 3600, true).trim()}`;
 }
 
 function compactIllustrationContext(value: unknown, maxLength = 300): string {
@@ -2392,12 +2392,8 @@ function normalizeMapGenerationContext(context: string): string {
     .replace(/[ \t]+/g, " ")
     .trim();
   if (compact.length <= 4000) return compact;
-  return (
-    compact
-      .slice(-4000)
-      .replace(/^[^\n]*\n?/, "")
-      .trim() || compact.slice(-4000).trim()
-  );
+  const tail = sliceTextToLength(compact, 4000, true);
+  return tail.replace(/^[^\n]*\n?/, "").trim() || tail.trim();
 }
 
 // Helpers

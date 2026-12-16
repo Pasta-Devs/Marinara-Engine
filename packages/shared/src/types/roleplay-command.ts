@@ -170,6 +170,7 @@ export interface RoleplayStoryInfluence {
   influenceId: string;
   sourceChatId: string;
   sourceChatName: string | null;
+  sourceMessageId: string | null;
   characterId: string | null;
   characterName: string | null;
 }
@@ -184,9 +185,21 @@ export function getRoleplayStoryInfluence(extra: Record<string, unknown>): Rolep
     influenceId: record.influenceId,
     sourceChatId: record.sourceChatId,
     sourceChatName: text(record.sourceChatName),
+    sourceMessageId: text(record.sourceMessageId),
     characterId: text(record.characterId),
     characterName: text(record.characterName),
   };
+}
+
+/** A pending row from `ooc_influences` queued for the linked chat's next reply. */
+export interface PendingInfluence {
+  id: string;
+  sourceChatId: string;
+  targetChatId: string;
+  content: string;
+  anchorMessageId: string | null;
+  consumed: string;
+  createdAt: string;
 }
 
 export interface RoleplayConnectedInfluence {

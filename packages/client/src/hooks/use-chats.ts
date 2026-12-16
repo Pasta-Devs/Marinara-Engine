@@ -64,6 +64,7 @@ import type {
   ChatSummaryEntry,
   GameToolPlanningInfo,
   ConversationNote,
+  PendingInfluence,
   ExportEnvelope,
   GameState,
   Message,
@@ -942,6 +943,67 @@ export function useClearChatNotes(chatId: string | null) {
     mutationFn: () => api.delete(`/chats/${chatId}/notes`),
     onSuccess: () => {
       if (chatId) qc.invalidateQueries({ queryKey: chatKeys.notes(chatId) });
+    },
+  });
+}
+
+function invalidateInfluenceAffectedChats(qc: QueryClient, currentChatId: string | null, affectedChatIds?: string[]) {
+  const ids = new Set<string>(affectedChatIds ?? []);
+  if (currentChatId) ids.add(currentChatId);
+  for (const id of ids) {
+    qc.invalidateQueries({ queryKey: chatKeys.influences(id) });
+    qc.invalidateQueries({ queryKey: chatKeys.messages(id) });
+    qc.invalidateQueries({ queryKey: chatKeys.messageCount(id) });
+    qc.invalidateQueries({ queryKey: chatKeys.messagePeek(id) });
+  }
+  if (ids.size > 0) qc.invalidateQueries({ queryKey: chatKeys.list() });
+}
+
+export function useChatPendingInfluences(chatId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.influences(chatId ?? ""),
+    queryFn: () => api.get<PendingInfluence[]>(`/chats/${chatId}/influences`),
+    enabled: !!chatId && enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useDeleteChatInfluence(chatId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: string | { influenceId: string; sourceMessageId?: string | null; pendingOnly?: boolean }) => {
+      if (!chatId) throw new Error("Chat ID is required");
+      const { influenceId, sourceMessageId, pendingOnly } =
+        typeof input === "string" ? { influenceId: input, sourceMessageId: null, pendingOnly: false } : input;
+      const params = new URLSearchParams();
+      if (sourceMessageId) params.set("sourceMessageId", sourceMessageId);
+      if (pendingOnly) params.set("pendingOnly", "true");
+      const query = params.size > 0 ? `?${params.toString()}` : "";
+      return api.delete<{ deleted: boolean; affectedChatIds?: string[] }>(
+        `/chats/${chatId}/influences/${encodeURIComponent(influenceId)}${query}`,
+      );
+    },
+    onSuccess: (result) => {
+      invalidateInfluenceAffectedChats(qc, chatId, result?.affectedChatIds);
+    },
+    onError: (error) => {
+      toast.error(chatMutationErrorMessage(error, translate("roleplay.linkedChat.removeInfluenceFailed")));
+    },
+  });
+}
+
+export function useClearChatInfluences(chatId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => {
+      if (!chatId) throw new Error("Chat ID is required");
+      return api.delete<{ deletedCount: number; affectedChatIds?: string[] }>(`/chats/${chatId}/influences`);
+    },
+    onSuccess: (result) => {
+      invalidateInfluenceAffectedChats(qc, chatId, result?.affectedChatIds);
+    },
+    onError: (error) => {
+      toast.error(chatMutationErrorMessage(error, translate("roleplay.linkedChat.clearPendingInfluencesFailed")));
     },
   });
 }
@@ -2231,7 +2293,7 @@ export function useDeleteMessage(chatId: string | null) {
   return useMutation({
     mutationFn: (target: string | { messageId: string; skipTrash?: boolean }) => {
       const { messageId, skipTrash } = typeof target === "string" ? { messageId: target, skipTrash: false } : target;
-      return api.delete<{ trashed: boolean; trashedCount: number }>(
+      return api.delete<{ trashed: boolean; trashedCount: number; affectedChatIds?: string[] }>(
         `/chats/${chatId}/messages/${messageId}${skipTrash ? "?trash=false" : ""}`,
       );
     },
@@ -2261,6 +2323,15 @@ export function useDeleteMessage(chatId: string | null) {
         // The server prunes the chat's Advanced Memory with the messages (#10270).
         qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
         qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
+        for (const affectedId of result.affectedChatIds ?? []) {
+          qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
+          if (affectedId !== chatId) {
+            qc.invalidateQueries({ queryKey: chatKeys.messages(affectedId) });
+            qc.invalidateQueries({ queryKey: chatKeys.messageCount(affectedId) });
+            qc.invalidateQueries({ queryKey: chatKeys.messagePeek(affectedId) });
+          }
+        }
       }
     },
   });
@@ -2270,7 +2341,10 @@ export function useDeleteMessages(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (messageIds: string[]) =>
-      api.post<{ trashed: boolean; trashedCount: number }>(`/chats/${chatId}/messages/bulk-delete`, { messageIds }),
+      api.post<{ trashed: boolean; trashedCount: number; affectedChatIds?: string[] }>(
+        `/chats/${chatId}/messages/bulk-delete`,
+        { messageIds },
+      ),
     mutationKey: chatMessageDeleteKey(chatId),
     onMutate: () => ({ wasAtBottom: chatId ? isChatScrolledToBottom(chatId) : false }),
     // A refused delete (for example already removed in another tab) refetches; the cache is never rewritten.
@@ -2299,6 +2373,15 @@ export function useDeleteMessages(chatId: string | null) {
         // The server prunes the chat's Advanced Memory with the messages (#10270).
         qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
         qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
+        for (const affectedId of result.affectedChatIds ?? []) {
+          qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
+          if (affectedId !== chatId) {
+            qc.invalidateQueries({ queryKey: chatKeys.messages(affectedId) });
+            qc.invalidateQueries({ queryKey: chatKeys.messageCount(affectedId) });
+            qc.invalidateQueries({ queryKey: chatKeys.messagePeek(affectedId) });
+          }
+        }
       }
     },
   });

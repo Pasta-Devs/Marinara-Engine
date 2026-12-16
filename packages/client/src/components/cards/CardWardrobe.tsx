@@ -27,6 +27,7 @@ import {
 import { useSpriteCatalog } from "../../hooks/use-characters";
 import { uploadReferenceImage } from "../../hooks/use-lorebooks";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
@@ -745,11 +746,9 @@ function WardrobeItemImages({
   const [picture, setPicture] = useState<{ prompt: string; negative?: string; avatarUrl: string | null } | null>(null);
   const full = (item.images?.length ?? 0) >= MAX_LOREBOOK_ENTRY_IMAGES;
   // A generated picture joins the item's pictures like a dropped file (#10462). Errors reach the dialog, which says so.
+  // Decoded here: the CSP's connect-src refuses fetch() of a data: URL (#10855).
   const addGenerated = async (dataUrl: string) => {
-    const blob = await (await fetch(dataUrl)).blob();
-    const type = blob.type || "image/png";
-    const file = new File([blob], `wardrobe-${item.id}.${type.split("/")[1] ?? "png"}`, { type });
-    const image = await uploadReferenceImage(file);
+    const image = await uploadReferenceImage(dataImageUrlToFile(dataUrl, `wardrobe-${item.id}`));
     onImagesChange((images) => (images.length >= MAX_LOREBOOK_ENTRY_IMAGES ? images : [...images, image]));
   };
   const upload = async (files: File[]) => {

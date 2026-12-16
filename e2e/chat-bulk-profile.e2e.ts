@@ -14,6 +14,13 @@ async function skipWhatsNew(page: Page) {
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
 }
 
+/**
+ * The server keeps one UI settings copy for every browser, and it wins over the seeded one. An earlier spec on the
+ * same server can leave the sidebar closed there (avatar-preview seeds it closed), so this page reads none.
+ */
+const keepSeededUiSettings = (page: Page) =>
+  page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+
 type ChatRow = { id: string; connectionId: string | null; metadata: Record<string, unknown> | string };
 
 const readChat = async (request: APIRequestContext, id: string) => {
@@ -87,6 +94,7 @@ test("Profile in select mode turns the picked chats quiet and keeps their Model"
     }
 
     await serveEmptyModelLists(page);
+    await keepSeededUiSettings(page);
     await skipWhatsNew(page);
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true });
     await page.addInitScript((activeChatId) => {
@@ -152,6 +160,7 @@ test("the Game tab keeps Move in the bottom row and has no Profile action @deskt
   expect(created.ok()).toBeTruthy();
   const chat = (await created.json()) as { id: string };
   try {
+    await keepSeededUiSettings(page);
     await skipWhatsNew(page);
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true });
     await page.goto("/");
