@@ -89,7 +89,7 @@ export function useAutonomousMessaging(
 
   // Polling logic
   useEffect(() => {
-    if (!chatId || (!enabled && !exchangesEnabled)) return;
+    if (!chatId || !enabled) return;
     // Set by cleanup: a check still in flight when the chat or the switches change must not start a generation.
     let cancelled = false;
     const releaseClaim = (startedAt?: number) => {

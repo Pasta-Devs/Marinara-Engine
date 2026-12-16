@@ -1472,10 +1472,10 @@ export async function conversationRoutes(app: FastifyInstance) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const checkInsOn = meta.autonomousMessages === true;
-    // Character Exchanges start on their own, with or without check-ins (#10835). Not in shared rooms, which
-    // generate for one character at a time.
-    const exchangesOn = meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
-    if (!checkInsOn && !exchangesOn) {
+    // Character Exchanges start on their own only while check-ins are on too: both are autonomous messages (#10936).
+    // Not in shared rooms, which generate for one character at a time.
+    const exchangesOn = checkInsOn && meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
+    if (!checkInsOn) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
 
@@ -1802,6 +1802,10 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Respect the characterExchanges toggle
     if (!meta.characterExchanges) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 });
+    }
+    // Replies after a check-in or an opener are autonomous messages: none once check-ins are off (#10936).
+    if (meta.autonomousMessages !== true) {
+      return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
     if (meta.sceneStatus === "active") {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 });

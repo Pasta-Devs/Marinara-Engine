@@ -1,8 +1,9 @@
 // Character Exchanges that start on their own (#10835). Pins: an opener is due after the chat has been quiet for a
 // character's check-in threshold (slower for each exchange since the user wrote, and not while the user plays a
 // followed Roleplay); only after the user's first message; the two caps and the per-exchange reply cap; exchange
-// intents stay out of check-in intents and drop the persona status line; the real /autonomous/check route offers an
-// opener with check-ins off and stops at a cap; and the storage resets (opening the chat, writing in it).
+// intents stay out of check-in intents and drop the persona status line; the real /autonomous/check and
+// /autonomous/exchange routes start nothing with Autonomous Messages off (#10936) and still start chats with both on;
+// and the storage resets (opening the chat, writing in it).
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -150,14 +151,18 @@ try {
     assert.equal(reply().shouldTrigger, true, "a user message starts over too");
   }
 
-  // ── Exchange-only chats are polled in the background too ──
+  // ── Exchanges alone don't make a chat a background candidate (#10936) ──
   {
     const { isBackgroundAutonomousCandidate } =
       await import("../../../packages/server/src/services/conversation/autonomous-candidates.js");
     const candidate = (metadata: Record<string, unknown>) =>
       isBackgroundAutonomousCandidate({ mode: "conversation", metadata: JSON.stringify(metadata) });
-    assert.equal(candidate({ characterExchanges: true }), true, "Character Exchanges alone makes a chat a candidate");
-    assert.equal(candidate({ characterExchanges: true, multiplayer: { roomId: "r" } }), false, "not a shared room");
+    assert.equal(
+      candidate({ characterExchanges: true }),
+      false,
+      "with Autonomous Messages off, Character Exchanges never start a chat on their own",
+    );
+    assert.equal(candidate({ characterExchanges: true, autonomousMessages: true }), true);
     assert.equal(candidate({}), false);
   }
 
@@ -202,7 +207,8 @@ try {
     });
     const chatsToSeed: Record<string, Record<string, unknown>> = {
       "group-exchanges": { characterExchanges: true },
-      "group-capped": { characterExchanges: true, autonomousExchangeRunsUnseen: 2 },
+      "group-both": { characterExchanges: true, autonomousMessages: true },
+      "group-capped": { characterExchanges: true, autonomousMessages: true, autonomousExchangeRunsUnseen: 2 },
       "group-off": {},
     };
     for (const [id, metadata] of Object.entries(chatsToSeed)) {
@@ -233,10 +239,26 @@ try {
       return response.json() as { shouldTrigger: boolean; reason: string; autonomousIntentKey?: string };
     };
 
-    const opener = await check("group-exchanges");
-    assert.equal(opener.shouldTrigger, true, "with check-ins off, Character Exchanges still start");
-    assert.equal(opener.autonomousIntentKey, "exchange_opener");
-    assert.equal((await check("group-capped")).reason, "exchange_cap", "two unseen exchanges pause them");
+    const exchangesOnly = await check("group-exchanges");
+    assert.equal(exchangesOnly.shouldTrigger, false, "with Autonomous Messages off, Character Exchanges don't start");
+    assert.equal(exchangesOnly.reason, "disabled");
+    const exchangeReply = await app!.inject({
+      method: "POST",
+      url: "/api/conversation/autonomous/exchange",
+      payload: { chatId: "group-exchanges", lastSpeakerCharId: "char-a" },
+    });
+    assert.equal(
+      (exchangeReply.json() as { reason: string }).reason,
+      "disabled",
+      "no reply chain after an autonomous message once Autonomous Messages is off",
+    );
+    // The seeded chat has been quiet for months, so a check-in may come before an opener: only the start is pinned.
+    assert.equal((await check("group-both")).shouldTrigger, true, "with both on, the chat still starts on its own");
+    assert.notEqual(
+      (await check("group-capped")).autonomousIntentKey,
+      "exchange_opener",
+      "two unseen exchanges pause the openers",
+    );
     assert.equal((await check("group-off")).reason, "disabled", "with both switches off nothing runs");
 
     const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
