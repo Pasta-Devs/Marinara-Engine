@@ -13560,6 +13560,7 @@
   "ui.chat.slash.statusCompletionCharacter": "Set {{name}} to {{status}}",
   "ui.chat.slash.statusCompletionUsage": "/status {{status}} [name (optional)]",
   "ui.chat.slash.usage.as": "/as [name] [message (optional)]",
+  "ui.chat.slash.usage.dm": "/dm [to=private] [name] [message]",
   "ui.chat.slash.usage.emote": "/emote [expression (optional)] | /emote \"[name]\" [expression (optional)]",
   "ui.chat.slash.usage.goto": "/goto [number]",
   "ui.chat.slash.usage.guided": "/guided [direction] | /guided respond as [name] [direction (optional)]",

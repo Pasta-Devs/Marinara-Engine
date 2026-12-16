@@ -914,11 +914,11 @@ const COMMANDS: SlashCommand[] = [
     name: "dm",
     aliases: ["text"],
     description: "Text a character from the story, in the linked chat or with to=private in a 1:1 chat",
-    usage: '/dm [to=private] [name] "message"',
+    usage: "/dm [to=private] [name] [message]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
-      const usage = { handled: true, feedback: 'Usage: /dm [to=private] <character name> "message"' } as const;
+      const usage = { handled: true, feedback: "Usage: /dm [to=private] [name] [message]" } as const;
       if (!ctx.sendPersonaDm) return { handled: true, feedback: "/dm works in a Roleplay." };
       let rest = args.trim();
       let isPrivate = false;
