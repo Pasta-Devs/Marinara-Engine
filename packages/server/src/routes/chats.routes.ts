@@ -2575,7 +2575,14 @@ export async function chatsRoutes(app: FastifyInstance) {
           // retained summary to justify them.
           const toUnhide = getChatSummaryMessageIdsToUnhideAfterDelete(entries, deletedIds);
           if (toUnhide.length > 0) {
-            await storage.bulkSetHiddenFromAI(req.params.id, toUnhide, false);
+            // A message the user hid by hand since stays hidden.
+            await storage.bulkSetHiddenFromAI(
+              req.params.id,
+              toUnhide,
+              false,
+              {},
+              { respectManualIds: new Set(toUnhide) },
+            );
           }
           nextEntries = entries.filter((entry) => !deletedIds.has(entry.id));
         } else if (body.operation === "toggle") {

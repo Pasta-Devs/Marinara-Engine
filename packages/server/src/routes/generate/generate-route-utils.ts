@@ -1236,7 +1236,13 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
 export async function summaryHidingPatch(
   storage: {
     listMessages(chatId: string): Promise<Array<{ id: string; extra?: unknown }>>;
-    bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]>;
+    bulkSetHiddenFromAI(
+      chatId: string,
+      messageIds: string[],
+      hidden: boolean,
+      extra?: Record<string, unknown>,
+      options?: { respectManualIds?: ReadonlySet<string> },
+    ): Promise<string[]>;
   },
   chatId: string,
   current: Record<string, unknown>,
@@ -1264,7 +1270,16 @@ export async function summaryHidingPatch(
   } else {
     const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
     if (summaryOwnedHiddenIds.length > 0) {
-      await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
+      // A message the user hid by hand since stays hidden.
+      await storage.bulkSetHiddenFromAI(
+        chatId,
+        summaryOwnedHiddenIds,
+        false,
+        {},
+        {
+          respectManualIds: new Set(summaryOwnedHiddenIds),
+        },
+      );
     }
     nextEntries = entries.map((entry) => {
       if (!entry.hiddenMessageIds?.length) return entry;

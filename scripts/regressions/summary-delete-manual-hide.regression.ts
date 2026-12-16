@@ -59,6 +59,21 @@ try {
   await request("PATCH", `/api/chats/${chat.id}/summary-entries`, { operation: "delete", entryId: "covering" });
   assert.equal(await hiddenFromAI(chat.id, 1), true, "deleting a summary that hid nothing keeps the manual hide");
 
+  // A summary that did hide a message gives it back on delete, unless the user hid it by hand since (#10925).
+  await chats.patchMetadata(
+    chat.id,
+    {
+      summaryEntries: [
+        { id: "owning", content: "They met again.", messageIds: [messages[2].id], hiddenMessageIds: [messages[2].id] },
+      ],
+    },
+    { withSummaryEntries: true },
+  );
+  await chats.bulkSetHiddenFromAI(chat.id, [messages[2].id], true);
+  await request("PATCH", `/api/chats/${chat.id}/messages/bulk-hidden`, { messageIds: [messages[2].id], hidden: true });
+  await request("PATCH", `/api/chats/${chat.id}/summary-entries`, { operation: "delete", entryId: "owning" });
+  assert.equal(await hiddenFromAI(chat.id, 2), true, "deleting the owning summary keeps a later manual hide");
+
   console.log("summary delete manual hide regression passed");
 } finally {
   await app?.close();
