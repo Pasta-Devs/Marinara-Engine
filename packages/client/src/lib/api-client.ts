@@ -465,13 +465,14 @@ export const api = {
     }, fallbackFilename),
 
   /**
-   * Stream an SSE endpoint. Returns an async iterable of all typed events.
+   * Stream an SSE endpoint. Returns an async iterable of all typed events. With `readFailureMessage`, a connection
+   * that drops after the stream opened throws an Error with that message instead of the transport's own error.
    */
   streamEvents: async function* (
     path: string,
     body?: unknown,
     signal?: AbortSignal,
-    options?: { disconnectOnResume?: boolean; resumeDisconnectGraceMs?: number },
+    options?: { disconnectOnResume?: boolean; resumeDisconnectGraceMs?: number; readFailureMessage?: string },
   ): AsyncGenerator<{ type: string; data: unknown } & Record<string, unknown>> {
     const res = await apiFetch(path, {
       method: "POST",
@@ -553,6 +554,11 @@ export const api = {
         let result: ReadableStreamReadResult<Uint8Array>;
         try {
           result = resumeDisconnect ? await Promise.race([read, resumeDisconnect]) : await read;
+        } catch (error) {
+          if (options?.readFailureMessage && !(error instanceof StreamResumeDisconnectError)) {
+            throw new Error(options.readFailureMessage, { cause: error });
+          }
+          throw error;
         } finally {
           readPending = false;
           clearResumeDisconnectTimer();
