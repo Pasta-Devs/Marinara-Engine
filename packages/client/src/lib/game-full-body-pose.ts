@@ -1,8 +1,11 @@
+import { characterNamesMatch, findNamedEntry, normalizeCharacterLookupName } from "@marinara-engine/shared";
 import { resolveSpriteExpression } from "./sprite-expression-match";
 
 type FullBodySpriteLike = {
   expression: string;
 };
+
+type NamedCard = { id: string; name: string };
 
 function normalizePoseToken(value?: string | null): string {
   return (
@@ -98,4 +101,45 @@ export function resolveCombatFullBodyPose(
         pickFirstAvailable(availablePoses, "battle_stance", "idle")
       );
   }
+}
+
+/**
+ * The character cards tracked NPCs are linked to: an NPC named exactly as one card, the match a recruit uses to
+ * bring that card into the party. A name two cards share, or one the player or the game's own characters already
+ * answer to, links none.
+ */
+export function linkNpcsToCards<T extends NamedCard>(
+  npcNames: readonly string[],
+  cards: readonly T[],
+  takenNames: readonly string[],
+): T[] {
+  const cardsByName = new Map<string, T[]>();
+  for (const card of cards) {
+    const key = normalizeCharacterLookupName(card.name);
+    if (key) cardsByName.set(key, [...(cardsByName.get(key) ?? []), card]);
+  }
+  const linked = new Map<string, T>();
+  for (const npcName of npcNames) {
+    const matches = cardsByName.get(normalizeCharacterLookupName(npcName));
+    if (matches?.length !== 1 || takenNames.some((name) => name && characterNamesMatch(name, npcName))) continue;
+    linked.set(matches[0]!.id, matches[0]!);
+  }
+  return [...linked.values()];
+}
+
+/**
+ * The card whose full-body sprite shows for whoever speaks or fights, and the `full_` pose to show: the card named
+ * like them, an exact name before a variant. None when that card has no full-body sprite.
+ */
+export function resolveFullBodySprite(
+  target: { mode: "dialogue" | "combat"; name: string; token: string | null },
+  cards: readonly (NamedCard & { sprites?: readonly FullBodySpriteLike[] | null })[],
+): { characterId: string; pose: string } | null {
+  const card = findNamedEntry(cards, target.name, (entry) => entry.name);
+  if (!card) return null;
+  const pose =
+    target.mode === "combat"
+      ? resolveCombatFullBodyPose(target.token, card.sprites)
+      : resolveDialogueFullBodyPose(target.token, card.sprites);
+  return pose ? { characterId: card.id, pose: `full_${pose}` } : null;
 }

@@ -3338,9 +3338,14 @@ export function GameNarration({
             if (avatar) return { name: active.speaker, avatarUrl: avatar.url, expression: active.sprite };
             const sprites = spriteMap ? findNamedMapValue(spriteMap, active.speaker) : null;
             const expressionSprites = sprites?.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));
-            if (!expressionSprites?.length) return null;
-            const sprite = resolveSpriteExpression(expressionSprites, active.sprite ?? "neutral");
-            return sprite ? { name: active.speaker, avatarUrl: sprite.url, expression: active.sprite } : null;
+            const sprite = expressionSprites?.length
+              ? resolveSpriteExpression(expressionSprites, active.sprite ?? "neutral")
+              : null;
+            if (sprite) return { name: active.speaker, avatarUrl: sprite.url, expression: active.sprite };
+            // A speaker with full-body sprites only, such as an NPC without a portrait, still gets their sprite.
+            return sprites?.some((each) => each.expression.toLowerCase().startsWith("full_"))
+              ? { name: active.speaker, avatarUrl: "", expression: active.sprite }
+              : null;
           })();
 
     // Composite key catches legitimate expression/avatar changes, not just name
