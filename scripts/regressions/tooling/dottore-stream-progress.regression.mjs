@@ -176,6 +176,13 @@ class StreamProgress(unittest.TestCase):
         with self.subTest("from xhigh, a second cap also goes straight to low"):
             seen = run(spent, spent, done)
             self.assertEqual((seen.result, seen.efforts), ({"findings": []}, ["xhigh", "high", "low"]))
+        # A malformed submission takes one of the finder's submission turns; the capped resends after it take none, so
+        # the request at low that the log announces is still sent.
+        with self.subTest("a finder that submits malformed arguments, then caps at high and medium, answers at low"):
+            malformed = NS(stop_reason="tool_use", content=[NS(type="tool_use", id="m", name="submit", input=["findings"])], usage=usage(50))
+            seen = run(malformed, spent, spent, done, effort="high")
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "high", "medium", "low"]))
+            self.assertIn("output cap at effort medium; retrying at low", seen.out.getvalue())
         with self.subTest("a reply that caps at low fails the review, naming the effort"):
             seen = run(spent, spent, spent, effort="high")
             self.assertEqual(seen.efforts, ["high", "medium", "low"])

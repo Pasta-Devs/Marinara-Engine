@@ -1939,7 +1939,10 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     deadline = deadline or ctx.deadline
     box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
     lowered = False
-    for turn in range(budget + MAX_SUBMIT_ATTEMPTS):
+    # A capped reply's resend takes no turn: the effort ladder ends it within two, and a malformed submission before
+    # them would otherwise leave no turn for the resend at low that the log announces.
+    turn = 0
+    while turn < budget + MAX_SUBMIT_ATTEMPTS:
         limits = [
             name
             for name, hit in (
@@ -1996,6 +1999,7 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
             box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
             lowered = True
             continue
+        turn += 1
         if keep and (forced or all(call.function.name == submit for call in calls)):
             kept += [item for call in calls if call.function.name == submit for item in as_list((call_arguments(call) or {}).get(keep))]
             with ctx.lock:
