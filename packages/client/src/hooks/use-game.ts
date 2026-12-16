@@ -251,9 +251,15 @@ export function useCreateGame() {
   });
 }
 
-/** Whether a request ended because it was cancelled on this side, not because it failed. */
+/**
+ * Whether a request ended because it was cancelled, not because it failed: aborted on this side, or world setup's 499
+ * when the setup stops before the Stop request's own answer arrives.
+ */
 export function isRequestCancelled(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof ApiError && error.status === 499)
+  );
 }
 
 /**

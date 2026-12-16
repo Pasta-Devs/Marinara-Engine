@@ -676,7 +676,17 @@ try {
     streaming: false,
   });
   await until(() => heldCalls.has("saving"), 5, "world setup never called the model");
-  const held = db.transaction(() => new Promise<void>((resolve) => (endTransaction = resolve)));
+  // The store may start the callback after a flush in progress, so the model is released only once it holds the gate.
+  let entered!: () => void;
+  const holding = new Promise<void>((resolve) => (entered = resolve));
+  const held = db.transaction(
+    () =>
+      new Promise<void>((resolve) => {
+        endTransaction = resolve;
+        entered();
+      }),
+  );
+  await holding;
   for (const release of releaseHeld.splice(0)) release();
   await until(async () => !(await isGenerating(worldSaving)), 5, "world setup kept the chat's Stop while saving");
   const lateStop = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: worldSaving } });
