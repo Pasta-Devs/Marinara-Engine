@@ -189,6 +189,26 @@ try {
   await lorebooks.createEntry(
     createLorebookEntrySchema.parse({ lorebookId: book.id, name: "Always", content: "CONSTANT-LORE", constant: true }),
   );
+  // Delayed entries: one whose delay ran out still counts (today's cooldown doesn't), one still delayed doesn't.
+  const delayed = async (name: string) =>
+    (await lorebooks.createEntry(
+      createLorebookEntrySchema.parse({
+        lorebookId: book.id,
+        name,
+        content: `${name}-LORE`,
+        keys: ["harbor"],
+        delay: 3,
+      }),
+    ))!;
+  const ready = await delayed("READY");
+  const waiting = await delayed("WAITING");
+  await chats.patchMetadata(chat.id, {
+    entryTimingStates: {
+      [ready.id]: { lastActivatedAt: 1, stickyCount: 0, cooldownRemaining: 5, delayRemaining: 0 },
+      [waiting.id]: { lastActivatedAt: null, stickyCount: 0, cooldownRemaining: 0, delayRemaining: 2 },
+    },
+  });
+  const timingBefore = JSON.parse(String((await chats.getById(chat.id))!.metadata)).entryTimingStates;
   await chats.patchMetadata(chat.id, { authorNotes: "AUTHOR-NOTE for {{user}}" });
 
   // Tracker Data, lorebook entries and author notes are off by default.
@@ -198,10 +218,17 @@ try {
   const lore = await summarize();
   assert.match(
     lore,
-    /<lorebook_entries>\n.*\n<entry id="[^"]+" name="Harbor">\nHARBOR-LORE for Mari\n<\/entry>\n<\/lorebook_entries>/u,
+    /<lorebook_entries>\n[^\n]*\n[\s\S]*<entry id="[^"]+" name="Harbor">\nHARBOR-LORE for Mari\n<\/entry>\n[\s\S]*<\/lorebook_entries>/u,
   );
   assert.doesNotMatch(lore, /ZEPPELIN-LORE/u, "messages after the range don't activate entries");
   assert.doesNotMatch(lore, /CONSTANT-LORE/u, "always-on entries aren't what the messages mention");
+  assert.match(lore, /READY-LORE/u, "a delay that ran out counts, today's cooldown doesn't");
+  assert.doesNotMatch(lore, /WAITING-LORE/u, "an entry still delayed today was delayed then too");
+  assert.deepEqual(
+    JSON.parse(String((await chats.getById(chat.id))!.metadata)).entryTimingStates,
+    timingBefore,
+    "a summary never moves the chat's lorebook timing",
+  );
   assert.match(lore, /<author_notes>\nAUTHOR-NOTE for Mari\n<\/author_notes>/u);
   assert(lore.indexOf("<author_notes>") < lore.indexOf("<lorebook_entries>"), "the chat-wide block comes first");
 

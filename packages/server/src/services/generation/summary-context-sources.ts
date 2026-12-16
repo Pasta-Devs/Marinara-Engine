@@ -3,6 +3,7 @@ import {
   type AgentContext,
   type ChatSummaryContextSources,
   type CustomAgentContextSources,
+  type LorebookEntryTimingState,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { buildAgentReferenceSections, buildLoreBlock } from "../agents/agent-executor.js";
@@ -159,8 +160,9 @@ export interface SummaryLorebookEntry {
 
 /**
  * Keyword-scan the summarized messages for lorebook entries, as a preview: every message counts whatever the
- * scan depths say, nothing is saved, decision statements read as no, and today's sticky/cooldown timing is left
- * out because it belongs to the present turn, not to the range (#10946).
+ * scan depths say, nothing is saved and decision statements read as no. Of the chat's timing only the delay
+ * counts: an entry still delayed today was delayed then too, while today's cooldown and sticky turns belong to
+ * the present, not to the range (#10946).
  */
 export async function scanSummaryLorebookEntries(args: {
   db: DB;
@@ -185,6 +187,19 @@ export async function scanSummaryLorebookEntries(args: {
       }
     }
   }
+  const rawTiming = args.chatMeta.entryTimingStates ?? args.chatMeta.lorebookEntryTimingStates;
+  const entryTimingStates: Record<string, LorebookEntryTimingState> = {};
+  if (isRecord(rawTiming)) {
+    for (const [entryId, state] of Object.entries(rawTiming)) {
+      if (!isRecord(state)) continue;
+      entryTimingStates[entryId] = {
+        lastActivatedAt: null,
+        stickyCount: 0,
+        cooldownRemaining: 0,
+        delayRemaining: typeof state.delayRemaining === "number" ? state.delayRemaining : 0,
+      };
+    }
+  }
   const result = await processLorebooks(
     args.db,
     args.messages.map((message) => ({ role: message.role, content: message.content })),
@@ -200,6 +215,7 @@ export async function scanSummaryLorebookEntries(args: {
       excludedSourceAgentIds: exclusions.excludedSourceAgentIds,
       tokenBudget: resolveLorebookTokenBudget(args.chatMeta),
       entryStateOverrides,
+      entryTimingStates,
       generationTriggers: Array.from(new Set([mode, "chat"])),
       previewOnly: true,
       scanAllMessages: true,
