@@ -15,6 +15,9 @@ import {
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+  DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES,
+  normalizeChatSummaryContextSources,
+  resolveEffectiveChatSummaryContextSources,
   DEFAULT_CHAT_SUMMARY_PROMPT,
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   resolveMacros,
@@ -82,6 +85,7 @@ const cases: RegressionCase[] = [
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
+        contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       };
       assert.deepEqual(normalizeChatSummaryPromptSettings("{not json"), emptySettings);
       assert.deepEqual(
@@ -111,6 +115,7 @@ const cases: RegressionCase[] = [
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
+          contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
       assert.deepEqual(normalizeChatSummaryPromptSettings({ templates, activeTemplateId: "missing" }), {
@@ -119,6 +124,7 @@ const cases: RegressionCase[] = [
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
+        contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       });
       assert.deepEqual(
         normalizeChatSummaryPromptSettings({ templates, activeTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID }),
@@ -128,6 +134,7 @@ const cases: RegressionCase[] = [
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
+          contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
       assert.equal(clampChatSummaryPreviousCount(-5), 0);
@@ -136,6 +143,38 @@ const cases: RegressionCase[] = [
       assert.equal(clampChatSummaryPreviousCount(99), CHAT_SUMMARY_PREVIOUS_COUNT.MAX);
       assert.equal(clampChatSummaryPreviousCount(""), CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT);
       assert.equal(normalizeChatSummaryPromptSettings({ previousSummaryCount: 6 }).previousSummaryCount, 6);
+      // Context Sources (#10946): unknown values fall back per field; a per-chat object wins, null inherits.
+      assert.deepEqual(
+        normalizeChatSummaryContextSources({
+          characters: "full",
+          persona: "sideways",
+          trackerData: true,
+          trackerDataSections: ["inventory", "bogus", "scene"],
+          lorebookEntries: "yes",
+        }),
+        {
+          characters: "full",
+          persona: "publicFace",
+          trackerData: true,
+          trackerDataSections: ["scene", "inventory"],
+          lorebookEntries: false,
+          authorNotes: false,
+        },
+      );
+      assert.equal(normalizeChatSummaryContextSources({ trackerDataSections: [] }).trackerDataSections, null);
+      const globalSources = JSON.stringify({ contextSources: { characters: "off", authorNotes: true } });
+      assert.equal(resolveEffectiveChatSummaryContextSources({}, globalSources).characters, "off");
+      assert.equal(resolveEffectiveChatSummaryContextSources({}, globalSources).authorNotes, true);
+      assert.equal(
+        resolveEffectiveChatSummaryContextSources({ summaryContextSources: null }, globalSources).characters,
+        "off",
+      );
+      assert.equal(
+        resolveEffectiveChatSummaryContextSources({ summaryContextSources: { characters: "full" } }, globalSources)
+          .characters,
+        "full",
+      );
+      assert.deepEqual(resolveEffectiveChatSummaryContextSources({}, undefined), DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES);
       // Summary headers: a per-chat true/false wins, null or anything else follows the global default.
       const headersOn = JSON.stringify({ includeSummaryHeaders: true });
       assert.equal(resolveEffectiveChatSummaryIncludeHeaders({}, undefined), false);
