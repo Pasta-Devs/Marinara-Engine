@@ -17,7 +17,7 @@ import { patchChatMetadata } from "../lib/chat-metadata-patch";
 import { readSetupDismissed } from "../lib/game-setup-dismissed";
 import { useGameAssetStore } from "../stores/game-asset.store";
 import { useGameStateStore } from "../stores/game-state.store";
-import { abortGenerationForChat, useChatStore } from "../stores/chat.store";
+import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import type {
   GameActiveState,
@@ -257,9 +257,9 @@ export function isRequestCancelled(error: unknown): boolean {
 }
 
 /**
- * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out): the
- * request is dropped, and the chat's generation Stop stops the model call, which a closed request no longer does
- * (#10939).
+ * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out) through
+ * the chat's generation Stop, as a closed request no longer does (#10939). The request is dropped only once the server
+ * has stopped the setup: a Stop that does not go through says so, and the setup's own answer still arrives.
  */
 export function useGameSetup() {
   const qc = useQueryClient();
@@ -319,8 +319,14 @@ export function useGameSetup() {
   });
   const cancel = useCallback(() => {
     const running = runningRef.current;
-    if (running) void abortGenerationForChat(running.chatId, running.controller).catch(() => undefined);
-  }, []);
+    if (!running) return;
+    const notStopped = () => {
+      if (runningRef.current === running) toast.error(t("game.setup.stopFailed"));
+    };
+    void api
+      .post<{ aborted?: boolean }>("/generate/abort", { chatId: running.chatId })
+      .then((stopped) => (stopped.aborted ? running.controller.abort() : notStopped()), notStopped);
+  }, [t]);
   return { ...mutation, cancel };
 }
 

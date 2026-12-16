@@ -16,7 +16,9 @@ import { join } from "node:path";
 // #10923: a model that sends nothing at all ends in the same 504 generation_timeout as one that stops partway, on the
 // event stream and the plain JSON answer, logged at warn.
 // #10939: Create world and the world wizard answer the same way; world setup's Stop is the chat's generation Stop, and a
-// wizard refusal's issues reach the stream. Lorebook Keeper regeneration times out with the same 504.
+// wizard refusal's issues reach the stream. Lorebook Keeper regeneration times out with the same 504. World setup is
+// refused while another generation holds the chat's Stop, and a Stop that comes once it is saving its world stops
+// nothing and says so.
 process.env.CHAT_GENERATION_TIMEOUT_MS = "10000";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-game-generation-timeout-"));
 process.env.DATA_DIR = dataDir;
@@ -184,7 +186,10 @@ const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
 // As registerRoutes does: the Game routes and the generation Stop share one registry of running generations.
-app.decorate("activeGenerations", new Map());
+const activeGenerations = new Map<string, { abortController: AbortController }>();
+app.decorate("activeGenerations", activeGenerations);
+// Writes wait while a transaction is open: the test holds one to catch world setup as it saves its world.
+let endTransaction = () => {};
 await app.register(gameRoutes, { prefix: "/api/game" });
 await app.register(generateRoutes, { prefix: "/api/generate" });
 const warnings: unknown[][] = [];
@@ -591,11 +596,21 @@ try {
     "a stopped world setup says so",
   );
   assert.equal((await metadataOf(worldStopped)).gameSessionStatus, "setup", "a stopped world setup saves no world");
-  assert.equal(
-    (await app.inject({ method: "GET", url: `/api/generate/status/${worldStopped}` })).json().active,
-    false,
-    "a stopped world setup leaves the chat's generation Stop",
-  );
+  const isGenerating = async (chatId: string) =>
+    (await app.inject({ method: "GET", url: `/api/generate/status/${chatId}` })).json().active;
+  assert.equal(await isGenerating(worldStopped), false, "a stopped world setup leaves the chat's generation Stop");
+  // Another generation holds the chat's Stop: world setup is refused, and the other generation keeps its Stop.
+  const worldBusy = await heldChat("A world, beside a reply", settingUp);
+  const busyReply = { abortController: new AbortController(), backendUrl: null, messageId: null, swipeIndex: null };
+  activeGenerations.set(worldBusy, busyReply);
+  const busy = await app.inject({
+    method: "POST",
+    url: "/api/game/setup",
+    payload: { chatId: worldBusy, connectionId: noKit.id, streaming: false },
+  });
+  assert.deepEqual({ status: busy.statusCode, code: busy.json().code }, { status: 409, code: "chat_busy" }, busy.body);
+  assert.equal(activeGenerations.get(worldBusy), busyReply, "the other generation keeps the chat's Stop");
+  activeGenerations.delete(worldBusy);
 
   // The keepalive comes every 15 s, well inside a Cloudflare Tunnel's 100.
   await until(() => streams.every((stream) => stream.received().includes(": keepalive")), 20, "no keepalive arrived");
@@ -651,6 +666,26 @@ try {
     { recap: 1, summary: 1, plot: 1, lore: 1, map: 1, setup: 1, kit: 1, stopped: 1 },
     "one call each",
   );
+
+  // A Stop that comes once world setup is saving its world stops nothing and says so; the world is saved.
+  heldReplies.saving = heldReplies.setup!;
+  const worldSaving = await heldChat("A world, saving", settingUp);
+  const saving = openStream("setup", {
+    chatId: worldSaving,
+    connectionId: await heldConnection("saving"),
+    streaming: false,
+  });
+  await until(() => heldCalls.has("saving"), 5, "world setup never called the model");
+  const held = db.transaction(() => new Promise<void>((resolve) => (endTransaction = resolve)));
+  for (const release of releaseHeld.splice(0)) release();
+  await until(async () => !(await isGenerating(worldSaving)), 5, "world setup kept the chat's Stop while saving");
+  const lateStop = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: worldSaving } });
+  endTransaction();
+  await held;
+  await until(saving.ended, 5, "world setup never answered");
+  assert.equal(lateStop.json().aborted, false, "a Stop once the world is being saved stops nothing");
+  assert.equal(lastEvent(saving.received())?.type, "done", "the setup answers with its world");
+  assert.equal((await metadataOf(worldSaving)).gameSessionStatus, "ready", "the world is saved");
   console.log(
     "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",
   );
@@ -658,6 +693,7 @@ try {
   logger.warn = priorWarn;
   logger.error = priorError;
   writeSummary(); // a check that failed first leaves the summary waiting, and the route with it
+  endTransaction();
   for (const release of releaseHeld.splice(0)) release();
   await app.close();
   await closeDB();

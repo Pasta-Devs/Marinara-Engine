@@ -5881,6 +5881,7 @@
   "game.session.conclude.connectionClosed": "The connection closed before the session ended. You can try again; the summary is written only once.",
   "game.setup.cancelled": "World setup stopped. Your choices are kept, so you can create the world again.",
   "game.setup.stillWaiting": "Still waiting on the model. A model that reasons first can take several minutes; stop it to lower the reasoning effort or pick another model.",
+  "game.setup.stopFailed": "Stop didn't go through, so the world is still being created. Press Stop again, or wait for the world.",
   "game.setup.stopGeneration": "Stop",
   "game.setup.suggestions.cyberpunk.goal1": "Pull one last job and get out clean",
   "game.setup.suggestions.cyberpunk.goal2": "Find out who sold your memories",

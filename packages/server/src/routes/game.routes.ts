@@ -6931,6 +6931,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     meta: Record<string, unknown>;
     setupData: Record<string, unknown>;
     rpgContext: SetupRpgContext;
+    /** Runs right before the world is saved; a throw saves nothing. */
+    beforeSave?: () => void;
   }) => {
     const { chatId, meta, setupData, rpgContext } = args;
     const setupConfig = (meta.gameSetupConfig as GameSetupConfig | null) ?? null;
@@ -7186,6 +7188,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
 
     const hydratedUpdates = await buildHydratedGameMeta(chatId, updates);
+    args.beforeSave?.();
     await createChatsStorage(app.db).updateMetadata(chatId, hydratedUpdates);
 
     return {
@@ -7601,15 +7604,29 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         error: "This game's world is already being created, perhaps in another tab. Wait for it to finish.",
         code: "setup_running",
       });
-    setupsRunning.add(chatId);
     // Stop (#10939) is the chat's generation Stop, POST /api/generate/abort: a closed request no longer stops the
-    // model call, so a proxy that closes it cannot either. The setup is the chat's generation until it ends.
+    // model call, so a proxy that closes it cannot either. The setup is the chat's generation until it saves its world.
     const { activeGenerations } = app as unknown as { activeGenerations?: Map<string, ActiveAgentRun> };
+    // Another generation holds the chat's Stop: a setup started beside it could not be stopped, and Stop would end
+    // the other one.
+    if (activeGenerations?.has(chatId))
+      return rejectGenerationOutput(reply, 409, {
+        error: "This game is already generating something. Wait for it to finish or stop it, then create the world.",
+        code: "chat_busy",
+      });
+    setupsRunning.add(chatId);
     const stop = new AbortController();
     const run: ActiveAgentRun = { abortController: stop, backendUrl: null, messageId: null, swipeIndex: null };
-    if (activeGenerations && !activeGenerations.has(chatId)) activeGenerations.set(chatId, run);
+    activeGenerations?.set(chatId, run);
+    const setupSignal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
+    // Right before the world is saved: a Stop until then stops it, and one after finds nothing to stop, so it is not
+    // reported as stopping a world that is saved anyway.
+    const beforeSave = () => {
+      setupSignal.throwIfAborted();
+      if (activeGenerations?.get(chatId) === run) activeGenerations.delete(chatId);
+    };
     try {
-      return await runSetupGame(input, reply, signal ? AbortSignal.any([signal, stop.signal]) : stop.signal);
+      return await runSetupGame(input, reply, setupSignal, beforeSave);
     } catch (error) {
       if (!stop.signal.aborted) throw error;
       logger.info("[game/setup] Stopped for %s", chatId);
@@ -7628,7 +7645,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const { statusCode, body } = answer.sent;
     return statusCode < 400 ? body : new GameRouteRefusal(statusCode, isJsonRecord(body) ? body : {});
   };
-  const runSetupGame = async (input: SetupGameRequest, reply: GenerationOutput, signal?: AbortSignal) => {
+  const runSetupGame = async (
+    input: SetupGameRequest,
+    reply: GenerationOutput,
+    signal?: AbortSignal,
+    beforeSave?: () => void,
+  ) => {
     logger.info("[game/setup] Received request");
     const { chatId, connectionId, preferences, streaming, debugMode, promptPresetId } =
       gameRouteSetupSchema.parse(input);
@@ -8081,8 +8103,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         meta: latestMeta,
         setupData,
         rpgContext: { partyRpgStats, personaRpgStats, personaName },
+        beforeSave,
       });
     } catch (err) {
+      signal?.throwIfAborted();
       logger.error(err, "[game/setup] Failed to apply setup payload");
       sendGameSetupApplyError(reply, responseText, chatId);
       return;
