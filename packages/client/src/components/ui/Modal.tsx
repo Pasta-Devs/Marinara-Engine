@@ -31,7 +31,8 @@ import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
-import { useUIStore, type ModalSize } from "../../stores/ui.store";
+import { useUIStore } from "../../stores/ui.store";
+import { useModalSizesStore, type ModalSize } from "../../stores/modal-sizes.store";
 import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
 import { resizeCenteredModal, resizedModalSize } from "../../lib/modal-resize";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
@@ -194,7 +195,7 @@ export function Modal({
   const enterRafRef = useRef<number | null>(null);
   const backdropDismiss = useBackdropDismiss(onClose, closeDisabled);
   const overlayRegistrationRef = useRef<ModalOverlayRegistration | null>(null);
-  const savedSize = useUIStore((s) => (resizeKey ? s.modalSizes[resizeKey] : undefined));
+  const savedSize = useModalSizesStore((s) => (resizeKey ? s.sizes[resizeKey] : undefined));
   // The size while a grip is dragged; saved on release.
   const [dragSize, setDragSize] = useState<ModalSize | null>(null);
   // Followed, not read once: a window narrowed to phone width turns the dialog into a sheet, without resize handles.
@@ -448,7 +449,7 @@ export function Modal({
       handle.removeEventListener("pointercancel", drop);
       handle.removeEventListener("lostpointercapture", onEnd);
       if (dropResizeRef.current === drop) dropResizeRef.current = null;
-      if (last && !dropped) useUIStore.getState().setModalSize(resizeKey, last);
+      if (last && !dropped) useModalSizesStore.getState().setModalSize(resizeKey, last);
       setDragSize(null);
     };
     handle.addEventListener("pointermove", onMove);

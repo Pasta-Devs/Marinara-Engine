@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
 import {
   DEFAULT_COMPOSER_MENU_PINS,
@@ -928,8 +929,6 @@ export interface UIState {
    * Null rect until first moved or resized. This device only.
    */
   connectionEditorFloat: ConnectionEditorFloat;
-  /** Resizable dialogs' sizes on a computer (Modal `resizeKey`, #10903), in CSS px; missing until resized. This device only. */
-  modalSizes: Record<string, ModalSize>;
   /**
    * The section editors on EditorShell (#10447): full page, or one floating window over the chat on a computer, for
    * every one of them. Remembered with its place. This device only.
@@ -1632,8 +1631,6 @@ export interface UIState {
   setMariFloatDockWidth: (width: number | null) => void;
   setConnectionEditorFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
   setConnectionEditorFloatDockWidth: (width: number | null) => void;
-  /** Remembers (or forgets, with null) a resizable dialog's size. */
-  setModalSize: (key: string, size: ModalSize | null) => void;
   setEditorPresentation: (presentation: EditorPresentation) => void;
   setEditorFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
   setEditorFloatDockWidth: (width: number | null) => void;
@@ -2498,29 +2495,6 @@ export function normalizeConnectionEditorFloat(value: unknown): ConnectionEditor
   };
 }
 
-/** A resizable dialog's size (Modal `resizeKey`, #10903), in CSS px; only the sides it was resized on. */
-export interface ModalSize {
-  width?: number;
-  height?: number;
-}
-
-/** Saved dialog sizes as they were stored; a malformed entry is dropped, so that dialog opens at its default size. */
-export function normalizeModalSizes(value: unknown): Record<string, ModalSize> {
-  if (!value || typeof value !== "object") return {};
-  const sizes: Record<string, ModalSize> = {};
-  for (const [key, size] of Object.entries(value as Record<string, unknown>)) {
-    const { width, height } = (size ?? {}) as Partial<Record<keyof ModalSize, unknown>>;
-    const side = (value: unknown) =>
-      typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
-    const saved: ModalSize = {
-      ...(side(width) ? { width: side(width) } : {}),
-      ...(side(height) ? { height: side(height) } : {}),
-    };
-    if (saved.width || saved.height) sizes[key] = saved;
-  }
-  return sizes;
-}
-
 /** A section editor shows as a full page in the main pane or floats over the chat (#10447). */
 export type EditorPresentation = "page" | "float";
 
@@ -2934,7 +2908,6 @@ export function pickPersistedUIState(current: UIState) {
     mariFloatZone: state.mariFloatZone,
     mariFloatDockWidth: state.mariFloatDockWidth,
     connectionEditorFloat: state.connectionEditorFloat,
-    modalSizes: state.modalSizes,
     editorFloat: state.editorFloat,
     panelFloats: state.panelFloats,
     mariCompanionDocked: state.mariCompanionDocked,
@@ -3266,7 +3239,6 @@ export const useUIStore = create<UIState>()(
         mariFloatZone: null,
         mariFloatDockWidth: null,
         connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
-        modalSizes: {},
         editorFloat: NO_EDITOR_FLOAT,
         floatDocks: {},
         topbarNeed: 0,
@@ -3792,11 +3764,6 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             },
           })),
-        setModalSize: (key, size) =>
-          set((s) => {
-            const { [key]: _previous, ...others } = s.modalSizes;
-            return { modalSizes: size ? { ...others, [key]: size } : others };
-          }),
         setEditorPresentation: (presentation) => set((s) => ({ editorFloat: { ...s.editorFloat, presentation } })),
         setEditorFloatPlace: (rect, zone) => set((s) => ({ editorFloat: { ...s.editorFloat, rect, zone } })),
         setEditorFloatDockWidth: (width) =>
@@ -4546,6 +4513,8 @@ export const useUIStore = create<UIState>()(
           })),
         // Swipe-menu choices intentionally survive appearance resets; only their toggles change them.
         resetAppearanceSettings: () => {
+          // Dialog sizes live in their own store (#10904).
+          useModalSizesStore.getState().clearModalSizes();
           // #10004: like Mari, a floating panel goes back into the sidebar; an open one stays on screen there.
           const openFloats = FLOAT_PANEL_IDS.filter(
             (id) => selectPanelFloat(get(), id).presentation === "float" && selectPanelFloatOpen(get(), id),
@@ -4589,7 +4558,6 @@ export const useUIStore = create<UIState>()(
             mariFloatZone: null,
             mariFloatDockWidth: null,
             connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
-            modalSizes: {},
             editorFloat: NO_EDITOR_FLOAT,
             panelFloats: {},
             // A library aside would put its window back after the reset (CodeRabbit, #10123).
@@ -5532,7 +5500,6 @@ export const useUIStore = create<UIState>()(
               ? persisted.mariFloatDockWidth
               : null,
           connectionEditorFloat: normalizeConnectionEditorFloat(persisted.connectionEditorFloat),
-          modalSizes: normalizeModalSizes(persisted.modalSizes),
           editorFloat: normalizeEditorFloat(persisted.editorFloat),
           floatDocks: {},
           panelFloats: savedPanelFloats,

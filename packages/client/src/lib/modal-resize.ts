@@ -1,5 +1,5 @@
 import type { ResizeEdge } from "./floating-window-layout";
-import type { ModalSize } from "../stores/ui.store";
+import type { ModalSize } from "../stores/modal-sizes.store";
 
 /** A dialog's drawn size, both sides known. */
 export interface PanelSize {

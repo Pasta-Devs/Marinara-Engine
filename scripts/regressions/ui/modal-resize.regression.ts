@@ -12,8 +12,9 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 
-const { useUIStore, pickPersistedUIState, normalizeModalSizes } =
-  await import("../../../packages/client/src/stores/ui.store.js");
+const { useUIStore, pickPersistedUIState } = await import("../../../packages/client/src/stores/ui.store.js");
+const { useModalSizesStore, normalizeModalSizes } =
+  await import("../../../packages/client/src/stores/modal-sizes.store.js");
 const { MODAL_RESIZE_MIN, resizeCenteredModal, resizedModalSize } =
   await import("../../../packages/client/src/lib/modal-resize.js");
 const { flowColumns } = await import("../../../packages/client/src/components/ui/card-packing.js");
@@ -52,18 +53,24 @@ const ROOM = { width: 1500, height: 900 };
   assert.deepEqual(resizedModalSize({ height: 500 }, "w", next), { width: 900, height: 500 }, "keeps the saved height");
 }
 
-// Remembered per dialog, saved with the UI state; null forgets it.
+// Remembered per dialog under its own storage key, apart from the UI snapshot (#10904): a resize writes only the
+// sizes, so an out-of-date tab cannot put its older UI settings back by resizing. null forgets a size.
 {
-  const ui = () => useUIStore.getState();
-  assert.deepEqual(ui().modalSizes, {}, "no size until resized");
-  ui().setModalSize("preset-choices", { width: 900, height: 700 });
-  ui().setModalSize("persona-questions", { width: 1000 });
-  assert.deepEqual(pickPersistedUIState(ui()).modalSizes, {
+  const sizes = () => useModalSizesStore.getState();
+  assert.deepEqual(sizes().sizes, {}, "no size until resized");
+  const uiBefore = stored.get("marinara-engine-ui");
+  sizes().setModalSize("preset-choices", { width: 900, height: 700 });
+  sizes().setModalSize("persona-questions", { width: 1000 });
+  assert.deepEqual(JSON.parse(stored.get("marinara-engine-modal-sizes") ?? "{}").state?.sizes, {
     "preset-choices": { width: 900, height: 700 },
     "persona-questions": { width: 1000 },
   });
-  ui().setModalSize("preset-choices", null);
-  assert.deepEqual(ui().modalSizes, { "persona-questions": { width: 1000 } });
+  assert.equal(stored.get("marinara-engine-ui"), uiBefore, "a resize leaves the UI snapshot alone");
+  assert.ok(!("modalSizes" in pickPersistedUIState(useUIStore.getState())), "not part of the UI snapshot");
+  sizes().setModalSize("preset-choices", null);
+  assert.deepEqual(sizes().sizes, { "persona-questions": { width: 1000 } });
+  useUIStore.getState().resetAppearanceSettings();
+  assert.deepEqual(sizes().sizes, {}, "Reset appearance forgets them");
 }
 
 // Loaded back: a size as it was stored; a malformed one is dropped, so that dialog opens at its default size.
