@@ -382,6 +382,7 @@ interface GameSessionReplayProps {
   activeCharacterIds: string[];
   personaInfo?: PersonaInfo;
   spriteMap: Map<string, SpriteInfo[]>;
+  linkedSpriteMap?: Map<string, SpriteInfo[]>;
   speakerAvatarMap: Map<string, SpeakerAvatarInfo>;
   gameVoiceVolume: number;
   directionsActive: boolean;
@@ -401,6 +402,7 @@ export function GameSessionReplay({
   activeCharacterIds,
   personaInfo,
   spriteMap,
+  linkedSpriteMap,
   speakerAvatarMap,
   gameVoiceVolume,
   directionsActive,
@@ -684,6 +686,7 @@ export function GameSessionReplay({
         activeCharacterIds={activeCharacterIds}
         personaInfo={personaInfo}
         spriteMap={spriteMap}
+        linkedSpriteMap={linkedSpriteMap}
         speakerAvatarMap={speakerAvatarMap}
         onActiveSpeakerChange={onActiveSpeakerChange}
         onSegmentEnter={(segmentIndex) => {

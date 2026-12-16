@@ -4079,24 +4079,21 @@ function GameSurfaceComponent({
         if (sprites.length) map.set(normalizeTextForMatch(npc.name), sprites);
       }
     }
-    // Then the cards tracked NPCs are linked to, under names nothing above has taken.
+    return map;
+  }, [characterIds, characterMap, personaInfo, personaSpriteQuery.data, spriteQueries, mapPackQuery.data, npcs]);
+  // The cards tracked NPCs are linked to, under names nothing above answers to. Kept out of spriteMap, where a variant
+  // of a name matches too: a linked card answers to its exact name only, so a speaker called "Kael" gets no sprites
+  // from a linked "Kael Stormborn" card (#10909).
+  const linkedSpriteMap = useMemo(() => {
+    const map = new Map<string, SpriteInfo[]>();
     for (const card of linkedNpcCards) {
       const data = spriteQueries[spriteCardIds.indexOf(card.id)]?.data;
-      const key = normalizeTextForMatch(card.name);
-      if (data?.length && !map.has(key)) map.set(key, data);
+      if (data?.length && !hasExactNamedEntry(spriteMap.keys(), card.name, (key) => key)) {
+        map.set(normalizeCharacterLookupName(card.name), data);
+      }
     }
     return map;
-  }, [
-    characterIds,
-    characterMap,
-    linkedNpcCards,
-    personaInfo,
-    personaSpriteQuery.data,
-    spriteCardIds,
-    spriteQueries,
-    mapPackQuery.data,
-    npcs,
-  ]);
+  }, [linkedNpcCards, spriteCardIds, spriteMap, spriteQueries]);
 
   // Speaker-avatar seam: an experience whose cast has no engine character cards pushes a name→url map
   // here, so its speakers still get an avatar in the narration.
@@ -4210,7 +4207,7 @@ function GameSurfaceComponent({
         const character = characterMap.get(id);
         return character ? [{ id, name: character.name }] : [];
       }),
-      ...linkedNpcCards.map(({ id, name }) => ({ id, name })),
+      ...linkedNpcCards.map(({ id, name }) => ({ id, name, linked: true })),
     ].map((card) => ({ ...card, sprites: spriteQueries[spriteCardIds.indexOf(card.id)]?.data }));
     return resolveFullBodySprite(fullBodyTarget, cards);
   }, [
@@ -14436,6 +14433,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             gameVoiceVolume={effectiveGameVoiceVolume}
                             directionsActive={directionsPlaying}
@@ -14626,6 +14624,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             onActiveSpeakerChange={handleActiveSpeakerChange}
                             onSegmentEnter={handleSegmentEnter}
@@ -14729,6 +14728,7 @@ function GameSurfaceComponent({
                         activeCharacterIds={characterIds}
                         personaInfo={effectivePersonaInfo}
                         spriteMap={spriteMap}
+                        linkedSpriteMap={linkedSpriteMap}
                         speakerAvatarMap={librarySpeakerAvatars}
                         onActiveSpeakerChange={handleActiveSpeakerChange}
                         onSegmentEnter={handleSegmentEnter}

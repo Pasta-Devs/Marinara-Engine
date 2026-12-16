@@ -1,4 +1,9 @@
-import { characterNamesMatch, findNamedEntry, normalizeCharacterLookupName } from "@marinara-engine/shared";
+import {
+  characterNamesMatch,
+  findNamedEntry,
+  findNamedMapValue,
+  normalizeCharacterLookupName,
+} from "@marinara-engine/shared";
 import { resolveSpriteExpression } from "./sprite-expression-match";
 
 type FullBodySpriteLike = {
@@ -128,18 +133,38 @@ export function linkNpcsToCards<T extends NamedCard>(
 }
 
 /**
- * The card whose full-body sprite shows for whoever speaks or fights, and the `full_` pose to show: the card named
- * like them, an exact name before a variant. None when that card has no full-body sprite.
+ * The card whose full-body sprite shows for whoever speaks or fights, and the `full_` pose to show: the game's own
+ * card named like them, an exact name before a variant, else a card `linked` to a tracked NPC, by its exact name only.
+ * None when that card has no full-body sprite.
  */
 export function resolveFullBodySprite(
   target: { mode: "dialogue" | "combat"; name: string; token: string | null },
-  cards: readonly (NamedCard & { sprites?: readonly FullBodySpriteLike[] | null })[],
+  cards: readonly (NamedCard & { linked?: boolean; sprites?: readonly FullBodySpriteLike[] | null })[],
 ): { characterId: string; pose: string } | null {
-  const card = findNamedEntry(cards, target.name, (entry) => entry.name);
+  const name = normalizeCharacterLookupName(target.name);
+  const card =
+    findNamedEntry(
+      cards.filter((entry) => !entry.linked),
+      target.name,
+      (entry) => entry.name,
+    ) ?? cards.find((entry) => entry.linked && normalizeCharacterLookupName(entry.name) === name);
   if (!card) return null;
   const pose =
     target.mode === "combat"
       ? resolveCombatFullBodyPose(target.token, card.sprites)
       : resolveDialogueFullBodyPose(target.token, card.sprites);
   return pose ? { characterId: card.id, pose: `full_${pose}` } : null;
+}
+
+/**
+ * A speaker's expression sprites: those of a card linked to a tracked NPC by its exact name only, else the game's own
+ * by their name or a variant of it. `linked` is keyed by `normalizeCharacterLookupName` and holds no name the game's
+ * own sprites answer to exactly.
+ */
+export function findSpeakerSprites<T>(
+  sprites: Map<string, T> | undefined,
+  linked: Map<string, T> | undefined,
+  speaker: string,
+): T | undefined {
+  return linked?.get(normalizeCharacterLookupName(speaker)) ?? (sprites && findNamedMapValue(sprites, speaker));
 }
