@@ -691,6 +691,7 @@ import {
 import {
   buildIntentCooldownPatch,
   isExchangeIntent,
+  isExchangeReplyIntent,
   isMessageIntent,
 } from "../services/conversation/intent.service.js";
 import { buildImpersonateInstruction } from "../services/conversation/impersonate-prompt.js";
@@ -1994,6 +1995,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
     const recordSavedAutonomousGeneration = async (characterId: string | null | undefined) => {
       if (!shouldAccountAutonomousGeneration || !characterId) return;
+      // The chain after the user's own message (#10936) uses no daily limit, but its replies count toward the cap.
+      if (input.autonomousIntentKey === "exchange_after_user") {
+        recordAutonomousExchangeTurn(input.chatId, true);
+        return;
+      }
       try {
         const updatedChat = await chats.patchMetadata(
           input.chatId,
@@ -2006,7 +2012,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }),
           { touchUpdatedAt: false },
         );
-        recordAutonomousExchangeTurn(input.chatId, input.autonomousIntentKey === "exchange_reply");
+        recordAutonomousExchangeTurn(input.chatId, isExchangeReplyIntent(input.autonomousIntentKey));
         if (updatedChat) {
           chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
@@ -4527,6 +4533,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             groupExchangeOpenerId,
             mentionedCharacterNames: input.mentionedCharacterNames,
             shouldAccountAutonomousGeneration,
+            skipDailyBudget: input.autonomousIntentKey === "exchange_after_user",
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
@@ -13088,7 +13095,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               content: fullResponse,
             },
             {
-              autonomous: input.autonomous === true,
+              // The chain after the user's own message (#10936) is part of the chat they are in: notify it as a reply.
+              autonomous: input.autonomous === true && input.autonomousIntentKey !== "exchange_after_user",
               clientDisconnected: clientGoneAtDelivery,
               regenerate: Boolean(input.regenerateMessageId),
               impersonate: Boolean(input.impersonate),
