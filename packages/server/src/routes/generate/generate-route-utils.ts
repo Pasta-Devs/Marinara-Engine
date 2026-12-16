@@ -1240,7 +1240,8 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   // With "Drop in steps of" on, the tail is counted back from the newest message a summary covers, not from
   // the newest message: summarised messages then leave only on the turn a new summary is saved, the turn the
   // Past Events block changes anyway, and the history start holds still in between.
-  let cut = messages.length - tail;
+  const plainCut = messages.length - tail;
+  let cut = plainCut;
   if (normalizeHistoryDropStep(chatMeta.historyDropStep) > 1) {
     let newestCovered = -1;
     messages.forEach((message, index) => {
@@ -1250,9 +1251,10 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   }
   let backlog = 0;
   const kept = messages.filter((message, index) => {
+    // The backlog (unsummarised messages past the tail) does not depend on where steps put the cut.
+    if (index < plainCut && !covered.has(message.id) && !summarized.has(message.id)) backlog++;
     if (index >= cut) return true;
     if (covered.has(message.id)) return parseExtra(message.extra).visibilityManual === true;
-    if (!summarized.has(message.id)) backlog++;
     return true;
   });
   return { messages: kept, backlog };

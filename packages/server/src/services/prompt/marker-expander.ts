@@ -10,7 +10,7 @@ import {
   isExternallyImportedAgent,
   publicAgentOutput,
   resolveMacros,
-  steppedDropCount,
+  steppedCutIndex,
 } from "@marinara-engine/shared";
 import type {
   CharacterMacroProfile,
@@ -670,10 +670,7 @@ export async function expandChatHistory(
   // Limit messages if configured. The limit counts the whole history, before Recent History takes its share.
   // With "Drop in steps of", old messages leave a whole step at a time so the start stays put between steps.
   if (opts.maxMessages && opts.maxMessages > 0) {
-    const drop = Math.min(
-      messages.length - 1,
-      steppedDropCount(messages.length, opts.maxMessages, ctx.historyDropStep ?? 1),
-    );
+    const drop = steppedCutIndex(messages, opts.maxMessages, ctx.historyDropStep ?? 1);
     if (drop > 0) messages = messages.slice(drop);
   }
 

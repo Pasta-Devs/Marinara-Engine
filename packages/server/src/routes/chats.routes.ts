@@ -4977,6 +4977,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaPoolsLive,
             liveCharacterPoolKeys,
             chatMessages: mappedMessages,
+            historyDropStep: normalizeHistoryDropStep(chatMeta.historyDropStep),
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
             chatSummaryReaders: activeChatSummaryReaders,
