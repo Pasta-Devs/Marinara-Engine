@@ -8226,8 +8226,9 @@ function GameSurfaceComponent({
     [activeChatId, saveGameNpcsChange, localizeUi],
   );
 
-  // Each NPC's newest voice pick, by chat: only that pick's failed save may undo it.
-  const npcVoiceSavesRef = useRef(new Map<string, symbol>());
+  // Each NPC's newest voice pick, by chat, and the voice last saved for it: only that pick's failed save may undo it,
+  // and it goes back to that voice, never to an earlier pick still saving or failed.
+  const npcVoiceSavesRef = useRef(new Map<string, { save: symbol; saved: GameNpcVoice | null | undefined }>());
 
   const handleNpcVoiceChange = useCallback(
     async (npcName: string, voice: GameNpcVoice | null) => {
@@ -8257,21 +8258,25 @@ function GameSurfaceComponent({
         const gameStore = useGameModeStore.getState();
         if (gameStore.activeSessionChatId === chatId) gameStore.setNpcs(withVoice(gameStore.npcs, shown));
       };
-      const previousVoice = useGameModeStore
-        .getState()
-        .npcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
-      showVoice(voice);
       const saveKey = `${chatId}\n${target}`;
       const save = Symbol(saveKey);
-      npcVoiceSavesRef.current.set(saveKey, save);
+      const earlier = npcVoiceSavesRef.current.get(saveKey);
+      const saved = earlier
+        ? earlier.saved
+        : useGameModeStore.getState().npcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
+      npcVoiceSavesRef.current.set(saveKey, { save, saved });
+      showVoice(voice);
 
       try {
         // Saved in order after the game's other NPC saves and to its newest list, so a removal or look saving meanwhile
         // stays (#10924).
         await saveGameNpcsChange(chatId, (npcs) => withVoice(npcs, voice));
+        const pending = npcVoiceSavesRef.current.get(saveKey);
+        if (pending) pending.saved = voice;
       } catch (error) {
         // Undo the pick only while no newer pick for this NPC has replaced it, and on screen only in its own game.
-        if (npcVoiceSavesRef.current.get(saveKey) === save) showVoice(previousVoice);
+        const pending = npcVoiceSavesRef.current.get(saveKey);
+        if (pending?.save === save) showVoice(pending.saved);
         toastError(
           error,
           localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
@@ -8279,7 +8284,7 @@ function GameSurfaceComponent({
           }),
         );
       } finally {
-        if (npcVoiceSavesRef.current.get(saveKey) === save) npcVoiceSavesRef.current.delete(saveKey);
+        if (npcVoiceSavesRef.current.get(saveKey)?.save === save) npcVoiceSavesRef.current.delete(saveKey);
       }
     },
     [activeChatId, queryClient, saveGameNpcsChange, localizeUi],

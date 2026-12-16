@@ -731,7 +731,14 @@ function journalVoicePicker(chatId: string, npcs: GameNpc[]) {
     ...Object.keys(scope),
     `${compile(`const pick = ${pickVoiceCallback!.getText(surface)};`)}\nreturn pick;`,
   )(...Object.values(scope)) as (npcName: string, voice: GameNpcVoice | null) => Promise<void>;
-  return { pick, store, toasts, activeChatIdRef };
+  // GameSurface's own NPC list save, as a portrait upload makes it, and the list in the game's cached chat.
+  const saveNpcs = scope.saveGameNpcsChange as (
+    chatId: string,
+    change: (npcs: GameNpc[]) => GameNpc[],
+  ) => Promise<void>;
+  const cachedNpcs = () =>
+    (queryClient.getQueryData(chatKeys.detail(chatId)) as { metadata: { gameNpcs: GameNpc[] } }).metadata.gameNpcs;
+  return { pick, store, toasts, activeChatIdRef, saveNpcs, cachedNpcs };
 }
 const voiceA: GameNpcVoice = { id: "voice-a", source: "tts-source:elevenlabs" };
 const voiceB: GameNpcVoice = { id: "voice-b", source: "tts-source:elevenlabs" };
@@ -791,4 +798,32 @@ const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name =
   heldSaves.pop()!.fail();
   await pick;
   assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), "voice-a", "a failed pick goes back to the earlier voice");
+}
+
+// Two picks in a row whose saves both fail go back to the voice last saved (here the automatic one), not to the first
+// failed pick, on screen and in the cached chat. A portrait saved afterwards, with another game open, keeps that
+// voice (#10924).
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-f", [guardNpc]);
+  const first = picker.pick("Fatui Guard", voiceA);
+  const second = picker.pick("Fatui Guard", voiceB);
+  await settle();
+  heldSaves.shift()!.fail();
+  await first;
+  await settle();
+  heldSaves.shift()!.fail();
+  await second;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), undefined, "two failed picks go back to the saved voice");
+  assert.equal(voiceOf(picker.cachedNpcs(), "Fatui Guard"), undefined, "the cached chat goes back to it too");
+  picker.store.activeSessionChatId = "campaign-g";
+  picker.store.npcs = [];
+  const portrait = picker.saveNpcs("campaign-f", (npcs) => npcs.map((npc) => ({ ...npc, avatarUrl: "/guard.png" })));
+  await answerEveryHeldSave();
+  await portrait;
+  assert.deepEqual(
+    savedNpcs.map((npc) => [npc.avatarUrl, npc.ttsVoice?.id]),
+    [["/guard.png", undefined]],
+    "a later portrait saves the voice last saved",
+  );
 }
