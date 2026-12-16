@@ -242,14 +242,21 @@ function cleanJsonishResponse(raw: string): string {
 export function parseSummaryResponse(raw: string): DaySummaryEntry {
   const trimmed = raw.trim();
   const parsed = tryParseJsonRecord(cleanJsonishResponse(trimmed));
-  if (parsed) {
+  if (parsed && typeof parsed.summary === "string") {
     return {
-      summary: (typeof parsed.summary === "string" ? parsed.summary : trimmed).trim(),
+      summary: parsed.summary.trim(),
       keyDetails: Array.isArray(parsed.keyDetails)
         ? parsed.keyDetails.filter((detail): detail is string => typeof detail === "string" && detail.trim().length > 0)
         : [],
     };
   }
+  // JSON without a "summary" was cut off before it ("keyDetails" comes first) or never parsed. Saving the raw reply
+  // would store JSON as the summary and, for a week, replace that week's day summaries. Throwing records a failed
+  // run instead, which a later run retries.
+  if (/^(?:```|\{)/u.test(trimmed) || (parsed && "keyDetails" in parsed)) {
+    throw new Error('Summary reply was cut off or is not JSON with a "summary" field');
+  }
+  // A plain-prose reply is still a usable summary.
   return { summary: trimmed, keyDetails: [] };
 }
 
