@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 const APP_VERSION = (
@@ -161,6 +161,8 @@ test("intro dismissal persists on the server, across modes and fresh browsers de
     (["roleplay", "conversation", "game"] as const).map((mode) => createChat(request, mode)),
   );
   const freshContext = await browser.newContext({ viewport: page.viewportSize()! });
+  await syncUISettingsWithServer(page);
+  await syncUISettingsWithServer(freshContext);
   let releaseSettings!: () => void;
   const settingsGate = new Promise<void>((resolve) => {
     releaseSettings = resolve;

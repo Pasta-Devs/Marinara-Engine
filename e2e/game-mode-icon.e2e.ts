@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
-import { seedUIState } from "./ui-state-fixture";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 // The Game Mode Icon on the character and persona Stats tabs: what a card's fight token
@@ -138,6 +138,7 @@ test("Gallery uploads refuse a file that is not the image it claims @desktop-onl
 });
 
 test("A party token draws the card's Game Mode Icon over its avatar", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   const sprites = await page.evaluate(async () => {
     const module = (await import("/src/components/game/GameSurface.tsx" as string)) as unknown as {
@@ -180,6 +181,7 @@ test("A party token draws the card's Game Mode Icon over its avatar", async ({ p
 });
 
 test("A token whose picture no longer loads shows its fallback instead of a broken image", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   await prepareViteFixtureDependencies(page);
   await page.evaluate(async () => {
