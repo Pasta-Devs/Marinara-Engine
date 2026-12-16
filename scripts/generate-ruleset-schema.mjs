@@ -508,6 +508,8 @@ function oneSourceForCreature(node) {
   if (node.type !== "object" || !properties?.sheet || !properties.actions || !properties.tier) return;
   const casting = properties.spellcasting;
   casting.properties.spells.uniqueItems = true;
+  // Each habitat once (1.863).
+  if (properties.habitats) properties.habitats.uniqueItems = true;
   casting.allOf = [
     {
       if: { required: ["coven"] },

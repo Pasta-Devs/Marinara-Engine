@@ -4,116 +4,98 @@
  *
  *   - They parse; an unknown habitat, a habitat named twice, `wild: true` and a `wildLevels` whose lowest is
  *     above its highest are refused.
- *   - A package that ships any of them declares 1.863, inline or in a catalog file.
+ *   - A package that ships any of them declares 1.863, inline or in a catalog file; a `$comment` holding them
+ *     is not a use.
  *   - A ruleset without them parses and installs as before.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { parseRulesetDefinition } from "../../../packages/shared/src/index.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed, refused } from "../fixtures/ruleset-harness.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-wild-keys-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const doc = (edit?: (doc: Record<string, any>) => void) => {
+  const document = JSON.parse(fiveEText) as Record<string, any>;
+  edit?.(document);
+  return document;
+};
+const creatures = (d: Record<string, any>) => d.catalogs.find((one: { holds?: string }) => one.holds === "creatures");
+const creature = (d: Record<string, any>) => creatures(d).entries[0].creature;
+const gate = (minor: number, document: unknown, files?: Map<string, unknown>) =>
+  getCapabilityPackageInstallIssue(manifest(minor) as any, document, files);
+const carriers: [string, (d: Record<string, any>) => void][] = [
+  ["a creature's habitats", (d) => void (creature(d).habitats = ["forest"])],
+  ["a creature kept out of the wild", (d) => void (creature(d).wild = false)],
+  ["the threat scale's wildLevels", (d) => void (d.combat.threat.wildLevels = [1, 20])],
+];
 
-try {
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
-  const baseText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
-  const doc = (edit?: (doc: Record<string, any>) => void) => {
-    const document = JSON.parse(baseText) as Record<string, any>;
-    edit?.(document);
-    return document;
-  };
-  const creature = (d: Record<string, any>) =>
-    d.catalogs.find((one: { holds?: string }) => one.holds === "creatures").entries[0].creature;
-  const parses = (document: unknown) => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  };
-  const refused = (document: unknown, what: string) =>
-    assert.equal(parseRulesetDefinition(document).ok, false, `${what} is refused`);
-
-  // ── Parse ──
-  parses(doc());
-  parses(
-    doc((d) => {
-      creature(d).habitats = ["forest", "swamp"];
-      creature(d).wild = false;
-      d.combat.threat.wildLevels = [1, 20];
-    }),
-  );
-  refused(
-    doc((d) => void (creature(d).habitats = ["moon"])),
-    "an unknown habitat",
-  );
-  refused(
-    doc((d) => void (creature(d).habitats = ["forest", "forest"])),
-    "a habitat named twice",
-  );
-  refused(
-    doc((d) => void (creature(d).habitats = [])),
-    "no habitats",
-  );
-  refused(
-    doc((d) => void (creature(d).wild = true)),
-    "wild: true",
-  );
-  refused(
-    doc((d) => void (d.combat.threat.wildLevels = [9, 2])),
-    "wildLevels with its lowest above its highest",
-  );
-
-  // ── The package gate ──
-  const manifest = (minor: number) => ({
-    schemaVersion: 2,
-    capabilityApi: { major: 1, minor },
-    builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
-    id: "ruleset-wild-keys",
-    name: "Ruleset wild keys",
-    version: "0.1.0",
-    description: "A packaged ruleset whose bestiary lives in the wild.",
-    engine: { min: "2.4.6", maxExclusive: "4.0.0" },
-    kind: ["ruleset"],
-    entrypoints: {},
-    contributions: { assets: { paths: ["ruleset.json"] } },
-    files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-    permissions: [],
-    restartRequired: false,
-  });
-  const gate = (minor: number, document: unknown, files?: Map<string, unknown>) =>
-    getCapabilityPackageInstallIssue(manifest(minor) as any, document, files);
-  const carriers: [string, (d: Record<string, any>) => void][] = [
-    ["a creature's habitats", (d) => void (creature(d).habitats = ["forest"])],
-    ["a creature kept out of the wild", (d) => void (creature(d).wild = false)],
-    ["the threat scale's wildLevels", (d) => void (d.combat.threat.wildLevels = [1, 20])],
-  ];
-  for (const [what, edit] of carriers) {
-    const document = doc(edit);
-    assert.match(gate(862, document) ?? "", /capabilityApi 1\.863/, `${what} is gated`);
-    assert.doesNotMatch(gate(863, document) ?? "", /1\.863/, `${what} installs at 1.863`);
-  }
-  // In a catalog file as well as inline.
+await runNamedCases([
   {
-    const ruleset = doc();
-    const catalog = ruleset.catalogs.find((one: { holds?: string }) => one.holds === "creatures");
-    const file = { ...catalog, entries: structuredClone(catalog.entries) };
-    file.entries[0].creature.habitats = ["mountain"];
-    const files = new Map<string, unknown>([["creatures.json", file]]);
-    assert.match(gate(862, ruleset, files) ?? "", /capabilityApi 1\.863/, "a catalog file's habitats are gated");
-  }
-  // Without them, as before.
-  assert.doesNotMatch(gate(862, doc()) ?? "", /1\.863/, "a ruleset without the keys installs below 1.863");
-
-  console.log("Ruleset wild keys: parse and package gate passed.");
-} finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
-}
+    name: "the keys parse",
+    run: () => {
+      parsed(doc());
+      parsed(
+        doc((d) => {
+          creature(d).habitats = ["forest", "swamp"];
+          creature(d).wild = false;
+          d.combat.threat.wildLevels = [1, 20];
+        }),
+      );
+    },
+  },
+  {
+    name: "bad values are refused",
+    run: () => {
+      refused(
+        doc((d) => void (creature(d).habitats = ["moon"])),
+        /habitats/u,
+      );
+      refused(
+        doc((d) => void (creature(d).habitats = ["forest", "forest"])),
+        /Name each once/u,
+      );
+      refused(
+        doc((d) => void (creature(d).habitats = [])),
+        /habitats/u,
+      );
+      refused(
+        doc((d) => void (creature(d).wild = true)),
+        /wild/u,
+      );
+      refused(
+        doc((d) => void (d.combat.threat.wildLevels = [9, 2])),
+        /lowest is above the highest/u,
+      );
+    },
+  },
+  ...carriers.map(([what, edit]) => ({
+    name: `${what} needs 1.863`,
+    run: () => {
+      const document = doc(edit);
+      assert.match(gate(862, document) ?? "", /capabilityApi 1\.863/u);
+      assert.equal(gate(863, document), null);
+    },
+  })),
+  {
+    name: "a catalog file's habitats need 1.863",
+    run: () => {
+      const ruleset = doc();
+      const catalog = creatures(ruleset);
+      const file = { ...catalog, entries: structuredClone(catalog.entries) };
+      file.entries[0].creature.habitats = ["mountain"];
+      const files = new Map<string, unknown>([["creatures.json", file]]);
+      assert.match(gate(862, ruleset, files) ?? "", /capabilityApi 1\.863/u);
+      assert.equal(gate(863, ruleset, files), null);
+    },
+  },
+  {
+    name: "a $comment holding the keys is not a use",
+    run: () => {
+      const document = doc((d) => void (creatures(d).entries[0].$comment = { creature: { wild: false } }));
+      assert.equal(gate(862, document), null);
+    },
+  },
+  {
+    name: "without the keys, as before",
+    run: () => assert.equal(gate(862, doc()), null),
+  },
+]);

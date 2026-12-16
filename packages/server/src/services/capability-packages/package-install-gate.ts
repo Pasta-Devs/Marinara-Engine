@@ -7855,7 +7855,8 @@ function carriesContestDc862(document: unknown): boolean {
   });
 }
 
-/** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. */
+/** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
+ *  `$comment` is dropped before the ruleset is read, so what one holds is never a key. */
 function carriesCreatureWild863(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesCreatureWild863(one, depth + 1));
@@ -7863,7 +7864,8 @@ function carriesCreatureWild863(value: unknown, depth = 0): boolean {
   if (!record) return false;
   const creature = plainRecord(record.creature);
   if (creature && (creature.habitats !== undefined || creature.wild !== undefined)) return true;
-  return featureValues(record).some((one) => carriesCreatureWild863(one, depth + 1));
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesCreatureWild863(one, depth + 1));
 }
 
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
