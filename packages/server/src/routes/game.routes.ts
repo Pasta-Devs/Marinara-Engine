@@ -3868,7 +3868,14 @@ export async function runGameChatStream(
   }
 }
 
-function createResponseAbortTracker(reply: FastifyReply | null, timeoutMs: number, label: string) {
+/** `setting` names the Request timeouts row `timeoutMs` comes from, so running out answers the 504 the Game wait
+ *  answers (#10923); without it the timer raises a plain Error. */
+function createResponseAbortTracker(
+  reply: FastifyReply | null,
+  timeoutMs: number,
+  label: string,
+  setting?: GameGenerationTimeoutSetting,
+) {
   const controller = new AbortController();
   let finished = false;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -3879,7 +3886,11 @@ function createResponseAbortTracker(reply: FastifyReply | null, timeoutMs: numbe
     if (controller.signal.aborted) return;
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => {
-      abort(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`));
+      abort(
+        setting
+          ? new GameGenerationTimeoutError(label, timeoutMs, setting)
+          : new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`),
+      );
     }, timeoutMs);
     timeout.unref?.();
   };
@@ -8668,8 +8679,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const provider = await createGameMainProvider(connections, conn, baseUrl);
 
       const conclusionTimeoutMs = getChatGenerationTimeoutMs();
-      // Only the time limit stops it: a client that goes away (#10901) still gets its summary saved.
-      const conclusionAbort = createResponseAbortTracker(null, conclusionTimeoutMs, "Game session conclusion");
+      // Only the time limit stops it: a client that goes away (#10901) still gets its summary saved. A model that
+      // never answers runs this timer out before the Game wait, so it raises the same timeout (#10923).
+      const conclusionAbort = createResponseAbortTracker(null, conclusionTimeoutMs, "Game session conclusion", "chat");
       const conclusionOptions = gameGenOptions(
         conn.model,
         {
