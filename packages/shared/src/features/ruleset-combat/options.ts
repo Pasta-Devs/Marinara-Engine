@@ -2178,6 +2178,10 @@ function contestSide(
  * four results and the roll reads them for this contest: one against the target's own DC, or one that
  * says what a critical does. The actor's single die face by face, with all it adds, through the fight's
  * own bands, as the roll reads them. Undefined for every other contest, which is won or lost.
+ *
+ *  ponytail: check floors and bonuses held back for after the roll are left out, as in every other
+ *  contest forecast, so the odds run low when either is in play. The upgrade path is to raise each
+ *  face by the floors and spend an eligible rescue before reading its band, for all contests at once.
  */
 export function rulesetContestResults(
   definition: RulesetDefinition,
