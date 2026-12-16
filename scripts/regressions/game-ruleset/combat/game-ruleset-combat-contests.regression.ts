@@ -1376,6 +1376,35 @@ try {
       );
       assert.equal(holds(high.step.state, "fighter", "inspired").length, 1, "and the 10 is kept");
     }
+    // Where a success needs a margin far past the DC, a bonus held back whose most reaches it is still spent:
+    // 2 + 7 against DC 10, a success at 150 over, and 10d20 held back.
+    {
+      const far = variant(
+        fiveEText,
+        (doc) => {
+          withContests([trip()])(doc);
+          doc.resolution.outcomes.tiers = [
+            { id: "critical_success", label: "Critical success", atLeast: 300, success: true, critical: true },
+            { id: "success", label: "Success", atLeast: 150, success: true },
+            { id: "failure", label: "Failure", atLeast: -9 },
+            { id: "critical_failure", label: "Critical failure", critical: true },
+          ];
+          doc.sheet.live.conditions.push({ id: "surging", label: "Surging" });
+          doc.combat.conditions.push({
+            condition: "surging",
+            modifiers: [{ to: "checks", dice: "10d20", rescue: true }],
+          });
+        },
+        "a success far past the DC",
+      );
+      const state = opened(far);
+      who(state, "fighter").tracked.push({ condition: "surging", rounds: null });
+      who(state, "target").saves.dex_save = 0;
+      const step = roll(far, state, "trip", "target", 2, ...Array<number>(10).fill(20));
+      const contest = eventsOf(step.events, "contest")[0]!;
+      assert.deepEqual([contest.attacker.total, contest.band, contest.winner], [209, "success", "actor"]);
+      assert.deepEqual(holds(step.state, "fighter", "surging"), [], "the dice held back were spent");
+    }
 
     // What a contest deals is harm the target may answer, and harm that sets off what it holds in store for
     // whoever harms it, as any action's damage is; a result that deals none asks nothing.
@@ -1414,6 +1443,31 @@ try {
         cast.map((event) => [event.actorId, event.targetId]),
         [["target", "fighter"]],
         "what it holds in store goes off at whoever harmed it",
+      );
+
+      // What the harm ended is over before the target is asked: a daze that stops it answering, and that ends
+      // when the fighter's side harms it, no longer stops it.
+      const dazing = variant(
+        fiveEText,
+        (doc) => {
+          withContests([trip()])(doc);
+          doc.sheet.live.conditions.push({ id: "dazed", label: "Dazed" });
+          doc.combat.conditions.push({
+            condition: "dazed",
+            effects: ["cannot-react"],
+            endsWhen: ["harmed-by-source-side"],
+          });
+        },
+        "a daze that harm ends",
+      );
+      const dazed = opened(dazing, [parry, retort]);
+      who(dazed, "target").tracked.push({ condition: "dazed", rounds: null, source: "fighter" });
+      const woken = roll(dazing, dazed, "trip", "target", 18, 4);
+      assert.deepEqual(holds(woken.state, "target", "dazed"), [], "the harm ended the daze");
+      assert.deepEqual(
+        [woken.state.window?.trigger.kind, woken.state.window?.waiting],
+        ["harmed", ["target"]],
+        "and the target may answer being harmed",
       );
     }
 
@@ -1638,7 +1692,6 @@ try {
       const option = rulesetCombatOptions(eased, opened(eased), "fighter").find((one) => one.id === "contest:trip")!;
       assert.equal(option.forecast?.hitChance, 0.878, "and the menu says the same, to three places");
     }
-
     // Opponents weigh all four results: a likely critical failure on itself makes the contest worth less,
     // what a critical success deals is damage, and what it sets up stays between 0 and 0.3.
     {
@@ -1797,6 +1850,62 @@ try {
       assert.ok(
         !ranked(jabbing, "jab", pulling, spare).some((one) => one.candidate.targetId === "target"),
         "a Jab, which strikes no blow, is not pulled",
+      );
+
+      // What a critical success deals counts whether or not the contest sets anything up: breaking free of the
+      // target's grip, or tripping one the fighter already drags along.
+      const twist = {
+        id: "twist",
+        label: "Twist",
+        budget: "action",
+        attacker: { checks: ["might"] },
+        defenderDc: { save: "dex_save" },
+        onWin: { ends: [{ condition: "grappled", on: "actor" }] },
+        onCriticalWin: { ends: [{ condition: "grappled", on: "actor" }], damage: { flat: 6, type: "bludgeoning" } },
+      };
+      const twisted = weighed(rules([twist]), "twist", (state) => {
+        who(state, "fighter").tracked.push({ condition: "grappled", rounds: null, source: "target" });
+      });
+      near(twisted.candidate.damage, 0.15 * (6 / 30), "6 on a critical success, 15% of the time");
+      const dragging = variant(
+        fiveEText,
+        (doc) => {
+          withContests([trip()])(doc);
+          doc.combat.conditions.find((one: { condition: string }) => one.condition === "grappled").dragged = {};
+        },
+        "a grip that drags",
+      );
+      const dragged = weighed(dragging, "trip", (state) => {
+        who(state, "target").tracked.push({ condition: "grappled", rounds: null, source: "fighter" });
+      });
+      near(dragged.candidate.damage, 0.15 * (3.5 / 30), "1d6 on a critical success at one already held");
+      assert.equal(dragged.candidate.setup ?? 0, 0, "and nothing set up on one already held");
+
+      // Fire that stops a regeneration is worth what it stops, but drops the target only by what it deals: 1 fire
+      // on 5 health, regeneration 10 stopped, is no killing blow.
+      const scorch = {
+        id: "scorch",
+        label: "Scorch",
+        budget: "action",
+        attacker: { checks: ["might"] },
+        defenderDc: { save: "dex_save" },
+        onWin: { damage: { flat: 1, type: "fire" } },
+      };
+      const scorching = rules([scorch], false);
+      const singed = (regrows: boolean) => (state: RulesetEncounterState) => {
+        frail(state);
+        who(state, "target").health = { value: 5, max: 30, temp: 0 };
+        if (regrows) who(state, "target").block!.regenerates = { flat: 10, stoppedBy: ["fire"] } as never;
+      };
+      const stopping = ranked(scorching, "scorch", singed(true), spare).find(
+        (one) => one.candidate.targetId === "target" && !one.candidate.action.to,
+      );
+      assert.ok(stopping, "1 fire on 5 health is kept under orders to spare");
+      assert.equal(stopping.candidate.finish, undefined, "and does not finish the target");
+      const plain = weighed(scorching, "scorch", singed(false), spare);
+      assert.ok(
+        (stopping.candidate.damage ?? 0) > (plain.candidate.damage ?? 0),
+        `the stopped regeneration still counts: ${stopping.candidate.damage} against ${plain.candidate.damage}`,
       );
     }
   }

@@ -5434,17 +5434,18 @@ function rulesetCandidatesFrom(
         // A treatment is weighed as the heal it stands in for.
         const care = steadies ? 1 : treats ? 0.5 : 0;
         // Read off four results (1.862): each weighed by its own chance, a critical failure's cost to
-        // itself taken off, and what a success deals counted as damage.
-        const results =
-          !ally && !mine && !frees
-            ? rulesetContestResults(definition, combat, actor, target, contest, encounter, own)
-            : undefined;
+        // itself taken off, and what a success deals counted as damage. What it sets up is weighed so only
+        // where it sets anything up; what it deals counts either way.
+        const results = !ally
+          ? rulesetContestResults(definition, combat, actor, target, contest, encounter, own)
+          : undefined;
+        const banded = !!results && !mine && !frees;
         const share = (success: boolean, critical: boolean) =>
           (results ?? []).reduce(
             (sum, one) => (one.success === success && one.critical === critical ? sum + one.chance : sum),
             0,
           );
-        const setup = results
+        const setup = banded
           ? weighContestResults(definition, combat, encounter, actor, contest, share, resultWorth)
           : worth * chance;
         // What a won result deals, by its own chance: a critical success's, else winning's.
@@ -5463,7 +5464,7 @@ function rulesetCandidatesFrom(
                 : [[chance, contest]],
             );
         const damage = harm?.damage ?? 0;
-        if ((results ? setup <= 0 : worth <= 0) && damage <= 0 && care <= 0) continue;
+        if ((banded ? setup <= 0 : worth <= 0) && damage <= 0 && care <= 0) continue;
         candidates.push({
           action: {
             choice: { actorId, optionId: option.id, targetIds: [targetId], ...paying(way) },
@@ -6158,7 +6159,8 @@ type RulesetBlowEdge = { way: "vulnerable" | "stops" | "suits"; damageType: stri
  * which reads only its first target, does not. And where one of the blow's types, or of the harm a
  * condition it puts on deals (alchemist's fire), stops it regenerating, what it would have regained
  * besides, whatever the ruleset calls them. The menu's forecast leaves a target's hide out (it
- * cannot promise what the player has not found out); the Engine's own side reads it.
+ * cannot promise what the player has not found out); the Engine's own side reads it. `dealt` is the
+ * harm alone, without what a stopped regeneration is worth, for whether it drops them.
  */
 function rulesetAverageAgainst(
   definition: RulesetDefinition,
@@ -6167,9 +6169,9 @@ function rulesetAverageAgainst(
   target: RulesetCombatant,
   action: RulesetCombatAction,
   average: number,
-): { worth: number; edge?: RulesetBlowEdge } {
+): { worth: number; dealt: number; edge?: RulesetBlowEdge } {
   const damage = action.damage;
-  if (!damage || rulesetCombatIsPool(combat)) return { worth: average };
+  if (!damage || rulesetCombatIsPool(combat)) return { worth: average, dealt: average };
   const hide = rulesetCombatHide(definition, target, encounter);
   const listed = (list: ReadonlyArray<string | { type: string; except: string[] }>, type: string) =>
     list.some((entry) => (typeof entry === "string" ? entry : entry.type).trim().toLowerCase() === type);
@@ -6218,7 +6220,8 @@ function rulesetAverageAgainst(
     const type = combat.conditions?.find((entry) => entry.condition === applied.condition)?.harms?.type;
     if (type?.trim()) harmTypes.add(type.trim().toLowerCase());
   }
-  if (worth <= 0 && harmTypes.size === 0) return { worth, ...(edge ? { edge } : {}) };
+  const dealt = worth;
+  if (worth <= 0 && harmTypes.size === 0) return { worth, dealt, ...(edge ? { edge } : {}) };
   for (const regenerates of rulesetRegenerations(definition, combat, target, encounter)) {
     const stopper = regenerates.stoppedBy
       ?.map((type) => type.trim().toLowerCase())
@@ -6231,7 +6234,7 @@ function rulesetAverageAgainst(
     edge = { way: "stops", damageType: stopper };
     break;
   }
-  return { worth, ...(edge ? { edge } : {}) };
+  return { worth, dealt, ...(edge ? { edge } : {}) };
 }
 
 /** An amount's average, nothing for one that has none or is written loosely. */
@@ -6596,20 +6599,21 @@ function weighContestHarm(
       flat: (dice?.flat ?? 0) + (damage.flat ?? 0),
       ...(damage.type ? { type: damage.type } : {}),
     };
-    const average = rulesetAverageAgainst(
+    // Worth what a regeneration it stops would regain, but drops them only by what it deals.
+    const { worth, dealt } = rulesetAverageAgainst(
       definition,
       combat,
       encounter,
       target,
       { damage: amount } as RulesetCombatAction,
       rulesetAverageDamage(amount),
-    ).worth;
-    expected += chance * average;
-    if (average >= left) finish += chance;
+    );
+    expected += chance * worth;
+    if (dealt >= left) finish += chance;
     const most = rulesetCombatIsPool(combat)
-      ? Math.max(average, rulesetPoolDamageMost(amount))
-      : average * rulesetDamageCeiling(amount);
-    if (average > 0 && most >= left) drops = true;
+      ? Math.max(dealt, rulesetPoolDamageMost(amount))
+      : dealt * rulesetDamageCeiling(amount);
+    if (dealt > 0 && most >= left) drops = true;
   }
   const damage =
     expected > 0 ? Math.min(2, expected / rulesetSideHealthMean(definition, combat, encounter, target.side)) : 0;

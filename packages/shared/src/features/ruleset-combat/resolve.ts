@@ -9650,6 +9650,8 @@ function applyChoice(
     // Whoever they laid hands on answers a touch (1.527), won or lost: Heated Body.
     if (workingTargets[0]) answerHit(ctx, workingTargets[0], working, action, true);
     holderActed(ctx, working, action, before);
+    // What the harm ended is over first, as after a blow: a daze the harm broke stops no answer.
+    for (const end of ctx.harmEndings.splice(0)) end();
     // Whoever its result hurt is asked about being hurt, as after any action's harm.
     if (harmed && rulesetEncounterOutcome(ctx.state) === "ongoing")
       openMoment(
@@ -10617,12 +10619,17 @@ function resolveContest(
   const meets = (total: number, face?: number) =>
     bands ? bandAt(total, face).success : total > defender.total || (total === defender.total && actorTies);
   // Where it reads four results, what the actor falls short by is what its band needs, the natural
-  // moving it included: a total that meets the number off the lowest face may still fail.
+  // moving it included: a total that meets the number off the lowest face may still fail. The band
+  // changes only where the measure reaches a band's floor, so those are the amounts tried.
   const actorShort = () => {
     if (!bands) return defender.total - attacker.total + (actorTies ? 0 : 1);
-    const most = Math.max(0, escapeDc! - attacker.total) + 100;
-    for (let more = 0; more <= most; more++) if (meets(attacker.total + more)) return more;
-    return Infinity;
+    const reaches = bands.tiers.flatMap((tier) =>
+      tier.on || tier.atLeast === undefined
+        ? []
+        : [(bands.by === "total" ? tier.atLeast : tier.atLeast + escapeDc!) - attacker.total],
+    );
+    const tries = [0, ...reaches.filter((more) => more > 0)].sort((a, b) => a - b);
+    return tries.find((more) => meets(attacker.total + more)) ?? Infinity;
   };
   rescue(actor, attacker, actorShort());
   if (theirs) rescue(target, defender, attacker.total - defender.total + (actorTies ? 1 : 0));
