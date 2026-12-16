@@ -224,6 +224,30 @@ export function roleplayDmContextPromptLine(
   return `(Context from ${source}, not a message in this chat. ${personaName} wrote there: ${text})`;
 }
 
+/**
+ * The prompt line for a persisted Conversation chat-game result row (#10864): keeps the deterministic outcome
+ * (and final board/score summary) in chronological chat history rather than letting it vanish when the board closes.
+ */
+export function turnGameResultPromptLine(
+  message: ConversationHistoryMessage | null | undefined,
+  preparedContent?: unknown,
+): string | null {
+  if (message?.role !== "system") return null;
+  const result = parseExtra(message.extra).turnGameResult as
+    { gameLabel?: unknown; gameType?: unknown; status?: unknown } | null | undefined;
+  if (!result || typeof result !== "object") return null;
+  const text = stripConversationPromptTimestamps(
+    String(typeof preparedContent === "string" ? preparedContent : (message.content ?? "")),
+  ).trim();
+  if (!text) return null;
+  const label =
+    (typeof result.gameLabel === "string" && result.gameLabel.trim()) ||
+    (typeof result.gameType === "string" && result.gameType.trim()) ||
+    "Chat game";
+  const prefix = result.status === "resigned" ? `Chat game ended early — ${label}` : `Chat game result — ${label}`;
+  return text.includes("\n") ? `(${prefix})\n${text}` : `(${prefix}: ${text})`;
+}
+
 function hasTaggedConversationMembershipEvent(message: ConversationHistoryMessage | null | undefined): boolean {
   const taggedEvent = parseExtra(message?.extra).conversationMembershipEvent;
   return taggedEvent === "joined" || taggedEvent === "left";
@@ -332,8 +356,9 @@ export async function prepareConversationPromptHistory(args: {
     messages: summarySourceMessages.map((message) => ({
       id: typeof message.id === "string" ? message.id : undefined,
       role: String(message.role ?? ""),
-      // A Roleplay DM context row is summarized as the labelled line the prompt shows, not as a bare "System" line.
+      // Roleplay DM context and turn-game result rows are summarized as their labelled prompt lines, not bare System lines.
       content:
+        turnGameResultPromptLine(message) ??
         roleplayDmContextPromptLine(message, args.personaName) ??
         (typeof message.content === "string" ? message.content : String(message.content ?? "")),
       characterId: typeof message.characterId === "string" ? message.characterId : null,
@@ -539,27 +564,35 @@ function bucketConversationHistory(args: {
 
   for (let i = 0; i < args.finalMessages.length; i++) {
     const raw = args.chatMessages[i];
-    const dmContextLine = roleplayDmContextPromptLine(raw, args.personaName, args.finalMessages[i]!.content);
-    const msg = dmContextLine === null ? args.finalMessages[i]! : { ...args.finalMessages[i]!, content: dmContextLine };
+    const gameResultLine = turnGameResultPromptLine(raw, args.finalMessages[i]!.content);
+    const dmContextLine =
+      gameResultLine === null
+        ? roleplayDmContextPromptLine(raw, args.personaName, args.finalMessages[i]!.content)
+        : null;
+    const inlineSystemLine = gameResultLine ?? dmContextLine;
+    const msg =
+      inlineSystemLine === null ? args.finalMessages[i]! : { ...args.finalMessages[i]!, content: inlineSystemLine };
     const membershipEvent = resolveConversationMembershipHistoryEvent(raw);
     const isLegacySetupMembershipEvent =
       membershipEvent !== null &&
       !hasTaggedConversationMembershipEvent(raw) &&
       (firstConversationTurnIndex < 0 || i < firstConversationTurnIndex);
     if (isLegacySetupMembershipEvent) continue;
-    // A Roleplay DM context row ages out with its day like a narrator message.
+    // Roleplay DM context and chat-game result rows age out with their day like narrator messages.
     const narratorTimestamp =
-      (raw?.role === "narrator" || dmContextLine !== null) && raw?.createdAt ? new Date(raw.createdAt as string) : null;
+      (raw?.role === "narrator" || inlineSystemLine !== null) && raw?.createdAt
+        ? new Date(raw.createdAt as string)
+        : null;
     const isPastNarratorHistory =
       msg.role === "system" &&
       narratorTimestamp !== null &&
       Number.isFinite(narratorTimestamp.getTime()) &&
       !args.isSameDay(narratorTimestamp);
-    // A Roleplay DM's context line stays in the history before the DM, also on its own day (#10825): pushed out as
-    // a system row, it ended up folded into the system prompt.
+    // Inline system cards stay in chronological history on their own day (#10825, #10864): pushed out as
+    // a bare system row, they ended up folded into the system prompt.
     if (
       !raw?.createdAt ||
-      (msg.role === "system" && !isPastNarratorHistory && membershipEvent === null && dmContextLine === null)
+      (msg.role === "system" && !isPastNarratorHistory && membershipEvent === null && inlineSystemLine === null)
     ) {
       if (currentBucket) {
         buckets.push(currentBucket);
@@ -573,6 +606,7 @@ function bucketConversationHistory(args: {
     let author: string;
     if (membershipEvent !== null) author = "System";
     else if (raw.role === "narrator") author = "Narrator";
+    else if (gameResultLine !== null) author = "Game";
     else if (dmContextLine !== null) author = "Context";
     else if (msg.role === "user") author = args.personaName;
     else {
@@ -596,7 +630,7 @@ function bucketConversationHistory(args: {
       );
       buckets.push({
         ...msg,
-        role: membershipEvent !== null || dmContextLine !== null ? "user" : msg.role,
+        role: membershipEvent !== null || inlineSystemLine !== null ? "user" : msg.role,
         content: `[${args.fmtTime(ts)}] ${promptContent}`,
       });
       continue;

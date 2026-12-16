@@ -95,7 +95,7 @@ export async function turnGamesRoutes(app: FastifyInstance) {
   // Resign / end the game.
   app.post("/:chatId/resign", async (req) => {
     const { chatId } = req.params as { chatId: string };
-    await resignTurnGame(app.db, chatId);
-    return { ok: true };
+    const { resultMessage } = await resignTurnGame(app.db, chatId);
+    return { ok: true, ...(resultMessage ? { resultMessage } : {}) };
   });
 }
