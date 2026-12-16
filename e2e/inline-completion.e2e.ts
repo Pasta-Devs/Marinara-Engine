@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -10,6 +10,9 @@ test("name completion continues through spaces and accepts the complete name", a
   expect(created.ok()).toBe(true);
   const { id } = (await created.json()) as { id: string };
   try {
+    // Nothing here closes the chat list, so the page would save it open as the shared server's settings for the specs
+    // after it.
+    await isolateSyncedUISettings(page);
     await seedUIState(page, { hasCompletedOnboarding: true, omnibarAsideEnabled: false });
     await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
     await page.goto("/");
