@@ -183,6 +183,7 @@ import {
 } from "../../hooks/use-characters";
 import { createInputMacroResolverForChat, expandMessageIncludes, VARIABLE_WRITE_MACRO_RE } from "../../lib/chat-macros";
 import { parseChatMetadata } from "../../lib/chat-display";
+import { trackChatMetadataSave } from "../../lib/chat-metadata-save-barrier";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
 import { describeError, toastError, type DescribedError } from "../../lib/error-text";
@@ -8138,24 +8139,80 @@ function GameSurfaceComponent({
     ],
   );
 
-  const handleRemoveNpcFromJournal = useCallback(
-    async (npcName: string) => {
-      if (!activeChatId) return;
+  /**
+   * One change to a game's NPC list, saved after the game's earlier metadata saves and made to the list as it is when
+   * it is sent, so it never sends a list from before one of them: two looks saved at once both stay, and an NPC
+   * removed while a look saves stays removed (#10910). The list on screen gets the same change, only while that game
+   * is still open.
+   */
+  const saveGameNpcsChange = useCallback(
+    (chatId: string, change: (npcs: GameNpc[]) => GameNpc[], changeJournal?: (journal: unknown) => unknown) =>
+      trackChatMetadataSave(chatId, async () => {
+        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
+        // Without the game's chat there is no list to change, and sending one would empty it.
+        if (!cached) throw new Error();
+        const metadata = parseChatMetadata(cached.metadata);
+        const gameStore = useGameModeStore.getState();
+        // The open game's list keeps portraits its cached chat may not have yet.
+        const npcs = gameStore.activeSessionChatId === chatId ? gameStore.npcs : metadata.gameNpcs;
+        if (!Array.isArray(npcs)) throw new Error();
+        await updateChatMetadata.mutateAsync({
+          id: chatId,
+          gameNpcs: change(npcs),
+          ...(changeJournal ? { gameJournal: changeJournal(metadata.gameJournal) } : {}),
+        });
+        const latest = useGameModeStore.getState();
+        if (latest.activeSessionChatId === chatId) latest.setNpcs(change(latest.npcs));
+      }),
+    [queryClient, updateChatMetadata],
+  );
+
+  /** The player's own look for an NPC (#10908). Empty text clears it, so pictures use the description again. */
+  const handleNpcImageAppearanceSave = useCallback(
+    async (npcName: string, imageAppearance: string) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
 
       const target = normalizeGameNpcJournalName(npcName);
       if (!target) return;
 
-      const currentNpcs = useGameModeStore.getState().npcs;
-      const nextNpcs = currentNpcs.filter((npc) => normalizeGameNpcJournalName(npc.name) !== target);
-      const prunedJournal = pruneGameJournalNpc(chatMeta.gameJournal, npcName);
+      const look = imageAppearance.trim();
+      try {
+        await saveGameNpcsChange(chatId, (npcs) =>
+          npcs.map((npc) => {
+            if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+            const { imageAppearance: _previous, ...rest } = npc;
+            return look ? { ...rest, imageAppearance: look } : rest;
+          }),
+        );
+      } catch (error) {
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.npcImageAppearanceSaveFailed", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+        throw error;
+      }
+    },
+    [activeChatId, saveGameNpcsChange, localizeUi],
+  );
+
+  const handleRemoveNpcFromJournal = useCallback(
+    async (npcName: string) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
 
       try {
-        await updateChatMetadata.mutateAsync({
-          id: activeChatId,
-          gameNpcs: nextNpcs,
-          gameJournal: prunedJournal,
-        });
-        useGameModeStore.getState().setNpcs(nextNpcs);
+        // In the same queue as look saves, so a look saving meanwhile cannot bring the NPC back.
+        await saveGameNpcsChange(
+          chatId,
+          (npcs) => npcs.filter((npc) => normalizeGameNpcJournalName(npc.name) !== target),
+          (journal) => pruneGameJournalNpc(journal, npcName),
+        );
         toast.success(
           localizeUi("ui.game.gamesurfacecomponent.value1RemovedFromTheNpcJournal", {
             value1: cleanGameNpcDisplayName(npcName),
@@ -8169,7 +8226,7 @@ function GameSurfaceComponent({
         throw error;
       }
     },
-    [activeChatId, chatMeta.gameJournal, updateChatMetadata, localizeUi],
+    [activeChatId, saveGameNpcsChange, localizeUi],
   );
 
   // Voice picks save one after another, so an older pick's NPC list never lands after a newer one's.
@@ -13688,6 +13745,8 @@ function GameSurfaceComponent({
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <Suspense fallback={null}>
               <GameJournal
+                // Another game opens a fresh Journal, so nothing half-written follows the player there.
+                key={activeChatId}
                 chatId={activeChatId}
                 rulesetPin={chatMeta.gameRuleset}
                 hasWorld={Boolean(chatMeta.gameWorld)}
@@ -13701,6 +13760,7 @@ function GameSurfaceComponent({
                 onNpcPortraitGenerate={handleNpcPortraitGenerate}
                 npcPortraitGenerationEnabled={gameImageGenerationEnabled}
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
+                onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
                 onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
