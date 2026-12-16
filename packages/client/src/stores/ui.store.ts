@@ -2498,10 +2498,10 @@ export function normalizeConnectionEditorFloat(value: unknown): ConnectionEditor
   };
 }
 
-/** A resizable dialog's size (Modal `resizeKey`, #10903), in CSS px. */
+/** A resizable dialog's size (Modal `resizeKey`, #10903), in CSS px; only the sides it was resized on. */
 export interface ModalSize {
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
 }
 
 /** Saved dialog sizes as they were stored; a malformed entry is dropped, so that dialog opens at its default size. */
@@ -2510,9 +2510,13 @@ export function normalizeModalSizes(value: unknown): Record<string, ModalSize> {
   const sizes: Record<string, ModalSize> = {};
   for (const [key, size] of Object.entries(value as Record<string, unknown>)) {
     const { width, height } = (size ?? {}) as Partial<Record<keyof ModalSize, unknown>>;
-    if (typeof width !== "number" || typeof height !== "number") continue;
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) continue;
-    sizes[key] = { width: Math.round(width), height: Math.round(height) };
+    const side = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
+    const saved: ModalSize = {
+      ...(side(width) ? { width: side(width) } : {}),
+      ...(side(height) ? { height: side(height) } : {}),
+    };
+    if (saved.width || saved.height) sizes[key] = saved;
   }
   return sizes;
 }

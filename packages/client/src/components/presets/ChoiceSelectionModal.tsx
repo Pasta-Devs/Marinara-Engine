@@ -112,7 +112,8 @@ function ChatChoiceSelectionModal({
 
   // Wide enough (it opens so on a computer, or was resized so), the variables sit in two columns.
   const columns = useCardColumns(fieldsRef, open && variables.length > 1);
-  useCardPacking(fieldsRef, columns, QUESTION_CARD_PACKING);
+  // Each opening packs afresh: its cards were unmounted while it was closed.
+  useCardPacking(fieldsRef, columns, { ...QUESTION_CARD_PACKING, resetKey: open });
 
   const handleConfirm = useCallback(() => {
     // Save selections to chat metadata
@@ -130,7 +131,7 @@ function ChatChoiceSelectionModal({
       onClose={onClose}
       title={localizeUi("ui.presets.choiceselectionmodal.configurePresetVariables")}
       width={variables.length > 1 ? QUESTION_DIALOG_WIDE : "max-w-lg"}
-      resizeKey="preset-choices"
+      resizeKey={variables.length > 1 ? "preset-choices" : undefined}
       chatFloatingPanel={chatFloatingPanel}
       closeDisabled={updateMetadata.isPending}
       footer={

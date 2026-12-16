@@ -32,7 +32,7 @@ import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/l
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useUIStore, type ModalSize } from "../../stores/ui.store";
 import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
-import { resizeCenteredModal } from "../../lib/modal-resize";
+import { resizeCenteredModal, resizedModalSize } from "../../lib/modal-resize";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 
@@ -196,6 +196,10 @@ export function Modal({
   const savedSize = useUIStore((s) => (resizeKey ? s.modalSizes[resizeKey] : undefined));
   // The size while a grip is dragged; saved on release.
   const [dragSize, setDragSize] = useState<ModalSize | null>(null);
+  // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
+  useEffect(() => {
+    if (!open) setDragSize(null);
+  }, [open]);
   useDialogFocusScope(
     open && mounted,
     panelRef,
@@ -416,7 +420,11 @@ export function Modal({
     handle.setPointerCapture(event.pointerId);
     let last: ModalSize | null = null;
     const onMove = (move: PointerEvent) => {
-      last = resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room);
+      last = resizedModalSize(
+        savedSize,
+        edge,
+        resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room),
+      );
       setDragSize(last);
     };
     const onEnd = () => {
@@ -487,14 +495,9 @@ export function Modal({
         style={{
           ...panelStyle,
           // A resized dialog keeps its size, as far as the screen has room for it.
-          ...(size
-            ? {
-                width: `min(${size.width}px, 100%)`,
-                maxWidth: "none",
-                height: `min(${size.height}px, 100%)`,
-                maxHeight: "100%",
-              }
-            : {}),
+          // A side it was never resized on follows its content, as before.
+          ...(size?.width ? { width: `min(${size.width}px, 100%)`, maxWidth: "none" } : {}),
+          ...(size?.height ? { height: `min(${size.height}px, 100%)`, maxHeight: "100%" } : {}),
           // The shell's unlayered message-in keyframe would override this inline slide on phones.
           animation: phoneSheet || fadeOnly ? "none" : undefined,
           opacity: isEntering ? 1 : 0,

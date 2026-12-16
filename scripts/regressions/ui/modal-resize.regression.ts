@@ -14,7 +14,8 @@ Object.defineProperty(globalThis, "localStorage", {
 
 const { useUIStore, pickPersistedUIState, normalizeModalSizes } =
   await import("../../../packages/client/src/stores/ui.store.js");
-const { MODAL_RESIZE_MIN, resizeCenteredModal } = await import("../../../packages/client/src/lib/modal-resize.js");
+const { MODAL_RESIZE_MIN, resizeCenteredModal, resizedModalSize } =
+  await import("../../../packages/client/src/lib/modal-resize.js");
 
 const START = { width: 800, height: 600 };
 const ROOM = { width: 1500, height: 900 };
@@ -41,18 +42,27 @@ const ROOM = { width: 1500, height: 900 };
   );
 }
 
+// Saved: only the sides the grabbed edge changed, so a side edge leaves the height to the content.
+{
+  const next = { width: 900, height: 640 };
+  assert.deepEqual(resizedModalSize(undefined, "e", next), { width: 900 });
+  assert.deepEqual(resizedModalSize(undefined, "s", next), { height: 640 });
+  assert.deepEqual(resizedModalSize(undefined, "nw", next), next);
+  assert.deepEqual(resizedModalSize({ height: 500 }, "w", next), { width: 900, height: 500 }, "keeps the saved height");
+}
+
 // Remembered per dialog, saved with the UI state; null forgets it.
 {
   const ui = () => useUIStore.getState();
   assert.deepEqual(ui().modalSizes, {}, "no size until resized");
   ui().setModalSize("preset-choices", { width: 900, height: 700 });
-  ui().setModalSize("persona-questions", { width: 1000, height: 800 });
+  ui().setModalSize("persona-questions", { width: 1000 });
   assert.deepEqual(pickPersistedUIState(ui()).modalSizes, {
     "preset-choices": { width: 900, height: 700 },
-    "persona-questions": { width: 1000, height: 800 },
+    "persona-questions": { width: 1000 },
   });
   ui().setModalSize("preset-choices", null);
-  assert.deepEqual(ui().modalSizes, { "persona-questions": { width: 1000, height: 800 } });
+  assert.deepEqual(ui().modalSizes, { "persona-questions": { width: 1000 } });
 }
 
 // Loaded back: a size as it was stored; a malformed one is dropped, so that dialog opens at its default size.
@@ -62,12 +72,13 @@ const ROOM = { width: 1500, height: 900 };
   assert.deepEqual(
     normalizeModalSizes({
       good: { width: 900.4, height: 700.6 },
+      widthOnly: { width: 900 },
       nan: { width: Number.NaN, height: 600 },
-      zero: { width: 0, height: 600 },
-      text: { width: "900", height: 600 },
+      text: { width: "900", height: 0 },
       empty: null,
     }),
-    { good: { width: 900, height: 701 } },
+    { good: { width: 900, height: 701 }, widthOnly: { width: 900 }, nan: { height: 600 } },
+    "a broken side is dropped, a good one kept",
   );
 }
 

@@ -291,7 +291,8 @@ export function CharacterOnboardingModal({
   const questionCount = perCard.reduce((count, entry) => count + entry.questions.length, 0) + personaQuestions.length;
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
   const columns = useCardColumns(fieldsRef, open && questionCount > 1);
-  useCardPacking(fieldsRef, columns, QUESTION_CARD_PACKING);
+  // Each opening packs afresh: its cards were unmounted while it was closed.
+  useCardPacking(fieldsRef, columns, { ...QUESTION_CARD_PACKING, resetKey: open });
 
   // Set synchronously, so a double click can't create the persona twice before
   // the button re-renders as disabled.
@@ -438,7 +439,7 @@ export function CharacterOnboardingModal({
           withPersona ? "ui.characters.onboarding.modalTitle" : "ui.characters.onboarding.modalTitleCardOnly",
         )}
         width={questionCount > 1 ? QUESTION_DIALOG_WIDE : "max-w-lg"}
-        resizeKey="persona-questions"
+        resizeKey={questionCount > 1 ? "persona-questions" : undefined}
         closeDisabled={busy}
         chatFloatingPanel={chatFloatingPanel}
         footer={

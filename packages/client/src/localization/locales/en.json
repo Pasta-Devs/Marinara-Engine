@@ -11127,7 +11127,7 @@
   "ui.characters.onboarding.modalIntro": "{{value1}} has a few questions. Your answers shape this chat.",
   "ui.characters.onboarding.modalIntroMany": "{{value1}} have a few questions. Your answers shape this chat.",
   "ui.characters.onboarding.modalPersonaHelp": "These come from {{value1}}'s card. Your answers make a new persona, and {{value1}} is not changed.",
-  "ui.characters.onboarding.modalPersonaHelpOneCard": "Your answers make a new persona. The card is not changed.",
+  "ui.characters.onboarding.modalPersonaHelpOneCard": "Your answers make a new persona and leave the card unchanged.",
   "ui.characters.onboarding.modalPersonaSection": "About you",
   "ui.characters.onboarding.modalPersonaSource": "Template: {{value1}}",
   "ui.characters.onboarding.modalTitle": "Create your persona",

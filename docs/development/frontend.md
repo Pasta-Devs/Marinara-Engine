@@ -340,7 +340,7 @@ Panels keep their state through a `mountedPanels` Set held in a `useState` insid
 
 | Component          | Description                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Base modal with backdrop click, escape key, enter and exit animations |
+| `Modal`            | Base modal with backdrop click, escape key, enter and exit animations. `resizeKey` makes it resizable on a computer (edges and corners, stays centred) and remembers its size per key in `ui.store.modalSizes` |
 | `ColorPicker`      | Solid color or gradient picker with preset swatches                   |
 | `ExpandedTextarea` | Full-screen portal overlay for editing large text blocks              |
 | `EmojiPicker`      | Searchable emoji popover (portal-rendered)                            |

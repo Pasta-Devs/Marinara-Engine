@@ -79,16 +79,14 @@ export const CARD_COLUMNS_MIN_REM = 44;
 
 /**
  * Whether `rootRef` is wide enough for two columns of cards, followed as it is resized or docked. `active` says when
- * the root is on screen (a dialog's content mounts when it opens).
+ * the root is on screen (a dialog's content mounts when it opens). Inactive, it keeps its last answer, so a dialog
+ * fading out keeps its columns.
  */
 export function useCardColumns(rootRef: RefObject<HTMLElement | null>, active = true): boolean {
   const [columns, setColumns] = useState(false);
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!active || !root) {
-      setColumns(false);
-      return;
-    }
+    if (!active || !root) return;
     const measure = () => setColumns(root.clientWidth >= CARD_COLUMNS_MIN_REM * floatRemPx());
     measure();
     const observer = new ResizeObserver(measure);
