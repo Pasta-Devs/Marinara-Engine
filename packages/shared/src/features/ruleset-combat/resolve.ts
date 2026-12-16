@@ -10616,8 +10616,8 @@ function resolveContest(
   const asTwenty = (who: RulesetCombatant, side: RulesetContestSide, wins: (total: number) => boolean) => {
     if (side.pool || side.rolls.length === 0 || rulesetCombatIsPool(ctx.combat) || rulesetCombatIsSymbol(ctx.combat))
       return false;
-    const face = side.total - side.modifier - bonusTotal(side.bonuses ?? []);
-    const total = side.total - face + 20;
+    // A floor under the total still holds beneath the new face.
+    const total = Math.max(side.total, side.modifier + bonusTotal(side.bonuses ?? []) + 20);
     if (!rescueEntry(ctx, who, "checks", "twenty", () => wins(total))) return false;
     side.total = total;
     return true;

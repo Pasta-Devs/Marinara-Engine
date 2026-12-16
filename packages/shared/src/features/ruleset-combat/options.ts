@@ -2402,8 +2402,12 @@ export function rulesetContestDc(
           undefined,
           rulesetCheckAbility(definition, dc.check),
         );
+  // What its conditions add, a value read off the target's own sheet included, as its own roll counts it.
   const changes = rulesetKindsCounted(modifiers, (one) => one.modifier).reduce(
-    (total, entry) => total + (entry.modifier.flat ?? 0),
+    (total, { modifier }) =>
+      total +
+      (modifier.flat ?? 0) +
+      (modifier.add ? (modifier.minus ? -1 : 1) * (rulesetHolderValue(definition, target, modifier.add) ?? 0) : 0),
     0,
   );
   // A creature or an invented opponent with no number for it adds nothing.

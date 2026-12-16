@@ -997,7 +997,7 @@ try {
       defender: { checks: ["might"] },
       onWin: { applies: [{ condition: "grappled" }] },
     });
-    const rules = (contests: unknown[], four = true) =>
+    const rules = (contests: unknown[], four = true, extra?: (doc: Record<string, any>) => void) =>
       variant(
         fiveEText,
         (doc) => {
@@ -1020,6 +1020,7 @@ try {
             { condition: "reliable", checkFloor: { face: 10 } },
             { condition: "mighty", checkFloor: { total: { const: 30 } } },
           );
+          extra?.(doc);
         },
         "the contests rolled against a DC",
       );
@@ -1715,8 +1716,55 @@ try {
       near(odds(four, holding(four, "target", "mighty"), "wrestle").chance, 0, "a defender's total floor");
     }
 
+    // What a condition adds to a save off the target's own sheet raises the DC the contest names, and taking it
+    // away lowers it: Charisma 16 is +3 on 15.
+    {
+      const warding = (minus: boolean) =>
+        rules([trip()], true, (doc) => {
+          doc.sheet.live.conditions.push({ id: "warded", label: "Warded" });
+          doc.combat.conditions.push({
+            condition: "warded",
+            modifiers: [
+              { to: "saves", add: { abilityMod: "cha" }, saves: ["dex_save"], ...(minus ? { minus: true } : {}) },
+            ],
+          });
+        });
+      for (const [minus, dc] of [
+        [false, 18],
+        [true, 12],
+      ] as const) {
+        const definition = warding(minus);
+        const state = opened(definition);
+        who(state, "target").block!.abilities = { cha: 16 };
+        who(state, "target").tracked.push({ condition: "warded", rounds: null });
+        const step = roll(definition, state, "trip", "target", 8);
+        const [contest] = eventsOf(step.events, "contest");
+        assert.equal(contest!.difficulty, dc, `a value off the sheet ${minus ? "taken from" : "added to"} the DC`);
+      }
+    }
+    // A floor under the total holds when a d20 is counted as a 20: a natural 1 under a floor of 30 meets a
+    // difficulty of 30 and wins it as a critical success.
+    {
+      const lucky = {
+        id: "stroke",
+        kind: "ability",
+        label: "Stroke of Luck",
+        budget: "action",
+        targets: { side: "self", count: 1 },
+        rescue: { roll: "checks", by: "twenty" },
+      };
+      const state = opened(four);
+      who(state, "fighter").tracked.push({ condition: "mighty", rounds: null });
+      who(state, "fighter").actions.push(lucky as never);
+      who(state, "target").saves.dex_save = 20;
+      const step = roll(four, state, "trip", "target", 1, 4);
+      const [contest] = eventsOf(step.events, "contest");
+      assert.deepEqual([contest!.attacker.total, contest!.band, contest!.winner], [30, "critical_success", "actor"]);
+      assert.equal(eventsOf(step.events, "rescued").length, 1, "the rescue is spent");
+    }
+
     // Opponents weigh all four results: a likely critical failure on itself makes the contest worth less,
-    // what a critical success deals is damage, and what it sets up stays between 0 and 0.3.
+    // what a critical success deals is damage, and what it sets up stays between 0 and 0.3 unless it frees the actor.
     {
       const { createCombatDirector } =
         await import("../../../../packages/server/src/services/game/combat-director.service.js");
@@ -1890,6 +1938,49 @@ try {
         who(state, "fighter").tracked.push({ condition: "grappled", rounds: null, source: "target" });
       });
       near(twisted.candidate.damage, 0.15 * (6 / 30), "6 on a critical success, 15% of the time");
+      // Whether a result frees the fighter is read result by result: a critical success that only hurts frees
+      // nobody, and a release written on the critical success alone is still one.
+      const gripped = (state: RulesetEncounterState) => {
+        who(state, "fighter").tracked.push({ condition: "grappled", rounds: null, source: "target" });
+      };
+      const release = { ends: [{ condition: "grappled", on: "actor" }] };
+      const hurtOnly = weighed(
+        rules([{ ...twist, onCriticalWin: { damage: { flat: 6, type: "bludgeoning" } } }]),
+        "twist",
+        gripped,
+      );
+      assert.ok(
+        (hurtOnly.candidate.setup ?? 0) < (twisted.candidate.setup ?? 0),
+        `a critical success that frees nobody: ${hurtOnly.candidate.setup} against ${twisted.candidate.setup}`,
+      );
+      const slipped = weighed(
+        rules([{ ...twist, onWin: { damage: { flat: 1, type: "bludgeoning" } }, onCriticalWin: release }]),
+        "twist",
+        gripped,
+      );
+      assert.ok(
+        (slipped.candidate.setup ?? 0) > 0,
+        `a release on the critical success alone: ${slipped.candidate.setup}`,
+      );
+
+      // What a critical failure costs the fighter is kept as risk when winning only deals damage and so sets
+      // nothing up to set it against.
+      const jolt = (cost: boolean) =>
+        rules([
+          {
+            id: "jolt",
+            label: "Jolt",
+            budget: "action",
+            attacker: { checks: ["might"] },
+            defenderDc: { save: "dex_save" },
+            onWin: { damage: { flat: 1, type: "bludgeoning" } },
+            ...(cost ? { onCriticalLoss: { appliesToActor: [{ condition: "prone" }] } } : {}),
+          },
+        ]);
+      const costly = weighed(jolt(true), "jolt", outmatched);
+      const cheap = weighed(jolt(false), "jolt", outmatched);
+      assert.ok((costly.candidate.risk ?? 0) > 0, `falling down is a risk: ${costly.candidate.risk}`);
+      assert.ok(costly.score < cheap.score, `and costs it: ${costly.score} against ${cheap.score}`);
       const dragging = variant(
         fiveEText,
         (doc) => {
@@ -2004,6 +2095,104 @@ try {
     doc.combat.elevation.falling.dice.sides = 6;
     const refused = parseRulesetDefinition(doc);
     assert.ok(!refused.ok && refused.issues.some((issue) => /so a fall's dice are d10s/.test(issue)));
+  }
+
+  // A contest's damage in a dice-pool fight is weighed in successes, not the faces added up: a d6 against
+  // 3 health is no killing blow when a die counts a success only part of the time.
+  {
+    const { createCombatDirector } =
+      await import("../../../../packages/server/src/services/game/combat-director.service.js");
+    const { rankRulesetChoices } =
+      await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+    const pool = variant(
+      read("../../../../docs/examples/rulesets/gravewatch.json"),
+      (doc) => {
+        delete doc.combat.initiative.each;
+        doc.combat.checks = [{ id: "might", label: "Might", value: { abilityMod: "sinew" } }];
+        doc.combat.contests = [
+          {
+            id: "jab",
+            label: "Jab",
+            budget: "act",
+            attacker: { checks: ["might"] },
+            defender: { checks: ["might"] },
+            onWin: { damage: { dice: "1d6" } },
+          },
+        ];
+        doc.catalogs[1].entries[0].creature.checks = { might: 2 };
+      },
+      "Gravewatch with a jab",
+    );
+    const catalogs = Object.fromEntries((pool.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]));
+    const grave = (id: string): RulesetCombatantInput =>
+      ({
+        id,
+        name: id,
+        side: "party",
+        build: rulesetSheetBuildSchema.parse({
+          abilities: { sinew: 3, nerve: 2, warmth: 2 },
+          skills: { dig: "rating_1", wrestle: "rating_2", ward: "rating_2" },
+          lists: { arms: [{ name: "Spade", rating: "sinew", trade: "dig", dice: "2d10", harm: "tearing" }] },
+        }),
+        live: {},
+        catalogs,
+      }) as RulesetCombatantInput;
+    const state = createRulesetEncounter({
+      definition: pool,
+      seed: 3,
+      combatants: [
+        grave("ada"),
+        grave("bea"),
+        { id: "rats", name: "Rats", side: "enemy", creature: { catalogId: "night", entryId: "grave-rats" } },
+      ],
+      bestiary: catalogs,
+      roller: () => 5,
+      board: {
+        grid: {
+          width: 4,
+          height: 2,
+          tiles: [
+            ["plains", "plains", "plains", "plains"],
+            ["plains", "plains", "plains", "plains"],
+          ],
+        },
+        placements: { ada: { x: 1, y: 0 }, bea: { x: 0, y: 1 }, rats: { x: 2, y: 0 } },
+      },
+    });
+    state.order = ["ada", "bea", "rats"];
+    state.turn = 0;
+    rulesetCombatant(state, "rats")!.health = { value: 3, max: 10, temp: 0 };
+    const unit = (id: string, side: string) => ({
+      id,
+      name: id,
+      side,
+      hp: 40,
+      maxHp: 40,
+      attack: 8,
+      defense: 6,
+      speed: 6,
+      level: 5,
+      skills: [],
+      aiHints: { proficiency: "master", temperament: "disciplined" },
+    });
+    const director = createCombatDirector({
+      id: "fight",
+      anchor: "anchor",
+      style: "ruleset",
+      party: [unit("ada", "player"), unit("bea", "player")],
+      enemies: [unit("rats", "enemy")],
+      gm: false,
+      difficulty: "normal",
+      seed: 3,
+    } as never);
+    Object.assign(director.party[0]!, { orders: { posture: "hold", spare: true } });
+    const menu = rulesetCombatOptions(pool, state, "ada").filter((one) => one.id === "contest:jab");
+    assert.equal(menu.length, 1, "the jab is on the menu");
+    const kept = rankRulesetChoices(pool, director, state, "ada", 400, menu).find(
+      (one) => one.candidate.targetId === "rats" && !one.candidate.action.to,
+    );
+    assert.ok(kept, "a 1d6 jab at 3 health is kept under orders to spare");
+    assert.equal(kept.candidate.finish, undefined, "and is no finishing blow");
   }
 
   console.info("game ruleset combat contest regressions passed.");
