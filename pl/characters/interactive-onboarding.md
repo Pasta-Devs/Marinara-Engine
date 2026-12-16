@@ -85,7 +85,7 @@ Warto wiedzieć o trzech rzeczach:
 1. Zacznij nowy czat Roleplay lub Conversation. W kroku **Persona & Characters** (persona i postacie) karty z funkcją Player Setup mają na liście postaci małą ikonę osoby z plusem.
 2. Dodaj postać. Aby otrzymać nową personę, wybierz **Create your persona** na górze pola **Your Persona** (twoja persona). Ta pozycja podaje nazwę karty, do której należy. Każdy inny wybór, w tym **None** (brak), pomija tworzenie persony.
 3. Kliknij **Next** (dalej). Okno z pytaniami otwiera się zawsze, gdy którakolwiek karta w czacie ma pytania o postać, niezależnie od tego, czy tworzysz personę.
-4. Odpowiedz na pytania. Najpierw idą pytania o postać, po jednej sekcji na kartę, a potem **About you**, gdy powstaje persona. Pytania uzupełniające pojawiają się, gdy twoje odpowiedzi sprawią, że nabiorą znaczenia.
+4. Odpowiedz na pytania. Najpierw idą pytania o postać, po jednej sekcji na kartę, a potem **About you**, gdy powstaje persona. Pytania uzupełniające pojawiają się, gdy twoje odpowiedzi sprawią, że nabiorą znaczenia. Na komputerze okno od razu otwiera się na tyle szeroko, że mieści dwie kolumny pytań. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar. Następnym razem okno otworzy się w tym samym rozmiarze.
 5. Kliknij **Review persona** (przegląd persony), aby zobaczyć imię i pola, które powstaną z twoich odpowiedzi. Fragmenty wypełnione twoimi odpowiedziami są wyróżnione. Podgląd niczego nie zapisuje.
 6. Kliknij **Create persona** (utworzenie persony) albo **Save answers** (zapisanie odpowiedzi), gdy nie tworzysz persony. Odpowiedzi na pytania o postać zapisują się w czacie, a kreator przechodzi dalej.
 
