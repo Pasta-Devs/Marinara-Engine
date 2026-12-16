@@ -217,6 +217,7 @@ import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../servic
 import { newId } from "../utils/id-generator.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
+import { resolveBranchName } from "../services/chat-branch-name.js";
 import {
   isStoryTranscriptMessage,
   renderTranscriptHtml,
@@ -6100,7 +6101,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Scene chats cannot be branched" });
     }
 
-    const { upToMessageId } = (req.body ?? {}) as { upToMessageId?: string };
+    const { upToMessageId, branchName: requestedBranchName } = (req.body ?? {}) as {
+      upToMessageId?: string;
+      branchName?: unknown;
+    };
 
     const msgs = await storage.listMessages(req.params.id);
     if (upToMessageId && !msgs.some((msg) => msg.id === upToMessageId)) {
@@ -6388,7 +6392,15 @@ export async function chatsRoutes(app: FastifyInstance) {
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
     await storage.updateMetadata(newChat.id, {
       ...settingsToKeep,
-      branchName: "New Branch",
+      branchName: resolveBranchName(
+        requestedBranchName,
+        (await storage.listByGroup(groupId))
+          .filter((chat) => chat.id !== newChat.id)
+          .map((chat) => {
+            const siblingName = parseChatMetadata(chat.metadata).branchName;
+            return typeof siblingName === "string" && siblingName.trim() ? siblingName : chat.name;
+          }),
+      ),
       branchParentChatId: sourceChat.id,
       branchParentMessageId: forkSourceMessage?.id ?? null,
       branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
