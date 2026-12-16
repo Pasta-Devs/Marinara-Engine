@@ -17,6 +17,7 @@ assert.equal(
 );
 assert.equal(branchNameSnippet("# Chapter 2\n> [The inn](https://example.com/inn) is quiet"), "Chapter 2 The inn is quiet");
 assert.equal(branchNameSnippet("```js\nconst a = 1;\n```\nAfter the code"), "After the code");
+assert.equal(branchNameSnippet("~~~js\nconst a = 1;\n~~~\nAfter the code"), "After the code");
 const long = branchNameSnippet("The quick brown fox jumps over the lazy dog and keeps running far away");
 assert.equal(long, "The quick brown fox jumps over the lazy…");
 assert.equal(branchNameSnippet("x".repeat(200)), `${"x".repeat(40)}…`);
@@ -51,6 +52,12 @@ try {
   assert.equal(await branchOf({ branchName: '#2 · alice · "the door creaks"' }), '#2 · alice · "the door creaks" (3)');
   assert.equal(await branchOf({ branchName: "Name root" }), "Name root (2)", "the root chat's own name is taken too");
   assert.equal((await branchOf({ branchName: "y".repeat(500) })).length, 120, "a very long name is cut");
+  const numbered = await branchOf({ branchName: "y".repeat(500) });
+  assert.equal(numbered, `${"y".repeat(116)} (2)`, "the suffix fits inside the length limit");
+
+  // Two branches made at once with the same name still end up with different names.
+  const together = await Promise.all(Array.from({ length: 6 }, () => branchOf({ branchName: "Fork" })));
+  assert.equal(new Set(together).size, together.length, `names made at once differ: ${together.join(", ")}`);
 
   // No name, or a blank one, keeps the placeholder the client shows as unnamed; it is never numbered.
   assert.equal(await branchOf({}), "New Branch");

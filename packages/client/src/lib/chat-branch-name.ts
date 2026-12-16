@@ -5,7 +5,7 @@ const SNIPPET_LENGTH = 40;
 /** One plain line from a message: no HTML, no Markdown marks, no quotes, cut at a word. */
 export function branchNameSnippet(content: string): string {
   const plain = content
-    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/(```|~~~)[\s\S]*?\1/g, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s{0,3}(?:#{1,6}|>+|[-*+]|\d+\.)\s+/gm, "")

@@ -6390,25 +6390,34 @@ export async function chatsRoutes(app: FastifyInstance) {
     // be stale by the time the engine rows are copied further down, so the copy loop raises the
     // floor a second time against what it actually copied.
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
-    await storage.updateMetadata(newChat.id, {
-      ...settingsToKeep,
-      branchName: resolveBranchName(
-        requestedBranchName,
-        (await storage.listByGroup(groupId))
+    // One branch at a time per group reads the taken names and saves its own, so two branches
+    // made at once cannot both keep the same name. The key is not a chat id, so this never
+    // waits on a chat's own metadata writes.
+    await withChatMetadataPatchQueue(`branch-name:${groupId}`, async () => {
+      let takenNames: string[] = [];
+      try {
+        takenNames = (await storage.listByGroup(groupId))
           .filter((chat) => chat.id !== newChat.id)
           .map((chat) => {
             const siblingName = parseChatMetadata(chat.metadata).branchName;
             return typeof siblingName === "string" && siblingName.trim() ? siblingName : chat.name;
-          }),
-      ),
-      branchParentChatId: sourceChat.id,
-      branchParentMessageId: forkSourceMessage?.id ?? null,
-      branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
-      summary: compileChatSummaryEntries(inheritedEntries),
-      summaryEntries: inheritedEntries,
-      ...(inheritedLastAutomaticSummaryMessageId
-        ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
-        : {}),
+          });
+      } catch (err) {
+        // The name is a label: a failed lookup must not fail the branch, it only skips the suffix.
+        logger.warn(err, "Failed to read sibling branch names while branching chat");
+      }
+      await storage.updateMetadata(newChat.id, {
+        ...settingsToKeep,
+        branchName: resolveBranchName(requestedBranchName, takenNames),
+        branchParentChatId: sourceChat.id,
+        branchParentMessageId: forkSourceMessage?.id ?? null,
+        branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
+        summary: compileChatSummaryEntries(inheritedEntries),
+        summaryEntries: inheritedEntries,
+        ...(inheritedLastAutomaticSummaryMessageId
+          ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
+          : {}),
+      });
     });
     try {
       await createCharactersStorage(app.db).copyCardFieldAlternativePicks(sourceChat.id, newChat.id);

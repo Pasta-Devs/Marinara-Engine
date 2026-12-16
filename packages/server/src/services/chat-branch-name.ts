@@ -16,7 +16,8 @@ export function resolveBranchName(requested: unknown, takenNames: Iterable<strin
   const taken = new Set([...takenNames].map((entry) => entry.trim().toLowerCase()));
   if (!taken.has(name.toLowerCase())) return name;
   for (let suffix = 2; ; suffix++) {
-    const candidate = `${name} (${suffix})`;
+    const tail = ` (${suffix})`;
+    const candidate = `${name.slice(0, MAX_BRANCH_NAME_LENGTH - tail.length).trimEnd()}${tail}`;
     if (!taken.has(candidate.toLowerCase())) return candidate;
   }
 }
