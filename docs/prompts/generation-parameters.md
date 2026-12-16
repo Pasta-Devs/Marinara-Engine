@@ -133,7 +133,9 @@ It applies to every place old messages are cut:
 
 The cost: right after a step, the AI sees up to that many fewer old messages than would fit. Advanced Memory Recall sizes the history by scenes instead, so this setting is hidden while it is on.
 
-With automatic summaries hiding summarised messages, keep **Limit Context Messages** at or above the messages kept after a summary, plus twice the summary's **Every** (it counts your messages, so about twice as many in all), plus the step. With 10, 5 and 10 that is 30. A lower limit drops messages between summaries, and each drop is another cache rewrite. Advanced Parameters shows the number when the limit is below it.
+With automatic summaries hiding summarised messages, keep **Limit Context Messages** at or above this sum: the **Recent message tail**, the summary's **Every** count, two messages for each reply in **Read behind**, one for the message being answered, and the step. With a tail of 10, Every 5, Read behind 1 and a step of 10, that is 28. A lower limit drops messages between summaries, and each drop is another cache rewrite. Advanced Parameters shows the number when the limit is below it.
+
+With **Memory Recall** on, messages are stored for recall once they leave the limit. With steps on, that starts one step earlier, so a message a step drops early can still be recalled.
 
 ## Exclude Past Reasoning
 

@@ -12,6 +12,7 @@ import type { DB } from "../../../packages/server/src/db/connection.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/index.js";
 import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
 import { capSummarizedHistory } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
+import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import { promptSection } from "../fixtures/prompt-helpers.js";
 
@@ -91,8 +92,16 @@ const cases: RegressionCase[] = [
       const drops = Array.from({ length: 21 }, (_, index) => steppedDropCount(20 + index, 20, 10));
       assert.deepEqual(drops, [0, ...Array(10).fill(10), ...Array(10).fill(20)]);
       assert.equal(steppedDropCount(25, 20, 1), 5, "a step of 1 is the old one-at-a-time cut");
-      assert.equal(summaryFriendlyMessageLimit({ tail: 10, every: 5, step: 10 }), 30, "tail + 2 x every + step");
-      assert.equal(summaryFriendlyMessageLimit({ tail: 10, every: 5, step: 1 }), 20, "no step: no extra");
+      assert.equal(
+        summaryFriendlyMessageLimit({ tail: 10, every: 5, step: 10, readBehind: 1 }),
+        28,
+        "tail + every + 2 x read behind + the answered message + step",
+      );
+      assert.equal(
+        summaryFriendlyMessageLimit({ tail: 10, every: 5, step: 1 }),
+        16,
+        "no step, no read behind: no extra",
+      );
     },
   },
   {
@@ -137,6 +146,25 @@ const cases: RegressionCase[] = [
       const laterMinimal = firstHistoryNumber(fit(42)) - 1;
       assert.equal(later, Math.ceil(laterMinimal / 10) * 10);
       if (laterMinimal <= stepped) assert.equal(later, stepped, "the start holds between steps");
+    },
+  },
+  {
+    name: "the send path's model-access fit drops in steps and keeps the turn being answered",
+    run() {
+      const fit = (count: number, step?: number) =>
+        fitMessagesForModelAccess({
+          messages: longPrompt(count),
+          policy: { suppressModelParameters: false, effectiveMaxContext: 4000 },
+          maxTokens: 200,
+          keepLatestUserTurn: true,
+          historyDropStep: step,
+        });
+      const minimal = firstHistoryNumber(fit(41).messages) - 1;
+      const stepped = fit(41, 10);
+      assert.equal((firstHistoryNumber(stepped.messages) - 1) % 10, 0, "a whole number of steps is dropped");
+      assert.ok(firstHistoryNumber(stepped.messages) - 1 >= minimal);
+      assert.match(stepped.messages.at(-1)!.content, /MSG_41/u, "the newest user message stays");
+      assert.equal(stepped.contextFit.droppedHistory, firstHistoryNumber(stepped.messages) - 1);
     },
   },
   {

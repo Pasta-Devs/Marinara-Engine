@@ -971,6 +971,7 @@ import {
 import {
   applyContextMessageLimitWithPins,
   normalizeHistoryDropStep,
+  steppedLimitFloor,
   supportsNativeToolCalls,
 } from "@marinara-engine/shared";
 import { planGameToolCalls } from "../services/generation/game-tool-planning.js";
@@ -17277,8 +17278,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               { userName: personaName, characterNames: charNameMap },
               {
                 embeddingSource: memoryRecallEmbeddingSource,
-                readBehindMessageCount:
-                  typeof contextMessageLimit === "number" && contextMessageLimit > 0 ? contextMessageLimit : undefined,
+                readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }

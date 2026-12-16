@@ -32,6 +32,7 @@ import {
   DEFAULT_IMAGE_CAPTIONING_PROMPT,
   HISTORY_DROP_STEP,
   normalizeHistoryDropStep,
+  normalizeSummaryReadBehind,
   normalizeSummaryTailMessages,
   parseConnectionImageCaptioningDefaults,
   summaryFriendlyMessageLimit,
@@ -123,7 +124,9 @@ export function AdvancedParametersSection({
     const agentIds = Array.isArray(metadata.activeAgentIds) ? metadata.activeAgentIds : [];
     const automatic =
       metadata.automaticSummaryEnabled === true ||
-      (metadata.enableAgents === true && agentIds.includes("chat-summary"));
+      (metadata.automaticSummaryEnabled !== false &&
+        metadata.enableAgents === true &&
+        agentIds.includes("chat-summary"));
     if (!automatic) return null;
     const every =
       typeof metadata.summaryRunInterval === "number" && Number.isFinite(metadata.summaryRunInterval)
@@ -133,6 +136,7 @@ export function AdvancedParametersSection({
       tail: normalizeSummaryTailMessages(metadata.summaryTailMessages),
       every,
       step: dropStep,
+      readBehind: normalizeSummaryReadBehind(metadata.summaryReadBehind),
     });
   }, [
     advancedMemoryManagesHistory,
@@ -142,6 +146,7 @@ export function AdvancedParametersSection({
     metadata.automaticSummaryEnabled,
     metadata.enableAgents,
     metadata.hideSummarisedMessages,
+    metadata.summaryReadBehind,
     metadata.summaryRunInterval,
     metadata.summaryTailMessages,
   ]);
