@@ -308,8 +308,8 @@ const parameterized = [
       .map((command) => [command.name, command]),
   ).values(),
 ];
-// 21 since /dm (#10937), the Roleplay text-a-character command.
-assert.equal(parameterized.length, 21);
+// The commands before /dm keep their count; /dm (#10937) is checked on its own.
+assert.equal(parameterized.filter((command) => command.name !== "dm").length, 20);
 assert.ok(parameterized.some((command) => command.name === "dm"));
 for (const command of parameterized) {
   assert.equal(english[`ui.chat.slash.usage.${command.name}`], command.usage);

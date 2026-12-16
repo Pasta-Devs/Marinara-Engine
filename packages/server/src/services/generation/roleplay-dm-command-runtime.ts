@@ -242,10 +242,16 @@ export async function sendPersonaRoleplayDm(args: {
   // The linked Conversation, if the character is in it: only its characters can answer there. Otherwise the text
   // goes to the private chat, the same silent fallback as having no link.
   const linkedId = await linkedConversationOf(args.chats, roleplayChat.id);
-  const linkedChat = linkedId && !args.private ? await args.chats.getById(linkedId) : null;
+  const linkedRow = linkedId ? await args.chats.getById(linkedId) : null;
+  const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(args.characterId);
+  // Checked here, where the text is written, as well as in the route: the cast can change in between.
+  if (!inLinkedCast && !parseChatCharacterIdsForDm(roleplayChat.characterIds).includes(args.characterId)) {
+    throw new PersonaDmError("That character is not in this Roleplay or its linked chat");
+  }
+  const linkedChat = args.private ? null : linkedRow;
   let targetChat: ChatRow;
   let created = false;
-  if (linkedChat && parseChatCharacterIdsForDm(linkedChat.characterIds).includes(args.characterId)) {
+  if (linkedChat && inLinkedCast) {
     targetChat = linkedChat;
   } else {
     ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
