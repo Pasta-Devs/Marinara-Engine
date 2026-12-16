@@ -475,6 +475,8 @@ export const api = {
   ): AsyncGenerator<{ type: string; data: unknown } & Record<string, unknown>> {
     const res = await apiFetch(path, {
       method: "POST",
+      // A route that also answers with plain JSON (Game's End session) streams only for this.
+      headers: { Accept: "text/event-stream" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });

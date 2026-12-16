@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError, api, isJsonRepairApiError } from "../lib/api-client";
+import { ApiError, api, getApiErrorMessage, isJsonRepairApiError } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { lorebookKeys } from "./use-lorebooks";
 import {
@@ -388,13 +388,28 @@ export function useStartSession() {
 
 export function useConcludeSession() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
-    mutationFn: (data: { chatId: string; connectionId?: string; nextSessionRequest?: string }) =>
-      api.post<ConcludeSessionResponse>("/game/session/conclude", {
+    // An event stream the server keeps alive (#10901): a reverse proxy that closes a request with no answer, such
+    // as a Cloudflare Tunnel after 100 s, no longer cuts a long summary short. The result is the last event.
+    mutationFn: async (data: { chatId: string; connectionId?: string; nextSessionRequest?: string }) => {
+      for await (const event of api.streamEvents("/game/session/conclude", {
         ...data,
         streaming: useUIStore.getState().enableStreaming,
-      }),
+      })) {
+        if (event.type === "done") return event.data as ConcludeSessionResponse;
+        if (event.type === "error") {
+          const body = isJsonRecord(event.data) ? event.data : {};
+          throw new ApiError(
+            typeof event.status === "number" ? event.status : 500,
+            getApiErrorMessage(body.error, ""),
+            body,
+          );
+        }
+      }
+      throw new Error(t("game.session.conclude.connectionClosed"));
+    },
     onMutate: (variables) => {
       console.info("[game/session/conclude] Starting conclude request", variables);
       toast.loading("Ending session and generating summary...", {
