@@ -22,13 +22,19 @@ export function resolveClientBuildHeapMb({ lowMemory, env = process.env, totalMe
   return Math.min(BUILD_HEAP_TARGET_MB, Math.max(BUILD_HEAP_FLOOR_MB, deviceCapMb));
 }
 
-// A desktop build also type-checks the client first, which needs about 2.3 GiB of heap: it runs out
-// of memory at 2048 MiB and passes at 2304 MiB. Node's default heap scales with the machine's memory:
+// A desktop build also type-checks the client first, which needs about 3.5 GiB of heap: it runs out
+// of memory at 3072 MiB and passes at 3584 MiB. Node's default heap scales with the machine's memory:
 // about 4 GiB with 16 GiB or more, but only about 2 GiB on a 7 GiB machine (the macos-15 runners),
-// where the type-check runs out of memory. Give it 3072 MiB when half the device's memory allows, and
-// never less than Node would have given it.
+// where the type-check runs out of memory. Give it 4096 MiB when half the device's memory allows, and
+// never less than Node would have given it. The server build, which runs beside it, keeps 3072 MiB.
 const DESKTOP_BUILD_HEAP_TARGET_MB = 3072;
-const DESKTOP_TYPECHECK_HEAP_MB = 2304;
+export const DESKTOP_CLIENT_BUILD_HEAP_TARGET_MB = 4096;
+const DESKTOP_TYPECHECK_HEAP_MB = 3584;
+// The type-check's 3.5 GiB, the server build's tsc (about 2.5 GiB) that the launchers run beside it, and the
+// system together do not fit in 8 GiB: the machine swaps for many minutes and the type-check still runs
+// out of heap. Below about 12 GiB (11 GiB is what a 12 GB machine with shared graphics memory reports) a
+// launcher or in-app update skips it: Vite builds the same app without it, in about 1.7 GiB.
+const DESKTOP_TYPECHECK_MIN_MEMORY_MB = 11 * 1024;
 
 /**
  * NODE_OPTIONS split into options as Node reads it: whitespace separates them, double quotes group
@@ -60,10 +66,12 @@ export function splitNodeOptions(nodeOptions) {
 }
 
 /**
- * The heap (MiB) a desktop client build runs with, or null to keep the inherited limit: when Node's
- * own default is already enough, or when NODE_OPTIONS already sets a heap (the user's, which wins).
+ * The heap (MiB) a desktop build runs with, or null to keep the inherited limit: when Node's own
+ * default is already enough, or when NODE_OPTIONS already sets a heap (the user's, which wins). The
+ * server build takes the default target; the client build passes DESKTOP_CLIENT_BUILD_HEAP_TARGET_MB.
  */
 export function resolveDesktopClientBuildHeapMb({
+  targetMb = DESKTOP_BUILD_HEAP_TARGET_MB,
   env = process.env,
   totalMemoryBytes = totalmem(),
   constrainedMemoryBytes = process.constrainedMemory?.() ?? 0,
@@ -80,8 +88,28 @@ export function resolveDesktopClientBuildHeapMb({
   const memoryBytes =
     constrainedMemoryBytes > 0 ? Math.min(totalMemoryBytes, constrainedMemoryBytes) : totalMemoryBytes;
   const deviceCapMb = Math.floor(memoryBytes / 1024 / 1024 / 2 / 128) * 128;
-  const heapMb = Math.min(DESKTOP_BUILD_HEAP_TARGET_MB, deviceCapMb);
+  const heapMb = Math.min(targetMb, deviceCapMb);
   return heapMb > defaultHeapMb ? heapMb : null;
+}
+
+/**
+ * Whether a desktop client build type-checks first. MARINARA_CLIENT_TYPECHECK=1 or 0 decides; CI and
+ * `pnpm check` always type-check. Otherwise only a machine with about 12 GiB or more of memory does (a
+ * container's limit counts), because the type-check alone needs about 3.5 GiB. Returns
+ * { typeCheck, memoryMb } so the build can say why it skipped.
+ */
+export function resolveClientTypeCheck({
+  env = process.env,
+  totalMemoryBytes = totalmem(),
+  constrainedMemoryBytes = process.constrainedMemory?.() ?? 0,
+} = {}) {
+  const memoryBytes =
+    constrainedMemoryBytes > 0 ? Math.min(totalMemoryBytes, constrainedMemoryBytes) : totalMemoryBytes;
+  const memoryMb = Math.floor(memoryBytes / 1024 / 1024);
+  if (env.MARINARA_CLIENT_TYPECHECK === "1") return { typeCheck: true, memoryMb };
+  if (env.MARINARA_CLIENT_TYPECHECK === "0") return { typeCheck: false, memoryMb };
+  if (env.CI) return { typeCheck: true, memoryMb };
+  return { typeCheck: memoryMb >= DESKTOP_TYPECHECK_MIN_MEMORY_MB, memoryMb };
 }
 
 /**
@@ -100,12 +128,12 @@ export function typeCheckHeapHint({
   const options = splitNodeOptions(env.NODE_OPTIONS ?? "");
   if (options.some((option) => /^--max[-_]old[-_]space[-_]size[-_]percentage(?:=|$)/u.test(option))) {
     if (!(heapLimitMb < DESKTOP_TYPECHECK_HEAP_MB)) return null;
-    return `[build] The client type-check needs about 2.5 GiB of Node.js heap, but NODE_OPTIONS limits it to ${heapLimitMb} MiB with --max-old-space-size-percentage. Raise that percentage in NODE_OPTIONS, or remove it.`;
+    return `[build] The client type-check needs about 3.5 GiB of Node.js heap, but NODE_OPTIONS limits it to ${heapLimitMb} MiB with --max-old-space-size-percentage. Raise that percentage in NODE_OPTIONS, or remove it.`;
   }
   const heapOptions = options.filter((option) => /^--max[-_]old[-_]space[-_]size=/u.test(option));
   const heapMb = Number(heapOptions.at(-1)?.split("=")[1]);
   if (!(heapMb < DESKTOP_TYPECHECK_HEAP_MB)) return null;
-  return `[build] The client type-check needs about 2.5 GiB of Node.js heap, but NODE_OPTIONS limits it to ${heapMb} MiB. Raise --max-old-space-size in NODE_OPTIONS to 2560 or more, or remove it.`;
+  return `[build] The client type-check needs about 3.5 GiB of Node.js heap, but NODE_OPTIONS limits it to ${heapMb} MiB. Raise --max-old-space-size in NODE_OPTIONS to 4096 or more, or remove it.`;
 }
 
 /**

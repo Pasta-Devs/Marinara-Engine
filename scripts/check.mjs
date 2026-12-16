@@ -111,6 +111,8 @@ export async function runLanes(lanes, { jobs = lanes.length, cwd = repositoryRoo
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  // The client-build lane is where `check` type-checks the client, so it never skips that on a small machine.
+  process.env.MARINARA_CLIENT_TYPECHECK ??= "1";
   try {
     const prelude = checkPrelude();
     const lanes = skipLanes(

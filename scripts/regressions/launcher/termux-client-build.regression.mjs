@@ -7,7 +7,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkClientBuild } from "../../check-client-build.mjs";
 import {
+  DESKTOP_CLIENT_BUILD_HEAP_TARGET_MB,
   resolveClientBuildHeapMb,
+  resolveClientTypeCheck,
   resolveDesktopClientBuildHeapMb,
   splitNodeOptions,
   typeCheckHeapHint,
@@ -76,11 +78,46 @@ assert.deepEqual(splitNodeOptions('"--title=a \\"b\\""'), ['--title=a "b"']);
 assert.deepEqual(splitNodeOptions('  ""  '), [""], "an empty quoted option is still one");
 assert.deepEqual(splitNodeOptions(""), []);
 
-// A heap the user set is kept even when the type-check (2304 MiB) does not fit in it, so a type-check
+// The client build asks for more: its type-check needs about 3.5 GiB (out of memory at 3072 MiB).
+const clientHeap = (totalMemoryBytes, defaultHeapMb, env = {}) =>
+  resolveDesktopClientBuildHeapMb({
+    targetMb: DESKTOP_CLIENT_BUILD_HEAP_TARGET_MB,
+    env,
+    totalMemoryBytes,
+    defaultHeapMb,
+    constrainedMemoryBytes: 0,
+  });
+assert.equal(clientHeap(16 * GiB, 2048), 4096, "a 16 GiB machine with a small default gets the type-check's heap");
+assert.equal(clientHeap(12 * GiB, 3072), 4096);
+assert.equal(clientHeap(7 * GiB, 2048), 3584, "never more than half the device's memory");
+assert.equal(clientHeap(32 * GiB, 4192), null, "a default already above it is kept");
+assert.equal(clientHeap(16 * GiB, 2048, { NODE_OPTIONS: "--max-old-space-size=6144" }), null, "the user's heap wins");
+
+// The type-check, the server build beside it and the system do not fit in 8 GiB: there the build swapped for
+// twenty minutes and the type-check still ran out of heap. Below about 12 GiB only Vite builds the client.
+const typeCheck = (totalMemoryBytes, env = {}, constrainedMemoryBytes = 0) =>
+  resolveClientTypeCheck({ env, totalMemoryBytes, constrainedMemoryBytes }).typeCheck;
+assert.equal(typeCheck(8 * GiB), false, "an 8 GB laptop skips the type-check");
+assert.equal(typeCheck(7.8 * GiB), false);
+assert.equal(typeCheck(11.8 * GiB), true, "a 12 GB machine type-checks");
+assert.equal(typeCheck(16 * GiB), true);
+assert.equal(typeCheck(32 * GiB, {}, 8 * GiB), false, "an 8 GiB container counts as 8 GiB");
+assert.equal(typeCheck(8 * GiB, { CI: "true" }), true, "CI always type-checks");
+assert.equal(typeCheck(8 * GiB, { MARINARA_CLIENT_TYPECHECK: "1" }), true, "the user can ask for it");
+assert.equal(typeCheck(64 * GiB, { MARINARA_CLIENT_TYPECHECK: "0", CI: "true" }), false, "or leave it out");
+assert.equal(resolveClientTypeCheck({ env: {}, totalMemoryBytes: 8 * GiB, constrainedMemoryBytes: 0 }).memoryMb, 8192);
+const checkScript = readFileSync(join(repositoryRoot, "scripts/check.mjs"), "utf8");
+assert.match(
+  checkScript,
+  /process\.env\.MARINARA_CLIENT_TYPECHECK \?\?= "1"/u,
+  "`pnpm check` always type-checks the client",
+);
+
+// A heap the user set is kept even when the type-check (3584 MiB) does not fit in it, so a type-check
 // that ran out of memory under it says how to fix it: SIGABRT, or exit code 134 on Windows.
-const hint = (env, result = { status: null, signal: "SIGABRT" }, heapLimitMb = 3072) =>
+const hint = (env, result = { status: null, signal: "SIGABRT" }, heapLimitMb = 4096) =>
   typeCheckHeapHint({ ...result, env, heapLimitMb });
-assert.match(hint({ NODE_OPTIONS: "--max-old-space-size=2048" }), /about 2\.5 GiB.*limits it to 2048 MiB.*2560/u);
+assert.match(hint({ NODE_OPTIONS: "--max-old-space-size=2048" }), /about 3\.5 GiB.*limits it to 2048 MiB.*4096/u);
 assert.match(hint({ NODE_OPTIONS: "--max-old-space-size=2048" }, { status: 134, signal: null }), /2048 MiB/u);
 assert.match(
   hint({ NODE_OPTIONS: '--require ./x.cjs "--max_old_space_size=1800"' }),
@@ -93,7 +130,8 @@ assert.match(
   "Node reads the last one",
 );
 assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size=2048 --max-old-space-size=4096" }), null);
-assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size=2304" }), null, "a heap the type-check fits in is not blamed");
+assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size=3584" }), null, "a heap the type-check fits in is not blamed");
+assert.match(hint({ NODE_OPTIONS: "--max-old-space-size=3072" }), /3072 MiB/u, "3072 MiB is too small now");
 assert.equal(hint({}), null, "without a heap the user set, the build chose the heap");
 assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size-percentage=50" }), null);
 for (const NODE_OPTIONS of [
@@ -115,7 +153,7 @@ for (const NODE_OPTIONS of [
 ]) {
   assert.equal(hint({ NODE_OPTIONS }), null, "an ineffective small absolute limit is not blamed");
 }
-assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size-percentage=1" }, undefined, 2304), null);
+assert.equal(hint({ NODE_OPTIONS: "--max-old-space-size-percentage=1" }, undefined, 3584), null);
 assert.equal(
   hint({ NODE_OPTIONS: "--max-old-space-size-percentage=1" }, { status: 2, signal: null }, 512),
   null,
@@ -197,7 +235,13 @@ try {
   const serverHeap = "--max-old-space-size=1024";
   const android = `--import=${pathToFileURL(join(fixture, "android.mjs")).href}`;
   const baseEnv = { ...process.env, MARINARA_LOW_MEMORY_BUILD: "0", NODE_OPTIONS: serverHeap };
-  for (const name of ["SKIP_PWA", "MARINARA_EXPLICIT_NODE_HEAP", "MARINARA_CLIENT_BUILD_SCRIPT"]) delete baseEnv[name];
+  for (const name of [
+    "SKIP_PWA",
+    "MARINARA_EXPLICIT_NODE_HEAP",
+    "MARINARA_CLIENT_BUILD_SCRIPT",
+    "MARINARA_CLIENT_TYPECHECK",
+  ])
+    delete baseEnv[name];
   const raisedHeap = heapLimitFor(buildHeap(totalmem()));
   const serverHeapLimit = heapLimitFor(1024);
   const build = (label, command, args, env, expectedSteps) => {
@@ -263,18 +307,42 @@ try {
     "the old launcher's first build after updating must produce the complete client",
   );
 
-  build("desktop", process.execPath, ["scripts/build.mjs"], {}, `tsc\nvite::${serverHeapLimit}\nguest\n`);
+  build(
+    "desktop",
+    process.execPath,
+    ["scripts/build.mjs"],
+    { MARINARA_CLIENT_TYPECHECK: "1" },
+    `tsc\nvite::${serverHeapLimit}\nguest\n`,
+  );
   assert.doesNotThrow(() => checkClientBuild(join(fixture, "dist")), "desktop retains typechecking and PWA policy");
   // A desktop type-check that runs out of a heap the user set says how to fix it.
   write("steps", "");
   const outOfMemory = spawnSync(process.execPath, ["scripts/build.mjs"], {
     cwd: fixture,
-    env: { ...baseEnv, NODE_OPTIONS: "--max-old-space-size=2048", FIXTURE_TSC_OOM: "1" },
+    env: {
+      ...baseEnv,
+      NODE_OPTIONS: "--max-old-space-size=2048",
+      FIXTURE_TSC_OOM: "1",
+      MARINARA_CLIENT_TYPECHECK: "1",
+    },
     encoding: "utf8",
   });
   assert.equal(outOfMemory.status, 134, "the build stops with the type-check's status");
   assert.equal(readFileSync(join(fixture, "steps"), "utf8"), "tsc\n", "and runs nothing after it");
-  assert.match(outOfMemory.stderr, /^\[build\] The client type-check needs about 2\.5 GiB .* 2048 MiB\./mu);
+  assert.match(outOfMemory.stderr, /^\[build\] The client type-check needs about 3\.5 GiB .* 2048 MiB\./mu);
+  // Without the type-check (as on a machine under about 12 GiB) the build says so and still builds the whole
+  // client, PWA included.
+  write("steps", "");
+  rmSync(join(fixture, "dist"), { recursive: true, force: true });
+  const small = spawnSync(process.execPath, ["scripts/build.mjs"], {
+    cwd: fixture,
+    env: { ...baseEnv, MARINARA_CLIENT_TYPECHECK: "0" },
+    encoding: "utf8",
+  });
+  assert.equal(small.status, 0, `${small.stdout}${small.stderr}`);
+  assert.equal(readFileSync(join(fixture, "steps"), "utf8"), `vite::${serverHeapLimit}\nguest\n`);
+  assert.match(small.stdout, /^\[build\] Skipping the client type-check: MARINARA_CLIENT_TYPECHECK=0\.$/mu);
+  assert.doesNotThrow(() => checkClientBuild(join(fixture, "dist")), "a build without the type-check is complete");
   build(
     "desktop direct vite build",
     process.execPath,
