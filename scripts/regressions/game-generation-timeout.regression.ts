@@ -13,6 +13,8 @@ import { join } from "node:path";
 // #10901: a reverse proxy such as a Cloudflare Tunnel closes a request that answers nothing for 100 s. Ending a
 // session answers as an event stream at once, and the summary is still saved after the client goes away. A timeout
 // on that stream still gets the error handler's log line.
+// #10923: a model that sends nothing at all ends in the same 504 generation_timeout as one that stops partway, on the
+// event stream and the plain JSON answer, logged at warn.
 process.env.CHAT_GENERATION_TIMEOUT_MS = "10000";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-game-generation-timeout-"));
 process.env.DATA_DIR = dataDir;
@@ -153,8 +155,11 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(gameRoutes, { prefix: "/api/game" });
 const warnings: unknown[][] = [];
+const errors: unknown[][] = [];
 const priorWarn = logger.warn;
+const priorError = logger.error;
 logger.warn = ((...args: unknown[]) => void warnings.push(args)) as typeof logger.warn;
+logger.error = ((...args: unknown[]) => void errors.push(args)) as typeof logger.error;
 try {
   const connection = await createConnectionsStorage(db).create({
     name: "Silent Game Master",
@@ -175,7 +180,8 @@ try {
     chats.create({ name, mode: "game", characterIds: [], connectionId: connection.id });
   const playing = await gameChat("Session 1");
   const ended = await gameChat("Session 1, ended");
-  assert(playing && ended);
+  const silent = await gameChat("Session 1, no answer");
+  assert(playing && ended && silent);
   await chats.patchMetadata(ended.id, { gamePreviousSessionSummaries: [{ summary: "The gate was opened." }] });
   const thinker = await createConnectionsStorage(db).create({
     name: "Thinking Game Master",
@@ -214,8 +220,9 @@ try {
     { chatId: thought.id, connectionId: thinker.id },
     { accept: "text/event-stream" },
   );
-  // The routes read the setting after loading the chat, so wait until all three have called the model.
-  for (let attempt = 0; conclusionRequests < 3; attempt++) {
+  const silentAsStream = post("conclude", { chatId: silent.id }, { accept: "text/event-stream" });
+  // The routes read the setting after loading the chat, so wait until all four have called the model.
+  for (let attempt = 0; conclusionRequests < 4; attempt++) {
     if (attempt === 250) assert.fail("the session-ending routes never called the model");
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -256,20 +263,37 @@ try {
     assert.equal(response.json().message, `${label} timed out after 10 seconds`, response.body);
     assert.ok(seconds < QUIET_MS / 1000, `${label} ends at the setting, not later (${seconds}s)`);
   }
-  const streamed = (await concludingAsStream).response.body
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .map((line) => JSON.parse(line.slice(6)))
-    .at(-1);
+  const { response: unanswered } = await concluding;
   assert.deepEqual(
-    { type: streamed?.type, status: streamed?.status, code: streamed?.data?.code },
-    { type: "error", status: 504, code: "generation_timeout" },
+    { status: unanswered.statusCode, code: unanswered.json().code },
+    { status: 504, code: "generation_timeout" },
+    "a model that never answers gets the JSON timeout, not a 500",
   );
+  const lastEvent = (body: string) =>
+    body
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)))
+      .at(-1);
+  for (const [label, streamed] of [
+    ["after one thought", lastEvent((await concludingAsStream).response.body)],
+    ["with no output", lastEvent((await silentAsStream).response.body)],
+  ] as const) {
+    assert.deepEqual(
+      { type: streamed?.type, status: streamed?.status, code: streamed?.data?.code },
+      { type: "error", status: 504, code: "generation_timeout" },
+      `the event stream times out ${label}`,
+    );
+  }
   assert.equal((await joinedAsJson).response.statusCode, 504);
-  const conclusionWarnings = warnings.filter(([, message]) => String(message).startsWith("[game/session/conclude]"));
-  assert.equal(conclusionWarnings.length, 1, "the timeout on the event stream is logged once, at warn");
-  const [logged] = conclusionWarnings[0] as [{ code?: unknown; statusCode?: unknown }];
-  assert.deepEqual({ code: logged.code, status: logged.statusCode }, { code: "generation_timeout", status: 504 });
+  const conclusionLines = (lines: unknown[][]) =>
+    lines.filter(([, message]) => String(message).startsWith("[game/session/conclude]"));
+  assert.deepEqual(conclusionLines(errors), [], "a timeout is not logged at error");
+  const conclusionWarnings = conclusionLines(warnings);
+  assert.equal(conclusionWarnings.length, 2, "each timeout on an event stream is logged once, at warn");
+  for (const [logged] of conclusionWarnings as [{ code?: unknown; statusCode?: unknown }][]) {
+    assert.deepEqual({ code: logged.code, status: logged.statusCode }, { code: "generation_timeout", status: 504 });
+  }
 
   // #10901, through a real socket so the client can go away the way a proxy's cut looks to the server.
   const patient = await createConnectionsStorage(db).create({
@@ -488,6 +512,7 @@ try {
   );
 } finally {
   logger.warn = priorWarn;
+  logger.error = priorError;
   writeSummary(); // a check that failed first leaves the summary waiting, and the route with it
   for (const release of releaseHeld.splice(0)) release();
   await app.close();
