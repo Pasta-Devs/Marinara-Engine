@@ -108,7 +108,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.FloatingWindow` | Capability API 1.848 से, Engine की साझा फ़्लोटिंग विंडो (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), जिसमें खिसकाने, आकार बदलने, पिन करने, लॉक करने, बबल में छोटा करने और पॉप-आउट का सपोर्ट है। |
 | `components.HelpTooltip` | Capability API 1.851 से, Engine का `?` मदद आइकन (`text`, वैकल्पिक `label`, `ariaLabel`, `side`, `wide`, `icon`)। हॉवर या टैप करने पर मदद दिखती है; एक बार में सिर्फ़ एक ही खुला रहता है। |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts` मॉड्यूल |
-| `api` | `lib/api-client.ts` मॉड्यूल (`api`, `ApiError`, `getApiErrorMessage`, ...) |
+| `api` | `lib/api-client.ts` मॉड्यूल (`api`, `ApiError`, `getApiErrorMessage`, ...)। इसका `api.post` टर्न-गेम में चाल चलने या हार मानने पर नतीजा सेव होने के बाद चैट के संदेश भी रिफ़्रेश करता है। |
 
 पैकेज किसी सदस्य को जाँचने के बाद ही पढ़ता है, मिसाल के तौर पर `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`।
 इमेज डाउनलोड के लिए `shouldUseIosImageShare()` से गैलरी की प्लेटफ़ॉर्म नीति अपनाएँ। iPhone पर सेव करने के जेस्चर से पहले `prepareImageSave(url, filename)` से इमेज तैयार करें, फिर उसी जेस्चर से सीधे `savePreparedImageToDevice(prepared)` कॉल करें। शेयर करना रद्द करने पर कोई त्रुटि नहीं दिखती और शेयर विफल होने पर उसकी जगह WebKit डाउनलोड प्रीव्यू नहीं खुलता। दूसरे प्लेटफ़ॉर्म `downloadUrlToDevice` इस्तेमाल करते हैं। ये सहायक फ़ंक्शन क्लाइंट डिवाइस पर सेव करते हैं, भले ही Engine सर्वर Docker में चल रहा हो।

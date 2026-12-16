@@ -109,7 +109,7 @@ La propriété n'est ni accessible en écriture ni configurable, et l'espace de 
 | `components.FloatingWindow` | Depuis Capability API 1.848, la fenêtre flottante partagée du moteur (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), avec déplacement, redimensionnement, épinglage, verrouillage, bulle réduite et détachement. |
 | `components.HelpTooltip` | Depuis Capability API 1.851, l'icône d'aide `?` du moteur (`text`, et facultativement `label`, `ariaLabel`, `side`, `wide`, `icon`). Le survol ou un appui affiche l'aide ; une seule reste ouverte à la fois. |
 | `data.emojiCatalog` | Le module `lib/emoji-catalog.generated.ts`.                                                                                                                                             |
-| `api`               | Le module `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                           |
+| `api`               | Le module `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Son `api.post` actualise aussi les messages d'un chat après qu'un coup ou un abandon dans un jeu au tour par tour a enregistré un résultat. |
 
 Un package ne lit un membre qu'après l'avoir vérifié, par exemple
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.

@@ -113,7 +113,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.FloatingWindow` | С Capability API 1.848, общее плавающее окно Engine (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`) с поддержкой перемещения, изменения размера, закрепления, блокировки, сворачивания в значок и переноса в отдельное окно. |
 | `components.HelpTooltip` | С Capability API 1.851, значок справки `?` Engine (`text`, необязательные `label`, `ariaLabel`, `side`, `wide`, `icon`). Наведение или нажатие показывает справку; одновременно может быть открыта только одна подсказка. |
 | `data.emojiCatalog` | Модуль `lib/emoji-catalog.generated.ts`. |
-| `api` | Модуль `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). |
+| `api` | Модуль `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Его `api.post` также обновляет сообщения чата после того, как ход или сдача в пошаговой игре сохраняет результат. |
 
 Пакет читает свойство только после проверки, например `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
 Для загрузки изображений используйте `shouldUseIosImageShare()`, чтобы соблюдать те же правила платформы, что и галерея. На iPhone подготовьте изображение через `prepareImageSave(url, filename)` до жеста сохранения, затем вызовите `savePreparedImageToDevice(prepared)` непосредственно из этого жеста. Отмена отправки не вызывает сообщения об ошибке, а сбой не заменяется предпросмотром загрузки WebKit. На остальных платформах используется `downloadUrlToDevice`. Эти функции сохраняют изображения на устройстве клиента, даже если сервер Marinara Engine работает в Docker.

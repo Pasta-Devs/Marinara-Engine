@@ -109,7 +109,7 @@ Ta właściwość nie jest zapisywalna ani konfigurowalna, a przestrzeń nazw or
 | `components.FloatingWindow` | Od Capability API 1.848: wspólne pływające okno silnika (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), z obsługą przesuwania, zmiany rozmiaru, przypinania, blokowania, minimalizacji do przycisku i wydzielania do osobnego okna. |
 | `components.HelpTooltip` | Od Capability API 1.851: ikona pomocy `?` silnika (`text`, opcjonalnie `label`, `ariaLabel`, `side`, `wide`, `icon`). Najechanie kursorem lub stuknięcie pokazuje podpowiedź; otwarta jest najwyżej jedna naraz. |
 | `data.emojiCatalog` | Moduł `lib/emoji-catalog.generated.ts`. |
-| `api` | Moduł `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). |
+| `api` | Moduł `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Jego `api.post` odświeża też wiadomości czatu po tym, jak ruch lub poddanie się w grze turowej zapisze wynik. |
 
 Pakiet odczytuje element dopiero po sprawdzeniu go, na przykład `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
 Do pobierania obrazów używaj `shouldUseIosImageShare()`, żeby stosować te same zasady dla platform co galeria. Na iPhonie przygotuj obraz przez `prepareImageSave(url, filename)` przed gestem zapisu, a potem wywołaj `savePreparedImageToDevice(prepared)` bezpośrednio z tego gestu. Anulowanie udostępniania nie wyświetla błędu, a nieudane udostępnienie nie jest zastępowane podglądem pobierania WebKit. Pozostałe platformy używają `downloadUrlToDevice`. Te funkcje zapisują obrazy na urządzeniu klienta, także wtedy, gdy serwer Marinara Engine działa w Dockerze.

@@ -110,7 +110,7 @@ La propiedad no se puede sobrescribir ni reconfigurar, y el espacio de nombres y
 | `components.FloatingWindow` | Desde la API de capacidades 1.848, la ventana flotante compartida del Engine (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), compatible con mover, redimensionar, fijar, bloquear, minimizar en burbuja y abrir en ventana separada. |
 | `components.HelpTooltip` | Desde la API de capacidades 1.851, el icono de ayuda `?` del Engine (`text`, y de forma opcional `label`, `ariaLabel`, `side`, `wide`, `icon`). Al pasar el cursor o tocar se muestra la ayuda; solo hay uno abierto a la vez. |
 | `data.emojiCatalog` | El módulo `lib/emoji-catalog.generated.ts`.                                                                                                                                                                |
-| `api`               | El módulo `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                              |
+| `api`               | El módulo `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Su `api.post` también actualiza los mensajes de un chat después de que una jugada o una rendición en un juego por turnos guarde un resultado. |
 
 Un paquete lee un miembro solo después de comprobarlo, por ejemplo
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
