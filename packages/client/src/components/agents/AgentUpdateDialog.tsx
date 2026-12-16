@@ -140,7 +140,9 @@ export function AgentUpdateDialog({
         <p className="text-xs text-[var(--muted-foreground)]" role="status" aria-live="polite">
           {summary.filter(Boolean).join(" · ")}
         </p>
-        <ul className="max-h-[55vh] space-y-2 overflow-y-auto">
+        {/* On a phone the sheet is the one scroller: a list scrolling inside it
+            left its last rows under the footer (#10892). */}
+        <ul className="space-y-2 sm:max-h-[55vh] sm:overflow-y-auto">
           {updates.map((update) => {
             const entry = entryById.get(update.id);
             const result = results[update.id];
