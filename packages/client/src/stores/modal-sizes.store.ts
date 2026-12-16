@@ -90,7 +90,8 @@ export const useModalSizesStore = create<ModalSizesState>()(
 );
 
 // Another tab's resize or Reset appearance: load its sizes, so this tab's next resize does not bring back old ones.
-if (typeof window !== "undefined") {
+// A bare test `window` has no addEventListener.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("storage", (event) => {
     if (event.key === MODAL_SIZES_KEY || event.key === null) void useModalSizesStore.persist.rehydrate();
   });
