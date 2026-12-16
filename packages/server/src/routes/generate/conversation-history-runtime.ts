@@ -21,6 +21,7 @@ import {
 } from "../../services/conversation/auto-summary.service.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
 import {
+  formatConversationSendTimePrefix,
   formatZonedConversationDate,
   formatZonedConversationTime,
   isSameZonedLogicalDay,
@@ -729,15 +730,11 @@ function flattenConversationHistoryBuckets(args: {
   recallHistoryMessages?: GenerationPromptMessage[];
 }): GenerationPromptMessage[] {
   const weekBlocksEmitted = new Set<string>();
-  const fmtTailPrefix = (ts: Date) => {
-    const date = formatZonedConversationDate(ts, args.promptTimeZone).slice(0, 5);
-    return `[${date} ${formatZonedConversationTime(ts, args.promptTimeZone)}]`;
-  };
   const buildTailTurns = (): GenerationPromptMessage[] =>
     args.tailEntries.map((message) => {
       const turn = {
         role: message.role as "user" | "assistant" | "system",
-        content: `${fmtTailPrefix(message.ts)} ${formatConversationPromptTurn(
+        content: `${formatConversationSendTimePrefix(message.ts, args.promptTimeZone)} ${formatConversationPromptTurn(
           message.content,
           message.role,
           args.personaName,

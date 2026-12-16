@@ -17,7 +17,8 @@ import {
 } from "../services/conversation/influence-lifecycle.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
-import { logger } from "../lib/logger.js";
+import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { sleep } from "../utils/sleep.js";
 import { prepareJsonResponse } from "../middleware/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -42,6 +43,7 @@ import {
   createMessageSchema,
   appendChatSummaryEntryToMetadata,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  clampChatSummaryPreviousCount,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
   createChatSummaryEntry,
@@ -55,6 +57,7 @@ import {
   nameToXmlTag,
   normalizeChatSummaryEntries,
   normalizeAdvancedMemorySettings,
+  resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
   resolveMacros,
   summariesPatchSchema,
@@ -295,11 +298,16 @@ import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generat
 import {
   clampRoleplaySummaryMaxTokens,
   formatRoleplaySummaryChatLog,
+  formatSummaryEntryForPrompt,
   normalizeChatSummaryTitle,
   parseChatSummaryResult,
   resolveChatSummaryPrompt,
   resolveChatSummaryCombinePrompt,
+  resolveSummaryPromptWithMacros,
+  selectCombineSurroundingEntries,
+  selectPreviousSummaryEntries,
 } from "../services/generation/roleplay-summary-runtime.js";
+import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -2174,6 +2182,14 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryMaxTokens")) {
       incoming.summaryMaxTokens = clampRoleplaySummaryMaxTokens(incoming.summaryMaxTokens);
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryPreviousCount")) {
+      incoming.summaryPreviousCount =
+        incoming.summaryPreviousCount === null ||
+        incoming.summaryPreviousCount === undefined ||
+        incoming.summaryPreviousCount === ""
+          ? null
+          : clampChatSummaryPreviousCount(incoming.summaryPreviousCount);
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "illustratorRunInterval")) {
       // Numbers clamp to 0-100; anything else returns the chat to the agent's Run Interval.
@@ -6693,6 +6709,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     const { provider, model } = resolvedSummaryConnection;
     const summaryTemperatureOptions = resolveChatSummaryTemperatureOptions(resolvedSummaryConnection);
 
+    const requestDebugMode = body.debugMode === true || isDebugAgentsEnabled();
+
     if (requestedSummaryEntryIds.length >= 2) {
       const currentEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
         legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
@@ -6709,15 +6727,57 @@ export async function chatsRoutes(app: FastifyInstance) {
           : typeof chatMeta.activeSummaryPromptTemplateId === "string" && chatMeta.activeSummaryPromptTemplateId.trim()
             ? chatMeta.activeSummaryPromptTemplateId.trim()
             : null;
-      const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-      const summaryPrompt = resolveChatSummaryPrompt({
+      const [globalSummaryPromptSettings, allMessages] = await Promise.all([
+        appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+        storage.listMessages(req.params.id),
+      ]);
+      const rawSummaryPrompt = resolveChatSummaryPrompt({
         requestedTemplateId: requestedPromptTemplateId,
         chatMetadata: chatMeta,
         globalSettingsValue: globalSummaryPromptSettings,
       });
-      const combinePrompt = resolveChatSummaryCombinePrompt(globalSummaryPromptSettings);
+      const rawCombinePrompt = resolveChatSummaryCombinePrompt(globalSummaryPromptSettings);
+      const messageOrder = new Map<string, number>();
+      for (let index = 0; index < allMessages.length; index += 1) {
+        messageOrder.set(allMessages[index]!.id, index + 1);
+      }
+      const selectedRangeEnds: number[] = [];
+      for (const entry of selectedEntries) {
+        let resolvedFromIds = false;
+        if (entry.messageIds?.length) {
+          for (const id of entry.messageIds) {
+            const pos = messageOrder.get(id);
+            if (pos !== undefined) {
+              selectedRangeEnds.push(pos);
+              resolvedFromIds = true;
+            }
+          }
+        }
+        if (!resolvedFromIds) {
+          if (entry.rangeEndIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeEndIndex);
+          } else if (entry.rangeStartIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeStartIndex);
+          }
+        }
+      }
+      const selectedRangeEndIndex = selectedRangeEnds.length > 0 ? Math.max(...selectedRangeEnds) : undefined;
+      const summaryContext = await buildRoleplaySummaryPromptContext({
+        db: app.db,
+        chat,
+        chatMeta,
+        allMessages,
+        rangeEndIndex: selectedRangeEndIndex,
+        macroSources: [rawSummaryPrompt, rawCombinePrompt],
+        model,
+      });
+      const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+      const combinePrompt = resolveSummaryPromptWithMacros(rawCombinePrompt, summaryContext.macroContext);
       const sourceText = selectedEntries
-        .map((entry, index) => `Summary ${index + 1} — ${entry.title}:\n${entry.content}`)
+        .map(
+          (entry, index) =>
+            `Summary ${index + 1} (${formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers).replace(":\n", "):\n")}`,
+        )
         .join("\n\n");
       const combinedSummaryInputBudget = Math.max(
         0,
@@ -6730,24 +6790,54 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (estimateChatSummaryTokens(sourceText) > combinedSummaryInputBudget) {
         return reply.status(400).send({ error: "Selected summaries are too large to combine at once" });
       }
+      const surrounding = selectCombineSurroundingEntries({
+        entries: currentEntries,
+        selectedIds: requestedIds,
+        messageOrder: summaryContext.messageNumbers,
+      });
+      const beforeBlock = surrounding.before
+        ? `Preceding summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.before, summaryContext.messageNumbers)}`
+        : "";
+      const afterBlock = surrounding.after
+        ? `Following summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.after, summaryContext.messageNumbers)}`
+        : "";
+      const formatCombineBody = (before: string, after: string) =>
+        [before, `Summaries to combine:\n${sourceText}`, after].filter(Boolean).join("\n\n");
+      let combineBody = sourceText;
+      for (const [before, after] of [
+        [beforeBlock, afterBlock],
+        [beforeBlock, ""],
+        ["", afterBlock],
+      ] as const) {
+        if (!before && !after) continue;
+        const candidate = formatCombineBody(before, after);
+        if (estimateChatSummaryTokens(candidate) <= combinedSummaryInputBudget) {
+          combineBody = candidate;
+          break;
+        }
+      }
+      const combineMessages: Array<{ role: "system" | "user"; content: string }> = [
+        { role: "system", content: summaryPrompt },
+        {
+          role: "user",
+          content: `${combinePrompt}\n\n${combineBody}`,
+        },
+      ];
+      logDebugOverride(
+        requestDebugMode,
+        "[debug/chat-summary/combine] Final prompt messages:\n%s",
+        debugJson(combineMessages),
+      );
       throwIfChatSummaryAborted(signal);
       let result;
       try {
-        result = await provider.chatComplete(
-          [
-            { role: "system", content: summaryPrompt },
-            {
-              role: "user",
-              content: `${combinePrompt}\n\n${sourceText}`,
-            },
-          ],
-          {
-            model,
-            ...summaryTemperatureOptions,
-            maxTokens: effectiveSummaryMaxTokens,
-            signal,
-          },
-        );
+        result = await provider.chatComplete(combineMessages, {
+          model,
+          ...summaryTemperatureOptions,
+          maxTokens: effectiveSummaryMaxTokens,
+          debugMode: requestDebugMode,
+          signal,
+        });
       } catch (error) {
         if (signal.aborted) return reply;
         throw error;
@@ -6864,9 +6954,6 @@ export async function chatsRoutes(app: FastifyInstance) {
         selectedRangeEndIndex = selectedRange.endIndex;
       }
     }
-    const chatLog = formatRoleplaySummaryChatLog(selectedMessages, chat.mode);
-
-    const previousSummary = chatMeta.summary ?? null;
     const requestedPromptTemplateId =
       typeof body.promptTemplateId === "string" && body.promptTemplateId.trim()
         ? body.promptTemplateId.trim()
@@ -6874,20 +6961,53 @@ export async function chatsRoutes(app: FastifyInstance) {
           ? chatMeta.activeSummaryPromptTemplateId.trim()
           : null;
     const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-    const summaryPrompt = resolveChatSummaryPrompt({
+    const rawSummaryPrompt = resolveChatSummaryPrompt({
       requestedTemplateId: requestedPromptTemplateId,
       chatMetadata: chatMeta,
       globalSettingsValue: globalSummaryPromptSettings,
     });
+    const summaryContext = await buildRoleplaySummaryPromptContext({
+      db: app.db,
+      chat,
+      chatMeta,
+      allMessages,
+      selectedMessages,
+      rangeEndIndex: selectedRangeEndIndex,
+      macroSources: [rawSummaryPrompt],
+      model,
+    });
+    const chatLog = formatRoleplaySummaryChatLog(
+      summaryContext.resolveHistoryMessages(selectedMessages),
+      chat.mode,
+      summaryContext.chatLogOptions,
+    );
+    const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+
+    const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
+      legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
+    });
+    const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+    const previousEntries = selectPreviousSummaryEntries({
+      entries: existingEntries,
+      count: previousSummaryCount,
+      targetRangeStartIndex: selectedRangeStartIndex,
+      messageOrder: summaryContext.messageNumbers,
+    });
+    const previousSummaryText = previousEntries
+      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+      .join("\n\n");
+    const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [
       { role: "system", content: summaryPrompt },
       {
         role: "user",
         content:
-          (previousSummary ? `Previous summary:\n${previousSummary}\n\n` : "") + `Recent conversation:\n${chatLog}`,
+          (previousSummaryText ? `${previousSummaryLabel}:\n${previousSummaryText}\n\n` : "") +
+          `Recent conversation:\n${chatLog}`,
       },
     ];
+    logDebugOverride(requestDebugMode, "[debug/chat-summary/generate] Final prompt messages:\n%s", debugJson(messages));
 
     throwIfChatSummaryAborted(signal);
     let result;
@@ -6896,6 +7016,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         model,
         ...summaryTemperatureOptions,
         maxTokens: summaryMaxTokens,
+        debugMode: requestDebugMode,
         signal,
       });
     } catch (error) {

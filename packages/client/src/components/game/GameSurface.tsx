@@ -220,7 +220,12 @@ import {
 } from "../../lib/game-tag-parser";
 import { assetMatchRequests, prefetchAssetMatches, resolveAssetTag } from "../../lib/asset-fuzzy-match";
 import { filterGameAssetMap, parseGameAssetExcludedFolders } from "../../lib/game-asset-selection";
-import { resolveCombatFullBodyPose, resolveDialogueFullBodyPose } from "../../lib/game-full-body-pose";
+import {
+  linkNpcsToCards,
+  resolveCombatFullBodyPose,
+  resolveDialogueFullBodyPose,
+  resolveFullBodySprite,
+} from "../../lib/game-full-body-pose";
 import { characterNamesMatch, findNamedEntry, hasExactNamedEntry } from "../../lib/game-character-name-match";
 import { normalizeGameSegmentEdit, serializeGameSegmentEdit, type GameSegmentEdit } from "../../lib/game-segment-edits";
 import { findReplayStoryboardKeyframe } from "../../lib/game-storyboard-keyframes";
@@ -382,7 +387,7 @@ import {
   SHEET_CHOICE_ROW_CLASS,
 } from "../ui/neutral-surface-styles";
 import type { ReadableTag } from "../../lib/game-tag-parser";
-import type { DirectionCommand, GameNpc, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
+import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
 
 type JournalReadable = ReadableTag & {
@@ -3987,9 +3992,25 @@ function GameSurfaceComponent({
     }
   }, [assetManifest, chatMeta.gameSceneBackground, scopedAssetMap, useMusicDjPlayerMusic]);
 
-  // Fetch sprites for active game characters only. The full library is deliberately
-  // not used here because a same-named character card can masquerade as the player.
+  // Fetch sprites for active game characters, and for the cards tracked NPCs are linked to by their exact name
+  // (#10909), so such an NPC shows its card's sprites without joining the party. No other library card is used: a
+  // same-named card could masquerade as the player, so a name the player, the party or the game's cards answer to
+  // links none (an NPC in the party was kept over a card).
   const characterIds = gameCharacterIds;
+  // Joined so that a metadata write that leaves these names alone keeps the same links downstream.
+  const npcNamesKey = useMemo(() => npcs.map((npc) => npc.name).join("\u0000"), [npcs]);
+  const takenNamesKey = useMemo(
+    () => [...sceneWrapCharacterNames, ...characterIds.map((id) => characterMap.get(id)?.name ?? "")].join("\u0000"),
+    [characterIds, characterMap, sceneWrapCharacterNames],
+  );
+  const linkedNpcCards = useMemo(
+    () => linkNpcsToCards(npcNamesKey.split("\u0000"), libraryCharacters, takenNamesKey.split("\u0000")),
+    [libraryCharacters, npcNamesKey, takenNamesKey],
+  );
+  const spriteCardIds = useMemo(
+    () => [...new Set([...characterIds, ...linkedNpcCards.map((card) => card.id)])],
+    [characterIds, linkedNpcCards],
+  );
 
   // Also resolve persona sprite ID for expression lookup
   const personaSpriteId = useMemo(() => {
@@ -3999,7 +4020,7 @@ function GameSurfaceComponent({
   }, [chatMeta.gameSetupConfig, personaInfo?.id]);
 
   const spriteQueries = useQueries({
-    queries: characterIds.map((id) => ({
+    queries: spriteCardIds.map((id) => ({
       queryKey: spriteKeys.list(id),
       queryFn: () => api.get<SpriteInfo[]>(`/sprites/${id}`),
       enabled: !!id,
@@ -4060,6 +4081,19 @@ function GameSurfaceComponent({
     }
     return map;
   }, [characterIds, characterMap, personaInfo, personaSpriteQuery.data, spriteQueries, mapPackQuery.data, npcs]);
+  // The cards tracked NPCs are linked to, under names nothing above answers to. Kept out of spriteMap, where a variant
+  // of a name matches too: a linked card answers to its exact name only, so a speaker called "Kael" gets no sprites
+  // from a linked "Kael Stormborn" card (#10909).
+  const linkedSpriteMap = useMemo(() => {
+    const map = new Map<string, SpriteInfo[]>();
+    for (const card of linkedNpcCards) {
+      const data = spriteQueries[spriteCardIds.indexOf(card.id)]?.data;
+      if (data?.length && !hasExactNamedEntry(spriteMap.keys(), card.name, (key) => key)) {
+        map.set(normalizeCharacterLookupName(card.name), data);
+      }
+    }
+    return map;
+  }, [linkedNpcCards, spriteCardIds, spriteMap, spriteQueries]);
 
   // Speaker-avatar seam: an experience whose cast has no engine character cards pushes a name→url map
   // here, so its speakers still get an avatar in the narration.
@@ -4168,32 +4202,23 @@ function GameSurfaceComponent({
           : resolveDialogueFullBodyPose(fullBodyTarget.token, personaSpriteQuery.data);
       return pose ? { characterId: personaSpriteId, pose: `full_${pose}` } : null;
     }
-    const activeCharacterEntries = characterIds.flatMap((id) => {
-      const character = characterMap.get(id);
-      return character ? ([[id, character]] as Array<[string, NonNullable<ReturnType<typeof characterMap.get>>]>) : [];
-    });
-    const entry = findNamedEntry(activeCharacterEntries, fullBodyTarget.name, ([, character]) => character.name);
-    const characterId = entry?.[0];
-    if (!characterId) return null;
-
-    const sprites = spriteQueries[characterIds.indexOf(characterId)]?.data;
-    const pose =
-      fullBodyTarget.mode === "combat"
-        ? resolveCombatFullBodyPose(fullBodyTarget.token, sprites)
-        : resolveDialogueFullBodyPose(fullBodyTarget.token, sprites);
-    if (!pose) return null;
-
-    return {
-      characterId,
-      pose: `full_${pose}`,
-    };
+    const cards = [
+      ...characterIds.flatMap((id) => {
+        const character = characterMap.get(id);
+        return character ? [{ id, name: character.name }] : [];
+      }),
+      ...linkedNpcCards.map(({ id, name }) => ({ id, name, linked: true })),
+    ].map((card) => ({ ...card, sprites: spriteQueries[spriteCardIds.indexOf(card.id)]?.data }));
+    return resolveFullBodySprite(fullBodyTarget, cards);
   }, [
     characterIds,
     characterMap,
     fullBodyTarget,
+    linkedNpcCards,
     personaInfo?.name,
     personaSpriteId,
     personaSpriteQuery.data,
+    spriteCardIds,
     spriteQueries,
   ]);
 
@@ -8180,6 +8205,54 @@ function GameSurfaceComponent({
       }
     },
     [activeChatId, chatMeta.gameJournal, updateChatMetadata, localizeUi],
+  );
+
+  // Voice picks save one after another, so an older pick's NPC list never lands after a newer one's.
+  const updateNpcVoiceMetadata = useUpdateChatMetadata({ serialize: true });
+  // Each NPC's newest voice pick, by chat: only that pick's failed save may undo it.
+  const npcVoiceSavesRef = useRef(new Map<string, symbol>());
+
+  const handleNpcVoiceChange = useCallback(
+    async (npcName: string, voice: GameNpcVoice | null) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
+
+      // Only this NPC's voice changes: no voice is the automatic one, as in games from before #10907.
+      const withVoice = (npcs: GameNpc[], nextVoice: GameNpcVoice | null | undefined) =>
+        npcs.map((npc) => {
+          if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+          const { ttsVoice: _previous, ...rest } = npc;
+          return nextVoice ? { ...rest, ttsVoice: nextVoice } : rest;
+        });
+      const currentNpcs = useGameModeStore.getState().npcs;
+      const previousVoice = currentNpcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
+      const nextNpcs = withVoice(currentNpcs, voice);
+      useGameModeStore.getState().setNpcs(nextNpcs);
+      const saveKey = `${chatId}\n${target}`;
+      const save = Symbol(saveKey);
+      npcVoiceSavesRef.current.set(saveKey, save);
+
+      try {
+        await updateNpcVoiceMetadata.mutateAsync({ id: chatId, gameNpcs: nextNpcs });
+      } catch (error) {
+        // Undo the pick only in its own game, and only while no newer pick for this NPC has replaced it.
+        if (activeChatIdRef.current === chatId && npcVoiceSavesRef.current.get(saveKey) === save) {
+          useGameModeStore.getState().setNpcs(withVoice(useGameModeStore.getState().npcs, previousVoice));
+        }
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+      } finally {
+        if (npcVoiceSavesRef.current.get(saveKey) === save) npcVoiceSavesRef.current.delete(saveKey);
+      }
+    },
+    [activeChatId, updateNpcVoiceMetadata, localizeUi],
   );
 
   /** The chat's cached metadata follows every saved inventory, so a sync from it reads the same stacks. */
@@ -13667,6 +13740,7 @@ function GameSurfaceComponent({
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
                 onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
+                onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
               />
             </Suspense>
@@ -14446,6 +14520,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             gameVoiceVolume={effectiveGameVoiceVolume}
                             directionsActive={directionsPlaying}
@@ -14636,6 +14711,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             onActiveSpeakerChange={handleActiveSpeakerChange}
                             onSegmentEnter={handleSegmentEnter}
@@ -14739,6 +14815,7 @@ function GameSurfaceComponent({
                         activeCharacterIds={characterIds}
                         personaInfo={effectivePersonaInfo}
                         spriteMap={spriteMap}
+                        linkedSpriteMap={linkedSpriteMap}
                         speakerAvatarMap={librarySpeakerAvatars}
                         onActiveSpeakerChange={handleActiveSpeakerChange}
                         onSegmentEnter={handleSegmentEnter}

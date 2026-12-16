@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +10,9 @@ import { join } from "node:path";
 // progress. The setting's floor is 10 s, so 10 s and 20 s stand in for any value up to an hour.
 // Ending a session and writing its ending again are checked through the real routes, on a fresh
 // database in a temporary folder.
+// #10901: a reverse proxy such as a Cloudflare Tunnel closes a request that answers nothing for 100 s. Ending a
+// session answers as an event stream at once, and the summary is still saved after the client goes away. A timeout
+// on that stream still gets the error handler's log line.
 process.env.CHAT_GENERATION_TIMEOUT_MS = "10000";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-game-generation-timeout-"));
 process.env.DATA_DIR = dataDir;
@@ -23,6 +26,7 @@ const { default: Fastify } = await import("../../packages/server/node_modules/fa
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
+const { logger } = await import("../../packages/server/src/lib/logger.js");
 
 const QUIET_MS = 12_000; // past a 10 s setting, within a 20 s one
 const chunk = (delta: Record<string, string>, finish: string | null = null) =>
@@ -44,6 +48,9 @@ function streamReply(response: ServerResponse, beat: string) {
 }
 
 let conclusionRequests = 0;
+// A summary that takes its time: the model answers only once the test lets it.
+let summaryRequests = 0;
+let writeSummary = () => {};
 const server = createServer((request, response) => {
   request.resume();
   switch (request.url) {
@@ -54,6 +61,20 @@ const server = createServer((request, response) => {
     case "/conclusion/chat/completions":
       conclusionRequests++;
       return streamReply(response, ": keep-alive\n\n");
+    // One thought first: it restarts the Game wait before the route's own timer, so the 504 timeout ends the call.
+    case "/thought/chat/completions":
+      conclusionRequests++;
+      streamReply(response, ": keep-alive\n\n");
+      return void response.write(chunk({ reasoning_content: "thinking " }));
+    case "/summary/chat/completions":
+      summaryRequests++;
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.flushHeaders();
+      writeSummary = () =>
+        response.end(
+          chunk({ content: JSON.stringify({ summary: "The party crossed the tunnel." }) }, "stop") + "data: [DONE]\n\n",
+        );
+      return;
     // A reasoning model (llama.cpp reasoning_content) thinking for 12 s before its first token.
     case "/thinking/chat/completions":
       return streamReply(response, chunk({ reasoning_content: "thinking " }));
@@ -85,6 +106,9 @@ const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
 await app.register(gameRoutes, { prefix: "/api/game" });
+const warnings: unknown[][] = [];
+const priorWarn = logger.warn;
+logger.warn = ((...args: unknown[]) => void warnings.push(args)) as typeof logger.warn;
 try {
   const connection = await createConnectionsStorage(db).create({
     name: "Silent Game Master",
@@ -107,12 +131,28 @@ try {
   const ended = await gameChat("Session 1, ended");
   assert(playing && ended);
   await chats.patchMetadata(ended.id, { gamePreviousSessionSummaries: [{ summary: "The gate was opened." }] });
-  const post = (route: string, payload: Record<string, unknown>) => {
+  const thinker = await createConnectionsStorage(db).create({
+    name: "Thinking Game Master",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${port}/thought`,
+    model: "slow-gm",
+    apiKey: "",
+  });
+  assert(thinker);
+  const thought = await chats.create({
+    name: "Session 1, one thought",
+    mode: "game",
+    characterIds: [],
+    connectionId: thinker.id,
+  });
+  assert(thought);
+  const post = (route: string, payload: Record<string, unknown>, headers: Record<string, string> = {}) => {
     const started = Date.now();
     return app
       .inject({
         method: "POST",
         url: `/api/game/session/${route}`,
+        headers,
         payload: { connectionId: connection.id, ...payload },
       })
       .then((response) => ({ response, seconds: (Date.now() - started) / 1000 }));
@@ -123,11 +163,18 @@ try {
   const thinkingAtTen = generate("thinking");
   const concluding = post("conclude", { chatId: playing.id });
   const reconcluding = post("regenerate-conclusion", { chatId: ended.id, sessionNumber: 1 });
-  // The routes read the setting after loading the chat, so wait until both have called the model.
-  for (let attempt = 0; conclusionRequests < 2; attempt++) {
+  const concludingAsStream = post(
+    "conclude",
+    { chatId: thought.id, connectionId: thinker.id },
+    { accept: "text/event-stream" },
+  );
+  // The routes read the setting after loading the chat, so wait until all three have called the model.
+  for (let attempt = 0; conclusionRequests < 3; attempt++) {
     if (attempt === 250) assert.fail("the session-ending routes never called the model");
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
+  // A JSON request joins the streamed conclusion: the error handler answers it, and logs it, itself.
+  const joinedAsJson = post("conclude", { chatId: thought.id, connectionId: thinker.id });
   process.env.CHAT_GENERATION_TIMEOUT_MS = "20000";
   const stalledAtTwenty = generate("stalled");
   const thinkingUnderTotalCap = generate("thinking", 10_000);
@@ -163,8 +210,123 @@ try {
     assert.equal(response.json().message, `${label} timed out after 10 seconds`, response.body);
     assert.ok(seconds < QUIET_MS / 1000, `${label} ends at the setting, not later (${seconds}s)`);
   }
-  console.log("Game generations follow the Text generation timeout, and thinking counts as progress.");
+  const streamed = (await concludingAsStream).response.body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)))
+    .at(-1);
+  assert.deepEqual(
+    { type: streamed?.type, status: streamed?.status, code: streamed?.data?.code },
+    { type: "error", status: 504, code: "generation_timeout" },
+  );
+  assert.equal((await joinedAsJson).response.statusCode, 504);
+  const conclusionWarnings = warnings.filter(([, message]) => String(message).startsWith("[game/session/conclude]"));
+  assert.equal(conclusionWarnings.length, 1, "the timeout on the event stream is logged once, at warn");
+  const [logged] = conclusionWarnings[0] as [{ code?: unknown; statusCode?: unknown }];
+  assert.deepEqual({ code: logged.code, status: logged.statusCode }, { code: "generation_timeout", status: 504 });
+
+  // #10901, through a real socket so the client can go away the way a proxy's cut looks to the server.
+  const patient = await createConnectionsStorage(db).create({
+    name: "Patient Game Master",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${port}/summary`,
+    model: "slow-gm",
+    apiKey: "",
+  });
+  assert(patient);
+  const tunnelled = await chats.create({
+    name: "Session 1, through a tunnel",
+    mode: "game",
+    characterIds: [],
+    connectionId: patient.id,
+  });
+  assert(tunnelled);
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const appPort = (app.server.address() as AddressInfo).port;
+  const endSession = () => {
+    const sent = httpRequest({
+      host: "127.0.0.1",
+      port: appPort,
+      method: "POST",
+      path: "/api/game/session/conclude",
+      headers: { "content-type": "application/json", accept: "text/event-stream" },
+      agent: false, // no kept-alive socket holds the test open after it ends
+    });
+    const answered = new Promise<IncomingMessage>((resolve, reject) => {
+      sent.once("response", resolve);
+      sent.once("error", reject);
+    });
+    sent.end(JSON.stringify({ chatId: tunnelled.id, connectionId: patient.id, streaming: true }));
+    return { sent, answered };
+  };
+  const within = <T>(promise: Promise<T>, label: string) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label)), 5_000);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  };
+  const summariesOf = async () => {
+    const metadata = JSON.parse((await chats.getById(tunnelled.id))!.metadata);
+    return { status: metadata.gameSessionStatus, summaries: metadata.gamePreviousSessionSummaries ?? [] };
+  };
+
+  const first = endSession();
+  for (let attempt = 0; summaryRequests < 1; attempt++) {
+    if (attempt === 250) assert.fail("ending the session never called the model");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  const stream = await within(first.answered, "the answer waited for the summary, past a proxy's timeout");
+  assert.equal(stream.statusCode, 200);
+  assert.match(String(stream.headers["content-type"]), /^text\/event-stream/);
+  // The proxy closes the request before the summary is written.
+  first.sent.destroy();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  // The client tries again while the summary is still being written, then the model answers.
+  const retried = app.inject({
+    method: "POST",
+    url: "/api/game/session/conclude",
+    payload: { chatId: tunnelled.id, connectionId: patient.id, streaming: true },
+  });
+  writeSummary();
+  const joined = await retried;
+  assert.equal(joined.statusCode, 200, joined.body);
+  assert.equal(joined.json().summary.summary, "The party crossed the tunnel.");
+  const saved = await summariesOf();
+  assert.equal(saved.status, "concluded", "the session ended after its client went away");
+  assert.deepEqual(
+    saved.summaries.map((summary: { summary: string }) => summary.summary),
+    ["The party crossed the tunnel."],
+  );
+
+  // Coming back later reads the saved summary from the same stream; nothing is written twice.
+  const later = endSession();
+  const laterStream = await within(later.answered, "the later answer never came");
+  let body = "";
+  laterStream.setEncoding("utf8");
+  for await (const part of laterStream) body += part;
+  const events = body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)));
+  assert.deepEqual(events.at(-1), {
+    type: "done",
+    data: { summary: saved.summaries[0], alreadyConcluded: true },
+  });
+  assert.equal(summaryRequests, 1, "the summary was written once");
+  assert.equal((await summariesOf()).summaries.length, 1);
+  const endings = (await chats.listMessages(tunnelled.id)).filter((message) =>
+    message.content.startsWith("**Session 1 Concluded**"),
+  );
+  assert.equal(endings.length, 1, "one Session Concluded message");
+  console.log(
+    "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",
+  );
 } finally {
+  logger.warn = priorWarn;
+  writeSummary(); // a check that failed first leaves the summary waiting, and the route with it
   await app.close();
   await closeDB();
   server.closeAllConnections();

@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  CHAT_SUMMARY_PREVIOUS_COUNT,
+  characterDataSchema,
+  clampChatSummaryPreviousCount,
   compileChatSummaryEntries,
   generateChatSummaryEntryTitle,
   normalizeChatSummaryEntries,
   normalizeChatSummaryPromptSettings,
+  resolveEffectiveChatSummaryPreviousCount,
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
@@ -12,6 +18,7 @@ import {
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   resolveMacros,
   type ChatMLMessage,
+  type ChatSummaryEntry,
   type MacroContext,
   hasDeferredCharacterMacros,
   attachConditionalLineBreaks,
@@ -32,9 +39,14 @@ import { sanitizePromptLeaf } from "../../../packages/server/src/services/prompt
 import { wrapContent } from "../../../packages/server/src/services/prompt/format-engine.js";
 import {
   formatRoleplaySummaryChatLog,
+  formatSummaryEntryForPrompt,
   parseChatSummaryResult,
   resolveChatSummaryCombinePrompt,
   resolveChatSummaryPrompt,
+  resolveSummaryPromptWithMacros,
+  selectCombineSurroundingEntries,
+  selectPreviousSummaryEntries,
+  unescapeSummaryMacroBraces,
 } from "../../../packages/server/src/services/generation/roleplay-summary-runtime.js";
 import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import { resolveRoleplayChatSummaryForPrompt } from "../../../packages/server/src/services/generation/roleplay-summary-retrieval.js";
@@ -66,6 +78,7 @@ const cases: RegressionCase[] = [
         templates: [],
         activeTemplateId: null,
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+        previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
       };
       assert.deepEqual(normalizeChatSummaryPromptSettings("{not json"), emptySettings);
       assert.deepEqual(
@@ -89,12 +102,18 @@ const cases: RegressionCase[] = [
           ],
           activeTemplateId: " summary ",
         }),
-        { templates, activeTemplateId: "summary", combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT },
+        {
+          templates,
+          activeTemplateId: "summary",
+          combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+          previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+        },
       );
       assert.deepEqual(normalizeChatSummaryPromptSettings({ templates, activeTemplateId: "missing" }), {
         templates,
         activeTemplateId: null,
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+        previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
       });
       assert.deepEqual(
         normalizeChatSummaryPromptSettings({ templates, activeTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID }),
@@ -102,7 +121,35 @@ const cases: RegressionCase[] = [
           templates,
           activeTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+          previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         },
+      );
+      assert.equal(clampChatSummaryPreviousCount(-5), 0);
+      assert.equal(clampChatSummaryPreviousCount(0), 0);
+      assert.equal(clampChatSummaryPreviousCount("7"), 7);
+      assert.equal(clampChatSummaryPreviousCount(99), CHAT_SUMMARY_PREVIOUS_COUNT.MAX);
+      assert.equal(clampChatSummaryPreviousCount(""), CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT);
+      assert.equal(normalizeChatSummaryPromptSettings({ previousSummaryCount: 6 }).previousSummaryCount, 6);
+      assert.equal(
+        resolveEffectiveChatSummaryPreviousCount({}, JSON.stringify({ previousSummaryCount: 6 })),
+        6,
+        "chat without override should inherit the global previousSummaryCount default",
+      );
+      assert.equal(
+        resolveEffectiveChatSummaryPreviousCount(
+          { summaryPreviousCount: 0 },
+          JSON.stringify({ previousSummaryCount: 6 }),
+        ),
+        0,
+        "a per-chat override of 0 should beat a non-zero global default",
+      );
+      assert.equal(
+        resolveEffectiveChatSummaryPreviousCount(
+          { summaryPreviousCount: null },
+          JSON.stringify({ previousSummaryCount: 8 }),
+        ),
+        8,
+        "a null per-chat override should fall back to the global default",
       );
       assert.equal(
         resolveChatSummaryCombinePrompt(
@@ -171,7 +218,7 @@ const cases: RegressionCase[] = [
       const chapterMessage = "A".repeat(8_500);
       assert.equal(
         formatRoleplaySummaryChatLog([{ role: "assistant", content: chapterMessage }]),
-        `[assistant]: ${chapterMessage}`,
+        `#1 Assistant: ${chapterMessage}`,
         "Roleplay Summary must send a chapter-length source message without per-message truncation",
       );
 
@@ -790,6 +837,461 @@ const cases: RegressionCase[] = [
       );
       assert.match(recallText, new RegExp(currentSceneSummary, "u"));
       assert.match(recallText, new RegExp(currentMembership, "u"));
+    },
+  },
+  {
+    name: "summary prompt macro resolution expands macros, unescapes template braces, and leaves caller variables untouched",
+    run() {
+      const macroCtx: MacroContext = {
+        user: "Fel",
+        char: "Narrator",
+        characters: ["Narrator", "Cyclops", "Jubilee"],
+        groupCharacters: ["Narrator", "Cyclops"],
+        variables: { mood: "tense" },
+        localVariables: { rawNote: "\\{\\{keep_escaped\\}\\}" },
+        worldState: { date: "June 14, 2025", time: "Evening" },
+      };
+      const template = [
+        "Record a memory for {{user}}. Cast: [{{characters}}]. Active: [{{group}}].",
+        "Date: {{date.world_state}} ({{time.world_state}}). Note: {{getvar::rawNote}}{{setvar::mood::changed}}",
+        'Output: "\\{\\{#if char == "Jubilee"\\}\\}Jubilee remembers {{user}} (\\{\\{user\\}\\}).\\{\\{/if\\}\\}"',
+      ].join("\n");
+
+      const resolved = resolveSummaryPromptWithMacros(template, macroCtx);
+      assert.match(resolved, /Record a memory for Fel\./u);
+      assert.match(resolved, /Cast: \[Narrator, Cyclops, Jubilee\]\./u);
+      assert.match(resolved, /Active: \[Cyclops\]\./u);
+      assert.match(resolved, /Date: June 14, 2025 \(Evening\)\./u);
+      assert.ok(
+        resolved.includes('Output: "{{#if char == "Jubilee"}}Jubilee remembers Fel ({{user}}).{{/if}}"'),
+        `template-escaped braces should unescape cleanly after macro expansion: ${resolved}`,
+      );
+      assert.ok(
+        resolved.includes("Note: \\{\\{keep_escaped\\}\\}"),
+        "escaped braces inside resolved macro values must not be altered",
+      );
+      assert.equal(macroCtx.variables.mood, "tense", "summary prompt resolution must not mutate caller variables");
+      assert.equal(
+        unescapeSummaryMacroBraces('\\{\\{#if char == "A"\\}\\}hi\\{\\{/if\\}\\}'),
+        '{{#if char == "A"}}hi{{/if}}',
+      );
+    },
+  },
+  {
+    name: "summary chat log formats message numbers, speaker names, persona snapshots, and visibility notes",
+    run() {
+      const log = formatRoleplaySummaryChatLog(
+        [
+          {
+            id: "m42",
+            role: "user",
+            content: "Ready for the Danger Room?",
+            extra: JSON.stringify({ personaSnapshot: { name: "Fel (Disguised)" } }),
+          },
+          {
+            id: "m43",
+            role: "assistant",
+            characterId: "char-scott",
+            content: "Stay sharp.",
+            extra: { hiddenFromAICharacterIds: ["char-jubilee"] },
+          },
+          {
+            id: "m44",
+            role: "user",
+            content: "Got it.",
+          },
+          {
+            id: "m45",
+            role: "assistant",
+            content: "A quiet hallway.",
+          },
+        ],
+        "roleplay",
+        {
+          messageNumbers: new Map([
+            ["m42", 42],
+            ["m43", 43],
+            ["m44", 44],
+            ["m45", 45],
+          ]),
+          characterNames: new Map([
+            ["char-narrator", "Narrator"],
+            ["char-scott", "Cyclops"],
+            ["char-jubilee", "Jubilee"],
+          ]),
+          personaName: "Fel",
+          rosterCharacterIds: ["char-narrator", "char-scott", "char-jubilee"],
+        },
+      );
+
+      assert.equal(
+        log,
+        [
+          "#42 Fel (Disguised): Ready for the Danger Room?",
+          '[Message visibility: only ["Narrator","Cyclops"] can know this message.]\n#43 Cyclops: Stay sharp.',
+          "#44 Fel: Got it.",
+          "#45 Assistant: A quiet hallway.",
+        ].join("\n\n"),
+      );
+
+      const singleCharLog = formatRoleplaySummaryChatLog(
+        [
+          { id: "m1", role: "assistant", content: "Welcome back." },
+          {
+            id: "m2",
+            role: "user",
+            content: "Secret thought.",
+            extra: { hiddenFromAICharacterIds: ["char-scott"] },
+          },
+        ],
+        "roleplay",
+        {
+          characterNames: new Map([["char-scott", "Cyclops"]]),
+          defaultCharacterName: "Cyclops",
+          rosterCharacterIds: ["char-scott"],
+        },
+      );
+      assert.equal(
+        singleCharLog,
+        [
+          "#1 Cyclops: Welcome back.",
+          "[Message visibility: only [] can know this message.]\n#2 User: Secret thought.",
+        ].join("\n\n"),
+      );
+    },
+  },
+  {
+    name: "previous and combine-surrounding summary selection bounds context by story position",
+    run() {
+      const mkEntry = (id: string, title: string, start?: number, end?: number, enabled = true): ChatSummaryEntry => ({
+        id,
+        kind: "rolling",
+        origin: "automated",
+        title,
+        content: `Content of ${id}.`,
+        enabled,
+        sourceMode: start !== undefined ? "range" : "last",
+        ...(start !== undefined ? { rangeStartIndex: start } : {}),
+        ...(end !== undefined ? { rangeEndIndex: end } : {}),
+        tokenEstimate: 10,
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      });
+
+      const entries: ChatSummaryEntry[] = [
+        mkEntry("legacy", "Legacy summary"),
+        mkEntry("s5", "Day 5 — Rooftop", 201, 250),
+        mkEntry("s1", "Messages #1–#50", 1, 50),
+        mkEntry("s2", "Automated summary", 51, 100),
+        mkEntry("s3", "Day 3 — Danger Room", 101, 150),
+        mkEntry("s4-disabled", "Disabled entry", 151, 175, false),
+        mkEntry("s4", "Day 4 — Mess Hall", 151, 200),
+      ];
+
+      // Summarizing #151-#200 with count=2 should return #51-#100 and #101-#150, skipping #151+ and legacy.
+      const prevTwo = selectPreviousSummaryEntries({
+        entries,
+        count: 2,
+        targetRangeStartIndex: 151,
+      });
+      assert.deepEqual(
+        prevTwo.map((entry) => entry.id),
+        ["s2", "s3"],
+      );
+
+      // Count 0 returns nothing.
+      assert.deepEqual(selectPreviousSummaryEntries({ entries, count: 0, targetRangeStartIndex: 151 }), []);
+
+      // Legacy-only chat still receives its unranged entry when ranged summaries do not fill count.
+      assert.deepEqual(
+        selectPreviousSummaryEntries({ entries: [entries[0]!], count: 3, targetRangeStartIndex: 10 }).map((e) => e.id),
+        ["legacy"],
+      );
+
+      // Formatting strips duplicate range titles and generic titles, while keeping custom titles.
+      assert.equal(formatSummaryEntryForPrompt(entries[2]!), "Messages #1–#50:\nContent of s1.");
+      assert.equal(formatSummaryEntryForPrompt(entries[3]!), "Messages #51–#100:\nContent of s2.");
+      assert.equal(
+        formatSummaryEntryForPrompt(entries[4]!),
+        "Messages #101–#150 — Day 3 — Danger Room:\nContent of s3.",
+      );
+
+      // Overlapping summary (#1-#100) must be excluded when summarizing #51-#60 so #61-#100 never leak.
+      const overlappingEntry = mkEntry("overlap", "Wide summary", 1, 100);
+      assert.deepEqual(
+        selectPreviousSummaryEntries({
+          entries: [overlappingEntry, entries[2]!],
+          count: 3,
+          targetRangeStartIndex: 51,
+        }).map((entry) => entry.id),
+        ["s1"],
+      );
+
+      // Live messageOrder wins over stale stored rangeStartIndex/rangeEndIndex after earlier messages are deleted.
+      const shiftedEntry: ChatSummaryEntry = {
+        ...mkEntry("shifted", "Shifted arc", 101, 150),
+        messageIds: ["kept-a", "kept-b"],
+      };
+      const shiftedOrder = new Map<string, number>([
+        ["kept-a", 51],
+        ["kept-b", 100],
+      ]);
+      assert.deepEqual(
+        selectPreviousSummaryEntries({
+          entries: [shiftedEntry],
+          count: 3,
+          targetRangeStartIndex: 101,
+          messageOrder: shiftedOrder,
+        }).map((entry) => entry.id),
+        ["shifted"],
+      );
+      assert.equal(
+        formatSummaryEntryForPrompt(shiftedEntry, shiftedOrder),
+        "Messages #51–#100 — Shifted arc:\nContent of shifted.",
+      );
+
+      // Combine surrounding picks closest enabled strictly outside (#51-#100 and #201-#250),
+      // excluding overlapping entries (#50-#175 and #125-#250).
+      const surrounding = selectCombineSurroundingEntries({
+        entries: [
+          ...entries,
+          mkEntry("overlap-before", "Overlap before", 50, 175),
+          mkEntry("overlap-after", "Overlap after", 125, 250),
+        ],
+        selectedIds: new Set(["s3", "s4"]),
+      });
+      assert.equal(surrounding.before?.id, "s2");
+      assert.equal(surrounding.after?.id, "s5");
+    },
+  },
+  {
+    name: "historical summary prompt context anchors worldState to range end without leaking later tracker days",
+    async run() {
+      const tempDir = mkdtempSync(join(tmpdir(), "marinara-summary-prompt-ctx-"));
+      const previousDataDir = process.env.DATA_DIR;
+      process.env.DATA_DIR = tempDir;
+      try {
+        const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+        const { createCharactersStorage } =
+          await import("../../../packages/server/src/services/storage/characters.storage.js");
+        const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+        const { createGameStateStorage } =
+          await import("../../../packages/server/src/services/storage/game-state.storage.js");
+        const { createLorebooksStorage } =
+          await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+        const { buildRoleplaySummaryPromptContext } =
+          await import("../../../packages/server/src/services/generation/roleplay-summary-prompt.js");
+
+        const db = await createFileNativeDB();
+        const chars = createCharactersStorage(db);
+        const chats = createChatsStorage(db);
+        const gameStates = createGameStateStorage(db);
+        const lorebooks = createLorebooksStorage(db);
+
+        const alice = (await chars.create(characterDataSchema.parse({ name: "Alice", description: "Telepath" })))!;
+        const bob = (await chars.create(characterDataSchema.parse({ name: "Bob", description: "Cryokinetic" })))!;
+        const book = await lorebooks.create({ name: "Institute", description: "" });
+        await lorebooks.createEntry({
+          lorebookId: book.id,
+          name: "Codeword",
+          keys: [],
+          content: "CEREBRO",
+          enabled: true,
+        });
+
+        const chat = await chats.create({
+          name: "Long RP",
+          mode: "roleplay",
+          characterIds: [alice.id, bob.id],
+          metadata: { activeLorebookIds: [book.id] },
+        });
+        const m1 = await chats.createMessage({
+          chatId: chat.id,
+          role: "user",
+          content: "{{user}} arrived with {{include::Institute::Codeword}}",
+          extra: { personaSnapshot: { name: "OldPersona" } },
+        });
+        const m2 = await chats.createMessage({
+          chatId: chat.id,
+          role: "assistant",
+          characterId: alice.id,
+          content: "I am {{char}}, welcome {{user}}.",
+        });
+        const m3 = await chats.createMessage({
+          chatId: chat.id,
+          role: "assistant",
+          characterId: bob.id,
+          content: "And I am {{char}}.",
+        });
+        const m4 = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Day 200 reply" });
+
+        // Committed snapshot on m2 swipe 0 (Morning), newer uncommitted snapshot on m2 swipe 1 (Afternoon),
+        // and an even newer inactive swipe 2 (Night) that must be ignored when activeSwipeIndex is 1.
+        const snapSwipe0 = await gameStates.create({
+          chatId: chat.id,
+          messageId: m2.id,
+          swipeIndex: 0,
+          date: "June 1, 2025",
+          time: "Morning",
+          location: "Foyer",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(snapSwipe0, chat.id);
+        const snapSwipe1 = await gameStates.create({
+          chatId: chat.id,
+          messageId: m2.id,
+          swipeIndex: 1,
+          date: "June 1, 2025",
+          time: "Afternoon",
+          location: "Courtyard",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        const snapInactiveSwipe2 = await gameStates.create({
+          chatId: chat.id,
+          messageId: m2.id,
+          swipeIndex: 2,
+          date: "June 1, 2025",
+          time: "Night",
+          location: "Dorm",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(snapInactiveSwipe2, chat.id);
+        assert.equal((await gameStates.getById(snapSwipe0, chat.id))?.committed, 1);
+        assert.equal((await gameStates.getById(snapSwipe1, chat.id))?.committed, 0);
+        assert.equal((await gameStates.getById(snapInactiveSwipe2, chat.id))?.committed, 1);
+
+        const allMessages = await chats.listMessages(chat.id);
+        const allWithActiveSwipe = [
+          allMessages[0]!,
+          { ...allMessages[1]!, activeSwipeIndex: 1 },
+          allMessages[2]!,
+          allMessages[3]!,
+        ];
+        const selectedEarly = allWithActiveSwipe.slice(0, 3);
+
+        // Advance tracker state on a later message after selectedEarly was captured.
+        const snapLater = await gameStates.create({
+          chatId: chat.id,
+          messageId: m4.id,
+          swipeIndex: 0,
+          date: "December 20, 2025",
+          time: "Midnight",
+          location: "Asteroid M",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(snapLater, chat.id);
+        assert.equal((await gameStates.getById(snapLater, chat.id))?.committed, 1);
+
+        const anchoredToSwipe1 = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: { activeLorebookIds: [book.id], macroVariables: { turn: "1" } },
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!, allWithActiveSwipe[1]!],
+          rangeEndIndex: 2,
+        });
+        assert.equal(anchoredToSwipe1.macroContext.worldState?.date, "June 1, 2025");
+        assert.equal(anchoredToSwipe1.macroContext.worldState?.time, "Afternoon");
+        assert.equal(resolveSummaryPromptWithMacros("Turn {{getvar::turn}}", anchoredToSwipe1.macroContext), "Turn 1");
+
+        // Range ends on m3 (no snapshot on m3): must fall back to m2's active swipe 1 (uncommitted Afternoon),
+        // not m2's older committed swipe 0 (Morning) and not m2's inactive committed swipe 2 (Night).
+        const earlyBatch = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: { activeLorebookIds: [book.id] },
+          allMessages: allWithActiveSwipe,
+          selectedMessages: selectedEarly,
+          rangeEndIndex: 3,
+        });
+        assert.equal(
+          earlyBatch.macroContext.worldState?.date,
+          "June 1, 2025",
+          "range-anchored context must not leak tracker snapshots written on later messages",
+        );
+        assert.equal(
+          earlyBatch.macroContext.worldState?.time,
+          "Afternoon",
+          "prefix fallback must use the latest active-swipe snapshot rather than an older or inactive swipe",
+        );
+
+        const resolvedLog = formatRoleplaySummaryChatLog(
+          earlyBatch.resolveHistoryMessages(selectedEarly),
+          "roleplay",
+          earlyBatch.chatLogOptions,
+        );
+        assert.match(
+          resolvedLog,
+          /#1 OldPersona: OldPersona arrived with CEREBRO/u,
+          "user messages must resolve {{user}} from personaSnapshot and expand history-only {{include::...}}",
+        );
+        assert.match(resolvedLog, /#2 Alice: I am Alice, welcome User\./u);
+        assert.match(resolvedLog, /#3 Bob: And I am Bob\./u);
+
+        const preTracker = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: {},
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!],
+          rangeEndIndex: 1,
+        });
+        assert.equal(
+          preTracker.macroContext.worldState,
+          null,
+          "historical ranges before the first tracker snapshot must not leak later dates",
+        );
+
+        const unrangedLive = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: {},
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[3]!],
+        });
+        assert.equal(unrangedLive.macroContext.worldState?.date, "December 20, 2025");
+
+        // A bootstrap snapshot (messageId: "") set before the first reply applies when no message snapshot exists yet.
+        const bootstrapId = await gameStates.create({
+          chatId: chat.id,
+          messageId: "",
+          swipeIndex: 0,
+          date: "May 31, 2025",
+          time: "Prologue",
+          location: "Train",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(bootstrapId, chat.id);
+        const withBootstrap = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: {},
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!],
+          rangeEndIndex: 1,
+        });
+        assert.equal(withBootstrap.macroContext.worldState?.date, "May 31, 2025");
+        assert.ok(m1.id && m3.id);
+      } finally {
+        if (previousDataDir === undefined) delete process.env.DATA_DIR;
+        else process.env.DATA_DIR = previousDataDir;
+        rmSync(tempDir, { recursive: true, force: true });
+      }
     },
   },
 ];

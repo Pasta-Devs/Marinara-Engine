@@ -33,9 +33,10 @@ import { AnimatedText } from "./AnimatedText";
 import { GameMakeWorld } from "./GameMakeWorld";
 import { useOverworldGamesEnabled } from "../../hooks/use-world-library";
 import { StoryClockDial } from "./StoryClockDial";
+import { GameNpcVoicePicker } from "./GameNpcVoicePicker";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 
-import type { GameNpc, WorldFile, WorldJournal } from "@marinara-engine/shared";
+import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
@@ -85,6 +86,8 @@ interface GameJournalProps {
   /** Saves the player's own look for an NPC (`imageAppearance`); empty text clears it. Rejects when it fails. */
   onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
   onNpcRemove?: (npcName: string) => Promise<void> | void;
+  /** Saves the voice picked for an NPC, or null for the automatic voice (#10907). */
+  onNpcVoiceChange?: (npcName: string, voice: GameNpcVoice | null) => Promise<void> | void;
   embedded?: boolean;
   /** The game has a generated world, so the journal has a World tab. */
   hasWorld?: boolean;
@@ -213,6 +216,7 @@ export function GameJournal({
   generatingNpcPortraitNames,
   onNpcImageAppearanceSave,
   onNpcRemove,
+  onNpcVoiceChange,
   embedded = false,
   hasWorld = false,
   worldTurnKey = null,
@@ -463,6 +467,7 @@ export function GameJournal({
             onNpcImageAppearanceSave={onNpcImageAppearanceSave}
             onNpcRemove={onNpcRemove ? handleRemoveNpc : undefined}
             removingNpcName={removingNpcName}
+            onNpcVoiceChange={onNpcVoiceChange}
           />
         )}
         {activeTab === "locations" && <LocationsView locations={journal.locations} />}
@@ -662,6 +667,7 @@ function NpcsView({
   onNpcImageAppearanceSave,
   onNpcRemove,
   removingNpcName,
+  onNpcVoiceChange,
 }: {
   npcLog: Array<{ npcName: string; interactions: string[] }>;
   npcs?: GameNpc[];
@@ -672,6 +678,7 @@ function NpcsView({
   onNpcImageAppearanceSave?: (npcName: string, imageAppearance: string) => Promise<void>;
   onNpcRemove?: (npcName: string) => void;
   removingNpcName?: string | null;
+  onNpcVoiceChange?: (npcName: string, voice: GameNpcVoice | null) => Promise<void> | void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const trackedNpcs = npcs ?? [];
@@ -878,6 +885,13 @@ function NpcsView({
               </div>
             )}
             {entry.npc?.location && <div className="mt-0.5 text-[0.6rem] text-white/30">📍 {entry.npc.location}</div>}
+            {onNpcVoiceChange && (
+              <GameNpcVoicePicker
+                npc={entry.npc}
+                name={name}
+                onChange={(voice) => onNpcVoiceChange(entry.originalName, voice)}
+              />
+            )}
           </div>
         );
       })}

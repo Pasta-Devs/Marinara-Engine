@@ -83,14 +83,21 @@ function segmentCorners(index: number, count: number, columns: number): CSSPrope
 function readRow(list: HTMLElement | null, pill: boolean) {
   const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
   if (!list || !tab) return null;
+  // A right-to-left row starts at its right edge, and its scrollLeft runs from 0 down to negative values toward its
+  // end. `back` is the left arrow and `forward` the right one, so in that row `back` shows the tabs past its end.
+  // Negating rather than Math.abs keeps an overscroll bounce past the start (iOS) from counting as scrolled.
+  const rtl = !pill && getComputedStyle(list).direction === "rtl";
+  const scrolled = rtl ? -list.scrollLeft : list.scrollLeft;
+  const hiddenAtStart = !pill && scrolled > 1;
+  const hiddenAtEnd = !pill && scrolled < list.scrollWidth - list.clientWidth - 1;
   return {
     id: tab.dataset.tabId ?? "",
     x: tab.offsetLeft,
     y: tab.offsetTop,
     width: tab.offsetWidth,
     height: tab.offsetHeight,
-    back: !pill && list.scrollLeft > 1,
-    forward: !pill && list.scrollLeft < list.scrollWidth - list.clientWidth - 1,
+    back: rtl ? hiddenAtEnd : hiddenAtStart,
+    forward: rtl ? hiddenAtStart : hiddenAtEnd,
   };
 }
 
@@ -169,9 +176,18 @@ export function Tabs<T extends string>({
 
   useLayoutEffect(() => {
     if (pill) return;
-    listRef.current
-      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!list || !tab) return;
+    // Only the row scrolls: scrollIntoView also scrolls the page and every panel around it, so a bar below the fold
+    // pulled them down to it. Screen edges give the same delta in a right-to-left row, whose scrollLeft runs negative.
+    // A scaled ancestor (a desktop Modal enters at scale(0.97)) shrinks screen pixels, so the delta is divided back
+    // into the row's own.
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    const scale = row.width / list.offsetWidth || 1;
+    if (box.left < row.left) list.scrollLeft += (box.left - row.left) / scale;
+    else if (box.right > row.right) list.scrollLeft += (box.right - row.right) / scale;
   }, [pill, value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

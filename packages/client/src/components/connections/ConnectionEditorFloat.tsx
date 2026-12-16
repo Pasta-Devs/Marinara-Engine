@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
-import { useCardPacking } from "../ui/card-packing";
+import { useCardColumns, useCardPacking } from "../ui/card-packing";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { Modal } from "../ui/Modal";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
-import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
 
 // The connection editor's floating window (#10124)
 //
@@ -39,8 +39,6 @@ const readPlace = (): SnapFloatPlace => useUIStore.getState().connectionEditorFl
  */
 const Z_INDEX = FLOATING_WINDOW_Z_BASE + 1;
 
-/** Two columns of sections from this much room in its body: two of about the sidebar's width each. */
-const COLUMNS_MIN_REM = 44;
 /**
  * Its sections in reading order (card-packing, flow): down the first column, then the second. The unsaved and
  * save-error warnings span both.
@@ -98,16 +96,7 @@ export function ConnectionEditorFloat({
 
   // Wide enough, its sections sit in two columns (#10124), so a wide window scrolls less. Measured on its body,
   // so it follows a resize or a dock as it happens; another connection packs its own sections afresh.
-  const [columns, setColumns] = useState(false);
-  useLayoutEffect(() => {
-    const body = bodyRef.current;
-    if (!body) return;
-    const measure = () => setColumns(body.clientWidth >= COLUMNS_MIN_REM * floatRemPx());
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(body);
-    return () => observer.disconnect();
-  }, []);
+  const columns = useCardColumns(bodyRef);
   const connectionId = useUIStore((s) => s.connectionDetailId);
   useCardPacking(bodyRef, columns, { ...PACKING, resetKey: connectionId });
 

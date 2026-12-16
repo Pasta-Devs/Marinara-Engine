@@ -214,6 +214,14 @@ export interface GameNpc {
   worldId?: string;
   /** What they do, for a person the world drew. */
   role?: string;
+  /** The voice the player picked for this NPC in the Adventure Journal (#10907). Absent is the automatic voice. */
+  ttsVoice?: GameNpcVoice | null;
+}
+
+/** A text to speech voice picked for one NPC, and the voice source it belongs to (`getTTSVoiceSourceKey`). */
+export interface GameNpcVoice {
+  id: string;
+  source: string;
 }
 
 // Sessions

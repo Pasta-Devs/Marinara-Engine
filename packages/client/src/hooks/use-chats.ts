@@ -1664,7 +1664,7 @@ export function useRollingSummaryBackfill() {
             hideMessageIds: string[];
           }>(
             `/chats/${chatId}/generate-summary`,
-            { rangeStartIndex: batch.rangeStart, rangeEndIndex: batch.rangeEnd, promptTemplateId },
+            { rangeStartIndex: batch.rangeStart, rangeEndIndex: batch.rangeEnd, promptTemplateId, debugMode },
             { signal: abortController.signal },
           );
 
@@ -2304,6 +2304,7 @@ export function useGenerateSummary() {
           rangeEndIndex,
           summaryEntryIds,
           promptTemplateId,
+          debugMode: useUIStore.getState().debugMode,
         },
         { signal },
       ),
