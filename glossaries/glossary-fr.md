@@ -745,3 +745,11 @@ New glosses accepted in the independent AI-assisted review for #10070, #10079 an
 - New anchor `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` above `### Capability API 1.858 : nettoyer le texte à lire comme le fait Speak`, linked from `### Audio des paquets`. *Speech text* is **le texte à lire** / **à prononcer**, the cleanup **le nettoyage**; Speak runs bare and unbolded, as in the English.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/fr.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet; the coined lowercase glosses are **Edit image appearance** (modifier l'apparence pour les images), **Image appearance** (apparence pour les images), **Voice:** (voix), **Automatic** (automatique) and **Use automatic voice** (utiliser la voix automatique). **Preview** (aperçu) and **Random NPC voices** (voix aléatoires des PNJ) keep the `media/tts-setup.md` glosses. The status line **The picked voice belongs to another voice model, so the automatic voice plays.** is bold English, no gloss (§5.8).
+- *Scene illustrations* are **les illustrations de scène**, an NPC's *look* **l'apparence**, a *voice model* **le modèle vocal**, the game **la partie**. The voices heading `### Les voix des PNJ` follows the file's article style (`### Les notes du joueur`).
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

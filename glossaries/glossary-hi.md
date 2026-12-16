@@ -1059,3 +1059,11 @@ Reuse **गद्य**, with **गद्य टेक्स्ट** where needed
 - Readings: *because older Engines refuse it* names WebAssembly (**पुराने Engine WebAssembly को अस्वीकार करते हैं**). In `extending/ruleset-mechanics.md` the appositive *an entry with `mechanics`* is what the named use must be, joined with **यानी** (`` यानी `mechanics` वाली कोई एंट्री ``).
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/hi.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet. Glossed on first mention (Pattern A, coined): **Edit image appearance** (इमेज की दिखावट बदलें), **Image appearance** (इमेज की दिखावट), **Voice:** (आवाज़), **Automatic** (अपने आप, as the pack's *Automatic (23)* note) and **Use automatic voice** (अपने आप वाली आवाज़ इस्तेमाल करें). **Random NPC voices** (रैंडम NPC आवाज़ें) and **Preview** (सुनें) follow the shipped strings and `media/tts-setup.md`. The status line is Pattern B, bare; the **Voice** job runs bare after the **Voice:** gloss.
+- The portrait stays the file's **तस्वीर**; *scene illustrations* are **सीन की इमेज** (`game/getting-started.md`); an NPC's *look* is **दिखावट**, as in **Attach Card Appearance** (कार्ड की दिखावट जोड़ें); *description* is **ब्योरा**; a *voice model* is **वॉइस मॉडल**.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

@@ -1033,3 +1033,11 @@ Device-local settings reuse **Roleplay Avatars**(Roleplay 头像), **Message ava
 - `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` sits above `### Capability API 1.858：像 Speak 那样清理语音文本`, which `### 包音频` links. *Clean* and *cleanup* are 清理, *speech text* is 语音文本. The unbolded Speak takes the pack's (朗读) once, as Speak(朗读), then runs bare.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/zh-Hans.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so **Edit image appearance**(编辑图片外貌), **Image appearance**(图片外貌), **Voice:**(声音), **Automatic**(自动) and **Use automatic voice**(使用自动声音) are coined; recheck them when the UI pack ships those keys. **Preview**(试听) and **Random NPC voices**(随机 NPC 声音) keep `media/tts-setup.md` (the app says 随机 NPC 语音; §5.4). The palette icon is a chained full-width aside, 按钮（调色板图标）. The status line is bold English, no gloss, followed by ，.
+- The portrait stays the file's 头像; *scene illustrations* are 场景插图, an NPC's *look* 外貌 (as **Attach Card Appearance**(附带角色卡外貌)), a *voice model* 语音模型, *narration* 旁白, the Adventure Journal 冒险日志.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

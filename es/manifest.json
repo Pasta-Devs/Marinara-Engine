@@ -154,8 +154,8 @@
     },
     {
       "path": "characters/sprites.md",
-      "sha256": "84121b8baeef6d0a7b9815023952fb048ae32ba54751ad99d7de763b117192c1",
-      "bytes": 18537
+      "sha256": "c59ec11354ad1a054de5743cfe5caca10d43a274ff78d68a51349eadcb818d7b",
+      "bytes": 18932
     },
     {
       "path": "chats/branches.md",
@@ -534,8 +534,8 @@
     },
     {
       "path": "game/party-and-npcs.md",
-      "sha256": "2b425b2e6e2343fbaf9f3ca16bb0457a75bb1425600cf5ecdf903f59d457cd6d",
-      "bytes": 19356
+      "sha256": "ecf2f0473c162f6d22f5e6596c11f9c53a457b8cfe185963d3fde8ab0e949b9e",
+      "bytes": 21652
     },
     {
       "path": "game/rulesets.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "e1a0ab12fa6da572851fc76a9ef98480aae128fd30a2440c86122d3968585744",
-      "bytes": 29538
+      "sha256": "8088b61b81871b03260c27c65fb8506a79f1f133998aba0762663bcc0038847f",
+      "bytes": 29751
     },
     {
       "path": "prompts/conditional-prompts.md",

@@ -84,6 +84,8 @@ Damit Sprites erscheinen, muss alles Folgende zutreffen:
 
 Im Game Mode erscheint automatisch ein Ganzkörper-Sprite für den Charakter, der gerade spricht oder kämpft. Die Expression Engine brauchst du dafür nicht, nur Ganzkörper-Sprites für diesen Charakter. Siehe [Game Mode: Erste Schritte](../game/getting-started.md).
 
+Ein NPC, der genau wie eine deiner Charakterkarten heißt, zeigt ebenfalls die Sprites dieser Karte, ohne deiner Party beizutreten. Das klappt nur, wenn genau eine Karte diesen Namen trägt. Ein NPC, der als eigener Charakter des Spiels in deiner Party ist, zeigt keine. Siehe [Partymitglieder anwerben und entfernen](../game/party-and-npcs.md#recruit-and-remove-party-members).
+
 ### Sprites verschieben und skalieren
 
 Sobald ein Sprite-Besitzer eingeschaltet ist, zeigt die Karte **Expression Engine** den Bereich **Sprite Layout** (Sprite-Anordnung).

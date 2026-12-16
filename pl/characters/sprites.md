@@ -84,6 +84,8 @@ Otwórz **Chat Settings → Agents** (ustawienia czatu, agenci) i znajdź kafele
 
 W trybie Game Mode sprite całej sylwetki pokazuje się automatycznie dla postaci, która mówi albo walczy. Agent Expression Engine nie jest potrzebny, wystarczą sprite'y całej sylwetki tej postaci. Zobacz [Game Mode: pierwsze kroki](../game/getting-started.md).
 
+Postać NPC, która nazywa się dokładnie tak jak jedna z twoich kart postaci, też pokazuje sprite'y tej karty, choć nie dołącza do drużyny. Działa to wyłącznie wtedy, gdy takie imię ma tylko jedna karta. Postać NPC, która jest w drużynie jako własna postać gry, nie pokazuje żadnych sprite'ów. Zobacz [Werbowanie i usuwanie członków drużyny](../game/party-and-npcs.md#recruit-and-remove-party-members).
+
 ### Przesuwanie i zmiana rozmiaru sprite'ów
 
 Kiedy właściciel sprite'ów jest już włączony, na kafelku **Expression Engine** pojawia się sekcja **Sprite Layout** (układ sprite'ów).

@@ -127,6 +127,8 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 
 そのアカウントが削除されたり、内蔵モデルを削除した後などでそのソースが提供されなくなったりすると、語りはキャラクターの声のモデルと語り手の声に戻ります。別のソースを選ぶまで、**Voice settings**(音声の設定)の**Narrator source**の下にその旨が表示されます。
 
+<a id="random-npc-voices-game-mode-only"></a>
+
 ### NPCのランダムな声(Game Modeのみ)
 
 この機能は、Game Modeが追跡している脇役のキャラクターに、余っている声を割り当てます。RoleplayとConversationでは効果がありません。
@@ -135,6 +137,8 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 2. **Male NPC defaults**と**Female NPC defaults**で、声にチェックを入れます。
 
 個別の声を持たない追跡中のNPCには、対応する候補から一定の規則で声が選ばれ、そのセッションのあいだ同じ声を保ちます。声を割り当て済みのNPCは、その声を使います。性別がはっきりしないNPCは、両方の候補から選ばれます。男性向け、女性向けと判別できる声が見つからない場合は、どちらの候補も声の全一覧を使います。
+
+特定のNPCの声を自分で選ぶには、Adventure JournalでそのNPCの行を使います。[NPCの声](../game/party-and-npcs.md#npc-voices)を参照してください。
 
 ## 音声形式と速さ
 

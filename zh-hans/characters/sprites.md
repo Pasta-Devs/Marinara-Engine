@@ -84,6 +84,8 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 在 Game Mode 里，正在说话或战斗的角色会自动显示全身立绘。不需要 Expression Engine，只要那个角色有全身立绘就行。参见 [Game Mode：入门](../game/getting-started.md)。
 
+如果某个 NPC 和你的一张角色卡名字完全相同，即使它没有加入你的队伍，也会显示这张卡的立绘。只有恰好一张卡用这个名字时才会这样。作为游戏自己的角色加入你队伍的 NPC 不显示立绘。参见[招募和移除队伍成员](../game/party-and-npcs.md#recruit-and-remove-party-members)。
+
 ### 移动和缩放立绘
 
 只要开启了立绘归属对象，**Expression Engine** 卡片上就会出现 **Sprite Layout**(立绘布局)。

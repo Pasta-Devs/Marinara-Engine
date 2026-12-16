@@ -62,6 +62,8 @@ Para que la IA vuelva a crear la hoja, haz clic en **Retry** mientras editas. Us
 
 En una partida con un conjunto de reglas, cada hoja empieza con un bloque **Ruleset sheet** (Ficha del conjunto de reglas) cuya estructura define el conjunto de reglas: sus recursos, contadores, estados, descansos y un resumen de la construcción del personaje, que el GM mantiene actualizado mientras narra. Consulta [La ficha del conjunto de reglas](rulesets.md#the-ruleset-sheet).
 
+<a id="recruit-and-remove-party-members"></a>
+
 ## Reclutar y quitar miembros del grupo
 
 El GM controla quién está en tu grupo mediante la narración. No hay ningún botón de "añadir compañero".
@@ -133,7 +135,33 @@ Cada NPC de la pestaña **NPCs** muestra un retrato, un nombre y una etiqueta de
 | **Hostile** | Se volvió en tu contra |
 | **Enemy** | Activamente opuesto |
 
-Cada fila de NPC también te permite subir o reemplazar el retrato, generar un retrato con IA (si la generación de imágenes está activada) y quitar el NPC del diario.
+Cada fila de NPC también te permite subir o reemplazar el retrato, generar un retrato con IA (si la generación de imágenes está activada), definir el aspecto del NPC en las imágenes y quitar el NPC del diario.
+
+### Definir el aspecto de un NPC en las imágenes
+
+Los retratos y las ilustraciones de escena dibujan a un NPC a partir de lo que la historia ha dicho de él, así que un NPC recurrente puede verse distinto de una imagen a otra. Escribe su aspecto por tu cuenta para que se mantenga igual.
+
+1. En la pestaña **NPCs**, haz clic o toca **Edit image appearance** (Editar el aspecto para imágenes), el botón de la paleta, en la fila del NPC.
+2. En **Image appearance** (Aspecto para imágenes), describe cómo es: pelo, ojos, cara, complexión, ropa habitual.
+3. Haz clic o toca **Save**.
+
+El aspecto aparece en la fila del NPC. Los retratos y las ilustraciones de escena nuevos con ese NPC lo usan en lugar de su descripción, y la historia nunca lo cambia. Un retrato que ya tienes se mantiene hasta que generes uno nuevo. Para volver a la descripción, borra el texto y guarda.
+
+Cuando un NPC tiene el mismo nombre que una de tus tarjetas de personaje, las ilustraciones de escena usan el aspecto de la tarjeta hasta que escribas uno aquí.
+
+<a id="npc-voices"></a>
+
+### Voces de los NPC
+
+Cuando el texto a voz está activado, cada fila de NPC muestra **Voice:** (Voz) y la voz con la que habla ese NPC. **Automatic** (Automática) es la voz que le da Game Mode: la voz de un personaje con el mismo nombre, una elección de **Random NPC voices** (Voces aleatorias para NPC) o tu voz predeterminada. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Selecciona **Voice:** debajo del NPC.
+2. Elige una voz de la lista. Se guarda al instante y lee las líneas del NPC en la narración y en el combate, solo en esta partida.
+3. Selecciona **Preview** (Vista previa) para escucharla.
+
+Para volver, selecciona **Use automatic voice** (Usar la voz automática).
+
+Una voz elegida pertenece al modelo de voz en el que se eligió. Si eliges otro modelo para la tarea **Voice**, el NPC habla con la voz automática y la fila dice **The picked voice belongs to another voice model, so the automatic voice plays.** (La voz elegida pertenece a otro modelo de voz, así que suena la voz automática). Vuelve a elegir una voz o regresa al modelo anterior.
 
 ## Modos de Game Master
 

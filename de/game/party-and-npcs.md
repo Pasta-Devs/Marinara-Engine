@@ -60,6 +60,8 @@ Soll die KI den Bogen neu erstellen, klick beim Bearbeiten auf **Retry**. Dafür
 
 In einem Spiel mit Regelsatz beginnt jeder Bogen mit einem Block **Ruleset sheet** (Regelsatzbogen), dessen Aufbau der Regelsatz vorgibt: seine Ressourcen, Leisten, Zustände, Rasten und eine Zusammenfassung des Charakteraufbaus. Der GM hält diesen Block beim Erzählen aktuell. Siehe [Der Regelsatzbogen](rulesets.md#the-ruleset-sheet).
 
+<a id="recruit-and-remove-party-members"></a>
+
 ## Partymitglieder anwerben und entfernen
 
 Wer zur Party gehört, steuert der GM über die Erzählung. Eine Schaltfläche zum Hinzufügen von Gefährten gibt es nicht.
@@ -131,7 +133,33 @@ Jeder NPC im Tab **NPCs** zeigt ein Porträt, einen Namen und eine Ruf-Stufe, di
 | **Hostile** | Gegen dich gewandt |
 | **Enemy** | Offener Gegner |
 
-In jeder NPC-Zeile kannst du außerdem das Porträt hochladen oder ersetzen, ein Porträt per KI generieren (sofern die Bildgenerierung an ist) und den NPC aus dem Journal entfernen.
+In jeder NPC-Zeile kannst du außerdem das Porträt hochladen oder ersetzen, ein Porträt per KI generieren (sofern die Bildgenerierung an ist), das Aussehen des NPCs für Bilder festlegen und den NPC aus dem Journal entfernen.
+
+### Festlegen, wie ein NPC auf Bildern aussieht
+
+Porträts und Szenenbilder zeigen einen NPC so, wie die Geschichte ihn beschrieben hat. Ein wiederkehrender NPC kann deshalb von Bild zu Bild anders aussehen. Beschreib sein Aussehen selbst, damit es gleich bleibt.
+
+1. Klick oder tipp im Tab **NPCs** in der Zeile des NPCs auf **Edit image appearance** (Aussehen für Bilder bearbeiten, das Paletten-Symbol).
+2. Beschreib unter **Image appearance** (Aussehen für Bilder), wie er aussieht: Haare, Augen, Gesicht, Statur, übliche Kleidung.
+3. Klick oder tipp auf **Save**.
+
+Das Aussehen steht dann in der Zeile des NPCs. Neue Porträts und Szenenbilder mit diesem NPC verwenden es statt seiner Beschreibung, und die Geschichte ändert es nie. Ein vorhandenes Porträt bleibt, bis du ein neues generierst. Um wieder die Beschreibung zu verwenden, leere den Text und speichere.
+
+Hat ein NPC denselben Namen wie eine deiner Charakterkarten, verwenden Szenenbilder das Aussehen der Karte, bis du hier ein Aussehen einträgst.
+
+<a id="npc-voices"></a>
+
+### NPC-Stimmen
+
+Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) und die Stimme, mit der dieser NPC spricht. **Automatic** (automatisch) ist die Stimme, die der Game Mode ihm gibt: die Stimme eines Charakters mit demselben Namen, eine Auswahl aus **Random NPC voices** (zufällige NPC-Stimmen) oder deine Standardstimme. Siehe [Text to Speech (TTS) einrichten](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Wähl unter dem NPC **Voice:**.
+2. Wähl in der Liste eine Stimme. Sie wird sofort gespeichert und liest in Erzählung und Kampf vor, was der NPC sagt – nur in diesem Spiel.
+3. Wähl **Preview** (Vorschau), um sie anzuhören.
+
+Um zurückzukehren, wähl **Use automatic voice** (automatische Stimme verwenden).
+
+Eine gewählte Stimme gehört zu dem Voice-Modell, auf dem du sie gewählt hast. Wählst du für die Aufgabe **Voice** ein anderes Modell, spricht der NPC mit der automatischen Stimme, und die Zeile zeigt **The picked voice belongs to another voice model, so the automatic voice plays.** Wähl erneut eine Stimme oder kehr zum vorherigen Modell zurück.
 
 ## Game-Master-Modi
 

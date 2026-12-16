@@ -739,3 +739,11 @@ New glosses accepted in the independent AI-assisted review for #10070, #10079 an
 - *Speech text* is **el texto de voz**: `### Capability API 1.858: limpiar el texto de voz como lo hace Speak`, under `<a id="capability-api-1858-clean-speech-text-the-way-speak-does"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/es.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so **Edit image appearance** (Editar el aspecto para imágenes), **Image appearance** (Aspecto para imágenes), **Voice:** (Voz), **Automatic** (Automática) and **Use automatic voice** (Usar la voz automática) are coined; recheck them when the UI pack ships those keys. **Preview** keeps the file-level (Vista previa) of `media/tts-setup.md`, not `ui/es.json`'s "Probar"; **Random NPC voices** (Voces aleatorias para NPC) is the shipped value. The status line **The picked voice belongs to another voice model, so the automatic voice plays.** takes a parenthetical translation, like the pack's other app sentences.
+- *Scene illustrations* are **ilustraciones de escena**, an NPC's *look* **el aspecto**, a *voice model* **modelo de voz**; *in this game only* is **solo en esta partida**.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

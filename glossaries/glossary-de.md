@@ -1315,3 +1315,11 @@ Accepted in the independent AI-assisted review for this catchup. Current guide p
 - `development/optional-agent-packages.md`: *Content Security Policy* stays English and feminine, **die Content Security Policy**, where English spells it out; the short form stays **die CSP** (`development/multiplayer.md`). *The Engine page* is **die Engine-Webseite**. *Speech text* is **der Sprechtext**, *tag content* „Tag-Inhalte“, *scene tags* „Szenen-Tags“; *to clean* and *cleanup* are **bereinigen** and **die Bereinigung**, as for Card CSS.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/de.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so **Edit image appearance** (Aussehen für Bilder bearbeiten), **Image appearance** (Aussehen für Bilder), **Voice:** (Stimme), **Automatic** (automatisch) and **Use automatic voice** (automatische Stimme verwenden) are coined; recheck them when the UI pack ships those keys. **Preview** (Vorschau) and **Random NPC voices** (zufällige NPC-Stimmen) keep the `media/tts-setup.md` glosses. **The picked voice belongs to another voice model, so the automatic voice plays.** is a status string: bold English, no gloss (§3 rule 3).
+- *Scene illustrations* are **Szenenbilder**, as in `game/getting-started.md`; an NPC's *look* is **das Aussehen**; a *voice model* is **das Voice-Modell** (the `media/tts-setup.md` heading), not Sprachmodell, which would read as a language model in a Game Mode guide.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

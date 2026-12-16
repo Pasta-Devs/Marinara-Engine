@@ -920,3 +920,12 @@ These are translation choices checked by an independent AI-assisted reviewer, no
 - Capability API 1.858 (#10839): *clean* (speech text) is 정리하다, Speak's *cleanup* 정리 과정 and a package's own 자체 정리 방식; the heading's *speech text* is 음성 텍스트. Speak stays unbolded and unglossed, as in the English.
 
 §A-2 applies to the new labels: **Scene Summary Prompt**를 (프롬프트), **Save as template**을 and **Delete template**은 (템플릿), **Restore defaults**는 (디폴츠), **Built-in default**(내장된 기본값 사용)를 (디폴트). These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/ko.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet, so under §5 rule 6 (as the 2026-12-15 **End Scene** labels) **Edit image appearance**, **Image appearance**, **Voice:**, **Automatic**, **Use automatic voice** and the status line run bare; recheck them when the UI pack ships those keys. **Preview**(미리 듣기) is the shipped `settings.notifications.customSound.actions.preview` string the voice picker reuses, and **Random NPC voices**(랜덤 NPC 음성) the shipped `ui.panels.ttsconfigcard.randomNpcVoices`. **Save** runs bare after the file's earlier gloss.
+- The portrait stays 초상화; *scene illustrations* are 장면 그림 (`game/getting-started.md`), an NPC's *look* 외모, *voice* 목소리 in prose, a *voice model* 음성 모델, *narration* 서술, *lines* 대사.
+- §A-2 applies to the new labels: **Voice:**와 / 를 (보이스), **Automatic**은 (매틱, ㄱ), **Use automatic voice**를 (보이스), **Preview**(미리 듣기)를 (프리뷰), and the status line takes 라는 (플레이즈).
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.

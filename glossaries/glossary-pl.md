@@ -1592,3 +1592,11 @@ Earlier glossary UI-coverage counts and missing-key notes describe historical sn
 - `development/optional-agent-packages.md`: *Content Security Policy* stays English and unbolded behind the carrier **zasady** (podlegają zasadom Content Security Policy strony aplikacji Marinara Engine); `development/personal-extensions.md`'s "polityka strony … CSP" is a different sentence and stays. *Clean speech text* is **czyszczenie tekstu mowy** (cleaned text **oczyszczony tekst**), and unbolded *Speak* (the feature) is **funkcja Speak**, after **funkcja Text to Speech**.
 
 These are translation choices, not a new native-reader review.
+
+## Game Mode NPC looks, voices and card sprites (2026-12-16, #10911, #10914, #10918)
+
+- `ui/pl.json` has no `ui.game.npcsview.*` image-appearance or `ui.game.npcvoicepicker.*` value yet. Coined verbal-noun glosses (R-112): **Edit image appearance** (edycja wyglądu na obrazach, ikona palety, with the R-114 shape gloss), **Image appearance** (wygląd na obrazach), **Voice:** (głos), **Automatic** (automatyczny), **Use automatic voice** (użycie automatycznego głosu); recheck them when the UI pack ships those keys. **Preview** (Odsłuchaj) is the shipped string, as in `media/tts-setup.md` (RR-4), and **Random NPC voices** (losowe głosy postaci NPC) keeps that file's gloss. The status line is bold English, no gloss.
+- *Scene illustrations* are **ilustracje scen**, an NPC's *look* **wygląd**, a *voice model* **model głosowy**; the Adventure Journal takes the carrier **panel** (`w panelu Adventure Journal`), as the file's heading.
+- New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
+
+These are translation choices, not a new native-reader review.
