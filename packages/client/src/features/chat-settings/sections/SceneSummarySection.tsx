@@ -1,51 +1,58 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Film, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { ChatSettingsSection } from "../ChatSettingsSection";
 import {
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   DEFAULT_SCENE_SUMMARY_PROMPT,
   SCENE_SUMMARY_MAX_WORDS,
   type SceneSummaryPromptSettings,
 } from "@marinara-engine/shared";
-import { Modal } from "../ui/Modal";
-import { Select } from "../ui/Select";
-import { MacroTextarea } from "../ui/MacroTextarea";
-import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
-import { AgentSettingsActionButton } from "./AgentSettingsControls";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
-import { toastError } from "../../lib/error-text";
-import { generateClientId } from "../../lib/utils";
+import { Select } from "../../../components/ui/Select";
+import { MacroTextarea } from "../../../components/ui/MacroTextarea";
+import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
+import { AgentSettingsActionButton } from "../../../components/chat/AgentSettingsControls";
+import { showConfirmDialog, showPromptDialog } from "../../../lib/app-dialogs";
+import { toastError } from "../../../lib/error-text";
+import { generateClientId } from "../../../lib/utils";
 import {
   sceneSummaryPromptKeys,
   useSceneSummaryPromptSettings,
   useUpdateSceneSummaryPromptSettings,
-} from "../../hooks/use-chat-summary-prompts";
+} from "../../../hooks/use-chat-summary-prompts";
 
 /** The Select value for the built-in default, which the settings store as no template. */
 const BUILT_IN_DEFAULT = "__builtin-default__";
 
-/** The window End Scene opens: which Scene Summary prompt and word limit to use, then End Scene (#10854). */
-export function EndSceneDialog({
-  open,
-  ending,
-  onClose,
-  onEnd,
-}: {
-  open: boolean;
-  ending: boolean;
-  onClose: () => void;
-  onEnd: () => Promise<void>;
-}) {
+// Saves run one at a time across every open copy of the section, so End Scene can wait for all of them.
+let sceneSummarySaveQueue: Promise<void> = Promise.resolve();
+// Whether the last save to finish failed, so End Scene does not write the summary on settings the screen does not show.
+let sceneSummarySaveFailed = false;
+// Commits whatever is still being typed in the section, set while it is on screen.
+let commitOpenDraft: (() => void) | null = null;
+
+/**
+ * End Scene waits here first: an edit still in the field saves, then every queued save lands. Returns false when the
+ * last save failed, so the scene does not end on settings the screen does not show.
+ */
+export async function settleSceneSummarySettings(): Promise<boolean> {
+  sceneSummarySaveFailed = false;
+  commitOpenDraft?.();
+  await sceneSummarySaveQueue;
+  return !sceneSummarySaveFailed;
+}
+
+/**
+ * Chat settings section for scene chats: which Scene Summary prompt and word limit End Scene uses (#10854). Staging
+ * opened these in a window from End Scene; the overhaul keeps settings out of pop-up windows, so they live here and End
+ * Scene asks inline.
+ */
+export function SceneSummarySection({ style }: { style?: CSSProperties }) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
   const { data: settings, refetch, isError } = useSceneSummaryPromptSettings();
   const update = useUpdateSceneSummaryPromptSettings();
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // Whether the last save to finish failed, so End Scene does not write the summary on settings the screen does not
-  // show. A later save that succeeds, such as End Scene's retry of the same edit, clears it.
-  const saveFailed = useRef(false);
   // Unsaved edits, kept with their template so they show and save only with it, even when another device selects a
   // different one; null shows the saved text.
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
@@ -54,30 +61,25 @@ export function EndSceneDialog({
   // Saves still on their way that change the selected template: the text stays locked until they land, so typing meant
   // for one template cannot be saved into another.
   const [switching, setSwitching] = useState(0);
-  // The settings are read again each time the window opens, since another device may have changed them.
+  // The settings are read again each time the section mounts, since another device may have changed them.
   const [refreshing, setRefreshing] = useState(false);
-  // End Scene is waiting for saves: the window locks so a second click or Cancel cannot follow it.
-  const [waiting, setWaiting] = useState(false);
-  const waitingRef = useRef(false);
   const activeTemplate = settings?.templates.find((template) => template.id === settings.activeTemplateId) ?? null;
   const draftText = draft && draft.id === activeTemplate?.id ? draft.text : null;
   const prompt = draftText ?? activeTemplate?.prompt ?? DEFAULT_SCENE_SUMMARY_PROMPT;
-  const busy = ending || waiting;
-  const disabled = !settings || refreshing || busy;
+  const disabled = !settings || refreshing;
 
   useEffect(() => {
-    if (!open) return;
     setRefreshing(true);
     // Queued behind the saves, so an older read cannot replace a newer save.
-    saveQueue.current = saveQueue.current.then(async () => {
+    sceneSummarySaveQueue = sceneSummarySaveQueue.then(async () => {
       await refetch();
       setRefreshing(false);
     });
-  }, [open, refetch]);
+  }, [refetch]);
 
   // Saves run one at a time, each on what the one before it saved, so End Scene can wait for all of them.
   const save = (change: (current: SceneSummaryPromptSettings) => SceneSummaryPromptSettings) => {
-    const saved = saveQueue.current.then(async () => {
+    const saved = sceneSummarySaveQueue.then(async () => {
       const current = qc.getQueryData<SceneSummaryPromptSettings>(sceneSummaryPromptKeys.settings);
       if (!current) return false;
       const next = change(current);
@@ -85,15 +87,15 @@ export function EndSceneDialog({
       if (next === current) return true;
       try {
         await update.mutateAsync(next);
-        saveFailed.current = false;
+        sceneSummarySaveFailed = false;
         return true;
       } catch (error) {
-        saveFailed.current = true;
+        sceneSummarySaveFailed = true;
         toastError(error, localizeUi("chat.sceneSummary.saveFailed"));
         return false;
       }
     });
-    saveQueue.current = saved.then(() => undefined);
+    sceneSummarySaveQueue = saved.then(() => undefined);
     return saved;
   };
 
@@ -181,47 +183,26 @@ export function EndSceneDialog({
     }));
   };
 
-  const end = async () => {
-    if (waitingRef.current) return;
-    waitingRef.current = true;
-    setWaiting(true);
-    try {
-      // An edit still on screen saves first, retrying one that failed before. The summary waits for every save, and if
-      // the last one failed, the window stays open with the edit on screen.
-      saveFailed.current = false;
-      commitDraft();
-      await saveQueue.current;
-      if (saveFailed.current) return;
-      await onEnd();
-    } finally {
-      waitingRef.current = false;
-      setWaiting(false);
-    }
-  };
+  // End Scene commits the edit still in the field, so it is never left out of the summary.
+  const commitRef = useRef(commitDraft);
+  commitRef.current = commitDraft;
+  useEffect(() => {
+    const commit = () => commitRef.current();
+    commitOpenDraft = commit;
+    return () => {
+      if (commitOpenDraft === commit) commitOpenDraft = null;
+    };
+  }, []);
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={localizeUi("ui.chat.endscenebar.endScene")}
-      width="max-w-lg"
-      closeDisabled={busy}
-      closeButtonClassName="max-sm:hidden"
-      chatFloatingPanel
-      footer={
-        <>
-          <button type="button" onClick={() => void end()} disabled={disabled} className={SHEET_BUTTON_PRIMARY}>
-            <Film size="0.875rem" />
-            {busy ? localizeUi("ui.noodle.stageprofileform.saving") : localizeUi("ui.chat.endscenebar.endScene")}
-          </button>
-          <button type="button" onClick={onClose} disabled={busy} className={SHEET_BUTTON_QUIET}>
-            {localizeUi("chat.delete.dialog.cancel")}
-          </button>
-        </>
-      }
+    <ChatSettingsSection
+      id="scene-summary"
+      style={style}
+      label={localizeUi("chat.sceneSummary.prompt")}
+      icon={<Film size="0.875rem" />}
+      help={localizeUi("chat.sceneSummary.description")}
     >
       <div className="space-y-3 text-xs text-[var(--foreground)]">
-        <p className="text-[var(--muted-foreground)]">{localizeUi("chat.sceneSummary.description")}</p>
         {!settings && isError && (
           <div
             role="alert"
@@ -236,7 +217,7 @@ export function EndSceneDialog({
         )}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">{localizeUi("chat.sceneSummary.prompt")}</span>
+            <span className="font-semibold">{localizeUi("chat.sceneSummary.template")}</span>
             <Select
               label={localizeUi("chat.sceneSummary.template")}
               value={activeTemplate?.id ?? BUILT_IN_DEFAULT}
@@ -317,6 +298,6 @@ export function EndSceneDialog({
           />
         </label>
       </div>
-    </Modal>
+    </ChatSettingsSection>
   );
 }

@@ -166,6 +166,7 @@ import { ImpersonateSection } from "./sections/ImpersonateSection";
 import { LorebooksSection } from "./sections/LorebooksSection";
 import { PRESET_STORY_CHOICES_SECTION_ID, PromptPresetSection } from "./sections/PromptPresetSection";
 import { SceneInstructionsSection } from "./sections/SceneInstructionsSection";
+import { SceneSummarySection } from "./sections/SceneSummarySection";
 import { TranslationSection } from "./sections/TranslationSection";
 import { CapabilityElement } from "../../components/capabilities/CapabilityElement";
 import type { AutoActiveCharactersMode, MultiplayerHostAction } from "@marinara-engine/shared";
@@ -3679,6 +3680,11 @@ export function ChatSettingsDrawer({
                   storedValue={metadata.sceneSystemPrompt as string}
                   onCommit={(sceneSystemPrompt) => updateMeta.mutate({ id: chat.id, sceneSystemPrompt })}
                 />
+              )}
+
+              {/* Scene Summary prompt — what End Scene summarizes with; shared by every scene */}
+              {metadata.sceneStatus === "active" && (
+                <SceneSummarySection style={{ order: CHAT_SETTINGS_ORDER.chatSummary }} />
               )}
 
               {/* Party (game mode) */}

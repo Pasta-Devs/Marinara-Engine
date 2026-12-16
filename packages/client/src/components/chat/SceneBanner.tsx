@@ -1,4 +1,4 @@
-import { Film, ArrowRight, ArrowLeft, Trash2, ArrowRightLeft } from "lucide-react";
+import { Film, ArrowRight, ArrowLeft, Trash2, ArrowRightLeft, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useChatStore } from "../../stores/chat.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -6,7 +6,10 @@ import { returnToSceneOrigin } from "../../lib/scene-generation";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
-import { EndSceneDialog } from "./EndSceneDialog";
+import { settleSceneSummarySettings } from "../../features/chat-settings/sections/SceneSummarySection";
+import { jumpToChatSettings } from "../../features/chat-settings/ChatSettingsFind";
+import { useUIStore } from "../../stores/ui.store";
+import { isOverhaulMobile } from "../../stores/overhaul.store";
 import type { SceneForkMode, ScenePackageOrigin } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -168,7 +171,7 @@ export function EndSceneBar({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const back = useSceneOriginBack(originChatId, packageOrigin);
-  const [endDialogOpen, setEndDialogOpen] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
 
@@ -176,11 +179,31 @@ export function EndSceneBar({
     if (isEnding) return;
     setIsEnding(true);
     try {
+      // The Scene Summary settings in Chat settings save as they change; the summary waits for them, and a failed
+      // save keeps the scene open with the edit on screen.
+      if (!(await settleSceneSummarySettings())) return;
       await onConclude(sceneChatId);
+      setConfirmEnd(false);
     } finally {
       setIsEnding(false);
-      setEndDialogOpen(false);
     }
+  };
+
+  const openSummarySettings = () => {
+    const section = "scene-summary";
+    useUIStore.setState({
+      chatSettingsRequest: {
+        chatId: sceneChatId,
+        section,
+        mobileNav: isOverhaulMobile() ? { view: "page", page: section, back: "all" } : undefined,
+      },
+    });
+    requestAnimationFrame(() => {
+      void jumpToChatSettings({ sectionId: section }, (key, options) => localizeUi(key, options ?? {}), {
+        mode: "roleplay",
+        opening: true,
+      });
+    });
   };
 
   const handleConvert = async () => {
@@ -211,31 +234,69 @@ export function EndSceneBar({
           {back.label}
         </button>
       )}
-      <button
-        onClick={() => {
-          setConfirmDiscard(false);
-          setEndDialogOpen(true);
-        }}
-        className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
-        style={{
-          background: "var(--card)",
-          color: "var(--marinara-chat-chrome-text)",
-          border: "1px solid var(--border)",
-        }}
-        title={localizeUi("ui.chat.endscenebar.endTheSceneAndGenerateASummary")}
-      >
-        <Film size={14} />
-        {localizeUi("ui.chat.endscenebar.endScene")}
-      </button>
-      <EndSceneDialog
-        open={endDialogOpen}
-        ending={isEnding}
-        onClose={() => setEndDialogOpen(false)}
-        onEnd={handleConfirmEnd}
-      />
+      {!confirmEnd && (
+        <button
+          onClick={() => {
+            setConfirmDiscard(false);
+            setConfirmEnd(true);
+          }}
+          className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
+          style={{
+            background: "var(--card)",
+            color: "var(--marinara-chat-chrome-text)",
+            border: "1px solid var(--border)",
+          }}
+          title={localizeUi("ui.chat.endscenebar.endTheSceneAndGenerateASummary")}
+        >
+          <Film size={14} />
+          {localizeUi("ui.chat.endscenebar.endScene")}
+        </button>
+      )}
+      {confirmEnd && (
+        <div className="flex items-center gap-1.5">
+          <span className="text-[0.6875rem] text-[var(--foreground)]">
+            {localizeUi("ui.chat.endscenebar.endAndSaveSummary")}
+          </span>
+          <button
+            onClick={handleConfirmEnd}
+            disabled={isEnding}
+            className="rounded-lg px-2 py-0.5 text-[0.6875rem] font-medium transition-all hover:opacity-80"
+            style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+          >
+            {isEnding
+              ? localizeUi("ui.noodle.stageprofileform.saving")
+              : localizeUi("ui.game.gamesurfacecomponent.yes")}
+          </button>
+          <button
+            onClick={() => setConfirmEnd(false)}
+            disabled={isEnding}
+            className="rounded-lg px-2 py-0.5 text-[0.6875rem] font-medium transition-all hover:opacity-80"
+            style={{
+              background: "var(--card)",
+              color: "var(--card-foreground)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            {localizeUi("ui.game.gamesurfacecomponent.no")}
+          </button>
+          <button
+            type="button"
+            onClick={openSummarySettings}
+            disabled={isEnding}
+            aria-label={localizeUi("chat.sceneSummary.prompt")}
+            title={localizeUi("chat.sceneSummary.prompt")}
+            className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+          >
+            <Settings2 size={13} />
+          </button>
+        </div>
+      )}
       {onAbandon && !confirmDiscard && (
         <button
-          onClick={() => setConfirmDiscard(true)}
+          onClick={() => {
+            setConfirmEnd(false);
+            setConfirmDiscard(true);
+          }}
           disabled={isEnding}
           className="flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all hover:opacity-80"
           style={{
