@@ -2125,6 +2125,7 @@ export function rulesetContestChance(
     rulesetContestCheck(actor, contest, "attacker"),
     state,
     later?.value ?? 0,
+    contestEased(combat, target, contest),
   );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
   // actor meets to win (1.103), and so is one against the target's own DC (1.862).
@@ -2198,19 +2199,13 @@ export function rulesetContestResults(
   if (against === undefined) return undefined;
   const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
   const check = rulesetContestCheck(actor, contest, "attacker");
-  // Rolled twice with the better kept where the contest says so, as the roll is.
-  const atMost = contest.advantageAtMostSize
-    ? combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
-    : undefined;
-  const size = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(combat, target) : undefined;
-  const eased = (size !== undefined && atMost !== undefined && size <= atMost) || !!contest.attackerAdvantage;
   const { modifiers, mode } = contestSide(
     definition,
     combat,
     actor,
     check,
     state,
-    eased ? { advantage: true, disadvantage: false } : undefined,
+    contestEased(combat, target, contest),
   );
   const bonus = bonusDistribution(rulesetBonusDice(modifiers));
   if (!bonus) return undefined;
@@ -2227,6 +2222,21 @@ export function rulesetContestResults(
   return [...results.values()];
 }
 
+/** Advantage on the actor's check where the contest gives it, as the roll takes it: against a target no
+ *  bigger than its size, or always. */
+function contestEased(
+  combat: RulesetCombat,
+  target: RulesetCombatant,
+  contest: RulesetCombatContest,
+): { advantage: boolean; disadvantage: boolean } | undefined {
+  const atMost = contest.advantageAtMostSize
+    ? combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
+    : undefined;
+  const size = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(combat, target) : undefined;
+  const eased = (size !== undefined && atMost !== undefined && size <= atMost) || !!contest.attackerAdvantage;
+  return eased ? { advantage: true, disadvantage: false } : undefined;
+}
+
 /** How likely each total one side of a contest reaches is. */
 function contestTotals(
   definition: RulesetDefinition,
@@ -2236,8 +2246,10 @@ function contestTotals(
   state: RulesetEncounterState | undefined,
   /** What a later attack of the turn takes off a summed total (1.856). */
   shift = 0,
+  /** What the contest itself puts on this side's roll. */
+  taken?: { advantage: boolean; disadvantage: boolean },
 ): Array<[number, number]> | null {
-  const { modifiers, mode } = contestSide(definition, combat, combatant, check, state);
+  const { modifiers, mode } = contestSide(definition, combat, combatant, check, state, taken);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);

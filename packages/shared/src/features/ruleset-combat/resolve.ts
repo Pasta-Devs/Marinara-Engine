@@ -9646,10 +9646,23 @@ function applyChoice(
     const before = new Set(rulesetAllEntries(working));
     // A grab or a shove gives a hider away as an attack does (1.287).
     if (working.hiding) (ctx.giveaways ??= new Map()).set(working.id, "attack");
-    resolveContest(ctx, working, action, action.contest, workingTargets[0]!);
+    const harmed = resolveContest(ctx, working, action, action.contest, workingTargets[0]!);
     // Whoever they laid hands on answers a touch (1.527), won or lost: Heated Body.
     if (workingTargets[0]) answerHit(ctx, workingTargets[0], working, action, true);
     holderActed(ctx, working, action, before);
+    // Whoever its result hurt is asked about being hurt, as after any action's harm.
+    if (harmed && rulesetEncounterOutcome(ctx.state) === "ongoing")
+      openMoment(
+        ctx,
+        {
+          kind: "harmed",
+          sourceId: working.id,
+          label: action.label,
+          ...(action.catalog ? { catalog: action.catalog } : {}),
+          ...(action.entry ? { entry: action.entry } : {}),
+        },
+        [harmed],
+      );
     noteOutcome(ctx);
     return finish();
   }
@@ -10514,7 +10527,7 @@ function resolveContest(
   action: RulesetCombatAction,
   contest: NonNullable<RulesetCombatAction["contest"]>,
   target: RulesetCombatant,
-): void {
+): RulesetCombatant | undefined {
   // Each side thrown as its own conditions say: twice with one kept, and whatever they add rolled
   // after the dice. A side nothing leans or adds to is written exactly as it always was. In a pool
   // fight each side throws its check as a pool and the one with more net successes wins.
@@ -10600,11 +10613,19 @@ function resolveContest(
     side.bonuses = [...(side.bonuses ?? []), ...added];
     side.total += bonusTotal(added);
   };
-  rescue(actor, attacker, defender.total - attacker.total + (actorTies ? 0 : 1));
-  if (theirs) rescue(target, defender, attacker.total - defender.total + (actorTies ? 1 : 0));
   // Whether the actor's total, off this face, wins: its band's success where it reads four results.
   const meets = (total: number, face?: number) =>
     bands ? bandAt(total, face).success : total > defender.total || (total === defender.total && actorTies);
+  // Where it reads four results, what the actor falls short by is what its band needs, the natural
+  // moving it included: a total that meets the number off the lowest face may still fail.
+  const actorShort = () => {
+    if (!bands) return defender.total - attacker.total + (actorTies ? 0 : 1);
+    const most = Math.max(0, escapeDc! - attacker.total) + 100;
+    for (let more = 0; more <= most; more++) if (meets(attacker.total + more)) return more;
+    return Infinity;
+  };
+  rescue(actor, attacker, actorShort());
+  if (theirs) rescue(target, defender, attacker.total - defender.total + (actorTies ? 1 : 0));
   const actorWins = () => meets(attacker.total);
   // The winning side's check, as it is made, has dice taken off by the other side where that could
   // turn it (1.257): Cutting Words. A fixed number is nobody's roll.
@@ -10676,7 +10697,7 @@ function resolveContest(
         applyConditionId(ctx, actor, entry.condition, contestApplies(entry), { sourceId: actor.id });
       }
     }
-    return;
+    return undefined;
   }
   // A critical success does what the contest says one does, else what winning does (1.862).
   const result: RulesetCombatContestResult = (band?.critical && contest.onCriticalWin) || contest;
@@ -10717,7 +10738,8 @@ function resolveContest(
     clearDyingTracks(ctx, target);
     ctx.events.push({ type: "stabilized", targetId: target.id, sourceId: actor.id });
   }
-  if (result.damage) contestDamage(ctx, actor, action, target, result.damage);
+  // Whom it hurt, for the moment that asks about it.
+  return result.damage && contestDamage(ctx, actor, action, target, result.damage) > 0 ? target : undefined;
 }
 
 /** A condition a contest's result puts on (1.862: at its number, if it gives one). */
@@ -10731,14 +10753,32 @@ function contestApplies(entry: { condition: string; rounds?: number; value?: num
 
 /** What a contest's result deals its target (1.862): one plain amount, as a condition deals its holder.
  *  What the target resists, is weak to or is immune to counts; it is no hit, so nothing that answers or
- *  rides a hit follows, and it is never doubled. */
+ *  rides a hit follows, and it is never doubled. Dealt with the actor acting, as an action's harm is, so
+ *  what answers whoever harmed the target finds them. How much it dealt. */
 function contestDamage(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
   action: RulesetCombatAction,
   target: RulesetCombatant,
   damage: NonNullable<RulesetCombatContestResult["damage"]>,
-): void {
+): number {
+  const before = ctx.acting;
+  ctx.acting = { actorId: actor.id, action };
+  try {
+    return contestDamageIn(ctx, actor, action, target, damage);
+  } finally {
+    if (before) ctx.acting = before;
+    else delete ctx.acting;
+  }
+}
+
+function contestDamageIn(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  damage: NonNullable<RulesetCombatContestResult["damage"]>,
+): number {
   const dice = damage.dice ? parseRulesetCombatDice(damage.dice) : null;
   const amount = { count: dice?.count ?? 0, sides: dice?.sides ?? 0, flat: (dice?.flat ?? 0) + (damage.flat ?? 0) };
   const harm = rulesetCombatIsPool(ctx.combat)
@@ -10756,6 +10796,7 @@ function contestDamage(
     ...harm,
   });
   afterBlow(ctx, target, dealt, false);
+  return dealt;
 }
 
 /** What a blow does to whoever it dropped (1.677): left stable, then what it puts on them. */

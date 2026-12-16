@@ -939,6 +939,39 @@ try {
       /contests\.0\.onCriticalWin\.damage\.type: Unknown damage type "sorrow"/,
       "damage of an unknown type",
     );
+    // Both sides' conditions and the condition they last while held are the ruleset's own, on either result.
+    for (const key of ["onWin", "onCriticalWin"] as const) {
+      const both = (applies: unknown[], whileTargetHolds = "grappled") => ({
+        ...demoralize(),
+        [key]: { both: { applies, whileTargetHolds } },
+      });
+      refusedWith(
+        [both(["tumbled"])],
+        new RegExp(`contests\\.0\\.${key}\\.both\\.applies\\.0: Unknown condition "tumbled"`),
+        `an unknown bare id on both sides (${key})`,
+      );
+      refusedWith(
+        [both([{ condition: "tumbled" }])],
+        new RegExp(`contests\\.0\\.${key}\\.both\\.applies\\.0\\.condition: Unknown condition "tumbled"`),
+        `an unknown condition on both sides (${key})`,
+      );
+      refusedWith(
+        [both(["prone"], "tangled")],
+        new RegExp(`contests\\.0\\.${key}\\.both\\.whileTargetHolds: Unknown condition "tangled"`),
+        `an unknown condition to last while held (${key})`,
+      );
+      // What a push reads off the sheet is something the sheet has.
+      refusedWith(
+        [{ ...shove(), [key]: { pushRead: { derived: "reach_far" } } }],
+        new RegExp(`contests\\.0\\.${key}\\.pushRead\\.derived: Unknown derived value "reach_far"`),
+        `a push read off nothing (${key})`,
+      );
+    }
+    variant(
+      fiveEText,
+      withContests([{ ...shove(), onCriticalWin: { pushRead: { const: 5 } } }]),
+      "a push read as a constant",
+    );
   }
 
   // ── Against the target's own DC, with four results (1.862): the roll and its results ──
@@ -946,7 +979,7 @@ try {
     // A fighter with Athletics and Intimidation +7 against a target with +5 on each save and Perception +3.
     // Every contest strikes or not as the 2e rules say, the turn has three actions, and a later strike of
     // the turn takes -5. Clumsy and fumbling are -1 of one kind to saves, the first to Reflex only;
-    // steadied is +1 held back until a check falls short.
+    // steadied is +1 and inspired +10 held back until a check falls short.
     const topple = () => ({ ...trip(), id: "topple", label: "Topple", onCriticalWin: undefined });
     const brace = () => ({
       id: "brace",
@@ -975,11 +1008,13 @@ try {
             { id: "clumsy", label: "Clumsy" },
             { id: "fumbling", label: "Fumbling" },
             { id: "steadied", label: "Steadied" },
+            { id: "inspired", label: "Inspired" },
           );
           doc.combat.conditions.push(
             { condition: "clumsy", modifiers: [{ to: "saves", flat: -1, kind: "status", saves: ["dex_save"] }] },
             { condition: "fumbling", modifiers: [{ to: "saves", flat: -1, kind: "status" }] },
             { condition: "steadied", modifiers: [{ to: "checks", flat: 1, rescue: true }] },
+            { condition: "inspired", modifiers: [{ to: "checks", flat: 10, rescue: true }] },
           );
         },
         "the contests rolled against a DC",
@@ -1015,7 +1050,7 @@ try {
       reaction: { on: "hit" },
       applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
     };
-    const opened = (definition: RulesetDefinition) => {
+    const opened = (definition: RulesetDefinition, targetActions: unknown[] = [parry]) => {
       const state = createRulesetEncounter({
         definition,
         seed: 1,
@@ -1045,7 +1080,7 @@ try {
               speed: 30,
               saves: { dex_save: 5, str_save: 5, wis_save: 5 },
               checks: { notice: 3 },
-              actions: [parry],
+              actions: targetActions,
             },
           },
           {
@@ -1316,6 +1351,72 @@ try {
       assert.deepEqual(holds(step.state, "fighter", "prone"), [], "a failure, not the critical one");
     }
 
+    // A bonus held back is spent by the result it would bring, not the bare number. Against DC 8, a 1 that
+    // totals 8 still fails, and 10 more makes it a success; against DC 30, a 20 that totals 27 already
+    // succeeds, so the 10 is kept.
+    {
+      const inspired = (save: number) => {
+        const state = opened(four);
+        who(state, "fighter").tracked.push({ condition: "inspired", rounds: null });
+        who(state, "target").saves.dex_save = save;
+        return state;
+      };
+      const low = tripped(inspired(-2), 1);
+      assert.deepEqual(
+        [low.contest.attacker.total, low.contest.band, low.contest.winner],
+        [18, "success", "actor"],
+        "the 10 turns a 1 that met the DC",
+      );
+      assert.deepEqual(holds(low.step.state, "fighter", "inspired"), []);
+      const high = tripped(inspired(20), 20);
+      assert.deepEqual(
+        [high.contest.attacker.total, high.contest.band, high.contest.winner],
+        [27, "success", "actor"],
+        "a 20 short of the DC already succeeds",
+      );
+      assert.equal(holds(high.step.state, "fighter", "inspired").length, 1, "and the 10 is kept");
+    }
+
+    // What a contest deals is harm the target may answer, and harm that sets off what it holds in store for
+    // whoever harms it, as any action's damage is; a result that deals none asks nothing.
+    {
+      const retort = {
+        id: "retort",
+        name: "Retort",
+        budget: "reaction",
+        self: true,
+        reaction: { on: "harmed" },
+        applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
+      };
+      const hurt = tripped(opened(four, [parry, retort]), 18, 4).step;
+      assert.deepEqual(
+        [hurt.state.window?.trigger.kind, hurt.state.window?.waiting],
+        ["harmed", ["target"]],
+        "the target may answer being harmed",
+      );
+      assert.equal(tripped(opened(four, [parry, retort]), 8).step.state.window, undefined, "a success deals nothing");
+
+      const stored = opened(four);
+      const target = who(stored, "target");
+      target.block = { ...target.block!, stores: { castsOn: { on: "harmed", at: "source" } } } as never;
+      target.actions.push({
+        id: "glare",
+        kind: "debuff",
+        label: "Glare",
+        budget: "action",
+        targets: { side: "enemy", count: 1 },
+        applies: [{ condition: "blinded", duration: { rounds: 1 } }],
+        storedIn: {},
+      } as never);
+      target.uses.glare = 1;
+      const cast = eventsOf(tripped(stored, 18, 4, 10, 10, 10).step.events, "storedCast");
+      assert.deepEqual(
+        cast.map((event) => [event.actorId, event.targetId]),
+        [["target", "fighter"]],
+        "what it holds in store goes off at whoever harmed it",
+      );
+    }
+
     // A fixed number with a critical result of its own reads the four results too, and does what each says.
     const heave = {
       id: "heave",
@@ -1509,6 +1610,34 @@ try {
       assert.equal(braced.chance, 0, "27 at most never reaches 30, a 20 moves nothing");
       assert.equal(odds(four, opened(four), "wrestle").results, undefined);
     }
+    // A contest the actor makes with advantage is forecast with it, as it is rolled: 8 or better on the better
+    // of two d20s, 1 - (7/20)^2, against a DC in a two-result fight and against a fixed difficulty alike.
+    {
+      const eased = variant(
+        fiveEText,
+        (doc) => {
+          withContests(
+            [
+              { ...trip(), onCriticalWin: undefined, onCriticalLoss: undefined, advantageAtMostSize: "medium" },
+              { ...brace(), difficulty: 15, advantageAtMostSize: "medium" },
+            ],
+            false,
+          )(doc);
+          doc.combat.sizes = {
+            order: [
+              { id: "medium", label: "Medium" },
+              { id: "large", label: "Large" },
+            ],
+            default: "medium",
+          };
+        },
+        "contests with advantage",
+      );
+      near(odds(eased, opened(eased), "trip").chance, 1 - 0.35 ** 2, "a DC rolled with advantage");
+      near(odds(eased, opened(eased), "brace").chance, 1 - 0.35 ** 2, "a difficulty rolled with advantage");
+      const option = rulesetCombatOptions(eased, opened(eased), "fighter").find((one) => one.id === "contest:trip")!;
+      assert.equal(option.forecast?.hitChance, 0.878, "and the menu says the same, to three places");
+    }
 
     // Opponents weigh all four results: a likely critical failure on itself makes the contest worth less,
     // what a critical success deals is damage, and what it sets up stays between 0 and 0.3.
@@ -1530,7 +1659,12 @@ try {
         skills: [],
         aiHints: { proficiency: "master", temperament: "disciplined" },
       });
-      const weighed = (definition: RulesetDefinition, id: string, edit?: (state: RulesetEncounterState) => void) => {
+      const ranked = (
+        definition: RulesetDefinition,
+        id: string,
+        edit?: (state: RulesetEncounterState) => void,
+        orders?: Record<string, unknown>,
+      ) => {
         const state = opened(definition);
         edit?.(state);
         const director = createCombatDirector({
@@ -1543,8 +1677,17 @@ try {
           difficulty: "normal",
           seed: 3,
         } as never);
+        if (orders) Object.assign(director.party[0]!, { orders });
         const menu = rulesetCombatOptions(definition, state, "fighter").filter((one) => one.id === `contest:${id}`);
-        const found = rankRulesetChoices(definition, director, state, "fighter", 400, menu).find(
+        return rankRulesetChoices(definition, director, state, "fighter", 400, menu);
+      };
+      const weighed = (
+        definition: RulesetDefinition,
+        id: string,
+        edit?: (state: RulesetEncounterState) => void,
+        orders?: Record<string, unknown>,
+      ) => {
+        const found = ranked(definition, id, edit, orders).find(
           (one) => one.candidate.targetId === "target" && !one.candidate.action.to,
         );
         assert.ok(found, `${id} was weighed`);
@@ -1573,6 +1716,88 @@ try {
       assert.ok(risky.score < safe.score, `falling down costs it: ${risky.score} against ${safe.score}`);
       assert.equal(risky.candidate.setup ?? 0, 0, "never below 0");
       assert.ok((safe.candidate.setup ?? 0) > 0);
+
+      // A result that raises a number the target already holds is worth what it raises: frightened 1 to 2,
+      // where each point of it takes 1 off attacks and saves.
+      const dread = variant(
+        fiveEText,
+        (doc) => {
+          withContests([demoralize()])(doc);
+          const frightened = doc.combat.conditions.find((one: { condition: string }) => one.condition === "frightened");
+          frightened.modifiers = [
+            ...(frightened.modifiers ?? []),
+            { to: "attacks", perValue: -1, kind: "status" },
+            { to: "saves", perValue: -1, kind: "status" },
+          ];
+        },
+        "frightened by its number",
+      );
+      const shaken = weighed(dread, "demoralize", (state) => {
+        const once = roll(dread, structuredClone(state), "demoralize", "target", 8).state;
+        who(state, "target").tracked = who(once, "target").tracked;
+        assert.equal(rulesetConditionPoints(dread, who(state, "target"), "frightened"), 1);
+      });
+      assert.ok((shaken.candidate.setup ?? 0) > 0, `raising frightened 1 to 2: ${shaken.candidate.setup}`);
+
+      // A condition put on for a round is worth less than one that lasts until it is ended, on either result.
+      const glance = rules([{ ...feint(), onWin: { applies: [{ condition: "blinded", rounds: 1 }] } }]);
+      const stare = rules([{ ...feint(), onWin: { applies: [{ condition: "blinded" }] } }]);
+      const brief = weighed(glance, "feint").candidate.setup ?? 0;
+      const lasting = weighed(stare, "feint").candidate.setup ?? 0;
+      assert.ok(brief < lasting, `a round's blindness against a lasting one: ${brief} against ${lasting}`);
+
+      // Damage on a won contest in a fight that reads two results is weighed by the chance to win.
+      const jab = {
+        id: "jab",
+        label: "Jab",
+        budget: "action",
+        attacker: { checks: ["might"] },
+        defenderDc: { save: "dex_save" },
+        onWin: { damage: { flat: 6, type: "bludgeoning" } },
+      };
+      const jabbing = rules([jab], false);
+      const jabbed = weighed(jabbing, "jab");
+      near(jabbed.candidate.damage, 0.65 * (6 / 30), "6 damage at 65% against a side that stands up with 30 each");
+
+      // Damage the target is immune to is worth nothing.
+      const shrugged = weighed(four, "trip", (state) => {
+        who(state, "target").block!.immune = ["bludgeoning"];
+      });
+      assert.equal(shrugged.candidate.damage ?? 0, 0, "bludgeoning on one immune to it");
+
+      // Told to spare, with a friend still standing, a contest whose damage could drop its target is left for
+      // one that could not.
+      const spare = { posture: "hold", spare: true };
+      const frail = (state: RulesetEncounterState) => {
+        who(state, "blank").side = "party";
+        who(state, "target").health = { value: 2, max: 30, temp: 0 };
+      };
+      assert.ok(
+        !ranked(four, "trip", frail, spare).some((one) => one.candidate.targetId === "target"),
+        "a Trip whose 1d6 could finish the target",
+      );
+      assert.ok(
+        !ranked(jabbing, "jab", frail, spare).some((one) => one.candidate.targetId === "target"),
+        "a Jab whose 6 would finish the target",
+      );
+      assert.ok(
+        ranked(four, "trip", frail).some((one) => one.candidate.targetId === "target"),
+        "not told to spare",
+      );
+      // Pulling its blows, a contest that takes the place of a strike knocks out instead, and one that does not
+      // still kills.
+      const pulling = (state: RulesetEncounterState) => {
+        frail(state);
+        who(state, "fighter").knocksOut = true;
+      };
+      assert.ok(
+        ranked(four, "trip", pulling, spare).some((one) => one.candidate.targetId === "target"),
+        "a Trip pulled to knock out",
+      );
+      assert.ok(
+        !ranked(jabbing, "jab", pulling, spare).some((one) => one.candidate.targetId === "target"),
+        "a Jab, which strikes no blow, is not pulled",
+      );
     }
   }
 

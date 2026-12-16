@@ -5399,21 +5399,23 @@ function rulesetCandidatesFrom(
         const frees = (contest.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
         const treats =
           ally && (contest.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
+        // What a result puts on them that they do not hold yet, or hold at a lower number.
+        const adds = (entry: { condition: string; value?: number }) =>
+          !theirs.has(entry.condition) ||
+          (entry.value !== undefined &&
+            entry.value > (rulesetConditionPoints(definition, target, entry.condition) ?? 0));
         // What a result puts on them, read as any condition is: a shove with nowhere to send them
         // (cornered, or held in place) does nothing (re-test 16).
         const resultWorth = (result: RulesetCombatContestResult) => {
           if (ally) return 0;
-          if ((result.applies ?? []).some((entry) => !theirs.has(entry.condition)))
+          if ((result.applies ?? []).some(adds))
             return (
               rulesetEffectWorth(
                 definition,
                 combat,
                 encounter,
                 actor,
-                // What a won contest puts on lasts until it is ended (escaping a grapple, standing up).
-                {
-                  applies: (result.applies ?? []).map((entry) => ({ duration: "until-dispelled", ...entry })),
-                } as RulesetCombatAction,
+                { applies: (result.applies ?? []).map(rulesetContestApplied) } as RulesetCombatAction,
                 target,
               ) ?? 0.3
             );
@@ -5437,22 +5439,46 @@ function rulesetCandidatesFrom(
           !ally && !mine && !frees
             ? rulesetContestResults(definition, combat, actor, target, contest, encounter, own)
             : undefined;
-        const weighed = results
-          ? weighContestResults(definition, combat, encounter, actor, target, contest, results, resultWorth)
-          : undefined;
-        if ((weighed ? weighed.setup <= 0 && weighed.damage <= 0 : worth <= 0) && care <= 0) continue;
+        const share = (success: boolean, critical: boolean) =>
+          (results ?? []).reduce(
+            (sum, one) => (one.success === success && one.critical === critical ? sum + one.chance : sum),
+            0,
+          );
+        const setup = results
+          ? weighContestResults(definition, combat, encounter, actor, contest, share, resultWorth)
+          : worth * chance;
+        // What a won result deals, by its own chance: a critical success's, else winning's.
+        const harm = ally
+          ? undefined
+          : weighContestHarm(
+              definition,
+              combat,
+              encounter,
+              target,
+              results
+                ? [
+                    [share(true, true), contest.onCriticalWin ?? contest],
+                    [share(true, false), contest],
+                  ]
+                : [[chance, contest]],
+            );
+        const damage = harm?.damage ?? 0;
+        if ((results ? setup <= 0 : worth <= 0) && damage <= 0 && care <= 0) continue;
         candidates.push({
           action: {
             choice: { actorId, optionId: option.id, targetIds: [targetId], ...paying(way) },
             option,
             targetId,
+            ...(harm?.drops ? { drops: [targetId] } : {}),
           },
           targetId,
           ...(care > 0
             ? { healing: care * chance }
-            : weighed
-              ? { setup: weighed.setup, ...(weighed.damage > 0 ? { damage: weighed.damage } : {}) }
-              : { setup: worth * chance }),
+            : {
+                setup,
+                ...(damage > 0 ? { damage } : {}),
+                ...(harm?.finish ? { finish: harm.finish } : {}),
+              }),
           cost: price,
         });
       }
@@ -6498,52 +6524,96 @@ function rulesetByResult(
   });
 }
 
+/** A condition a contest's result puts on, as an action's: for the rounds it names, else until it is ended
+ *  (escaping a grapple, standing up). */
+function rulesetContestApplied(entry: { condition: string; rounds?: number; value?: number }): RulesetCombatApplies {
+  return {
+    condition: entry.condition,
+    duration: entry.rounds !== undefined ? { rounds: entry.rounds } : "until-dispelled",
+    ...(entry.value !== undefined ? { value: entry.value } : {}),
+  };
+}
+
 /**
  * A contest read off four results (1.862), weighed result by result: what a critical success and a
  * success each put on the target by their chances, less what a critical failure puts on the actor itself,
- * kept between nothing and a modest setup; and what a success deals by its chance, as a share of what the
- * target's side stands up with, the way a blow's damage is weighed.
+ * kept between nothing and a modest setup.
  */
 function weighContestResults(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
   encounter: RulesetEncounterState,
   actor: RulesetCombatant,
-  target: RulesetCombatant,
   contest: RulesetCombatContest,
-  results: NonNullable<ReturnType<typeof rulesetContestResults>>,
+  share: (success: boolean, critical: boolean) => number,
   worth: (result: RulesetCombatContestResult) => number,
-): { setup: number; damage: number } {
-  const share = (success: boolean, critical: boolean) =>
-    results.reduce((sum, one) => (one.success === success && one.critical === critical ? sum + one.chance : sum), 0);
-  const best = contest.onCriticalWin ?? contest;
+): number {
   const fall = contest.onCriticalLoss?.appliesToActor.length
     ? (rulesetEffectWorth(
         definition,
         combat,
         encounter,
         actor,
-        {
-          applies: contest.onCriticalLoss.appliesToActor.map((entry) => ({ duration: "until-dispelled", ...entry })),
-        } as RulesetCombatAction,
+        { applies: contest.onCriticalLoss.appliesToActor.map(rulesetContestApplied) } as RulesetCombatAction,
         actor,
         true,
       ) ?? 0)
     : 0;
-  const setup = Math.min(
+  return Math.min(
     0.3,
-    Math.max(0, share(true, true) * worth(best) + share(true, false) * worth(contest) - share(false, true) * fall),
+    Math.max(
+      0,
+      share(true, true) * worth(contest.onCriticalWin ?? contest) +
+        share(true, false) * worth(contest) -
+        share(false, true) * fall,
+    ),
   );
-  const average = (damage: RulesetCombatContestResult["damage"]) => {
-    const dice = damage?.dice ? parseRulesetCombatDice(damage.dice) : null;
-    return damage
-      ? rulesetAverageDamage({ count: 0, sides: 0, ...dice, flat: (dice?.flat ?? 0) + (damage.flat ?? 0) })
-      : 0;
-  };
-  const expected = share(true, true) * average(best.damage) + share(true, false) * average(contest.damage);
+}
+
+/**
+ * What a contest's won results deal the target, weighed as a blow's damage is: each by its chance, as the
+ * target's own hide takes it, as a share of what its side stands up with. And, as a blow's, the chance it
+ * likely takes them out, and whether the most its dice can roll could.
+ */
+function weighContestHarm(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  target: RulesetCombatant,
+  results: Array<[number, RulesetCombatContestResult]>,
+): { damage: number; finish: number; drops: boolean } {
+  const health = rulesetCombatHealth(definition, combat, target);
+  const left = Math.max(1, health.value + health.temp);
+  let expected = 0;
+  let finish = 0;
+  let drops = false;
+  for (const [chance, { damage }] of results) {
+    if (!damage || chance <= 0) continue;
+    const dice = damage.dice ? parseRulesetCombatDice(damage.dice) : null;
+    const amount = {
+      count: dice?.count ?? 0,
+      sides: dice?.sides ?? 0,
+      flat: (dice?.flat ?? 0) + (damage.flat ?? 0),
+      ...(damage.type ? { type: damage.type } : {}),
+    };
+    const average = rulesetAverageAgainst(
+      definition,
+      combat,
+      encounter,
+      target,
+      { damage: amount } as RulesetCombatAction,
+      rulesetAverageDamage(amount),
+    ).worth;
+    expected += chance * average;
+    if (average >= left) finish += chance;
+    const most = rulesetCombatIsPool(combat)
+      ? Math.max(average, rulesetPoolDamageMost(amount))
+      : average * rulesetDamageCeiling(amount);
+    if (average > 0 && most >= left) drops = true;
+  }
   const damage =
     expected > 0 ? Math.min(2, expected / rulesetSideHealthMean(definition, combat, encounter, target.side)) : 0;
-  return { setup, damage };
+  return { damage, finish, drops };
 }
 
 /**
@@ -9150,8 +9220,10 @@ function weighRulesetOrders(
         !!target && target.side !== actor.side && ((candidate.damage ?? 0) > 0 || (candidate.setup ?? 0) > 0);
       if (!(harms && (candidate.finish ?? 0) > 0) && !candidate.action.drops?.length) return false;
       const action = actor.actions.find((one) => one.id === candidate.action.option.id);
+      // A contest knocks out only where it takes the place of a strike.
       const knocksOut =
         !!actor.knocksOut &&
+        (!action?.contest || !!action.contest.strike) &&
         !action?.range &&
         !action?.area &&
         !action?.around &&
