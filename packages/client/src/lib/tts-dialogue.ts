@@ -4,6 +4,8 @@ import {
   normalizeTextForMatch,
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
+  TTS_SOURCE_CONNECTION_PREFIX,
+  type GameNpcVoice,
   type TTSConfig,
   type TTSConfigResponse,
   type TTSVoiceAssignment,
@@ -171,6 +173,21 @@ export interface TTSNpcVoiceHint {
   gender?: string | null;
   pronouns?: string | null;
   notes?: string[] | null;
+  /** The voice the player picked for this NPC (#10907), used while its voice source still speaks. */
+  ttsVoice?: GameNpcVoice | null;
+}
+
+/** The voice source a picked voice belongs to: the Audio connection, or the source when the card uses none. */
+export function getTTSVoiceSourceKey(config: Partial<Pick<TTSConfig, "source" | "connectionId">>): string {
+  return config.connectionId?.trim() || `${TTS_SOURCE_CONNECTION_PREFIX}${config.source ?? ""}`;
+}
+
+/** The voice picked for an NPC while its voice source still speaks, else "" for the automatic voice. */
+export function getTTSNpcChosenVoice(
+  config: Partial<Pick<TTSConfig, "source" | "connectionId">>,
+  choice?: GameNpcVoice | null,
+): string {
+  return choice?.id && choice.source === getTTSVoiceSourceKey(config) ? choice.id : "";
 }
 
 const MALE_NPC_HINTS =
@@ -333,6 +350,7 @@ export function resolveTTSVoiceForSpeaker(
       Pick<
         TTSConfig,
         | "source"
+        | "connectionId"
         | "voiceMode"
         | "voiceAssignments"
         | "narratorVoiceEnabled"
@@ -350,6 +368,10 @@ export function resolveTTSVoiceForSpeaker(
 ): string {
   const fallbackVoice = config.voice ?? "";
   if (config.narratorVoiceEnabled && isTTSNarratorSpeaker(speaker)) return config.narratorVoice || fallbackVoice;
+
+  // The voice the player picked for this NPC wins over a card's voice and the NPC pool.
+  const npcChosenVoice = getTTSNpcChosenVoice(config, npcHint?.ttsVoice);
+  if (npcChosenVoice) return npcChosenVoice;
 
   if (config.voiceMode === "per-character") {
     const assignments = Array.isArray(config.voiceAssignments) ? config.voiceAssignments : [];

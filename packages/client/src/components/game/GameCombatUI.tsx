@@ -28,12 +28,18 @@ import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { audioManager } from "../../lib/game-audio";
 import { getOrCreateCachedTTSAudioBlob } from "../../lib/tts-audio-cache";
-import { normalizeTTSCharacterName, resolveTTSVoiceForSpeaker, splitTTSChunks } from "../../lib/tts-dialogue";
+import {
+  getTTSNpcChosenVoice,
+  normalizeTTSCharacterName,
+  resolveTTSVoiceForSpeaker,
+  splitTTSChunks,
+} from "../../lib/tts-dialogue";
 import { normalizeGameTtsEmotion } from "../../lib/game-tts-emotion";
 import { ttsService } from "../../lib/tts-service";
 import { useGameAssetManifest } from "../../hooks/use-game-assets";
 import { useCombatRound } from "../../hooks/use-game";
 import { useTTSConfig } from "../../hooks/use-tts";
+import { useGameModeStore } from "../../stores/game-mode.store";
 import { AnimatedText } from "./AnimatedText";
 import {
   combatInterruptFields,
@@ -826,6 +832,7 @@ export function GameCombatUI({
 
   const combatRound = useCombatRound();
   const { data: ttsConfig } = useTTSConfig();
+  const gameNpcs = useGameModeStore((s) => s.npcs);
   const { data: manifest } = useGameAssetManifest();
   const assets = manifest?.assets ?? null;
 
@@ -1102,9 +1109,13 @@ export function GameCombatUI({
     const lines: CombatVoiceLine[] = [];
     for (const line of renderedCombatDialogue) {
       if (!isSpokenCombatDialogue(line)) continue;
-      if (!voicedCombatSpeakerSet.has(normalizeTTSCharacterName(line.character))) continue;
+      const speaker = normalizeTTSCharacterName(line.character);
+      if (!voicedCombatSpeakerSet.has(speaker)) continue;
 
-      const voice = resolveTTSVoiceForSpeaker(ttsConfig, line.character);
+      // An NPC's own voice from the Adventure Journal, as in Game narration.
+      const npc = gameNpcs.find((candidate) => normalizeTTSCharacterName(candidate.name) === speaker);
+      const voice =
+        getTTSNpcChosenVoice(ttsConfig, npc?.ttsVoice) || resolveTTSVoiceForSpeaker(ttsConfig, line.character);
       if (ttsConfig.source === "elevenlabs" && !voice) continue;
 
       const chunks = splitTTSChunks(line.content, ttsConfig);
@@ -1119,7 +1130,7 @@ export function GameCombatUI({
     }
 
     return lines;
-  }, [combatVoiceConfigSignature, renderedCombatDialogue, ttsConfig, voicedCombatSpeakerSet]);
+  }, [combatVoiceConfigSignature, gameNpcs, renderedCombatDialogue, ttsConfig, voicedCombatSpeakerSet]);
 
   const stopCombatVoicePlayback = useCallback(() => {
     combatVoiceSequenceRef.current += 1;

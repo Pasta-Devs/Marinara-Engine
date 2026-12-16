@@ -818,7 +818,14 @@ function findNpcVoiceHint(speaker: string | null | undefined, gameNpcs: GameNpc[
   const normalizedSpeaker = normalizeTextForMatch(speakerName);
   const npc = gameNpcs.find((candidate) => normalizeTextForMatch(candidate.name) === normalizedSpeaker);
   if (!npc) return { name: speakerName };
-  return { name: npc.name, description: npc.description, gender: npc.gender, pronouns: npc.pronouns, notes: npc.notes };
+  return {
+    name: npc.name,
+    description: npc.description,
+    gender: npc.gender,
+    pronouns: npc.pronouns,
+    notes: npc.notes,
+    ttsVoice: npc.ttsVoice,
+  };
 }
 
 type GameSegmentVoiceOptions = {
@@ -922,7 +929,9 @@ function getGameSegmentVoiceKeyForRequests(
   requests: GameSegmentVoiceRequest[],
 ): string | null {
   if (!segment.sourceMessageId || segment.sourceSegmentIndex == null || requests.length === 0) return null;
-  return `${segment.sourceMessageId}:${segment.sourceSegmentIndex}:${hashVoiceKey(configSignature)}`;
+  // The voices the line resolved are part of its key, so a voice picked for an NPC (#10907) reads it again.
+  const voiceSignature = [configSignature, ...requests.map((request) => request.voice ?? "")].join("\n");
+  return `${segment.sourceMessageId}:${segment.sourceSegmentIndex}:${hashVoiceKey(voiceSignature)}`;
 }
 
 function getGameSideLineVoiceKeyForRequests(
@@ -938,7 +947,8 @@ function getGameSideLineVoiceKeyForRequests(
   if (!sourceMessageId || sourceSegmentIndex == null) return null;
 
   const suffix = line.voiceSourceSegmentIndex == null ? `:side:${sideIndex}` : "";
-  return `${sourceMessageId}:${sourceSegmentIndex}${suffix}:${hashVoiceKey(configSignature)}`;
+  const voiceSignature = [configSignature, ...requests.map((request) => request.voice ?? "")].join("\n");
+  return `${sourceMessageId}:${sourceSegmentIndex}${suffix}:${hashVoiceKey(voiceSignature)}`;
 }
 
 function withSegmentSource(
