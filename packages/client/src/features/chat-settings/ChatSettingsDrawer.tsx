@@ -5751,8 +5751,8 @@ export function ChatSettingsDrawer({
                       : undefined
                   }
                   onChatParametersChange={(chatParameters) => updateMeta.mutate({ id: chat.id, chatParameters })}
-                  onContextMessageLimitChange={(contextMessageLimit) =>
-                    updateMeta.mutate({ id: chat.id, contextMessageLimit })
+                  onContextMessageLimitChange={(contextMessageLimit, withStep) =>
+                    updateMeta.mutate({ id: chat.id, contextMessageLimit, ...withStep })
                   }
                   historyDropStep={metadata.historyDropStep as number | null | undefined}
                   onHistoryDropStepChange={(historyDropStep) => updateMeta.mutate({ id: chat.id, historyDropStep })}

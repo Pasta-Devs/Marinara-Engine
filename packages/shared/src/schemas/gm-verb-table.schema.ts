@@ -216,7 +216,7 @@ export const ENGINE_OWNED_METADATA_KEY_PREFIXES = Object.freeze([
   "haptic",
   "held",
   "hide",
-  "history",
+  "historyDropStep",
   "illustrator",
   "image",
   "impersonate",

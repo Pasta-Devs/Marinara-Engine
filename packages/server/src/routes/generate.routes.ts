@@ -1012,6 +1012,7 @@ import {
 } from "../services/generation/provider-generation-runtime.js";
 import {
   applyContextMessageLimitWithPins,
+  normalizeChatSummaryEntries,
   normalizeHistoryDropStep,
   steppedLimitFloor,
   supportsNativeToolCalls,
@@ -2643,7 +2644,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       // Context message limit (from chat metadata, off by default)
       const lorebookKeeperSettings = getLorebookKeeperSettings(chatMeta);
       const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
-      const historyDropStep = normalizeHistoryDropStep(chatMeta.historyDropStep);
+      // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
+      const historyDropStep = advancedMemoryEnabled ? 1 : normalizeHistoryDropStep(chatMeta.historyDropStep);
       if (
         !advancedMemoryEnabled &&
         contextMessageLimit &&
@@ -14574,6 +14576,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messages: latestMessagesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
+                    historyDropStep: latestMetaBeforeSummaryHide.historyDropStep,
+                    entries: normalizeChatSummaryEntries(latestMetaBeforeSummaryHide.summaryEntries, {
+                      legacySummary:
+                        typeof latestMetaBeforeSummaryHide.summary === "string"
+                          ? latestMetaBeforeSummaryHide.summary
+                          : null,
+                    }),
                   })
                 : [];
             if (autoHideIds.length > 0) {

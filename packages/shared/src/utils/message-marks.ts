@@ -12,6 +12,8 @@ export const HISTORY_DROP_STEP = { MIN: 1, MAX: 100, SUGGESTED: 10 } as const;
 
 /** Read a chat's `historyDropStep`; anything unset or invalid means 1 (one message at a time). */
 export function normalizeHistoryDropStep(value: unknown): number {
+  // Only numbers and numeric strings: Number() can throw on an object saved through the metadata API.
+  if (typeof value !== "number" && typeof value !== "string") return HISTORY_DROP_STEP.MIN;
   const parsed = Math.floor(Number(value));
   if (!Number.isFinite(parsed) || parsed < HISTORY_DROP_STEP.MIN) return HISTORY_DROP_STEP.MIN;
   return Math.min(HISTORY_DROP_STEP.MAX, parsed);
@@ -48,13 +50,18 @@ export function steppedCutIndex(messages: ReadonlyArray<{ role?: unknown }>, kee
 }
 
 /**
- * Fewest messages a message limit of `limit` leaves in the prompt once old messages drop in steps of `step` (one
- * step past the limit drops the whole step). Memory Recall stores everything older, so a message a step drops early
- * is not lost from both the prompt and recall. Returns undefined when there is no limit.
+ * How many of the newest messages Memory Recall leaves unstored when a message limit of `limit` drops old messages in
+ * steps of `step`. Without steps it is the limit itself. With steps, the messages the NEXT step will drop are stored
+ * ahead of time: the prompt keeps between `limit - step + 1` and `limit` messages, the next cut takes `step` of them,
+ * recall stores whole groups of `chunkSize` messages, and the reply that triggers the cut adds a message before the
+ * next storing pass. Storing early is harmless: recall leaves out messages the prompt still sends.
+ * Returns undefined when there is no limit.
  */
-export function steppedLimitFloor(limit: unknown, step: unknown): number | undefined {
+export function steppedLimitFloor(limit: unknown, step: unknown, chunkSize = 5): number | undefined {
   if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) return undefined;
-  return Math.max(1, Math.floor(limit) - normalizeHistoryDropStep(step) + 1);
+  const size = normalizeHistoryDropStep(step);
+  if (size <= 1) return Math.floor(limit);
+  return Math.max(1, Math.floor(limit) - 2 * size + 1 - Math.max(1, Math.floor(chunkSize)) - 1);
 }
 
 /**

@@ -6,12 +6,17 @@ import {
   applyContextMessageLimitWithPins,
   normalizeHistoryDropStep,
   steppedDropCount,
+  steppedLimitFloor,
   summaryFriendlyMessageLimit,
 } from "../../../packages/shared/src/utils/message-marks.js";
 import type { DB } from "../../../packages/server/src/db/connection.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/index.js";
 import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
-import { capSummarizedHistory } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
+import {
+  capSummarizedHistory,
+  computeSummaryHideIds,
+  summaryHidingPatch,
+} from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import { promptSection } from "../fixtures/prompt-helpers.js";
@@ -271,6 +276,124 @@ const cases: RegressionCase[] = [
         fitted.some((message) => message.content === "<chat_history>\nKEPT_REPLY"),
         "the next history message opens the wrapper",
       );
+    },
+  },
+  {
+    name: "a step setting saved as an object reads as no step instead of throwing",
+    run() {
+      assert.equal(normalizeHistoryDropStep({ toString: null }), 1);
+      assert.equal(normalizeHistoryDropStep({}), 1);
+      assert.equal(normalizeHistoryDropStep("10"), 10);
+      assert.equal(normalizeHistoryDropStep(10), 10);
+    },
+  },
+  {
+    name: "Memory Recall stores the next step's messages before the cut",
+    run() {
+      assert.equal(steppedLimitFloor(50, 1), 50, "no step: unchanged");
+      assert.equal(steppedLimitFloor(null, 10), undefined, "no limit");
+      // Limit 50, step 10: the prompt keeps 41-50 messages and the next cut takes 10 of them; recall stores whole
+      // groups of five and the triggering reply lands before the next storing pass.
+      assert.equal(steppedLimitFloor(50, 10), 50 - 20 + 1 - 5 - 1);
+      assert.equal(steppedLimitFloor(20, 10), 1, "never below one");
+    },
+  },
+  {
+    name: "a closing tag followed by a private note still ends the history part",
+    run() {
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        {
+          role: "user",
+          content: `<chat_history>\nONLY ${"word ".repeat(2000)}\n</chat_history>\n\n[The user's private note on this message, shown only to you]\nNOTE\n[End of private note]`,
+          contextKind: "history",
+        },
+        { role: "assistant", content: "<last_message>\nLATEST\n</last_message>", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, { maxContext: 1200, maxTokens: 200 }).messages;
+      assert.ok(!fitted.some((message) => message.content.includes("ONLY")), "the fixture is over budget");
+      assert.ok(
+        !fitted.some((message) => message.content.includes("<chat_history>")),
+        "no unmatched opening tag moves onto the last message",
+      );
+    },
+  },
+  {
+    name: "rounding up to a step stops before the newest user message even when nothing must keep it",
+    run() {
+      // An auxiliary fit (no keepLatestUserTurn) ending with a reply: the budget drops only the old reply, and a step of
+      // 2 must not round up through the newest user message.
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        { role: "assistant", content: `OLD ${"word ".repeat(2000)}`, contextKind: "history" },
+        { role: "user", content: "NEWEST_USER", contextKind: "history" },
+        { role: "assistant", content: "LATEST_REPLY", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, { maxContext: 1200, maxTokens: 200, historyDropStep: 2 }).messages;
+      assert.ok(!fitted.some((message) => message.content.startsWith("OLD")), "the fixture is over budget");
+      assert.ok(
+        fitted.some((message) => message.content === "NEWEST_USER"),
+        "the newest user message stays",
+      );
+    },
+  },
+  {
+    name: "with steps on, saving a summary hides only what the prompt leaves out",
+    async run() {
+      // A summary covers m1-m20 while m21 already exists; tail 10. The prompt keeps m11-m21, so the save must hide m1-m10.
+      const messages = rows(21);
+      const plan = (step?: number) =>
+        computeSummaryHideIds({
+          messages,
+          entries: [],
+          entryMessageIds: rows(20).map((row) => row.id),
+          tail: 10,
+          historyDropStep: step,
+        });
+      assert.deepEqual(
+        plan(10),
+        rows(10).map((row) => row.id),
+        "steps: the tail ends at the newest summarised message",
+      );
+      assert.deepEqual(
+        plan(),
+        rows(11).map((row) => row.id),
+        "no step: the newest ten stay",
+      );
+      // Turning hiding on later follows the same boundary.
+      const hidden: string[] = [];
+      await summaryHidingPatch(
+        {
+          listMessages: async () => messages,
+          bulkSetHiddenFromAI: async (_chatId, ids) => {
+            hidden.push(...ids);
+            return ids;
+          },
+        },
+        "chat",
+        { hideSummarisedMessages: false },
+        {
+          hideSummarisedMessages: true,
+          summaryTailMessages: 10,
+          historyDropStep: 10,
+          summaryEntries: [{ id: "e1", content: "Recap", enabled: true, messageIds: rows(20).map((row) => row.id) }],
+        },
+      );
+      assert.deepEqual(
+        hidden,
+        rows(10).map((row) => row.id),
+      );
+      // What the save hides matches what the prompt cap leaves out.
+      const kept = capSummarizedHistory(
+        messages.filter((row) => !hidden.includes(row.id)),
+        {
+          hideSummarisedMessages: true,
+          summaryTailMessages: 10,
+          historyDropStep: 10,
+          summaryEntries: [{ id: "e1", content: "Recap", enabled: true, messageIds: rows(20).map((row) => row.id) }],
+        },
+      ).messages;
+      assert.equal(kept[0]!.id, "m11");
     },
   },
   {
