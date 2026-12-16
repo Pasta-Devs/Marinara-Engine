@@ -271,7 +271,7 @@ export function useGameSetup() {
   const qc = useQueryClient();
   const store = useGameModeStore;
   const { t } = useTranslation();
-  const runningRef = useRef<{ chatId: string; controller: AbortController } | null>(null);
+  const runningRef = useRef<{ chatId: string; controller: AbortController; stopping?: boolean } | null>(null);
 
   const mutation = useMutation({
     mutationFn: (data: {
@@ -325,8 +325,11 @@ export function useGameSetup() {
   });
   const cancel = useCallback(() => {
     const running = runningRef.current;
-    if (!running) return;
+    // One Stop at a time per setup: a second one still on its way could stop the next setup in this chat.
+    if (!running || running.stopping) return;
+    running.stopping = true;
     const notStopped = () => {
+      running.stopping = false;
       if (runningRef.current === running) toast.error(t("game.setup.stopFailed"));
     };
     void api
