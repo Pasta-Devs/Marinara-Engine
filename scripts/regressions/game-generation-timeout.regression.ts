@@ -169,11 +169,11 @@ try {
     apiKey: "",
   });
   assert(connection);
-  // Both session-ending routes reach the model side by side, as on a server that takes several at once.
+  // The routes reach the model side by side, as on a server that takes several at once.
   if (connection.accountId) {
     const { createConnectionAccountsStorage } =
       await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
-    await createConnectionAccountsStorage(db).update(connection.accountId, { maxParallelJobs: 4 });
+    await createConnectionAccountsStorage(db).update(connection.accountId, { maxParallelJobs: 8 });
   }
   const chats = createChatsStorage(db);
   const gameChat = (name: string) =>
@@ -181,8 +181,12 @@ try {
   const playing = await gameChat("Session 1");
   const ended = await gameChat("Session 1, ended");
   const silent = await gameChat("Session 1, no answer");
-  assert(playing && ended && silent);
+  const plotting = await gameChat("Session 1, plot arcs");
+  const mapping = await gameChat("Session 1, a map");
+  assert(playing && ended && silent && plotting && mapping);
   await chats.patchMetadata(ended.id, { gamePreviousSessionSummaries: [{ summary: "The gate was opened." }] });
+  await chats.patchMetadata(plotting.id, { gameSessionNumber: 1 });
+  await chats.createMessage({ chatId: plotting.id, role: "user", characterId: null, content: "We open the gate." });
   const thinker = await createConnectionsStorage(db).create({
     name: "Thinking Game Master",
     provider: "custom",
@@ -221,8 +225,18 @@ try {
     { accept: "text/event-stream" },
   );
   const silentAsStream = post("conclude", { chatId: silent.id }, { accept: "text/event-stream" });
-  // The routes read the setting after loading the chat, so wait until all four have called the model.
-  for (let attempt = 0; conclusionRequests < 4; attempt++) {
+  // #10917's routes time out the same way when the model never answers.
+  const replotting = post("update-campaign-progression", { chatId: plotting.id, sessionNumber: 1 });
+  const mapStarted = Date.now();
+  const remapping = app
+    .inject({
+      method: "POST",
+      url: "/api/game/map/generate",
+      payload: { chatId: mapping.id, locationType: "tunnel", connectionId: connection.id },
+    })
+    .then((response) => ({ response, seconds: (Date.now() - mapStarted) / 1000 }));
+  // The routes read the setting after loading the chat, so wait until all six have called the model.
+  for (let attempt = 0; conclusionRequests < 6; attempt++) {
     if (attempt === 250) assert.fail("the session-ending routes never called the model");
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -259,16 +273,17 @@ try {
   for (const [label, { response, seconds }] of [
     ["Game session conclusion", await concluding],
     ["Game session conclusion regeneration", await reconcluding],
+    ["Game campaign progression update", await replotting],
+    ["Game map generation", await remapping],
   ] as const) {
     assert.equal(response.json().message, `${label} timed out after 10 seconds`, response.body);
     assert.ok(seconds < QUIET_MS / 1000, `${label} ends at the setting, not later (${seconds}s)`);
+    assert.deepEqual(
+      { status: response.statusCode, code: response.json().code },
+      { status: 504, code: "generation_timeout" },
+      `${label}: a model that never answers gets the JSON timeout, not a 500`,
+    );
   }
-  const { response: unanswered } = await concluding;
-  assert.deepEqual(
-    { status: unanswered.statusCode, code: unanswered.json().code },
-    { status: 504, code: "generation_timeout" },
-    "a model that never answers gets the JSON timeout, not a 500",
-  );
   const lastEvent = (body: string) =>
     body
       .split("\n")
@@ -480,6 +495,16 @@ try {
   await until(() => streams.every((stream) => stream.received().includes(": keepalive")), 20, "no keepalive arrived");
   for (const stream of streams) stream.sent.destroy();
   await new Promise((resolve) => setTimeout(resolve, 100));
+  // Player notes saved while the models work stay: each route writes its result into the metadata as it is now.
+  const edited = [regenerated, plotted, kept, mapped];
+  for (const chatId of edited) {
+    const noted = await app.inject({
+      method: "PUT",
+      url: `/api/game/${chatId}/notes`,
+      payload: { notes: "Mind the far end." },
+    });
+    assert.equal(noted.statusCode, 200, noted.body);
+  }
   for (const release of releaseHeld.splice(0)) release();
 
   const startedSessions = async () => {
@@ -506,6 +531,9 @@ try {
   );
   assert.equal((await metadataOf(kept)).gameLorebookKeeperLastRun.entryCount, 1);
   assert.equal((await metadataOf(mapped)).gameMaps[0].name, "The Long Tunnel");
+  for (const chatId of edited) {
+    assert.equal((await metadataOf(chatId)).gamePlayerNotes, "Mind the far end.", "notes saved during the call stay");
+  }
   assert.deepEqual(Object.fromEntries(heldCalls), { recap: 1, summary: 1, plot: 1, lore: 1, map: 1 }, "one call each");
   console.log(
     "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",

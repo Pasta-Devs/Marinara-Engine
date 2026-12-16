@@ -8505,7 +8505,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               {
                 temperature: 0.7,
                 // Only the time limit stops it: a client that goes away (#10917) still gets its recap saved.
-                signal: createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game session recap").signal,
+                signal: createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game session recap", "chat")
+                  .signal,
               },
               resolveStoredGameGenerationParameters(updatedNewMeta, defaultGenerationParameters),
               conn.provider,
@@ -9086,6 +9087,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       null,
       getChatGenerationTimeoutMs(),
       "Game lorebook keeper regeneration",
+      "chat",
     );
     const result = await runGameLorebookKeeperAfterConclusion({
       app,
@@ -9257,6 +9259,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       null,
       conclusionTimeoutMs,
       "Game session conclusion regeneration",
+      "chat",
     );
     const conclusionOptions = gameGenOptions(
       conn.model,
@@ -9536,6 +9539,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       null,
       getChatGenerationTimeoutMs(),
       "Game campaign progression update",
+      "chat",
     );
     const progressionOptions = gameGenOptions(
       conn.model,
@@ -9650,21 +9654,15 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       } satisfies JsonRepairRouteResult;
     }
 
-    await chats.updateMetadata(currentChat.id, {
-      ...currentMeta,
+    // Only the plot fields, into the metadata as it is now: the model call can take minutes, and what was saved
+    // meanwhile, such as player notes, stays (#10917).
+    const progressionPatch = {
       gameStoryArc: updatedProgression.storyArc,
       gamePlotTwists: updatedProgression.plotTwists,
       gamePartyArcs: updatedProgression.partyArcs,
-    });
-
-    if (targetSession.id !== currentChat.id) {
-      await chats.updateMetadata(targetSession.id, {
-        ...targetMeta,
-        gameStoryArc: updatedProgression.storyArc,
-        gamePlotTwists: updatedProgression.plotTwists,
-        gamePartyArcs: updatedProgression.partyArcs,
-      });
-    }
+    };
+    await chats.patchMetadata(currentChat.id, progressionPatch);
+    if (targetSession.id !== currentChat.id) await chats.patchMetadata(targetSession.id, progressionPatch);
 
     const sessionChat = await chats.getById(currentChat.id);
     if (!sessionChat) throw new Error("Failed to reload game session");
@@ -11113,7 +11111,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ];
 
     // Only the time limit stops it: a client that goes away (#10917) still gets its map saved.
-    const mapAbortSignal = createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game map generation").signal;
+    const mapAbortSignal = createResponseAbortTracker(
+      null,
+      getChatGenerationTimeoutMs(),
+      "Game map generation",
+      "chat",
+    ).signal;
     const result = await runGameChatComplete(
       provider,
       messages,
