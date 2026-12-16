@@ -1191,14 +1191,18 @@ export function collectIllustrationCharacterAssets(opts: {
     addNameLookupEntry(npcDescriptionByName, name, description);
   }
   // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
-  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first.
+  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first, and one
+  // that is exactly another NPC's name never takes it.
+  const npcNames = new Set<string>();
   const npcLookByName = new Map<string, string>();
   const npcLookByAlias = new Map<string, string>();
   for (const npc of opts.gameNpcs) {
     addNameLookupEntry(npcAvatarByName, npc.name, npc.avatarUrl);
     addNameLookupEntry(npcDescriptionByName, npc.name, npc.description);
+    if (typeof npc.name !== "string") continue;
+    npcNames.add(normalizeAvatarLookupName(npc.name));
     const look = normalizeIllustratorAppearance(npc.imageAppearance);
-    if (!look || typeof npc.name !== "string") continue;
+    if (!look) continue;
     npcLookByName.set(normalizeAvatarLookupName(npc.name), look);
     addNameLookupEntry(npcLookByAlias, npc.name, look);
   }
@@ -1269,7 +1273,7 @@ export function collectIllustrationCharacterAssets(opts: {
     const appearance = includeCharacterDescriptions
       ? (npcLookByName.get(normalizedName) ??
         findCharAvatarFuzzy(name, opts.charDescriptionByName) ??
-        findCharAvatarFuzzy(name, npcLookByAlias) ??
+        (npcNames.has(normalizedName) ? undefined : findCharAvatarFuzzy(name, npcLookByAlias)) ??
         findCharAvatarFuzzy(name, npcDescriptionByName))
       : undefined;
     if (appearance && !described.has(normalizedName)) {

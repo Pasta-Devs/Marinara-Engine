@@ -227,6 +227,29 @@ assert.deepEqual(sceneLines(["Captain Mira"], mira, bramOnly), [`Captain Mira's 
 assert.deepEqual(sceneLines(["Mira"], { ...mira, imageAppearance: "" }), [
   "Mira's Appearance: A bard with curly red hair.",
 ]);
+// Captain Mira has a look and Mira, another NPC, has only her description. A scene with "Mira" drew her with the
+// captain's look through the name word they share; she keeps her own description now. With no NPC named Mira, the
+// captain's look still answers to "Mira", after a card with that name.
+const captain: GameNpc = { ...mira, id: "captain-id", name: "Captain Mira", description: "" };
+const plainMira: GameNpc = { ...mira, imageAppearance: undefined };
+const npcSceneLines = (characters: string[], npcs: GameNpc[], cardLookup = bramOnly) =>
+  collectIllustrationCharacterAssets({
+    illustration: { prompt: "An argument on the dock at dusk.", characters },
+    characterNames: [],
+    trackedNpcs: [],
+    gameNpcs: npcs,
+    charReferenceByName: new Map(),
+    charReferenceSourceByName: new Map(),
+    charAvatarByName: new Map(),
+    charDescriptionByName: cardLookup,
+    includeReferenceImages: false,
+  }).characterDescriptions;
+assert.deepEqual(npcSceneLines(["Mira", "Captain Mira"], [captain, plainMira]), [
+  "Mira's Appearance: A tall elf ranger in green leathers.",
+  `Captain Mira's Appearance: ${look}`,
+]);
+assert.deepEqual(npcSceneLines(["Mira"], [captain]), [`Mira's Appearance: ${look}`]);
+assert.deepEqual(npcSceneLines(["Mira"], [captain], cards), ["Mira's Appearance: A bard with curly red hair."]);
 
 // Nothing automatic writes or drops the look: a portrait saved for her, a reputation change and the next session's
 // NPCs all keep it as the player wrote it.
