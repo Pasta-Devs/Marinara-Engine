@@ -31,12 +31,15 @@ try {
     assert.equal(response.statusCode, 200, response.body);
     return response.json();
   };
-  const hiddenFromAI = async (chatId: string, index: number) => {
+  const extraOf = async (chatId: string, index: number) => {
     const message = (await chats.listMessages(chatId))[index];
     assert(message);
-    const extra = typeof message.extra === "string" ? JSON.parse(message.extra) : (message.extra ?? {});
-    return extra.hiddenFromAI === true;
+    return (typeof message.extra === "string" ? JSON.parse(message.extra) : (message.extra ?? {})) as Record<
+      string,
+      unknown
+    >;
   };
+  const hiddenFromAI = async (chatId: string, index: number) => (await extraOf(chatId, index)).hiddenFromAI === true;
 
   const chat = await request("POST", "/api/chats", { name: "Manual hide", mode: "roleplay", characterIds: [] });
   const messages = [];
@@ -102,6 +105,37 @@ try {
     assert.equal(await hiddenFromAI(shown.id, 1), true, "turning hiding on hides it");
     await request("PATCH", `/api/chats/${shown.id}/metadata`, { hideSummarisedMessages: false });
     assert.equal(await hiddenFromAI(shown.id, 1), false, "turning hiding off shows it again");
+    assert.equal((await extraOf(shown.id, 1)).visibilityManual, true, "and the user's choice is still marked");
+  }
+
+  // A summary-owned hide in different hands: the single-message hide takes it over, a per-character choice
+  // does not, and a by-hand mark left from before (staging) does not either.
+  {
+    const owned = await request("POST", "/api/chats", { name: "Owned hides", mode: "roleplay", characterIds: [] });
+    const rows = [];
+    for (const content of ["P", "Q", "R", "S"]) {
+      rows.push(await request("POST", `/api/chats/${owned.id}/messages`, { role: "user", content }));
+    }
+    const ownedIds = rows.slice(0, 3).map((row) => row.id);
+    await chats.patchMetadata(
+      owned.id,
+      {
+        hideSummarisedMessages: true,
+        summaryEntries: [{ id: "owner", content: "P to R.", messageIds: ownedIds, hiddenMessageIds: ownedIds }],
+      },
+      { withSummaryEntries: true },
+    );
+    await chats.bulkSetHiddenFromAI(owned.id, ownedIds, true);
+    await chats.bulkSetHiddenFromAI(owned.id, [rows[2].id], true, { visibilityManual: true });
+    await request("PATCH", `/api/chats/${owned.id}/messages/${rows[0].id}/extra`, { hiddenFromAI: true });
+    await request("PATCH", `/api/chats/${owned.id}/messages/${rows[1].id}/extra`, {
+      hiddenFromAICharacterIds: ["someone"],
+    });
+    await request("PATCH", `/api/chats/${owned.id}/metadata`, { hideSummarisedMessages: false });
+    assert.equal(await hiddenFromAI(owned.id, 0), true, "a single-message hide stays after hiding is turned off");
+    assert.equal(await hiddenFromAI(owned.id, 1), false, "a per-character choice does not keep it hidden from all");
+    assert.deepEqual((await extraOf(owned.id, 1)).hiddenFromAICharacterIds, ["someone"], "and stays as chosen");
+    assert.equal(await hiddenFromAI(owned.id, 2), false, "an old by-hand mark does not keep a summary's hide");
   }
 
   // A branch that drops the owning summary keeps a later manual hide on its copy.

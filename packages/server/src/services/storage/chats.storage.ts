@@ -3620,13 +3620,10 @@ export function createChatsStorage(db: DB) {
       /** Extra fields saved with the flag, e.g. a user's `visibilityManual` choice (#7192). */
       extra: Record<string, unknown> = {},
       /**
-       * These messages stay as they are if the user set their visibility by hand (`visibilityManual`), checked
-       * under the write lock so a choice made after the caller planned still wins: a summary save does not hide
-       * one the user showed, and its rollback does not show one the user hid.
-       * `clearManualWhenFlipped`: a summary hide takes over the messages it flips, so their old by-hand mark goes
-       * and only a later by-hand choice sets it again (which the release then respects).
+       * When hiding, these messages stay shown if the user showed them by hand (`visibilityManual`), checked
+       * under the write lock so a choice made after the caller planned still wins.
        */
-      options: { respectManualIds?: ReadonlySet<string>; clearManualWhenFlipped?: boolean } = {},
+      options: { respectManualIds?: ReadonlySet<string> } = {},
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
@@ -3638,9 +3635,10 @@ export function createChatsStorage(db: DB) {
           value === undefined ? Object.prototype.hasOwnProperty.call(previous, key) : previous[key] !== value,
         );
         if (!hiddenChanged && !extraChanged && previous.hiddenFromAI === hidden) return null;
-        const next: Record<string, unknown> = { ...previous, ...extra, hiddenFromAI: hidden };
-        if (hiddenChanged && options.clearManualWhenFlipped) delete next.visibilityManual;
-        return { next: JSON.stringify(next), hiddenChanged };
+        return {
+          next: JSON.stringify({ ...previous, ...extra, hiddenFromAI: hidden }),
+          hiddenChanged,
+        };
       };
       // Match ordinary message writers: acquire queues before opening the transaction.
       // Single-pass bulk updates avoid O(N^2) table copies on large chats (#10850) while
@@ -3653,7 +3651,12 @@ export function createChatsStorage(db: DB) {
             .update(messages)
             .set((row: Readonly<Record<string, unknown>>) => {
               const id = typeof row.id === "string" ? row.id : "";
-              if (id && options.respectManualIds?.has(id) && parseExtraRecord(row.extra).visibilityManual === true) {
+              if (
+                hidden &&
+                id &&
+                options.respectManualIds?.has(id) &&
+                parseExtraRecord(row.extra).visibilityManual === true
+              ) {
                 return null;
               }
               if (id) matchedIds.push(id);

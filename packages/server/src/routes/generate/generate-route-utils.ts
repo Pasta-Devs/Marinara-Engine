@@ -1083,6 +1083,26 @@ export function summaryEntryHideCandidates(args: {
  * it in `hiddenMessageIds`, so deleting or turning off that entry shows it again. Entries that own nothing
  * new are returned unchanged.
  */
+/**
+ * A by-hand "Hide from AI" makes the hide the user's: the messages leave every summary's `hiddenMessageIds`, so
+ * deleting a summary or turning hiding off no longer shows them. Returns null when no summary owned any of them.
+ * Only for the global flag; a per-character choice leaves the summary's hide alone.
+ */
+export function releaseSummaryHideOwnership(
+  entries: readonly ChatSummaryEntry[],
+  messageIds: Iterable<string>,
+  now: string,
+): ChatSummaryEntry[] | null {
+  const ids = new Set(messageIds);
+  let changed = false;
+  const next = entries.map((entry) => {
+    if (!entry.hiddenMessageIds?.some((id) => ids.has(id))) return entry;
+    changed = true;
+    return { ...entry, hiddenMessageIds: entry.hiddenMessageIds.filter((id) => !ids.has(id)), updatedAt: now };
+  });
+  return changed ? next : null;
+}
+
 export function claimHiddenSummaryMessages(
   entries: readonly ChatSummaryEntry[],
   candidatesByEntry: readonly string[][],
@@ -1236,13 +1256,7 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
 export async function summaryHidingPatch(
   storage: {
     listMessages(chatId: string): Promise<Array<{ id: string; extra?: unknown }>>;
-    bulkSetHiddenFromAI(
-      chatId: string,
-      messageIds: string[],
-      hidden: boolean,
-      extra?: Record<string, unknown>,
-      options?: { respectManualIds?: ReadonlySet<string>; clearManualWhenFlipped?: boolean },
-    ): Promise<string[]>;
+    bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]>;
   },
   chatId: string,
   current: Record<string, unknown>,
@@ -1265,24 +1279,12 @@ export async function summaryHidingPatch(
       tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
-    const flippedIds =
-      allEligibleIds.length > 0
-        ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true, {}, { clearManualWhenFlipped: true })
-        : [];
+    const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
     nextEntries = claimHiddenSummaryMessages(entries, eligibleByEntry, flippedIds, now);
   } else {
     const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
     if (summaryOwnedHiddenIds.length > 0) {
-      // A message the user hid by hand since stays hidden.
-      await storage.bulkSetHiddenFromAI(
-        chatId,
-        summaryOwnedHiddenIds,
-        false,
-        {},
-        {
-          respectManualIds: new Set(summaryOwnedHiddenIds),
-        },
-      );
+      await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
     }
     nextEntries = entries.map((entry) => {
       if (!entry.hiddenMessageIds?.length) return entry;

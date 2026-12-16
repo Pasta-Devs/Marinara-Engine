@@ -244,6 +244,7 @@ import {
   claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
   planSummaryEntryHiding,
+  releaseSummaryHideOwnership,
   selectSummaryRangeMessages,
   selectRollingSummaryMessages,
   findTrackerContextInsertIndex,
@@ -1198,7 +1199,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               hidePlan.allIds,
               true,
               {},
-              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()), clearManualWhenFlipped: true },
+              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()) },
             )
           : [];
       const flipped = new Set(hideMessageIds);
@@ -1241,24 +1242,12 @@ export async function chatsRoutes(app: FastifyInstance) {
           { metadataQueueHeld: true, withSummaryEntries: true },
         );
         if (!updated && hideMessageIds.length > 0) {
-          await storage.bulkSetHiddenFromAI(
-            req.params.id,
-            hideMessageIds,
-            false,
-            {},
-            { respectManualIds: new Set(hideMessageIds) },
-          );
+          await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
         }
         return maskChatRowSecrets(await withSummaryEntries(updated));
       } catch (err) {
         if (hideMessageIds.length > 0) {
-          await storage.bulkSetHiddenFromAI(
-            req.params.id,
-            hideMessageIds,
-            false,
-            {},
-            { respectManualIds: new Set(hideMessageIds) },
-          );
+          await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
         }
         throw err;
       }
@@ -2575,14 +2564,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           // retained summary to justify them.
           const toUnhide = getChatSummaryMessageIdsToUnhideAfterDelete(entries, deletedIds);
           if (toUnhide.length > 0) {
-            // A message the user hid by hand since stays hidden.
-            await storage.bulkSetHiddenFromAI(
-              req.params.id,
-              toUnhide,
-              false,
-              {},
-              { respectManualIds: new Set(toUnhide) },
-            );
+            await storage.bulkSetHiddenFromAI(req.params.id, toUnhide, false);
           }
           nextEntries = entries.filter((entry) => !deletedIds.has(entry.id));
         } else if (body.operation === "toggle") {
@@ -3703,6 +3685,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? await storage.updateMessageExtra(req.params.messageId, partial)
             : await storage.updateMessageExtraForSwipe(req.params.messageId, swipeIndex, partial);
         if (!updated) return notFound(reply, "Message not found");
+        if (partial.hiddenFromAI === true) await releaseManualHides(req.params.chatId, [req.params.messageId]);
         // A lone user reaction (no text after it) is a valid turn: feed it to the
         // autonomous-messaging cadence so a character may notice and respond,
         // time-gated. Only when this update leaves the user with a reaction here
@@ -3733,6 +3716,27 @@ export async function chatsRoutes(app: FastifyInstance) {
       }),
   );
 
+  /**
+   * A by-hand "Hide from AI" (the global flag, not a per-character choice) makes the hide the user's, so no
+   * summary gives it back on delete or when hiding is turned off. The caller holds the chat's metadata queue.
+   */
+  const releaseManualHides = async (chatId: string, messageIds: readonly string[]) => {
+    await storage.patchMetadata(
+      chatId,
+      (freshMeta) => {
+        const released = releaseSummaryHideOwnership(
+          normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+            legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+          }),
+          messageIds,
+          new Date().toISOString(),
+        );
+        return released ? { summaryEntries: released } : {};
+      },
+      { metadataQueueHeld: true, withSummaryEntries: true },
+    );
+  };
+
   // Bulk-set hiddenFromAI on many messages (iterates per message through the storage layer)
   app.patch<{ Params: { chatId: string }; Body: { messageIds: string[]; hidden: boolean } }>(
     "/:chatId/messages/bulk-hidden",
@@ -3745,10 +3749,13 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "hidden must be a boolean" });
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
-      const updated = (
-        await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
-      ).length;
-      return { updated };
+      return withChatMetadataPatchQueue(req.params.chatId, async () => {
+        const updated = (
+          await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
+        ).length;
+        if (hidden) await releaseManualHides(req.params.chatId, messageIds);
+        return { updated };
+      });
     },
   );
 
@@ -6354,9 +6361,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       const messageExtra = await storage.prepareRoleplayInterruptionExtraForCopy(
         sanitizeBranchedMessageExtra(parseExportMetadata(msg.extra)),
       );
-      // A message hidden by hand since the summary hid it stays hidden.
-      const clearSummaryHidden =
-        droppedHiddenIds.has(msg.id) && !inheritedHiddenIds.has(msg.id) && messageExtra.visibilityManual !== true;
+      const clearSummaryHidden = droppedHiddenIds.has(msg.id) && !inheritedHiddenIds.has(msg.id);
       if (clearSummaryHidden && messageExtra.hiddenFromAI === true) {
         delete messageExtra.hiddenFromAI;
       }
