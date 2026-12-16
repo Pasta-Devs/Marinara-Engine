@@ -112,12 +112,17 @@ async function openFirstGameNpcs(page: Page, [first, second]: [string, string]) 
   await switchToGame(page, first, "Oren");
 }
 
-async function savedNpcs(request: APIRequestContext, chatId: string) {
+type SavedNpc = { name: string; imageAppearance?: string; avatarUrl?: string; ttsVoice?: { id: string } };
+
+/** Each NPC the server has for a game, by name, with its look (or what `pick` reads). */
+async function savedNpcs(
+  request: APIRequestContext,
+  chatId: string,
+  pick: (npc: SavedNpc) => unknown = (npc) => npc.imageAppearance ?? null,
+) {
   const metadata = ((await (await request.get(`/api/chats/${chatId}`)).json()) as { metadata: unknown }).metadata;
-  const meta = (typeof metadata === "string" ? JSON.parse(metadata) : metadata) as {
-    gameNpcs?: Array<{ name: string; imageAppearance?: string }>;
-  };
-  return (meta.gameNpcs ?? []).map((npc) => [npc.name, npc.imageAppearance ?? null]);
+  const meta = (typeof metadata === "string" ? JSON.parse(metadata) : metadata) as { gameNpcs?: SavedNpc[] };
+  return (meta.gameNpcs ?? []).map((npc) => [npc.name, pick(npc)]);
 }
 
 test("an NPC look being written stays with its own game when the player opens another", async ({ page, request }) => {
@@ -278,6 +283,131 @@ test("an NPC removed while a look is saving stays removed", async ({ page, reque
     await expect(page.getByText("Oren removed from the NPC journal")).toBeVisible();
     await expect(journal.getByText("Oren", { exact: true })).toHaveCount(0);
     await expect(journal.getByText("Image appearance: Silver braid, eyepatch")).toBeVisible();
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
+
+/** A one-pixel PNG, as an uploaded portrait. */
+const portraitPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+test("a portrait uploaded after the player opened another game leaves that game's NPCs alone", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    // The first game's upload is held until the player is in the second game.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let markSent!: () => void;
+    const sent = new Promise<void>((resolve) => (markSent = resolve));
+    await page.route(`**/api/avatars/npc/${first}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      markSent();
+      await held;
+      await route.continue();
+    });
+    await openFirstGameNpcs(page, [first, second]);
+    const journal = journalOf(page);
+    const chooser = page.waitForEvent("filechooser");
+    await journal.getByTitle("Upload or replace NPC portrait").first().click();
+    await (await chooser).setFiles({ name: "mira.png", mimeType: "image/png", buffer: portraitPng });
+    await sent;
+
+    await switchToGame(page, second, "Tamsin");
+    release();
+    await expect(page.getByText("Mira portrait updated.")).toBeVisible();
+    const hasFirstPortrait = (npc: SavedNpc) => npc.avatarUrl?.startsWith(`/api/avatars/npc/${first}/`) ?? false;
+    await expect
+      .poll(() => savedNpcs(request, first, hasFirstPortrait))
+      .toEqual([
+        ["Mira", true],
+        ["Oren", false],
+      ]);
+
+    // The second game's Mira has no portrait, on screen or in its next save.
+    await expect(journal.getByRole("img", { name: "Mira" })).toHaveCount(0);
+    await writeMiraLook(page, "Red hood");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await expect
+      .poll(() => savedNpcs(request, second, (npc) => [npc.imageAppearance ?? null, npc.avatarUrl ?? null]))
+      .toEqual([
+        ["Mira", ["Red hood", null]],
+        ["Tamsin", [null, null]],
+      ]);
+  } finally {
+    for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("a voice picked while an NPC look saves and a removal waits keeps the look and the removal", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const [first, second] = await twoGamesWithMira(request);
+  try {
+    // Voices on, with two to pick from.
+    const config = (await (await request.get("/api/tts/config")).json()) as Record<string, unknown>;
+    await page.route("**/api/tts/config", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { ...config, enabled: true, source: "openai", connectionId: "" } })
+        : route.continue(),
+    );
+    await page.route("**/api/tts/voices**", (route) =>
+      route.fulfill({ json: { voices: ["alloy", "nova"], fromProvider: false } }),
+    );
+    const miraSave = await holdFirstNpcListSave(page, first);
+    // The Session window carried over from the second game saves its place in the first one. That save goes through
+    // before any is held, so it is not queued behind the NPC saves below (an answer to one of them would close the
+    // window until it lands).
+    const layoutSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/chats/${first}/metadata`) &&
+        (response.request().postData() ?? "").includes('"windowLayout"'),
+    );
+    await openFirstGameNpcs(page, [first, second]);
+    await layoutSaved;
+    const journal = journalOf(page);
+    await writeMiraLook(page, "Silver braid, eyepatch");
+    await journal.getByRole("button", { name: "Save", exact: true }).click();
+    await miraSave.sent;
+
+    // Oren's removal waits behind Mira's look, and Mira's voice is picked meanwhile. Each of the three saves to the
+    // list the one before it left, so none undoes another.
+    await journal.getByRole("button", { name: "Remove this NPC from the journal" }).last().click();
+    await journal
+      .getByRole("button", { name: /^Voice: / })
+      .first()
+      .click();
+    await journal.getByRole("combobox", { name: "Voice for Mira" }).click();
+    await page.getByRole("option", { name: "nova", exact: true }).click();
+    await expect(journal.getByText("Voice: nova")).toBeVisible();
+    // The voice saves last; the removal's save, also after the look, is the one that sends the journal.
+    const voiceSaved = page.waitForResponse((response) => {
+      const body = response.request().postData() ?? "";
+      return (
+        response.url().endsWith(`/api/chats/${first}/metadata`) &&
+        response.request().method() === "PATCH" &&
+        body.includes('"nova"') &&
+        !body.includes('"gameJournal"')
+      );
+    });
+    miraSave.release();
+    await Promise.all([miraSave.answered, voiceSaved]);
+
+    await expect
+      .poll(() => savedNpcs(request, first, (npc) => [npc.imageAppearance ?? null, npc.ttsVoice?.id ?? null]))
+      .toEqual([["Mira", ["Silver braid, eyepatch", "nova"]]]);
+    await expect(page.getByText("Oren removed from the NPC journal")).toBeVisible();
+    await expect(journal.getByText("Oren", { exact: true })).toHaveCount(0);
+    await expect(journal.getByText("Image appearance: Silver braid, eyepatch")).toBeVisible();
+    await expect(journal.getByText("Voice: nova")).toBeVisible();
   } finally {
     for (const id of [first, second]) await request.delete(`/api/chats/${id}`);
   }

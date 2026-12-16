@@ -151,6 +151,7 @@ import {
   chatKeys,
   claimChatMetadataFields,
   guardServerChatSnapshot,
+  syncCachedChat,
   useBranchChat,
   useCreateMessage,
   useUpdateChat,
@@ -7965,60 +7966,84 @@ function GameSurfaceComponent({
     [activeChatId],
   );
 
+  /**
+   * One change to a game's NPC list, saved after the game's earlier metadata saves and made to the list as it is when
+   * it is sent, so it never sends a list from before one of them: two looks saved at once both stay, and an NPC
+   * removed while a look saves stays removed (#10910). The list on screen gets the same change, only while that game
+   * is still open.
+   */
+  const saveGameNpcsChange = useCallback(
+    (chatId: string, change: (npcs: GameNpc[]) => GameNpc[], changeJournal?: (journal: unknown) => unknown) =>
+      trackChatMetadataSave(chatId, async () => {
+        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
+        // Without the game's chat there is no list to change, and sending one would empty it.
+        if (!cached) throw new Error();
+        const metadata = parseChatMetadata(cached.metadata);
+        const gameStore = useGameModeStore.getState();
+        // The open game's list keeps portraits its cached chat may not have yet.
+        const npcs = gameStore.activeSessionChatId === chatId ? gameStore.npcs : metadata.gameNpcs;
+        if (!Array.isArray(npcs)) throw new Error();
+        await updateChatMetadata.mutateAsync({
+          id: chatId,
+          gameNpcs: change(npcs),
+          ...(changeJournal ? { gameJournal: changeJournal(metadata.gameJournal) } : {}),
+        });
+        const latest = useGameModeStore.getState();
+        if (latest.activeSessionChatId === chatId) latest.setNpcs(change(latest.npcs));
+      }),
+    [queryClient, updateChatMetadata],
+  );
+
   const handleNpcPortraitUpload = useCallback(
     async (npcName: string, file: File) => {
-      if (!activeChatId) return;
+      const chatId = activeChatId;
+      if (!chatId) return;
 
       const displayName = cleanGameNpcDisplayName(npcName).trim();
       const normalizedName = normalizeNpcAvatarName(displayName);
       if (!normalizedName) return;
 
-      const currentNpcs = useGameModeStore.getState().npcs;
-      const existingNpcIndex = currentNpcs.findIndex((npc) => normalizeNpcAvatarName(npc.name) === normalizedName);
+      const isTarget = (npc: GameNpc) => normalizeNpcAvatarName(npc.name) === normalizedName;
+      const existingNpc = useGameModeStore.getState().npcs.find(isTarget);
       const targetNpc =
-        existingNpcIndex >= 0
-          ? currentNpcs[existingNpcIndex]!
-          : ({
-              id: buildPartyNpcId(displayName),
-              name: displayName,
-              emoji: "👤",
-              description: "",
-              descriptionSource: "user",
-              gender: null,
-              pronouns: null,
-              location: "",
-              reputation: 0,
-              notes: [],
-            } satisfies GameNpc);
+        existingNpc ??
+        ({
+          id: buildPartyNpcId(displayName),
+          name: displayName,
+          emoji: "👤",
+          description: "",
+          descriptionSource: "user",
+          gender: null,
+          pronouns: null,
+          location: "",
+          reputation: 0,
+          notes: [],
+        } satisfies GameNpc);
 
       try {
         const avatar = await readBlobAsDataUrl(file).catch(() => {
           throw new Error("Failed to read the selected image.");
         });
-        const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+        const { avatarPath: avatarUrl } = await api.post<{ avatarPath: string }>(`/avatars/npc/${chatId}`, {
           name: targetNpc.name,
           avatar,
         });
 
-        const nextNpc = { ...targetNpc, avatarUrl: response.avatarPath };
-        const nextNpcs =
-          existingNpcIndex >= 0
-            ? currentNpcs.map((npc, index) => (index === existingNpcIndex ? nextNpc : npc))
-            : [...currentNpcs, nextNpc];
-
-        await updateChatMetadata.mutateAsync({
-          id: activeChatId,
-          gameNpcs: nextNpcs,
+        // Made to the game's list as it is when it saves, and shown only while that game is open (#10924). The path
+        // changes with every upload, so the new picture shows without a revision of its own.
+        await saveGameNpcsChange(chatId, (npcs) => {
+          if (npcs.some(isTarget)) return npcs.map((npc) => (isTarget(npc) ? { ...npc, avatarUrl } : npc));
+          // A party member without an NPC entry gets one; an NPC removed during the upload stays removed.
+          return existingNpc ? npcs : [...npcs, { ...targetNpc, avatarUrl }];
         });
 
-        useGameModeStore.getState().patchNpcAvatars([{ name: targetNpc.name, avatarUrl: response.avatarPath }]);
         clearFailedNpcAvatars([targetNpc.name]);
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1PortraitUpdated", { value1: targetNpc.name }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: npcName }));
       }
     },
-    [activeChatId, clearFailedNpcAvatars, updateChatMetadata, localizeUi],
+    [activeChatId, clearFailedNpcAvatars, saveGameNpcsChange, localizeUi],
   );
 
   const handlePartyPortraitUpload = useCallback(
@@ -8139,34 +8164,6 @@ function GameSurfaceComponent({
     ],
   );
 
-  /**
-   * One change to a game's NPC list, saved after the game's earlier metadata saves and made to the list as it is when
-   * it is sent, so it never sends a list from before one of them: two looks saved at once both stay, and an NPC
-   * removed while a look saves stays removed (#10910). The list on screen gets the same change, only while that game
-   * is still open.
-   */
-  const saveGameNpcsChange = useCallback(
-    (chatId: string, change: (npcs: GameNpc[]) => GameNpc[], changeJournal?: (journal: unknown) => unknown) =>
-      trackChatMetadataSave(chatId, async () => {
-        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
-        // Without the game's chat there is no list to change, and sending one would empty it.
-        if (!cached) throw new Error();
-        const metadata = parseChatMetadata(cached.metadata);
-        const gameStore = useGameModeStore.getState();
-        // The open game's list keeps portraits its cached chat may not have yet.
-        const npcs = gameStore.activeSessionChatId === chatId ? gameStore.npcs : metadata.gameNpcs;
-        if (!Array.isArray(npcs)) throw new Error();
-        await updateChatMetadata.mutateAsync({
-          id: chatId,
-          gameNpcs: change(npcs),
-          ...(changeJournal ? { gameJournal: changeJournal(metadata.gameJournal) } : {}),
-        });
-        const latest = useGameModeStore.getState();
-        if (latest.activeSessionChatId === chatId) latest.setNpcs(change(latest.npcs));
-      }),
-    [queryClient, updateChatMetadata],
-  );
-
   /** The player's own look for an NPC (#10908). Empty text clears it, so pictures use the description again. */
   const handleNpcImageAppearanceSave = useCallback(
     async (npcName: string, imageAppearance: string) => {
@@ -8229,8 +8226,6 @@ function GameSurfaceComponent({
     [activeChatId, saveGameNpcsChange, localizeUi],
   );
 
-  // Voice picks save one after another, so an older pick's NPC list never lands after a newer one's.
-  const updateNpcVoiceMetadata = useUpdateChatMetadata({ serialize: true });
   // Each NPC's newest voice pick, by chat: only that pick's failed save may undo it.
   const npcVoiceSavesRef = useRef(new Map<string, symbol>());
 
@@ -8249,21 +8244,34 @@ function GameSurfaceComponent({
           const { ttsVoice: _previous, ...rest } = npc;
           return nextVoice ? { ...rest, ttsVoice: nextVoice } : rest;
         });
-      const currentNpcs = useGameModeStore.getState().npcs;
-      const previousVoice = currentNpcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
-      const nextNpcs = withVoice(currentNpcs, voice);
-      useGameModeStore.getState().setNpcs(nextNpcs);
+      // The list on screen follows the cached chat, so the pick, and its undo, show in both at once. Answers to saves
+      // sent before then leave it alone.
+      const showVoice = (shown: GameNpcVoice | null | undefined) => {
+        claimChatMetadataFields(chatId, ["gameNpcs"]);
+        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
+        const cachedNpcs = cached ? parseChatMetadata(cached.metadata).gameNpcs : null;
+        const patched = Array.isArray(cachedNpcs)
+          ? patchChatMetadata(cached, { gameNpcs: withVoice(cachedNpcs, shown) })
+          : null;
+        if (patched) syncCachedChat(queryClient, patched);
+        const gameStore = useGameModeStore.getState();
+        if (gameStore.activeSessionChatId === chatId) gameStore.setNpcs(withVoice(gameStore.npcs, shown));
+      };
+      const previousVoice = useGameModeStore
+        .getState()
+        .npcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
+      showVoice(voice);
       const saveKey = `${chatId}\n${target}`;
       const save = Symbol(saveKey);
       npcVoiceSavesRef.current.set(saveKey, save);
 
       try {
-        await updateNpcVoiceMetadata.mutateAsync({ id: chatId, gameNpcs: nextNpcs });
+        // Saved in order after the game's other NPC saves and to its newest list, so a removal or look saving meanwhile
+        // stays (#10924).
+        await saveGameNpcsChange(chatId, (npcs) => withVoice(npcs, voice));
       } catch (error) {
-        // Undo the pick only in its own game, and only while no newer pick for this NPC has replaced it.
-        if (activeChatIdRef.current === chatId && npcVoiceSavesRef.current.get(saveKey) === save) {
-          useGameModeStore.getState().setNpcs(withVoice(useGameModeStore.getState().npcs, previousVoice));
-        }
+        // Undo the pick only while no newer pick for this NPC has replaced it, and on screen only in its own game.
+        if (npcVoiceSavesRef.current.get(saveKey) === save) showVoice(previousVoice);
         toastError(
           error,
           localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
@@ -8274,7 +8282,7 @@ function GameSurfaceComponent({
         if (npcVoiceSavesRef.current.get(saveKey) === save) npcVoiceSavesRef.current.delete(saveKey);
       }
     },
-    [activeChatId, updateNpcVoiceMetadata, localizeUi],
+    [activeChatId, queryClient, saveGameNpcsChange, localizeUi],
   );
 
   /** The chat's cached metadata follows every saved inventory, so a sync from it reads the same stacks. */
