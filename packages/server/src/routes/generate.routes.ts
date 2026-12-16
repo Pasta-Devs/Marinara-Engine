@@ -16671,28 +16671,40 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         // Regenerating a Conversation reply cancels any still-pending influences from its previous swipe(s)
         // before the new swipe's own commands run, so regenerating never stacks duplicates (#10870).
+        // Failures here are isolated from the already-saved reply and unrelated commands, and skip only
+        // replacement `<influence>` commands so a retry can finish cleanup without stacking.
+        let regenerateInfluenceCleanupFailed = false;
         if (
           chatMode === "conversation" &&
           input.regenerateMessageId &&
           lastSavedMsg?.id === input.regenerateMessageId &&
           !generationSignal.aborted
         ) {
-          const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
-            chats,
-            input.chatId,
-            input.regenerateMessageId,
-          );
-          for (const affectedChatId of cancelled.affectedChatIds) {
-            if (affectedChatId === input.chatId) continue;
-            sendSseEvent(reply, {
-              type: "assistant_action",
-              data: {
-                action: "influence_removed",
-                chatId: input.chatId,
-                messageId: input.regenerateMessageId,
-                targetChatId: affectedChatId,
-              },
-            });
+          try {
+            const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
+              chats,
+              input.chatId,
+              input.regenerateMessageId,
+            );
+            for (const affectedChatId of cancelled.affectedChatIds) {
+              if (affectedChatId === input.chatId) continue;
+              sendSseEvent(reply, {
+                type: "assistant_action",
+                data: {
+                  action: "influence_removed",
+                  chatId: input.chatId,
+                  messageId: input.regenerateMessageId,
+                  targetChatId: affectedChatId,
+                },
+              });
+            }
+          } catch (err) {
+            regenerateInfluenceCleanupFailed = true;
+            logger.warn(
+              err,
+              "[commands] Could not cancel pending influences for regenerated message %s; skipping replacement influence commands",
+              input.regenerateMessageId,
+            );
           }
         }
 
@@ -16895,14 +16907,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                const sideEffectHandled = await handleConversationSideEffectCommand({
-                  command,
-                  characterId,
-                  chatId: input.chatId,
-                  messageId,
-                  chars,
-                  chats,
-                });
+                const sideEffectHandled =
+                  regenerateInfluenceCleanupFailed && command.type === "influence"
+                    ? false
+                    : await handleConversationSideEffectCommand({
+                        command,
+                        characterId,
+                        chatId: input.chatId,
+                        messageId,
+                        chars,
+                        chats,
+                      });
                 // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
                 if (sideEffectHandled && command.type === "influence") {
                   sendSseEvent(reply, {

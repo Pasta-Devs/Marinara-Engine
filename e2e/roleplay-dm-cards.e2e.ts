@@ -166,7 +166,7 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
     const passedToDelete = page.locator('[data-linked-chat-card="passed-to"]');
     await expect(passedToDelete).toBeVisible();
     await passedToDelete.getByRole("button", { name: "Remove passed-on influence" }).click();
-    await page.getByRole("button", { name: "Remove influence" }).click();
+    await page.getByRole("button", { name: "Remove influence", exact: true }).click();
     await expect(passedToDelete).toHaveCount(0);
     await openChat(page, roleplay.id, "dark");
     await expect(page.locator('[data-linked-chat-card="from-texts"]')).toHaveCount(0);

@@ -55,7 +55,7 @@ export function PendingInfluencesSection({ chatId }: { chatId: string }) {
             type="button"
             onClick={() => void handleClear()}
             disabled={clearInfluences.isPending}
-            className="flex items-center justify-center rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            className="flex items-center justify-center rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--marinara-app-accent-static)]/15 hover:text-[var(--marinara-app-accent-static)] disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             title={localizeUi("roleplay.linkedChat.clearPendingInfluences")}
             aria-label={localizeUi("roleplay.linkedChat.clearPendingInfluences")}
           >
@@ -81,7 +81,7 @@ export function PendingInfluencesSection({ chatId }: { chatId: string }) {
                 type="button"
                 onClick={() => void handleDelete(influence)}
                 disabled={deleteInfluence.isPending}
-                className="flex shrink-0 items-center justify-center rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="flex shrink-0 items-center justify-center rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--marinara-app-accent-static)]/15 hover:text-[var(--marinara-app-accent-static)] disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 title={localizeUi("roleplay.linkedChat.deleteInfluence")}
                 aria-label={localizeUi("roleplay.linkedChat.deleteInfluence")}
               >

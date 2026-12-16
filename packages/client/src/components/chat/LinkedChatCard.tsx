@@ -212,7 +212,7 @@ export function ConversationPassedToCards({
                   event.stopPropagation();
                   void handleDelete(influence.influenceId);
                 }}
-                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--marinara-app-accent-static)]/15 hover:text-[var(--marinara-app-accent-static)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40"
                 title={t("roleplay.linkedChat.deletePassedTo")}
                 aria-label={t("roleplay.linkedChat.deletePassedTo")}
               >

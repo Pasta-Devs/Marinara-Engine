@@ -4594,6 +4594,26 @@ export function createChatsStorage(db: DB) {
     },
 
     /**
+     * Atomically delete an influence only while it is still pending (`consumed === "false"`).
+     * Returns true if a pending row was deleted, false if it was already consumed or gone.
+     */
+    async deletePendingInfluence(id: string, targetChatId?: string): Promise<boolean> {
+      return db.transaction(async () => {
+        const condition = targetChatId
+          ? and(
+              eq(oocInfluences.targetChatId, targetChatId),
+              eq(oocInfluences.id, id),
+              eq(oocInfluences.consumed, "false"),
+            )
+          : and(eq(oocInfluences.id, id), eq(oocInfluences.consumed, "false"));
+        const [row] = await db.select({ id: oocInfluences.id }).from(oocInfluences).where(condition);
+        if (!row) return false;
+        await db.delete(oocInfluences).where(condition);
+        return true;
+      });
+    },
+
+    /**
      * Mark an influence as consumed after it's been injected. The
      * targetChatId keeps the write's unit scope resolvable when the row's
      * unit is not resident (#5592) — the caller always has it.

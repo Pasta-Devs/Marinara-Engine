@@ -95,8 +95,9 @@ const promptOf = () => [
   assert.ok(!block.includes("too old to show"), "only the last four texts up to the anchor");
   assert.ok(!block.includes("hidden from the model"));
   assert.ok(!block.includes("after the anchor"));
-  // The block sits as its own positioned user injection right before the last user turn so history re-wrapping
-  // never swallows it into <last_message>, and post-processing keeps it in place rather than folding it earlier (#10870).
+  // Maintainer-requested behavior change (#10870): the block now sits as its own positioned user injection
+  // (`contextKind: "injection"`) right before the last user turn instead of mutating that history message, so
+  // history re-wrapping never swallows it into <last_message> and Peek Prompt splits it into its own section.
   assert.ok(
     finalMessages.every((message) => message.role === "user" || !message.content.includes("<ooc_influences>")),
     "no separate system message for the block",
@@ -492,15 +493,27 @@ const promptOf = () => [
 //     `<story_texts>` outside `<last_message>` without creating nested `<last_message>` tags (#10870).
 {
   const store = makeStore();
+  store.influences.push({
+    id: "s1",
+    content: "Raven is waiting outside.",
+    sourceChatId: "dm",
+    anchorMessageId: "c6",
+    used: false,
+  });
   store.getById = async (chatId: string) =>
     chatId === "dm"
       ? {
           mode: "conversation",
           name: "Texts with Raven",
           connectedChatId: "rp",
-          metadata: { followRoleplayTime: true },
+          metadata: {},
         }
-      : { mode: "roleplay", name: "Night Market", connectedChatId: "dm", metadata: {} };
+      : {
+          mode: "roleplay",
+          name: "Night Market",
+          connectedChatId: "dm",
+          metadata: { roleplayDmCommandsEnabled: true },
+        };
   const scopedPrompt: Array<{
     role: "system" | "user" | "assistant";
     content: string;
@@ -541,8 +554,12 @@ const promptOf = () => [
   const closeCount = (finalUser.content.match(/<\/last_message>/g) ?? []).length;
   assert.equal(openCount, 1, `expected exactly one <last_message>, got:\n${finalUser.content}`);
   assert.equal(closeCount, 1, `expected exactly one </last_message>, got:\n${finalUser.content}`);
+  const storyCloseIdx = finalUser.content.indexOf("</story_texts>");
+  const lastMsgOpenIdx = finalUser.content.indexOf("<last_message>");
+  assert.ok(storyCloseIdx >= 0, `expected </story_texts> in final user turn, got:\n${finalUser.content}`);
+  assert.ok(lastMsgOpenIdx >= 0, `expected <last_message> in final user turn, got:\n${finalUser.content}`);
   assert.ok(
-    finalUser.content.indexOf("</story_texts>") < finalUser.content.indexOf("<last_message>"),
+    storyCloseIdx < lastMsgOpenIdx,
     `<story_texts> must stay outside <last_message>, got:\n${finalUser.content}`,
   );
 }
