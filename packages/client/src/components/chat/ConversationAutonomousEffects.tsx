@@ -63,6 +63,8 @@ export function ConversationAutonomousEffects({
   // Set by a new message of yours; the answers to it are done when the generation that followed it ends.
   const awaitingAnswersRef = useRef(false);
   const answersStartedRef = useRef(false);
+  // The generation answering you: Stop on it starts no chain, even after part of a reply was saved.
+  const answersControllerRef = useRef<AbortController | undefined>(undefined);
 
   useEffect(() => {
     prevMsgCountRef.current = undefined;
@@ -85,6 +87,7 @@ export function ConversationAutonomousEffects({
       if (newest?.role === "user") {
         awaitingAnswersRef.current = true;
         answersStartedRef.current = false;
+        answersControllerRef.current = undefined;
         recordUserActivity();
       }
     }
@@ -97,16 +100,19 @@ export function ConversationAutonomousEffects({
     if (!awaitingAnswersRef.current) return;
     if (generating) {
       answersStartedRef.current = true;
+      answersControllerRef.current ??= useChatStore.getState().abortControllers.get(chatId);
       return;
     }
     if (!answersStartedRef.current) return;
+    const stopped = answersControllerRef.current?.signal.aborted === true;
     awaitingAnswersRef.current = false;
     answersStartedRef.current = false;
+    answersControllerRef.current = undefined;
     const newest = messages?.[messages.length - 1];
-    if (exchangesAfterUser && newest?.role === "assistant" && newest.characterId) {
+    if (exchangesAfterUser && !stopped && newest?.role === "assistant" && newest.characterId) {
       startExchangeAfterUserTurn(newest.characterId);
     }
-  }, [generating, messages, exchangesAfterUser, startExchangeAfterUserTurn]);
+  }, [chatId, generating, messages, exchangesAfterUser, startExchangeAfterUserTurn]);
 
   useEffect(() => {
     return () => {

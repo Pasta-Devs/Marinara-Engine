@@ -897,6 +897,23 @@ try {
     (await resolveConversationPresenceRuntime({ ...presenceArgs, chatMeta: restored })).respondingCharacterIds,
     ids,
   );
+  // A spent daily limit stops autonomous turns, but not the exchange chain after the user's own message (#10936).
+  const { getAutonomousDailyBudget } =
+    await import("../../packages/server/src/services/conversation/autonomous.service.js");
+  const spentMeta = {
+    ...restored,
+    autonomousDailyCapOverride: 1,
+    autonomousDailyBudget: {
+      date: getAutonomousDailyBudget({}).date,
+      counts: Object.fromEntries(ids.map((id) => [id, 1])),
+    },
+  };
+  const autonomousArgs = { ...presenceArgs, chatMeta: spentMeta, shouldAccountAutonomousGeneration: true };
+  assert.deepEqual((await resolveConversationPresenceRuntime(autonomousArgs)).respondingCharacterIds, []);
+  assert.deepEqual(
+    (await resolveConversationPresenceRuntime({ ...autonomousArgs, skipDailyBudget: true })).respondingCharacterIds,
+    ids,
+  );
   // A turn for one character keeps its text when the model also writes for an online character it didn't target,
   // and that character isn't called offline (#10125).
   providerContent = "Al: Just me this time.\nBob: I am here too.";

@@ -240,7 +240,16 @@ try {
     const chatsToSeed: Record<string, Record<string, unknown>> = {
       "group-exchanges": { characterExchanges: true },
       "group-both": { characterExchanges: true, autonomousMessages: true },
-      "group-individual": { characterExchanges: true, groupChatMode: "individual", autonomousDailyCapOverride: 0 },
+      // Autonomous Messages off and the day's limit spent: the chain after your message needs neither.
+      "group-individual": {
+        characterExchanges: true,
+        groupChatMode: "individual",
+        autonomousDailyCapOverride: 1,
+        autonomousDailyBudget: {
+          date: autonomy.getAutonomousDailyBudget({}).date,
+          counts: { "char-a": 1, "char-b": 1 },
+        },
+      },
       "group-individual-off": { groupChatMode: "individual" },
       "group-capped": { characterExchanges: true, autonomousMessages: true, autonomousExchangeRunsUnseen: 2 },
       "group-off": {},
@@ -300,7 +309,7 @@ try {
     // Talkativeness rolls here, so only what can't depend on the roll is pinned.
     const individual = await afterUser("group-individual");
     assert.ok(
-      !["disabled", "grouped", "daily_budget_exhausted"].includes(individual.reason),
+      !["disabled", "grouped", "exchanges_disabled", "daily_budget_exhausted"].includes(individual.reason),
       `the chain after your message needs neither Autonomous Messages nor daily limit (got ${individual.reason})`,
     );
     if (individual.shouldTrigger) assert.equal(individual.autonomousIntentKey, "exchange_after_user");

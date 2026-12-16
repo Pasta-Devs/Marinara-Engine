@@ -4526,6 +4526,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             groupExchangeOpenerId,
             mentionedCharacterNames: input.mentionedCharacterNames,
             shouldAccountAutonomousGeneration,
+            skipDailyBudget: input.autonomousIntentKey === "exchange_after_user",
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
