@@ -818,7 +818,14 @@ function findNpcVoiceHint(speaker: string | null | undefined, gameNpcs: GameNpc[
   const normalizedSpeaker = normalizeTextForMatch(speakerName);
   const npc = gameNpcs.find((candidate) => normalizeTextForMatch(candidate.name) === normalizedSpeaker);
   if (!npc) return { name: speakerName };
-  return { name: npc.name, description: npc.description, gender: npc.gender, pronouns: npc.pronouns, notes: npc.notes };
+  return {
+    name: npc.name,
+    description: npc.description,
+    gender: npc.gender,
+    pronouns: npc.pronouns,
+    notes: npc.notes,
+    ttsVoice: npc.ttsVoice,
+  };
 }
 
 type GameSegmentVoiceOptions = {

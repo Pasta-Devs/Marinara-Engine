@@ -382,7 +382,7 @@ import {
   SHEET_CHOICE_ROW_CLASS,
 } from "../ui/neutral-surface-styles";
 import type { ReadableTag } from "../../lib/game-tag-parser";
-import type { DirectionCommand, GameNpc, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
+import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
 
 type JournalReadable = ReadableTag & {
@@ -8147,6 +8147,40 @@ function GameSurfaceComponent({
     [activeChatId, chatMeta.gameJournal, updateChatMetadata, localizeUi],
   );
 
+  const handleNpcVoiceChange = useCallback(
+    async (npcName: string, voice: GameNpcVoice | null) => {
+      if (!activeChatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
+
+      // Only this NPC's voice changes: no voice is the automatic one, as in games from before #10907.
+      const withVoice = (npcs: GameNpc[], nextVoice: GameNpcVoice | null | undefined) =>
+        npcs.map((npc) => {
+          if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+          const { ttsVoice: _previous, ...rest } = npc;
+          return nextVoice ? { ...rest, ttsVoice: nextVoice } : rest;
+        });
+      const currentNpcs = useGameModeStore.getState().npcs;
+      const previousVoice = currentNpcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
+      const nextNpcs = withVoice(currentNpcs, voice);
+      useGameModeStore.getState().setNpcs(nextNpcs);
+
+      try {
+        await updateChatMetadata.mutateAsync({ id: activeChatId, gameNpcs: nextNpcs });
+      } catch (error) {
+        useGameModeStore.getState().setNpcs(withVoice(useGameModeStore.getState().npcs, previousVoice));
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+      }
+    },
+    [activeChatId, updateChatMetadata, localizeUi],
+  );
+
   /** The chat's cached metadata follows every saved inventory, so a sync from it reads the same stacks. */
   const syncInventoryToChatCache = useCallback(
     (inventory: GameInventoryStack[]) => {
@@ -13629,6 +13663,7 @@ function GameSurfaceComponent({
                 npcPortraitGenerationEnabled={gameImageGenerationEnabled}
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
                 onNpcRemove={handleRemoveNpcFromJournal}
+                onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
               />
             </Suspense>

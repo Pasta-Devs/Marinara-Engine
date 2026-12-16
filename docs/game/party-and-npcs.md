@@ -129,6 +129,18 @@ Each NPC in the **NPCs** tab shows a portrait, a name and a reputation label tha
 
 Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on) and remove the NPC from the journal.
 
+### NPC voices
+
+When text to speech is on, each NPC row shows **Voice:** and the voice that NPC speaks with. **Automatic** is the voice Game Mode gives it: the voice of a character with the same name, a pick from **Random NPC voices** or your default voice. See [Text to Speech (TTS) Setup](../media/tts-setup.md#random-npc-voices-game-mode-only).
+
+1. Select **Voice:** under the NPC.
+2. Pick a voice in the list. It saves at once and reads the NPC's lines in narration and combat, in this game only.
+3. Select **Preview** to hear it.
+
+To go back, select **Use automatic voice**.
+
+A picked voice belongs to the voice model it was picked on. If you pick another model for the **Voice** job, the NPC speaks with the automatic voice and the row says **The picked voice belongs to another voice model, so the automatic voice plays.** Pick a voice again, or go back to the earlier model.
+
 ## Game Master modes
 
 You pick who runs the game in the setup wizard, on the **Party** step, under **Game Master Mode**. The mode is set when you create the game.

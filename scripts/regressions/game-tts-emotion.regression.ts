@@ -521,3 +521,52 @@ assert.equal(
   "sato-voice",
   "a speaker no active card fits still takes the outside card's voice",
 );
+
+// #10907: the voice the player picks for an NPC in the Adventure Journal wins over the Random NPC voices pool, and over a
+// card that shares the NPC's name, while the voice source it was picked on speaks. Taking it back (no voice saved) is the
+// pool's voice again, and a voice picked on another source falls back to the pool instead of being sent to this one.
+const npcPool = ttsConfigSchema.parse({
+  enabled: true,
+  source: "elevenlabs",
+  voice: "fixture-voice",
+  voiceMode: "per-character",
+  npcDefaultVoicesEnabled: true,
+  npcDefaultMaleVoices: ["pool-voice"],
+  npcDefaultFemaleVoices: ["pool-voice"],
+});
+const guardNpc: GameNpc = {
+  id: "guard",
+  name: "Fatui Guard",
+  emoji: "",
+  description: "",
+  location: "",
+  reputation: 0,
+  notes: [],
+};
+const guardLine: NarrationSegment = { ...main, id: "guard", speaker: "Fatui Guard", content: "Halt!" };
+const npcVoice = (npc: GameNpc, current: TTSConfig = npcPool) => game.request(guardLine, current, [npc])?.voice;
+const pickedGuard: GameNpc = { ...guardNpc, ttsVoice: { id: "picked-voice", source: "tts-source:elevenlabs" } };
+assert.equal(npcVoice(guardNpc), "pool-voice", "an NPC with no voice of its own takes the pool's");
+assert.equal(npcVoice(pickedGuard), "picked-voice", "the voice picked for an NPC wins over the pool");
+assert.equal(
+  npcVoice(pickedGuard, {
+    ...npcPool,
+    voiceAssignments: [{ characterId: "guard-card", characterName: "Fatui Guard", voice: "card-voice" }],
+  }),
+  "picked-voice",
+  "the voice picked for an NPC wins over a card with the NPC's name, for this game only",
+);
+const { ttsVoice: _resetVoice, ...resetGuard } = pickedGuard;
+assert.equal(npcVoice(resetGuard), "pool-voice", "going back to the automatic voice takes the pool's again");
+assert.equal(npcVoice({ ...pickedGuard, ttsVoice: null }), "pool-voice", "a cleared voice takes the pool's");
+const onAudioConnection = ttsConfigSchema.parse({ ...npcPool, connectionId: "audio-connection" });
+assert.equal(
+  npcVoice(pickedGuard, onAudioConnection),
+  "pool-voice",
+  "a voice picked on another voice source is not sent to this one: the NPC takes the pool's",
+);
+assert.equal(
+  npcVoice({ ...guardNpc, ttsVoice: { id: "connection-voice", source: "audio-connection" } }, onAudioConnection),
+  "connection-voice",
+  "a voice picked on the Audio connection in use is read with it",
+);
