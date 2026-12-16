@@ -974,6 +974,7 @@ import {
 import { handleTurnGameCommand } from "../services/generation/turn-game-command-runtime.js";
 import { dispatchCapabilityConversationAction } from "../services/capability-packages/capability-command-registry.service.js";
 import { handleConversationSideEffectCommand } from "../services/generation/conversation-side-effect-command-runtime.js";
+import { cancelPendingInfluencesForRegeneratedMessage } from "../services/conversation/influence-lifecycle.js";
 import { handleConversationCallCommand } from "../services/generation/conversation-call-command-runtime.js";
 import { handleConversationMusicCommand } from "../services/generation/conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "../services/generation/conversation-react-command-runtime.js";
@@ -12746,7 +12747,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 };
               }
             }
-            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            // Reconcile against the fitted prompt: if last-resort context fitting evicted the connected-influence
+            // injection block, do not record or consume influences the model never received (#10870).
+            const influenceBlockSent =
+              connectedInfluenceUse !== null &&
+              (connectedInfluenceUse.influences.length === 0 ||
+                finalPromptSent.some(
+                  (message) =>
+                    message.content.includes("<story_texts>") || message.content.includes("<ooc_influences>"),
+                ));
+            const influencesUsed =
+              chatMode === "roleplay" && !input.continueMessageId && influenceBlockSent ? connectedInfluenceUse : null;
             if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
             // Whether the message that keeps them was saved; with split parts that is the first part.
             let influencesOwnerSaved: boolean | null = null;
@@ -16668,6 +16679,46 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await sendAssistantMessageReady();
         }
 
+        // Regenerating a Conversation reply cancels any still-pending influences from its previous swipe(s)
+        // as soon as the replacement swipe is committed — even if Stop arrived right after save — so regenerating
+        // never leaves stale pending influences behind (#10870). Failures here are isolated from the already-saved
+        // reply and unrelated commands, and skip only replacement `<influence>` commands until cleanup succeeds.
+        let regenerateInfluenceCleanupFailed = false;
+        if (
+          chatMode === "conversation" &&
+          input.regenerateMessageId &&
+          lastSavedMsg?.id === input.regenerateMessageId
+        ) {
+          try {
+            const cancelled = await cancelPendingInfluencesForRegeneratedMessage(
+              chats,
+              input.chatId,
+              input.regenerateMessageId,
+            );
+            if (!generationSignal.aborted) {
+              for (const affectedChatId of cancelled.affectedChatIds) {
+                if (affectedChatId === input.chatId) continue;
+                sendSseEvent(reply, {
+                  type: "assistant_action",
+                  data: {
+                    action: "influence_removed",
+                    chatId: input.chatId,
+                    messageId: input.regenerateMessageId,
+                    targetChatId: affectedChatId,
+                  },
+                });
+              }
+            }
+          } catch (err) {
+            regenerateInfluenceCleanupFailed = true;
+            logger.warn(
+              err,
+              "[commands] Could not cancel pending influences for regenerated message %s; skipping replacement influence commands",
+              input.regenerateMessageId,
+            );
+          }
+        }
+
         if (!recoveredAlreadyAppliedOwnerTurn && !generationSignal.aborted) {
           try {
             await runAutomaticRoleplaySummary();
@@ -16867,14 +16918,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                const sideEffectHandled = await handleConversationSideEffectCommand({
-                  command,
-                  characterId,
-                  chatId: input.chatId,
-                  messageId,
-                  chars,
-                  chats,
-                });
+                const sideEffectHandled =
+                  regenerateInfluenceCleanupFailed && command.type === "influence"
+                    ? false
+                    : await handleConversationSideEffectCommand({
+                        command,
+                        characterId,
+                        chatId: input.chatId,
+                        messageId,
+                        chars,
+                        chats,
+                      });
                 // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
                 if (sideEffectHandled && command.type === "influence") {
                   sendSseEvent(reply, {
