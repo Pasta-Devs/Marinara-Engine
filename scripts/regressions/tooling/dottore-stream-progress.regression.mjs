@@ -115,7 +115,7 @@ class StreamProgress(unittest.TestCase):
             replies = list(replies)
             # Time passes in the waits and in a reply given as (seconds, reply), so each limit is met exactly.
             clock = [0]
-            seen = NS(efforts=[], waits=[], out=io.StringIO(), result=None, error=None)
+            seen = NS(efforts=[], requests=[], waits=[], out=io.StringIO(), result=None, error=None)
             def sleep(wait):
                 seen.waits.append(wait)
                 clock[0] += wait
@@ -130,6 +130,7 @@ class StreamProgress(unittest.TestCase):
                     return reply
             def stream(**request):
                 seen.efforts.append(request["output_config"]["effort"])
+                seen.requests.append(request)
                 return MessageStream([NS(type="message_start")])
             settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": "xhigh",
                         "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10, **limits}
@@ -161,7 +162,35 @@ class StreamProgress(unittest.TestCase):
         with self.subTest("a reply that spent its cap thinking still goes down a level"):
             seen = run(spent, done)
             self.assertEqual((seen.result, seen.efforts, seen.waits), ({"findings": []}, ["xhigh", "high"], []))
-            self.assertIn("output cap at effort xhigh; retrying once at high", seen.out.getvalue())
+            self.assertIn("output cap at effort xhigh; retrying at high", seen.out.getvalue())
+        # Marinara-Agents #2906, run 49727447211 (#10876): Sonnet 5.5's finder thought to its 64,000-token cap for 524 s
+        # at high and for 485 s at medium, with its deadline 1,244 s after it started. Claude 4.7 and later reject a
+        # thinking budget, so every attempt keeps the cap and adaptive thinking, and only the effort steps down: one
+        # level, then straight to low.
+        with self.subTest("a finder that thinks to its cap at high and again at medium answers at low"):
+            seen = run((524, spent), (485, spent), (150, done), effort="high", deadline=1244)
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "medium", "low"]))
+            for request in seen.requests:
+                self.assertEqual((request["max_tokens"], request["thinking"]), (64000, {"type": "adaptive", "display": "summarized"}))
+            self.assertIn("output cap at effort medium; retrying at low", seen.out.getvalue())
+        with self.subTest("from xhigh, a second cap also goes straight to low"):
+            seen = run(spent, spent, done)
+            self.assertEqual((seen.result, seen.efforts), ({"findings": []}, ["xhigh", "high", "low"]))
+        # A malformed submission takes one of the finder's submission turns; the capped resends after it take none, so
+        # the request at low that the log announces is still sent.
+        with self.subTest("a finder that submits malformed arguments, then caps at high and medium, answers at low"):
+            malformed = NS(stop_reason="tool_use", content=[NS(type="tool_use", id="m", name="submit", input=["findings"])], usage=usage(50))
+            seen = run(malformed, spent, spent, done, effort="high")
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "high", "medium", "low"]))
+            self.assertIn("output cap at effort medium; retrying at low", seen.out.getvalue())
+        with self.subTest("a reply that caps at low fails the review, naming the effort"):
+            seen = run(spent, spent, spent, effort="high")
+            self.assertEqual(seen.efforts, ["high", "medium", "low"])
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
+        with self.subTest("no lower effort is tried once the finder's deadline has passed"):
+            seen = run((524, spent), (485, spent), done, effort="high")
+            self.assertEqual(seen.efforts, ["high", "medium"])
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
         # Run 41931881745's packet 0 finder: empty after 8 s and 50 s, then thinking to its cap for 480 s, about 2 s
         # inside its 600 s box; after this request's longer waits the cap comes 12 s past it. The time chat lost to the
         # gateway does not count against the box, so the reply still goes down a level, as does one capped after a
@@ -170,7 +199,7 @@ class StreamProgress(unittest.TestCase):
             with self.subTest(f"a reply capped after {label} empty replies still goes down a level"):
                 seen = run(*failed, (480, spent), done)
                 self.assertEqual((seen.result, seen.efforts, seen.waits), ({"findings": []}, ["xhigh"] * (len(failed) + 1) + ["high"], waits[: len(failed)]))
-                self.assertIn("output cap at effort xhigh; retrying once at high", seen.out.getvalue())
+                self.assertIn("output cap at effort xhigh; retrying at high", seen.out.getvalue())
         with self.subTest("a stall is resent at once, MODEL_MAX_RETRIES times"):
             seen = run(reviewer.StreamStalled("dropped"), done)
             self.assertEqual((seen.result, seen.waits, seen.ctx.failures), ({"findings": []}, [0], {"finder": 0}))
