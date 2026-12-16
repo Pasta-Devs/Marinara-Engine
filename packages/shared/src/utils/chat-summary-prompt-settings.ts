@@ -61,10 +61,7 @@ export function clampChatSummaryPreviousCount(value: unknown): number {
   if (typeof value === "string" && !value.trim()) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
-  return Math.max(
-    CHAT_SUMMARY_PREVIOUS_COUNT.MIN,
-    Math.min(CHAT_SUMMARY_PREVIOUS_COUNT.MAX, Math.trunc(parsed)),
-  );
+  return Math.max(CHAT_SUMMARY_PREVIOUS_COUNT.MIN, Math.min(CHAT_SUMMARY_PREVIOUS_COUNT.MAX, Math.trunc(parsed)));
 }
 
 export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryPromptSettings {

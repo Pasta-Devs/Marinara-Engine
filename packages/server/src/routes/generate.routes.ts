@@ -207,6 +207,8 @@ import {
   customAgentHasCapability,
   parseLorebookWriterOrder,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  normalizeChatSummaryEntries,
+  resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CONVERSATION_PROMPT,
@@ -870,7 +872,7 @@ import {
   normalizeSpriteDisplayModes,
   validateSpriteExpressionEntries,
 } from "./generate/expression-agent-utils.js";
-import { logger, logDebugOverride } from "../lib/logger.js";
+import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import {
   buildHistoricalLorebookKeeperContext,
   customAgentUsesLorebookReadBehind,
@@ -1004,11 +1006,15 @@ import {
   clampRoleplaySummaryInterval,
   clampRoleplaySummaryMaxTokens,
   formatRoleplaySummaryChatLog,
+  formatSummaryEntryForPrompt,
   isAutomaticRoleplaySummaryEnabled,
   parseChatSummaryResult,
   resolveChatSummaryPrompt,
+  resolveSummaryPromptWithMacros,
+  selectPreviousSummaryEntries,
   withoutRetiredChatSummaryAgentIds,
 } from "../services/generation/roleplay-summary-runtime.js";
+import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -14208,32 +14214,63 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const summaryModel = resolvedSummaryConnection.model;
           const summaryTemperatureOptions = resolveChatSummaryTemperatureOptions(resolvedSummaryConnection);
 
-          const chatLog = formatRoleplaySummaryChatLog(selectedMessages);
-          const previousSummary = typeof chatMeta.summary === "string" ? chatMeta.summary.trim() : "";
+          const autoEntryMessageIds = selectedMessages.map((message: any) => message.id);
+          const autoRange = computeSummaryMessageRange(freshMessages, selectedMessages);
+          const autoRangeStartIndex = autoRange?.startIndex;
+          const autoRangeEndIndex = autoRange?.endIndex;
+
           const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-          const result = await summaryProvider.chatComplete(
-            [
-              {
-                role: "system",
-                content: resolveChatSummaryPrompt({
-                  chatMetadata: chatMeta,
-                  globalSettingsValue: globalSummaryPromptSettings,
-                }),
-              },
-              {
-                role: "user",
-                content:
-                  (previousSummary ? `Previous summary:\n${previousSummary}\n\n` : "") +
-                  `Recent conversation:\n${chatLog}`,
-              },
-            ],
+          const rawSummaryPrompt = resolveChatSummaryPrompt({
+            chatMetadata: chatMeta,
+            globalSettingsValue: globalSummaryPromptSettings,
+          });
+          const summaryContext = await buildRoleplaySummaryPromptContext({
+            db: app.db,
+            chat,
+            chatMeta,
+            allMessages: freshMessages,
+            selectedMessages,
+            rangeEndIndex: autoRangeEndIndex,
+            isHistoricalRange: false,
+            macroSources: [rawSummaryPrompt],
+            model: summaryModel,
+          });
+          const chatLog = formatRoleplaySummaryChatLog(selectedMessages, chatMode, summaryContext.chatLogOptions);
+          const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+          const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
+            legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
+          });
+          const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+          const previousEntries = selectPreviousSummaryEntries({
+            entries: existingEntries,
+            count: previousSummaryCount,
+            targetRangeStartIndex: autoRangeStartIndex,
+            messageOrder: summaryContext.messageNumbers,
+          });
+          const previousSummaryText = previousEntries.map(formatSummaryEntryForPrompt).join("\n\n");
+          const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
+          const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
+            { role: "system", content: summaryPrompt },
             {
-              model: summaryModel,
-              ...summaryTemperatureOptions,
-              maxTokens: summaryMaxTokens,
-              signal: generationSignal,
+              role: "user",
+              content:
+                (previousSummaryText ? `${previousSummaryLabel}:\n${previousSummaryText}\n\n` : "") +
+                `Recent conversation:\n${chatLog}`,
             },
+          ];
+          const summaryDebugMode = requestDebug || isDebugAgentsEnabled();
+          logDebugOverride(
+            summaryDebugMode,
+            "[debug/chat-summary/auto] Final prompt messages:\n%s",
+            debugJson(summaryMessages),
           );
+          const result = await summaryProvider.chatComplete(summaryMessages, {
+            model: summaryModel,
+            ...summaryTemperatureOptions,
+            maxTokens: summaryMaxTokens,
+            debugMode: summaryDebugMode,
+            signal: generationSignal,
+          });
           if (generationSignal.aborted) return;
           const parsedSummary = result.content ? parseChatSummaryResult(result.content) : { summary: "", title: "" };
           const newText = parsedSummary.summary;
@@ -14241,10 +14278,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let createdEntry: ChatSummaryEntry | null = null;
           let summaryEntries: ChatSummaryEntry[] = [];
           const shouldReviewSummary = requireAgentWriteApproval && !!newText;
-          const autoEntryMessageIds = selectedMessages.map((message: any) => message.id);
-          const autoRange = computeSummaryMessageRange(freshMessages, selectedMessages);
-          const autoRangeStartIndex = autoRange?.startIndex;
-          const autoRangeEndIndex = autoRange?.endIndex;
           let hiddenMessageIds: string[] = [];
           const updatedChat = await withChatMetadataPatchQueue(input.chatId, async () => {
             const [latestChatBeforeSummaryHide, latestMessagesBeforeSummaryHide] = await Promise.all([

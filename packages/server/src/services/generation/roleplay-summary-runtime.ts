@@ -11,6 +11,7 @@ import {
   type MacroContext,
 } from "@marinara-engine/shared";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseRoleplayUserCommands } from "./roleplay-commands.js";
 
 const RETIRED_CHAT_SUMMARY_AGENT_ID = "chat-summary";
@@ -48,19 +49,6 @@ export interface RoleplaySummaryChatLogOptions {
   personaName?: string | null;
   /** Chat character roster IDs (in order) used to detect visibility-restricted messages. */
   rosterCharacterIds?: readonly string[];
-}
-
-function parseMessageExtraRecord(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  if (typeof extra === "string") {
-    try {
-      const parsed = JSON.parse(extra) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof extra === "object" && !Array.isArray(extra) ? (extra as Record<string, unknown>) : {};
 }
 
 function readStringArray(value: unknown): string[] {
@@ -122,7 +110,7 @@ export function formatRoleplaySummaryChatLog(
         mode === "roleplay" && message.role === "user"
           ? parseRoleplayUserCommands(message.content).content
           : message.content;
-      const extra = parseMessageExtraRecord(message.extra);
+      const extra = parseJsonRecord(message.extra);
       const messageNumber =
         message.id && options?.messageNumbers?.has(message.id) ? options.messageNumbers.get(message.id)! : index + 1;
       const speaker = resolveLogSpeakerName(message, extra, options);
@@ -218,8 +206,12 @@ function isRangeLabelTitle(title: string, start: number, end: number): boolean {
 /** Format a summary entry with its message range and non-generic title for summary/combine prompts. */
 export function formatSummaryEntryForPrompt(entry: ChatSummaryEntry): string {
   const hasRange = entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined;
-  const start = hasRange ? Math.min(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!) : undefined;
-  const end = hasRange ? Math.max(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!) : undefined;
+  const start = hasRange
+    ? Math.min(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!)
+    : undefined;
+  const end = hasRange
+    ? Math.max(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!)
+    : undefined;
   const trimmedTitle = entry.title.trim();
 
   let header: string;
@@ -291,7 +283,11 @@ export function selectCombineSurroundingEntries(args: {
     const blockEnd = Math.max(...rangedSelected.map((item) => item.end));
 
     const candidates = positioned.filter(
-      (item) => !args.selectedIds.has(item.entry.id) && item.entry.enabled && item.entry.content.trim().length > 0 && item.hasRange,
+      (item) =>
+        !args.selectedIds.has(item.entry.id) &&
+        item.entry.enabled &&
+        item.entry.content.trim().length > 0 &&
+        item.hasRange,
     );
 
     const beforeCandidates = candidates

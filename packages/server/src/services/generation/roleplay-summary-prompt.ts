@@ -162,8 +162,7 @@ export async function buildRoleplaySummaryPromptContext(args: {
     nameCharacterReferences: true,
   });
 
-  const defaultCharacterName =
-    allCharacterIds.length === 1 ? (characterNames.get(allCharacterIds[0]!) ?? null) : null;
+  const defaultCharacterName = allCharacterIds.length === 1 ? (characterNames.get(allCharacterIds[0]!) ?? null) : null;
 
   return {
     macroContext,
