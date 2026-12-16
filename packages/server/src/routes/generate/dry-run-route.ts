@@ -1791,6 +1791,19 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const lorebookPayload = includeLorebook
         ? await (async () => {
+            if (conversationOutlets) {
+              // This Lore block is placed before the Conversation prompt renders, so read the prompt once first, on
+              // copies of its variables, to learn the Outlets a macro such as {{persona}} pulls in.
+              const variables = { ...promptMacroContext.variables };
+              resolveMacros(
+                conversationPromptTemplate,
+                conversationOutlets.macroContext({
+                  ...promptMacroContext,
+                  variables,
+                  localVariables: { ...(promptMacroContext.localVariables ?? variables) },
+                }),
+              );
+            }
             const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
               ? (chatMeta.activeLorebookIds as string[])
               : [];

@@ -23,6 +23,8 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -180,6 +182,43 @@ try {
   assert.match(joined(partsMessages), /- OUTLET_PLACED\nEND_RULES/u, "the promptParts preview fills it too");
   assert.match(joined(partsMessages), /OUTLET_UNPLACED/u, "and puts the unplaced Outlet in its Lore block");
   assertNoOutletLeft(partsMessages);
+
+  // An Outlet the prompt reaches through {{persona}} is filled there and not added to Lore as well.
+  const persona = await characters.createPersona(
+    personaWriteFromEncoded({ name: "Pat", description: "PERSONA_LIKES {{outlet::persona_extras}}" }),
+  );
+  assert(persona);
+  const personaChat = await chats.create({
+    name: "Persona outlet",
+    mode: "conversation",
+    characterIds: [mari.id],
+    connectionId: connection.id,
+    personaId: persona.id,
+  });
+  assert(personaChat);
+  await chats.patchMetadata(personaChat.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    customSystemPrompt: "CHAT_RULES\n{{persona}}\nEND_RULES",
+  });
+  const personaParts = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: {
+      chatId: personaChat.id,
+      returnPrompt: true,
+      promptParts: { includeLorebook: true, includeHistory: true },
+    },
+  });
+  assert.equal(personaParts.statusCode, 200, personaParts.body);
+  const personaPartsText = joined(personaParts.json().prompt.messages as PromptMessage[]);
+  assert.match(personaPartsText, /PERSONA_LIKES OUTLET_PLACED/u, personaPartsText);
+  assert.equal(personaPartsText.match(/OUTLET_PLACED/gu)?.length, 1, "the promptParts preview does not double it");
+  const [personaSent] = await send(personaChat.id);
+  assert(personaSent);
+  assert.match(joined(personaSent), /PERSONA_LIKES OUTLET_PLACED/u);
+  assert.equal(joined(personaSent).match(/OUTLET_PLACED/gu)?.length, 1, "a reply does not double it");
 
   // An Outlet inside {{#if lorebook}} is filled when that block is decoded, after the scan, and not moved into Lore.
   const conditional = await conversation([mari.id], {
