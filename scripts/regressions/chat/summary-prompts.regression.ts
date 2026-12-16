@@ -935,14 +935,29 @@ const cases: RegressionCase[] = [
       );
 
       const singleCharLog = formatRoleplaySummaryChatLog(
-        [{ id: "m1", role: "assistant", content: "Welcome back." }],
+        [
+          { id: "m1", role: "assistant", content: "Welcome back." },
+          {
+            id: "m2",
+            role: "user",
+            content: "Secret thought.",
+            extra: { hiddenFromAICharacterIds: ["char-scott"] },
+          },
+        ],
         "roleplay",
         {
+          characterNames: new Map([["char-scott", "Cyclops"]]),
           defaultCharacterName: "Cyclops",
           rosterCharacterIds: ["char-scott"],
         },
       );
-      assert.equal(singleCharLog, "#1 Cyclops: Welcome back.");
+      assert.equal(
+        singleCharLog,
+        [
+          "#1 Cyclops: Welcome back.",
+          "[Message visibility: only [] can know this message.]\n#2 User: Secret thought.",
+        ].join("\n\n"),
+      );
     },
   },
   {
@@ -1001,9 +1016,48 @@ const cases: RegressionCase[] = [
         "Messages #101–#150 — Day 3 — Danger Room:\nContent of s3.",
       );
 
-      // Combine surrounding picks closest enabled before (#51-#100) and after (#201-#250) for selected [#101-#150, #151-#200].
+      // Overlapping summary (#1-#100) must be excluded when summarizing #51-#60 so #61-#100 never leak.
+      const overlappingEntry = mkEntry("overlap", "Wide summary", 1, 100);
+      assert.deepEqual(
+        selectPreviousSummaryEntries({
+          entries: [overlappingEntry, entries[2]!],
+          count: 3,
+          targetRangeStartIndex: 51,
+        }).map((entry) => entry.id),
+        ["s1"],
+      );
+
+      // Live messageOrder wins over stale stored rangeStartIndex/rangeEndIndex after earlier messages are deleted.
+      const shiftedEntry: ChatSummaryEntry = {
+        ...mkEntry("shifted", "Shifted arc", 101, 150),
+        messageIds: ["kept-a", "kept-b"],
+      };
+      const shiftedOrder = new Map<string, number>([
+        ["kept-a", 51],
+        ["kept-b", 100],
+      ]);
+      assert.deepEqual(
+        selectPreviousSummaryEntries({
+          entries: [shiftedEntry],
+          count: 3,
+          targetRangeStartIndex: 101,
+          messageOrder: shiftedOrder,
+        }).map((entry) => entry.id),
+        ["shifted"],
+      );
+      assert.equal(
+        formatSummaryEntryForPrompt(shiftedEntry, shiftedOrder),
+        "Messages #51–#100 — Shifted arc:\nContent of shifted.",
+      );
+
+      // Combine surrounding picks closest enabled strictly outside (#51-#100 and #201-#250),
+      // excluding overlapping entries (#50-#175 and #125-#250).
       const surrounding = selectCombineSurroundingEntries({
-        entries,
+        entries: [
+          ...entries,
+          mkEntry("overlap-before", "Overlap before", 50, 175),
+          mkEntry("overlap-after", "Overlap after", 125, 250),
+        ],
         selectedIds: new Set(["s3", "s4"]),
       });
       assert.equal(surrounding.before?.id, "s2");
@@ -1023,6 +1077,8 @@ const cases: RegressionCase[] = [
         const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
         const { createGameStateStorage } =
           await import("../../../packages/server/src/services/storage/game-state.storage.js");
+        const { createLorebooksStorage } =
+          await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
         const { buildRoleplaySummaryPromptContext } =
           await import("../../../packages/server/src/services/generation/roleplay-summary-prompt.js");
 
@@ -1030,16 +1086,31 @@ const cases: RegressionCase[] = [
         const chars = createCharactersStorage(db);
         const chats = createChatsStorage(db);
         const gameStates = createGameStateStorage(db);
+        const lorebooks = createLorebooksStorage(db);
 
         const alice = (await chars.create(characterDataSchema.parse({ name: "Alice", description: "Telepath" })))!;
         const bob = (await chars.create(characterDataSchema.parse({ name: "Bob", description: "Cryokinetic" })))!;
+        const book = await lorebooks.create({ name: "Institute", description: "" });
+        await lorebooks.createEntry({
+          lorebookId: book.id,
+          name: "Codeword",
+          keys: [],
+          content: "CEREBRO",
+          enabled: true,
+        });
 
         const chat = await chats.create({
           name: "Long RP",
           mode: "roleplay",
           characterIds: [alice.id, bob.id],
+          metadata: { activeLorebookIds: [book.id] },
         });
-        const m1 = await chats.createMessage({ chatId: chat.id, role: "user", content: "Day 1 arrival" });
+        const m1 = await chats.createMessage({
+          chatId: chat.id,
+          role: "user",
+          content: "{{user}} arrived with {{include::Institute::Codeword}}",
+          extra: { personaSnapshot: { name: "OldPersona" } },
+        });
         const m2 = await chats.createMessage({
           chatId: chat.id,
           role: "assistant",
@@ -1054,7 +1125,8 @@ const cases: RegressionCase[] = [
         });
         const m4 = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Day 200 reply" });
 
-        // Two swipes on m2: swipe 0 is Morning, swipe 1 is Afternoon; m2 activeSwipeIndex = 1.
+        // Committed snapshot on m2 swipe 0 (Morning), newer uncommitted snapshot on m2 swipe 1 (Afternoon),
+        // and an even newer inactive swipe 2 (Night) that must be ignored when activeSwipeIndex is 1.
         const snapSwipe0 = await gameStates.create({
           chatId: chat.id,
           messageId: m2.id,
@@ -1068,7 +1140,7 @@ const cases: RegressionCase[] = [
           recentEvents: [],
         });
         await gameStates.commit(snapSwipe0.id, chat.id);
-        const snapSwipe1 = await gameStates.create({
+        await gameStates.create({
           chatId: chat.id,
           messageId: m2.id,
           swipeIndex: 1,
@@ -1080,7 +1152,19 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snapSwipe1.id, chat.id);
+        const snapInactiveSwipe2 = await gameStates.create({
+          chatId: chat.id,
+          messageId: m2.id,
+          swipeIndex: 2,
+          date: "June 1, 2025",
+          time: "Night",
+          location: "Dorm",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(snapInactiveSwipe2.id, chat.id);
 
         const allMessages = await chats.listMessages(chat.id);
         const allWithActiveSwipe = [
@@ -1109,18 +1193,21 @@ const cases: RegressionCase[] = [
         const anchoredToSwipe1 = await buildRoleplaySummaryPromptContext({
           db,
           chat,
-          chatMeta: {},
+          chatMeta: { activeLorebookIds: [book.id], macroVariables: { turn: "1" } },
           allMessages: allWithActiveSwipe,
           selectedMessages: [allWithActiveSwipe[0]!, allWithActiveSwipe[1]!],
           rangeEndIndex: 2,
         });
         assert.equal(anchoredToSwipe1.macroContext.worldState?.date, "June 1, 2025");
         assert.equal(anchoredToSwipe1.macroContext.worldState?.time, "Afternoon");
+        assert.equal(resolveSummaryPromptWithMacros("Turn {{getvar::turn}}", anchoredToSwipe1.macroContext), "Turn 1");
 
+        // Range ends on m3 (no snapshot on m3): must fall back to m2's active swipe 1 (uncommitted Afternoon),
+        // not m2's older committed swipe 0 (Morning) and not m2's inactive committed swipe 2 (Night).
         const earlyBatch = await buildRoleplaySummaryPromptContext({
           db,
           chat,
-          chatMeta: {},
+          chatMeta: { activeLorebookIds: [book.id] },
           allMessages: allWithActiveSwipe,
           selectedMessages: selectedEarly,
           rangeEndIndex: 3,
@@ -1130,11 +1217,21 @@ const cases: RegressionCase[] = [
           "June 1, 2025",
           "range-anchored context must not leak tracker snapshots written on later messages",
         );
+        assert.equal(
+          earlyBatch.macroContext.worldState?.time,
+          "Afternoon",
+          "prefix fallback must use the latest active-swipe snapshot rather than an older or inactive swipe",
+        );
 
         const resolvedLog = formatRoleplaySummaryChatLog(
           earlyBatch.resolveHistoryMessages(selectedEarly),
           "roleplay",
           earlyBatch.chatLogOptions,
+        );
+        assert.match(
+          resolvedLog,
+          /#1 OldPersona: OldPersona arrived with CEREBRO/u,
+          "user messages must resolve {{user}} from personaSnapshot and expand history-only {{include::...}}",
         );
         assert.match(resolvedLog, /#2 Alice: I am Alice, welcome User\./u);
         assert.match(resolvedLog, /#3 Bob: And I am Bob\./u);

@@ -90,7 +90,7 @@ function formatMessageVisibilityPrefix(
   options?: RoleplaySummaryChatLogOptions,
 ): string {
   const rosterIds = options?.rosterCharacterIds;
-  if (!rosterIds || rosterIds.length < 2) return "";
+  if (!rosterIds || rosterIds.length === 0) return "";
   const hiddenIds = new Set(readStringArray(extra.hiddenFromAICharacterIds));
   if (hiddenIds.size === 0) return "";
   const visibleIds = rosterIds.filter((id) => !hiddenIds.has(id));
@@ -156,35 +156,42 @@ interface PositionedSummaryEntry {
   end: number;
 }
 
+function resolveSummaryEntryBounds(
+  entry: ChatSummaryEntry,
+  messageOrder?: ReadonlyMap<string, number>,
+): { start: number; end: number } | null {
+  if (messageOrder && entry.messageIds?.length) {
+    let minPos = Infinity;
+    let maxPos = -Infinity;
+    for (const id of entry.messageIds) {
+      const pos = messageOrder.get(id);
+      if (pos !== undefined) {
+        if (pos < minPos) minPos = pos;
+        if (pos > maxPos) maxPos = pos;
+      }
+    }
+    if (Number.isFinite(minPos) && Number.isFinite(maxPos)) {
+      return { start: minPos, end: maxPos };
+    }
+  }
+  const start = entry.rangeStartIndex ?? entry.rangeEndIndex;
+  const end = entry.rangeEndIndex ?? entry.rangeStartIndex;
+  if (start === undefined || end === undefined) return null;
+  return { start: Math.min(start, end), end: Math.max(start, end) };
+}
+
 function positionSummaryEntries(
   entries: readonly ChatSummaryEntry[],
   messageOrder?: ReadonlyMap<string, number>,
 ): PositionedSummaryEntry[] {
   return entries.map((entry, index) => {
-    let start: number | undefined = entry.rangeStartIndex ?? entry.rangeEndIndex;
-    let end: number | undefined = entry.rangeEndIndex ?? entry.rangeStartIndex;
-    if (start === undefined && messageOrder && entry.messageIds?.length) {
-      let minPos = Infinity;
-      let maxPos = -Infinity;
-      for (const id of entry.messageIds) {
-        const pos = messageOrder.get(id);
-        if (pos !== undefined) {
-          if (pos < minPos) minPos = pos;
-          if (pos > maxPos) maxPos = pos;
-        }
-      }
-      if (Number.isFinite(minPos) && Number.isFinite(maxPos)) {
-        start = minPos;
-        end = maxPos;
-      }
-    }
-    const hasRange = start !== undefined && end !== undefined;
+    const bounds = resolveSummaryEntryBounds(entry, messageOrder);
     return {
       entry,
       index,
-      hasRange,
-      start: hasRange ? Math.min(start!, end!) : -1,
-      end: hasRange ? Math.max(start!, end!) : -1,
+      hasRange: bounds !== null,
+      start: bounds ? bounds.start : -1,
+      end: bounds ? bounds.end : -1,
     };
   });
 }
@@ -203,19 +210,17 @@ function isRangeLabelTitle(title: string, start: number, end: number): boolean {
   return variants.has(normalized);
 }
 
-/** Format a summary entry with its message range and non-generic title for summary/combine prompts. */
-export function formatSummaryEntryForPrompt(entry: ChatSummaryEntry): string {
-  const hasRange = entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined;
-  const start = hasRange
-    ? Math.min(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!)
-    : undefined;
-  const end = hasRange
-    ? Math.max(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!)
-    : undefined;
+/** Format a summary entry with its current message range and non-generic title for summary/combine prompts. */
+export function formatSummaryEntryForPrompt(
+  entry: ChatSummaryEntry,
+  messageOrder?: ReadonlyMap<string, number>,
+): string {
+  const bounds = resolveSummaryEntryBounds(entry, messageOrder);
   const trimmedTitle = entry.title.trim();
 
   let header: string;
-  if (start !== undefined && end !== undefined) {
+  if (bounds) {
+    const { start, end } = bounds;
     const rangeLabel = start === end ? `Messages #${start}` : `Messages #${start}–#${end}`;
     header = isRangeLabelTitle(trimmedTitle, start, end) ? rangeLabel : `${rangeLabel} — ${trimmedTitle}`;
   } else {
@@ -227,9 +232,10 @@ export function formatSummaryEntryForPrompt(entry: ChatSummaryEntry): string {
 
 /**
  * Select up to `count` enabled summaries immediately preceding `targetRangeStartIndex`
- * in chronological story order. Unranged entries sort before ranged entries so ranged
- * summaries win when slicing the most recent `count`, while legacy unranged chats still
- * retain their prior summary context.
+ * in chronological story order. Entries whose range reaches or overlaps `targetRangeStartIndex`
+ * are excluded so later events never leak into earlier summaries. Unranged entries sort before
+ * ranged entries so ranged summaries win when slicing the most recent `count`, while legacy
+ * unranged chats still retain their prior summary context.
  */
 export function selectPreviousSummaryEntries(args: {
   entries: readonly ChatSummaryEntry[];
@@ -242,7 +248,7 @@ export function selectPreviousSummaryEntries(args: {
 
   const positioned = positionSummaryEntries(args.entries, args.messageOrder).filter((item) => {
     if (!item.entry.enabled || !item.entry.content.trim()) return false;
-    if (args.targetRangeStartIndex !== undefined && item.hasRange && item.start >= args.targetRangeStartIndex) {
+    if (args.targetRangeStartIndex !== undefined && item.hasRange && item.end >= args.targetRangeStartIndex) {
       return false;
     }
     return true;
@@ -261,7 +267,7 @@ export function selectPreviousSummaryEntries(args: {
 }
 
 /**
- * Select up to 1 enabled summary immediately before and 1 immediately after the
+ * Select up to 1 enabled summary strictly before and 1 strictly after the
  * selected Combine block to provide read-only continuity context.
  */
 export function selectCombineSurroundingEntries(args: {
@@ -291,10 +297,10 @@ export function selectCombineSurroundingEntries(args: {
     );
 
     const beforeCandidates = candidates
-      .filter((item) => item.start < blockStart && item.end <= blockEnd)
+      .filter((item) => item.end < blockStart)
       .sort((a, b) => a.end - b.end || a.start - b.start || a.index - b.index);
     const afterCandidates = candidates
-      .filter((item) => item.start > blockEnd || (item.end > blockEnd && item.start >= blockStart))
+      .filter((item) => item.start > blockEnd)
       .sort((a, b) => a.start - b.start || a.end - b.end || a.index - b.index);
 
     return {

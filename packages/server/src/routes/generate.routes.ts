@@ -14165,7 +14165,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             return;
           }
 
-          const freshMessages = await chats.listMessages(input.chatId);
+          const [freshChat, freshMessages] = await Promise.all([
+            chats.getById(input.chatId),
+            chats.listMessages(input.chatId),
+          ]);
+          if (freshChat) {
+            chatMeta = await withChatSummaryEntries(freshChat.metadata);
+          }
           const lastAutomaticSummaryMessageId =
             typeof chatMeta.lastAutomaticSummaryMessageId === "string" && chatMeta.lastAutomaticSummaryMessageId.trim()
               ? chatMeta.lastAutomaticSummaryMessageId.trim()
@@ -14250,7 +14256,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             targetRangeStartIndex: autoRangeStartIndex,
             messageOrder: summaryContext.messageNumbers,
           });
-          const previousSummaryText = previousEntries.map(formatSummaryEntryForPrompt).join("\n\n");
+          const previousSummaryText = previousEntries
+            .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+            .join("\n\n");
           const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },

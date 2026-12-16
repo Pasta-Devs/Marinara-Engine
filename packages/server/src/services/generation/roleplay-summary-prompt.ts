@@ -12,6 +12,7 @@ import {
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseCharacterIds } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import type { RoleplaySummaryChatLogOptions } from "./roleplay-summary-runtime.js";
 
 export interface SummaryContextMessage {
@@ -53,22 +54,11 @@ async function resolveSummaryWorldState(args: {
     return null;
   }
   const clampedEnd = Math.min(args.allMessages.length, Math.max(1, Math.trunc(args.rangeEndIndex)));
-  const endMessage = args.allMessages[clampedEnd - 1];
-  if (endMessage) {
-    const exact = await gameStateStore.getByChatAndMessage(
-      args.chatId,
-      endMessage.id,
-      typeof endMessage.activeSwipeIndex === "number" ? endMessage.activeSwipeIndex : 0,
-    );
-    if (exact) return exact;
-  }
-  const prefixIds = args.allMessages.slice(0, clampedEnd).map((message) => message.id);
-  if (prefixIds.length === 0) return null;
-  return (
-    (await gameStateStore.getLatestCommittedForMessages(args.chatId, prefixIds)) ??
-    (await gameStateStore.getLatestForMessages(args.chatId, prefixIds)) ??
-    null
-  );
+  const prefixAnchors = args.allMessages.slice(0, clampedEnd).map((message) => ({
+    messageId: message.id,
+    swipeIndex: typeof message.activeSwipeIndex === "number" ? message.activeSwipeIndex : 0,
+  }));
+  return gameStateStore.getLatestActiveSwipeForPrefix(args.chatId, prefixAnchors);
 }
 
 /**
@@ -142,6 +132,11 @@ export async function buildRoleplaySummaryPromptContext(args: {
   const sourceMessages = args.selectedMessages?.length ? args.selectedMessages : args.allMessages;
   const lastInput = [...sourceMessages].reverse().find((message) => message.role === "user")?.content;
 
+  const combinedMacroSources = [
+    ...(args.macroSources ?? []),
+    ...(args.selectedMessages ?? []).map((message) => message.content),
+  ];
+
   const macroContext = await buildPromptMacroContext({
     db: args.db,
     chatId: args.chat.id,
@@ -160,19 +155,38 @@ export async function buildRoleplaySummaryPromptContext(args: {
     lastInput,
     model: args.model,
     worldState,
-    macroSources: args.macroSources,
+    macroSources: combinedMacroSources,
     nameCharacterReferences: true,
   });
 
   const defaultCharacterName = allCharacterIds.length === 1 ? (characterNames.get(allCharacterIds[0]!) ?? null) : null;
   const profilesById = speakerMacroData?.profilesById;
   const resolveHistoryMessages = <T extends SummaryContextMessage>(messages: readonly T[]): T[] => {
-    const previewCtx: MacroContext = {
+    const basePreviewCtx: MacroContext = {
       ...macroContext,
       variables: { ...macroContext.variables },
       localVariables: macroContext.localVariables ? { ...macroContext.localVariables } : undefined,
     };
-    return resolvePromptMessageMacros([...messages], previewCtx, profilesById, { trimResult: false });
+    return messages.map((message) => {
+      if (!message.content.includes("{{")) return message;
+      let messageCtx = basePreviewCtx;
+      if (message.role === "user") {
+        const extra = parseJsonRecord(message.extra);
+        const snapshot =
+          extra.personaSnapshot && typeof extra.personaSnapshot === "object" && !Array.isArray(extra.personaSnapshot)
+            ? (extra.personaSnapshot as Record<string, unknown>)
+            : null;
+        const snapshotName = typeof snapshot?.name === "string" ? snapshot.name.trim() : "";
+        if (snapshotName) {
+          messageCtx = {
+            ...basePreviewCtx,
+            user: snapshotName,
+            userPhonetic: snapshotName,
+          };
+        }
+      }
+      return resolvePromptMessageMacros([message], messageCtx, profilesById, { trimResult: false })[0]!;
+    });
   };
 
   return {

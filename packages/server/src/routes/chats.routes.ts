@@ -6743,14 +6743,21 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       const selectedRangeEnds: number[] = [];
       for (const entry of selectedEntries) {
-        if (entry.rangeEndIndex !== undefined) {
-          selectedRangeEnds.push(entry.rangeEndIndex);
-        } else if (entry.rangeStartIndex !== undefined) {
-          selectedRangeEnds.push(entry.rangeStartIndex);
-        } else if (entry.messageIds?.length) {
+        let resolvedFromIds = false;
+        if (entry.messageIds?.length) {
           for (const id of entry.messageIds) {
             const pos = messageOrder.get(id);
-            if (pos !== undefined) selectedRangeEnds.push(pos);
+            if (pos !== undefined) {
+              selectedRangeEnds.push(pos);
+              resolvedFromIds = true;
+            }
+          }
+        }
+        if (!resolvedFromIds) {
+          if (entry.rangeEndIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeEndIndex);
+          } else if (entry.rangeStartIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeStartIndex);
           }
         }
       }
@@ -6767,7 +6774,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
       const combinePrompt = resolveSummaryPromptWithMacros(rawCombinePrompt, summaryContext.macroContext);
       const sourceText = selectedEntries
-        .map((entry, index) => `Summary ${index + 1} (${formatSummaryEntryForPrompt(entry).replace(":\n", "):\n")}`)
+        .map(
+          (entry, index) =>
+            `Summary ${index + 1} (${formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers).replace(":\n", "):\n")}`,
+        )
         .join("\n\n");
       const combinedSummaryInputBudget = Math.max(
         0,
@@ -6786,10 +6796,10 @@ export async function chatsRoutes(app: FastifyInstance) {
         messageOrder: summaryContext.messageNumbers,
       });
       const beforeBlock = surrounding.before
-        ? `Preceding summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.before)}`
+        ? `Preceding summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.before, summaryContext.messageNumbers)}`
         : "";
       const afterBlock = surrounding.after
-        ? `Following summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.after)}`
+        ? `Following summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.after, summaryContext.messageNumbers)}`
         : "";
       const formatCombineBody = (before: string, after: string) =>
         [before, `Summaries to combine:\n${sourceText}`, after].filter(Boolean).join("\n\n");
@@ -6983,7 +6993,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       targetRangeStartIndex: selectedRangeStartIndex,
       messageOrder: summaryContext.messageNumbers,
     });
-    const previousSummaryText = previousEntries.map(formatSummaryEntryForPrompt).join("\n\n");
+    const previousSummaryText = previousEntries
+      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+      .join("\n\n");
     const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [
