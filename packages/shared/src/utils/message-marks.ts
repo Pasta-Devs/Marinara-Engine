@@ -31,14 +31,53 @@ export function steppedDropCount(total: number, keep: number, step: number): num
 }
 
 /**
- * The smallest message limit that never cuts history between two automatic summaries when summarised messages are
- * hidden: the messages kept after a summary, plus the user and assistant messages until the next one (`every` counts
- * user messages, so about twice as many in all), plus one step when old messages drop in steps. Below it the limit
- * starts dropping messages on ordinary turns, and each drop is another prompt-cache rewrite.
+ * Index of the first of `messages` a limit of `keep` with steps of `step` keeps. The step never drops the newest
+ * message, nor the newest user message beyond what the limit alone would drop: in a group the turn being answered
+ * may sit behind other characters' replies.
  */
-export function summaryFriendlyMessageLimit(input: { tail: number; every: number; step: number }): number {
+export function steppedCutIndex(messages: ReadonlyArray<{ role?: unknown }>, keep: number, step: number): number {
+  const total = messages.length;
+  const plain = Math.max(0, total - Math.max(0, Math.floor(keep)));
+  let cut = Math.max(0, Math.min(total - 1, steppedDropCount(total, keep, step)));
+  if (cut > plain) {
+    let newestUser = total - 1;
+    while (newestUser >= 0 && messages[newestUser]!.role !== "user") newestUser--;
+    if (newestUser >= 0) cut = Math.min(cut, Math.max(plain, newestUser));
+  }
+  return cut;
+}
+
+/**
+ * Fewest messages a message limit of `limit` leaves in the prompt once old messages drop in steps of `step` (one
+ * step past the limit drops the whole step). Memory Recall stores everything older, so a message a step drops early
+ * is not lost from both the prompt and recall. Returns undefined when there is no limit.
+ */
+export function steppedLimitFloor(limit: unknown, step: unknown): number | undefined {
+  if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) return undefined;
+  return Math.max(1, Math.floor(limit) - normalizeHistoryDropStep(step) + 1);
+}
+
+/**
+ * The smallest message limit that never cuts history between two automatic summaries when summarised messages are
+ * hidden: the messages kept after a summary (`tail`), the user and assistant messages until the next one is due
+ * (`every`), the replies a summary waits behind (`readBehind` replies, each with its user message), one for the
+ * message being answered, plus one step when old messages drop in steps. Below it the limit starts dropping messages
+ * on ordinary turns, and each drop is another prompt-cache rewrite.
+ */
+export function summaryFriendlyMessageLimit(input: {
+  tail: number;
+  every: number;
+  step: number;
+  readBehind?: number;
+}): number {
   const step = normalizeHistoryDropStep(input.step);
-  return Math.max(0, Math.floor(input.tail)) + 2 * Math.max(1, Math.floor(input.every)) + (step > 1 ? step : 0);
+  return (
+    Math.max(0, Math.floor(input.tail)) +
+    Math.max(1, Math.floor(input.every)) +
+    2 * Math.max(0, Math.floor(input.readBehind ?? 0)) +
+    1 +
+    (step > 1 ? step : 0)
+  );
 }
 export const MAX_BOOKMARK_LABEL_LENGTH = 80;
 export const MAX_PRIVATE_NOTE_LENGTH = 2000;
@@ -163,7 +202,7 @@ export function stripPrivateMessageNote<T extends Record<string, unknown>>(extra
  * history skips ahead after them; everything else is returned by reference. Chronological
  * order is preserved because every restored row predates the kept window.
  */
-export function applyContextMessageLimitWithPins<T extends { content?: unknown; extra?: unknown }>(
+export function applyContextMessageLimitWithPins<T extends { content?: unknown; extra?: unknown; role?: unknown }>(
   messages: readonly T[],
   limit: number | null | undefined,
   maxPinned = MAX_PINNED_CONTEXT_MESSAGES,
@@ -174,8 +213,8 @@ export function applyContextMessageLimitWithPins<T extends { content?: unknown; 
   }
   const normalizedLimit = Math.floor(limit);
   if (normalizedLimit <= 0 || messages.length <= normalizedLimit) return [...messages];
-  // Never drop the newest message, even when a step is larger than the limit.
-  const cut = Math.min(messages.length - 1, steppedDropCount(messages.length, normalizedLimit, step));
+  // Never drop the newest message or the turn being answered, even when a step is larger than the limit.
+  const cut = steppedCutIndex(messages, normalizedLimit, step);
   const kept = messages.slice(cut);
   if (maxPinned <= 0) return kept;
   const pinned = messages

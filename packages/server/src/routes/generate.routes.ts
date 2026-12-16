@@ -1013,6 +1013,7 @@ import {
 import {
   applyContextMessageLimitWithPins,
   normalizeHistoryDropStep,
+  steppedLimitFloor,
   supportsNativeToolCalls,
 } from "@marinara-engine/shared";
 import { planGameToolCalls } from "../services/generation/game-tool-planning.js";
@@ -6644,6 +6645,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messages: limitPastReasoningMetadata(messages, chatMeta),
                     policy: { ...modelAccessPolicy, effectiveMaxContext },
                     maxTokens,
+                    historyDropStep,
                   }).messages,
                 onHistoryLeftOut: (messages) => memoryRecallLeftOutHistory.push(...messages),
               };
@@ -10348,6 +10350,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               maxTokens,
               tools: gameToolConnection ? undefined : responderToolDefs,
               keepLatestUserTurn: true,
+              historyDropStep,
             });
             finalPromptSent = fit.messages;
             effectiveMaxTokensForSend = fit.maxTokensForSend;
@@ -17515,8 +17518,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               { userName: personaName, characterNames: charNameMap },
               {
                 embeddingSource: memoryRecallEmbeddingSource,
-                readBehindMessageCount:
-                  typeof contextMessageLimit === "number" && contextMessageLimit > 0 ? contextMessageLimit : undefined,
+                readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }

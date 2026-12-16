@@ -139,6 +139,8 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 
 The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Summaries shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
 
+With **Drop old messages in steps** on (Chat settings → Advanced parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
 ### Deleting messages
 
 Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:

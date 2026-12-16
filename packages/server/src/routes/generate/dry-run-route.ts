@@ -3020,6 +3020,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             policy: { ...modelAccessPolicy, effectiveMaxContext },
             maxTokens,
             keepLatestUserTurn: returnPrompt,
+            historyDropStep,
           });
     let fit: ReturnType<typeof fitPreview>;
     try {
