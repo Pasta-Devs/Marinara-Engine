@@ -160,6 +160,47 @@ try {
     assert.equal(await hiddenFromAI(cut.id, 0), true, "the branch keeps the manual hide");
   }
 
+  // A summary save that fails after hiding a message the user showed by hand shows it again, mark intact.
+  {
+    const db = await getDB();
+    const schema = await import("../../packages/server/src/db/schema/index.js");
+    const failing = await request("POST", "/api/chats", { name: "Failed save", mode: "roleplay", characterIds: [] });
+    const rows = [];
+    for (const content of ["Shown", "Later"]) {
+      rows.push(await request("POST", `/api/chats/${failing.id}/messages`, { role: "user", content }));
+    }
+    await request("PATCH", `/api/chats/${failing.id}/messages/bulk-hidden`, {
+      messageIds: [rows[0].id],
+      hidden: false,
+    });
+    await request("PATCH", `/api/chats/${failing.id}/metadata`, {
+      hideSummarisedMessages: true,
+      summaryTailMessages: 0,
+    });
+    const originalUpdate = db.update;
+    db.update = ((table: unknown) => {
+      if (table !== schema.messages && table !== schema.messageSwipes) {
+        throw new Error("injected metadata write failure");
+      }
+      return originalUpdate(table as never);
+    }) as typeof db.update;
+    try {
+      const response = await app!.inject({
+        method: "PATCH",
+        url: `/api/chats/${failing.id}/summary-entries`,
+        payload: {
+          operation: "replace",
+          entry: { id: "doomed", content: "Shown.", sourceMode: "range", rangeStartIndex: 1, rangeEndIndex: 1 },
+        },
+      });
+      assert.notEqual(response.statusCode, 200, "the save fails");
+    } finally {
+      db.update = originalUpdate;
+    }
+    assert.equal(await hiddenFromAI(failing.id, 0), false, "the rollback shows it again");
+    assert.equal((await extraOf(failing.id, 0)).visibilityManual, true, "with the user's mark intact");
+  }
+
   console.log("summary delete manual hide regression passed");
 } finally {
   await app?.close();
