@@ -206,9 +206,13 @@ export async function scanSummaryLorebookEntries(args: {
       resolveContent: args.resolveContent,
     },
   );
-  return result.activatedEntries
-    .filter((entry) => entry.content.trim())
-    .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }));
+  return (
+    result.activatedEntries
+      // Keyword matches only: always-on (constant) lore is chat-wide, not what these messages mention, and would
+      // ride along with every Backfill chunk.
+      .filter((entry) => entry.matchType === "keyword" && entry.content.trim())
+      .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }))
+  );
 }
 
 /** The user message of a summary request: the context block, the previous summaries, then the chat log. */

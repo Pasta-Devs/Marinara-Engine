@@ -186,6 +186,9 @@ try {
       }),
     );
   }
+  await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({ lorebookId: book.id, name: "Always", content: "CONSTANT-LORE", constant: true }),
+  );
   await chats.patchMetadata(chat.id, { authorNotes: "AUTHOR-NOTE for {{user}}" });
 
   // Tracker Data, lorebook entries and author notes are off by default.
@@ -198,6 +201,7 @@ try {
     /<lorebook_entries>\n.*\n<entry id="[^"]+" name="Harbor">\nHARBOR-LORE for Mari\n<\/entry>\n<\/lorebook_entries>/u,
   );
   assert.doesNotMatch(lore, /ZEPPELIN-LORE/u, "messages after the range don't activate entries");
+  assert.doesNotMatch(lore, /CONSTANT-LORE/u, "always-on entries aren't what the messages mention");
   assert.match(lore, /<author_notes>\nAUTHOR-NOTE for Mari\n<\/author_notes>/u);
   assert(lore.indexOf("<author_notes>") < lore.indexOf("<lorebook_entries>"), "the chat-wide block comes first");
 
