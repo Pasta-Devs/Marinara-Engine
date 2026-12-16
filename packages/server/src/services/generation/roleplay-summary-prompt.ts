@@ -18,6 +18,8 @@ import { loadCharacterPromptInfo } from "./character-prompt-context.js";
 import {
   buildSummaryContextBlock,
   collectSummarySceneChanges,
+  scanSummaryLorebookEntries,
+  type SummaryLorebookEntry,
   type SummaryPersonaContext,
 } from "./summary-context-sources.js";
 import {
@@ -269,13 +271,49 @@ export async function buildRoleplaySummaryPromptContext(args: {
         );
       }
     }
+    // A copy, so macro side effects in lorebook entries ({{setvar}}) never reach the summary prompt.
+    const isolatedMacroContext = (): MacroContext => ({
+      ...macroContext,
+      variables: { ...macroContext.variables },
+      localVariables: macroContext.localVariables ? { ...macroContext.localVariables } : undefined,
+    });
+    let lorebookEntries: SummaryLorebookEntry[] = [];
+    if (sources.lorebookEntries && args.selectedMessages?.length) {
+      const lorebookMacroContext = isolatedMacroContext();
+      lorebookEntries = await scanSummaryLorebookEntries({
+        db: args.db,
+        chat: args.chat,
+        chatMeta: args.chatMeta,
+        // The messages as the chat log sends them, macros resolved.
+        messages: resolveHistoryMessages(args.selectedMessages),
+        gameState:
+          worldState && typeof worldState === "object"
+            ? (parseGameStateRow(worldState as Record<string, unknown>) as unknown as Record<string, unknown>)
+            : null,
+        // Every chat character, as the cast list; a persona that is one of them counts as a character.
+        characterIds:
+          identity?.source === "character" && !allCharacterIds.includes(identity.id)
+            ? [...allCharacterIds, identity.id]
+            : allCharacterIds,
+        personaId: identity && identity.source !== "character" ? identity.id : null,
+        resolveContent: (value) => (value.includes("{{") ? resolveMacros(value, lorebookMacroContext) : value),
+      });
+    }
+    // The chat's current author notes, as the Lorebook Keeper gets them on every run.
+    const rawAuthorNotes = typeof args.chatMeta.authorNotes === "string" ? args.chatMeta.authorNotes : "";
+    const authorNotes =
+      sources.authorNotes && rawAuthorNotes.trim()
+        ? resolveMacros(rawAuthorNotes, isolatedMacroContext(), { trimResult: false }).trim() || null
+        : null;
     contextBlock = buildSummaryContextBlock({
       sources,
       characters: roster,
       characterCards,
       persona,
+      authorNotes,
       trackerStateJson,
       sceneChanges,
+      lorebookEntries,
     });
   }
 

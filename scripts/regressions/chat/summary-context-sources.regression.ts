@@ -20,7 +20,9 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
-const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
+  await import("../../../packages/shared/dist/index.js");
 
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -93,7 +95,8 @@ try {
       chatId: chat.id,
       role: turn % 2 ? "user" : "assistant",
       characterId: turn % 2 ? null : ayla.id,
-      content: `Turn ${turn}.`,
+      // The harbor comes up only in the range's first message; the zeppelin only after the range.
+      content: turn === 1 ? "Turn 1. We reach the harbor." : turn === 5 ? "Turn 5. A zeppelin." : `Turn ${turn}.`,
     });
     assert(message);
     ids.push(message.id);
@@ -165,6 +168,38 @@ try {
   const off = await summarize();
   assert.match(off, /<characters_in_chat>/u);
   assert.doesNotMatch(off, /<lore>/u);
+
+  // Lorebook entries come from a scan of the summarized messages: all of them, though the book scans 1 deep.
+  const lorebooks = createLorebooksStorage(db);
+  const book = await lorebooks.create(createLorebookSchema.parse({ name: "Port lore", isGlobal: true, scanDepth: 1 }));
+  assert(book);
+  for (const [name, key] of [
+    ["Harbor", "harbor"],
+    ["Zeppelin", "zeppelin"],
+  ] as const) {
+    await lorebooks.createEntry(
+      createLorebookEntrySchema.parse({
+        lorebookId: book.id,
+        name,
+        content: `${name.toUpperCase()}-LORE for {{user}}`,
+        keys: [key],
+      }),
+    );
+  }
+  await chats.patchMetadata(chat.id, { authorNotes: "AUTHOR-NOTE for {{user}}" });
+
+  // Tracker Data, lorebook entries and author notes are off by default.
+  assert.doesNotMatch(await summarize(), /<lorebook_entries>|<author_notes>|HARBOR-LORE|AUTHOR-NOTE/u);
+
+  await setSources({ characters: "off", persona: "off", lorebookEntries: true, authorNotes: true });
+  const lore = await summarize();
+  assert.match(
+    lore,
+    /<lorebook_entries>\n.*\n<entry id="[^"]+" name="Harbor">\nHARBOR-LORE for Mari\n<\/entry>\n<\/lorebook_entries>/u,
+  );
+  assert.doesNotMatch(lore, /ZEPPELIN-LORE/u, "messages after the range don't activate entries");
+  assert.match(lore, /<author_notes>\nAUTHOR-NOTE for Mari\n<\/author_notes>/u);
+  assert(lore.indexOf("<author_notes>") < lore.indexOf("<lorebook_entries>"), "the chat-wide block comes first");
 
   // Tracker Data off by default.
   assert.doesNotMatch(defaults, /<tracker_state>|<scene_changes>/u);

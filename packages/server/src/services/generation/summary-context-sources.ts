@@ -4,7 +4,13 @@ import {
   type ChatSummaryContextSources,
   type CustomAgentContextSources,
 } from "@marinara-engine/shared";
-import { buildLoreBlock } from "../agents/agent-executor.js";
+import type { DB } from "../../db/connection.js";
+import { buildAgentReferenceSections, buildLoreBlock } from "../agents/agent-executor.js";
+import { resolveLorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
+import { processLorebooks } from "../lorebook/index.js";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
+import { isRecord } from "../../utils/large-json.js";
+import { resolveLorebookTokenBudget } from "./lorebook-generation-runtime.js";
 import type { CharacterPromptInfo } from "./character-prompt-context.js";
 
 /** The tracker's scene line at one message of the summarized range. */
@@ -68,6 +74,10 @@ export function buildSummaryContextBlock(args: {
   /** Their cards, loaded only when the Characters source is on. */
   characterCards: readonly CharacterPromptInfo[];
   persona: SummaryPersonaContext | null;
+  /** The chat's author notes, macro-resolved; null when the source is off or there are none. */
+  authorNotes?: string | null;
+  /** Lorebook entries a scan of the summarized messages activated. */
+  lorebookEntries?: readonly SummaryLorebookEntry[];
   /** `compactGameStateForAgentContext` JSON of the tracker as of the range's last message. */
   trackerStateJson?: string | null;
   /** Date, time and location as they changed inside the range, oldest first. */
@@ -100,6 +110,10 @@ export function buildSummaryContextBlock(args: {
     } as unknown as AgentContext;
     blocks.push(buildLoreBlock(context, cardSources));
   }
+  if (args.authorNotes) {
+    const context = { authorNotes: args.authorNotes } as unknown as AgentContext;
+    blocks.push(buildAgentReferenceSections(context, { authorNotes: true } as CustomAgentContextSources).authorNotes);
+  }
   if (args.trackerStateJson) {
     blocks.push(
       [
@@ -120,7 +134,81 @@ export function buildSummaryContextBlock(args: {
       ].join("\n"),
     );
   }
+  if (args.lorebookEntries && args.lorebookEntries.length > 0) {
+    blocks.push(
+      [
+        "<lorebook_entries>",
+        "Lorebook entries the messages being summarized mention:",
+        ...args.lorebookEntries.flatMap((entry) => [
+          `<entry id="${escapeXmlAttribute(entry.id)}" name="${escapeXmlAttribute(entry.name ?? "")}">`,
+          entry.content,
+          "</entry>",
+        ]),
+        "</lorebook_entries>",
+      ].join("\n"),
+    );
+  }
   return blocks.join("\n\n");
+}
+
+export interface SummaryLorebookEntry {
+  id: string;
+  name?: string;
+  content: string;
+}
+
+/**
+ * Keyword-scan the summarized messages for lorebook entries, as a preview: every message counts whatever the
+ * scan depths say, nothing is saved, decision statements read as no, and today's sticky/cooldown timing is left
+ * out because it belongs to the present turn, not to the range (#10946).
+ */
+export async function scanSummaryLorebookEntries(args: {
+  db: DB;
+  chat: { id: string; mode?: string | null };
+  chatMeta: Record<string, unknown>;
+  messages: ReadonlyArray<{ role: string; content: string }>;
+  gameState: Record<string, unknown> | null;
+  characterIds: string[];
+  personaId: string | null;
+  resolveContent: (value: string) => string;
+}): Promise<SummaryLorebookEntry[]> {
+  if (args.messages.length === 0) return [];
+  const mode = args.chat.mode ?? "roleplay";
+  const exclusions = resolveLorebookScopeExclusions(mode, args.chatMeta, { chatId: args.chat.id });
+  // Only the on/off choices: an ephemeral countdown is today's, not the range's.
+  const rawOverrides = args.chatMeta.entryStateOverrides ?? args.chatMeta.lorebookEntryStateOverrides;
+  const entryStateOverrides: Record<string, { enabled: boolean }> = {};
+  if (isRecord(rawOverrides)) {
+    for (const [entryId, override] of Object.entries(rawOverrides)) {
+      if (isRecord(override) && typeof override.enabled === "boolean") {
+        entryStateOverrides[entryId] = { enabled: override.enabled };
+      }
+    }
+  }
+  const result = await processLorebooks(
+    args.db,
+    args.messages.map((message) => ({ role: message.role, content: message.content })),
+    args.gameState,
+    {
+      chatId: args.chat.id,
+      characterIds: args.characterIds,
+      personaId: args.personaId,
+      activeLorebookIds: Array.isArray(args.chatMeta.activeLorebookIds)
+        ? (args.chatMeta.activeLorebookIds as unknown[]).filter((id): id is string => typeof id === "string")
+        : [],
+      excludedLorebookIds: exclusions.excludedLorebookIds,
+      excludedSourceAgentIds: exclusions.excludedSourceAgentIds,
+      tokenBudget: resolveLorebookTokenBudget(args.chatMeta),
+      entryStateOverrides,
+      generationTriggers: Array.from(new Set([mode, "chat"])),
+      previewOnly: true,
+      scanAllMessages: true,
+      resolveContent: args.resolveContent,
+    },
+  );
+  return result.activatedEntries
+    .filter((entry) => entry.content.trim())
+    .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }));
 }
 
 /** The user message of a summary request: the context block, the previous summaries, then the chat log. */
