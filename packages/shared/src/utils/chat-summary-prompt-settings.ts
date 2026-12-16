@@ -50,10 +50,32 @@ function normalizeActiveTemplateId(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+export const CHAT_SUMMARY_PREVIOUS_COUNT = {
+  MIN: 0,
+  MAX: 20,
+  DEFAULT: 3,
+} as const;
+
+export function clampChatSummaryPreviousCount(value: unknown): number {
+  if (typeof value !== "number" && typeof value !== "string") return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  if (typeof value === "string" && !value.trim()) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  return Math.max(
+    CHAT_SUMMARY_PREVIOUS_COUNT.MIN,
+    Math.min(CHAT_SUMMARY_PREVIOUS_COUNT.MAX, Math.trunc(parsed)),
+  );
+}
+
 export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryPromptSettings {
   const record = parseSettingsRecord(value);
   if (!record) {
-    return { templates: [], activeTemplateId: null, combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT };
+    return {
+      templates: [],
+      activeTemplateId: null,
+      combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+      previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+    };
   }
 
   const templates = normalizeTemplates(record.templates);
@@ -70,7 +92,23 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
         templates.some((template) => template.id === activeTemplateId))
         ? activeTemplateId
         : null,
+    previousSummaryCount: clampChatSummaryPreviousCount(record.previousSummaryCount),
   };
+}
+
+/**
+ * Effective number of preceding enabled summaries sent to the summary model:
+ * a finite per-chat override (`chatMetadata.summaryPreviousCount`) wins over the global default.
+ */
+export function resolveEffectiveChatSummaryPreviousCount(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): number {
+  const override = chatMetadata.summaryPreviousCount;
+  if (typeof override === "number" && Number.isFinite(override)) {
+    return clampChatSummaryPreviousCount(override);
+  }
+  return clampChatSummaryPreviousCount(normalizeChatSummaryPromptSettings(globalSettingsValue).previousSummaryCount);
 }
 
 export function normalizeSceneSummaryPromptSettings(value: unknown): SceneSummaryPromptSettings {

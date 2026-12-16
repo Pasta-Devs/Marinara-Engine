@@ -6,6 +6,9 @@ import {
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   isLongTermMemoryChatSummaryPromptAllowed,
   normalizeChatSummaryPromptSettings,
+  resolveMacros,
+  type ChatSummaryEntry,
+  type MacroContext,
 } from "@marinara-engine/shared";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { parseRoleplayUserCommands } from "./roleplay-commands.js";
@@ -17,23 +20,315 @@ const MAX_AUTOMATIC_SUMMARY_INTERVAL = 200;
 const MIN_SUMMARY_CONTEXT_SIZE = 5;
 const MAX_SUMMARY_CONTEXT_SIZE = 500;
 
+const ESCAPED_OPEN_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_OPEN\x1f";
+const ESCAPED_CLOSE_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_CLOSE\x1f";
+
+const GENERIC_SUMMARY_TITLES = new Set(["manual summary", "automated summary", "legacy summary"]);
+
 export const CONTINUE_ASSISTANT_MESSAGE_PROMPT = "Your last message got cut off! Please, continue!";
 export const CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT =
   "Your last message got cut off. Continue it exactly from where it stopped. Your output will be appended directly to the final character of that message with no newline or separator. Do not restart, repeat, or add leading whitespace.";
 
+export interface RoleplaySummaryChatLogMessage {
+  id?: string;
+  role: string;
+  content: string;
+  characterId?: string | null;
+  extra?: unknown;
+}
+
+export interface RoleplaySummaryChatLogOptions {
+  /** 1-based message numbers keyed by message ID; falls back to 1-based position within the passed array. */
+  messageNumbers?: ReadonlyMap<string, number>;
+  /** Character names keyed by character ID. */
+  characterNames?: ReadonlyMap<string, string>;
+  /** Fallback name for assistant messages without characterId in single-character chats. */
+  defaultCharacterName?: string | null;
+  /** Active chat persona name used when a user message carries no personaSnapshot.name. */
+  personaName?: string | null;
+  /** Chat character roster IDs (in order) used to detect visibility-restricted messages. */
+  rosterCharacterIds?: readonly string[];
+}
+
+function parseMessageExtraRecord(extra: unknown): Record<string, unknown> {
+  if (!extra) return {};
+  if (typeof extra === "string") {
+    try {
+      const parsed = JSON.parse(extra) as unknown;
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof extra === "object" && !Array.isArray(extra) ? (extra as Record<string, unknown>) : {};
+}
+
+function readStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+}
+
+function resolveLogSpeakerName(
+  message: RoleplaySummaryChatLogMessage,
+  extra: Record<string, unknown>,
+  options?: RoleplaySummaryChatLogOptions,
+): string {
+  if (message.role === "user") {
+    const snapshot =
+      extra.personaSnapshot && typeof extra.personaSnapshot === "object" && !Array.isArray(extra.personaSnapshot)
+        ? (extra.personaSnapshot as Record<string, unknown>)
+        : null;
+    const snapshotName = typeof snapshot?.name === "string" ? snapshot.name.trim() : "";
+    if (snapshotName) return snapshotName;
+    const activePersona = options?.personaName?.trim();
+    if (activePersona) return activePersona;
+    return "User";
+  }
+
+  const charName = message.characterId ? options?.characterNames?.get(message.characterId)?.trim() : "";
+  if (charName) return charName;
+
+  if (message.role === "narrator") return "Narrator";
+  if (message.role === "assistant") {
+    const fallbackChar = options?.defaultCharacterName?.trim();
+    return fallbackChar || "Assistant";
+  }
+  if (message.role === "system") return "System";
+  return message.role || "Message";
+}
+
+function formatMessageVisibilityPrefix(
+  extra: Record<string, unknown>,
+  options?: RoleplaySummaryChatLogOptions,
+): string {
+  const rosterIds = options?.rosterCharacterIds;
+  if (!rosterIds || rosterIds.length < 2) return "";
+  const hiddenIds = new Set(readStringArray(extra.hiddenFromAICharacterIds));
+  if (hiddenIds.size === 0) return "";
+  const visibleIds = rosterIds.filter((id) => !hiddenIds.has(id));
+  if (visibleIds.length >= rosterIds.length) return "";
+  const visibleNames = visibleIds.map((id) => options?.characterNames?.get(id)?.trim() || id);
+  return `[Message visibility: only ${JSON.stringify(visibleNames)} can know this message.]\n`;
+}
+
 export function formatRoleplaySummaryChatLog(
-  messages: readonly { role: string; content: string }[],
+  messages: readonly RoleplaySummaryChatLogMessage[],
   mode = "roleplay",
+  options?: RoleplaySummaryChatLogOptions,
 ): string {
   return messages
-    .map((message) => {
+    .map((message, index) => {
       const content =
         mode === "roleplay" && message.role === "user"
           ? parseRoleplayUserCommands(message.content).content
           : message.content;
-      return `[${message.role}]: ${content}`;
+      const extra = parseMessageExtraRecord(message.extra);
+      const messageNumber =
+        message.id && options?.messageNumbers?.has(message.id) ? options.messageNumbers.get(message.id)! : index + 1;
+      const speaker = resolveLogSpeakerName(message, extra, options);
+      const visibilityPrefix = formatMessageVisibilityPrefix(extra, options);
+      return `${visibilityPrefix}#${messageNumber} ${speaker}: ${content}`;
     })
     .join("\n\n");
+}
+
+/**
+ * Unescape template-escaped double braces (`\{\{` / `\}\}`) into literal `{{` / `}}`.
+ * Used exclusively by summary and combine prompts so authors can include literal
+ * macro examples (such as `\{\{#if char == "Name"\}\}`) for the summary model to emit.
+ */
+export function unescapeSummaryMacroBraces(text: string): string {
+  return text.replace(/\\\{\\\{/gu, "{{").replace(/\\\}\\\}/gu, "}}");
+}
+
+/**
+ * Resolve macros in a summary or combine prompt without mutating the caller's variables.
+ * Backslash-escaped braces (`\{\{` / `\}\}`) written in the template are protected before
+ * macro evaluation and restored as literal `{{` / `}}` afterward, while resolved macro
+ * values themselves are never altered.
+ */
+export function resolveSummaryPromptWithMacros(template: string, macroCtx: MacroContext): string {
+  const protectedTemplate = template
+    .replace(/\\\{\\\{/gu, ESCAPED_OPEN_MACRO_SENTINEL)
+    .replace(/\\\}\\\}/gu, ESCAPED_CLOSE_MACRO_SENTINEL);
+  const previewCtx: MacroContext = {
+    ...macroCtx,
+    variables: { ...macroCtx.variables },
+    localVariables: macroCtx.localVariables ? { ...macroCtx.localVariables } : undefined,
+  };
+  const resolved = resolveMacros(protectedTemplate, previewCtx, { trimResult: false });
+  return resolved.replaceAll(ESCAPED_OPEN_MACRO_SENTINEL, "{{").replaceAll(ESCAPED_CLOSE_MACRO_SENTINEL, "}}");
+}
+
+interface PositionedSummaryEntry {
+  entry: ChatSummaryEntry;
+  index: number;
+  hasRange: boolean;
+  start: number;
+  end: number;
+}
+
+function positionSummaryEntries(
+  entries: readonly ChatSummaryEntry[],
+  messageOrder?: ReadonlyMap<string, number>,
+): PositionedSummaryEntry[] {
+  return entries.map((entry, index) => {
+    let start: number | undefined = entry.rangeStartIndex ?? entry.rangeEndIndex;
+    let end: number | undefined = entry.rangeEndIndex ?? entry.rangeStartIndex;
+    if (start === undefined && messageOrder && entry.messageIds?.length) {
+      let minPos = Infinity;
+      let maxPos = -Infinity;
+      for (const id of entry.messageIds) {
+        const pos = messageOrder.get(id);
+        if (pos !== undefined) {
+          if (pos < minPos) minPos = pos;
+          if (pos > maxPos) maxPos = pos;
+        }
+      }
+      if (Number.isFinite(minPos) && Number.isFinite(maxPos)) {
+        start = minPos;
+        end = maxPos;
+      }
+    }
+    const hasRange = start !== undefined && end !== undefined;
+    return {
+      entry,
+      index,
+      hasRange,
+      start: hasRange ? Math.min(start!, end!) : -1,
+      end: hasRange ? Math.max(start!, end!) : -1,
+    };
+  });
+}
+
+function isRangeLabelTitle(title: string, start: number, end: number): boolean {
+  const normalized = title.trim().toLowerCase();
+  if (!normalized) return true;
+  if (GENERIC_SUMMARY_TITLES.has(normalized)) return true;
+  const variants = new Set([
+    `messages #${start}–#${end}`,
+    `messages #${start}-#${end}`,
+    `messages ${start}–${end}`,
+    `messages ${start}-${end}`,
+    ...(start === end ? [`message #${start}`, `messages #${start}`, `messages ${start}`] : []),
+  ]);
+  return variants.has(normalized);
+}
+
+/** Format a summary entry with its message range and non-generic title for summary/combine prompts. */
+export function formatSummaryEntryForPrompt(entry: ChatSummaryEntry): string {
+  const hasRange = entry.rangeStartIndex !== undefined || entry.rangeEndIndex !== undefined;
+  const start = hasRange ? Math.min(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!) : undefined;
+  const end = hasRange ? Math.max(entry.rangeStartIndex ?? entry.rangeEndIndex!, entry.rangeEndIndex ?? entry.rangeStartIndex!) : undefined;
+  const trimmedTitle = entry.title.trim();
+
+  let header: string;
+  if (start !== undefined && end !== undefined) {
+    const rangeLabel = start === end ? `Messages #${start}` : `Messages #${start}–#${end}`;
+    header = isRangeLabelTitle(trimmedTitle, start, end) ? rangeLabel : `${rangeLabel} — ${trimmedTitle}`;
+  } else {
+    header = trimmedTitle || "Summary";
+  }
+
+  return `${header}:\n${entry.content.trim()}`;
+}
+
+/**
+ * Select up to `count` enabled summaries immediately preceding `targetRangeStartIndex`
+ * in chronological story order. Unranged entries sort before ranged entries so ranged
+ * summaries win when slicing the most recent `count`, while legacy unranged chats still
+ * retain their prior summary context.
+ */
+export function selectPreviousSummaryEntries(args: {
+  entries: readonly ChatSummaryEntry[];
+  count: number;
+  targetRangeStartIndex?: number;
+  messageOrder?: ReadonlyMap<string, number>;
+}): ChatSummaryEntry[] {
+  const limit = Math.max(0, Math.trunc(args.count));
+  if (limit === 0 || args.entries.length === 0) return [];
+
+  const positioned = positionSummaryEntries(args.entries, args.messageOrder).filter((item) => {
+    if (!item.entry.enabled || !item.entry.content.trim()) return false;
+    if (args.targetRangeStartIndex !== undefined && item.hasRange && item.start >= args.targetRangeStartIndex) {
+      return false;
+    }
+    return true;
+  });
+
+  positioned.sort((left, right) => {
+    if (left.hasRange !== right.hasRange) return left.hasRange ? 1 : -1;
+    if (left.hasRange && right.hasRange) {
+      if (left.start !== right.start) return left.start - right.start;
+      if (left.end !== right.end) return left.end - right.end;
+    }
+    return left.index - right.index;
+  });
+
+  return positioned.slice(-limit).map((item) => item.entry);
+}
+
+/**
+ * Select up to 1 enabled summary immediately before and 1 immediately after the
+ * selected Combine block to provide read-only continuity context.
+ */
+export function selectCombineSurroundingEntries(args: {
+  entries: readonly ChatSummaryEntry[];
+  selectedIds: ReadonlySet<string>;
+  messageOrder?: ReadonlyMap<string, number>;
+}): { before: ChatSummaryEntry | null; after: ChatSummaryEntry | null } {
+  if (args.entries.length === 0 || args.selectedIds.size === 0) {
+    return { before: null, after: null };
+  }
+
+  const positioned = positionSummaryEntries(args.entries, args.messageOrder);
+  const selected = positioned.filter((item) => args.selectedIds.has(item.entry.id));
+  if (selected.length === 0) return { before: null, after: null };
+
+  const rangedSelected = selected.filter((item) => item.hasRange);
+  if (rangedSelected.length > 0) {
+    const blockStart = Math.min(...rangedSelected.map((item) => item.start));
+    const blockEnd = Math.max(...rangedSelected.map((item) => item.end));
+
+    const candidates = positioned.filter(
+      (item) => !args.selectedIds.has(item.entry.id) && item.entry.enabled && item.entry.content.trim().length > 0 && item.hasRange,
+    );
+
+    const beforeCandidates = candidates
+      .filter((item) => item.start < blockStart && item.end <= blockEnd)
+      .sort((a, b) => a.end - b.end || a.start - b.start || a.index - b.index);
+    const afterCandidates = candidates
+      .filter((item) => item.start > blockEnd || (item.end > blockEnd && item.start >= blockStart))
+      .sort((a, b) => a.start - b.start || a.end - b.end || a.index - b.index);
+
+    return {
+      before: beforeCandidates.at(-1)?.entry ?? null,
+      after: afterCandidates[0]?.entry ?? null,
+    };
+  }
+
+  const firstIndex = Math.min(...selected.map((item) => item.index));
+  const lastIndex = Math.max(...selected.map((item) => item.index));
+
+  let before: ChatSummaryEntry | null = null;
+  for (let i = firstIndex - 1; i >= 0; i -= 1) {
+    const candidate = positioned[i]!.entry;
+    if (!args.selectedIds.has(candidate.id) && candidate.enabled && candidate.content.trim()) {
+      before = candidate;
+      break;
+    }
+  }
+
+  let after: ChatSummaryEntry | null = null;
+  for (let i = lastIndex + 1; i < positioned.length; i += 1) {
+    const candidate = positioned[i]!.entry;
+    if (!args.selectedIds.has(candidate.id) && candidate.enabled && candidate.content.trim()) {
+      after = candidate;
+      break;
+    }
+  }
+
+  return { before, after };
 }
 
 export function clampRoleplaySummaryInterval(value: unknown): number {
