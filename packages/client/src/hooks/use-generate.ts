@@ -3361,13 +3361,14 @@ export function useGenerate() {
                     qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
                   }
                 }
-              } else if (actionData.action === "influence_sent") {
+              } else if (actionData.action === "influence_sent" || actionData.action === "influence_removed") {
                 // Now if the stream allows it (a video can keep it open), and again when it closes.
                 linkedChatRecordsChanged = true;
                 invalidateCurrentMessagesIfSafe();
                 if (typeof actionData.targetChatId === "string") {
                   qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.targetChatId) });
                   qc.invalidateQueries({ queryKey: chatKeys.messageCount(actionData.targetChatId) });
+                  qc.invalidateQueries({ queryKey: chatKeys.influences(actionData.targetChatId) });
                 }
               } else if (actionData.action === "dm_failed") {
                 if (actionData.sourceChatId === params.chatId) {

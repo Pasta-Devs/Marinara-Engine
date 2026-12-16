@@ -108,6 +108,7 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
           influenceId: "influence-1",
           sourceChatId: conversation.id,
           sourceChatName: "Texts with Raven",
+          sourceMessageId: sent,
           characterId: raven.id,
           characterName: "Raven",
         },
@@ -154,10 +155,21 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
       await expect(passedTo).toContainText("Passed to Night Market");
       await expect(passedTo).toContainText(influence);
       await passedTo.scrollIntoViewIfNeeded();
+      await expect(passedTo.getByRole("button", { name: "Remove passed-on influence" })).toBeVisible();
       await page.screenshot({ path: info.outputPath(`conversation-card-${theme}.png`), animations: "disabled" });
       await passedTo.getByRole("button", { name: "Open chat" }).click();
       await expect(page.locator('[data-linked-chat-card="dm"]')).toBeVisible();
     }
+
+    // Deleting the "Passed to" card in the Conversation removes both cards across the link (#10870).
+    await openChat(page, conversation.id, "dark");
+    const passedToDelete = page.locator('[data-linked-chat-card="passed-to"]');
+    await expect(passedToDelete).toBeVisible();
+    await passedToDelete.getByRole("button", { name: "Remove passed-on influence" }).click();
+    await page.getByRole("button", { name: "Remove influence" }).click();
+    await expect(passedToDelete).toHaveCount(0);
+    await openChat(page, roleplay.id, "dark");
+    await expect(page.locator('[data-linked-chat-card="from-texts"]')).toHaveCount(0);
 
     // A deleted chat leaves the card as a record, without Open chat.
     expect((await request.delete(`/api/chats/${conversation.id}`)).ok()).toBeTruthy();

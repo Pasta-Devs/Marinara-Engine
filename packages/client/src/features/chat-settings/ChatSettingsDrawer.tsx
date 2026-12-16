@@ -62,6 +62,7 @@ import { GameAgentsSection } from "./agents/GameAgentsSection";
 import { RoleplayAgentsSection } from "./agents/RoleplayAgentsSection";
 import { createAgentSettingsRenderers } from "./agents/agent-settings-renderers";
 import { ConversationNotesSection } from "./sections/ConversationNotesSection";
+import { PendingInfluencesSection } from "./sections/PendingInfluencesSection";
 import { CombatStyleSection } from "./sections/CombatStyleSection";
 import { readCombatNarrationMode } from "@marinara-engine/shared";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
@@ -2057,6 +2058,9 @@ export function ChatSettingsDrawer({
             noodleInstalled={isCapabilityPackageAvailable(installedCapabilities, "noodle")}
             slurp2Installed={isCapabilityPackageAvailable(installedCapabilities, "slurp2")}
           />
+
+          {/* Queued influences waiting for the next reply (hidden when empty, #10870) */}
+          {!isConversation && <PendingInfluencesSection chatId={chat.id} />}
 
           {/* Notes from Conversation — durable notes saved by the connected conversation's character */}
           {!isConversation && chat.connectedChatId && <ConversationNotesSection chatId={chat.id} />}

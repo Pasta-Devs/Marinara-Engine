@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Theater } from "lucide-react";
+import { ExternalLink, Theater, Trash2 } from "lucide-react";
 import { getConversationSentInfluences } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { openChatAtMessage } from "../../lib/chat-insights";
-import { useChats } from "../../hooks/use-chats";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useChats, useDeleteChatInfluence } from "../../hooks/use-chats";
 
 /** Measures whether clamped text is cut off, again when the width changes (a rotated phone, a resized window). */
 function useClamped(text: string, expanded: boolean) {
@@ -118,6 +119,7 @@ export function LinkedChatNote({
   chatId,
   kind,
   leading,
+  trailing,
 }: {
   icon: ReactNode;
   title: string;
@@ -126,6 +128,8 @@ export function LinkedChatNote({
   kind: "from-roleplay" | "passed-to" | "from-texts";
   /** Before the icon, such as the multi-select checkbox. */
   leading?: ReactNode;
+  /** Trailing action placed beside Open chat in the header row (e.g. delete). */
+  trailing?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { ref, clamped } = useClamped(text, expanded);
@@ -141,8 +145,9 @@ export function LinkedChatNote({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 break-words pt-0.5 text-sm font-semibold text-[var(--foreground)]">{title}</div>
-          <div className="-my-2 -mr-2">
+          <div className="-my-2 -mr-2 flex shrink-0 items-center">
             <OpenChatButton chatId={chatId} />
+            {trailing}
           </div>
         </div>
         <p
@@ -160,11 +165,31 @@ export function LinkedChatNote({
   );
 }
 
-/** What a Conversation message passed on to its linked Roleplay with <influence> (#10825). */
-export function ConversationPassedToCards({ extra }: { extra: Record<string, unknown> }) {
+/** What a Conversation message passed on to its linked Roleplay with <influence> (#10825, #10870). */
+export function ConversationPassedToCards({
+  chatId,
+  messageId,
+  extra,
+}: {
+  chatId: string;
+  messageId: string;
+  extra: Record<string, unknown>;
+}) {
   const { t } = useTranslation();
+  const deleteInfluence = useDeleteChatInfluence(chatId);
   const sent = getConversationSentInfluences(extra);
   if (sent.length === 0) return null;
+
+  const handleDelete = async (influenceId: string) => {
+    const ok = await showConfirmDialog({
+      title: t("roleplay.linkedChat.deleteInfluenceConfirm"),
+      message: t("roleplay.linkedChat.deleteInfluenceDescription"),
+      confirmLabel: t("roleplay.linkedChat.deleteInfluence"),
+      tone: "destructive",
+    });
+    if (ok) deleteInfluence.mutate({ influenceId, sourceMessageId: messageId });
+  };
+
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-2">
       {sent.map((influence) => (
@@ -179,6 +204,21 @@ export function ConversationPassedToCards({ extra }: { extra: Record<string, unk
             }
             text={influence.content}
             chatId={influence.targetChatId}
+            trailing={
+              <button
+                type="button"
+                disabled={deleteInfluence.isPending}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleDelete(influence.influenceId);
+                }}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40"
+                title={t("roleplay.linkedChat.deletePassedTo")}
+                aria-label={t("roleplay.linkedChat.deletePassedTo")}
+              >
+                <Trash2 size="0.875rem" aria-hidden />
+              </button>
+            }
           />
         </div>
       ))}

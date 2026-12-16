@@ -1334,10 +1334,14 @@ export const ConversationMessage = memo(function ConversationMessage({
     !isUser && !isStreaming && !editing && !isHiddenCollapsed && extra.sceneRequest ? (
       <ConversationSceneInvitation chatId={message.chatId} request={extra.sceneRequest} />
     ) : null;
-  // What this reply passed on to the linked Roleplay (#10825).
+  // What this reply passed on to the linked Roleplay (#10825, #10870).
   const passedTo =
     !isUser && !isStreaming && !editing && !isHiddenCollapsed ? (
-      <ConversationPassedToCards extra={extra as Record<string, unknown>} />
+      <ConversationPassedToCards
+        chatId={message.chatId}
+        messageId={message.id}
+        extra={extra as Record<string, unknown>}
+      />
     ) : null;
 
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).
