@@ -67,13 +67,13 @@ Les éditeurs principaux et les composants lourds sont chargés à la demande da
 
 ### Stores Zustand (état client)
 
-Le client s'appuie sur un ensemble de stores Zustand rangés dans `packages/client/src/stores/` pour l'état de l'interface et l'état d'exécution. Le fichier `ui.store.ts` est le seul store persisté. Les autres portent l'état d'exécution des chats, des agents, des parties, du runtime de modèle local, de la traduction, des fenêtres et du backfill.
+Le client s'appuie sur un ensemble de stores Zustand rangés dans `packages/client/src/stores/` pour l'état de l'interface et l'état d'exécution. Le fichier `ui.store.ts` est le store persisté ; `modal-sizes.store.ts` ne garde que la taille des fenêtres redimensionnables, sous sa propre clé de stockage, pour qu'un redimensionnement ne réécrive jamais l'instantané de l'interface. Les autres portent l'état d'exécution des chats, des agents, des parties, du runtime de modèle local, de la traduction, des fenêtres et du backfill.
 
-Les fichiers de store actuels sont : `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` et `ui.store.ts`. Les stores des jeux de table ont rejoint leurs packages téléchargeables ; `conversation-games.store.ts` ne gère que le sélecteur et la configuration des jeux de Conversation. `combat-screen.store.ts` suit l'écran de combat affiché et sa manche. La barre du haut affiche les commandes de combat uniquement quand cet écran est ouvert. `roleplay-sheet.store.ts` suit le membre dont la fiche d'ensemble de règles est ouverte dans un chat Roleplay.
+Les fichiers de store actuels sont : `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` et `ui.store.ts`. Les stores des jeux de table ont rejoint leurs packages téléchargeables ; `conversation-games.store.ts` ne gère que le sélecteur et la configuration des jeux de Conversation. `combat-screen.store.ts` suit l'écran de combat affiché et sa manche. La barre du haut affiche les commandes de combat uniquement quand cet écran est ouvert. `roleplay-sheet.store.ts` suit le membre dont la fiche d'ensemble de règles est ouverte dans un chat Roleplay.
 
 #### `ui.store.ts` : réglages et habillage de l'interface
 
-Le seul store persisté (dans localStorage, via le middleware `persist` de Zustand). Il contient :
+Le store persisté (dans localStorage, via le middleware `persist` de Zustand) ; tout ce qui est persisté y va, sauf la taille des fenêtres (`modal-sizes.store.ts`). Il contient :
 
 - Thème : `visualTheme` ("default" ou "sillytavern"), la valeur `data-theme` (dark ou light) et les couleurs personnalisées qui prennent le dessus.
 - Apparence : `fontSize`, `chatFontSize`, `fontFamily`, les polices personnalisées et le style de curseur.
@@ -344,7 +344,7 @@ Les panneaux conservent leur état grâce à un Set `mountedPanels` stocké dans
 
 | Composant | Description |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | La fenêtre de base : clic sur le fond, touche Esc, animations d'entrée et de sortie |
+| `Modal`            | La fenêtre de base : clic sur le fond, touche Esc, animations d'entrée et de sortie. `resizeKey` la rend redimensionnable sur ordinateur (bords et coins, elle reste centrée) et mémorise sa taille par clé dans son propre store, `modal-sizes.store.ts` |
 | `ColorPicker`      | Sélecteur de couleur unie ou de dégradé, avec des échantillons prédéfinis |
 | `ExpandedTextarea` | Une surimpression en portail plein écran pour modifier de gros blocs de texte |
 | `EmojiPicker`      | Panneau contextuel d'emoji avec recherche (rendu en portail) |
