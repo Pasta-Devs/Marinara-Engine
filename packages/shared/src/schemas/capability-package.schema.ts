@@ -1739,7 +1739,12 @@ const capabilityPackageManifestBaseSchema = z
 //        contest's result, and a whole-number `value` on a condition a contest puts on. Not a soft seam: an
 //        Engine that cannot read them refuses the whole ruleset file, so a package that ships any declares
 //        1.862. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 862 } as const);
+// 1.863: ruleset bestiary creatures for the world map's wild encounters (#10929): a creature's `habitats`
+//        (the lands it lives in, as the Engine's world map names them) and `wild: false` (never met at
+//        random), and `combat.threat.wildLevels` (the party levels the land spans, from where a game starts
+//        to its harshest reaches). Not a soft seam: an Engine that cannot read them refuses the whole
+//        ruleset file, so a ruleset that uses them declares 1.863. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 863 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

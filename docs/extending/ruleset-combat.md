@@ -1458,6 +1458,32 @@ Then either is held to its tier:
 
 Your own bestiary is never clamped. It is data you wrote, so the Engine takes it as written.
 
+#### Creatures met in the wild
+
+Capability API 1.863 adds three keys for wild encounters on a game's world map, where the party meets
+the land's creatures at random on the roads and in the wild. The Engine checks these keys when it
+imports your ruleset. The wild encounters that read them are not in this version yet, so for now the
+keys only make your bestiary ready for them. A ruleset that uses any of them declares 1.863.
+
+The world map gives every stretch of land a danger level from 1 to 30: low where a game starts, higher
+towards its harsh, far reaches. `combat.threat.wildLevels` says which of your party levels that span
+covers, as `[lowest, highest]`. A 5e ruleset would write `[1, 20]`. Without it, the Engine will use the
+lowest and highest `byLevel` of your encounter budget, or 1 to 20 if you have no budget.
+
+Each creature may say where it lives:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+The lands are `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`,
+`underground` and `urban`. A creature with `habitats` will be met only on that land. A creature
+without them will be met wherever nothing that names the land lives.
+
+Write `"wild": false` on a creature that should never be met at random, such as a set-piece villain or
+a shape a spell turns someone into. A creature with `legendaryResistance`, `lairInitiative` or
+`signaturePoints` counts as a boss and is never met at random either.
+
 ### Positions: a fight on a board
 
 A fight is theatre of the mind until your block says what one cell of a board is worth. Declare
