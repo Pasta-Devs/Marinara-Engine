@@ -42,6 +42,8 @@ let summaries = 0;
 /** The history lines each automatic summary request was asked to summarize. */
 const summarizedLines: string[][] = [];
 let replies = 0;
+/** Runs while an automatic summary request waits for its answer. */
+let duringSummaryRequest: (() => Promise<void>) | null = null;
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
@@ -52,6 +54,7 @@ const provider = createServer(async (request, response) => {
         .split("Recent conversation:")
         .at(-1) ?? "";
     summarizedLines.push(log.match(/\b(?:Seed|Turn|Reply) \d+\./gu) ?? []);
+    await duringSummaryRequest?.();
     const content = JSON.stringify({ name: "Recap", summary: `Recap ${++summaries}` });
     response.writeHead(200, { "content-type": "application/json" });
     response.end(
@@ -260,6 +263,63 @@ try {
     );
     assert.deepEqual(uncoveredSent, [65, 67], "uncovered older messages are still sent word for word");
     assert.deepEqual(uncoveredBacklogs, [56, 58], "and counted as a backlog for Backfill");
+  }
+
+  // Automatic summaries turned off while the model writes one: the run saves nothing, hides nothing and leaves
+  // the setting off.
+  {
+    const stopped = await chats.create({
+      name: "Turned off mid-run",
+      mode: "roleplay",
+      characterIds: [alice.id],
+      connectionId: connection.id,
+      promptPresetId: preset.id,
+    });
+    assert(stopped);
+    for (let index = 1; index <= 64; index++) {
+      await chats.createMessage({
+        chatId: stopped.id,
+        role: index % 2 ? "user" : "assistant",
+        characterId: index % 2 ? null : alice.id,
+        content: `Seed ${index}.`,
+      });
+    }
+    await chats.patchMetadata(stopped.id, {
+      enableAgents: false,
+      enableTools: false,
+      automaticSummaryEnabled: true,
+      hideSummarisedMessages: true,
+      summaryTailMessages: 10,
+      summaryContextSize: 50,
+      summaryRunInterval: 5,
+    });
+    const before = summarizedLines.length;
+    duringSummaryRequest = async () => {
+      await app.inject({
+        method: "PATCH",
+        url: `/api/chats/${stopped.id}/metadata`,
+        payload: { automaticSummaryEnabled: false },
+      });
+    };
+    try {
+      await chats.createMessage({ chatId: stopped.id, role: "user", characterId: null, content: "Turn 1." });
+      const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: stopped.id } });
+      assert.equal(response.statusCode, 200, response.body);
+    } finally {
+      duringSummaryRequest = null;
+    }
+    assert.equal(summarizedLines.length, before + 1, "the run asked for a summary");
+    const stoppedRow = (await chats.getById(stopped.id))!;
+    const meta = (
+      typeof stoppedRow.metadata === "string" ? JSON.parse(stoppedRow.metadata) : (stoppedRow.metadata ?? {})
+    ) as Record<string, unknown>;
+    assert.equal(meta.automaticSummaryEnabled, false, "the setting stays off");
+    assert.equal((await chats.getSummaryEntries(stopped.id, stoppedRow.metadata)).length, 0, "no summary is saved");
+    const hidden = (await chats.listMessages(stopped.id)).filter((message) => {
+      const extra = typeof message.extra === "string" ? JSON.parse(message.extra) : (message.extra ?? {});
+      return extra.hiddenFromAI === true;
+    });
+    assert.equal(hidden.length, 0, "no message is hidden");
   }
 
   // Peek Prompt opens on the request sent for the last reply; `current` builds what the next one starts from.

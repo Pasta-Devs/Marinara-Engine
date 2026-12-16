@@ -14306,6 +14306,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let summaryEntries: ChatSummaryEntry[] = [];
           const shouldReviewSummary = requireAgentWriteApproval && !!newText;
           let hiddenMessageIds: string[] = [];
+          let turnedOffDuringRun = false;
           const updatedChat = await withChatMetadataPatchQueue(input.chatId, async () => {
             const [latestChatBeforeSummaryHide, latestMessagesBeforeSummaryHide] = await Promise.all([
               chats.getById(input.chatId),
@@ -14314,6 +14315,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             if (!latestChatBeforeSummaryHide) return null;
             // Summary entries live beside the metadata (#10629); the catch-up hiding needs them.
             const latestMetaBeforeSummaryHide = await withChatSummaryEntries(latestChatBeforeSummaryHide.metadata);
+            // Turned off while the model was answering: the user's newer choice wins, so nothing is saved or hidden
+            // and the setting is not switched back on.
+            if (!isAutomaticRoleplaySummaryEnabled(latestMetaBeforeSummaryHide)) {
+              turnedOffDuringRun = true;
+              return null;
+            }
             const existingEntriesBeforeSummaryHide = normalizeChatSummaryEntries(
               latestMetaBeforeSummaryHide.summaryEntries,
               {
@@ -14423,6 +14430,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           });
 
+          if (turnedOffDuringRun) return;
           if (updatedChat) {
             chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
