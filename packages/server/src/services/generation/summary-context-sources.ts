@@ -159,10 +159,10 @@ export interface SummaryLorebookEntry {
 }
 
 /**
- * Keyword-scan the summarized messages for lorebook entries, as a preview: every message counts whatever the
- * scan depths say, nothing is saved and decision statements read as no. Of the chat's timing only the delay
- * counts: an entry still delayed today was delayed then too, while today's cooldown and sticky turns belong to
- * the present, not to the range (#10946).
+ * Keyword-scan the summarized messages for lorebook entries, always-on (constant) ones included as agents get
+ * them. It is a preview: every message counts whatever the scan depths say, nothing is saved and decision
+ * statements read as no. Of the chat's timing only the delay counts: an entry still delayed today was delayed
+ * then too, while today's cooldown and sticky turns belong to the present, not to the range (#10946).
  */
 export async function scanSummaryLorebookEntries(args: {
   db: DB;
@@ -222,12 +222,9 @@ export async function scanSummaryLorebookEntries(args: {
       resolveContent: args.resolveContent,
     },
   );
-  return (
-    result.activatedEntries
-      // Keyword matches plus always-on (constant) entries, as agents get them (Ylli, 2026-12-16).
-      .filter((entry) => entry.content.trim())
-      .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }))
-  );
+  return result.activatedEntries
+    .filter((entry) => entry.content.trim())
+    .map((entry) => ({ id: entry.id, ...(entry.name ? { name: entry.name } : {}), content: entry.content.trim() }));
 }
 
 /** The user message of a summary request: the context block, the previous summaries, then the chat log. */
