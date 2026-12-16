@@ -201,6 +201,8 @@ try {
   const ylli = await characters.createPersona({ persona: { name: "Ylli", description: "The player." } });
   assert.ok(ylli);
   await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id], personaId: ylli.id });
+  const readExtra = (value: unknown): Record<string, any> =>
+    (typeof value === "string" ? JSON.parse(value) : (value ?? {})) as Record<string, any>;
   // A reply hidden from the Stranger (`/hide N Stranger`) stays out of the Stranger's story card.
   const hidden = await chats.createMessage({
     chatId: roleplay.id,
@@ -209,14 +211,18 @@ try {
     content: "Raven whispers the secret plan to you alone.",
   });
   await chats.updateMessageExtra(hidden!.id, { hiddenFromAICharacterIds: [stranger.id] });
+  // Texting Raven copies it into the linked chat, still hidden from the Stranger there.
+  await send({ characterId: raven.id, message: "Did you tell anyone?" });
+  const linkedCard = (await chats.listMessages(conversation.id)).find((row) =>
+    String(row.content).includes("secret plan"),
+  );
+  assert.deepEqual(readExtra(linkedCard?.extra).hiddenFromAICharacterIds, [stranger.id]);
   const unlinked = (await send({ characterId: stranger.id, message: "Who are you?" })).json() as Record<
     string,
     unknown
   >;
   assert.equal(unlinked.linked, false);
   assert.equal(unlinked.replyFor, stranger.id);
-  const readExtra = (value: unknown): Record<string, any> =>
-    (typeof value === "string" ? JSON.parse(value) : (value ?? {})) as Record<string, any>;
   const strangerChat = (await chats.getById(unlinked.chatId as string))!;
   assert.equal(strangerChat.name, "DM with Stranger");
   const strangerMeta =

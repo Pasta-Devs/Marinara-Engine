@@ -4,7 +4,11 @@ import {
   type RoleplayCommandActivity,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { parseExtra, isMessageHiddenFromAI } from "../../routes/generate/generate-route-utils.js";
+import {
+  getMessageHiddenFromAICharacterIds,
+  isMessageHiddenFromAI,
+  parseExtra,
+} from "../../routes/generate/generate-route-utils.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
@@ -131,6 +135,8 @@ async function ensureRoleplayContextCard(
     sourceText: string;
     targetCharId: string;
     dedupePerTarget: boolean;
+    /** The source row's `/hide N Name` list: the copy stays hidden from them in the Conversation too. */
+    hiddenFromAICharacterIds?: string[];
   },
 ) {
   const targetMessages = await chats.listMessages(args.targetChatId);
@@ -161,6 +167,7 @@ async function ensureRoleplayContextCard(
         sourceChatName: args.roleplayChat.name ?? null,
         sourceUserMessageId: args.sourceMessageId,
       },
+      ...(args.hiddenFromAICharacterIds?.length ? { hiddenFromAICharacterIds: args.hiddenFromAICharacterIds } : {}),
     },
   });
   // The user did act, in the Roleplay.
@@ -169,11 +176,6 @@ async function ensureRoleplayContextCard(
 }
 
 /** The Roleplay's linked Conversation, or null when it has none. */
-/** A reply hidden from one character (`/hide N Name`) must not reach that character through a DM's story card. */
-function hiddenFromCharacter(ids: unknown, characterId: string): boolean {
-  return Array.isArray(ids) && ids.includes(characterId);
-}
-
 async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<string | null> {
   const roleplay = await chats.getById(roleplayChatId);
   const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
@@ -184,10 +186,12 @@ async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): 
 /** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
 async function findOrCreateRoleplayDmChat(
   chats: ChatsStore,
-  args: { roleplayChat: ChatRow; targetCharId: string; targetName: string },
+  args: { roleplayChat: ChatRow; targetCharId: string; targetName: string; linkedChatId: string | null },
 ): Promise<{ chat: ChatRow; created: boolean }> {
   const existing = (await chats.list()).find((candidate) => {
     if (candidate.mode !== "conversation" || candidate.id === args.roleplayChat.id) return false;
+    // A DM thread later linked to the Roleplay is the shared chat now, not a private one.
+    if (candidate.id === args.linkedChatId) return false;
     const meta = parseExtra(candidate.metadata) as Record<string, unknown>;
     if (meta.dmOriginChatId !== args.roleplayChat.id) return false;
     if (typeof meta.dmTargetCharacterId === "string" && meta.dmTargetCharacterId !== args.targetCharId) return false;
@@ -237,8 +241,8 @@ export async function sendPersonaRoleplayDm(args: {
 
   // The linked Conversation, if the character is in it: only its characters can answer there. Otherwise the text
   // goes to the private chat, the same silent fallback as having no link.
-  const linkedId = args.private ? null : await linkedConversationOf(args.chats, roleplayChat.id);
-  const linkedChat = linkedId ? await args.chats.getById(linkedId) : null;
+  const linkedId = await linkedConversationOf(args.chats, roleplayChat.id);
+  const linkedChat = linkedId && !args.private ? await args.chats.getById(linkedId) : null;
   let targetChat: ChatRow;
   let created = false;
   if (linkedChat && parseChatCharacterIdsForDm(linkedChat.characterIds).includes(args.characterId)) {
@@ -248,6 +252,7 @@ export async function sendPersonaRoleplayDm(args: {
       roleplayChat,
       targetCharId: args.characterId,
       targetName: args.characterName,
+      linkedChatId: linkedId,
     }));
   }
 
@@ -258,7 +263,7 @@ export async function sendPersonaRoleplayDm(args: {
       (message) =>
         message.role === "assistant" &&
         !isMessageHiddenFromAI(message) &&
-        !hiddenFromCharacter(parseExtra(message.extra).hiddenFromAICharacterIds, args.characterId),
+        !getMessageHiddenFromAICharacterIds(message).includes(args.characterId),
     );
   const storyText =
     storySoFar && typeof storySoFar.id === "string"
@@ -287,6 +292,7 @@ export async function sendPersonaRoleplayDm(args: {
         sourceText: storyText,
         targetCharId: args.characterId,
         dedupePerTarget: isPrivate,
+        hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(storySoFar!),
       });
     }
     // The row says where it came from, so the Conversation reads the exchange as texting from the story (#10825).
@@ -382,6 +388,7 @@ async function runRoleplayDmCommand(
       sourceText: sourceUserText,
       targetCharId,
       dedupePerTarget,
+      hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(sourceUserMessage),
     });
   };
 
@@ -442,6 +449,7 @@ async function runRoleplayDmCommand(
     roleplayChat: { ...args.sourceChat, id: args.chatId },
     targetCharId,
     targetName,
+    linkedChatId: linkedConversationId,
   });
 
   let contextMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
