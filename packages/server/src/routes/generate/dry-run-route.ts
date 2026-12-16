@@ -113,6 +113,12 @@ import {
 } from "../../services/spatial-context/projection.js";
 import { buildImpersonateInstruction } from "../../services/conversation/impersonate-prompt.js";
 import { processLorebooks } from "../../services/lorebook/index.js";
+import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  markConversationOutletImagesUsed,
+  type ConversationOutlets,
+} from "../../services/generation/conversation-outlets.js";
 import { resolveLorebookScopeExclusions } from "../../services/lorebook/game-lorebook-scope.js";
 import { injectAtDepth } from "../../services/lorebook/prompt-injector.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
@@ -2158,6 +2164,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }));
     }
 
+    // The Conversation prompt's {{outlet::…}} placeholders, filled after the lorebook step below (#10934).
+    let conversationOutlets: ConversationOutlets | null = null;
+    let previewOutlets: Record<string, string> | undefined;
     if (chatMode === "conversation") {
       const customPrompt =
         typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
@@ -2174,8 +2183,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           .filter((name): name is string => Boolean(name))
           .join(", ") || "Character";
       const conversationPromptTemplate = customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
-      const renderedConversationPrompt = resolvePromptMacros(
+      conversationOutlets = deferConversationOutlets(promptMacroContext);
+      const renderedConversationPrompt = resolveMacros(
         conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
+        conversationOutlets.macroContext,
       );
       finalMessages = [
         {
@@ -2279,9 +2290,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         resolveContent: resolvePromptMacrosForLorebook,
         resolveDecisions: lorebookDecisions,
       });
+      if (conversationOutlets) {
+        lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
+        previewOutlets = lorebookResult.outlets;
+      }
       lorebookImageEntries = lorebookResult.imageEntries ?? [];
       previewLorebookScan = lorebookResult;
-      const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+      // A Conversation prompt's unplaced Outlet entries join the Lore block, as in the live route.
+      const loreContent = [
+        lorebookResult.worldInfoBefore,
+        lorebookResult.worldInfoAfter,
+        conversationOutlets?.unplaced(lorebookResult.outlets),
+      ]
         .filter((content): content is string => typeof content === "string" && content.length > 0)
         .join("\n");
       if (loreContent) {
@@ -2295,6 +2315,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         noteDepthEntries(lorebookResult.depthEntries);
       }
     }
+    // Without the lorebook step the Outlets stay empty, as they would with no active entry.
+    finalMessages = fillConversationOutletMessages(finalMessages, conversationOutlets, previewOutlets);
 
     // Like the live route: whenever the preset assembler didn't run (Conversation and Game skip it), inject here.
     if (!assemblerInjectedAdvancedPrompts) {

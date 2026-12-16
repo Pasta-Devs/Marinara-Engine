@@ -1135,6 +1135,12 @@ import {
   type ConversationRelocationMacroKey,
 } from "../services/generation/conversation-context-macros.js";
 import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  markConversationOutletImagesUsed,
+  type ConversationOutlets,
+} from "../services/generation/conversation-outlets.js";
+import {
   collectPastReasoningMetadata,
   limitPastReasoningMetadata,
   readChatCompletionsReasoningMetadata,
@@ -3539,6 +3545,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let conversationCrossChatAwarenessEnabled = false;
         let conversationScopesAwarenessToResponder = false;
         let conversationLorebookBlockValue = "";
+        // The Conversation prompt's {{outlet::…}} placeholders, filled once its lorebook scan is known (#10934).
+        let conversationOutlets: ConversationOutlets | null = null;
         let conversationMemoriesBlockValue = "";
         let conversationReplyRulesBlockValue = "";
         const buildConversationRelocationValues = (
@@ -4693,9 +4701,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ? conversationPromptTemplate
               : conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList)
           ).replace(/\{\{userName\}\}/g, personaName);
+          // The lorebook scan runs after this render (per responder in Individual groups), so Outlets render as
+          // placeholders the lorebook injection below fills (#10934).
+          conversationOutlets = deferConversationOutlets(promptMacroContext);
           const renderedConversationPrompt = resolveMacros(
             aliasedConversationPrompt,
-            promptMacroContext,
+            conversationOutlets.macroContext,
             // Defer {{#if}} blocks that test a relocation macro — their value is
             // filled in later; the decode pass below evaluates them (#3448).
             {
@@ -4974,8 +4985,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             } else {
               const lorebookResult = await scanConversationLorebooks(promptCharacterIds);
+              lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
               lorebookPromptScanResult = lorebookResult;
-              const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+              finalMessages = fillConversationOutletMessages(
+                finalMessages,
+                conversationOutlets,
+                lorebookResult.outlets,
+              );
+              // Outlet entries the prompt doesn't place join the Lore block instead of being lost.
+              const loreContent = [
+                lorebookResult.worldInfoBefore,
+                lorebookResult.worldInfoAfter,
+                conversationOutlets?.unplaced(lorebookResult.outlets),
+              ]
                 .filter(Boolean)
                 .join("\n");
               if (loreContent) {
@@ -9452,19 +9474,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           targetCharId: string | null,
           messages: GenerationPromptMessage[],
         ): Promise<GenerationPromptMessage[]> => {
-          if (!deferConversationLorebookScanToResponder || !targetCharId) return messages;
+          if (!deferConversationLorebookScanToResponder) return messages;
+          if (!targetCharId) return fillConversationOutletMessages(messages, conversationOutlets, undefined);
 
           const lorebookResult = await scanConversationLorebooks([targetCharId], { previewOnly: true });
+          lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
           conversationLorebookScansByResponder.set(targetCharId, lorebookResult);
 
-          const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+          const loreContent = [
+            lorebookResult.worldInfoBefore,
+            lorebookResult.worldInfoAfter,
+            conversationOutlets?.unplaced(lorebookResult.outlets),
+          ]
             .filter(Boolean)
             .join("\n");
           const loreBlock = loreContent ? wrapContent(loreContent, "Lore", wrapFormat) : "";
-          let prepared = messages.map((message) => ({
-            ...message,
-            content: message.content.split(INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN).join(loreBlock),
-          }));
+          let prepared = fillConversationOutletMessages(messages, conversationOutlets, lorebookResult.outlets).map(
+            (message) => ({
+              ...message,
+              content: message.content.split(INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN).join(loreBlock),
+            }),
+          );
 
           if (loreBlock && !conversationContextMacroSlots.lorebook) {
             const firstUserIdx = prepared.findIndex(
