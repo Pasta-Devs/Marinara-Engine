@@ -54,6 +54,8 @@ const provider = createServer(async (request, response) => {
         .split("Recent conversation:")
         .at(-1) ?? "";
     summarizedLines.push(log.match(/\b(?:Seed|Turn|Reply) \d+\./gu) ?? []);
+    // Automatic runs carry the Context Sources block too: the chat's cast comes first (#10946).
+    assert.match(String(body.messages.at(-1)?.content ?? ""), /^<characters_in_chat>\n[\s\S]*- Alice\n/u);
     await duringSummaryRequest?.();
     const content = JSON.stringify({ name: "Recap", summary: `Recap ${++summaries}` });
     response.writeHead(200, { "content-type": "application/json" });

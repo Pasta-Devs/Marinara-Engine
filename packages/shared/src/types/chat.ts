@@ -8,6 +8,7 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
 import type { SpotifySourceType } from "./spotify.js";
@@ -275,6 +276,25 @@ export interface ChatSummaryPromptSettings {
    * the prompt sends word for word. Off by default, so prompts don't change on their own.
    */
   includeSummaryHeaders?: boolean;
+  /** What the summary model is given besides the prompt and the chat log (#10946). */
+  contextSources?: ChatSummaryContextSources;
+}
+
+/**
+ * The context a Roleplay Chat Summary request carries, chosen like an agent's Context Sources (#10946).
+ * Every request also lists all of the chat's characters, whatever is chosen here.
+ */
+export interface ChatSummaryContextSources {
+  /** Cards of every character in the chat, disabled ones included. */
+  characters: AgentCardContextMode;
+  persona: AgentCardContextMode;
+  trackerData: boolean;
+  /** The picked Tracker Data sections; null sends all of them. */
+  trackerDataSections: AgentTrackerDataSection[] | null;
+  /** Lorebook entries a keyword scan of the summarized messages activates. */
+  lorebookEntries: boolean;
+  /** The chat's current author notes, as the Lorebook Keeper gets them. */
+  authorNotes: boolean;
 }
 
 /** Rolling summary entry category. Extensible beyond rolling summaries later. */
@@ -429,6 +449,8 @@ export interface ChatMetadata {
   summaryPreviousCount?: number | null;
   /** Per-chat override for `ChatSummaryPromptSettings.includeSummaryHeaders`. Null/omitted inherits the global default. */
   summaryIncludeHeaders?: boolean | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.contextSources`. Null/omitted inherits the global default. */
+  summaryContextSources?: ChatSummaryContextSources | null;
   /**
    * When true, the automatic roleplay rolling summary hides the
    * messages it summarized (hiddenFromAI=true) except the most-recent

@@ -209,6 +209,7 @@ import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
   resolveEffectiveChatSummaryIncludeHeaders,
+  resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   DEFAULT_AGENT_MAX_TOKENS,
@@ -1016,6 +1017,7 @@ import {
   withoutRetiredChatSummaryAgentIds,
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
+import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -14253,6 +14255,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             rangeEndIndex: autoRangeEndIndex,
             macroSources: [rawSummaryPrompt],
             model: summaryModel,
+            contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
           });
           const chatLog = formatRoleplaySummaryChatLog(
             summaryContext.resolveHistoryMessages(selectedMessages),
@@ -14273,14 +14276,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const previousSummaryText = previousEntries
             .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
             .join("\n\n");
-          const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },
             {
               role: "user",
-              content:
-                (previousSummaryText ? `${previousSummaryLabel}:\n${previousSummaryText}\n\n` : "") +
-                `Recent conversation:\n${chatLog}`,
+              content: formatRoleplaySummaryRequestContent({
+                contextBlock: summaryContext.contextBlock,
+                previousSummaryText,
+                previousSummaryCount: previousEntries.length,
+                chatLog,
+              }),
             },
           ];
           const summaryDebugMode = requestDebug || isDebugAgentsEnabled();

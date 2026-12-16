@@ -1,8 +1,10 @@
-import type { MacroContext } from "@marinara-engine/shared";
+import { resolveMacros, type ChatSummaryContextSources, type MacroContext } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../chat-user-identity.js";
 import { cardPromptText } from "../prompt/card-text.js";
+import { loadCharacterPromptInfo } from "./character-prompt-context.js";
+import { buildSummaryContextBlock, type SummaryPersonaContext } from "./summary-context-sources.js";
 import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
@@ -30,6 +32,8 @@ export interface RoleplaySummaryPromptContext {
   messageNumbers: Map<string, number>;
   /** Resolve per-message macros (such as {{char}} and {{user}}) against each message's own speaker. */
   resolveHistoryMessages: <T extends SummaryContextMessage>(messages: readonly T[]) => T[];
+  /** The Context Sources block for the request's user message; empty when no sources were asked for. */
+  contextBlock: string;
 }
 
 /**
@@ -83,6 +87,8 @@ export async function buildRoleplaySummaryPromptContext(args: {
   rangeEndIndex?: number;
   macroSources?: readonly string[];
   model?: string;
+  /** Summarize, Range, Backfill and automatic runs pass these; Combine does not, so it gets no context block. */
+  contextSources?: ChatSummaryContextSources;
 }): Promise<RoleplaySummaryPromptContext> {
   const charStore = createCharactersStorage(args.db);
   const allCharacterIds = parseCharacterIds(args.chat.characterIds ?? null);
@@ -192,10 +198,42 @@ export async function buildRoleplaySummaryPromptContext(args: {
     });
   };
 
+  let contextBlock = "";
+  if (args.contextSources) {
+    const sources = args.contextSources;
+    // Every character in the chat, disabled ones too: a Backfill may cover a scene they were in (#10946).
+    const roster = allCharacterIds.map((id) => ({ id, name: characterNames.get(id) ?? "" }));
+    const characterCards =
+      sources.characters === "off"
+        ? []
+        : await loadCharacterPromptInfo({
+            chars: charStore,
+            characterIds: allCharacterIds,
+            chatMode: args.chat.mode ?? "roleplay",
+            chatId: args.chat.id,
+          });
+    const resolvePersonaText = (value: string | undefined) =>
+      value?.includes("{{") ? resolveMacros(value, macroContext).trim() : (value ?? "").trim();
+    const persona: SummaryPersonaContext | null =
+      identity && sources.persona !== "off"
+        ? {
+            name: personaName,
+            description: resolvePersonaText(personaDescription),
+            personality: resolvePersonaText(personaFields?.personality) || undefined,
+            backstory: resolvePersonaText(personaFields?.backstory) || undefined,
+            appearance: resolvePersonaText(personaFields?.appearance) || undefined,
+            scenario: resolvePersonaText(personaFields?.scenario) || undefined,
+            publicFace: resolvePersonaText(personaFields?.publicFace) || undefined,
+          }
+        : null;
+    contextBlock = buildSummaryContextBlock({ sources, characters: roster, characterCards, persona });
+  }
+
   return {
     macroContext,
     messageNumbers,
     resolveHistoryMessages,
+    contextBlock,
     chatLogOptions: {
       messageNumbers,
       characterNames,
