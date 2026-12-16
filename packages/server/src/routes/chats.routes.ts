@@ -308,6 +308,8 @@ import {
   selectPreviousSummaryEntries,
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
+import { PersonaDmError, sendPersonaRoleplayDm } from "../services/generation/roleplay-dm-command-runtime.js";
+import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -2828,6 +2830,47 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     await storage.connectChats(req.params.id, targetChatId);
     return { connected: true, chatId: req.params.id, targetChatId };
+  });
+
+  // The player texts a character from a Roleplay (/dm, #10937). The client asks for the reply afterwards.
+  app.post<{ Params: { id: string } }>("/:id/persona-dm", async (req, reply) => {
+    const body = (req.body ?? {}) as { characterId?: unknown; message?: unknown; private?: unknown };
+    if (typeof body.characterId !== "string" || !body.characterId) {
+      return reply.status(400).send({ error: "characterId is required" });
+    }
+    if (typeof body.message !== "string" || !body.message.trim()) {
+      return reply.status(400).send({ error: "message is required" });
+    }
+    const chat = await storage.getById(req.params.id);
+    if (!chat || chat.mode !== "roleplay") return notFound(reply, "Roleplay chat not found");
+    // Anyone in the story or in its linked Conversation.
+    const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;
+    const reachable = new Set([
+      ...parseChatCharacterIdsForDm(chat.characterIds),
+      ...(linked?.mode === "conversation" ? parseChatCharacterIdsForDm(linked.characterIds) : []),
+    ]);
+    if (!reachable.has(body.characterId)) {
+      return reply.status(400).send({ error: "That character is not in this Roleplay or its linked chat" });
+    }
+    const charactersStore = createCharactersStorage(app.db);
+    const character = await charactersStore.getById(body.characterId);
+    const characterName = character ? readCharacterNameFromRow(character) : "";
+    if (!characterName) return notFound(reply, "Character not found");
+    const persona = await resolveChatUserIdentity(charactersStore, chat);
+    try {
+      return await sendPersonaRoleplayDm({
+        chats: storage,
+        roleplayChatId: chat.id,
+        characterId: body.characterId,
+        characterName,
+        personaName: persona?.name?.trim() || "User",
+        message: body.message,
+        private: body.private === true,
+      });
+    } catch (error) {
+      if (error instanceof PersonaDmError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
   });
 
   // Disconnect a chat from its partner

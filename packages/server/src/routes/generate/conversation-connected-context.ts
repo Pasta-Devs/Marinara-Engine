@@ -1,4 +1,4 @@
-import { getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
+import { getRoleplayPersonaDm, getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
@@ -7,8 +7,11 @@ import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { parseExtra, parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
-const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) =>
-  getRoleplayStoryInfluence(parseExtra(message.extra)) !== null;
+/** Rows the Roleplay keeps for what crossed the link: the Conversation already has these as its own messages. */
+const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) => {
+  const extra = parseExtra(message.extra);
+  return getRoleplayStoryInfluence(extra) !== null || getRoleplayPersonaDm(extra) !== null;
+};
 
 type ConnectedChatRow = {
   id: string;

@@ -1,0 +1,205 @@
+// The player texts a character from a Roleplay (/dm, #10937), through the real routes: the linked Conversation gets a
+// "From <roleplay>" card and the player's text, the Roleplay gets a row the narrator reads, the character's reply reads
+// the exchange as texting from the story, and `private` opens a 1:1 chat instead.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "marinara-roleplay-persona-dm-"));
+process.env.DATA_DIR = dir;
+process.env.FILE_STORAGE_DIR = join(dir, "storage");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
+
+const extraOf = (row: { extra?: unknown }) =>
+  (typeof row.extra === "string" ? JSON.parse(row.extra) : (row.extra ?? {})) as Record<string, any>;
+
+const prompts: string[] = [];
+const provider = createServer(async (req, res) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  prompts.push(JSON.stringify(body.messages));
+  const content = "On my way.";
+  if (body.stream) {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`);
+    res.end(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  } else {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }),
+    );
+  }
+});
+
+const db = await getDB();
+const chats = createChatsStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
+await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
+try {
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  assert.ok(address && typeof address === "object");
+  const connection = await createConnectionsStorage(db).create({
+    name: "Local fixture",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+    maxContext: 8192,
+    maxContextSource: "server",
+  });
+  assert.ok(connection);
+  const characters = createCharactersStorage(db);
+  const raven = await characters.create(characterDataSchema.parse({ name: "Raven" }));
+  const stranger = await characters.create(characterDataSchema.parse({ name: "Stranger" }));
+  assert.ok(raven && stranger);
+  const roleplay = await chats.create({
+    name: "Café RP",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  const conversation = await chats.create({
+    name: "Café texts",
+    mode: "conversation",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(roleplay && conversation);
+  await chats.connectChats(roleplay.id, conversation.id);
+  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  const narration = await chats.createMessage({
+    chatId: roleplay.id,
+    role: "assistant",
+    characterId: null,
+    content: "*The café is quiet. Raven left an hour ago.*",
+  });
+  assert.ok(narration);
+
+  const send = (payload: Record<string, unknown>) =>
+    app.inject({ method: "POST", url: `/api/chats/${roleplay.id}/persona-dm`, payload });
+
+  // Not someone in the story or the linked chat, or nothing to say: refused, nothing written.
+  assert.equal((await send({ characterId: stranger.id, message: "Hi" })).statusCode, 400);
+  assert.equal((await send({ characterId: raven.id, message: "  " })).statusCode, 400);
+  assert.equal((await chats.listMessages(conversation.id)).length, 0);
+
+  const sent = await send({ characterId: raven.id, message: "Where are you?" });
+  assert.equal(sent.statusCode, 200, sent.body);
+  const result = sent.json() as Record<string, unknown>;
+  assert.equal(result.chatId, conversation.id);
+  assert.equal(result.linked, true);
+
+  // The Conversation: where the story stands, then the player's text.
+  const rows = await chats.listMessages(conversation.id);
+  assert.deepEqual(
+    rows.map(({ role, content }) => ({ role, content })),
+    [
+      { role: "system", content: "*The café is quiet. Raven left an hour ago.*" },
+      { role: "user", content: "Where are you?" },
+    ],
+  );
+  assert.equal(extraOf(rows[0]!).roleplayDmContext.sourceChatName, "Café RP");
+  assert.deepEqual(extraOf(rows[1]!).roleplayDmOrigin, {
+    sourceChatId: roleplay.id,
+    sourceMessageId: narration.id,
+    fromPersona: true,
+    characterId: raven.id,
+  });
+
+  // The Roleplay: a row in the narrator's bracket form that opens the text.
+  const storyRow = (await chats.listMessages(roleplay.id)).at(-1)!;
+  assert.equal(storyRow.role, "system");
+  assert.equal(storyRow.content, "[Text message from User to Raven]\nWhere are you?\n[End of text message]");
+  assert.deepEqual(extraOf(storyRow).roleplayPersonaDm, {
+    chatId: conversation.id,
+    messageId: rows[1]!.id,
+    characterId: raven.id,
+    characterName: "Raven",
+    private: false,
+  });
+
+  // Raven's reply reads the exchange as texting that started in the story, and doesn't see the player's own text
+  // twice as a Roleplay line.
+  const reply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: conversation.id, forCharacterId: raven.id },
+  });
+  assert.equal(reply.statusCode, 200, reply.body);
+  const conversationPrompt = prompts.at(-1)!;
+  assert.ok(
+    conversationPrompt.includes(
+      'This exchange started with a text the user sent Raven from the roleplay \\"Café RP\\"',
+    ),
+    conversationPrompt,
+  );
+  assert.ok(!conversationPrompt.includes("[Text message from User to Raven]"), conversationPrompt);
+
+  // The narrator reads the text in history on the next turn.
+  const turn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: roleplay.id, userMessage: "*I put my phone away.*" },
+  });
+  assert.equal(turn.statusCode, 200, turn.body);
+  const roleplayPrompt = prompts.find((prompt) => prompt.includes("I put my phone away"));
+  assert.ok(roleplayPrompt?.includes("[Text message from User to Raven]\\nWhere are you?"), roleplayPrompt);
+
+  // `private`: a 1:1 chat with Raven, reused the next time, with the story card only once per narrator reply.
+  const first = (await send({ characterId: raven.id, message: "Just us.", private: true })).json() as Record<
+    string,
+    unknown
+  >;
+  assert.equal(first.linked, false);
+  assert.equal(first.created, true);
+  const again = (await send({ characterId: raven.id, message: "Still there?", private: true })).json() as Record<
+    string,
+    unknown
+  >;
+  assert.equal(again.chatId, first.chatId);
+  assert.equal(again.created, false);
+  const privateChat = (await chats.getById(first.chatId as string))!;
+  assert.equal(privateChat.name, "DM with Raven");
+  const privateRows = await chats.listMessages(privateChat.id);
+  assert.equal(privateRows.filter((row) => row.role === "system").length, 1);
+  assert.deepEqual(
+    privateRows.filter((row) => row.role === "user").map((row) => row.content),
+    ["Just us.", "Still there?"],
+  );
+  assert.equal(
+    (await chats.listMessages(conversation.id)).filter((row) => row.role === "user").length,
+    1,
+    "the linked Conversation got nothing from the private texts",
+  );
+} finally {
+  provider.closeAllConnections();
+  if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));
+  await app.close();
+  await closeDB();
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log("roleplay-persona-dm-route: ok");

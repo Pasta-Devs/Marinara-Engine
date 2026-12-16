@@ -1,4 +1,4 @@
-import type { RoleplayCommandActivity } from "@marinara-engine/shared";
+import { formatRoleplayPersonaDmText, type RoleplayCommandActivity } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { parseExtra, isMessageHiddenFromAI } from "../../routes/generate/generate-route-utils.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
@@ -111,6 +111,211 @@ async function patchDmActivity(
   }
 }
 
+/**
+ * Puts the Roleplay message a DM answers into the DM chat once, as a "From <roleplay>" context card (system row)
+ * rather than a copy in the user's name, which read as if the user had typed it there (#10820). Rows from before that
+ * are user rows with the same roleplayDmSource* extras, so they still count as the copy and a swipe adds no second one.
+ */
+async function ensureRoleplayContextCard(
+  chats: ChatsStore,
+  args: {
+    targetChatId: string;
+    roleplayChat: ChatRow;
+    sourceMessageId: string;
+    sourceText: string;
+    targetCharId: string;
+    dedupePerTarget: boolean;
+  },
+) {
+  const targetMessages = await chats.listMessages(args.targetChatId);
+  const alreadyMirrored = targetMessages.some((message) => {
+    const extra = parseExtra(message.extra) as Record<string, unknown>;
+    if (
+      extra.roleplayDmSourceChatId !== args.roleplayChat.id ||
+      extra.roleplayDmSourceUserMessageId !== args.sourceMessageId
+    ) {
+      return false;
+    }
+    return !args.dedupePerTarget || extra.roleplayDmTargetCharacterId === args.targetCharId;
+  });
+  if (alreadyMirrored) return null;
+
+  // The tag goes in with the row: an untagged system row would reach the model as a plain instruction.
+  const contextMsg = await chats.createMessage({
+    chatId: args.targetChatId,
+    role: "system",
+    characterId: null,
+    content: args.sourceText,
+    extra: {
+      roleplayDmSourceChatId: args.roleplayChat.id,
+      roleplayDmSourceUserMessageId: args.sourceMessageId,
+      roleplayDmTargetCharacterId: args.targetCharId,
+      roleplayDmContext: {
+        sourceChatId: args.roleplayChat.id,
+        sourceChatName: args.roleplayChat.name ?? null,
+        sourceUserMessageId: args.sourceMessageId,
+      },
+    },
+  });
+  // The user did act, in the Roleplay.
+  recordUserActivity(args.targetChatId);
+  return contextMsg;
+}
+
+/** The Roleplay's linked Conversation, or null when it has none. */
+async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): Promise<string | null> {
+  const roleplay = await chats.getById(roleplayChatId);
+  const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
+  const connected = connectedId ? await chats.getById(connectedId) : null;
+  return connected?.mode === "conversation" ? connected.id : null;
+}
+
+/** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
+async function findOrCreateRoleplayDmChat(
+  chats: ChatsStore,
+  args: { roleplayChat: ChatRow; targetCharId: string; targetName: string },
+): Promise<{ chat: ChatRow; created: boolean }> {
+  const existing = (await chats.list()).find((candidate) => {
+    if (candidate.mode !== "conversation" || candidate.id === args.roleplayChat.id) return false;
+    const meta = parseExtra(candidate.metadata) as Record<string, unknown>;
+    if (meta.dmOriginChatId !== args.roleplayChat.id) return false;
+    if (typeof meta.dmTargetCharacterId === "string" && meta.dmTargetCharacterId !== args.targetCharId) return false;
+    return parseChatCharacterIdsForDm(candidate.characterIds).includes(args.targetCharId);
+  });
+  if (existing) return { chat: existing, created: false };
+  const chat = await chats.create({
+    name: `DM with ${args.targetName}`,
+    mode: "conversation",
+    characterIds: [args.targetCharId],
+    groupId: null,
+    personaId: typeof args.roleplayChat.personaId === "string" ? args.roleplayChat.personaId : null,
+    promptPresetId: null,
+    connectionId: typeof args.roleplayChat.connectionId === "string" ? args.roleplayChat.connectionId : null,
+  });
+  if (!chat) throw new Error("Failed to create DM conversation");
+  return { chat, created: true };
+}
+
+export class PersonaDmError extends Error {}
+
+/**
+ * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation, or with
+ * `private` (or no linked chat) to a 1:1 chat with the character, after a "From <roleplay>" card with the latest
+ * narrator reply. The Roleplay gets a row with the text in the narrator's bracket form; nothing is generated here,
+ * the client asks for the character's reply.
+ */
+export async function sendPersonaRoleplayDm(args: {
+  chats: ChatsStore;
+  roleplayChatId: string;
+  characterId: string;
+  characterName: string;
+  personaName: string;
+  message: string;
+  private?: boolean;
+}) {
+  const text = stripConversationPromptTimestamps(args.message).trim().slice(0, 4000);
+  if (!text) throw new PersonaDmError("message is required");
+  const roleplayChat = await args.chats.getById(args.roleplayChatId);
+  if (!roleplayChat || roleplayChat.mode !== "roleplay") throw new PersonaDmError("Roleplay chat not found");
+
+  const linkedId = args.private ? null : await linkedConversationOf(args.chats, roleplayChat.id);
+  let targetChat: ChatRow;
+  let created = false;
+  if (linkedId) {
+    targetChat = (await args.chats.getById(linkedId))!;
+  } else {
+    ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
+      roleplayChat,
+      targetCharId: args.characterId,
+      targetName: args.characterName,
+    }));
+  }
+
+  const roleplayMessages = await args.chats.listMessages(roleplayChat.id);
+  const storySoFar = [...roleplayMessages]
+    .reverse()
+    .find((message) => message.role === "assistant" && !isMessageHiddenFromAI(message));
+  const storyText =
+    storySoFar && typeof storySoFar.id === "string"
+      ? stripConversationPromptTimestamps(String(storySoFar.content ?? ""))
+          .trim()
+          .slice(0, 4000)
+      : "";
+
+  let sent: Awaited<ReturnType<ChatsStore["createMessage"]>>;
+  try {
+    if (!linkedId) {
+      await args.chats.patchMetadata(targetChat.id, {
+        dmOriginChatId: roleplayChat.id,
+        dmOriginChatName: roleplayChat.name ?? null,
+        dmTargetCharacterId: args.characterId,
+        roleplayDmThread: true,
+      });
+    }
+    if (storyText) {
+      await ensureRoleplayContextCard(args.chats, {
+        targetChatId: targetChat.id,
+        roleplayChat,
+        sourceMessageId: storySoFar!.id as string,
+        sourceText: storyText,
+        targetCharId: args.characterId,
+        dedupePerTarget: !linkedId,
+      });
+    }
+    // The row says where it came from, so the Conversation reads the exchange as texting from the story (#10825).
+    sent = await args.chats.createMessage({
+      chatId: targetChat.id,
+      role: "user",
+      characterId: null,
+      content: text,
+      extra: {
+        roleplayDmOrigin: {
+          sourceChatId: roleplayChat.id,
+          sourceMessageId: typeof storySoFar?.id === "string" ? storySoFar.id : null,
+          fromPersona: true,
+          characterId: args.characterId,
+        },
+      },
+    });
+  } catch (error) {
+    if (created) await args.chats.remove(targetChat.id).catch(() => undefined);
+    throw error;
+  }
+  if (typeof sent?.id !== "string") throw new Error("Failed to save the DM");
+  recordUserActivity(targetChat.id);
+
+  const storyRow = await args.chats.createMessage({
+    chatId: roleplayChat.id,
+    role: "system",
+    characterId: null,
+    content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
+    extra: {
+      roleplayPersonaDm: {
+        chatId: targetChat.id,
+        messageId: sent.id,
+        characterId: args.characterId,
+        characterName: args.characterName,
+        private: !linkedId,
+      },
+    },
+  });
+  logger.info(
+    "[commands] Persona DM to %s posted to %s chat %s from roleplay %s",
+    args.characterName,
+    linkedId ? "linked" : "private",
+    targetChat.id,
+    roleplayChat.id,
+  );
+  return {
+    chatId: targetChat.id,
+    chatName: targetChat.name ?? `DM with ${args.characterName}`,
+    created,
+    linked: Boolean(linkedId),
+    messageId: sent.id,
+    storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,
+  };
+}
+
 async function runRoleplayDmCommand(
   command: DirectMessageCommand,
   args: Parameters<typeof handleRoleplayDmCommand>[0],
@@ -134,45 +339,17 @@ async function runRoleplayDmCommand(
         .slice(0, 4000)
     : "";
 
-  // The DM chat keeps the Roleplay message the DM answers, as a context card (system row) rather than a copy in the
-  // user's name, which read as if the user had typed it there (#10820). Rows from before that are user rows with the
-  // same roleplayDmSource* extras, so they still count as the copy and a swipe adds no second one.
+  // The DM below then makes the character the last speaker, as before.
   const ensureSourceContextMessage = async (targetChatId: string, dedupePerTarget: boolean) => {
-    if (!sourceUserMessage?.id || !sourceUserText) return null;
-
-    const targetMessages = await args.chats.listMessages(targetChatId);
-    const alreadyMirrored = targetMessages.some((message) => {
-      const extra = parseExtra(message.extra) as Record<string, unknown>;
-      if (
-        extra.roleplayDmSourceChatId !== args.chatId ||
-        extra.roleplayDmSourceUserMessageId !== sourceUserMessage.id
-      ) {
-        return false;
-      }
-      return !dedupePerTarget || extra.roleplayDmTargetCharacterId === targetCharId;
+    if (typeof sourceUserMessage?.id !== "string" || !sourceUserText) return null;
+    return ensureRoleplayContextCard(args.chats, {
+      targetChatId,
+      roleplayChat: { ...args.sourceChat, id: args.chatId },
+      sourceMessageId: sourceUserMessage.id,
+      sourceText: sourceUserText,
+      targetCharId,
+      dedupePerTarget,
     });
-    if (alreadyMirrored) return null;
-
-    // The tag goes in with the row: an untagged system row would reach the model as a plain instruction.
-    const contextMsg = await args.chats.createMessage({
-      chatId: targetChatId,
-      role: "system",
-      characterId: null,
-      content: sourceUserText,
-      extra: {
-        roleplayDmSourceChatId: args.chatId,
-        roleplayDmSourceUserMessageId: sourceUserMessage.id,
-        roleplayDmTargetCharacterId: targetCharId,
-        roleplayDmContext: {
-          sourceChatId: args.chatId,
-          sourceChatName: args.sourceChat.name ?? null,
-          sourceUserMessageId: sourceUserMessage.id,
-        },
-      },
-    });
-    // The user did act, in the Roleplay; the DM below then makes the character the last speaker, as before.
-    recordUserActivity(targetChatId);
-    return contextMsg;
   };
 
   // The DM row says where it came from, so the Conversation can tell a reply thread to a Roleplay DM (#10825).
@@ -188,10 +365,7 @@ async function runRoleplayDmCommand(
     }));
   };
 
-  const freshChat = await args.chats.getById(args.chatId);
-  const connectedId = typeof freshChat?.connectedChatId === "string" ? freshChat.connectedChatId : null;
-  const connectedChat = connectedId ? await args.chats.getById(connectedId) : null;
-  const linkedConversationId = connectedChat?.mode === "conversation" ? connectedChat.id : null;
+  const linkedConversationId = await linkedConversationOf(args.chats, args.chatId);
 
   // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937).
   if (linkedConversationId && command.to !== "private") {
@@ -231,28 +405,11 @@ async function runRoleplayDmCommand(
     return;
   }
 
-  const allChatsList = await args.chats.list();
-  const existingDmChat = allChatsList.find((candidate) => {
-    if (candidate.mode !== "conversation" || candidate.id === args.chatId) return false;
-    const meta = parseExtra(candidate.metadata) as Record<string, unknown>;
-    if (meta.dmOriginChatId !== args.chatId) return false;
-    if (typeof meta.dmTargetCharacterId === "string" && meta.dmTargetCharacterId !== targetCharId) return false;
-    return parseChatCharacterIdsForDm(candidate.characterIds).includes(targetCharId);
+  const { chat: targetChat, created: createdNewChat } = await findOrCreateRoleplayDmChat(args.chats, {
+    roleplayChat: { ...args.sourceChat, id: args.chatId },
+    targetCharId,
+    targetName,
   });
-
-  const createdNewChat = !existingDmChat;
-  const targetChat =
-    existingDmChat ??
-    (await args.chats.create({
-      name: `DM with ${targetName}`,
-      mode: "conversation",
-      characterIds: [targetCharId],
-      groupId: null,
-      personaId: typeof args.sourceChat.personaId === "string" ? args.sourceChat.personaId : null,
-      promptPresetId: null,
-      connectionId: typeof args.sourceChat.connectionId === "string" ? args.sourceChat.connectionId : null,
-    }));
-  if (!targetChat) throw new Error("Failed to create DM conversation");
 
   let contextMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
   let dmMessage: Awaited<ReturnType<ChatsStore["createMessage"]>> | null = null;
