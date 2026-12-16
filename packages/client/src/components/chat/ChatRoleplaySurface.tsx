@@ -1630,6 +1630,10 @@ export function ChatRoleplaySurface({
     typeof chatMeta.summaryRunInterval === "number" && Number.isFinite(chatMeta.summaryRunInterval)
       ? chatMeta.summaryRunInterval
       : undefined;
+  const summaryReadBehind =
+    typeof chatMeta.summaryReadBehind === "number" && Number.isFinite(chatMeta.summaryReadBehind)
+      ? chatMeta.summaryReadBehind
+      : undefined;
   const summaryMaxTokens =
     typeof chatMeta.summaryMaxTokens === "number" && Number.isFinite(chatMeta.summaryMaxTokens)
       ? chatMeta.summaryMaxTokens
@@ -1795,6 +1799,7 @@ export function ChatRoleplaySurface({
             semanticSummaryMinSimilarity={semanticSummaryRetrievalSettings.semanticSummaryMinSimilarity}
             activeAgentIds={summaryActiveAgentIds}
             summaryRunInterval={summaryRunInterval}
+            summaryReadBehind={summaryReadBehind}
             hideSummarisedMessages={hideSummarisedMessages}
             summaryTailMessages={summaryTailMessages}
             automaticSummariesAvailable={chatMode === "roleplay"}

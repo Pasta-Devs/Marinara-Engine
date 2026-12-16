@@ -287,6 +287,8 @@ export interface ChatSummaryEntry {
   kind: ChatSummaryEntryKind;
   origin: ChatSummaryEntryOrigin;
   title: string;
+  /** When in the story the summarized messages take place ("Day 1, evening"). Omitted when unknown. */
+  timeframe?: string;
   content: string;
   enabled: boolean;
   sourceMode: ChatSummaryEntrySource;
@@ -337,6 +339,21 @@ export function normalizeSummaryTailMessages(value: unknown): number {
   if (!Number.isFinite(parsed) || parsed < MIN) return MIN;
   return parsed;
 }
+
+/**
+ * Bounds for `ChatMetadata.summaryReadBehind`: how many of the newest assistant replies an automatic
+ * Roleplay summary waits behind, like Lorebook Keeper's Read Behind. The default 1 keeps the newest reply
+ * out until the next one arrives, so a swipe never replaces a reply a fresh summary already covers.
+ */
+export const SUMMARY_READ_BEHIND = { MIN: 0, MAX: 20, DEFAULT: 1 } as const;
+
+export function normalizeSummaryReadBehind(value: unknown): number {
+  const { MIN, MAX, DEFAULT } = SUMMARY_READ_BEHIND;
+  if (value === undefined || value === null || value === "") return DEFAULT;
+  const parsed = Math.floor(Number(value));
+  if (!Number.isFinite(parsed)) return DEFAULT;
+  return Math.max(MIN, Math.min(MAX, parsed));
+}
 export const CHAT_SUMMARY_OUTPUT_TOKENS = { MIN: 1, MAX: 32768, DEFAULT: 4096 } as const;
 
 export type GameStoryboardViewerDisplayMode = "floating" | "background";
@@ -382,8 +399,10 @@ export interface ChatMetadata {
   summaryEntries?: ChatSummaryEntry[];
   /** Recent message count used by manual rolling summary generation and automatic summaries. */
   summaryContextSize?: number;
-  /** User-message cadence for the automated roleplay summary updater. */
+  /** Message cadence (user and assistant messages) for the automated roleplay summary updater. */
   summaryRunInterval?: number;
+  /** Newest assistant replies the automatic Roleplay summary waits behind (0–20). Missing means 1. */
+  summaryReadBehind?: number;
   /** Whether the Chat Summary popover should automatically generate rolling Roleplay summaries. */
   automaticSummaryEnabled?: boolean;
   /** Keep recent automatic summaries in context while retrieving relevant older Conversation weeks or Roleplay entries. */
@@ -391,7 +410,7 @@ export interface ChatMetadata {
   semanticSummaryRecentCount?: number;
   semanticSummaryOlderCount?: number;
   semanticSummaryMinSimilarity?: number;
-  /** Last assistant message ID processed by the automatic Roleplay summary updater. */
+  /** Last message the automatic Roleplay summary updater processed (counted from even when it wrote nothing). */
   lastAutomaticSummaryMessageId?: string | null;
   /** Chat-scoped manual summary prompt templates. Missing or empty uses the built-in default. */
   summaryPromptTemplates?: ChatSummaryPromptTemplate[];

@@ -56,6 +56,8 @@ import {
   reassignMessagePersonaSchema,
   nameToXmlTag,
   normalizeChatSummaryEntries,
+  normalizeSummaryReadBehind,
+  normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
   resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
@@ -238,8 +240,9 @@ import { normalizeTimestampOverrides } from "../services/import/import-timestamp
 import {
   appendNonLeadingSystemMessagesToLastUser,
   capSummarizedHistory,
-  computeSummaryHideIds,
+  claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
+  planSummaryEntryHiding,
   selectSummaryRangeMessages,
   selectRollingSummaryMessages,
   findTrackerContextInsertIndex,
@@ -645,6 +648,19 @@ export function pageChatList<T extends { updatedAt: string }>(
   let end = limit;
   while (end < older.length && older[end]!.updatedAt === older[end - 1]!.updatedAt) end++;
   return older.slice(0, end);
+}
+
+/**
+ * A combined summary's timeframe: the model's, else the first and last combined entries' ("Day 1 – Day 3"),
+ * in the order they were combined.
+ */
+function combinedTimeframe(parsed: string, entries: readonly ChatSummaryEntry[]): string {
+  if (parsed) return parsed;
+  const known = entries.map((entry) => entry.timeframe?.trim() ?? "").filter(Boolean);
+  if (known.length === 0) return "";
+  const first = known[0]!;
+  const last = known.at(-1)!;
+  return normalizeChatSummaryTimeframe(first === last ? first : `${first} – ${last}`);
 }
 
 type SummaryEntriesPatchBody =
@@ -1128,7 +1144,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   /**
    * Append a summary entry and recompile the prompt-facing summary without replacing concurrent metadata
    * changes. When the chat hides summarized messages, the entry's messages (minus the protected tail) are
-   * hidden first. Hiding and the entry write share the per-chat queue with deletion, so neither can
+   * hidden first, along with older summarized messages that have aged out of the tail since (their entries
+   * own those). Hiding and the entry write share the per-chat queue with deletion, so neither can
    * interleave between them, and a failed write unhides again. `req` is the summarizing route's request, whose
    * chat id keys that queue.
    */
@@ -1158,17 +1175,25 @@ export async function chatsRoutes(app: FastifyInstance) {
           legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
         }).some((existing) => existing.id === entry.id);
       if (alreadySaved) return withSummaryEntries(latestChat);
-      const eligibleToHide =
+      const plannedEntries = normalizeChatSummaryEntries(latestMeta.summaryEntries, {
+        legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
+      });
+      const hidePlan =
         latestMeta.hideSummarisedMessages === true
-          ? computeSummaryHideIds({
+          ? planSummaryEntryHiding({
               messages: latestMessages,
+              entries: plannedEntries,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
             })
-          : [];
+          : null;
       checkAborted();
       hideMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(req.params.id, eligibleToHide, true) : [];
+        hidePlan && hidePlan.allIds.length > 0
+          ? await storage.bulkSetHiddenFromAI(req.params.id, hidePlan.allIds, true)
+          : [];
+      const flipped = new Set(hideMessageIds);
+      const entryHiddenMessageIds = (hidePlan?.entryHideIds ?? []).filter((id) => flipped.has(id));
 
       try {
         const updated = await storage.patchMetadata(
@@ -1180,13 +1205,17 @@ export async function chatsRoutes(app: FastifyInstance) {
               freshMeta,
               {
                 ...entry,
-                ...(hideMessageIds.length > 0 ? { hiddenMessageIds: hideMessageIds } : {}),
+                ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                 createdAt: entry.createdAt ?? now,
                 updatedAt: now,
               },
               { createId: newId, now },
             );
-            return { summary: appended.summary, summaryEntries: appended.entries, ...options.metadata };
+            const summaryEntries = hidePlan
+              ? claimReclaimedSummaryHiding(appended.entries, plannedEntries, hidePlan, hideMessageIds, now)
+              : appended.entries;
+            appended = { ...appended, entries: summaryEntries };
+            return { summary: appended.summary, summaryEntries, ...options.metadata };
           },
           { metadataQueueHeld: true, withSummaryEntries: true },
         );
@@ -2183,6 +2212,9 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryMaxTokens")) {
       incoming.summaryMaxTokens = clampRoleplaySummaryMaxTokens(incoming.summaryMaxTokens);
     }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryReadBehind")) {
+      incoming.summaryReadBehind = normalizeSummaryReadBehind(incoming.summaryReadBehind);
+    }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryPreviousCount")) {
       incoming.summaryPreviousCount =
         incoming.summaryPreviousCount === null ||
@@ -2573,6 +2605,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           ? payload.promptTemplateId.trim()
           : null;
       const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
+      const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
       const rangeStartIndex =
         typeof payload.rangeStartIndex === "number" &&
         Number.isInteger(payload.rangeStartIndex) &&
@@ -2599,6 +2632,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               origin: "automated",
               sourceMode: "agent",
               ...(summaryTitle ? { title: summaryTitle } : {}),
+              ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
               content: text,
               enabled: true,
               ...(messageCount ? { messageCount } : {}),
@@ -6873,11 +6907,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           const starts = selected.flatMap((entry) => entry.rangeStartIndex ?? []);
           const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
           const now = new Date().toISOString();
+          const timeframe = combinedTimeframe(parsedSummary.timeframe, selected);
           combinedEntry = createChatSummaryEntry(
             {
               kind: "rolling",
               origin: "manual",
               title: parsedSummary.title || "Combined summary",
+              ...(timeframe ? { timeframe } : {}),
               content: summaryText,
               enabled: selected.some((entry) => entry.enabled),
               sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
@@ -7043,6 +7079,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         origin: "manual",
         sourceMode: hasRange ? "range" : "last",
         ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
+        ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
         content: summaryText,
         enabled: true,
         messageCount: selectedMessages.length,

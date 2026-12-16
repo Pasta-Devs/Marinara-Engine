@@ -15,19 +15,6 @@ export interface ConversationSummaryMessage {
   createdAt?: string | null;
 }
 
-export function countConversationMessagesAfterSummaryAnchor(
-  messages: Array<{ id?: string | null; role: string }>,
-  anchorMessageId: string | null | undefined,
-): number {
-  const isConversationMessage = (message: { role: string }) => message.role === "user" || message.role === "assistant";
-  const countAllConversationMessages = () => messages.filter(isConversationMessage).length;
-  const anchor = typeof anchorMessageId === "string" && anchorMessageId.trim() ? anchorMessageId.trim() : null;
-  if (!anchor) return countAllConversationMessages();
-  const anchorIndex = messages.findIndex((message) => message.id === anchor);
-  if (anchorIndex < 0) return countAllConversationMessages();
-  return messages.slice(anchorIndex + 1).filter(isConversationMessage).length;
-}
-
 export interface ConversationSummaryRunResult {
   daySummaries: Record<string, DaySummaryEntry>;
   weekSummaries: Record<string, WeekSummaryEntry>;

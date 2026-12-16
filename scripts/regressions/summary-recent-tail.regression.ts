@@ -1,5 +1,7 @@
 // With Automatic Summaries and "Hide summarised messages" on, the recent message tail caps the summarized
 // history the model gets, and older messages no summary covers yet are counted as a backlog (#8831).
+// Automatic summaries count from the newest summarized message and cover only what no summary covers yet,
+// waiting one reply behind, and each save hides summarized messages that aged out of the tail (#10925).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -37,12 +39,19 @@ const historyCount = (messages: unknown) =>
     .match(/\b(?:Seed|Turn|Reply) \d+\./gu)?.length ?? 0;
 const mainPrompts: unknown[] = [];
 let summaries = 0;
+/** The history lines each automatic summary request was asked to summarize. */
+const summarizedLines: string[][] = [];
 let replies = 0;
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   const body = JSON.parse(Buffer.concat(chunks).toString());
   if (JSON.stringify(body.messages).includes("Automatic Chat Summary")) {
+    const log =
+      String(body.messages.at(-1)?.content ?? "")
+        .split("Recent conversation:")
+        .at(-1) ?? "";
+    summarizedLines.push(log.match(/\b(?:Seed|Turn|Reply) \d+\./gu) ?? []);
     const content = JSON.stringify({ name: "Recap", summary: `Recap ${++summaries}` });
     response.writeHead(200, { "content-type": "application/json" });
     response.end(
@@ -110,7 +119,28 @@ try {
     promptPresetId: preset.id,
   });
   assert(chat);
-  // The issue's chat: 64 visible messages, a 50-message summary window, a tail of 10, a summary every 5.
+  // Ylli's live test (#10925), scaled down: Backfill covered Seeds 1-60 while Seeds 55-64 were the tail of 10,
+  // so 1-54 are hidden and 55-60 are summarized but still shown. A summary every 5 messages, one reply behind.
+  const seedIds: string[] = [];
+  for (let index = 1; index <= 64; index++) {
+    const message = await chats.createMessage({
+      chatId: chat.id,
+      role: index % 2 ? "user" : "assistant",
+      characterId: index % 2 ? null : alice.id,
+      content: `Seed ${index}.`,
+    });
+    assert(message);
+    seedIds.push(message.id);
+  }
+  await chats.bulkSetHiddenFromAI(chat.id, seedIds.slice(0, 54), true);
+  const backfilled = [
+    createChatSummaryEntry({
+      id: "backfilled",
+      content: "Backfilled recap.",
+      messageIds: seedIds.slice(0, 60),
+      hiddenMessageIds: seedIds.slice(0, 54),
+    }),
+  ];
   await chats.patchMetadata(chat.id, {
     enableAgents: false,
     enableTools: false,
@@ -120,15 +150,9 @@ try {
     summaryTailMessages: 10,
     summaryContextSize: 50,
     summaryRunInterval: 5,
+    summaryEntries: backfilled,
+    summary: compileChatSummaryEntries(backfilled),
   });
-  for (let index = 1; index <= 64; index++) {
-    await chats.createMessage({
-      chatId: chat.id,
-      role: index % 2 ? "user" : "assistant",
-      characterId: index % 2 ? null : alice.id,
-      content: `Seed ${index}.`,
-    });
-  }
   // Read after the prompts are checked, so a server without the count fails on what it sends first.
   const backlog = async () => {
     const response = await app.inject({ method: "GET", url: `/api/chats/${chat.id}/summary-backlog` });
@@ -146,11 +170,45 @@ try {
     sent.push(historyCount(mainPrompts.at(-1)));
     backlogs.push(await backlog());
   }
+  // Turn 1 fires at once: Seeds 61-64 and Turn 1 follow the backfill, and Reply 1 waits one reply behind.
+  // Turn 4 is the next: Reply 1 to Turn 4, with Reply 4 waiting. Neither repeats what the backfill covers.
+  assert.deepEqual(
+    summarizedLines,
+    [
+      ["Seed 61.", "Seed 62.", "Seed 63.", "Seed 64.", "Turn 1."],
+      ["Reply 1.", "Turn 2.", "Reply 2.", "Turn 3.", "Reply 3.", "Turn 4."],
+    ],
+    "each automatic summary covers only messages no summary covered yet",
+  );
   assert.equal(summaries, 2, "summaries ran after replies 1 and 4");
-  // Reply 1's summary covered only the newest 50 messages, so Seed 1-16 stay as a backlog until reply 4's
-  // summary covers them; every summarized message past the newest 10 is left out from the next turn on.
-  assert.deepEqual(sent, [65, 26, 26, 26, 10, 10], "messages sent per turn");
-  assert.deepEqual(backlogs, [16, 16, 16, 0, 0, 0], "backlog after each turn");
+  assert.deepEqual(sent, [10, 10, 10, 10, 10, 10], "only the tail is sent word for word");
+  assert.deepEqual(backlogs, [0, 0, 0, 0, 0, 0], "nothing is left unsummarized");
+  // Each save also hid the summarized messages that had left the tail, owned by the entry that covers them.
+  const stored = await chats.listMessages(chat.id);
+  const hiddenSeeds = stored
+    .filter(
+      (message) =>
+        /^Seed \d+\.$/u.test(message.content) &&
+        (JSON.parse(String(message.extra ?? "{}")) as { hiddenFromAI?: boolean }).hiddenFromAI === true,
+    )
+    .map((message) => message.content);
+  // Turn 1 caught up Seeds 55-56, turn 4 Seeds 57-62; Seeds 63-64 are still in the tail.
+  assert.deepEqual(
+    hiddenSeeds,
+    Array.from({ length: 62 }, (_, index) => `Seed ${index + 1}.`),
+    "summarized seeds past the tail are hidden",
+  );
+  const savedEntries = (await chats.getSummaryEntries(chat.id)) as Array<{ id: string; hiddenMessageIds?: string[] }>;
+  assert.equal(
+    savedEntries.find((entry) => entry.id === "backfilled")?.hiddenMessageIds?.length,
+    60,
+    "the backfilled entry owns Seeds 55-60 too, so deleting it shows them again",
+  );
+  assert.deepEqual(
+    savedEntries.find((entry) => entry.id !== "backfilled")?.hiddenMessageIds,
+    seedIds.slice(60, 62),
+    "the first automatic summary owns Seeds 61-62",
+  );
 
   // Peek Prompt opens on the request sent for the last reply; `current` builds what the next one starts from.
   const peek = async (payload: Record<string, unknown>) => {
