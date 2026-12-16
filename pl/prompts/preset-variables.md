@@ -35,7 +35,7 @@ Zmienna zawsze zachowuje co najmniej jedną opcję. Przy próbie usunięcia osta
 
 Kiedy przypisujesz do czatu preset ze zmiennymi, otwiera się okno **Configure Preset Variables** (konfiguracja zmiennych presetu). Widnieje w nim napis: "This preset has configurable variables. Select option(s) for each to customize your experience."
 
-Przy każdej zmiennej widać jej pytanie, jej symbol, na przykład `{{tone}}`, oraz plakietkę (**Boolean toggle**, **Multi-select** albo **Random pick**) tam, gdzie ma to zastosowanie.
+Przy każdej zmiennej widać jej pytanie, jej symbol, na przykład `{{tone}}`, oraz plakietkę (**Boolean toggle**, **Multi-select** albo **Random pick**) tam, gdzie ma to zastosowanie. Na komputerze, gdy preset ma więcej niż jedną zmienną, okno od razu otwiera się na tyle szeroko, że mieści dwie kolumny zmiennych. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar. Następnym razem okno otworzy się w tym samym rozmiarze.
 
 1. Wskaż wartość dla każdej zmiennej.
 2. Kliknij **Confirm Choices** (potwierdzenie wyborów).

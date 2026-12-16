@@ -65,13 +65,13 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 
 ### Zustand 스토어(클라이언트 상태)
 
-클라이언트는 UI 상태와 런타임 상태를 `packages/client/src/stores/`의 Zustand 스토어 묶음으로 관리합니다. 저장되는 스토어는 `ui.store.ts` 하나뿐입니다. 나머지는 채팅, 에이전트, 게임, 로컬 모델 런타임, 번역, 대화 상자, 백필의 런타임 상태를 담습니다.
+클라이언트는 UI 상태와 런타임 상태를 `packages/client/src/stores/`의 Zustand 스토어 묶음으로 관리합니다. 저장되는 스토어는 `ui.store.ts`입니다. 단, 크기를 바꿀 수 있는 대화 상자의 크기만은 `modal-sizes.store.ts`가 별도의 저장소 키에 담으므로, 크기를 바꿔도 UI 스냅샷을 다시 쓰지 않습니다. 나머지는 채팅, 에이전트, 게임, 로컬 모델 런타임, 번역, 대화 상자, 백필의 런타임 상태를 담습니다.
 
-현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다.
+현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다.
 
 #### `ui.store.ts`: 설정과 UI 외형
 
-유일하게 저장되는 스토어입니다(Zustand `persist` 미들웨어를 통해 localStorage에 저장). 다음을 담습니다.
+저장되는 스토어입니다(Zustand `persist` 미들웨어를 통해 localStorage에 저장). 대화 상자 크기(`modal-sizes.store.ts`)를 빼면 저장되는 것은 모두 여기에 들어갑니다. 다음을 담습니다.
 
 - 테마: `visualTheme`("default" 또는 "sillytavern"), `data-theme` 값(dark 또는 light), 사용자 지정 색상 재정의.
 - 모양: `fontSize`, `chatFontSize`, `fontFamily`, 사용자 지정 글꼴, 커서 모양.
@@ -342,7 +342,7 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 | 컴포넌트 | 설명 |
 | ------------------------------ | ----------------------------------------- |
-| `Modal` | 배경 클릭, Esc 키, 열림과 닫힘 애니메이션을 갖춘 기본 창 |
+| `Modal` | 배경 클릭, Esc 키, 열림과 닫힘 애니메이션을 갖춘 기본 창. `resizeKey`를 주면 컴퓨터에서 가장자리와 모서리로 크기를 바꿀 수 있고(창은 가운데에 유지됨), 키마다 크기를 전용 스토어 `modal-sizes.store.ts`에 기억합니다 |
 | `ColorPicker` | 프리셋 견본을 갖춘 단색 또는 그라데이션 색상 선택기 |
 | `ExpandedTextarea` | 긴 텍스트를 편집하는 전체 화면 포털 오버레이 |
 | `EmojiPicker` | 검색할 수 있는 이모지 팝오버(포털로 렌더링) |

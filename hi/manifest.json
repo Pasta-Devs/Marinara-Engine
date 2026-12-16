@@ -139,8 +139,8 @@
     },
     {
       "path": "characters/interactive-onboarding.md",
-      "sha256": "e8ccc73e4d0756844e9f06e749bfbeda54a81f4f48c75d4a138113c953772985",
-      "bytes": 25197
+      "sha256": "a609b9a6b081ebb28c1c20a028f2ed8f3a6b0317ef0963a3e7bfef71b14bd58f",
+      "bytes": 25578
     },
     {
       "path": "characters/library-organization.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "bb0cb54b8a011610d212fd0e87a7fdc26739041baef9a9a445adb926b3e2769f",
-      "bytes": 104326
+      "sha256": "2058526b0e7f49aa77d978f2cf474634d0df047e986540bd3d3bd972f34a0b8c",
+      "bytes": 105375
     },
     {
       "path": "development/game-combat-ai.md",
@@ -709,8 +709,8 @@
     },
     {
       "path": "prompts/preset-variables.md",
-      "sha256": "cea0e3ad69412845a3f12a3b433cfcd0b03c489557cd698af41eab6fa4514535",
-      "bytes": 13094
+      "sha256": "eed24487df63d7f2488a92deb603c194373f2bb13d73f5b9e6d551f8f30e93f4",
+      "bytes": 13603
     },
     {
       "path": "prompts/presets.md",

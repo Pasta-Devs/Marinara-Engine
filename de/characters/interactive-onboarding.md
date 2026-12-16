@@ -85,7 +85,7 @@ Drei Dinge solltest du wissen:
 1. Starte einen neuen Roleplay- oder Conversation-Chat. Im Schritt **Persona & Characters** (Persona und Charaktere) zeigen Karten mit Player Setup in der Charakterliste ein kleines Symbol mit Person und Pluszeichen.
 2. Füge den Charakter hinzu. Willst du eine neue Persona bekommen, wähl oben in **Your Persona** (deine Persona) **Create your persona** aus. Der Eintrag nennt die Karte, zu der er gehört. Jede andere Auswahl, auch **None**, überspringt die Persona.
 3. Klick auf **Next** (Weiter). Das Fragenfenster öffnet sich immer dann, wenn eine Karte im Chat Charakterfragen hat, egal ob du eine Persona erstellst.
-4. Beantworte die Fragen. Zuerst kommen die Charakterfragen, ein Abschnitt pro Karte, danach **About you**, wenn eine Persona entsteht. Anschlussfragen erscheinen, sobald deine Antworten sie relevant machen.
+4. Beantworte die Fragen. Zuerst kommen die Charakterfragen, ein Abschnitt pro Karte, danach **About you**, wenn eine Persona entsteht. Anschlussfragen erscheinen, sobald deine Antworten sie relevant machen. Am Computer öffnet sich das Fenster breit genug für zwei Spalten mit Fragen. Zieh an einer Kante oder Ecke, um die Größe zu ändern. Beim nächsten Mal behält das Fenster diese Größe.
 5. Klick auf **Review persona** (Persona prüfen), um den Namen und die Felder zu sehen, die aus deinen Antworten entstehen. Die Stellen, die deine Antworten ausgefüllt haben, sind hervorgehoben. Die Vorschau speichert nichts.
 6. Klick auf **Create persona** (Persona erstellen) oder auf **Save answers** (Antworten speichern), wenn du keine erstellst. Die Charakterantworten werden im Chat gespeichert, und der Einrichtungsassistent macht weiter.
 

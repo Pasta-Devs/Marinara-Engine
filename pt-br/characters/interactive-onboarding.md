@@ -85,7 +85,7 @@ Três coisas que você precisa saber:
 1. Comece um novo chat de Roleplay ou Conversation. Na etapa **Persona & Characters** (persona e personagens), os cards com o Player Setup mostram um pequeno ícone de pessoa com um sinal de mais na lista de personagens.
 2. Adicione o personagem. Para obter uma nova persona, selecione **Create your persona** no topo de **Your Persona** (a sua persona). Essa opção mostra o nome do card a que pertence. Qualquer outra escolha, incluindo **None** (nenhuma), pula a persona.
 3. Clique em **Next** (avançar). A janela de perguntas abre sempre que algum card do chat tiver perguntas do personagem, quer você esteja criando uma persona, quer não.
-4. Responda às perguntas. As perguntas do personagem vêm primeiro, uma seção por card, e depois **About you** quando uma persona está sendo criada. As perguntas de acompanhamento aparecem conforme as suas respostas as tornam relevantes.
+4. Responda às perguntas. As perguntas do personagem vêm primeiro, uma seção por card, e depois **About you** quando uma persona está sendo criada. As perguntas de acompanhamento aparecem conforme as suas respostas as tornam relevantes. No computador, a janela abre larga o bastante para duas colunas de perguntas. Arraste uma borda ou um canto para mudar o tamanho; da próxima vez, ela mantém esse tamanho.
 5. Clique em **Review persona** (revisar persona) para ver o nome e os campos que as suas respostas produzem. As partes que as suas respostas preencheram ficam destacadas. A prévia não salva nada.
 6. Clique em **Create persona** (criar persona) ou, quando você não estiver criando uma, em **Save answers** (salvar respostas). As respostas do personagem são salvas no chat, e o assistente continua.
 

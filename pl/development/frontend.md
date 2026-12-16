@@ -65,13 +65,13 @@ Największe edytory i ciężkie komponenty ładują się leniwie w `AppShell.tsx
 
 ### Magazyny Zustand (stan klienta)
 
-Do stanu interfejsu i stanu czasu wykonania klient używa zestawu magazynów Zustand w `packages/client/src/stores/`. `ui.store.ts` jako jedyny zapisuje się trwale. Pozostałe trzymają stan czasu wykonania dla czatów, agentów, gier, lokalnego środowiska modelu, tłumaczenia, okien dialogowych oraz uzupełniania wstecznego.
+Do stanu interfejsu i stanu czasu wykonania klient używa zestawu magazynów Zustand w `packages/client/src/stores/`. Trwale zapisuje się `ui.store.ts`; `modal-sizes.store.ts` trzyma pod własnym kluczem przechowywania tylko rozmiary okien dialogowych o zmiennym rozmiarze, żeby zmiana rozmiaru nigdy nie nadpisywała migawki interfejsu. Pozostałe trzymają stan czasu wykonania dla czatów, agentów, gier, lokalnego środowiska modelu, tłumaczenia, okien dialogowych oraz uzupełniania wstecznego.
 
-Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay.
+Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay.
 
 #### `ui.store.ts`: ustawienia i oprawa interfejsu
 
-Jedyny magazyn zapisywany trwale (localStorage przez oprogramowanie pośredniczące `persist` z Zustand). Trzyma:
+Magazyn zapisywany trwale (localStorage przez oprogramowanie pośredniczące `persist` z Zustand); trafia tu wszystko, co jest zapisywane trwale, poza rozmiarami okien dialogowych (`modal-sizes.store.ts`). Trzyma:
 
 - Motyw: `visualTheme` ("default" albo "sillytavern"), wartość `data-theme` (dark lub light) oraz własne nadpisania kolorów.
 - Wygląd: `fontSize`, `chatFontSize`, `fontFamily`, własne czcionki i styl kursora.
@@ -342,7 +342,7 @@ Panele zachowują stan dzięki zbiorowi `mountedPanels` przechowywanemu w `useSt
 
 | Komponent          | Opis                                                                   |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Bazowe okno modalne z zamykaniem po kliknięciu tła, klawiszem Esc oraz animacjami wejścia i wyjścia |
+| `Modal`            | Bazowe okno modalne z zamykaniem po kliknięciu tła, klawiszem Esc oraz animacjami wejścia i wyjścia. `resizeKey` pozwala na komputerze zmieniać jego rozmiar (krawędzie i rogi, okno pozostaje wyśrodkowane) i zapamiętuje ten rozmiar osobno dla każdego klucza we własnym magazynie, `modal-sizes.store.ts` |
 | `ColorPicker`      | Wybierak koloru jednolitego albo gradientu z gotowymi próbkami         |
 | `ExpandedTextarea` | Pełnoekranowa nakładka w portalu do edycji dużych bloków tekstu        |
 | `EmojiPicker`      | Panel podręczny emoji z wyszukiwaniem (renderowany w portalu)          |

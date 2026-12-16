@@ -65,13 +65,13 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 
 ### Хранилища Zustand (состояние клиента)
 
-Состояние интерфейса и среды выполнения клиент держит в наборе хранилищ Zustand в `packages/client/src/stores/`. Из них сохраняется на диск только `ui.store.ts`. Остальные держат состояние времени выполнения для чатов, агентов, игр, локального движка моделей, перевода, диалогов и дозаполнения.
+Состояние интерфейса и среды выполнения клиент держит в наборе хранилищ Zustand в `packages/client/src/stores/`. Из них на диск сохраняется `ui.store.ts`; `modal-sizes.store.ts` хранит под собственным ключом в localStorage только размеры окон, у которых можно менять размер, чтобы изменение размера никогда не перезаписывало снимок интерфейса. Остальные держат состояние времени выполнения для чатов, агентов, игр, локального движка моделей, перевода, диалогов и дозаполнения.
 
-Сейчас файлов хранилищ столько: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` и `ui.store.ts`. Хранилища настольных игр переехали в их скачиваемые пакеты; `conversation-games.store.ts` отслеживает только выбор и настройку игры в Conversation. `combat-screen.store.ts` отслеживает открытый экран боя и номер раунда, чтобы элементы управления боем отображались на верхней панели только на этом экране. `roleplay-sheet.store.ts` отслеживает, лист набора правил какого участника открыт в чате Roleplay.
+Сейчас файлов хранилищ столько: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` и `ui.store.ts`. Хранилища настольных игр переехали в их скачиваемые пакеты; `conversation-games.store.ts` отслеживает только выбор и настройку игры в Conversation. `combat-screen.store.ts` отслеживает открытый экран боя и номер раунда, чтобы элементы управления боем отображались на верхней панели только на этом экране. `roleplay-sheet.store.ts` отслеживает, лист набора правил какого участника открыт в чате Roleplay.
 
 #### `ui.store.ts`: настройки и обвязка интерфейса
 
-Единственное сохраняемое хранилище (localStorage через middleware `persist` из Zustand). В нем лежат:
+Сохраняемое хранилище (localStorage через middleware `persist` из Zustand); сюда попадает все, что сохраняется, кроме размеров окон (`modal-sizes.store.ts`). В нем лежат:
 
 - Тема оформления: `visualTheme` ("default" или "sillytavern"), значение `data-theme` (dark или light) и переопределенные цвета.
 - Оформление: `fontSize`, `chatFontSize`, `fontFamily`, свои шрифты и вид курсора.
@@ -342,7 +342,7 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 
 | Компонент          | Описание                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Базовое окно: закрытие щелчком по фону и клавишей Esc, анимации появления и скрытия |
+| `Modal`            | Базовое окно: закрытие щелчком по фону и клавишей Esc, анимации появления и скрытия. С `resizeKey` размер окна можно менять на компьютере (за края и углы, окно остается по центру), а размер запоминается для каждого ключа в отдельном хранилище `modal-sizes.store.ts` |
 | `ColorPicker`      | Выбор сплошного цвета или градиента с готовыми образцами                   |
 | `ExpandedTextarea` | Полноэкранное наложение для правки больших блоков текста              |
 | `EmojiPicker`      | Всплывающая панель эмодзи с поиском (отображается через портал)                            |
