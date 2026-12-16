@@ -1969,7 +1969,7 @@ try {
         who(state, "blank").side = "party";
         who(state, "blank").tracked.push({ condition: "grappled", rounds: null });
       };
-      const careFor = (contest: Record<string, unknown>) =>
+      const careFor = (contest: Record<string, unknown>, edit = gripping) =>
         ranked(
           rules([
             {
@@ -1983,7 +1983,7 @@ try {
             },
           ]),
           "ease",
-          gripping,
+          edit,
         ).find((one) => one.candidate.targetId === "blank");
       const eased = careFor({
         onWin: { ends: [{ condition: "restrained", on: "target" }] },
@@ -1995,6 +1995,20 @@ try {
       );
       const freed = careFor({ onWin: { ends: [{ condition: "grappled", on: "target" }] } });
       near(freed?.candidate.healing, 0.5 * 0.9, "half a heal, by the chance of any success against DC 10");
+
+      // A friend's care carries what a critical failure costs the fighter too.
+      const freeing = { onWin: { ends: [{ condition: "grappled", on: "target" }] } };
+      const fall = { onCriticalLoss: { appliesToActor: [{ condition: "prone" }] } };
+      const outmatchedCare = (state: RulesetEncounterState) => {
+        gripping(state);
+        outmatched(state);
+        who(state, "blank").saves.dex_save = 10;
+      };
+      const hurtsToHelp = careFor({ ...freeing, ...fall }, outmatchedCare)!;
+      const helps = careFor(freeing, outmatchedCare)!;
+      assert.ok((hurtsToHelp.candidate.healing ?? 0) > 0, "a friend's care is still care");
+      assert.ok((hurtsToHelp.candidate.risk ?? 0) > 0, `and falling down is a risk: ${hurtsToHelp.candidate.risk}`);
+      assert.ok(hurtsToHelp.score < helps.score, `and costs it: ${hurtsToHelp.score} against ${helps.score}`);
 
       // What a critical failure costs the fighter is kept as risk when winning only deals damage and so sets
       // nothing up to set it against.
@@ -2138,7 +2152,7 @@ try {
     const { rankRulesetChoices } =
       await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
     // The jab as the fight weighs it against rats with `health` and `soak`, under the orders given.
-    const jabbed = (damage: string, health: number, soak = 0, orders?: Record<string, unknown>) => {
+    const jabbed = (damage: string, health: number, soak = 0, orders?: Record<string, unknown>, thrown = false) => {
       const pool = variant(
         read("../../../../docs/examples/rulesets/gravewatch.json"),
         (doc) => {
@@ -2151,14 +2165,14 @@ try {
               budget: "act",
               attacker: { checks: ["might"] },
               defender: { checks: ["might"] },
-              onWin: { damage: { dice: damage } },
+              onWin: { damage: { dice: damage }, ...(thrown ? { applies: [{ condition: "rattled" }] } : {}) },
             },
           ];
           doc.catalogs[1].entries[0].creature.checks = { might: 2 };
           // The rats take only the soak given, taken off the dice before they are thrown.
           delete doc.catalogs[1].entries[0].creature.soak;
           if (soak) {
-            doc.combat.pool.soak.roll = false;
+            doc.combat.pool.soak.roll = thrown;
             doc.catalogs[1].entries[0].creature.soak = { all: soak };
           }
         },
@@ -2245,6 +2259,11 @@ try {
     // A negative flat part takes nothing off the dice's own most: 2d10-2 could still drop a target on 2.
     const worn = jabbed("2d10-2", 2);
     assert.deepEqual(worn?.candidate.action.drops, ["rats"], "2d10-2 at 2 health could drop it");
+    // Soak thrown may come up empty, so a die against a die of soak could still drop a target on 1 health, and
+    // that is no blow to spare it with, even when its average is nothing and it is kept for what it sets up.
+    const lucky = jabbed("1d6", 1, 1, undefined, true);
+    assert.deepEqual(lucky?.candidate.action.drops, ["rats"], "a die against soak thrown at 1 health");
+    assert.equal(jabbed("1d6", 1, 1, spare, true), undefined, "is not offered under orders to spare");
   }
 
   console.info("game ruleset combat contest regressions passed.");

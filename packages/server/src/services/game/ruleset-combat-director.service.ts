@@ -5493,8 +5493,9 @@ function rulesetCandidatesFrom(
                 setup,
                 ...(damage > 0 ? { damage } : {}),
                 ...(harm?.finish ? { finish: harm.finish } : {}),
-                ...(weighed.risk > 0 ? { risk: weighed.risk } : {}),
               }),
+          // A critical failure costs the one trying, whether it treats a friend or works on a foe.
+          ...(weighed.risk > 0 ? { risk: weighed.risk } : {}),
           cost: price,
         });
       }
@@ -6629,7 +6630,8 @@ function weighContestHarm(
     const most = pool
       ? Math.max(dealt, rulesetPoolDamageMost({ ...amount, count: Math.max(0, amount.count - taken) }))
       : dealt * rulesetDamageCeiling(amount);
-    if (dealt > 0 && most >= left) drops = true;
+    // In a pool, harm that averages nothing after rolled soak may still get through.
+    if ((pool || dealt > 0) && most >= left) drops = true;
   }
   const damage =
     expected > 0 ? Math.min(2, expected / rulesetSideHealthMean(definition, combat, encounter, target.side)) : 0;
