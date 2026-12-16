@@ -122,7 +122,8 @@ variants), up to 1,000 characters. An issue with none of those sections shows th
   shares, one scout per share, and the scouts run at once, so the reading takes one scout's time. Code quotes the places
   into the bundle. A scout names no defect. A scout whose call fails after it has kept places ends with them; one
   that fails before is noted and its share keeps the code-built bundle.
-- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines.
+- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines; a packet whose reply
+  keeps thinking to its output cap is reviewed in two parts (see Role limits).
 - **`verify`** (the checker) judges the finder's claims, one call per file, with the bundle and the code around each
   candidate in view and a few reads for what is still out of reach. Only confirmed findings are published; a confirmed
   claim whose defect differs from its wording carries the finding text the checker wrote. A confirmation whose quoted
@@ -388,9 +389,14 @@ progress, however late in the review it starts. A reply that keeps producing thi
 pings, empty deltas and block boundaries do not refresh the watchdog. Claude requests summarized thinking so that
 its progress is visible even on models that omit thinking text by default. A role offered no
 read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
-`medium` → `low`), and if that reply runs into it too, once more at `low`. Each resend gets a box of its own and starts
-only before the role's deadline. A reply capped at `low`, with no effort set, or once the deadline has passed fails the
-review, and the error names the effort of the last reply. A reply that stops
+`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder is not sent its whole packet at
+`low`, because its thinking grew with the changed code one call had to cover more than it fell with effort (#10876):
+in place of that resend, or after a cap at `low` or with no effort set, the packet's files are cut in two by changed
+lines, in path order, and two finders review one part each at `low` (or with no effort), at once, with the same
+bundle in view; the log names the parts. A packet with one changed file is sent whole at `low` as before. Each resend
+gets a box of its own and starts only before the role's deadline. A reply capped at `low`, with no effort set, or once
+the deadline has passed fails the review, and the error names the effort of the last reply and, for a finder part,
+the part. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
