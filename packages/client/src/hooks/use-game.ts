@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError, api, getApiErrorMessage, isJsonRepairApiError } from "../lib/api-client";
+import { ApiError, api, isJsonRepairApiError, postGameStream } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { lorebookKeys } from "./use-lorebooks";
 import {
@@ -185,33 +185,6 @@ interface MapMoveResponse {
 
 interface UpdateGameWidgetsResponse {
   ok: boolean;
-}
-
-/**
- * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917, #10939): a reverse proxy that
- * closes a request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The
- * result is the last event; an error event throws the ApiError the plain JSON answer would have, its body (a refusal's
- * `issues`, say) as the payload. A stream that ends or drops without either throws `connectionClosed`; one `signal`
- * aborts throws the AbortError.
- */
-export async function postGameStream<T>(
-  path: string,
-  body: unknown,
-  connectionClosed: string,
-  signal?: AbortSignal,
-): Promise<T> {
-  for await (const event of api.streamEvents(path, body, signal, { readFailureMessage: connectionClosed })) {
-    if (event.type === "done") return event.data as T;
-    if (event.type === "error") {
-      const data = isJsonRecord(event.data) ? event.data : {};
-      throw new ApiError(
-        typeof event.status === "number" ? event.status : 500,
-        getApiErrorMessage(data.error, ""),
-        data,
-      );
-    }
-  }
-  throw new Error(connectionClosed);
 }
 
 // Mirror a guarded snapshot into the active-chat store when it targets the

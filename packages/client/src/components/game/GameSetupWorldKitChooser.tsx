@@ -31,11 +31,10 @@ import {
   type WorldFileWorld,
   type WorldSnapshot,
 } from "@marinara-engine/shared";
-import { ApiError, api } from "../../lib/api-client";
+import { ApiError, api, postGameStream } from "../../lib/api-client";
 import { downloadJsonFile } from "../../lib/download-json";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
-import { postGameStream } from "../../hooks/use-game";
 import { useWorldLibrary } from "../../hooks/use-world-library";
 import { GAME_SETUP_GHOST_BUTTON_CLASS, GAME_SETUP_INPUT_CLASS as INPUT } from "./game-setup-classes";
 import { Checkbox } from "../ui/Checkbox";
