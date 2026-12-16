@@ -415,6 +415,16 @@ export function ChatSummaryPanel({
   const generateSummary = useGenerateSummary();
   const updateMeta = useUpdateChatMetadata({ serialize: true });
   const pendingTailSaveRef = useRef<{ chatId: string; promise: Promise<unknown> } | null>(null);
+  const latestPreviousSummaryOverrideRef = useRef<{ chatId: string; value: number | null }>({
+    chatId,
+    value:
+      typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount) ? summaryPreviousCount : null,
+  });
+  latestPreviousSummaryOverrideRef.current = {
+    chatId,
+    value:
+      typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount) ? summaryPreviousCount : null,
+  };
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -1508,11 +1518,15 @@ export function ChatSummaryPanel({
         combinePromptDraftRef.current,
         clamped,
       );
-      if (saved && hasChatPreviousSummaryOverride) {
+      if (
+        saved &&
+        latestPreviousSummaryOverrideRef.current.chatId === chatId &&
+        latestPreviousSummaryOverrideRef.current.value === clamped
+      ) {
         updateMeta.mutate({ id: chatId, summaryPreviousCount: null });
       }
     },
-    [chatId, hasChatPreviousSummaryOverride, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
   );
 
   const commitCombinePromptDraft = useCallback(async (): Promise<boolean> => {
@@ -2253,7 +2267,7 @@ export function ChatSummaryPanel({
                     value={effectivePreviousSummaryCount}
                     min={CHAT_SUMMARY_PREVIOUS_COUNT.MIN}
                     max={CHAT_SUMMARY_PREVIOUS_COUNT.MAX}
-                    disabled={updateMeta.isPending || !globalPromptSettingsReady}
+                    disabled={updateMeta.isPending || promptSettingsSaveLocked || !globalPromptSettingsReady}
                     onCommit={(next) => {
                       if (next === effectivePreviousSummaryCount) return;
                       updateMeta.mutate({ id: chatId, summaryPreviousCount: next });
@@ -2280,7 +2294,7 @@ export function ChatSummaryPanel({
                       <button
                         type="button"
                         onClick={() => updateMeta.mutate({ id: chatId, summaryPreviousCount: null })}
-                        disabled={updateMeta.isPending}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
                         className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
                       >
                         {localizeUi("ui.chat.summarypopover.previousSummariesReset", {

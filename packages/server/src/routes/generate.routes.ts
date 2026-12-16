@@ -14231,11 +14231,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             allMessages: freshMessages,
             selectedMessages,
             rangeEndIndex: autoRangeEndIndex,
-            isHistoricalRange: false,
             macroSources: [rawSummaryPrompt],
             model: summaryModel,
           });
-          const chatLog = formatRoleplaySummaryChatLog(selectedMessages, chatMode, summaryContext.chatLogOptions);
+          const chatLog = formatRoleplaySummaryChatLog(
+            summaryContext.resolveHistoryMessages(selectedMessages),
+            chatMode,
+            summaryContext.chatLogOptions,
+          );
           const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
           const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,

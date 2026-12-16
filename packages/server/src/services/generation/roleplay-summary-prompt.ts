@@ -7,6 +7,7 @@ import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
   resolveCharacterMacroData,
+  resolvePromptMessageMacros,
 } from "../prompt/macro-context.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseCharacterIds } from "../storage/chats.storage.js";
@@ -26,26 +27,29 @@ export interface RoleplaySummaryPromptContext {
   macroContext: MacroContext;
   chatLogOptions: RoleplaySummaryChatLogOptions;
   messageNumbers: Map<string, number>;
+  /** Resolve per-message macros (such as {{char}} and {{user}}) against each message's own speaker. */
+  resolveHistoryMessages: <T extends SummaryContextMessage>(messages: readonly T[]) => T[];
 }
 
 /**
  * Load the game-state snapshot that applies to the summarized chunk:
- * - For historical ranges/combine blocks, anchor to the range-end message (or the latest
- *   snapshot on or before it) so current-day tracker state never leaks into early-chat ranges.
- * - For rolling/automatic summaries at the end of the chat, use the live generation snapshot.
+ * - Whenever a range end index is known (historical range, backfill, combine, or automatic
+ *   rolling batch), anchor to that range-end message and its active swipe (or the latest
+ *   snapshot on or before it) so later turns or newer tracker updates never leak into the batch.
+ * - Fall back to the live generation snapshot only when no range end is available (e.g. combining
+ *   unranged legacy summaries).
  */
 async function resolveSummaryWorldState(args: {
   db: DB;
   chatId: string;
   allMessages: readonly SummaryContextMessage[];
   rangeEndIndex?: number;
-  isHistoricalRange: boolean;
 }): Promise<MacroContext["worldState"]> {
   const gameStateStore = createGameStateStorage(args.db);
-  if (!args.isHistoricalRange) {
+  if (args.rangeEndIndex === undefined) {
     return gameStateStore.getForGeneration(args.chatId);
   }
-  if (args.rangeEndIndex === undefined || args.rangeEndIndex < 1 || args.allMessages.length === 0) {
+  if (args.rangeEndIndex < 1 || args.allMessages.length === 0) {
     return null;
   }
   const clampedEnd = Math.min(args.allMessages.length, Math.max(1, Math.trunc(args.rangeEndIndex)));
@@ -84,7 +88,6 @@ export async function buildRoleplaySummaryPromptContext(args: {
   allMessages: readonly SummaryContextMessage[];
   selectedMessages?: readonly SummaryContextMessage[];
   rangeEndIndex?: number;
-  isHistoricalRange: boolean;
   macroSources?: readonly string[];
   model?: string;
 }): Promise<RoleplaySummaryPromptContext> {
@@ -120,7 +123,6 @@ export async function buildRoleplaySummaryPromptContext(args: {
       chatId: args.chat.id,
       allMessages: args.allMessages,
       rangeEndIndex: args.rangeEndIndex,
-      isHistoricalRange: args.isHistoricalRange,
     }),
   ]);
 
@@ -163,10 +165,20 @@ export async function buildRoleplaySummaryPromptContext(args: {
   });
 
   const defaultCharacterName = allCharacterIds.length === 1 ? (characterNames.get(allCharacterIds[0]!) ?? null) : null;
+  const profilesById = speakerMacroData?.profilesById;
+  const resolveHistoryMessages = <T extends SummaryContextMessage>(messages: readonly T[]): T[] => {
+    const previewCtx: MacroContext = {
+      ...macroContext,
+      variables: { ...macroContext.variables },
+      localVariables: macroContext.localVariables ? { ...macroContext.localVariables } : undefined,
+    };
+    return resolvePromptMessageMacros([...messages], previewCtx, profilesById, { trimResult: false });
+  };
 
   return {
     macroContext,
     messageNumbers,
+    resolveHistoryMessages,
     chatLogOptions: {
       messageNumbers,
       characterNames,

@@ -6761,7 +6761,6 @@ export async function chatsRoutes(app: FastifyInstance) {
         chatMeta,
         allMessages,
         rangeEndIndex: selectedRangeEndIndex,
-        isHistoricalRange: selectedRangeEndIndex !== undefined,
         macroSources: [rawSummaryPrompt, rawCombinePrompt],
         model,
       });
@@ -6964,11 +6963,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       allMessages,
       selectedMessages,
       rangeEndIndex: selectedRangeEndIndex,
-      isHistoricalRange: hasRange,
       macroSources: [rawSummaryPrompt],
       model,
     });
-    const chatLog = formatRoleplaySummaryChatLog(selectedMessages, chat.mode, summaryContext.chatLogOptions);
+    const chatLog = formatRoleplaySummaryChatLog(
+      summaryContext.resolveHistoryMessages(selectedMessages),
+      chat.mode,
+      summaryContext.chatLogOptions,
+    );
     const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
 
     const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {

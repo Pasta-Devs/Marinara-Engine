@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CHAT_SUMMARY_PREVIOUS_COUNT,
+  characterDataSchema,
   clampChatSummaryPreviousCount,
   compileChatSummaryEntries,
   generateChatSummaryEntryTitle,
@@ -1017,6 +1018,8 @@ const cases: RegressionCase[] = [
       process.env.DATA_DIR = tempDir;
       try {
         const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+        const { createCharactersStorage } =
+          await import("../../../packages/server/src/services/storage/characters.storage.js");
         const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
         const { createGameStateStorage } =
           await import("../../../packages/server/src/services/storage/game-state.storage.js");
@@ -1024,16 +1027,35 @@ const cases: RegressionCase[] = [
           await import("../../../packages/server/src/services/generation/roleplay-summary-prompt.js");
 
         const db = await createFileNativeDB();
+        const chars = createCharactersStorage(db);
         const chats = createChatsStorage(db);
         const gameStates = createGameStateStorage(db);
 
-        const chat = await chats.create({ name: "Long RP", mode: "roleplay", characterIds: [] });
+        const alice = (await chars.create(characterDataSchema.parse({ name: "Alice", description: "Telepath" })))!;
+        const bob = (await chars.create(characterDataSchema.parse({ name: "Bob", description: "Cryokinetic" })))!;
+
+        const chat = await chats.create({
+          name: "Long RP",
+          mode: "roleplay",
+          characterIds: [alice.id, bob.id],
+        });
         const m1 = await chats.createMessage({ chatId: chat.id, role: "user", content: "Day 1 arrival" });
-        const m2 = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Welcome to day 1" });
-        const m3 = await chats.createMessage({ chatId: chat.id, role: "user", content: "Day 200 later" });
+        const m2 = await chats.createMessage({
+          chatId: chat.id,
+          role: "assistant",
+          characterId: alice.id,
+          content: "I am {{char}}, welcome {{user}}.",
+        });
+        const m3 = await chats.createMessage({
+          chatId: chat.id,
+          role: "assistant",
+          characterId: bob.id,
+          content: "And I am {{char}}.",
+        });
         const m4 = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Day 200 reply" });
 
-        const snap1 = await gameStates.create({
+        // Two swipes on m2: swipe 0 is Morning, swipe 1 is Afternoon; m2 activeSwipeIndex = 1.
+        const snapSwipe0 = await gameStates.create({
           chatId: chat.id,
           messageId: m2.id,
           swipeIndex: 0,
@@ -1045,8 +1067,32 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snap1.id, chat.id);
-        const snap2 = await gameStates.create({
+        await gameStates.commit(snapSwipe0.id, chat.id);
+        const snapSwipe1 = await gameStates.create({
+          chatId: chat.id,
+          messageId: m2.id,
+          swipeIndex: 1,
+          date: "June 1, 2025",
+          time: "Afternoon",
+          location: "Courtyard",
+          weather: "",
+          temperature: "",
+          presentCharacters: [],
+          recentEvents: [],
+        });
+        await gameStates.commit(snapSwipe1.id, chat.id);
+
+        const allMessages = await chats.listMessages(chat.id);
+        const allWithActiveSwipe = [
+          allMessages[0]!,
+          { ...allMessages[1]!, activeSwipeIndex: 1 },
+          allMessages[2]!,
+          allMessages[3]!,
+        ];
+        const selectedEarly = allWithActiveSwipe.slice(0, 3);
+
+        // Advance tracker state on a later message after selectedEarly was captured.
+        const snapLater = await gameStates.create({
           chatId: chat.id,
           messageId: m4.id,
           swipeIndex: 0,
@@ -1058,28 +1104,48 @@ const cases: RegressionCase[] = [
           presentCharacters: [],
           recentEvents: [],
         });
-        await gameStates.commit(snap2.id, chat.id);
+        await gameStates.commit(snapLater.id, chat.id);
 
-        const allMessages = await chats.listMessages(chat.id);
-        const historical = await buildRoleplaySummaryPromptContext({
+        const anchoredToSwipe1 = await buildRoleplaySummaryPromptContext({
           db,
           chat,
           chatMeta: {},
-          allMessages,
-          selectedMessages: [allMessages[0]!, allMessages[1]!],
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!, allWithActiveSwipe[1]!],
           rangeEndIndex: 2,
-          isHistoricalRange: true,
         });
-        assert.equal(historical.macroContext.worldState?.date, "June 1, 2025");
+        assert.equal(anchoredToSwipe1.macroContext.worldState?.date, "June 1, 2025");
+        assert.equal(anchoredToSwipe1.macroContext.worldState?.time, "Afternoon");
+
+        const earlyBatch = await buildRoleplaySummaryPromptContext({
+          db,
+          chat,
+          chatMeta: {},
+          allMessages: allWithActiveSwipe,
+          selectedMessages: selectedEarly,
+          rangeEndIndex: 3,
+        });
+        assert.equal(
+          earlyBatch.macroContext.worldState?.date,
+          "June 1, 2025",
+          "range-anchored context must not leak tracker snapshots written on later messages",
+        );
+
+        const resolvedLog = formatRoleplaySummaryChatLog(
+          earlyBatch.resolveHistoryMessages(selectedEarly),
+          "roleplay",
+          earlyBatch.chatLogOptions,
+        );
+        assert.match(resolvedLog, /#2 Alice: I am Alice, welcome User\./u);
+        assert.match(resolvedLog, /#3 Bob: And I am Bob\./u);
 
         const preTracker = await buildRoleplaySummaryPromptContext({
           db,
           chat,
           chatMeta: {},
-          allMessages,
-          selectedMessages: [allMessages[0]!],
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[0]!],
           rangeEndIndex: 1,
-          isHistoricalRange: true,
         });
         assert.equal(
           preTracker.macroContext.worldState,
@@ -1087,17 +1153,15 @@ const cases: RegressionCase[] = [
           "historical ranges before the first tracker snapshot must not leak later dates",
         );
 
-        const live = await buildRoleplaySummaryPromptContext({
+        const unrangedLive = await buildRoleplaySummaryPromptContext({
           db,
           chat,
           chatMeta: {},
-          allMessages,
-          selectedMessages: [allMessages[2]!, allMessages[3]!],
-          rangeEndIndex: 4,
-          isHistoricalRange: false,
+          allMessages: allWithActiveSwipe,
+          selectedMessages: [allWithActiveSwipe[3]!],
         });
-        assert.equal(live.macroContext.worldState?.date, "December 20, 2025");
-        assert.equal(m1.id && m3.id ? true : false, true);
+        assert.equal(unrangedLive.macroContext.worldState?.date, "December 20, 2025");
+        assert.ok(m1.id && m3.id);
       } finally {
         if (previousDataDir === undefined) delete process.env.DATA_DIR;
         else process.env.DATA_DIR = previousDataDir;
