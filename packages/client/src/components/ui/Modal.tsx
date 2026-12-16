@@ -30,6 +30,7 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useUIStore, type ModalSize } from "../../stores/ui.store";
 import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
 import { resizeCenteredModal, resizedModalSize } from "../../lib/modal-resize";
@@ -196,6 +197,8 @@ export function Modal({
   const savedSize = useUIStore((s) => (resizeKey ? s.modalSizes[resizeKey] : undefined));
   // The size while a grip is dragged; saved on release.
   const [dragSize, setDragSize] = useState<ModalSize | null>(null);
+  // Followed, not read once: a window narrowed to phone width turns the dialog into a sheet, without resize handles.
+  const narrowPhone = useMatchMedia(NARROW_PHONE_QUERY);
   // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
   // A drag still held when the dialog closes is dropped, so releasing it during the exit fade saves nothing.
   const dropResizeRef = useRef<(() => void) | null>(null);
@@ -326,7 +329,7 @@ export function Modal({
     const panel = panelRef.current;
     if (!open || !mounted || !panel || !pullToClose || closeDisabled || mobileFullscreen || modeless || dragThrough)
       return;
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (!narrowPhone) return;
     let startX = 0;
     let startY = 0;
     let startT = 0;
@@ -392,7 +395,7 @@ export function Modal({
       panel.removeEventListener("touchend", onEnd);
       panel.removeEventListener("touchcancel", onEnd);
     };
-  }, [open, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough]);
+  }, [open, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough, narrowPhone]);
 
   // Render in the same commit as `open`: a modal that replaces another must not leave a frame with neither.
   if (!mounted && !open) return null;
@@ -401,7 +404,7 @@ export function Modal({
   const backdropShown = isEntering || (instantBackdrop && animating !== "exit");
   // Below `sm` a plain dialog is a bottom sheet; full-screen, modeless and drag-through ones keep their shape.
   const sheet = !mobileFullscreen && !modeless && !dragThrough;
-  const phoneSheet = sheet && window.matchMedia("(max-width: 639px)").matches;
+  const phoneSheet = sheet && narrowPhone;
   const pullClose = phoneSheet && pullToClose && !closeDisabled;
   const resizable = Boolean(resizeKey) && !phoneSheet && !mobileFullscreen;
   const size = resizable ? (dragSize ?? savedSize) : undefined;
@@ -423,7 +426,11 @@ export function Modal({
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     let last: ModalSize | null = null;
+    // A cancelled pointer (the browser took it over) or a closed dialog drops the drag for good: later moves and the
+    // release save nothing.
+    let dropped = false;
     const onMove = (move: PointerEvent) => {
+      if (dropped) return;
       last = resizedModalSize(
         savedSize,
         edge,
@@ -431,8 +438,8 @@ export function Modal({
       );
       setDragSize(last);
     };
-    // A cancelled pointer (the browser took it over) or a closed dialog drops the drag instead of saving it.
     const drop = () => {
+      dropped = true;
       last = null;
     };
     dropResizeRef.current = drop;
@@ -441,7 +448,7 @@ export function Modal({
       handle.removeEventListener("pointercancel", drop);
       handle.removeEventListener("lostpointercapture", onEnd);
       if (dropResizeRef.current === drop) dropResizeRef.current = null;
-      if (last) useUIStore.getState().setModalSize(resizeKey, last);
+      if (last && !dropped) useUIStore.getState().setModalSize(resizeKey, last);
       setDragSize(null);
     };
     handle.addEventListener("pointermove", onMove);
