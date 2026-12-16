@@ -169,9 +169,15 @@ export function Tabs<T extends string>({
 
   useLayoutEffect(() => {
     if (pill) return;
-    listRef.current
-      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!list || !tab) return;
+    // Only the row scrolls: scrollIntoView also scrolls the page and every panel around it, so a bar below the fold
+    // pulled them down to it. Screen edges give the same delta in a right-to-left row, whose scrollLeft runs negative.
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.left < row.left) list.scrollLeft += box.left - row.left;
+    else if (box.right > row.right) list.scrollLeft += box.right - row.right;
   }, [pill, value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
