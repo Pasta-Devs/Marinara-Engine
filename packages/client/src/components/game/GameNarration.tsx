@@ -47,6 +47,7 @@ import { hasVisibleGameNarrationText, parseGmTags, stripGmTagsKeepReadables } fr
 import { truncateMessageContentAtSegment } from "../../lib/narration-truncation";
 import { audioManager } from "../../lib/game-audio";
 import { normalizeSpriteExpressionKey, resolveSpriteExpression } from "../../lib/sprite-expression-match";
+import { findSpeakerSprites } from "../../lib/game-full-body-pose";
 import { normalizeGameTtsEmotion } from "../../lib/game-tts-emotion";
 import type { SpriteInfo } from "../../hooks/use-characters";
 import { useTranslate } from "../../hooks/use-translate";
@@ -328,6 +329,8 @@ interface GameNarrationProps {
   personaInfo?: PersonaInfo;
   /** Map of lowercase character name → sprite images for expression resolution */
   spriteMap?: Map<string, SpriteInfo[]>;
+  /** Sprites of the cards tracked NPCs are linked to, for their exact name only (see findSpeakerSprites). */
+  linkedSpriteMap?: Map<string, SpriteInfo[]>;
   /** Additional lowercase speaker name → avatar entries, e.g. matched library cards outside the party. */
   speakerAvatarMap?: Map<string, SpeakerAvatarInfo>;
   onActiveSpeakerChange?: (speaker: { name: string; avatarUrl: string; expression?: string } | null) => void;
@@ -1145,6 +1148,7 @@ export function GameNarration({
   activeCharacterIds,
   personaInfo,
   spriteMap,
+  linkedSpriteMap,
   speakerAvatarMap,
   onActiveSpeakerChange,
   onSegmentEnter,
@@ -3346,11 +3350,16 @@ export function GameNarration({
         : (() => {
             const avatar = findNamedMapValue(speakerAvatarInfos, active.speaker);
             if (avatar) return { name: active.speaker, avatarUrl: avatar.url, expression: active.sprite };
-            const sprites = spriteMap ? findNamedMapValue(spriteMap, active.speaker) : null;
+            const sprites = findSpeakerSprites(spriteMap, linkedSpriteMap, active.speaker);
             const expressionSprites = sprites?.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));
-            if (!expressionSprites?.length) return null;
-            const sprite = resolveSpriteExpression(expressionSprites, active.sprite ?? "neutral");
-            return sprite ? { name: active.speaker, avatarUrl: sprite.url, expression: active.sprite } : null;
+            const sprite = expressionSprites?.length
+              ? resolveSpriteExpression(expressionSprites, active.sprite ?? "neutral")
+              : null;
+            if (sprite) return { name: active.speaker, avatarUrl: sprite.url, expression: active.sprite };
+            // A speaker with full-body sprites only, such as an NPC without a portrait, still gets their sprite.
+            return sprites?.some((each) => each.expression.toLowerCase().startsWith("full_"))
+              ? { name: active.speaker, avatarUrl: "", expression: active.sprite }
+              : null;
           })();
 
     // Composite key catches legitimate expression/avatar changes, not just name
@@ -3358,7 +3367,7 @@ export function GameNarration({
     if (nextKey === lastReportedSpeakerRef.current) return;
     lastReportedSpeakerRef.current = nextKey;
     onActiveSpeakerChange(next);
-  }, [active, speakerAvatarInfos, spriteMap, onActiveSpeakerChange]);
+  }, [active, speakerAvatarInfos, spriteMap, linkedSpriteMap, onActiveSpeakerChange]);
 
   // Avatars show the line on screen with the Game Master's expression for it (not while reviewing past turns).
   useEffect(() => {
@@ -4113,9 +4122,9 @@ export function GameNarration({
 
   const resolveExpressionAvatar = useCallback(
     (speaker?: string, expression?: string): SpeakerAvatarInfo | null => {
-      if (!speaker || !expression || !spriteMap) return null;
+      if (!speaker || !expression) return null;
 
-      const sprites = findNamedMapValue(spriteMap, speaker);
+      const sprites = findSpeakerSprites(spriteMap, linkedSpriteMap, speaker);
       if (!sprites?.length) return null;
 
       const exprKey = normalizeSpriteExpressionKey(expression);
@@ -4125,7 +4134,7 @@ export function GameNarration({
       const match = resolveSpriteExpression(expressionSprites, exprKey);
       return match ? { url: match.url } : null;
     },
-    [spriteMap],
+    [spriteMap, linkedSpriteMap],
   );
 
   const activeAvatar = useMemo<SpeakerAvatarInfo | null>(() => {
