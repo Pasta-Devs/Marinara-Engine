@@ -797,6 +797,23 @@ Después, ambos quedan limitados a su nivel:
 
 Tu propio bestiario nunca se limita. Son datos que escribiste tú, así que Engine los acepta tal como están.
 
+#### Criaturas que se encuentran en estado salvaje
+
+Capability API 1.863 añade tres claves para encuentros en estado salvaje en el mapa del mundo de una partida, donde el grupo se encuentra al azar con las criaturas de la región en los caminos y en estado salvaje. Engine comprueba estas claves cuando importa tu conjunto de reglas. Los encuentros en estado salvaje que las leen todavía no están en esta versión, así que por ahora las claves solo preparan tu bestiario para ellos. Un conjunto de reglas que use cualquiera de ellas declara 1.863.
+
+El mapa del mundo asigna a cada extensión de terreno un nivel de peligro de 1 a 30: bajo donde empieza una partida, más alto hacia sus confines lejanos y hostiles. `combat.threat.wildLevels` indica qué niveles de tu grupo abarca ese intervalo, como `[lowest, highest]`. Un conjunto de reglas de 5e escribiría `[1, 20]`. Sin esa clave, Engine usará el `byLevel` más bajo y el más alto de tu presupuesto de encuentros, o de 1 a 20 si no tienes presupuesto.
+
+Cada criatura puede indicar dónde vive:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Los terrenos son `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`,
+`underground` y `urban`. Una criatura con `habitats` solo se encontrará en ese terreno. Una criatura sin ellos se encontrará donde no viva ninguna que nombre el terreno.
+
+Escribe `"wild": false` en una criatura que nunca deba encontrarse al azar, como un villano de una escena preparada o una forma en la que un conjuro transforma a alguien. Una criatura con `legendaryResistance`, `lairInitiative` o `signaturePoints` cuenta como jefe y tampoco se encuentra nunca al azar.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### Posiciones: un combate sobre un tablero

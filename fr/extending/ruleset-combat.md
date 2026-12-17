@@ -796,6 +796,22 @@ Puis l'un comme l'autre est limité à son palier :
 
 Ton propre bestiaire n'est jamais plafonné. Ce sont des données que tu as écrites, donc Engine les accepte telles quelles.
 
+#### Créatures rencontrées dans la nature
+
+Capability API 1.863 ajoute trois clés pour les rencontres dans la nature sur la carte du monde d'une partie, où l'équipe rencontre au hasard les créatures des lieux sur les routes et dans la nature. Engine vérifie ces clés lorsqu'il importe ton ensemble de règles. Les rencontres dans la nature qui les lisent ne sont pas encore dans cette version ; pour l'instant, ces clés ne font donc que préparer ton bestiaire à leur arrivée. Un ensemble de règles qui utilise l'une d'elles déclare 1.863.
+
+La carte du monde donne à chaque portion de territoire un niveau de danger de 1 à 30 : faible là où commence une partie, plus élevé vers ses confins lointains et hostiles. `combat.threat.wildLevels` indique quels niveaux de ton équipe cette plage couvre, sous la forme `[lowest, highest]`. Un ensemble de règles 5e écrirait `[1, 20]`. Sans cette clé, Engine utilisera le `byLevel` le plus bas et le plus haut de ton budget de rencontre, ou 1 à 20 si tu n'as pas de budget.
+
+Chaque créature peut indiquer où elle vit :
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Les terrains sont `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground` et `urban`. Une créature avec `habitats` ne sera rencontrée que sur ces terrains. Une créature sans cette clé sera rencontrée partout où ne vit aucune créature qui nomme le terrain.
+
+Écris `"wild": false` sur une créature qui ne devrait jamais être rencontrée au hasard, comme un antagoniste prévu pour une scène précise ou une forme qu'un sort donne à quelqu'un. Une créature avec `legendaryResistance`, `lairInitiative` ou `signaturePoints` compte comme un boss et n'est jamais rencontrée au hasard non plus.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### Positions : un combat sur un plateau

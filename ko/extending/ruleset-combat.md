@@ -797,6 +797,22 @@ Game Master가 상대를 창작하면 Engine은 무엇이든 굴리기 전에 �
 
 직접 작성한 생물 도감은 제한하지 않습니다. 작성자의 데이터이므로 Engine이 그대로 받아들입니다.
 
+#### 야생에서 만나는 생물
+
+Capability API 1.863은 게임의 세계 지도에서 야생 조우에 쓰는 키 세 개를 추가합니다. 파티가 길과 야생에서 그 땅의 생물을 무작위로 만나는 조우입니다. Engine은 규칙 집합을 가져올 때 이 키들을 검사합니다. 이 키들을 읽는 야생 조우는 아직 이 버전에 없으므로, 지금은 생물 도감을 미리 준비하는 역할만 합니다. 이 중 하나라도 사용하는 규칙 집합은 1.863을 선언합니다.
+
+세계 지도는 모든 땅에 1부터 30까지의 위험 레벨을 부여합니다. 게임이 시작되는 곳에서는 낮고, 멀리 떨어진 험한 곳으로 갈수록 높아집니다. `combat.threat.wildLevels`는 이 범위가 파티의 어느 레벨에 해당하는지 `[lowest, highest]`로 지정합니다. 5e 규칙 집합이라면 `[1, 20]`을 씁니다. 생략하면 Engine은 조우 예산의 가장 낮은 `byLevel`과 가장 높은 `byLevel`을 사용하며, 예산이 없으면 1부터 20까지를 사용합니다.
+
+각 생물은 사는 곳을 지정할 수 있습니다.
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+땅의 종류는 `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`입니다. `habitats`가 있는 생물은 그 땅에서만 만납니다. 없는 생물은 해당 땅을 지정한 생물이 살지 않는 곳에서 만납니다.
+
+특정 장면에 등장하는 악당이나 주문으로 누군가를 변신시키는 모습처럼 무작위로 만나면 안 되는 생물에는 `"wild": false`를 쓰세요. `legendaryResistance`, `lairInitiative` 또는 `signaturePoints`가 있는 생물은 보스로 간주하며, 이 생물도 무작위로 만나지 않습니다.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### 위치: 보드 위 전투
