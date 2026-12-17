@@ -297,7 +297,7 @@ try {
   const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const generate = source("../../packages/server/src/routes/generate.routes.ts");
   const preview = source("../../packages/server/src/routes/generate/dry-run-route.ts");
-  const peek = source("../../packages/server/src/routes/chats.routes.ts");
+  const peek = source("../../packages/server/src/services/prompt/peek-prompt.ts");
   for (const [name, text] of [
     ["generation", generate],
     ["preview", preview],
