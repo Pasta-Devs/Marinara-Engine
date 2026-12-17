@@ -75,7 +75,7 @@ jobs:
             ${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }]' || '' }}
 
       - name: Analyze
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           # The weekly scan keeps its own category, so a push scan without the query does not close its alerts.
           category: /language:${{ matrix.language }}${{ env.CODEQL_SCAN == 'weekly' && '/weekly' || '' }}
