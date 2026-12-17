@@ -1,6 +1,5 @@
 // Profile exports: the profile JSON envelope, the compatible ZIP a character-card importer reads, and the JSON size
-// limit the route answers 413 with. The native ZIP is written in profile-archive.ts.
-import { existsSync } from "node:fs";
+// limit the route answers 413 with. The native ZIP is written in platform/backup/profile-archive.ts.
 import AdmZip from "adm-zip";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
@@ -23,10 +22,10 @@ import { resolveInside, toSafeExportName } from "../../utils/security.js";
 import type { DB } from "../../db/connection.js";
 import {
   buildProfileStorageSnapshot,
+  inlineFileExists,
   readInlineBase64File,
-  PROFILE_IMPORT_BODY_LIMIT_BYTES,
-  type ProfileInlineJsonBudget,
-} from "./profile-archive.js";
+} from "../../platform/backup/profile-archive.js";
+import { PROFILE_IMPORT_BODY_LIMIT_BYTES, type ProfileInlineJsonBudget } from "./profile-archive-rules.js";
 import { redactAgentSecrets } from "./profile-rows.js";
 
 export type ProfileExportEnvelopeOptions = {
@@ -214,7 +213,7 @@ export async function buildProfileExportEnvelope(
     allChars.map(async (c: any) => {
       let avatarBase64: string | null = null;
       const avatarPath = resolveProfileExportFilePath(dataDir, c.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
+      if (includeLegacyAvatarBase64 && avatarPath && inlineFileExists(avatarPath)) {
         avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
       }
       return { ...c, avatarBase64 };
@@ -227,7 +226,7 @@ export async function buildProfileExportEnvelope(
     (allPersonaRows as any[]).map(async (p: any) => {
       let avatarBase64: string | null = null;
       const avatarPath = resolveProfileExportFilePath(dataDir, p.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
+      if (includeLegacyAvatarBase64 && avatarPath && inlineFileExists(avatarPath)) {
         avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
       }
       return { ...p, avatarBase64 };

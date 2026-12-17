@@ -1,6 +1,9 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { isAutomaticBackupFilename, normalizeAutomaticBackupRetentionCount } from "./automatic-backup-rules.js";
+import {
+  isAutomaticBackupFilename,
+  normalizeAutomaticBackupRetentionCount,
+} from "../../services/backup/automatic-backup-rules.js";
 
 export {
   AUTOMATIC_BACKUP_FILENAME,
@@ -10,7 +13,7 @@ export {
   isAutomaticBackupFilename,
   normalizeAutomaticBackupRetentionCount,
   parseAutomaticBackupRetentionCount,
-} from "./automatic-backup-rules.js";
+} from "../../services/backup/automatic-backup-rules.js";
 
 export type AutomaticBackupFile = {
   filename: string;
