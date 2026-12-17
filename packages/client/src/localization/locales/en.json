@@ -4269,6 +4269,8 @@
   "game.combat.ruleset.board.propBroken": "What is left of {{label}}.",
   "game.combat.ruleset.board.provokes": "Walking here draws a strike from {{names}}.",
   "game.combat.ruleset.board.reachable": "Can be walked to for {{amount}}.",
+  "game.combat.ruleset.board.reachCostsActions_one": "{{distance}} · {{count}} action",
+  "game.combat.ruleset.board.reachCostsActions_other": "{{distance}} · {{count}} actions",
   "game.combat.ruleset.board.season": "Held in {{season}}.",
   "game.combat.ruleset.board.section": "A section of {{wall}}, with {{health}} of {{max}} left.",
   "game.combat.ruleset.board.sectionBroken": "A broken section of {{wall}}.",

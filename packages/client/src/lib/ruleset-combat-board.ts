@@ -475,7 +475,7 @@ export function rulesetReachText(
 ): string {
   const walked = rulesetDistanceText(reach.cost, distance, t);
   return reach.actions
-    ? `${walked} · ${t("game.combat.ruleset.board.costsActions", { count: reach.actions })}`
+    ? t("game.combat.ruleset.board.reachCostsActions", { distance: walked, count: reach.actions })
     : walked;
 }
 

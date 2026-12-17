@@ -5666,7 +5666,11 @@ function movementOptions(
   const budget = rulesetMovementCostBudget(combat);
   const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
   /** What buying `cells` of walking costs in actions: 0 where the walking left covers it, undefined
-   *  where it cannot be afforded. A way of moving read on its own is priced against its own allowance. */
+   *  where it cannot be afforded. A way of moving read on its own is priced against its own allowance.
+   *  ponytail: a walk is priced on the fastest Speed, so a walk-only path for a creature whose swim,
+   *  climb or fly Speed is faster is under-charged (swim 30 and walk 25: an 11-cell land walk is priced
+   *  at 2 actions, which grant only 10 cells of walking, and the walk does not check the mode again).
+   *  Upgrade path: price each step's way of moving separately. */
   const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined =>
     mode
       ? rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0)

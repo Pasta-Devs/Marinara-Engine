@@ -3724,6 +3724,22 @@ try {
           const struck = use(walked.state, "sword");
           assert.equal(actionsLeft(struck.state), 0);
         }
+        // Lying down with no action left: getting up is refused for the budget, not as out of reach.
+        {
+          const state = turn();
+          who(state, "hero").tracked.push({ condition: "grounded", rounds: null } as never);
+          who(state, "hero").budgets.action = 0;
+          const refused = applyRulesetCombatChoice(
+            priced,
+            state,
+            { actorId: "hero", optionId: RULESET_STAND_OPTION, targetIds: [] },
+            dice(),
+          );
+          assert.deepEqual(
+            refused.events.map((event) => [event.type, event.type === "refused" ? event.reason : ""]),
+            [["refused", "no-budget"]],
+          );
+        }
         // Standing after a walk ends what is left of it.
         {
           const state = walk(turn(), 2).state;

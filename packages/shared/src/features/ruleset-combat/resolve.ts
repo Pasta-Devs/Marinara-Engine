@@ -5295,7 +5295,7 @@ function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, bud
  * itself grants (an extra walk) survives.
  */
 function payForChoice(ctx: RulesetCombatContext, combatant: RulesetCombatant, budget: string, price = 1): void {
-  if (budget === rulesetMovementCostBudget(ctx.combat) && rulesetOnOwnTurn(ctx.state, combatant)) {
+  if (budget === rulesetMovementCostBudget(ctx.combat)) {
     if (combatant.movementLeft !== undefined) combatant.movementLeft = 0;
     if (combatant.modeLeft) combatant.modeLeft = {};
   }
@@ -8207,6 +8207,17 @@ function whyNotOffered(
 ): RulesetCombatRefusal {
   // Caught unaware (1.237): the first turn is only ended.
   if (actor.surprised) return "surprised";
+  // Getting up, mounting or dismounting where walking costs actions: each is an action, and none is left.
+  const walkBudget = rulesetMovementCostBudget(combat);
+  if (
+    walkBudget &&
+    !rulesetCanPay(actor, walkBudget) &&
+    (optionId === RULESET_STAND_OPTION ||
+      optionId === RULESET_DISMOUNT_OPTION ||
+      optionId.startsWith(RULESET_MOUNT_OPTION_PREFIX))
+  ) {
+    return unpaid(actor, walkBudget);
+  }
   // The two a positioned fight adds. Off the menu, they are movement that cannot be paid for.
   if (optionId === RULESET_MOVE_OPTION || optionId === RULESET_STAND_OPTION || optionId === RULESET_CLIMB_OUT_OPTION) {
     return "unreachable";
@@ -8792,9 +8803,10 @@ function applyChoice(
     if (walks && !cell) return refusal(state, choice.actorId, "unreachable", option.id);
     const { ctx, finish } = begin(definition, combat, state, roller);
     const walking = rulesetCombatant(ctx.state, actor.id)!;
-    const bought = (cell ? cell.actions : option.actions) ?? 0;
+    // Only a move with no budget of its own buys walking.
+    const bought = option.budget ? 0 : ((cell ? cell.actions : option.actions) ?? 0);
     if (option.budget) payForChoice(ctx, walking, option.budget, option.price);
-    else if (bought && rulesetOnOwnTurn(ctx.state, walking)) {
+    else if (bought) {
       spendBudget(ctx, walking, rulesetMovementCostBudget(combat)!, bought);
       for (let n = 0; n < bought; n++) grantRulesetMovement(definition, combat, walking, ctx.state);
     }
