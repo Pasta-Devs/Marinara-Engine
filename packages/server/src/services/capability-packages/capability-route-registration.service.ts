@@ -260,6 +260,11 @@ function requestTooLarge() {
   });
 }
 
+// ponytail: the DOM typings the root type check loads do not declare ReadableStream.from, which Node 24 has.
+// Drop the cast once TypeScript's DOM lib declares it.
+const streamFrom = (source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> =>
+  (ReadableStream as unknown as { from(source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> }).from(source);
+
 /** The body Fastify already read, or for multipart (whose parser reads nothing) the raw stream within `limit`. */
 function webRequestBody(request: FastifyRequest, limit: number): string | Uint8Array | ReadableStream | null {
   if (request.method === "GET" || request.method === "HEAD") return null;
@@ -267,7 +272,7 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
   if (body === undefined) {
     if (!(request as { isMultipart?: () => boolean }).isMultipart?.()) return null;
     let received = 0;
-    return ReadableStream.from(request.raw).pipeThrough(
+    return streamFrom(request.raw).pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
           received += chunk.byteLength;
@@ -279,7 +284,7 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
   }
   if (typeof body === "string" || body instanceof Uint8Array) return body;
   if (body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function") {
-    return ReadableStream.from(body as AsyncIterable<Uint8Array>);
+    return streamFrom(body as AsyncIterable<Uint8Array>);
   }
   return JSON.stringify(body);
 }
