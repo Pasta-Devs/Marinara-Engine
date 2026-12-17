@@ -378,6 +378,8 @@ export function rulesetOptionCostText(
       }),
     );
   }
+  // Walking priced in actions: a move with no square (flying up a level) says what it buys.
+  if (option.actions) parts.push(t("game.combat.ruleset.board.costsActions", { count: option.actions }));
   for (const cost of option.cost ?? []) {
     // Paid out of a pool of its own name (Action Surge on Action Surge's card) says nothing the
     // button does not.

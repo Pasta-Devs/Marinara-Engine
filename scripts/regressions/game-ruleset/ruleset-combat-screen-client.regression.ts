@@ -45,6 +45,7 @@ import {
   type RulesetStatBlock,
   type TacticalGrid,
   type TacticalTerrain,
+  RULESET_FLY_UP_OPTION,
   RULESET_MOVE_OPTION,
   RULESET_STAND_OPTION,
 } from "../../../packages/shared/src/index.js";
@@ -2557,6 +2558,16 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.equal(
     rulesetOptionCostText(stand, () => "", t, view.grid!.distance),
     "Costs 15 ft",
+  );
+  assert.equal(
+    rulesetOptionCostText(
+      { ...stand, id: RULESET_FLY_UP_OPTION, movementCost: 2, actions: 1 },
+      () => "",
+      t,
+      view.grid!.distance,
+    ),
+    "Costs 10 ft · 1 action",
+    "a level flown where walking costs actions says the action it buys",
   );
   assert.ok(!rulesetOptionNeedsCell(stand), "it goes nowhere, so nothing is picked on the board");
   // A legendary move (1.283) is walked the same way, bought between turns.
