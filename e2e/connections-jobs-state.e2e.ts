@@ -222,14 +222,12 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
       animations: "disabled",
     });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    if (width < 1440) {
-      // Close is checked where the panel floats, which keeps the history entry, and the picker opens again before
-      // the next resize and reload.
-      await dialog.getByRole("button", { name: /^Close Model for Main$/ }).click();
-      await expect(dialog).not.toBeVisible();
-      await mainJob.locator("button[aria-haspopup=dialog]").first().click();
-      await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
-    }
+    // Close is checked at every width, and the picker opens again before the next resize and reload, so no reload
+    // follows a close.
+    await dialog.getByRole("button", { name: /^Close Model for Main$/ }).click();
+    await expect(dialog).not.toBeVisible();
+    await mainJob.locator("button[aria-haspopup=dialog]").first().click();
+    await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
   }
   await dialog.locator('[data-switcher-section="provider"] button[data-switcher-model="unstarred-model"]').click();
   await expect(dialog).not.toBeVisible();
