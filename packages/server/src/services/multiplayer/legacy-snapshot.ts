@@ -1,4 +1,20 @@
-import type { MultiplayerSnapshot } from "@marinara-engine/shared";
+import type { MultiplayerFight, MultiplayerSnapshot } from "@marinara-engine/shared";
+
+export function legacyFightOptions(options: MultiplayerFight["options"]) {
+  return options
+    .filter(
+      (option) => !option.wall && !option.destinations && !option.kinds && !option.alterNeeded && !option.upcastOnly,
+    )
+    .map(({ id, label, pick, count, targetIds, cells, moves }) => ({
+      id,
+      label,
+      pick,
+      count,
+      targetIds,
+      cells,
+      moves,
+    }));
+}
 
 /** Older version 1 guests reject unknown fields. Apply to a schema-validated copy so that
  * one guest's capabilities cannot affect the host or another guest. */
@@ -10,19 +26,7 @@ export function stripAdventureFields(snapshot: MultiplayerSnapshot) {
   if (snapshot.fight) {
     delete snapshot.fight.style;
     delete snapshot.fight.hands;
-    snapshot.fight.options = snapshot.fight.options
-      .filter(
-        (option) => !option.wall && !option.destinations && !option.kinds && !option.alterNeeded && !option.upcastOnly,
-      )
-      .map(({ id, label, pick, count, targetIds, cells, moves }) => ({
-        id,
-        label,
-        pick,
-        count,
-        targetIds,
-        cells,
-        moves,
-      }));
+    snapshot.fight.options = legacyFightOptions(snapshot.fight.options);
   }
   if (snapshot.round?.ownSubmission) delete snapshot.round.ownSubmission.itemUsed;
   if (snapshot.game) {

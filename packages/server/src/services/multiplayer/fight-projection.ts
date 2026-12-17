@@ -9,6 +9,7 @@ import {
   type MultiplayerFight,
   utf8ByteLength,
 } from "@marinara-engine/shared";
+import { legacyFightOptions } from "./legacy-snapshot.js";
 
 /** The most a fight may take of a guest's snapshot, so the room's messages still fit beside it. */
 export const MULTIPLAYER_FIGHT_BYTES = Math.floor(MULTIPLAYER_LIMITS.snapshotBytes / 2);
@@ -218,9 +219,13 @@ function classicFight(anchor: string, view: DirectedCombatView): MultiplayerFigh
  * every field copied by name and bounded, never the view itself, so a guest's snapshot carries no
  * art, no reasoning, no sheet and nothing the host's own screen keeps to itself.
  */
-export function projectMultiplayerFight(anchor: string, view: DirectedCombatView): MultiplayerFight | null {
+export function projectMultiplayerFight(
+  anchor: string,
+  view: DirectedCombatView,
+  legacy = false,
+): MultiplayerFight | null {
   const fight = view.ruleset;
-  if (view.style !== "ruleset") return classicFight(anchor, view);
+  if (view.style !== "ruleset") return legacy ? null : classicFight(anchor, view);
   if (!fight || !view.instanceId) return null;
   const visible = fight.combatants.filter((one) => !one.left && !one.away && (one.side === "party" || !one.hidden));
   const names = new Map(visible.map((one) => [one.id, shortName(one.name)]));
@@ -243,10 +248,12 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
     askedPlayer
       ? askedPlayer.name
       : null;
-  const options = (fight.options ?? []).flatMap((option) => {
+  const picks = (fight.options ?? []).flatMap((option) => {
     const pick = optionPick(option);
     return pick ? [pick] : [];
   });
+  // Keep the menu and byte limits for choices this guest can actually see.
+  const options = legacy ? legacyFightOptions(picks) : picks;
   const grid = fight.grid
     ? {
         width: Math.min(64, fight.grid.width),
@@ -261,7 +268,15 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
   // Only the acting player sees what they could draw or load. A weapon blocked by
   // a held item would reveal that item's name without offering an action.
   const hands: NonNullable<MultiplayerFight["hands"]> = [];
-  if (!over && !window && !fight.deploy && fight.controller === "manual" && fight.actorId && yours.has(fight.actorId)) {
+  if (
+    !legacy &&
+    !over &&
+    !window &&
+    !fight.deploy &&
+    fight.controller === "manual" &&
+    fight.actorId &&
+    yours.has(fight.actorId)
+  ) {
     const unitId = fight.actorId;
     const held = visible.find((one) => one.id === unitId && one.side === "party")?.hands;
     if (held?.free)

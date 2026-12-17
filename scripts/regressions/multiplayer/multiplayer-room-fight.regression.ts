@@ -399,6 +399,30 @@ try {
     assert.equal(over.actorId, null);
     // A nonruleset fight never shares a solo session without an explicit room roster.
     assert.equal(projectMultiplayerFight("anchor_1", { ...view({}), style: "tactical" }), null);
+    // A newer menu can exceed both the option count and the fight's own byte limit.
+    // None of those target destinations or walls are sent to an older guest.
+    const targetIds = Array.from({ length: 24 }, (_, i) => `enemy_${i}`);
+    const landings = Array.from({ length: 400 }, (_, i) => ({ x: i % 20, y: Math.floor(i / 20) }));
+    const crowded = view({
+      options: [
+        option({
+          id: "shove",
+          targetIds,
+          movesTarget: { cells: Object.fromEntries(targetIds.map((id) => [id, landings])) },
+        }),
+        ...Array.from({ length: 59 }, (_, i) =>
+          option({ id: `wall_${i}`, area: { shape: "wall" }, aim: [{ x: 1, y: 1 }] }),
+        ),
+        option({ id: "sword", targetIds: ["hound"] }),
+      ],
+    });
+    const legacy = projectMultiplayerFight("anchor_1", crowded, true);
+    assert.ok(legacy?.grid, "unavailable moves cannot crowd out an older guest's board");
+    assert.deepEqual(
+      legacy.options.map((pick) => pick.id),
+      ["sword"],
+    );
+    assert.ok(Buffer.byteLength(JSON.stringify(legacy)) <= MULTIPLAYER_FIGHT_BYTES);
     // A board too big to send is left out, and the fight still reads as a list.
     const wide = 64;
     const huge = projectMultiplayerFight(

@@ -580,7 +580,7 @@ export class MultiplayerService {
         logger.warn({ err: error }, "[multiplayer] The room's fight could not be read for a player");
         return null;
       });
-      const projected = shown ? projectMultiplayerFight(shown.anchor, shown.view) : null;
+      const projected = shown ? projectMultiplayerFight(shown.anchor, shown.view, audience === "legacy") : null;
       // A fight that is over stays shown only while the game still says combat.
       fight = projected && (!projected.over || game.state === "combat") ? projected : null;
       this.live(host);
