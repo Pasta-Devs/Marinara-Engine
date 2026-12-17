@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
 // One user action sends each prompt once. Gemini and Anthropic get exactly one request for a send, a regenerate, a
 // continue and an impersonation, in a Roleplay group (streamed, reasoning on) and a Conversation (buffered, reasoning
 // off). A character-activity agent whose prompt fails reaches the reply's fallback once, and a rate limit is retried
 // once per connection, not inside another retry: its provider used to get the fallback and retry layers twice.
 // Routing keeps the reply's fallback when only that one is set.
-const dir = mkdtempSync(join(tmpdir(), "marinara-provider-requests-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("provider-requests");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -21,7 +17,7 @@ process.env.LOG_LEVEL = "silent";
 process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
@@ -49,10 +45,7 @@ function anthropicSse(text: string) {
 }
 
 // Speaks Gemini generateContent / streamGenerateContent and Anthropic Messages, streamed and buffered.
-const fake = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString();
+const fake = await startFakeProvider((request, response, raw) => {
   const path = request.url ?? "";
   const router = raw.includes(ROUTER);
   requests.push({ path, hash: createHash("sha256").update(raw).digest("hex"), router });
@@ -88,10 +81,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => fake.listen(0, "127.0.0.1", done));
-  const address = fake.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = fake.origin;
   const characters = createCharactersStorage(db);
   const alice = await characters.create(characterDataSchema.parse({ name: "Alice" }));
   const bob = await characters.create(characterDataSchema.parse({ name: "Bob" }));
@@ -249,8 +239,6 @@ try {
   console.log("Provider requests per action regression passed.");
 } finally {
   await app.close();
-  fake.closeAllConnections();
-  await new Promise<void>((done) => fake.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await fake.close();
+  await store.remove();
 }

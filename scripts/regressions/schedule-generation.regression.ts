@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { CONVERSATION_SCHEDULE_DAYS, hashScheduleDays, type WeekSchedule } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-schedule-generation-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("schedule-generation");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { conversationRoutes } = await import("../../packages/server/src/routes/conversation.routes.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -28,10 +24,8 @@ let respond: ((prompt: string) => string) | null = null;
 const failingModels = new Set<string>();
 let pausedStarted: (() => void) | null = null;
 let pausedClosed: (() => void) | null = null;
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const provider = await startFakeProvider((_req, res, raw) => {
+  requests.push(JSON.parse(raw));
   if (failingModels.has(requests.at(-1)!.model)) {
     res.writeHead(500, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: { message: "provider down" } }));
@@ -64,10 +58,7 @@ const schedule: WeekSchedule = {
   disabledAutonomousIntents: ["meal_break"],
 };
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const base = { provider: "custom" as const, baseUrl: `http://127.0.0.1:${address.port}/v1`, apiKey: "fixture" };
+  const base = { provider: "custom" as const, baseUrl: `${provider.origin}/v1`, apiKey: "fixture" };
   const defaultConnection = await connections.create({
     ...base,
     name: "Default",
@@ -678,10 +669,8 @@ try {
   assert.match(groupPrompt, /Sam plans together with Alex \(2\)\. What they share: second-alex-note/);
   respond = null;
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log("Schedule generation routing, draft modes, response validation, and saved-data preservation passed.");

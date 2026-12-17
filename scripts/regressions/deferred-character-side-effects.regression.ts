@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { resolveDeferredCharacterMacros, resolveMacros } from "../../packages/shared/src/utils/macro-engine.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
 // Resolving a deferred name must not rerun already-injected Post History Instructions.
 const postHistory =
@@ -54,9 +52,7 @@ for (const [field, macro] of [
   assert.deepEqual(scoped.localVariables, { [field]: "1" });
 }
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-deferred-side-effects-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("deferred-side-effects");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -72,9 +68,7 @@ const { characterDataSchema, createConnectionSchema } = await import("../../pack
 
 const prompts: string[] = [];
 const agentPrompts: string[] = [];
-const provider = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const provider = await startFakeProvider((_request, response, raw) => {
   const body = JSON.parse(raw);
   const prompt = JSON.stringify(body.messages);
   if (prompt.includes("PHR_AUDIT")) {
@@ -97,14 +91,11 @@ app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create(
     createConnectionSchema.parse({
       name: "Deferred memory fixture",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
       model: "fixture",
       apiKey: "fixture",
       maxContext: 32768,
@@ -219,6 +210,6 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((done, reject) => provider.close((error) => (error ? reject(error) : done())));
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

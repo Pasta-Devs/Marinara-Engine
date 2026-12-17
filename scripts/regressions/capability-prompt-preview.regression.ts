@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { CapabilityPromptContextRequest } from "../../packages/server/src/services/capability-packages/capability-prompt-context.service.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-capability-preview-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("capability-preview");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
@@ -45,10 +41,8 @@ replaceBuiltInAgentDefinitions([
   },
 ]);
 let received = "";
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   received = body.messages.map((message: { content: string }) => message.content).join("\n");
   res.writeHead(200, { "content-type": "text/event-stream" });
   res.end(
@@ -64,14 +58,11 @@ await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(promptsRoutes, { prefix: "/api/prompts" });
 let release = () => {};
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "fixture",
   });
   const { characterDataSchema } = await import("../../packages/shared/dist/index.js");
@@ -273,7 +264,6 @@ try {
 } finally {
   release();
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

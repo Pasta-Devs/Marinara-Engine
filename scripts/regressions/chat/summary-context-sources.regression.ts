@@ -1,19 +1,15 @@
 // Chat Summary requests carry the chat's cast and the Context Sources the chat picks (#10946).
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-summary-context-sources-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("summary-context-sources");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
@@ -33,10 +29,8 @@ await app.register(chatsRoutes, { prefix: "/api/chats" });
 
 /** The user message of every summary request the fake provider saw. */
 const requests: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   requests.push(String(body.messages.at(-1)?.content ?? ""));
   response.setHeader("content-type", "application/json");
   response.end(
@@ -49,15 +43,12 @@ const provider = createServer(async (request, response) => {
 });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Summary fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 32768,
   });
   assert(connection);
@@ -262,7 +253,6 @@ try {
   console.log("summary-context-sources regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

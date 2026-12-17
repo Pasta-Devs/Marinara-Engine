@@ -10,10 +10,6 @@
  *   - A kit's elements are checked: no two share a name, and what beats and reactions name is its own.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_DEFAULT_ELEMENTS,
@@ -29,10 +25,10 @@ import {
   type CombatWeather,
   type Combatant,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-elements-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("world-elements");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -218,18 +214,13 @@ const storm: CombatWeather = { version: 1, type: "storm", wind: "windy", visibil
 {
   // A stand-in model that only records what it is asked.
   const requests: Array<{ messages: Array<{ content: string }> }> = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+  const standIn = await startFakeProvider((_req, res, raw) => {
+    requests.push(JSON.parse(raw));
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "{}" } }] }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -241,7 +232,7 @@ const storm: CombatWeather = { version: 1, type: "storm", wind: "windy", visibil
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -350,8 +341,8 @@ const storm: CombatWeather = { version: 1, type: "storm", wind: "windy", visibil
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
-    rmSync(dataDir, { recursive: true, force: true });
+    await standIn.close();
+    await store.remove();
   }
 }
 

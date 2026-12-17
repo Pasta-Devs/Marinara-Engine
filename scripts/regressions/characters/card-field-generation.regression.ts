@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createServer, type ServerResponse } from "node:http";
+import { type ServerResponse } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import {
 } from "../../../packages/shared/src/types/card-field.js";
 import { characterDataSchema } from "../../../packages/shared/src/schemas/character.schema.js";
 import { cardFieldAlternativeSchema } from "../../../packages/shared/src/schemas/card-field-alternative.schema.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-card-field-"));
 const previousStorage = process.env.FILE_STORAGE_DIR;
@@ -44,10 +45,8 @@ let finishReason = "stop";
 let failingModel = "";
 let heldProvider: { started: () => void; closed: () => void } | null = null;
 let heldResponse: ServerResponse | null = null;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   if (heldProvider) {
     const held = heldProvider;
@@ -81,9 +80,6 @@ const card: CardFieldGenerationDraft = {
 try {
   app.decorate("db", db);
   await app.register(charactersRoutes, { prefix: "/api/characters" });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
   const connections = createConnectionsStorage(db);
   const characters = createCharactersStorage(db);
   const character = await characters.create(characterDataSchema.parse({ name: "Saved name", summary: longSummary }));
@@ -117,7 +113,7 @@ try {
   const defaultConnection = await connections.create({
     name: "Default",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "",
     model: "default-model",
     isDefault: true,
@@ -128,7 +124,7 @@ try {
   const agentConnection = await connections.create({
     name: "Agent default",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "",
     model: "agent-model",
     defaultForAgents: true,
@@ -324,7 +320,7 @@ try {
   await connections.create({
     name: "Agent fallback",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "",
     model: "fallback-model",
     fallbackForAgents: true,
@@ -471,9 +467,8 @@ try {
   );
 } finally {
   heldResponse?.destroy();
-  provider.closeAllConnections();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
   if (previousStorage === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousStorage;

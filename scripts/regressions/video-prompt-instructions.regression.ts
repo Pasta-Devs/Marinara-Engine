@@ -2,22 +2,18 @@
 // language model that writes video prompts (the Roleplay gallery animation director and Storyboard's
 // image-aware shot planner), and a sentence of them the writer copied word for word is removed.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-video-prompt-instructions-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("video-prompt-instructions");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
@@ -33,10 +29,8 @@ const COPIED = /Describe one slow continuous dolly move/iu;
 const BEAT = "Aster turns toward the window as rain streaks the glass";
 
 let writerRequest = "";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  writerRequest = JSON.stringify(JSON.parse(Buffer.concat(chunks).toString()).messages);
+const provider = await startFakeProvider((_request, response, raw) => {
+  writerRequest = JSON.stringify(JSON.parse(raw).messages);
   response.setHeader("content-type", "application/json");
   // The director obeys the instructions but also echoes them.
   const content = JSON.stringify({ narrationBeat: `${BEAT}. ${INSTRUCTIONS}` });
@@ -55,10 +49,7 @@ await app.register(galleryRoutes, { prefix: "/api/gallery" });
 await app.register(connectionsRoutes, { prefix: "/api/connections" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connections = createConnectionsStorage(db);
 
   // The field round-trips through create, the editor's update route and duplicate.
@@ -185,7 +176,6 @@ try {
   console.log("video-prompt-instructions regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

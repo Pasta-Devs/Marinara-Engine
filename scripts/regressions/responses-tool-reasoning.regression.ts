@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const requests: Array<{ input: Array<Record<string, unknown>>; stream?: boolean }> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as (typeof requests)[number];
+const server = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw) as (typeof requests)[number];
   requests.push(body);
   const round = requests.length;
   const reasoning = { type: "reasoning", id: `rs_${round}`, encrypted_content: `signed-${round}`, summary: [] };
@@ -26,18 +24,8 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(result));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const provider = new OpenAIProvider(
-    `http://127.0.0.1:${address.port}/v1`,
-    "synthetic",
-    undefined,
-    undefined,
-    undefined,
-    "openai",
-  );
+  const provider = new OpenAIProvider(`${server.origin}/v1`, "synthetic", undefined, undefined, undefined, "openai");
   for (const stream of [false, true]) {
     requests.length = 0;
     const messages: ChatMessage[] = [{ role: "user", content: "Perform two lookups." }];
@@ -79,6 +67,6 @@ try {
     );
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Responses tool reasoning regression passed");

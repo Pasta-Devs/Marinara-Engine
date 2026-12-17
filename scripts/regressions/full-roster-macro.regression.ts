@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import {
   characterDataSchema,
@@ -11,6 +10,7 @@ import {
   buildMessageMacroContext,
   createInputMacroResolverForChat,
 } from "../../packages/client/src/lib/chat-macros.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -30,9 +30,7 @@ const { buildAgentPromptMacroContext, renderAgentPromptTemplate } =
   await import("../../packages/server/src/services/agents/agent-executor.js");
 
 const sent: string[] = [];
-const provider = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const provider = await startFakeProvider((_request, response, raw) => {
   sent.push(JSON.stringify(JSON.parse(raw).messages));
   const chunk = { choices: [{ index: 0, delta: { content: "The crew carries on." }, finish_reason: null }] };
   const stop = { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] };
@@ -46,13 +44,10 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Full roster fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -276,7 +271,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await closeDB();
 }
