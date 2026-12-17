@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "../../db/file-query.js";
 import {
   DEFAULT_NOODLE_WALLET_COINS,
+  isTrueFlag,
   noodleAccountProfileSettingsSchema,
   noodleAccountPrivacySettingsSchema,
   noodleAccountSocialSettingsSchema,
@@ -176,10 +177,6 @@ function parseStringArray(value: unknown): string[] {
   }
 }
 
-function normalizeBool(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function normalizeAccountKind(kind: string): NoodleAccountKind {
   if (kind === "character" || kind === "random_user") return kind;
   return "persona";
@@ -196,7 +193,7 @@ function mapAccount(row: AccountRow): NoodleAccount {
     bio: row.bio ?? "",
     avatarUrl: row.avatarUrl ?? null,
     avatarCrop: settings.profile.avatarCrop ?? null,
-    invited: normalizeBool(row.invited),
+    invited: isTrueFlag(row.invited),
     settings,
     platform: row.platform === "noodler" ? "noodler" : "noodle",
     noodleAccountId: row.noodleAccountId ?? null,

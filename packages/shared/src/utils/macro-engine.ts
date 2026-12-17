@@ -1,4 +1,5 @@
 import { rollParsedDice } from "./dice-notation.js";
+import { escapeRegExp } from "./escape-regexp.js";
 import { MAX_DECISION_CLIPS, MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "../constants/agent-activation.js";
 
 export interface MacroContext {
@@ -847,10 +848,6 @@ function resolveGroupCharacters(ctx: Pick<MacroContext, "characters" | "groupCha
     .join(", ");
 }
 
-function escapeRegExpSource(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
  * Put a list macro's value in, and when it is empty take one list comma with it, so "the other players, {{group}},
  * and {{user}}" in a one-on-one chat reads "the other players, and User" rather than "the other players, , and User".
@@ -967,7 +964,7 @@ export function resolveDeferredCharacterMacros(
   let result = resolveDeferredCharacterConditionals(template, scopedContext);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.char).join(profile.name);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.charPhonetic).join(profile.phoneticName ?? profile.name);
-  result = replaceListMacro(result, new RegExp(escapeRegExpSource(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
+  result = replaceListMacro(result, new RegExp(escapeRegExp(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
     resolveGroupCharacters(scopedContext),
   );
   for (const field of [

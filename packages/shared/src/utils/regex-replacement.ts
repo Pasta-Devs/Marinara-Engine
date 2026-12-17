@@ -1,3 +1,5 @@
+import { escapeRegExp } from "./escape-regexp.js";
+
 type RegexReplaceMatch = {
   match: string;
   captures: string[];
@@ -17,10 +19,6 @@ type PreparedLiteralMacros = {
   template: string;
   literals: Array<{ token: string; value: string }>;
 };
-
-function escapeRegExpLiteral(value: string): string {
-  return value.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-}
 
 function findBalancedMacroEnd(input: string, start: number): number {
   let depth = 0;
@@ -238,7 +236,7 @@ export function resolveRegexPatternLiteralMacros(
   resolveLiteral?: (literal: string) => string,
 ): string {
   if (!resolveLiteral || !pattern.includes("{{")) return pattern;
-  return replaceBalancedMacros(pattern, (original) => escapeRegExpLiteral(resolveLiteral(original)));
+  return replaceBalancedMacros(pattern, (original) => escapeRegExp(resolveLiteral(original)));
 }
 
 // SillyTavern's {{match}} is the whole match, like $0.

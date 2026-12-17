@@ -70,6 +70,7 @@ import { compileImagePrompt } from "../image/image-prompt-compiler.js";
 import { loadGameStoryboardImagePrompt } from "../image/game-storyboard-image-prompt.js";
 import { SPATIAL_LOCATION_REFERENCE_PROMPT_LINE } from "../image/spatial-location-reference.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { getSharp, type SharpFn } from "../../utils/sharp.js";
 
 const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
 const CHAT_BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
@@ -106,29 +107,6 @@ const SCENE_ILLUSTRATION_IMAGE_BACKENDS = new Set([
   "runpod_comfyui",
   "gemini_image",
 ]);
-
-// sharp is optional in the server package. Generated game backgrounds should be
-// stored at the VN canvas ratio when possible, but generation must still work on
-// platforms where sharp is unavailable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SharpFn = any;
-let _sharp: SharpFn | null = null;
-let _sharpLoadFailed = false;
-
-async function getSharp(): Promise<SharpFn | null> {
-  if (_sharp) return _sharp;
-  if (_sharpLoadFailed) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore - optional native dependency
-    const mod = await import("sharp");
-    _sharp = (mod.default ?? mod) as SharpFn;
-    return _sharp;
-  } catch {
-    _sharpLoadFailed = true;
-    return null;
-  }
-}
 
 type GameBackgroundImage = {
   buffer: Buffer;

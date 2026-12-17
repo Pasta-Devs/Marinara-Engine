@@ -268,9 +268,6 @@ export function selectWindowRestored(
   return isPhoneWindowLayout() ? state.open[id] === true : state.layouts[id]?.minimized === false;
 }
 
-// lib/chat-floating-ui-events.ts imports it from here, and Marinara-Agents keeps a copy of that file.
-export { PHONE_LAYOUT_QUERY };
-
 export function isPhoneWindowLayout() {
   return matchesMediaQuery(PHONE_LAYOUT_QUERY);
 }

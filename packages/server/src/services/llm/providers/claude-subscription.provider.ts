@@ -42,11 +42,10 @@ import { isClaudeSubscriptionResumeEnabled } from "../../../config/runtime-confi
 import {
   assembleEntries,
   currentToSdkUserMessage,
-  SDK_VERSION,
   splitHistoryForResume,
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import { claudeCodeExecutableOption } from "./claude-subscription/installed-cli.js";
+import { claudeCodeExecutableOption, SDK_VERSION } from "./claude-subscription/installed-cli.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,

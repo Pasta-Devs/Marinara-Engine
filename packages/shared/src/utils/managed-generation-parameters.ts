@@ -3,6 +3,7 @@ import {
   MAX_MANAGED_GENERATION_PARAMETER_DEFINITIONS,
 } from "../schemas/app-settings.schema.js";
 import type { ManagedGenerationParameterDefinition, ManagedGenerationParameterValueMap } from "../types/prompt.js";
+import { clamp } from "./clamp.js";
 
 const RESERVED_REQUEST_KEYS = new Set(
   [
@@ -68,10 +69,6 @@ export function parseManagedGenerationParameterDefinitions(raw: unknown): Manage
   return definitions;
 }
 
-function clampManagedValue(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 /**
  * Resolve connection/chat managed values into provider request parameters.
  * Later value maps take precedence, so an explicit chat disable overrides an
@@ -91,7 +88,7 @@ export function resolveManagedGenerationParameters(
       }
     }
     if (!selected?.enabled || !Number.isFinite(selected.value)) continue;
-    resolved[definition.requestKey] = clampManagedValue(selected.value, definition.min, definition.max);
+    resolved[definition.requestKey] = clamp(selected.value, definition.min, definition.max);
   }
   return resolved;
 }

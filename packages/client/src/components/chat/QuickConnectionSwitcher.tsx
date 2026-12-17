@@ -8,6 +8,7 @@ import { Link, X } from "lucide-react";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { cn } from "../../lib/utils";
 import { isQuickPickerShortcut } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -133,7 +134,7 @@ export function QuickConnectionSwitcher({
       const menu = menuRef.current;
       // With a mouse, the search takes focus so typing finds any model right away; a touch keyboard
       // would cover the menu, so touch screens keep the first button focused.
-      const modelSearch = window.matchMedia?.("(pointer: fine)").matches
+      const modelSearch = matchesMediaQuery(FINE_POINTER_QUERY)
         ? menu?.querySelector<HTMLElement>("[data-switcher-search]")
         : null;
       const focusTarget =

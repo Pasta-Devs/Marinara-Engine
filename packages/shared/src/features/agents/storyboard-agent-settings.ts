@@ -1,6 +1,7 @@
 import { normalizeAgentPromptTemplateOptions, type AgentPromptTemplateOption } from "../../types/agent.js";
 import { LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID } from "../../constants/game-video-prompts.js";
 import { normalizeGameStoryboardKeyframeCount } from "../../constants/game-storyboard-prompts.js";
+import { trimmedStringOrNull } from "../../utils/trimmed-string.js";
 
 export const STORYBOARD_AGENT_ID = "storyboard";
 
@@ -46,10 +47,6 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function normalizeId(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function normalizeIdList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return Array.from(
@@ -70,7 +67,7 @@ function normalizeBoundedInteger(value: unknown, fallback: number, min: number, 
 }
 
 function selectedId(value: unknown, options: readonly AgentPromptTemplateOption[]): string | null {
-  const id = normalizeId(value);
+  const id = trimmedStringOrNull(value);
   return id && options.some((option) => option.id === id) ? id : (options[0]?.id ?? null);
 }
 
@@ -139,8 +136,8 @@ export function normalizeStoryboardAgentSettings(value: unknown): StoryboardAgen
     roleplayStyleTemplateId: selectedId(settings.roleplayStyleTemplateId, roleplayStyleTemplates),
     roleplayAnimationTemplateId: selectedId(settings.roleplayAnimationTemplateId, roleplayAnimationTemplates),
     roleplayOutputTemplateId: selectedId(settings.roleplayOutputTemplateId, roleplayOutputTemplates),
-    imageConnectionId: normalizeId(settings.imageConnectionId),
-    videoConnectionId: normalizeId(settings.videoConnectionId),
+    imageConnectionId: trimmedStringOrNull(settings.imageConnectionId),
+    videoConnectionId: trimmedStringOrNull(settings.videoConnectionId),
     autoGenerateMode,
     keyframeCount: normalizeGameStoryboardKeyframeCount(settings.keyframeCount),
     animationDurationSeconds: normalizeBoundedInteger(settings.animationDurationSeconds, 5, 1, 15),
