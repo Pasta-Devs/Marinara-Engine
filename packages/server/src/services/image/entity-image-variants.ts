@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { isGalleryTagKind, parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
@@ -11,6 +10,7 @@ import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.
 import { withChatImageVariantLock } from "./chat-image-variants.js";
 import { loadImageGenerationUserSettings } from "./image-generation-settings.js";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
 export type EntityImageKind = "character" | "persona";
 const queues = new Map<string, Promise<unknown>>();
@@ -136,7 +136,7 @@ async function addChatVersion(db: DB, kind: EntityImageKind, ownerId: string, st
       for (const row of candidates) {
         if (linked.some((existing) => existing.sourceChatImageId === row.id)) continue;
         const file = resolveStoredGalleryFile(row.filePath);
-        if (!file || !existsSync(file.absolutePath)) continue;
+        if (!file || !openMediaStore("gallery").existsSync(file.path)) continue;
         const fields = {
           sourceChatImageId: row.id,
           filePath: row.filePath,
@@ -234,4 +234,39 @@ export async function repairEntityImageVariants(db: DB, kind: EntityImageKind, o
       }
     });
   }
+}
+
+/** A gallery owns its request even after its originating chat is removed. Older rows can still read that source. */
+export async function resolveEntityImageGeneration(
+  db: DB,
+  image: { generation?: string | null; sourceChatImageId?: string | null },
+  sources?: ReadonlyMap<string, string | null>,
+): Promise<string | null> {
+  const own = parseChatImageGenerationRecord(image.generation);
+  if (own) return JSON.stringify(own);
+  if (sources) return image.sourceChatImageId ? (sources.get(image.sourceChatImageId) ?? null) : null;
+  const source = image.sourceChatImageId ? await createGalleryStorage(db).getById(image.sourceChatImageId) : null;
+  const record = parseChatImageGenerationRecord(source?.generation);
+  return record ? JSON.stringify(record) : null;
+}
+
+/** Resolve legacy source records in one scan for a whole owner gallery. */
+export async function loadEntityImageGenerationSources(
+  db: DB,
+  images: readonly { generation?: string | null; sourceChatImageId?: string | null }[],
+): Promise<ReadonlyMap<string, string | null>> {
+  const ids = [
+    ...new Set(
+      images
+        .filter((image) => !parseChatImageGenerationRecord(image.generation))
+        .flatMap((image) => (image.sourceChatImageId ? [image.sourceChatImageId] : [])),
+    ),
+  ];
+  const rows = ids.length ? await db.select().from(chatImages).where(inArray(chatImages.id, ids)) : [];
+  return new Map(
+    rows.map((row) => {
+      const generation = parseChatImageGenerationRecord(row.generation);
+      return [row.id, generation ? JSON.stringify(generation) : null];
+    }),
+  );
 }

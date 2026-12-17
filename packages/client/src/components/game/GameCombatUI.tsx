@@ -95,7 +95,7 @@ import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
 // instructed to emit "emoji or brief visual description" (see
-// `packages/server/src/routes/encounter.routes.ts`). Treat the field as a
+// `packages/server/src/services/game/combat-encounter-prompts.ts`). Treat the field as a
 // shape-tagged value so the renderer picks `<img>`, an emoji glyph, or the
 // initials fallback instead of stuffing free text into `<img src>`.
 type SpriteKind = { kind: "url"; value: string } | { kind: "emoji"; value: string } | { kind: "none" };

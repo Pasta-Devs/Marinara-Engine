@@ -1,5 +1,4 @@
-import { existsSync, unlinkSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
 import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";
@@ -8,10 +7,13 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { MediaFolderEscapeError, openMediaStore } from "../../platform/media-store.js";
 import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { resolveInside } from "../../utils/security.js";
 
 export type StoredGalleryFile = {
+  /** Relative to the gallery folder, with "/" between folders: the path its media store takes. */
+  path: string;
   absolutePath: string;
   directory: string;
   filename: string;
@@ -57,8 +59,10 @@ export function resolveStoredGalleryFile(
 ): StoredGalleryFile | null {
   if (!filePath || filePath.includes("\0")) return null;
   try {
-    const absolutePath = resolveInside(galleryRoot, normalizedGalleryPath(filePath));
+    const path = normalizedGalleryPath(filePath);
+    const absolutePath = resolveInside(galleryRoot, path);
     return {
+      path,
       absolutePath,
       directory: dirname(absolutePath),
       filename: basename(absolutePath),
@@ -85,11 +89,12 @@ export async function readStoredGalleryImageDimensions(
  * referenced by owner-scoped URLs.
  */
 export function resolveOwnedGalleryPath(galleryRoot: string, ownerRoot: string, filename: string): string {
+  const gallery = openMediaStore("gallery", galleryRoot);
   const ownedPath = resolveInside(ownerRoot, filename);
-  if (existsSync(ownedPath)) return ownedPath;
+  if (gallery.existsSync(relative(galleryRoot, ownedPath))) return ownedPath;
   const sharedRoot = resolveInside(galleryRoot, "shared");
   const sharedPath = resolveInside(sharedRoot, filename);
-  return existsSync(sharedPath) ? sharedPath : ownedPath;
+  return gallery.existsSync(relative(galleryRoot, sharedPath)) ? sharedPath : ownedPath;
 }
 
 /** Find the metadata row represented by an owner-scoped filename URL. */
@@ -450,25 +455,16 @@ export async function unlinkGalleryFileIfUnreferenced(input: {
 
       // The name is removed in its folder's real path, held to the real gallery folder: a link at the name is removed,
       // never followed, and a folder that is a link (or sits behind one) keeps its file, an orphan at worst.
-      let target: string;
       try {
-        target = join(
-          realPathInAppFolder(input.galleryRoot ?? dataPath(DATA_DIR, "gallery"), storedFile.directory),
-          storedFile.filename,
-        );
-      } catch {
-        logger.warn(
-          "[image-gallery] Skipped cleanup for gallery path %s outside the real gallery folder",
-          input.filePath,
-        );
-        return false;
-      }
-
-      try {
-        unlinkSync(target);
-        return true;
+        return await openMediaStore("gallery", input.galleryRoot).removeName(storedFile.path);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+        if (error instanceof MediaFolderEscapeError) {
+          logger.warn(
+            "[image-gallery] Skipped cleanup for gallery path %s outside the real gallery folder",
+            input.filePath,
+          );
+          return false;
+        }
         logger.warn(error, "[image-gallery] Could not remove unreferenced gallery file %s", input.filePath);
         return false;
       }

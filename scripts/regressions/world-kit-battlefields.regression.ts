@@ -32,7 +32,8 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createGameRulesetsStorage } =
   await import("../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameRoutes } = await import("../../packages/server/src/routes/game.routes.js");
-const { buildInitPrompt, encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt } = await import("../../packages/server/src/services/game/combat-encounter-prompts.js");
+const { encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
 const { combatDirectorRoutes } = await import("../../packages/server/src/routes/combat-director.routes.js");
 const { injectGameGmPromptRuntime } =
   await import("../../packages/server/src/services/generation/game-gm-prompt-runtime.js");

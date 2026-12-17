@@ -2,7 +2,7 @@ import type { PersonalExtension, PersonalExtensionPolicy, PersonalExtensionSourc
 import type { DB } from "../../db/connection.js";
 import { isExternalExtensionsEnvEnabled } from "../../config/runtime-config.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
-import { getPersonalExtensionSandboxStatus } from "./personal-extension-sandbox.js";
+import { getPersonalExtensionSandboxStatus } from "../../platform/personal-extension-sandbox.js";
 
 export const EXTERNAL_EXTENSIONS_SETTINGS_KEY = "external-extensions-enabled";
 

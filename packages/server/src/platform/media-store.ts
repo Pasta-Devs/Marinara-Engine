@@ -1,0 +1,185 @@
+// The Engine's media folders (#10605): one store per media folder of the data layout, on the core a package's files
+// use (folder-file-store.ts). Paths are relative to the folder, and one that leads out of it is refused, as
+// resolveInside refused it before. A link at a name is followed where the image code followed it before; the members
+// that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
+// The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
+import { readdir, stat, unlink } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { realPathInAppFolder } from "../utils/app-folder.js";
+import { renameWithRetrySync, writeFileAtomicSync } from "../utils/atomic-write.js";
+import { DATA_DIR } from "../utils/data-dir.js";
+import { resolveInside } from "../utils/security.js";
+import { dataPath, type DataFolder } from "./data-layout.js";
+import {
+  folderFileInfo,
+  isMissing,
+  openFolderFileStore,
+  type FolderFileInfo,
+  type FolderFileStore,
+} from "./folder-file-store.js";
+
+/** The data folders that hold users' pictures, videos, sounds, fonts and documents. */
+export const MEDIA_FOLDERS = [
+  "avatars",
+  "npcAvatars",
+  "sprites",
+  "avatarModels",
+  "backgrounds",
+  "backgroundThumbnails",
+  "gallery",
+  "globalGallery",
+  "gameSceneVideos",
+  "conversationCallCharacterVideos",
+  "fonts",
+  "knowledgeSources",
+  "gameAssets",
+  "customEmojis",
+  "customStickers",
+  "notificationSounds",
+  "lorebookImages",
+  "promptImages",
+  "agentImages",
+  "connectionImages",
+] as const satisfies readonly DataFolder[];
+
+export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
+
+/** A path whose folder's real place is outside the store's real folder (a link, or a link above it). */
+export class MediaFolderEscapeError extends Error {}
+
+export interface MediaStore extends FolderFileStore {
+  /** The folder on disk, for code that still hands a path to sharp or to utils/media-file-security.ts. */
+  readonly root: string;
+  /** The absolute path of `path`. Throws when it leads out of the folder; reads nothing. */
+  pathOf(path: string): string;
+  /** Whether anything is at `path`, following a link. */
+  existsSync(path: string): boolean;
+  /** The file or folder at `path`, following a link; null when there is none. */
+  statSync(path: string): FolderFileInfo | null;
+  /** The file's bytes. Throws when there is none. */
+  readSync(path: string): Uint8Array;
+  /** Replaces the whole file at once, creating its folders. */
+  writeSync(path: string, data: Uint8Array | string): void;
+  /** Renames a file inside the store, creating the folders of `to`. */
+  moveSync(from: string, to: string): void;
+  /** Deletes the file at `path`. False when there was none; a folder is refused. */
+  removeSync(path: string): boolean;
+  /** The names in the folder `path` (the store's own folder when empty), none when it does not exist. */
+  listSync(path?: string): string[];
+  /**
+   * Deletes the name `path` in its folder's real place: a link at the name is removed, never followed. False when
+   * there was nothing. Throws MediaFolderEscapeError, deleting nothing, when that folder is a link or behind one.
+   */
+  removeName(path: string): Promise<boolean>;
+  /**
+   * The plain files directly in the store's folder, listed in its real place (links and folders left out); none
+   * when it does not exist. Throws MediaFolderEscapeError when the folder is a link or behind one.
+   */
+  realFileNames(): Promise<string[]>;
+}
+
+async function statOrNull(path: string): Promise<Stats | null> {
+  try {
+    return await stat(path);
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+
+function escapeError(path: string, cause: unknown): MediaFolderEscapeError {
+  return new MediaFolderEscapeError(`Media path ${JSON.stringify(path)} leads out of its folder's real place`, {
+    cause,
+  });
+}
+
+/** The store of one media folder. `root` puts it elsewhere: a test's own folder. */
+export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA_DIR, folder)): MediaStore {
+  const pathOf = (path: string) => resolveInside(root, path);
+  const core = openFolderFileStore({
+    root,
+    locate: async (path) => {
+      const absolute = pathOf(path);
+      return { absolute, stats: await statOrNull(absolute) };
+    },
+    locateRoot: () => statOrNull(root),
+    followLinks: true,
+    invalidPath: (path, reason) => new Error(`Media path ${JSON.stringify(path)} ${reason}`),
+  });
+
+  return {
+    ...core,
+    root,
+    pathOf,
+    existsSync: (path) => existsSync(pathOf(path)),
+    statSync(path) {
+      try {
+        return folderFileInfo(path, statSync(pathOf(path)));
+      } catch (error) {
+        if (isMissing(error)) return null;
+        throw error;
+      }
+    },
+    readSync: (path) => readFileSync(pathOf(path)),
+    writeSync(path, data) {
+      const absolute = pathOf(path);
+      mkdirSync(dirname(absolute), { recursive: true });
+      writeFileAtomicSync(absolute, data);
+    },
+    moveSync(from, to) {
+      const source = pathOf(from);
+      const target = pathOf(to);
+      mkdirSync(dirname(target), { recursive: true });
+      renameWithRetrySync(source, target);
+    },
+    removeSync(path) {
+      try {
+        unlinkSync(pathOf(path));
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+        throw error;
+      }
+    },
+    listSync(path = "") {
+      try {
+        return readdirSync(pathOf(path));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      }
+    },
+    async removeName(path) {
+      let target: string;
+      try {
+        const absolute = pathOf(path);
+        target = join(realPathInAppFolder(root, dirname(absolute)), basename(absolute));
+      } catch (error) {
+        throw escapeError(path, error);
+      }
+      try {
+        await unlink(target);
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+        throw error;
+      }
+    },
+    async realFileNames() {
+      let realRoot: string;
+      try {
+        realRoot = realPathInAppFolder(root, root);
+      } catch (error) {
+        throw escapeError("", error);
+      }
+      try {
+        const entries = await readdir(realRoot, { withFileTypes: true });
+        return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      }
+    },
+  };
+}

@@ -57,6 +57,177 @@ import type { DB } from "../../db/connection.js";
 import type { ChatsStorage } from "../chats/chat-records.js";
 import { createChatSummaryEntries, throwIfChatSummaryAborted } from "./summary-entries.js";
 
+import {
+  fingerprintSummaryMessages,
+  isSummaryEntryStale,
+  STALE_SUMMARY_SOURCE_FINGERPRINT,
+  summarySourceFingerprint,
+  summarySourceTexts,
+} from "../generation/summary-source-fingerprint.js";
+
+type SummaryRouteChat = NonNullable<Awaited<ReturnType<ChatsStorage["getById"]>>>;
+type SummaryRouteMessages = Awaited<ReturnType<ChatsStorage["listMessages"]>>;
+
+/** The model a chat's summaries use, as Generate resolves it, or why there is none. */
+export async function resolveRouteSummaryConnection(db: DB, chat: SummaryRouteChat, chatMeta: Record<string, unknown>) {
+  const resolved = await resolveChatSummaryConnection({
+    chatConnectionId: chat.connectionId,
+    chatMetadata: chatMeta,
+    connections: createConnectionsStorage(db),
+    resolveBaseUrl,
+  });
+  if (!resolved.ok) {
+    if (resolved.warnings.length > 0) {
+      logger.warn(
+        { chatId: chat.id, warnings: resolved.warnings },
+        "[chat-summary] Could not resolve summary connection",
+      );
+    }
+    return { error: resolved.error };
+  }
+  if (resolved.warnings.length > 0) {
+    logger.warn(
+      {
+        chatId: chat.id,
+        connectionId: resolved.connectionId,
+        source: resolved.source,
+        warnings: resolved.warnings,
+      },
+      "[chat-summary] Resolved summary connection after fallback",
+    );
+  }
+  return {
+    provider: resolved.provider,
+    model: resolved.model,
+    temperatureOptions: resolveChatSummaryTemperatureOptions(resolved),
+  };
+}
+type RouteSummaryConnection = Exclude<Awaited<ReturnType<typeof resolveRouteSummaryConnection>>, { error: string }>;
+
+/**
+ * Summarize some of a chat's messages the way Generate does: the chat's summary prompt and context sources, the
+ * earlier summaries, the private-notes instruction when it is on, then the model's reply parsed. Re-summarize uses it
+ * too (#10996), leaving out the entry it rewrites. Null when the request was stopped.
+ */
+export async function summarizeRoleplayMessages(
+  db: DB,
+  args: {
+    chat: SummaryRouteChat;
+    chatMeta: Record<string, unknown>;
+    allMessages: SummaryRouteMessages;
+    selectedMessages: SummaryRouteMessages;
+    rangeStartIndex?: number;
+    rangeEndIndex?: number;
+    promptTemplateId: string | null;
+    connection: RouteSummaryConnection;
+    debugMode: boolean;
+    debugLabel: string;
+    signal: AbortSignal;
+    /** Left out of the earlier summaries the model reads: the entry being written again. */
+    excludeEntryId?: string;
+  },
+) {
+  const { chat, chatMeta, allMessages, selectedMessages, connection, signal } = args;
+  const { provider, model } = connection;
+  const globalSummaryPromptSettings = await createAppSettingsStorage(db).get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
+  const rawSummaryPrompt = resolveChatSummaryPrompt({
+    requestedTemplateId: args.promptTemplateId,
+    chatMetadata: chatMeta,
+    globalSettingsValue: globalSummaryPromptSettings,
+  });
+  // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+  const privateNotesOn = privateNotesAsked(
+    rawSummaryPrompt,
+    resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+  );
+  const rawPrivateNotesPrompt = privateNotesOn ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings) : "";
+  const summaryContext = await buildRoleplaySummaryPromptContext({
+    db,
+    chat,
+    chatMeta,
+    allMessages,
+    selectedMessages,
+    rangeEndIndex: args.rangeEndIndex,
+    // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
+    macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
+    model,
+    contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
+  });
+  const chatLog = formatRoleplaySummaryChatLog(
+    summaryContext.resolveHistoryMessages(selectedMessages),
+    chat.mode,
+    summaryContext.chatLogOptions,
+  );
+  const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
+  const summaryPrompt = withPrivateNotesInstruction(
+    resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
+    rawSummaryPrompt,
+    privateNotesOn,
+    resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
+  );
+
+  const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
+    legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
+  });
+  const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+  // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
+  // with it off, entries of notes alone are left out before the count picks the latest.
+  const previousEntries = selectPreviousSummaryEntries({
+    entries: existingEntries.filter(
+      (entry) => entry.id !== args.excludeEntryId && (privateNotesOn || entry.content.trim()),
+    ),
+    count: previousSummaryCount,
+    targetRangeStartIndex: args.rangeStartIndex,
+    messageOrder: summaryContext.messageNumbers,
+  });
+  const previousSummaryText = previousEntries
+    .map((entry) =>
+      formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, privateNotesOn ? characterNames : undefined),
+    )
+    .join("\n\n");
+
+  const messages: Array<{ role: "system" | "user"; content: string }> = [
+    { role: "system", content: summaryPrompt },
+    {
+      role: "user",
+      content: formatRoleplaySummaryRequestContent({
+        contextBlock: summaryContext.contextBlock,
+        previousSummaryText,
+        previousSummaryCount: previousEntries.length,
+        chatLog,
+      }),
+    },
+  ];
+  logDebugOverride(
+    args.debugMode,
+    `[debug/chat-summary/${args.debugLabel}] Final prompt messages:\n%s`,
+    debugJson(messages),
+  );
+
+  throwIfChatSummaryAborted(signal);
+  let result;
+  try {
+    result = await provider.chatComplete(messages, {
+      model,
+      ...connection.temperatureOptions,
+      maxTokens: clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens),
+      debugMode: args.debugMode,
+      signal,
+    });
+  } catch (error) {
+    if (signal.aborted) return null;
+    throw error;
+  }
+  throwIfChatSummaryAborted(signal);
+
+  if (!result.content) return { error: "No response from AI" };
+  const parsedSummary = parseChatSummaryResult(result.content);
+  const summaryText = parsedSummary.summary;
+  const privateNotes = privateNotesOn ? mapPrivateNotesToCharacters(parsedSummary.privateNotes, characterNames) : [];
+  if (!summaryText && privateNotes.length === 0) return { error: "No summary returned by AI" };
+  return { parsedSummary, summaryText, privateNotes, privateNotesOn };
+}
+
 const SUMMARY_COMBINE_DEFAULT_CONTEXT_TOKENS = 32_768;
 const SUMMARY_COMBINE_MESSAGE_OVERHEAD_TOKENS = 64;
 
@@ -245,36 +416,9 @@ export async function generateChatSummary(
   }
   const summaryMaxTokens = clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens);
 
-  const connections = createConnectionsStorage(db);
-
-  const resolvedSummaryConnection = await resolveChatSummaryConnection({
-    chatConnectionId: chat.connectionId,
-    chatMetadata: chatMeta,
-    connections,
-    resolveBaseUrl,
-  });
-  if (!resolvedSummaryConnection.ok) {
-    if (resolvedSummaryConnection.warnings.length > 0) {
-      logger.warn(
-        { chatId: chat.id, warnings: resolvedSummaryConnection.warnings },
-        "[chat-summary] Could not resolve summary connection",
-      );
-    }
-    throw new ChatRequestError(400, { error: resolvedSummaryConnection.error });
-  }
-  if (resolvedSummaryConnection.warnings.length > 0) {
-    logger.warn(
-      {
-        chatId: chat.id,
-        connectionId: resolvedSummaryConnection.connectionId,
-        source: resolvedSummaryConnection.source,
-        warnings: resolvedSummaryConnection.warnings,
-      },
-      "[chat-summary] Resolved summary connection after fallback",
-    );
-  }
-  const { provider, model } = resolvedSummaryConnection;
-  const summaryTemperatureOptions = resolveChatSummaryTemperatureOptions(resolvedSummaryConnection);
+  const summaryConnection = await resolveRouteSummaryConnection(db, chat, chatMeta);
+  if ("error" in summaryConnection) throw new ChatRequestError(400, { error: summaryConnection.error });
+  const { provider, model, temperatureOptions: summaryTemperatureOptions } = summaryConnection;
 
   const requestDebugMode = body.debugMode === true || isDebugAgentsEnabled();
 
@@ -473,6 +617,14 @@ export async function generateChatSummary(
         const privateNotes = carryPrivateNotes(selected, (entry) =>
           formatSummaryEntryHeader(entry, summaryContext.messageNumbers),
         );
+        // The combined entry is as current as what it was made from: a summary that was already out of date
+        // keeps the combined one marked (#10996). Messages as they were when the combine started.
+        const textById = summarySourceTexts(allMessages);
+        const sourceFingerprint = selected.some((entry) => isSummaryEntryStale(entry, textById))
+          ? STALE_SUMMARY_SOURCE_FINGERPRINT
+          : messageIds.length > 0
+            ? summarySourceFingerprint(messageIds, textById)
+            : undefined;
         combinedEntry = createChatSummaryEntry(
           {
             kind: "rolling",
@@ -491,6 +643,8 @@ export async function generateChatSummary(
             rangeEndIndex: ends.length > 0 ? Math.max(...ends) : undefined,
             messageIds,
             hiddenMessageIds,
+            sourceFingerprint,
+            ...(selected.some((entry) => entry.editedByHand) ? { editedByHand: true } : {}),
             promptTemplateId: requestedPromptTemplateId,
             createdAt: selected[0]?.createdAt ?? now,
             updatedAt: now,
@@ -562,101 +716,22 @@ export async function generateChatSummary(
       : typeof chatMeta.activeSummaryPromptTemplateId === "string" && chatMeta.activeSummaryPromptTemplateId.trim()
         ? chatMeta.activeSummaryPromptTemplateId.trim()
         : null;
-  const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-  const rawSummaryPrompt = resolveChatSummaryPrompt({
-    requestedTemplateId: requestedPromptTemplateId,
-    chatMetadata: chatMeta,
-    globalSettingsValue: globalSummaryPromptSettings,
-  });
-  // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
-  const privateNotesOn = privateNotesAsked(
-    rawSummaryPrompt,
-    resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
-  );
-  const rawPrivateNotesPrompt = privateNotesOn ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings) : "";
-  const summaryContext = await buildRoleplaySummaryPromptContext({
-    db,
+  const summarized = await summarizeRoleplayMessages(db, {
     chat,
     chatMeta,
     allMessages,
     selectedMessages,
+    rangeStartIndex: selectedRangeStartIndex,
     rangeEndIndex: selectedRangeEndIndex,
-    // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
-    macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
-    model,
-    contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
+    promptTemplateId: requestedPromptTemplateId,
+    connection: summaryConnection,
+    debugMode: requestDebugMode,
+    debugLabel: "generate",
+    signal,
   });
-  const chatLog = formatRoleplaySummaryChatLog(
-    summaryContext.resolveHistoryMessages(selectedMessages),
-    chat.mode,
-    summaryContext.chatLogOptions,
-  );
-  const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
-  const summaryPrompt = withPrivateNotesInstruction(
-    resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
-    rawSummaryPrompt,
-    privateNotesOn,
-    resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
-  );
-
-  const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
-    legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
-  });
-  const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
-  // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
-  // with it off, entries of notes alone are left out before the count picks the latest.
-  const previousEntries = selectPreviousSummaryEntries({
-    entries: existingEntries.filter((entry) => privateNotesOn || entry.content.trim()),
-    count: previousSummaryCount,
-    targetRangeStartIndex: selectedRangeStartIndex,
-    messageOrder: summaryContext.messageNumbers,
-  });
-  const previousSummaryText = previousEntries
-    .map((entry) =>
-      formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, privateNotesOn ? characterNames : undefined),
-    )
-    .join("\n\n");
-
-  const messages: Array<{ role: "system" | "user"; content: string }> = [
-    { role: "system", content: summaryPrompt },
-    {
-      role: "user",
-      content: formatRoleplaySummaryRequestContent({
-        contextBlock: summaryContext.contextBlock,
-        previousSummaryText,
-        previousSummaryCount: previousEntries.length,
-        chatLog,
-      }),
-    },
-  ];
-  logDebugOverride(requestDebugMode, "[debug/chat-summary/generate] Final prompt messages:\n%s", debugJson(messages));
-
-  throwIfChatSummaryAborted(signal);
-  let result;
-  try {
-    result = await provider.chatComplete(messages, {
-      model,
-      ...summaryTemperatureOptions,
-      maxTokens: summaryMaxTokens,
-      debugMode: requestDebugMode,
-      signal,
-    });
-  } catch (error) {
-    if (signal.aborted) return null;
-    throw error;
-  }
-  throwIfChatSummaryAborted(signal);
-
-  if (!result.content) {
-    throw new ChatRequestError(500, { error: "No response from AI" });
-  }
-
-  const parsedSummary = parseChatSummaryResult(result.content);
-  const summaryText = parsedSummary.summary;
-  const privateNotes = privateNotesOn ? mapPrivateNotesToCharacters(parsedSummary.privateNotes, characterNames) : [];
-  if (!summaryText && privateNotes.length === 0) {
-    throw new ChatRequestError(500, { error: "No summary returned by AI" });
-  }
+  if (!summarized) return null;
+  if ("error" in summarized) throw new ChatRequestError(500, { error: summarized.error });
+  const { parsedSummary, summaryText, privateNotes } = summarized;
 
   const messageIds = selectedMessages.map((message) => message.id);
   const { updatedChat, hideMessageIds, appended } = await appendSummaryEntryHidingMessages(
@@ -674,6 +749,7 @@ export async function generateChatSummary(
       rangeStartIndex: selectedRangeStartIndex,
       rangeEndIndex: selectedRangeEndIndex,
       messageIds,
+      sourceFingerprint: fingerprintSummaryMessages(selectedMessages),
       promptTemplateId: requestedPromptTemplateId,
     },
     {

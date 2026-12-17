@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -688,6 +689,18 @@ export function useSummaryBacklog(chatId: string, enabled: boolean, coverageKey:
     queryFn: ({ signal }) => api.get<{ backlog: number }>(`/chats/${chatId}/summary-backlog`, { signal }),
     enabled: enabled && !!chatId,
     staleTime: 0,
+  });
+}
+
+/** The summary entries whose messages changed since they were written (#10996). */
+export function useSummaryStale(chatId: string, enabled: boolean, entriesKey: string) {
+  return useQuery({
+    queryKey: chatKeys.summaryStale(chatId, entriesKey),
+    queryFn: ({ signal }) => api.get<{ staleEntryIds: string[] }>(`/chats/${chatId}/summary-entries/stale`, { signal }),
+    enabled: enabled && !!chatId,
+    staleTime: 0,
+    // The key changes with every entry change; the badges stay put until the new answer lands instead of blinking.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -1505,7 +1518,8 @@ export type SummaryEntryOperation =
   | { operation: "replace"; entry: Partial<ChatSummaryEntry> & { id: string; content: string } }
   | { operation: "delete"; entryId?: string; entryIds?: string[] }
   | { operation: "toggle"; entryId?: string; entryIds?: string[]; enabled: boolean }
-  | { operation: "reorder"; entryIds: string[] };
+  | { operation: "reorder"; entryIds: string[] }
+  | { operation: "keep"; entryId: string };
 
 function useSummaryEntryMutation() {
   const qc = useQueryClient();
@@ -1573,6 +1587,54 @@ export function useReorderSummaryEntries() {
     mutateAsync: (input: { chatId: string; entryIds: string[] }) =>
       mutation.mutateAsync({ ...input, operation: "reorder" }),
   };
+}
+
+/** Keep as is: the entry takes its messages as they read now and stops showing "Messages changed" (#10996). */
+export function useKeepSummaryEntry() {
+  const mutation = useSummaryEntryMutation();
+  return {
+    ...mutation,
+    mutateAsync: (input: { chatId: string; entryId: string }) => mutation.mutateAsync({ ...input, operation: "keep" }),
+  };
+}
+
+/** Write one summary entry again from its own messages, in its place (#10996). */
+export function useResummarizeSummaryEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      chatId,
+      entryId,
+      promptTemplateId,
+      handEditConfirmed,
+    }: {
+      chatId: string;
+      entryId: string;
+      promptTemplateId?: string | null;
+      /** The user said yes to replacing hand edits. Without it the server refuses an entry that may hold some. */
+      handEditConfirmed?: boolean;
+    }) =>
+      api.post<Chat>(`/chats/${chatId}/summary-entries/${entryId}/resummarize`, {
+        promptTemplateId,
+        handEditConfirmed: handEditConfirmed === true,
+        debugMode: useUIStore.getState().debugMode,
+      }),
+    onMutate: ({ chatId }) => ({ metadataVersion: captureChatMetadataVersion(chatId) }),
+    onSuccess: (data, vars, context) => {
+      if (data) {
+        syncCachedChat(qc, guardServerChatSnapshot(qc, data, context?.metadataVersion ?? 0));
+      } else {
+        qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+      }
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.chatId) });
+      // The reply can land after a quicker summary edit made while the model wrote; a refetch settles on the newest.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+    },
+    // A refusal (edited meanwhile, or hand edits this copy didn't know of) means the cached entry is behind.
+    onError: (_error, vars) => {
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+    },
+  });
 }
 
 /** Backfill missing conversation day/week summaries via the LLM. */

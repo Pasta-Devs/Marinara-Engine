@@ -35,7 +35,8 @@ const { createChatsStorage } = await import("../../packages/server/src/services/
 const { gameRoutes } = await import("../../packages/server/src/routes/game.routes.js");
 const { getElementPreset, resolveElementApplication } =
   await import("../../packages/server/src/services/game/element-reactions.service.js");
-const { buildInitPrompt, encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt } = await import("../../packages/server/src/services/game/combat-encounter-prompts.js");
+const { encounterRoutes } = await import("../../packages/server/src/routes/encounter.routes.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { buildWorldKitWritingPrompt } = await import("../../packages/server/src/services/game/world-kit-writer.js");
 

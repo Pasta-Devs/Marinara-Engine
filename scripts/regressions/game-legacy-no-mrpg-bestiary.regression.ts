@@ -18,7 +18,7 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { combatDirectorRoutes } = await import("../../packages/server/src/routes/combat-director.routes.js");
 const { marinaraEncounterBrief, buildInitPrompt } =
-  await import("../../packages/server/src/routes/encounter.routes.js");
+  await import("../../packages/server/src/services/game/combat-encounter-prompts.js");
 
 // The encounter's bestiary: MRPG games only, never a Legacy or a ruleset game.
 const legacySetup = { genre: "fantasy", difficulty: "normal" };

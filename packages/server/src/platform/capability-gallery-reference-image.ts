@@ -1,16 +1,17 @@
 // The gallery file half of animating a Global Gallery image: the image is read only from inside the gallery folder, after
-// following links, and only up to the size limit. capability-gallery-animation.service.ts builds the video request.
+// following links, and only up to the size limit. services/capability-packages/capability-gallery-animation.service.ts
+// builds the video request.
 import { realpath } from "node:fs/promises";
 import { basename } from "node:path";
-import type { DB } from "../../db/connection.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
-import { resolveFlatMediaFile, validateImageAssetFile } from "../../utils/media-file-security.js";
-import { assertInsideDir } from "../../utils/security.js";
-import { withGlobalGalleryImageLifecycleLocks } from "../image/gallery-file-lifecycle.js";
-import { createGlobalGalleryStorage } from "../storage/global-gallery.storage.js";
-import { ChatVideoError, toVideoReferenceImage } from "../video/chat-video-generation.js";
-import type { GameVideoRuntime } from "../video/game-video-runtime.js";
+import type { DB } from "../db/connection.js";
+import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "./data-layout.js";
+import { resolveFlatMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
+import { assertInsideDir } from "../utils/security.js";
+import { withGlobalGalleryImageLifecycleLocks } from "../services/image/gallery-file-lifecycle.js";
+import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
+import { ChatVideoError, toVideoReferenceImage } from "../services/video/chat-video-generation.js";
+import type { GameVideoRuntime } from "../services/video/game-video-runtime.js";
 
 const globalGalleryRoot = dataPath(DATA_DIR, "globalGallery");
 const maxImageBytes = 20 * 1024 * 1024;

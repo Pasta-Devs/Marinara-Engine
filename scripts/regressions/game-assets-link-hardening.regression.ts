@@ -8,7 +8,8 @@
 // server). Image previews are cached only in the real thumbnail folder (a refused one serves originals and logs once),
 // and a link at a preview's name is never served.
 // The shared avatar cleanup used by the app's own deletes keeps a file whose avatar folder's real path is outside the
-// data dir. A category folder is never deleted through a trailing slash, dot or other case. Normal work still runs with
+// data dir. A media store (platform/media-store.ts) reads through a link at a picture's name as the gallery did, removes
+// a link at a name without following it, and refuses a folder that is a link. A category folder is never deleted through a trailing slash, dot or other case. Normal work still runs with
 // DATA_DIR behind a link and with game-assets behind a link, and a dangling link (game-assets on an unplugged disk
 // included) or a manifest that cannot be written never blocks boot. Every case runs and the failures are reported
 // together.
@@ -54,6 +55,7 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { deleteAbandonedAvatarFiles, mutateAvatarReferencesAndCleanup, removeUnattachedAvatarFile } =
   await import("../../packages/server/src/services/image/avatar-file-lifecycle.js");
 const { seedDefaultGameAssets } = await import("../../packages/server/src/platform/seed-game-assets.js");
+const { MediaFolderEscapeError, openMediaStore } = await import("../../packages/server/src/platform/media-store.js");
 const { BUNDLED_GAME_ASSETS_DIR } = await import("../../packages/server/src/services/game/native-game-assets.js");
 const { logger } = await import("../../packages/server/src/lib/logger.js");
 const { resetRateLimitedLogs } = await import("../../packages/server/src/lib/log-rate-limit.js");
@@ -763,6 +765,27 @@ try {
     assert.equal(filesDeleted, 1);
     await removeUnattachedAvatarFile({ avatarPath: "/api/avatars/file/persona-own.png" });
     assert.deepEqual(readdirSync(avatars), [], "both avatar files are removed");
+  });
+  await check("a media store reads through a link at a name, but removes the link itself", async () => {
+    const chat = join(dataDir, "gallery", "chat-links");
+    const target = bait(join(outside, "gallery-pictures"), { "picture.png": PNG });
+    mkdirSync(chat, { recursive: true });
+    symlinkSync(join(target, "picture.png"), join(chat, "linked.png"));
+    symlinkSync(target, join(dataDir, "gallery", "linked-chat"), "dir");
+    const gallery = openMediaStore("gallery");
+    await untouched(
+      target,
+      async () => {
+        // The gallery's readers followed a link at a picture's name before the store; they still do.
+        assert.ok(gallery.existsSync("chat-links/linked.png"));
+        assert.deepEqual(await gallery.read("chat-links/linked.png"), new Uint8Array(PNG));
+        assert.throws(() => gallery.pathOf("../outside.png"), /escapes/u, "a path out of the folder is refused");
+        await assert.rejects(gallery.removeName("linked-chat/picture.png"), MediaFolderEscapeError);
+        assert.equal(await gallery.removeName("chat-links/linked.png"), true);
+      },
+      "media store",
+    );
+    assert.ok(!lstatSync(join(chat, "linked.png"), { throwIfNoEntry: false }), "the link at the name is removed");
   });
 
   // game-assets itself behind a link, as when it is moved to another disk: still followed, links inside still held.

@@ -9,10 +9,10 @@ import {
   type LorebookRuntimeState,
   type LorebookTimingChanges,
 } from "@marinara-engine/shared";
-import { isDeepStrictEqual } from "node:util";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
 import { lorebookEntries } from "../../db/schema/index.js";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import type { createChatsStorage } from "../storage/chats.storage.js";
 import { parseExtra } from "../../routes/generate/generate-route-utils.js";
 
