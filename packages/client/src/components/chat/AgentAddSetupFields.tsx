@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SPOTIFY_SOURCE_OPTIONS } from "../../lib/spotify-source-options";
 import { LorebookListField } from "../ui/LibraryPickers";
 import { Check, FolderOpen, Upload } from "lucide-react";
