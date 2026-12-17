@@ -94,7 +94,7 @@ Obecny kształt najwyższego poziomu:
 - `assets/`: dane dostarczane z serwerem, m.in. domyślne tła i zasoby gry, paczki plansz, kafelki mapy świata, umiejętności Mari, wtyczka Claude Code, pliki blokad zależności środowiska uruchomieniowego i skrypt uruchamiający osobiste rozszerzenia.
 - `db/schema`: definicje tabel plikowych dla danych zapisywanych w `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: metadane tabel natywnych i wyrażenia zapytań.
-- `db/file-backed-store.ts`: magazyn tabel w pamięci, granica transakcji, odzyskiwanie po awarii i utrwalanie migawek JSON. Zobacz [Przechowywanie danych w plikach](file-storage.md).
+- `db/file-backed-store.ts`: otwiera magazyn danych w plikach i deklaruje `STORAGE_VERSION`. `db/file-table-store.ts` to magazyn tabel w pamięci i granica transakcji, a `platform/file-table-disk.ts` zajmuje się odzyskiwaniem po awarii i utrwalaniem migawek JSON. Zobacz [Przechowywanie danych w plikach](file-storage.md).
 
 Ważne obecne powiązania między obszarami:
 

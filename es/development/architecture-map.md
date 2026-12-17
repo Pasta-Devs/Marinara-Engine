@@ -94,7 +94,7 @@ Forma actual de nivel superior:
 - `assets/`: datos incluidos en el servidor, como fondos y recursos de juego predeterminados, paquetes de tableros, mosaicos del mapa del mundo, habilidades de Mari, el plugin de Claude Code, archivos de bloqueo de requisitos de ejecución y el script que ejecuta extensiones personales.
 - `db/schema`: definiciones de tablas de archivo para los datos almacenados bajo `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: metadatos de tablas nativas y expresiones de consulta.
-- `db/file-backed-store.ts`: store de tablas en memoria, límite de transacción, recuperación ante fallos y persistencia de snapshots JSON. Consulta [Almacenamiento nativo de archivos (para desarrolladores)](file-storage.md).
+- `db/file-backed-store.ts`: abre el almacenamiento nativo de archivos y declara `STORAGE_VERSION`. `db/file-table-store.ts` es el store de tablas en memoria y el límite de transacción, y `platform/file-table-disk.ts` se encarga de la recuperación ante fallos y la persistencia de snapshots JSON. Consulta [Almacenamiento nativo de archivos (para desarrolladores)](file-storage.md).
 
 Cruces actuales importantes:
 

@@ -46,7 +46,7 @@ ID별 카드 라우트(`/api/characters/:id/...`)는 두 라이브러리의 카�
 
 ## 실행 중 동작 방식
 
-`packages/server/src/db/file-backed-store.ts`가 시작 시점에 테이블 스냅샷을 메모리로 읽어 들입니다. 서버는 `db/file-query.ts`가 제공하는 파일 네이티브 연산으로 그 행들을 읽고 바꿉니다. `db/schema/`에 정의된 내용에 필요한 테이블 및 열 메타데이터는 `db/file-schema.ts`가 이름 충돌 없이 만들어 줍니다.
+`packages/server/src/db/file-backed-store.ts`의 `createFileNativeDB()`가 시작 시점에 테이블 스냅샷을 메모리로 읽어 들입니다. `db/file-table-store.ts`는 행을 메모리에 두고 Node 모듈을 가져오지 않은 채 쿼리와 트랜잭션을 실행하며, `platform/file-table-disk.ts`는 파일을 읽고 씁니다. 서버는 `db/file-query.ts`가 제공하는 파일 네이티브 연산으로 그 행들을 읽고 바꿉니다. `db/schema/`에 정의된 내용에 필요한 테이블 및 열 메타데이터는 `db/file-schema.ts`가 이름 충돌 없이 만들어 줍니다.
 
 `select`, `insert`, `update`, `delete`를 체인으로 잇는 API 덕분에 저장소 서비스 코드가 짧게 유지되며, 외부 데이터베이스나 ORM에 의존하지 않습니다. 사용할 수 있는 필터와 정렬은 모두 명시적인 표현식 객체입니다. 즉, 저장소가 질의 문자열을 해석하는 일은 없습니다.
 

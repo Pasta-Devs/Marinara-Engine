@@ -46,7 +46,7 @@ El formato 11 y los anteriores guardaban las personas en `personas`, `persona_ca
 
 ## Modelo en tiempo de ejecución
 
-`packages/server/src/db/file-backed-store.ts` carga las instantáneas de las tablas en memoria al iniciar. El servidor lee y cambia esas filas mediante las operaciones nativas de archivo que expone `db/file-query.ts`. `db/file-schema.ts` aporta metadatos de tabla y columna seguros ante colisiones para las definiciones que están en `db/schema/`.
+`createFileNativeDB()` en `packages/server/src/db/file-backed-store.ts` carga las instantáneas de las tablas en memoria al iniciar. `db/file-table-store.ts` guarda las filas en memoria y ejecuta las consultas y las transacciones sin importar ningún módulo de Node, y `platform/file-table-disk.ts` lee y escribe los archivos. El servidor lee y cambia esas filas mediante las operaciones nativas de archivo que expone `db/file-query.ts`. `db/file-schema.ts` aporta metadatos de tabla y columna seguros ante colisiones para las definiciones que están en `db/schema/`.
 
 La API fluida de `select`, `insert`, `update` y `delete` mantiene compactos los servicios de almacenamiento sin depender de una base de datos externa ni de un ORM. Los filtros y el orden admitidos son objetos de expresión explícitos, así que el almacén nunca analiza cadenas de consulta.
 

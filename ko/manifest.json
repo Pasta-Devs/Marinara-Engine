@@ -324,8 +324,8 @@
     },
     {
       "path": "development/architecture-map.md",
-      "sha256": "f107c257e817bbf78e538c2deae1714d1a6bcfa0c1ffd1fc061f4b7171494d19",
-      "bytes": 22717
+      "sha256": "4fb81fc30dac91d33305faa2ea0d9a0af9a9134c604db17dc99d234acd30c108",
+      "bytes": 22885
     },
     {
       "path": "development/chat-resource-drag-drop-plan.md",
@@ -339,8 +339,8 @@
     },
     {
       "path": "development/file-storage.md",
-      "sha256": "351eea21828051107141e784fe6b313a725046381d447ac1bf2e5a847d8b8b6d",
-      "bytes": 14877
+      "sha256": "7885a448047d832ddc9560647878da523dab49f483f75a5e407edf7229247380",
+      "bytes": 15098
     },
     {
       "path": "development/frontend.md",
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "0bb319ae2c12446bcd7018d2c83d52e25b44172e0d5561934df7b343214de5a3",
-      "bytes": 14259
+      "sha256": "ab9915a5c77d746b57518e3d8d85b2e6bb0401ea7d73e3f05e7e5a613442ec7f",
+      "bytes": 14291
     },
     {
       "path": "development/ltx-director-storyboard.md",

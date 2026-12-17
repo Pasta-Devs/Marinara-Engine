@@ -46,7 +46,7 @@ Format 11 und älter hielten Personas in `personas`, `persona_card_versions`, `p
 
 ## Laufzeitmodell
 
-`packages/server/src/db/file-backed-store.ts` lädt die Tabellen-Abbilder beim Start in den Arbeitsspeicher. Lesen und Ändern erledigt der Server über die dateibasierten Operationen aus `db/file-query.ts`. `db/file-schema.ts` liefert kollisionssichere Metadaten zu Tabellen und Spalten für die Definitionen in `db/schema/`.
+`createFileNativeDB()` in `packages/server/src/db/file-backed-store.ts` lädt die Tabellen-Abbilder beim Start in den Arbeitsspeicher. `db/file-table-store.ts` hält die Zeilen im Arbeitsspeicher und führt Abfragen und Transaktionen aus, ohne ein Node-Modul zu importieren; `platform/file-table-disk.ts` liest und schreibt die Dateien. Lesen und Ändern erledigt der Server über die dateibasierten Operationen aus `db/file-query.ts`. `db/file-schema.ts` liefert kollisionssichere Metadaten zu Tabellen und Spalten für die Definitionen in `db/schema/`.
 
 Die verkettbare API aus `select`, `insert`, `update` und `delete` hält die Speicherdienste schlank und bleibt dabei unabhängig von einer externen Datenbank oder einem ORM. Filter und Sortierung sind ausdrücklich als Ausdrucksobjekte definiert. Der Store wertet deshalb nie Abfragetexte aus.
 
