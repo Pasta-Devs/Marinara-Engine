@@ -274,8 +274,8 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "6ff0577f4731875db27c137cb23c18dbd7cf376cdbd00412265652e9774d28dc",
-      "bytes": 12571
+      "sha256": "343cdc30f6c37397f53a9b1319fe2a62adb8af9faf88912435c716ca5acf88d9",
+      "bytes": 13283
     },
     {
       "path": "conversation/profiles.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "6d14923b722e9ff4cab14389d51c1752d2a52a8610b9e64ba92e290e31c465ca",
-      "bytes": 35601
+      "sha256": "f0d47a6bbfbbac49f22968d222a6c498b1b1b884a8bd56ab4eb35f3fb076c2cd",
+      "bytes": 35957
     },
     {
       "path": "roleplay/hud-and-trackers.md",

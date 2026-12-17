@@ -106,6 +106,7 @@ To opcjonalne funkcje. Komendy to działania, które postać może podjąć sama
 - **Soundtrack** (ścieżka dźwiękowa): dodaj agenta Music DJ i włącz agentów.
 - **Personal Notes** (osobiste notatki), **Reminders** (przypomnienia), **Whisper** (szept): użyj czatu z jedną postacią albo czatu grupowego z generowaniem **Individual** (osobno).
 - **Sound Cues** (sygnały dźwiękowe): nic więcej, żeby odtwarzać dźwięki z biblioteki Game Assets. Żeby generować nowe dźwięki, wybierz połączenie Music & Sound Effects z włączonymi efektami dźwiękowymi.
+- **Gallery Pictures** (obrazy z galerii): obrazy z opisem w galerii każdej postaci. Oferowanych jest do 20 najnowszych, z pominięciem emoji i naklejek. Zobacz [Opisz obrazy](../characters/galleries.md#describe-pictures).
 - **Documents** (dokumenty), **HTML Artifacts** (artefakty HTML), **Rolls** (rzuty), **Direct Messages** (wiadomości prywatne), **Interruptions** (przerywanie): nic więcej.
 
 **Rolls**, **Combat**, **Documents** i **Whisper** pytają też, kto może z nich korzystać: **All** (wszystkie) postacie albo tylko **Narrator** (narrator). Narrator to postać wybrana w polu **Narrator character** (postać narratora). Może używać komend przeznaczonych tylko dla narratora i czytać notatki, przypomnienia i szepty wszystkich.

@@ -33,7 +33,7 @@ Change-les plus tard dans **Chat Settings → Autonomous Messaging**. Si les per
 
 ## Choisir quelles Commands un personnage peut utiliser
 
-Les Commands sont des actions que le personnage décide de faire seul. Tu ne les tapes pas. Après la configuration, ouvre **Chat Settings → Agents → Commands**. L'interrupteur principal **Commands** contrôle toutes les familles : quand il est désactivé, aucune famille ne fonctionne. Chaque famille a son propre interrupteur. Tous sont activés, sauf **Videos** que tu dois activer toi-même. Les familles qui dépendent d'un agent facultatif apparaissent seulement quand tu installes cet agent depuis **Agents → Agent Organizer**.
+Les Commands sont des actions que le personnage décide de faire seul. Tu ne les tapes pas. Après la configuration, ouvre **Chat Settings → Agents → Commands**. L'interrupteur principal **Commands** contrôle toutes les familles : quand il est désactivé, aucune famille ne fonctionne. Chaque famille a son propre interrupteur. Tous sont activés, sauf **Videos** et **Gallery Pictures**, que tu dois activer toi-même. Les familles qui dépendent d'un agent facultatif apparaissent seulement quand tu installes cet agent depuis **Agents → Agent Organizer**.
 
 | Famille | Ce qu'un personnage peut faire | Besoin d'un agent |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ Les Commands sont des actions que le personnage décide de faire seul. Tu ne les
 | **Influence** | Influencer un chat connecté. | Non |
 | **Notes** | Enregistrer des notes durables pour un chat connecté. | Non |
 | **Reactions** | Réagir aux messages avec des badges emoji. | Non |
+| **Gallery Pictures** | Envoyer une image de sa propre galerie. | Non |
 | **Selfies** | Demander un selfie généré. | Illustrator |
 | **Videos** | Envoyer de courts messages vidéo. | Illustrator |
 | **Music** | Jouer des chansons avec le lecteur de musique actif. | Music DJ |
@@ -58,6 +59,8 @@ Les Commands sont des actions que le personnage décide de faire seul. Tu ne les
 | Autres jeux, chacun sous son nom | Lancer ou accepter une partie. | Le jeu correspondant, comme Blackjack ou Wordle |
 
 Pour **Influence** et **Notes**, voir [Chats connectés](../chats/connected-chats.md). La dernière colonne nomme l'agent à installer depuis **Agent Organizer**.
+
+**Gallery Pictures** montre à chaque personnage jusqu'à 20 des images les plus récentes de sa propre galerie, sous la forme de leurs descriptions, et le personnage en choisit une quand elle convient. Les images sans description, et celles marquées comme emojis ou stickers, ne sont pas proposées. Pour ajouter des descriptions, voir [Décrire les images](../characters/galleries.md#describe-pictures).
 
 <a id="your-presence-status"></a>
 

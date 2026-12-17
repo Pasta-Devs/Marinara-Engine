@@ -106,6 +106,7 @@ Diese Funktionen sind optional. Befehle sind Aktionen, die ein Charakter von sic
 - **Soundtrack**: Füg den Agenten Music DJ hinzu und schalte Agenten ein.
 - **Personal Notes** (persönliche Notizen), **Reminders** (Merkzettel), **Whisper** (Flüstern): Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Individual** (einzeln).
 - **Sound Cues** (Sound-Cues): nichts weiter, um Sounds aus den Game-Assets abzuspielen. Um neue Sounds zu generieren, wähl eine Verbindung für Music & Sound Effects, bei der Soundeffekte an sind.
+- **Gallery Pictures** (Galeriebilder): Bilder mit Beschreibung in der Galerie jedes Charakters. Angeboten werden bis zu 20 der neuesten, Emojis und Sticker ausgenommen. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
 - **Documents** (Dokumente), **HTML Artifacts** (HTML-Artefakte), **Rolls** (Würfe), **Direct Messages** (Direktnachrichten), **Interruptions** (Unterbrechungen): nichts weiter.
 
 Bei **Rolls**, **Combat**, **Documents** und **Whisper** legst du außerdem fest, wer sie nutzen darf: **All** (alle) Charaktere oder nur der **Narrator** (Erzähler). Der Erzähler ist der Charakter, den du unter **Narrator character** (Erzählercharakter) wählst. Er kann Befehle nutzen, die nur dem Erzähler vorbehalten sind, und die Notizen, Merkzettel und Flüsternachrichten aller lesen.

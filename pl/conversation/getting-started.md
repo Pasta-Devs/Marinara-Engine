@@ -35,7 +35,7 @@ Zmienisz je później w **Chat Settings → Autonomous Messaging**. Jeśli posta
 
 Komendy to działania, które postać podejmuje sama. Nie wpisujesz ich. Po konfiguracji otwórz **Chat Settings → Agents → Commands**. Główny przełącznik **Commands** steruje wszystkimi rodzinami: gdy jest wyłączony, żadna rodzina nie działa.
 
-Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z wyjątkiem **Videos**, który musisz włączyć samodzielnie. Rodziny należące do opcjonalnego agenta pokazują się dopiero po zainstalowaniu tego agenta w **Agents → Agent Organizer**.
+Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z wyjątkiem **Videos** i **Gallery Pictures**, które musisz włączyć samodzielnie. Rodziny należące do opcjonalnego agenta pokazują się dopiero po zainstalowaniu tego agenta w **Agents → Agent Organizer**.
 
 | Rodzina | Co może zrobić postać | Wymaga agenta |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z
 | **Influence** | Wpływać na połączony czat. | Nie |
 | **Notes** | Zapisywać trwałe notatki dla połączonego czatu. | Nie |
 | **Reactions** | Reagować na wiadomości plakietkami emoji. | Nie |
+| **Gallery Pictures** | Wysłać obraz z własnej galerii. | Nie |
 | **Selfies** | Poprosić o wygenerowane selfie. | Illustrator |
 | **Videos** | Wysyłać krótkie wiadomości wideo. | Illustrator |
 | **Music** | Odtwarzać utwory przez aktywny odtwarzacz muzyki. | Music DJ |
@@ -60,6 +61,8 @@ Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z
 | Inne gry, według nazwy gry | Rozpocząć daną grę lub przyjąć zaproszenie. | Dana gra, np. Blackjack lub Wordle |
 
 Informacje o **Influence** i **Notes** znajdziesz w [Łączenie czatu Conversation z czatem Roleplay lub Game](../chats/connected-chats.md). Ostatnia kolumna podaje agenta, którego trzeba zainstalować z **Agent Organizer**.
+
+Rodzina **Gallery Pictures** pokazuje każdej postaci do 20 najnowszych obrazów z jej własnej galerii w formie ich opisów, a postać wybiera jeden z nich, gdy któryś pasuje. Obrazy bez opisu oraz obrazy oznaczone jako emoji lub naklejki nie są oferowane. Aby dodać opisy, zobacz [Opisz obrazy](../characters/galleries.md#describe-pictures).
 
 <a id="your-presence-status"></a>
 
