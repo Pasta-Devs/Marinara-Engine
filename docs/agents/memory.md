@@ -149,6 +149,19 @@ The tail limits summarized messages. A summarized message older than the tail is
 
 With **Drop Old Messages in Steps** on (Chat Settings → Advanced Parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
+### Semantic retrieval
+
+Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps the newest summaries and recalls only the older ones that match what is happening now, instead of sending them all. It needs an embedding source, the same one Memory Recall uses (see [Set the embedding source](#set-the-embedding-source-optional)). With Advanced Memory on, Advanced Memory handles summary recall and this setting is not used.
+
+- **Recent summaries** are always kept.
+- **Older summaries** sets how many of the older ones a reply may recall.
+- **Relevance threshold** drops recalled summaries that match too weakly.
+
+To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, Automatic Summary made it, or a backfill or combine did. Under the sliders, Chat Summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
+
+- **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
+- **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
+
 ### Deleting messages
 
 Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:

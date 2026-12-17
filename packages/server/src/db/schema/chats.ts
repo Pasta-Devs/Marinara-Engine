@@ -151,6 +151,21 @@ export const chatSummaryEntries = fileTable("chat_summary_entries", {
   entry: text("entry").notNull(),
 });
 
+// Saved Chat Summary vectors (#10957): one row per embedded summary text and embedding space. Keyed by the text,
+// not by entry row, because a summary save rewrites every entry row with new ids. Derived data: an older build
+// never reads this table, and a lost row is embedded again on the next reply.
+export const chatSummaryEmbeddings = fileTable("chat_summary_embeddings", {
+  id: text("id").primaryKey(),
+  chatId: text("chat_id")
+    .notNull()
+    .references(() => chats.id, { onDelete: "cascade" }),
+  /** sha256 of the exact text that was embedded. */
+  textHash: text("text_hash").notNull(),
+  /** The embedding space (provider, model, URL), as `MemoryRecallEmbeddingSource.spaceId`. */
+  spaceId: text("space_id").notNull(),
+  embedding: vectorText("embedding").notNull(),
+});
+
 // Message trash: user-deleted messages kept for restore (purged after 30 days)
 export const messageTrash = fileTable("message_trash", {
   id: text("id").primaryKey(),

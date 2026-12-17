@@ -1536,6 +1536,7 @@ async function buildRetryAgentContext(args: {
         historyContext: { messageOrder: agentSummaryMessageOrder },
         vectorizerAvailable: summaryVectorizerAvailable,
         embeddingOptions: { embeddingSource },
+        embeddingStore: { db, chatId },
       })
     : null;
   const agentContext: AgentContext = {
