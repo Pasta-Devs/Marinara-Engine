@@ -84,6 +84,8 @@ export const generateRequestSchema = z.object({
   userMessage: z.string().nullable().default(null),
   replyTo: messageReplySchema.optional(),
   submissionId: z.string().min(1).max(100).nullable().optional().default(null),
+  /** #10955: the id this run's Stop sends to POST /generate/abort, so a late Stop leaves the next run alone. */
+  stopId: z.string().min(1).max(100).optional(),
   regenerateMessageId: z.string().nullable().default(null),
   continueMessageId: z.string().nullable().default(null),
   /** Whether continuation text is separated from the existing message by a blank line. */
