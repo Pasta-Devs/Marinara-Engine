@@ -209,6 +209,8 @@ import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
   resolveEffectiveChatSummaryIncludeHeaders,
+  resolveEffectiveChatSummaryPrivateNotes,
+  resolveChatSummaryPrivateNotesPrompt,
   resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
@@ -1030,6 +1032,11 @@ import {
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
+import {
+  mapPrivateNotesToCharacters,
+  privateNotesAsked,
+  withPrivateNotesInstruction,
+} from "../services/generation/summary-private-notes.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -3641,6 +3648,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 chatMeta,
                 await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
               ),
+              characterNames: await getGroupHistoryCharacterNamesById(),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
@@ -14366,6 +14374,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMetadata: chatMeta,
             globalSettingsValue: globalSummaryPromptSettings,
           });
+          // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+          const privateNotesOn = privateNotesAsked(
+            rawSummaryPrompt,
+            resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+          );
+          const rawPrivateNotesPrompt = privateNotesOn
+            ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings)
+            : "";
           const summaryContext = await buildRoleplaySummaryPromptContext({
             db: app.db,
             chat,
@@ -14373,7 +14389,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             allMessages: freshMessages,
             selectedMessages,
             rangeEndIndex: autoRangeEndIndex,
-            macroSources: [rawSummaryPrompt],
+            // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
+            macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
             model: summaryModel,
             contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
           });
@@ -14382,19 +14399,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMode,
             summaryContext.chatLogOptions,
           );
-          const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+          const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
+          const summaryPrompt = withPrivateNotesInstruction(
+            resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
+            rawSummaryPrompt,
+            privateNotesOn,
+            resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
+          );
           const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
           });
           const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+          // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
+          // with it off, entries of notes alone are left out before the count picks the latest.
           const previousEntries = selectPreviousSummaryEntries({
-            entries: existingEntries,
+            entries: existingEntries.filter((entry) => privateNotesOn || entry.content.trim()),
             count: previousSummaryCount,
             targetRangeStartIndex: autoRangeStartIndex,
             messageOrder: summaryContext.messageNumbers,
           });
           const previousSummaryText = previousEntries
-            .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+            .map((entry) =>
+              formatSummaryEntryForPrompt(
+                entry,
+                summaryContext.messageNumbers,
+                privateNotesOn ? characterNames : undefined,
+              ),
+            )
             .join("\n\n");
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },
@@ -14424,8 +14455,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (generationSignal.aborted) return;
           const parsedSummary = result.content
             ? parseChatSummaryResult(result.content)
-            : { summary: "", title: "", timeframe: "" };
+            : { summary: "", title: "", timeframe: "", privateNotes: [] };
           const newText = parsedSummary.summary;
+          const autoPrivateNotes = privateNotesOn
+            ? mapPrivateNotesToCharacters(parsedSummary.privateNotes, characterNames)
+            : [];
+          // ponytail: a proposal needs shared text to approve, so with approval on a run that wrote private notes
+          // alone saves nothing, like an empty one. Upgrade path: show notes in the proposal.
+          const hasSummaryOutput = !!newText || (autoPrivateNotes.length > 0 && !requireAgentWriteApproval);
 
           let createdEntry: ChatSummaryEntry | null = null;
           let summaryEntries: ChatSummaryEntry[] = [];
@@ -14454,7 +14491,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               },
             );
             const autoHidePlan =
-              newText && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
+              hasSummaryOutput && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
                 ? planSummaryEntryHiding({
                     messages: latestMessagesBeforeSummaryHide,
                     entries: existingEntriesBeforeSummaryHide,
@@ -14491,7 +14528,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     lastAutomaticSummaryMessageId: processedSummaryMessageId,
                     ...(activeAgentIds ? { activeAgentIds } : {}),
                   };
-                  if (!newText || shouldReviewSummary) return basePatch;
+                  if (!hasSummaryOutput || shouldReviewSummary) return basePatch;
 
                   const now = new Date().toISOString();
                   // Older entries take the messages hidden for them before the append prunes old automated
@@ -14519,6 +14556,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
                       ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
                       content: newText,
+                      ...(autoPrivateNotes.length > 0 ? { privateNotes: autoPrivateNotes } : {}),
                       enabled: true,
                       messageCount: selectedMessages.length,
                       rangeStartIndex: autoRangeStartIndex,
@@ -14560,7 +14598,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (updatedChat) {
             chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
-          if (newText) {
+          if (hasSummaryOutput) {
             if (shouldReviewSummary) {
               sendSseEvent(reply, {
                 type: "agent_write_proposal",
@@ -14574,6 +14612,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messageCount: selectedMessages.length,
                     summaryTitle: parsedSummary.title,
                     summaryTimeframe: parsedSummary.timeframe,
+                    ...(autoPrivateNotes.length > 0 ? { privateNotes: autoPrivateNotes } : {}),
                     rangeStartIndex: autoRangeStartIndex,
                     rangeEndIndex: autoRangeEndIndex,
                     promptTemplateId:

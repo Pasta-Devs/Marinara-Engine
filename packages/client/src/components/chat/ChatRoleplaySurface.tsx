@@ -1647,6 +1647,7 @@ export function ChatRoleplaySurface({
     typeof chatMeta.hideSummarisedMessages === "boolean" ? chatMeta.hideSummarisedMessages : undefined;
   const summaryIncludeHeaders =
     typeof chatMeta.summaryIncludeHeaders === "boolean" ? chatMeta.summaryIncludeHeaders : null;
+  const summaryPrivateNotes = typeof chatMeta.summaryPrivateNotes === "boolean" ? chatMeta.summaryPrivateNotes : null;
   const summaryContextSources =
     chatMeta.summaryContextSources && typeof chatMeta.summaryContextSources === "object"
       ? (chatMeta.summaryContextSources as ChatSummaryContextSources)
@@ -1800,6 +1801,8 @@ export function ChatRoleplaySurface({
             summaryPreviousCount={summaryPreviousCount}
             summaryIncludeHeaders={summaryIncludeHeaders}
             summaryContextSources={summaryContextSources}
+            summaryPrivateNotes={summaryPrivateNotes}
+            summaryCharacters={chatCharIds.map((id) => ({ id, name: characterMap.get(id)?.name ?? id }))}
             automaticSummaryEnabled={automaticSummaryEnabled}
             advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}
