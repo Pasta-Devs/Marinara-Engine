@@ -1048,7 +1048,7 @@ function hasCopyState(stack: GameInventoryStack): boolean {
  */
 function addLike(
   stacks: GameInventoryStack[],
-  like: { name: string; nickname?: string; item?: string; truly?: string; vanishesIn?: number },
+  like: Pick<GameInventoryStack, "name" | "nickname" | "item" | "truly" | "vanishesIn" | "inspected" | "suspect">,
   amount: number,
   holder: string | undefined,
   makeId: () => string,
@@ -1065,6 +1065,8 @@ function addLike(
     // A worn stack, or one switched on (one item only), takes nothing more; nor does what is to vanish,
     // or anything onto what is not (1.760): each lasts as long as it was made to.
     if (gameInventoryStackWorn(stack) || hasCopyState(stack) || stack.vanishesIn || like.vanishesIn) return stack;
+    // A check applies to the items inspected together, never another copy in the same bag.
+    if (stack.inspected || stack.suspect || like.inspected || like.suspect) return stack;
     const topUp = Math.min(Math.max(0, limit - stack.quantity), left);
     if (topUp < 1) return stack;
     left -= topUp;
@@ -1087,6 +1089,8 @@ function addLike(
         quantity,
         holder,
         vanishesIn: like.vanishesIn,
+        inspected: like.inspected,
+        suspect: like.suspect,
       }),
     );
   }

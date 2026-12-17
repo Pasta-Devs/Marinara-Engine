@@ -38,6 +38,42 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+export interface PendingGameReply {
+  roomId: string;
+  epoch: string;
+  messageId: string;
+  content: string;
+  players: Array<{ id: string; name: string; isHost: boolean; classic?: unknown }>;
+}
+
+export function pendingGameReply(metadata: Record<string, unknown>) {
+  const room = record(metadata.multiplayer);
+  const pending = metadata.multiplayerGamePending as PendingGameReply | undefined;
+  if (pending && room.role === "host" && pending.roomId === room.roomId && pending.epoch === room.epoch) return pending;
+}
+
+export function assertRoomRepliesRemovable(metadata: Record<string, unknown>, ids: readonly string[]) {
+  const pending = pendingGameReply(metadata);
+  if (pending && ids.includes(pending.messageId))
+    throw Object.assign(
+      new Error(
+        "The multiplayer Game turn still needs this reply. Retry or resume the turn before deleting it. If the room ended, restart the Engine with multiplayer enabled for recovery.",
+      ),
+      { statusCode: 409 },
+    );
+}
+
+/** Ending a room revokes access immediately. A deferred turn must settle before solo play can change its state. */
+export function assertSoloGameSettled(metadata: Record<string, unknown>) {
+  if (record(metadata.multiplayer).status === "ended" && pendingGameReply(metadata))
+    throw Object.assign(
+      new Error(
+        "The last multiplayer Game turn needs recovery. Restart the Engine with multiplayer enabled before continuing this Game.",
+      ),
+      { statusCode: 409 },
+    );
+}
+
 /** A chat that hosts a live room: its replies get no connected-chat context, so previews of them get none either. */
 export function hostsLiveRoom(metadata: Record<string, unknown>): boolean {
   const room = record(metadata.multiplayer);
@@ -53,6 +89,7 @@ export function resolveRoomGenerationPolicy(
   authority?.signal?.throwIfAborted();
   const room = record(metadata.multiplayer);
   if (!hostsLiveRoom(metadata)) {
+    assertSoloGameSettled(metadata);
     if (authority) throw new Error("The room generation authority is no longer active.");
     return null;
   }

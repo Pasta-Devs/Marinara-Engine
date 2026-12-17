@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  applyGameInventoryTags,
   applyRulesetCombatChoice,
   applyRulesetFightItemChanges,
   createRulesetEncounter,
@@ -208,6 +209,19 @@ try {
     assert.ok(both && !("refused" in both));
     assert.deepEqual(worn(both.stacks), ["bow"]);
     assert.deepEqual(both.stowed, [names.axe, names.spear]);
+    // A draw inside an inventory use takes its new ID from the same reply as every other tag.
+    const { gameInventoryItemUser } =
+      await import("../../../packages/server/src/services/game/game-item-use.service.js");
+    const context = { definition: drawing, packageId: null, playerName: "Ada", cards: [] };
+    const tagged = applyGameInventoryTags(
+      '[inventory: action="use" item="Mending knife"]',
+      [{ ...bag("knife")[0]!, quantity: 2 }],
+      { members: [] },
+      () => "drawn-knife",
+      book,
+      gameInventoryItemUser(context, book.itemOf, {}, 1).useItem,
+    );
+    assert.deepEqual(worn(tagged.stacks), ["drawn-knife"], tagged.content);
     // One of a larger stack is drawn into a stack of its own.
     const pair: GameInventoryStack[] = [{ id: "axes", name: names.axe!, item: refs.axe!, quantity: 2 }];
     const one = drawGameInventoryStack(pair, "axes", book);

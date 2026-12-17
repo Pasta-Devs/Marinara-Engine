@@ -1723,8 +1723,43 @@ test("the host plays and passes on the Game screen as the party advances togethe
     snapshot.revision++;
     await game.click();
     await expect(page.getByRole("button", { name: "New Session", exact: true })).toBeVisible();
-    expect(bypass).toEqual([]);
-    await noHorizontalOverflow(page);
+    const second = await request.post("/api/chats", {
+      data: { name: "Moonlit Harbor — Session 2", mode: "game", characterIds: [] },
+    });
+    expect(second.ok()).toBeTruthy();
+    const next = await second.json();
+    try {
+      const metadata = {
+        gameId: "harbor_game",
+        gameSessionStatus: "ready",
+        gameSetupConfig: { gmMode: "standalone", partyCharacterIds: [] },
+        multiplayerSetupComplete: true,
+        multiplayerGameSetup: { preferences: "" },
+        multiplayer: { role: "host", status: "lobby", roomId: snapshot.roomId, revision: snapshot.revision + 1 },
+      };
+      await page.route(`**/api/chats/${next.id}`, (route) => route.fulfill({ json: { ...next, metadata } }));
+      await page.route("**/api/game/session/start", (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({ gameId: "harbor_game", sourceChatId: chat.id });
+        room.chatId = next.id;
+        snapshot.revision++;
+        snapshot.status = "lobby";
+        snapshot.round = null;
+        snapshot.name = next.name;
+        // The real stream sends storage JSON. The shared lobby must have its setup on first mount.
+        const data = { sessionChat: { ...next, metadata: JSON.stringify(metadata) }, sessionNumber: 2, recap: "" };
+        return route.fulfill({
+          contentType: "text/event-stream",
+          body: `data: ${JSON.stringify({ type: "done", data })}\n\n`,
+        });
+      });
+      await page.getByRole("button", { name: "New Session", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Start game", exact: true })).toBeEnabled();
+      await expect(header).toBeVisible();
+      expect(bypass).toEqual([]);
+      await noHorizontalOverflow(page);
+    } finally {
+      await request.delete(`/api/chats/${next.id}?force=true`);
+    }
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
   }

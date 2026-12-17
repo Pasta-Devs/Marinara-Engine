@@ -135,10 +135,7 @@ function useForCarrier(
   stackId: string,
   live: RulesetLiveStates,
   roll: (sides: number) => number,
-  /** One of its further uses (1.267, 1.519), by its place in `moreUses` from 1. */
-  more?: number,
-  /** How long what it makes lasts (1.760), by its place in `makesItems.lasts` from 1. */
-  lasts?: number,
+  options: { more?: number; lasts?: number; newId?: () => string },
 ): { outcome: RulesetItemUseOutcome; live: RulesetLiveStates; revealed?: string } {
   const stack = stacks.find((each) => each.id === stackId);
   const holder = stack?.holder;
@@ -161,8 +158,7 @@ function useForCarrier(
     stackId,
     user: { name, build: card?.build ?? defaultRulesetSheetBuild(context.definition), live: live[key] },
     roll,
-    ...(more !== undefined ? { more } : {}),
-    ...(lasts !== undefined ? { lasts } : {}),
+    ...options,
   });
   if (!outcome.ok && revealed) {
     // What it truly does is nothing the rules work out: it is still found out, and the Game Master
@@ -208,8 +204,8 @@ export function gameInventoryItemUser(
   let used = false;
   const roll = rulesetCombatRoller(seed, 0);
   return {
-    useItem: (stacks, stackId) => {
-      const done = useForCarrier(context, itemOf, stacks, stackId, live, roll);
+    useItem: (stacks, stackId, newId) => {
+      const done = useForCarrier(context, itemOf, stacks, stackId, live, roll, { newId });
       if (!done.outcome.ok) return { ok: false, reason: done.outcome.reason };
       live = done.live;
       used = true;
@@ -342,7 +338,7 @@ export async function useGameRulesetItemHeld(
   const committed = await applyGameInventoryChangeHeld(db, chatId, async (stacks, metadata) => {
     // A stale Game screen must not bypass the room's spend-and-submit operation.
     if (!options.room && hostsLiveRoom(metadata)) throw new ItemUseRefused("forbidden");
-    const done = useForCarrier(context, book.itemOf, stacks, stackId, stored, roll, more, lasts);
+    const done = useForCarrier(context, book.itemOf, stacks, stackId, stored, roll, { more, lasts });
     if (!done.outcome.ok) throw new ItemUseRefused(done.outcome.reason, done.outcome.heldBy);
     // Taking up what the use creates and losing what a worn item sustained change this
     // same row. Apply both on top of the use, inside the caller's transaction.

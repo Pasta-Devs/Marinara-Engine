@@ -23,6 +23,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -34,6 +35,7 @@ const app = Fastify();
 app.decorate("db", db);
 let runner: GenerationRunner | undefined;
 let runtime: RoomGameRuntime | undefined;
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (value) => {
@@ -309,29 +311,74 @@ try {
       const { savedMsg } = await save();
       const current = async () => (await store.read()).metadata as Record<string, any>;
       assert.equal((await current()).multiplayerGamePending.messageId, savedMsg.id);
-      if (recovery === "deleted") await chats.removeMessage(savedMsg.id);
-      else await chats.updateMessageContent(savedMsg.id, '[mrpg_join: character="Rowan" stats="luck+1"]');
-      await chats.createMessage({
+      if (recovery === "deleted") {
+        // Simulate an already damaged save. Ordinary deletions must never reach this state.
+        const { messages } = await import("../../../packages/server/src/db/schema/index.js");
+        const { eq } = await import("../../../packages/server/src/db/file-query.js");
+        await db.delete(messages).where(eq(messages.id, savedMsg.id));
+      } else await chats.updateMessageContent(savedMsg.id, '[mrpg_join: character="Rowan" stats="luck+1"]');
+      const later = (await chats.createMessage({
         chatId: id,
         characterId: null,
         role: "assistant",
         content: "A newer, unrelated reply.",
-      });
+      }))!;
+      const remove = () => app.inject({ method: "DELETE", url: `/api/chats/${id}/messages/${savedMsg.id}` });
       if (recovery === "invalid") {
         await chats.patchMetadata(id, { gameNpcs: [null] });
         await store.stop();
+        // The temporary fault is gone, but the next startup has not yet settled the reply.
+        await chats.patchMetadata(id, { gameNpcs: [] });
         assert.equal((await store.read()).room.status, "ended");
         await assert.rejects(store.resume(), { code: "room-ended" });
         assert.equal((await current()).multiplayerGamePending.messageId, savedMsg.id);
         assert.equal((await chats.listMessages(id)).length, 2);
-        await chats.patchMetadata(id, { gameNpcs: [] });
+        const transition = () =>
+          app.inject({
+            method: "POST",
+            url: "/api/game/state/transition",
+            payload: { chatId: id, newState: "dialogue" },
+          });
+        const solo = await app.inject({
+          method: "POST",
+          url: "/api/generate",
+          payload: { chatId: id, userMessage: "I move on." },
+        });
+        assert.equal(solo.statusCode, 409);
+        assert.match(solo.json().error, /recovery/i);
+        assert.equal((await transition()).statusCode, 409);
+        const patchChat = (path: string, payload: Record<string, unknown>) =>
+          app.inject({ method: "PATCH", url: `/api/chats/${id}/${path}`, payload });
+        assert.equal((await patchChat("game-state", { weather: "sunny" })).statusCode, 409);
+        assert.equal((await patchChat("metadata", { gameActiveState: "dialogue" })).statusCode, 409);
+        assert.equal((await patchChat("metadata", { multiplayerGamePending: null })).statusCode, 409);
+        const unrelated = await patchChat("metadata", { unrelated: "still editable" });
+        assert.equal(unrelated.statusCode, 200, unrelated.body);
+        assert.equal((await remove()).statusCode, 409);
+        assert.equal((await current()).gameActiveState, undefined);
         await createMultiplayerRoomStore(db, id, room.roomId, room.epoch).stop();
         assert.equal((await store.read()).room.status, "ended");
         assert.equal((await chats.listMessages(id)).length, 2, "recovery must not replay narration");
+        assert.equal((await transition()).statusCode, 200);
+        assert.equal((await current()).gameActiveState, "dialogue");
       } else if (recovery === "stop") {
+        const forbidden = await remove();
+        assert.equal(forbidden.statusCode, 409);
+        assert.match(forbidden.body, /retry|resume/i);
+        const bulk = await app.inject({
+          method: "POST",
+          url: `/api/chats/${id}/messages/bulk-delete`,
+          payload: { messageIds: [later.id, savedMsg.id] },
+        });
+        assert.equal(bulk.statusCode, 409);
+        await assert.rejects(chats.removeMessage(savedMsg.id), { statusCode: 409 });
+        await assert.rejects(chats.removeMessages([later.id, savedMsg.id], id), { statusCode: 409 });
+        assert.equal(await chats.countMessages(id), 2);
+        await chats.removeMessage(later.id);
         // A fresh coordinator uses this same stop path at process startup.
         await createMultiplayerRoomStore(db, id, room.roomId, room.epoch).stop();
         assert.equal((await store.read()).room.status, "ended");
+        assert.equal((await remove()).statusCode, 200);
       } else if (recovery === "opening") {
         await runtime.runGameStart({ chatId: id, config }, claim, async () =>
           assert.fail("pending opening cannot regenerate"),

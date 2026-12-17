@@ -26,7 +26,14 @@ const chats = createChatsStorage(db);
 const states = createGameStateStorage(db);
 const app = Fastify();
 app.decorate("db", db);
-await app.register(generateRoutes, { prefix: "/api/generate" });
+const { createGenerationEventSink } = await import("../../packages/server/src/routes/generate/sse.js");
+let runner: import("../../packages/server/src/routes/generate.routes.js").GenerationRunner | undefined;
+await app.register(generateRoutes, {
+  prefix: "/api/generate",
+  onRunnerReady: (run) => {
+    runner = run;
+  },
+});
 const call = (type = "location_change", value = "Harbor") => ({
   id: "change",
   type: "function" as const,
@@ -199,7 +206,7 @@ try {
   }))!;
   activeChatId = chat.id;
   await chats.patchMetadata(chat.id, { enableAgents: false, enableTools: true, activeToolIds: ["update_game_state"] });
-  await states.create({
+  const baselineState = {
     chatId: chat.id,
     messageId: "",
     swipeIndex: 0,
@@ -215,7 +222,8 @@ try {
     personaStats: null,
     fieldLocks: null,
     committed: true,
-  } as Omit<GameState, "id" | "createdAt">);
+  } as Omit<GameState, "id" | "createdAt">;
+  await states.create(baselineState);
   const fixtureTarget = { messageId: "", swipeIndex: 0, baseSnapshot: (await states.getLatest(chat.id))! };
   const context = {
     applyGameStateUpdate: ({ type, value }: { type: string; value: string }) =>
@@ -420,6 +428,90 @@ try {
   assert.equal(JSON.parse(anchor.extra!).hiddenFromUser, true);
   assert.equal((await states.getByChatAndMessage(chat.id, anchor.id, anchor.activeSwipeIndex))?.location, "Harbor");
   assert.equal((await states.getById(beforeFailure.id, chat.id))?.location, "Square");
+  emptyFollowup = false;
+  // Snapshot the transaction that first makes a room reply recoverable. A crash
+  // immediately after that commit must leave the approved tracker write intact.
+  assert.ok(runner);
+  const claim = { roomId: "room_tracker", epoch: "epoch_tracker", operationId: "turn_tracker" };
+  const host = { id: "host", displayName: "Kit", persona: { name: "Kit", description: "" }, isHost: true };
+  for (const outcome of ["visible", "hidden", "locked"]) {
+    const hidden = outcome === "hidden";
+    const shared = (await chats.create({
+      name: "Tracker party",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    await chats.patchMetadata(shared.id, {
+      enableAgents: false,
+      enableTools: true,
+      activeToolIds: ["update_game_state"],
+      multiplayer: {
+        ...claim,
+        version: 1,
+        role: "host",
+        status: "active",
+        generationOperationId: claim.operationId,
+        participants: [host],
+      },
+    });
+    await states.create({ ...baselineState, chatId: shared.id });
+    await chats.createMessage({ chatId: shared.id, role: "user", content: "Walk to the harbor." });
+    emptyFollowup = hidden;
+    activeChatId = shared.id;
+    lockBeforeSave = outcome === "locked";
+    requestedLocation = "Harbor";
+    const events: Record<string, unknown>[] = [];
+    let snapshot: string | null | undefined;
+    const transaction = db.transaction;
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const pending = JSON.parse((await createChatsStorage(tx).getById(shared.id))!.metadata).multiplayerGamePending;
+        if (pending && snapshot === undefined) {
+          snapshot =
+            (await createGameStateStorage(tx).getByChatAndMessage(shared.id, pending.messageId, 0))?.location ?? null;
+        }
+        return result;
+      });
+    try {
+      await runner(
+        { chatId: shared.id },
+        createGenerationEventSink({
+          onEvent: (event) => events.push(event),
+          onFinish: (response) => events.push(response),
+        }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+      lockBeforeSave = false;
+      activeChatId = chat.id;
+    }
+    const last = (await chats.listMessages(shared.id)).at(-1)!;
+    if (outcome === "locked") {
+      assert.equal(last.role, "user", "a refused tool update rolls the shared reply back");
+      assert.equal(snapshot, undefined);
+      assert.ok(!events.some((event) => event.type === "game_state_patch"));
+      assert.ok(events.some((event) => event.type === "error"));
+      continue;
+    }
+    assert.equal(JSON.parse(last.extra).commandOnly === true, hidden);
+    assert.equal(
+      (await states.getByChatAndMessage(shared.id, last.id, 0))?.location,
+      "Harbor",
+      JSON.stringify(
+        events.filter((event) => ["error", "tool_result", "game_state_patch"].includes(String(event.type))),
+      ),
+    );
+    assert.equal(
+      snapshot,
+      "Harbor",
+      hidden ? "hidden anchor saved without its tracker" : "reply saved without its tracker",
+    );
+    assert.equal(events.filter((event) => event.type === "game_state_patch").length, 1);
+  }
   emptyFollowup = false;
   forceToolLimit = true;
   const previousMaxRounds = process.env.MAX_TOOL_ROUNDS;

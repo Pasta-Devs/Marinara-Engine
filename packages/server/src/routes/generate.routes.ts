@@ -9679,19 +9679,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           generationProviderOrigin = { model: conn.model, provider: conn.provider };
           let recoveredAlreadyAppliedSpatialTurn = false;
           const pendingGameStateToolCalls: Parameters<typeof executeToolCalls>[0] = [];
-          const persistGameStateToolCalls = async (messageId: string, swipeIndex: number) => {
+          const roomTrackerEvents: Record<string, unknown>[] = [];
+          const persistGameStateToolCalls = async (messageId: string, swipeIndex: number, tx?: typeof app.db) => {
+            if (tx) generationSignal.throwIfAborted();
             if (!pendingGameStateToolCalls.length || !messageId || generationSignal.aborted) return;
+            const state = tx ? createGameStateStorage(tx) : gameStateStore;
+            const emit = (event: Record<string, unknown>) => {
+              if (tx) roomTrackerEvents.push(event);
+              else sendSseEvent(reply, event);
+            };
             const siblingSnapshot = projectGameSnapshotLocation(
               input.regenerateMessageId && swipeIndex > 0
-                ? await gameStateStore.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
+                ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
                 : null,
               ownerSpatialProjection,
             );
             const toolBaseSnapshot = siblingSnapshot ?? baseGameStateSnapshot;
             const results = await executeToolCalls(pendingGameStateToolCalls.splice(0), {
+              chatId: input.chatId,
               applyGameStateUpdate: async ({ type, value }) => {
                 const field = type === "location_change" ? "location" : "time";
-                const patch = await gameStateStore.updateFromTool(
+                const patch = await state.updateFromTool(
                   input.chatId,
                   field,
                   value,
@@ -9706,16 +9714,23 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 );
                 logger.debug("[game_state_patch] tool update_game_state: %j", patch);
-                sendSseEvent(reply, { type: "game_state_patch", data: patch });
+                emit({ type: "game_state_patch", data: patch });
                 return patch;
               },
             });
             for (const result of results) {
-              sendSseEvent(reply, {
+              if (tx && !result.success) throw new Error("The shared Game tracker update could not be saved.");
+              emit({
                 type: "tool_result",
                 data: { name: result.name, result: result.result, success: result.success },
               });
             }
+          };
+          const publishGameStateToolCalls = async (messageId: string, swipeIndex: number) => {
+            // A rolled-back room reply must never announce its tracker changes.
+            if (roomPolicy && chatMode === "game") {
+              for (const event of roomTrackerEvents) sendSseEvent(reply, event);
+            } else await persistGameStateToolCalls(messageId, swipeIndex);
           };
           const targetCharacterProfile = targetCharId ? characterMacroProfilesById.get(targetCharId) : undefined;
           const deferredTargetCharacterProfile = deferCharacterMacros ? targetCharacterProfile : undefined;
@@ -11599,6 +11614,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             telling: Parameters<typeof gameInventoryTellingStart>[2];
             party: { player?: string; members: string[] };
             tellsInventory: boolean;
+            stackIds: () => () => string;
             /** The ruleset's items, which a name the Game Master writes may be. */
             rules?: RulesetItemBook;
             messageId: string | null;
@@ -11894,12 +11910,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         marketDay.day,
                       )
                     : undefined;
+              // A new item's rolled charges depend on its stack ID. Replay the same sequence
+              // in the preview and the save, even when the reply uses what it just acquired.
+              const stackSeed = newId();
+              const stackIds = () => {
+                let serial = 0;
+                return () => `st-${stackSeed}-${++serial}`;
+              };
               const preview = tellsInventory
                 ? applyGameInventoryTags(
                     requested,
                     plan.start,
                     party,
-                    undefined,
+                    stackIds(),
                     rules,
                     uses && rules
                       ? gameInventoryItemUser(uses.context, rules.itemOf, uses.live, uses.seed).useItem
@@ -11918,6 +11941,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 telling,
                 party,
                 tellsInventory,
+                stackIds,
                 ...(rules ? { rules } : {}),
                 ...(uses ? { uses } : {}),
                 ...(loot ? { loot } : {}),
@@ -12081,9 +12105,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               const anchoredMsg = await saveRerollSwipe(
                 async () => {
                   if (!roomPolicy || chatMode !== "game") return persistAnchor(chats);
-                  const result = await saveRoomGameReply(app.db, roomPolicy, async (store) => {
+                  const result = await saveRoomGameReply(app.db, roomPolicy, async (store, tx) => {
                     const savedMsg = await persistAnchor(store);
                     if (!savedMsg) throw new Error("Missing shared Game command anchor.");
+                    await persistGameStateToolCalls(savedMsg.id, savedMsg.activeSwipeIndex ?? 0, tx);
                     return { savedMsg, fullResponse: "" };
                   });
                   return result.savedMsg;
@@ -12110,7 +12135,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 messageId: anchoredMsg?.id ?? "",
                 swipeIndex: anchoredMsg?.activeSwipeIndex ?? 0,
               });
-              await persistGameStateToolCalls(anchoredMsg?.id ?? "", anchoredMsg?.activeSwipeIndex ?? 0);
+              await publishGameStateToolCalls(anchoredMsg?.id ?? "", anchoredMsg?.activeSwipeIndex ?? 0);
               if (
                 anchoredMsg?.id &&
                 hierarchicalMapsEnabledForChat &&
@@ -12236,7 +12261,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     pending.requested,
                     plan.start,
                     pending.party,
-                    undefined,
+                    pending.stackIds(),
                     pending.rules,
                     user?.useItem,
                     pending.loot
@@ -12293,19 +12318,32 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const roomGame = chatMode === "game" ? roomPolicy : null;
           const persistRoom = async (store: typeof chats, tx: typeof app.db) => {
             const saved = await persist(store);
-            if (!inventoryTurn) return saved;
             const messageId = saved.savedMsg.id;
             const swipeIndex = saved.savedSwipeIndex ?? 0;
-            const committed = await applyGameInventoryChangeHeld(
-              tx,
-              input.chatId,
-              inventoryChange(inventoryTurn, messageId, swipeIndex),
-              { kind: "message", messageId, swipeIndex, baseSnapshot: baseGameStateSnapshot },
-            );
-            if (!committed || committed.value.content !== inventoryTurn.preview) {
-              throw new Error("The shared inventory changed before the Game Master reply could be saved.");
+            if (rulesetSheetTurn && turnSheetContext) {
+              await saveGameRulesetAdvancement(
+                tx,
+                input.chatId,
+                messageId,
+                swipeIndex,
+                turnSheetContext.definition,
+                rulesetSheetTurn,
+                { newMessageInTransaction: true },
+              );
             }
-            inventoryLive = committed.value.live;
+            if (inventoryTurn) {
+              const committed = await applyGameInventoryChangeHeld(
+                tx,
+                input.chatId,
+                inventoryChange(inventoryTurn, messageId, swipeIndex),
+                { kind: "message", messageId, swipeIndex, baseSnapshot: baseGameStateSnapshot },
+              );
+              if (!committed || committed.value.content !== inventoryTurn.preview) {
+                throw new Error("The shared inventory changed before the Game Master reply could be saved.");
+              }
+              inventoryLive = committed.value.live;
+            }
+            await persistGameStateToolCalls(messageId, swipeIndex, tx);
             if (inventoryLive) {
               await createGameStateStorage(tx).updateByMessage(
                 messageId,
@@ -12477,14 +12515,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (rulesetSheetTurn && turnSheetContext && savedMsg?.id) {
             let advancementSaved = false;
             try {
-              await saveGameRulesetAdvancement(
-                app.db,
-                input.chatId,
-                savedMsg.id,
-                savedSwipeIndex ?? 0,
-                turnSheetContext.definition,
-                rulesetSheetTurn,
-              );
+              if (!roomGame)
+                await saveGameRulesetAdvancement(
+                  app.db,
+                  input.chatId,
+                  savedMsg.id,
+                  savedSwipeIndex ?? 0,
+                  turnSheetContext.definition,
+                  rulesetSheetTurn,
+                );
               advancementSaved = true;
               if (
                 turnSheetContext.definition.sheet.advancement ||
@@ -12661,7 +12700,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               )) ?? savedMsg;
           }
           await executeCollectedGmVerbCalls({ messageId: savedMsg?.id ?? "", swipeIndex: savedSwipeIndex ?? 0 });
-          await persistGameStateToolCalls(savedMsg?.id ?? "", savedSwipeIndex ?? 0);
+          await publishGameStateToolCalls(savedMsg?.id ?? "", savedSwipeIndex ?? 0);
 
           // Ruleset live sheet state: this turn's row
           // Written for every saved turn of a ruleset game, changed or not, so each message and

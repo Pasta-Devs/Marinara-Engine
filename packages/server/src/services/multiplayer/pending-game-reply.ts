@@ -1,15 +1,19 @@
+import type { FastifyRequest } from "fastify";
 import type { DB } from "../../db/connection.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
-import type { RoomGenerationPolicy } from "./generation-policy.js";
+import { assertSoloGameSettled, type PendingGameReply, type RoomGenerationPolicy } from "./generation-policy.js";
 import { record } from "./room-projection.js";
+export { pendingGameReply } from "./generation-policy.js";
 
 type Store = ReturnType<typeof createChatsStorage>;
-export interface PendingGameReply {
-  roomId: string;
-  epoch: string;
-  messageId: string;
-  content: string;
-  players: Array<{ id: string; name: string; isHost: boolean; classic?: unknown }>;
+
+/** Solo play also writes through Game routes that do not generate a reply. */
+export async function guardSoloGameWrite(request: FastifyRequest) {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return;
+  const chatId = record(request.params).chatId ?? record(request.body).chatId;
+  if (typeof chatId !== "string") return;
+  const chat = await createChatsStorage(request.server.db).getById(chatId);
+  if (chat?.mode === "game") assertSoloGameSettled(record(chat.metadata));
 }
 
 // Commit the exact reply and the players the GM saw together. A kick revokes
@@ -50,12 +54,6 @@ export function saveRoomGameReply<T extends { savedMsg: { id: string }; fullResp
       return saved;
     }),
   );
-}
-
-export function pendingGameReply(metadata: Record<string, unknown>) {
-  const room = record(metadata.multiplayer);
-  const pending = metadata.multiplayerGamePending as PendingGameReply | undefined;
-  if (pending && pending.roomId === room.roomId && pending.epoch === room.epoch) return pending;
 }
 
 export async function savedGameMessage(store: Store, chatId: string, pending: PendingGameReply) {

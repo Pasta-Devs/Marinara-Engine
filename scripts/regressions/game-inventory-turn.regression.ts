@@ -55,7 +55,13 @@ const db = await getDB();
 const chats = createChatsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
-await app.register(generateRoutes, { prefix: "/api/generate" });
+let generate: import("../../packages/server/src/routes/generate.routes.js").GenerationRunner | undefined;
+await app.register(generateRoutes, {
+  prefix: "/api/generate",
+  onRunnerReady: (runner) => {
+    generate = runner;
+  },
+});
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(gameInventoryRoutes, { prefix: "/api/game/inventory" });
 await app.register(gameRoutes, { prefix: "/api/game" });
@@ -1326,6 +1332,13 @@ try {
       ) as Record<string, any>),
       id: "gravewatch-loot-turn",
     };
+    const kit = grave.catalogs.find((catalog: { id: string }) => catalog.id === "kit");
+    const tonic = kit.entries.find((entry: { id: string }) => entry.id === "warming-tonic").item;
+    grave.sheet.advancement = { fields: ["lantern"] };
+    tonic.stack = 1;
+    delete tonic.use.consumes;
+    tonic.use.charges = 1;
+    tonic.charges = { max: 100, rolled: "1d100" };
     await createGameRulesetsStorage(db).put({
       rulesetId: "local/gravewatch-loot-turn",
       version: grave.version,
@@ -1388,6 +1401,93 @@ try {
       payload: { chatId: looting.id, streaming: true, regenerateMessageId: saved.id },
     });
     assert.equal(total(await held()), await said(), "a retelling drops its own loot, not both");
+
+    // Acquire and use a charged item in the same reply. Both readings must give the stack the
+    // same starting roll, including when a room saves the reply and the bag together.
+    const { createGenerationEventSink } = await import("../../packages/server/src/routes/generate/sse.js");
+    const { rulesetChargesStart } = await import("../../packages/shared/src/index.js");
+    const claim = { roomId: "room_loot", epoch: "epoch_loot", operationId: "claim_loot" };
+    const room = {
+      version: 1,
+      role: "host",
+      status: "active",
+      roomId: claim.roomId,
+      epoch: claim.epoch,
+      generationOperationId: claim.operationId,
+      participants: [{ id: "host_loot", displayName: "Ada", persona: { name: "Ada", description: "" }, isHost: true }],
+    };
+    reply = 'A bottle. [inventory: action="add" item="Warming tonic"] [inventory: action="use" item="Warming tonic"]';
+    for (const shared of [false, true]) {
+      await chats.patchMetadata(looting.id, { gameInventory: [], ...(shared ? { multiplayer: room } : {}) });
+      await chats.createMessage({ chatId: looting.id, role: "user", content: "I take a sip." });
+      const errors: unknown[] = [];
+      const sink = createGenerationEventSink({
+        onEvent: (event) => {
+          if (event.type === "error") errors.push(event.data);
+        },
+        onFinish: (result) => {
+          if (result.statusCode >= 400) errors.push(result.body);
+        },
+      });
+      await generate!({ chatId: looting.id, streaming: true }, sink, shared ? claim : undefined);
+      assert.deepEqual(errors, [], shared ? "shared loot turn" : "solo loot turn");
+      const last = (await chats.listMessages(looting.id)).at(-1)!;
+      const [bottle] = await held();
+      assert.equal(bottle?.item, "kit/warming-tonic", String(last.content));
+      const left = rulesetChargesStart(tonic.charges, 100, bottle!.id) - 1;
+      assert.equal(bottle!.charges, left, String(last.content));
+      assert.ok(last.content.includes(`${left} of 100 charges left`), String(last.content));
+    }
+
+    // Edit the field after the model's proposed build has priced the item use,
+    // but before the room can commit that build, its reply and the changed bag.
+    const { createRulesetSheetEnvelope } = await import("../../packages/shared/src/index.js");
+    const competing = createRulesetSheetEnvelope(grave);
+    competing.build.fields.lantern = 1;
+    const contested = (await chats.create({
+      name: "Contested advancement",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    await chats.patchMetadata(contested.id, {
+      enableAgents: false,
+      enableTools: false,
+      multiplayer: room,
+      gameRuleset: { id: "local/gravewatch-loot-turn", version: grave.version, packageId: null, options: {} },
+      gameCharacterCards: [{ name: "Ada" }],
+      gameInventory: [],
+    });
+    await chats.createMessage({ chatId: contested.id, role: "user", content: "Use the oil and take a sip." });
+    reply = '[sheet: op="advance" who="Ada" field="lantern" by="1"] ' + reply;
+    let edit: Promise<unknown> | undefined;
+    const failures: unknown[] = [];
+    await generate!(
+      { chatId: contested.id, streaming: true },
+      createGenerationEventSink({
+        onEvent: (event) => {
+          if (event.type === "content_replace" && !edit) {
+            edit = chats.patchMetadata(contested.id, {
+              gameCharacterCards: [{ name: "Ada", rulesetSheet: competing }],
+            });
+          }
+          if (event.type === "error") failures.push(event.data);
+        },
+        onFinish: (result) => {
+          if (result.statusCode >= 400) failures.push(result.body);
+        },
+      }),
+      claim,
+    );
+    assert.ok(edit, JSON.stringify(failures));
+    await edit;
+    const kept = JSON.parse((await chats.getById(contested.id))!.metadata!);
+    assert.equal(kept.gameCharacterCards[0].rulesetSheet.build.fields.lantern, 1);
+    assert.deepEqual(kept.gameInventory, [], "rejected advancement cannot grant or consume a tonic");
+    assert.ok(!kept.multiplayerGamePending);
+    assert.equal((await chats.listMessages(contested.id)).length, 1, "the refused GM reply rolls back too");
+    assert.match(JSON.stringify(failures), /conflicts with an edited/);
   }
 
   // ── Money (#6901): the Game Master pays and earns in the ruleset's coins, the layers' coins only ──

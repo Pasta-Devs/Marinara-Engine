@@ -147,11 +147,15 @@ try {
     );
     // An old stack can also exceed a new catalog limit. Split it on arrival with or without a matching copy.
     for (const existing of [[], [worn]]) {
-      const oversized = { ...fresh, quantity: 3 };
+      const oversized = { ...fresh, quantity: 3, inspected: ["juno"], suspect: "Juno" };
       const given = applyGameInventoryOps([...existing, oversized], give, undefined, graveBook);
       assert.equal(given.stacks.length, existing.length + 3);
       assert.ok(given.stacks.every((stack) => stack.quantity === 1 && stack.holder === "Moss"));
       assert.equal(new Set(given.stacks.map((stack) => stack.id)).size, given.stacks.length);
+      for (const piece of given.stacks.slice(existing.length)) {
+        assert.deepEqual(piece.inspected, oversized.inspected);
+        assert.equal(piece.suspect, oversized.suspect);
+      }
     }
   }
 

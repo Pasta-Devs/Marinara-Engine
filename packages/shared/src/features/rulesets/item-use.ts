@@ -180,6 +180,8 @@ type RulesetItemUseInput = {
   itemOf: (ref: string) => RulesetItemBookEntry | undefined;
   stacks: readonly GameInventoryStack[];
   stackId: string;
+  /** A use that draws one of a stack into its own stack takes an ID from the turn. */
+  newId?: () => string;
   user: { name: string; build: RulesetSheetBuild; live: unknown };
   roll: (sides: number) => number;
   /** One of its further uses (1.267), by its place in `moreUses` from 1; its first use without it. */
@@ -203,6 +205,7 @@ export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetI
     [...input.stacks],
     stack.id,
     rulesetItemDrawRules(input.definition, input.itemOf),
+    input.newId,
   );
   if (!drawn) return { ok: false, reason: "no-stack" };
   if ("refused" in drawn)

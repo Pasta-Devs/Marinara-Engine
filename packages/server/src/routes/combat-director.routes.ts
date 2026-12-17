@@ -1,4 +1,5 @@
 import { withCombatDirectorLock } from "../services/game/combat-director-queue.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import { createGameStateStorage, parseStoredRulesetLive } from "../services/storage/game-state.storage.js";
 import {
   normalizeGameDifficulty,
@@ -146,6 +147,7 @@ import {
   roomFightPlayers,
   roomPlayersByName,
 } from "../services/multiplayer/fight-players.js";
+import { resolveRoomDispel } from "../services/multiplayer/fight-projection.js";
 import { logger } from "../lib/logger.js";
 import { resolveVisibleGameStateAnchor } from "./generate/generate-route-utils.js";
 import { readPersonaFields } from "@marinara-engine/shared";
@@ -341,6 +343,7 @@ export async function combatDirectorRoutes(
   app: FastifyInstance,
   options: { chooseBoss?: typeof chooseGmCombatOption; room?: RoomFightHooks } = {},
 ) {
+  app.addHook("preHandler", guardSoloGameWrite);
   const chats = createChatsStorage(app.db),
     store = createGameEngineStateStorage(app.db);
   /** The fight each chat last had on screen, which is the one a shared room's players are shown. */
@@ -1748,6 +1751,13 @@ export async function combatDirectorRoutes(
             ? rulesetCommandRefusal(state, state.rulesetFight, input.command as DirectedCommand, commander)
             : null;
         if (notTheirs) return { refusal: notTheirs };
+        if (!commander.host && input.command.type === "ruleset" && input.command.dispel && ruleset) {
+          const { optionId, dispel } = input.command;
+          const offered = directedRulesetView(ruleset, state, commander)?.options?.find((one) => one.id === optionId);
+          const target = resolveRoomDispel(offered, dispel);
+          if (!target) return notYours;
+          input.command.dispel = target;
+        }
         const step = (command: DirectedCommand, source: "gm" | "ai" | "manual" | "fallback" = "manual") => {
           if (!ruleset) {
             commandCombatDirector(state, command, source);

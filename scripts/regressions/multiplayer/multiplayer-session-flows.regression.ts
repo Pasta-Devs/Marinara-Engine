@@ -51,6 +51,7 @@ await app.register(generateRoutes, {
 });
 await app.register(gameRoutes, {
   prefix: "/api/game",
+  roomSessions: { continueGameSession: (source, create) => services[0]!.continueGameSession(source, create) },
   onRoomRuntimeReady: (value) => {
     gameRuntime = value;
   },
@@ -61,6 +62,7 @@ const prompts: string[] = [];
 const hostApiKey = "fixture-host-private-api-key";
 const guestApiKey = "fixture-guest-private-api-key";
 const providerAuthorizations: string[] = [];
+let nextProviderReply: (() => Promise<string>) | undefined;
 const provider = createServer(async (request, response) => {
   providerAuthorizations.push(request.headers.authorization ?? "");
   const chunks: Buffer[] = [];
@@ -69,7 +71,8 @@ const provider = createServer(async (request, response) => {
   const input = JSON.parse(raw);
   prompts.push(raw);
   const content =
-    mode === "game" && !input.stream
+    (await nextProviderReply?.()) ??
+    (mode === "game" && !input.stream
       ? JSON.stringify({
           storyArc: "Discover the harbor.",
           worldOverview: "A harbor town.",
@@ -79,7 +82,8 @@ const provider = createServer(async (request, response) => {
         })
       : mode === "game"
         ? `[Narrator][main]Shared Game result ${prompts.length}.\n[state: dialogue]\n[choices: Inspect the letter | Visit the docks]\n[inventory: action="add" item="Brass key" who="Rowan"]`
-        : `Shared ${mode} result ${prompts.length}.`;
+        : `Shared ${mode} result ${prompts.length}.`);
+  nextProviderReply = undefined;
   response.writeHead(200, { "content-type": input.stream ? "text/event-stream" : "application/json" });
   if (input.stream)
     response.end(
@@ -491,6 +495,97 @@ try {
       await guest.guestAction(action(2, { type: "share-scene", replaces: live.id, media: null }));
       assert.equal((await host.hostState())!.snapshot.scene?.current, null);
       assert.equal(prompts.length, beforeGeneration + 1, "a room preview never asks the model for another turn");
+    }
+    if (mode === "game") {
+      const source = (await chats.getById(prepared.chatId))!;
+      const conclude = () =>
+        app.inject({ method: "POST", url: "/api/game/session/conclude", payload: { chatId: source.id } });
+      assert.equal((await conclude()).statusCode, 409, "the submitted guest pass still belongs to this round");
+      const before = (await host.hostState())!.snapshot;
+      await host.hostParticipantAction(
+        action(before.nextSequence, { type: "pass", roundId: before.round!.id, submissionRevision: 0 }),
+      );
+      const finished = await until(
+        () => host.hostState(),
+        (value) => value?.snapshot.generation === "idle" && value.snapshot.round?.number === 3,
+      );
+      nextProviderReply = async () => JSON.stringify({ summary: "Luna and Rowan found a letter." });
+      const concluded = await conclude();
+      assert.equal(concluded.statusCode, 200, concluded.body);
+      const solo = await chats.create({
+        name: "Separate game",
+        mode: "game",
+        groupId: source.groupId,
+        characterIds: [],
+      });
+      await chats.patchMetadata(solo!.id, { gameSessionNumber: 9, gameSessionStatus: "active" });
+      const start = () =>
+        app.inject({
+          method: "POST",
+          url: "/api/game/session/start",
+          payload: { gameId: source.groupId, sourceChatId: source.id },
+        });
+      nextProviderReply = async () => {
+        await host.hostParticipantAction(
+          action(finished!.snapshot.nextSequence, { type: "scene-access", guests: true }),
+        );
+        return "Luna and Rowan return to the harbor.";
+      };
+      const created = await start();
+      assert.equal(created.statusCode, 200, created.body);
+      const { sessionChat, sessionNumber } = created.json();
+      assert.equal(sessionNumber, 2);
+      assert.notEqual(sessionChat.id, source.id);
+      assert.equal((await start()).json().sessionChat.id, sessionChat.id, "a retry returns the new room");
+      const lobby = (await host.hostState())!;
+      assert.equal(lobby.chatId, sessionChat.id);
+      assert.equal(lobby.snapshot.status, "lobby");
+      assert.equal(lobby.snapshot.round, null);
+      assert.equal(lobby.snapshot.roomId, before.roomId);
+      assert.equal(
+        lobby.snapshot.nextSequence,
+        finished!.snapshot.nextSequence + 1,
+        "keep a receipt saved during recap",
+      );
+      assert.ok(lobby.snapshot.revision > finished!.snapshot.revision);
+      assert.equal(JSON.parse((await chats.getById(source.id))!.metadata).multiplayer.status, "ended");
+      const follower = await until(
+        () => guest.guestState(),
+        (value) => value?.state.snapshot?.revision === lobby.snapshot.revision,
+      );
+      assert.equal(follower!.localChatId, joined.localChatId);
+      assert.equal(follower!.state.snapshot!.selfId, guestId);
+      assert.equal(follower!.state.snapshot!.name, sessionChat.name);
+      const carry = JSON.parse((await chats.getById(sessionChat.id))!.metadata);
+      await host.hostAction({
+        type: "startGame",
+        config: parseRoomGameConfig(carry.gameSetupConfig),
+        ...carry.multiplayerGameSetup,
+      });
+      const started = await until(
+        () => host.hostState(),
+        (value) => value?.snapshot.generation === "idle" && value.snapshot.round?.number === 1,
+      );
+      const roundId = started!.snapshot.round!.id;
+      const sequence = follower!.state.snapshot!.nextSequence;
+      await assert.rejects(
+        guest.guestAction(
+          action(sequence, { type: "pass", roundId: finished!.snapshot.round!.id, submissionRevision: 0 }),
+        ),
+        { code: "stale-action" },
+      );
+      await guest.guestAction(
+        action(sequence, { type: "submit-action", roundId, submissionRevision: 0, text: "I sail north." }),
+      );
+      await host.hostParticipantAction(
+        action(started!.snapshot.nextSequence, { type: "pass", roundId, submissionRevision: 0 }),
+      );
+      await until(
+        () => guest.guestState(),
+        (value) => value?.state.snapshot?.round?.number === 2,
+      );
+      assert.ok((await chats.listMessages(sessionChat.id)).some((message) => message.content === "I sail north."));
+      assert.ok(!(await chats.listMessages(source.id)).some((message) => message.content === "I sail north."));
     }
     await guest.leaveGuest();
     await host.hostAction({ type: "stop" });

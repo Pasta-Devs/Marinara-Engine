@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import { currentRoomGeneration, resolveRoomGenerationPolicy } from "../multiplayer/generation-policy.js";
+import {
+  assertRoomRepliesRemovable,
+  currentRoomGeneration,
+  resolveRoomGenerationPolicy,
+} from "../multiplayer/generation-policy.js";
 import { hasChatMetadataSecretMask, sealChatMetadataSecrets } from "../../utils/stored-secrets.js";
 import {
   eq,
@@ -3969,6 +3973,8 @@ export function createChatsStorage(db: DB) {
       const variables = newVariableReplay();
       const removedEntries = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
+        if (existing?.role === "assistant")
+          assertRoomRepliesRemovable(parseMetadata((await this.getById(existing.chatId))?.metadata), [id]);
         await hideShownSwipe(existing, { locked, variables });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
         await db.delete(messages).where(eq(messages.id, id));
@@ -4100,6 +4106,11 @@ export function createChatsStorage(db: DB) {
               ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
               : inArray(messages.id, chunk);
             const existingRows = await db.select().from(messages).where(condition);
+            // The reply and marker are saved together. Recheck under this deletion's
+            // transaction before any swipe, advancement or tracker changes are undone.
+            const owners = new Set(existingRows.filter((row) => row.role === "assistant").map((row) => row.chatId));
+            for (const owner of owners)
+              assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
             // Recovery snapshots share the deletion's queues and transaction, so queued edits
             // are captured and a failed delete cannot leave a second copy in the trash.
             await beforeDelete?.(existingRows);

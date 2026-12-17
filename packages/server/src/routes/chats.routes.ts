@@ -229,7 +229,12 @@ import { clearChatActivity, recordUserReaction } from "../services/conversation/
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
 import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
 import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
-import { hostsLiveRoom } from "../services/multiplayer/generation-policy.js";
+import {
+  assertRoomRepliesRemovable,
+  assertSoloGameSettled,
+  hostsLiveRoom,
+  pendingGameReply,
+} from "../services/multiplayer/generation-policy.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
@@ -2343,13 +2348,27 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
     return withChatMetadataPatchQueue(req.params.id, async () => {
+      const editsGame =
+        chat.mode === "game" &&
+        Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
+      const currentGame = editsGame ? await storage.getById(req.params.id) : null;
+      if (editsGame) {
+        if (!currentGame) return notFound(reply, "Chat not found");
+        const currentGameMetadata = parseChatMetadata(currentGame.metadata);
+        assertSoloGameSettled(currentGameMetadata);
+        if (
+          Object.hasOwn(incoming, "multiplayerGamePending") ||
+          (Object.hasOwn(incoming, "multiplayer") && pendingGameReply(currentGameMetadata))
+        )
+          return reply.status(409).send({ error: "Only the multiplayer room can change a pending Game turn." });
+      }
       // Check the fields the host is replacing under the same queue as guest edits. A room
       // revision also counts passes and misses a save from a second host tab.
       const submittedBase = Object.hasOwn(incoming, "multiplayerSheetBase");
       if (submittedBase || (chat.mode === "game" && Object.hasOwn(incoming, "gameCharacterCards"))) {
         const base = incoming.multiplayerSheetBase;
         delete incoming.multiplayerSheetBase;
-        const freshChat = await storage.getById(req.params.id);
+        const freshChat = currentGame ?? (await storage.getById(req.params.id));
         if (!freshChat) return notFound(reply, "Chat not found");
         const fresh = normalizeChatForResponse(freshChat).metadata;
         const room = fresh.multiplayer;
@@ -2373,7 +2392,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       // Check the pair this patch will actually save, after earlier queued changes have landed.
       // A ruleset-only change must also agree with the saved style (classic when unspecified).
       if (Object.hasOwn(incoming, "gameRuleset") || Object.hasOwn(incoming, "gameCombatStyle")) {
-        const freshChat = await storage.getById(req.params.id);
+        const freshChat = currentGame ?? (await storage.getById(req.params.id));
         if (!freshChat) return notFound(reply, "Chat not found");
         const next = { ...parseChatMetadata(freshChat.metadata), ...incoming };
         const resolved = resolveGameRuleset(next, await loadRulesetRegistry(app.db));
@@ -3607,6 +3626,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Create message
   app.post<{ Params: { id: string } }>("/:id/messages", async (req) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
+    assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
     const body = req.body as Record<string, unknown>;
     const created = await storage.createMessage(
       input,
@@ -3648,6 +3668,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
     const chat = await storage.getById(req.params.chatId);
+    assertRoomRepliesRemovable(parseChatMetadata(chat?.metadata), [message.id]);
     // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
     // Persona DM halves go with their partner, so a restored one would be orphaned.
     const isStoryInfluence =
@@ -3692,6 +3713,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     const chat = await storage.getById(req.params.chatId);
     const ids = [...new Set(messageIds.filter((id): id is string => typeof id === "string"))];
+    assertRoomRepliesRemovable(parseChatMetadata(chat?.metadata), ids);
     const idSet = new Set(ids);
     const existingRows =
       ids.length <= 32
@@ -4296,6 +4318,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const manual = body.manual === true;
     const chat = await storage.getById(req.params.id);
     if (!chat) return notFound(reply, "Chat not found");
+    assertSoloGameSettled(parseChatMetadata(chat.metadata));
     const ownerSpatialProjection = await resolveOwnerSpatialProjection(req.params.id, {}, chat.metadata);
     if (manual && body.location !== undefined && ownerSpatialProjection?.ownerMode === "game") {
       return reply.status(409).send({
@@ -4494,6 +4517,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Delete all game state for a chat
   app.delete<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
+    assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     await gameStateStore.deleteForChat(req.params.id);

@@ -247,6 +247,14 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
   return {
     read,
     change,
+    /** A concluded session from an older host can still hold moves, including a spent item's result. */
+    async archiveSubmissions(room: MultiplayerStoredRoom, chats: ReturnType<typeof createChatsStorage>) {
+      if (room.round?.phase !== "collecting") return;
+      for (const participant of room.participants) {
+        const move = room.round.submissions[participant.id];
+        if (move) await appendSubmission(chats, participant, move);
+      }
+    },
     async admit(participant: MultiplayerStoredParticipant) {
       return change(async (room, _chats, chat, transaction) => {
         assertRoomPersonaName(room, participant.persona.name);
@@ -314,6 +322,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         } else if (action.type === "submit-action" || action.type === "pass") {
           const round = room.round;
           if (
+            record(chat.metadata).gameSessionStatus === "concluded" ||
             room.status !== "active" ||
             !round ||
             round.phase !== "collecting" ||
@@ -454,9 +463,10 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async hostPass(participantId: string) {
-      return change(async (room, chats) => {
+      return change(async (room, chats, chat) => {
         const round = room.round;
         if (
+          record(chat.metadata).gameSessionStatus === "concluded" ||
           room.status !== "active" ||
           !round ||
           round.phase !== "collecting" ||

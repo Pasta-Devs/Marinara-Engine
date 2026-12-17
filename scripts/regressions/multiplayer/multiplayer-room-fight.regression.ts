@@ -36,7 +36,7 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createMultiplayerRoomStore, createRoomParticipant, nextRound } =
   await import("../../../packages/server/src/services/multiplayer/room-store.js");
-const { projectMultiplayerFight, MULTIPLAYER_FIGHT_BYTES } =
+const { projectMultiplayerFight, resolveRoomDispel, MULTIPLAYER_FIGHT_BYTES } =
   await import("../../../packages/server/src/services/multiplayer/fight-projection.js");
 const { projectRoomSnapshot, roomUserText } =
   await import("../../../packages/server/src/services/multiplayer/room-projection.js");
@@ -420,6 +420,30 @@ try {
       ),
     );
     assert.deepEqual(classic?.log, ["A hit.", "Juno recovers.", "A new element."]);
+    // The engine has already checked that these zones are seen and in range. The caster
+    // can remain hidden or have left the fight without taking its zone out of the menu.
+    const zones = [
+      { casterId: "gone", actionId: "gone-glyph", label: "Glyph" },
+      { casterId: "lurker", actionId: "lurker-wall", label: "Wall" },
+    ];
+    const lingering = view({
+      combatants: [...view({}).ruleset!.combatants, combatant("gone", "Absent mage", "enemy", { away: true })],
+      options: [option({ id: "dispel", dispels: zones })],
+    });
+    const menu = projectMultiplayerFight("anchor_1", lingering)!;
+    assert.doesNotMatch(JSON.stringify(menu), /gone|absent mage|lurker/i);
+    const picks = menu.options[0]?.dispels;
+    assert.deepEqual(
+      picks?.map((pick) => pick.label),
+      ["Glyph", "Wall"],
+    );
+    const offered = lingering.ruleset!.options![0]!;
+    for (const [index, pick] of picks!.entries()) {
+      const { casterId, actionId } = zones[index]!;
+      assert.deepEqual(resolveRoomDispel(offered, pick), { casterId, actionId });
+    }
+    assert.equal(resolveRoomDispel(offered, zones[0]!), undefined, "a guessed raw target is refused");
+    assert.equal(resolveRoomDispel(offered, { ...picks![0]!, actionId: "40" }), undefined);
     const alternateTargets = view({
       options: [
         option({ id: "strike", walls: [{ x: 1, y: 0 }] }),

@@ -312,9 +312,21 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
 {
   // A dear coat (12 shillings, 144 pennies) out of three crowns: two go first, the third is broken,
   // and 3 shillings come back.
-  const bought = buy(
+  let serial = 0;
+  const bought = applyGameInventoryTags(
     '[inventory: action="buy" item="Lantern-keeper\'s coat" level="dear"]',
     coins([["crowns", "crown", 3]]),
+    party,
+    () => `reply-${++serial}`,
+    book,
+    undefined,
+    undefined,
+    quoter(),
+  );
+  assert.deepEqual(
+    bought.stacks.map((stack) => stack.id),
+    ["reply-1", "reply-2"],
+    "both change and purchase use the reply's IDs",
   );
   const [answer] = readResolvedInventoryTags(bought.content);
   assert.equal(answer?.ok, true, bought.content);

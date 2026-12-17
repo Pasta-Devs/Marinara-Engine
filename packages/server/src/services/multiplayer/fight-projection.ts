@@ -38,6 +38,19 @@ const squares = (cells: readonly Cell[] | undefined) => (cells ?? []).filter(onB
 const pickName = (item: { id: string; label: string }) => ({ id: item.id, label: shortName(item.label) });
 type RoomOption = MultiplayerFight["options"][number];
 
+// The engine already checks visibility and range for each zone. Its caster may be hidden
+// or gone, so guests name a zone by its place on this revision's menu, never by its caster.
+const zoneRef = (index: number) => ({ casterId: "zone", actionId: String(index) });
+const ZONE_LIMIT = 40;
+
+export function resolveRoomDispel(option: DirectedRulesetOption | undefined, pick: ReturnType<typeof zoneRef>) {
+  const zone = option?.dispels?.slice(0, ZONE_LIMIT).find((_, index) => {
+    const ref = zoneRef(index);
+    return ref.casterId === pick.casterId && ref.actionId === pick.actionId;
+  });
+  return zone && { casterId: zone.casterId, actionId: zone.actionId };
+}
+
 /** Project the menu's legal choices, never the action definition, dice or catalog. */
 function optionPick(option: DirectedRulesetOption, visible: (id: string) => boolean): RoomOption | null {
   const label = optionText(option).trim().slice(0, 120) || option.id.slice(0, 120);
@@ -87,9 +100,8 @@ function optionPick(option: DirectedRulesetOption, visible: (id: string) => bool
   if (option.kindsOne) base.kindsOne = true;
   if (option.dispels?.length)
     base.dispels = option.dispels
-      .filter(({ casterId }) => visible(casterId))
-      .slice(0, 40)
-      .map(({ casterId, actionId, label }) => ({ casterId, actionId, label: shortName(label) }));
+      .slice(0, ZONE_LIMIT)
+      .map(({ label }, index) => ({ ...zoneRef(index), label: shortName(label) }));
   if (option.cuts?.length)
     base.cuts = option.cuts
       .filter(({ holderId }) => visible(holderId))

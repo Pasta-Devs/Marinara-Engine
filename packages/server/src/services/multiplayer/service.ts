@@ -1,5 +1,5 @@
 import { randomBytes, createHash, scrypt, timingSafeEqual, X509Certificate } from "node:crypto";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import {
   base64ToBytes,
   bytesToBase64Url,
@@ -29,7 +29,7 @@ import type { DB } from "../../db/connection.js";
 import type { GenerationRunner } from "../../routes/generate.routes.js";
 import { createGenerationEventSink } from "../../routes/generate/sse.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
-import { createChatsStorage } from "../storage/chats.storage.js";
+import { createChatsStorage, METADATA_WRITE_ORDINALS_KEY } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
@@ -224,6 +224,60 @@ export class MultiplayerService {
   /** The hosted room's fight moved: every player waiting on the room is shown it now. */
   fightChanged(chatId: string) {
     if (this.host?.chatId === chatId) this.wake(this.host);
+  }
+
+  /** Publish the new session and retire the old binding together. Keep the listener, seats and rejoin keys. */
+  async continueGameSession<T extends { id: string }>(
+    source: { id: string; metadata: string },
+    create: (tx: DB, lobby: MultiplayerStoredRoom) => Promise<T>,
+  ): Promise<T> {
+    return this.controls(async () => {
+      const host = this.host;
+      const conflict = () =>
+        Object.assign(new Error("The shared Game changed. Refresh the room and try again."), { statusCode: 409 });
+      if (!host || host.chatId !== source.id) throw conflict();
+      return withCombatDirectorLock(source.id, async () => {
+        if (await this.playingFight(host)) throw conflict();
+        const { session, roomId, epoch } = await host.store.change(async (room, chats, chat, tx) => {
+          // A receipt can advance the room revision during recap. Copy the live room below, but never
+          // overwrite a changed Game (including the party's sheets and bags) with the earlier snapshot.
+          const {
+            multiplayer: previous,
+            [METADATA_WRITE_ORDINALS_KEY]: _previousOrdinals,
+            ...before
+          } = record(source.metadata);
+          const metadata = record(chat.metadata);
+          const { multiplayer: _room, [METADATA_WRITE_ORDINALS_KEY]: _ordinals, ...current } = metadata;
+          if (
+            chat.mode !== "game" ||
+            !isDeepStrictEqual(before, current) ||
+            record(record(previous).round).id !== room.round?.id ||
+            metadata.gameSessionStatus !== "concluded" ||
+            pendingGameReply(metadata) ||
+            room.generation !== "idle" ||
+            room.round?.phase !== "collecting" ||
+            room.round.effectsPending
+          )
+            throw conflict();
+          await host.store.archiveSubmissions(room, chats);
+          const session = await create(tx, {
+            ...room,
+            revision: room.revision + 1,
+            status: "lobby",
+            round: null,
+            pendingResponse: false,
+          });
+          this.live(host);
+          room.status = "ended";
+          room.round.phase = "interrupted";
+          return { session, roomId: room.roomId, epoch: room.epoch };
+        });
+        host.chatId = session.id;
+        host.store = createMultiplayerRoomStore(this.options.db, session.id, roomId, epoch);
+        this.wake(host);
+        return session;
+      });
+    });
   }
   async initialize() {
     this.enabled =
@@ -536,14 +590,18 @@ export class MultiplayerService {
         .map((s) => s.participant.id),
     );
   }
-  private async snapshot(host: Host, participantId: string, audience: "host" | "legacy" | "guest") {
+  private async snapshot(
+    host: Host,
+    participantId: string,
+    audience: "host" | "legacy" | "guest",
+  ): Promise<MultiplayerSnapshot> {
     const forLocalHost = audience === "host";
     this.live(host);
     const { chat, room, metadata } = await host.store.read();
     const connected = this.connectedIds(host);
     if (host.lastHostSeen > Date.now() - 45_000) connected.add(room.participants.find((p) => p.isHost)!.id);
     const messages = await createChatsStorage(this.options.db).listMessagePreviews(
-      host.chatId,
+      chat.id,
       MULTIPLAYER_LIMITS.messages,
     );
     this.live(host);
@@ -566,7 +624,7 @@ export class MultiplayerService {
         ? projectMultiplayerGame({
             room,
             metadata: chat.metadata,
-            state: await createGameStateStorage(this.options.db).getLatest(host.chatId),
+            state: await createGameStateStorage(this.options.db).getLatest(chat.id),
             messages,
             viewerId: participantId,
             itemControl: guest ? (stack) => roomItemControl(stack, book, !!metadata.gameRuleset, inspect) : undefined,
@@ -576,7 +634,7 @@ export class MultiplayerService {
     if (guest && game?.adventure) {
       const character = projectRoomGameSheet(metadata, participantId);
       if (character) game.adventure.character = character;
-      const build = roomGameBuild(host.chatId, room, metadata, participantId, buildRules);
+      const build = roomGameBuild(chat.id, room, metadata, participantId, buildRules);
       if (build) game.adventure.progression = build.projection;
     }
     // A guest is shown the room's fight as theirs to play; the host plays it on their own
@@ -585,7 +643,7 @@ export class MultiplayerService {
     let fight = null;
     if (game && this.fights) {
       const viewer = forLocalHost ? { host: true } : { host: false, participantId };
-      const shown = await this.fights.view(host.chatId, viewer).catch((error: unknown) => {
+      const shown = await this.fights.view(chat.id, viewer).catch((error: unknown) => {
         logger.warn({ err: error }, "[multiplayer] The room's fight could not be read for a player");
         return null;
       });
@@ -594,6 +652,7 @@ export class MultiplayerService {
       fight = projected && (!projected.over || game.state === "combat") ? projected : null;
       this.live(host);
     }
+    if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience);
     try {
       return projectRoomSnapshot({
         room,
@@ -620,9 +679,11 @@ export class MultiplayerService {
     const { room, chat, metadata } = await host.store.read();
     const seat = room.participants.find((p) => p.isHost)!;
     const bag = gameInventoryBagKey(seat.persona.name);
+    const snapshot = await this.snapshot(host, seat.id, "host");
+    if (chat.id !== host.chatId) return this.hostState();
     return {
-      chatId: host.chatId,
-      snapshot: await this.snapshot(host, seat.id, "host"),
+      chatId: chat.id,
+      snapshot,
       itemVersions:
         chat.mode === "game" && metadata.gameRuleset
           ? normalizeGameInventoryStacks(metadata.gameInventory)

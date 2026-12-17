@@ -52,6 +52,7 @@ import {
 export type GameInventoryItemUser = (
   stacks: readonly GameInventoryStack[],
   stackId: string,
+  newId?: () => string,
 ) =>
   | {
       ok: true;
@@ -562,7 +563,7 @@ export function applyGameInventoryTags(
           for (let done = 0; done < request.count; done++) {
             let used = false;
             for (const stack of current.filter(mine)) {
-              const outcome = useItem(current, stack.id);
+              const outcome = useItem(current, stack.id, newId);
               if (!outcome.ok) {
                 refused ??= outcome.reason;
                 continue;
@@ -612,6 +613,7 @@ export function applyGameInventoryTags(
             named.family,
             request.count * coin.value,
             named.usual,
+            newId,
           );
           const answered = { ...shown, item: coin.name };
           if (!paid.ok) {
@@ -674,6 +676,7 @@ export function applyGameInventoryTags(
             quote.family,
             quote.owed,
             quote.family[0] ? rules?.coinNamed?.(quote.family[0].name)?.usual : undefined,
+            newId,
           );
           if (!paid.ok) {
             unpaid.add(inventoryBagKey(request.who));

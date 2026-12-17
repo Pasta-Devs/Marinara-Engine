@@ -173,6 +173,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(achievementsRoutes, { prefix: "/api/achievements" });
   await app.register(gameRoutes, {
     prefix: "/api/game",
+    roomSessions: multiplayer,
     onRoomRuntimeReady: (runtime: MultiplayerGameRuntime) => multiplayer.setGameRuntime(runtime),
   });
   await app.register(multiplayerRoutes, { prefix: "/api/multiplayer", service: multiplayer });

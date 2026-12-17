@@ -6,6 +6,7 @@ import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import { applyGameInventoryOps, gameInventoryOpsRequestSchema, rulesetLiveStateSchema } from "@marinara-engine/shared";
 import { commitGameInventoryChange, loadGameInventoryItemBook } from "../services/game/game-inventory.service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
   gameRulesetRestOffers,
   restGameRulesetCharacter,
@@ -97,6 +98,7 @@ const startingGearRequestSchema = z
 const plainValue = (value: unknown) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 
 export async function gameInventoryRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", guardSoloGameWrite);
   app.post("/", async (req, reply) => {
     const input = parseBody(gameInventoryOpsRequestSchema, req.body, reply, "Invalid inventory change");
     if (!input) return reply;

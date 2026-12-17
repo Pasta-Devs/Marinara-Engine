@@ -1,6 +1,10 @@
 import { readChatMetadataSecret } from "../utils/stored-secrets.js";
 import { createRoomGameRuntime, type RoomGameRuntime } from "../services/multiplayer/game-runtime.js";
+import type { MultiplayerService } from "../services/multiplayer/service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
+  assertSoloGameSettled,
+  hostsLiveRoom,
   currentRoomGeneration,
   roomRosterPrompt,
   roomHostIdentity,
@@ -35,6 +39,7 @@ import {
   buildChatImageGenerationRecord,
   type ChatImageGenerationRecord,
   type MacroContext,
+  type MultiplayerStoredRoom,
   gameRouteConcludeSessionSchema,
   gameRouteDiceRollSchema,
   gameRouteGameStartSchema,
@@ -6598,6 +6603,7 @@ function assertRoomGameOperation(chat: { id: string; metadata: unknown; characte
 
 export interface GameRouteOptions {
   onRoomRuntimeReady?: (runtime: RoomGameRuntime) => void;
+  roomSessions?: Pick<MultiplayerService, "continueGameSession">;
 }
 
 export type CreateGameRequest = z.input<typeof gameRouteCreateGameSchema>;
@@ -6746,6 +6752,7 @@ const OLD_GENERATOR_REFUSAL =
   "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
 
 export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions = {}) {
+  app.addHook("preHandler", guardSoloGameWrite);
   registerSequentialGameTasks(app, [
     "/setup",
     "/session/conclude",
@@ -8291,6 +8298,24 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   >();
   const pendingSessionConclusions = new Map<string, Promise<unknown>>();
 
+  // Check again under the write queue: a move may have arrived while the GM was summarizing.
+  const assertRoundFinished = (metadata: Record<string, unknown>, source = metadata) => {
+    if (!hostsLiveRoom(source)) return;
+    const room = metadata.multiplayer as MultiplayerStoredRoom | undefined;
+    const previous = source.multiplayer as MultiplayerStoredRoom;
+    if (
+      !room ||
+      room.status === "ended" ||
+      metadata.gameActiveState === "combat" ||
+      room.generation !== "idle" ||
+      room.round?.phase !== "collecting" ||
+      room.round.id !== previous.round?.id ||
+      Object.keys(room.round.submissions).length > 0 ||
+      metadata.multiplayerGamePending
+    )
+      throw Object.assign(new Error("Finish the shared round before ending this session."), { statusCode: 409 });
+  };
+
   const findSessionSummaryForNumber = (summaries: SessionSummary[], sessionNumber: number): SessionSummary | null =>
     summaries.find((summary) => summary.sessionNumber === sessionNumber) ?? null;
 
@@ -8324,6 +8349,23 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const sourceSession = sourceChatId ? gameSessions.find((session) => session.id === sourceChatId) : null;
     if (sourceChatId && !sourceSession) {
       throw new Error("Requested source session was not found in this game");
+    }
+    // Follow this party on a retry, even if a separate solo session has a higher session number.
+    const sourceRoom =
+      sourceSession && (parseMeta(sourceSession.metadata).multiplayer as MultiplayerStoredRoom | undefined);
+    if (sourceSession && sourceRoom?.role === "host") {
+      if (sourceRoom.status !== "ended") return sourceSession;
+      return (
+        gameSessions.find((session) => {
+          const room = parseMeta(session.metadata).multiplayer as MultiplayerStoredRoom | undefined;
+          return (
+            room?.role === "host" &&
+            room.status !== "ended" &&
+            room.roomId === sourceRoom.roomId &&
+            room.epoch === sourceRoom.epoch
+          );
+        }) ?? sourceSession
+      );
     }
 
     const canonicalSessions = gameSessions.filter((session) => !isGameSessionBranch(parseMeta(session.metadata)));
@@ -8362,6 +8404,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       if (!latestSession) throw new Error("No previous session found for this game");
 
       const prevMeta = parseMeta(latestSession.metadata);
+      assertSoloGameSettled(prevMeta);
+      const shared = !!prevMeta.multiplayer || prevMeta.multiplayerSetup === true;
+      if (shared && (!options.roomSessions || !hostsLiveRoom(prevMeta))) {
+        throw Object.assign(new Error("Start the next session from the live Game room."), { statusCode: 409 });
+      }
       // The previous session's summary entries live in their own table (#10629); some carry over below.
       const previousSummaryEntries = await chats.getSummaryEntries(latestSession.id, latestSession.metadata);
       if (previousSummaryEntries.length) prevMeta.summaryEntries = previousSummaryEntries;
@@ -8378,33 +8425,36 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const currentSessionNumber = latestStatus === "concluded" ? Math.max(summaries.length, 1) : summaries.length + 1;
       const expectedLatestSessionName = `${baseSessionName} — Session ${currentSessionNumber}`;
 
-      if (
-        currentSessionNumber !== ((prevMeta.gameSessionNumber as number) || 0) ||
-        summaries.length !== (((prevMeta.gamePreviousSessionSummaries as SessionSummary[]) || []).length ?? 0)
-      ) {
-        await chats.updateMetadata(latestSession.id, {
-          ...prevMeta,
-          gameSessionNumber: currentSessionNumber,
-          gamePreviousSessionSummaries: summaries,
-          ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
-          gamePartyCharacterIds: carriedPartyIds,
-        });
-      } else if (carriedSetupConfig) {
-        await chats.updateMetadata(latestSession.id, {
-          ...prevMeta,
-          gameSetupConfig: carriedSetupConfig,
-          gamePartyCharacterIds: carriedPartyIds,
-        });
-      }
+      // Never replace a live coordinator's roster, receipts or claims with an earlier metadata snapshot.
+      if (!shared) {
+        if (
+          currentSessionNumber !== ((prevMeta.gameSessionNumber as number) || 0) ||
+          summaries.length !== (((prevMeta.gamePreviousSessionSummaries as SessionSummary[]) || []).length ?? 0)
+        ) {
+          await chats.updateMetadata(latestSession.id, {
+            ...prevMeta,
+            gameSessionNumber: currentSessionNumber,
+            gamePreviousSessionSummaries: summaries,
+            ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
+            gamePartyCharacterIds: carriedPartyIds,
+          });
+        } else if (carriedSetupConfig) {
+          await chats.updateMetadata(latestSession.id, {
+            ...prevMeta,
+            gameSetupConfig: carriedSetupConfig,
+            gamePartyCharacterIds: carriedPartyIds,
+          });
+        }
 
-      if (latestSession.name !== expectedLatestSessionName) {
-        await chats.update(latestSession.id, { name: expectedLatestSessionName });
-      }
+        if (latestSession.name !== expectedLatestSessionName) {
+          await chats.update(latestSession.id, { name: expectedLatestSessionName });
+        }
 
-      if (
-        JSON.stringify(parseChatCharacterIds(latestSession.characterIds)) !== JSON.stringify(carriedChatCharacterIds)
-      ) {
-        await chats.update(latestSession.id, { characterIds: carriedChatCharacterIds });
+        if (
+          JSON.stringify(parseChatCharacterIds(latestSession.characterIds)) !== JSON.stringify(carriedChatCharacterIds)
+        ) {
+          await chats.update(latestSession.id, { characterIds: carriedChatCharacterIds });
+        }
       }
 
       if (latestStatus === "ready" || latestStatus === "active") {
@@ -8432,19 +8482,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         }
       }
 
-      const newChat = await chats.create({
-        name: `${baseSessionName} — Session ${sessionNumber}`,
-        mode: "game",
-        characterIds: carriedChatCharacterIds,
-        groupId: gameId,
-        personaId: latestSession.personaId,
-        promptPresetId: latestSession.promptPresetId,
-        connectionId: connectionId || latestSession.connectionId,
-      });
-      if (!newChat) throw new Error("Failed to create new session chat");
-
-      const stateStore = createGameStateStorage(app.db);
-      const previousState = await stateStore.getLatest(latestSession.id);
+      const previousState = await createGameStateStorage(app.db).getLatest(latestSession.id);
       const previousPresentCharacters = parseJsonField<any[]>(previousState?.presentCharacters, []);
       const previousWorldCustomFields = normalizeWorldCustomFields(
         parseJsonField<unknown[]>(previousState?.worldCustomFields, []),
@@ -8482,15 +8520,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         // The tellings of one of the previous session's turns: the stacks carry over, the record
         // of how that turn was told does not.
         gameInventoryTurn: _previousInventoryTurn,
+        multiplayer: _previousRoom,
+        multiplayerGameAppliedMessages: _previousApplied,
+        multiplayerGameTurn: _previousTurn,
+        multiplayerGamePending: _previousPending,
         ...previousSessionMeta
       } = prevMeta;
       // Advanced Memory's settings carry over; its progress and its own recaps of the previous
       // session's messages do not, so the new session builds its memory from its own story.
       const carryMeta = withoutSessionAdvancedMemory(previousSessionMeta);
 
-      const newMeta = parseMeta(newChat.metadata);
-      const updatedNewMeta = {
-        ...newMeta,
+      const sessionMeta = {
         ...carryMeta,
         gameId,
         gameSessionNumber: sessionNumber,
@@ -8534,18 +8574,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             }
           : {}),
       };
-      // The new session plays in the same world: its snapshot comes with it, and the living world as
-      // the sessions so far left it, which the new one folds on from.
-      const worldSnapshots = createGameWorldSnapshotsStorage(app.db);
-      if (await worldSnapshots.copy(latestSession.id, newChat.id)) {
-        const sessionWorld = await loadGameWorld(app.db, latestSession.id, prevMeta);
-        if (sessionWorld) {
-          const sessionLedger = (await gameRepliesBefore(app.db, latestSession.id)).ledger;
-          await worldSnapshots.setFold(newChat.id, worldFold(sessionWorld, sessionLedger));
-        }
-      }
-      await chats.updateMetadata(newChat.id, updatedNewMeta);
-
+      // Do not hold the room, combat or storage queues during the provider call.
       let recapMessageId = "";
       let recapText = "";
       let recapThinking = "";
@@ -8554,7 +8583,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(
             connections,
             connectionId,
-            newChat,
+            connectionId || latestSession.connectionId,
           );
           const provider = await createGameMainProvider(connections, conn, baseUrl);
 
@@ -8574,7 +8603,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                 signal: createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game session recap", "chat")
                   .signal,
               },
-              resolveStoredGameGenerationParameters(updatedNewMeta, defaultGenerationParameters),
+              resolveStoredGameGenerationParameters(sessionMeta, defaultGenerationParameters),
               conn.provider,
             ),
             "Game session recap",
@@ -8589,6 +8618,43 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           recapText = `Session ${sessionNumber} begins. The adventure continues...`;
           recapThinking = "";
         }
+      }
+
+      const persistSession = async (db: DB, lobby?: MultiplayerStoredRoom) => {
+        const chats = createChatsStorage(db);
+        const newChat = await chats.create({
+          name: `${baseSessionName} — Session ${sessionNumber}`,
+          mode: "game",
+          characterIds: carriedChatCharacterIds,
+          groupId: gameId,
+          personaId: latestSession.personaId,
+          promptPresetId: latestSession.promptPresetId,
+          connectionId: connectionId || latestSession.connectionId,
+        });
+        if (!newChat) throw new Error("Failed to create new session chat");
+
+        const updatedNewMeta = {
+          ...parseMeta(newChat.metadata),
+          ...sessionMeta,
+          ...(lobby
+            ? {
+                multiplayer: lobby,
+                multiplayerSetupComplete: true,
+                multiplayerGameSetup: prevMeta.multiplayerGameSetup ?? { preferences: "" },
+              }
+            : {}),
+        };
+        // The new session plays in the same world: its snapshot comes with it, and the living world as
+        // the sessions so far left it, which the new one folds on from.
+        const worldSnapshots = createGameWorldSnapshotsStorage(db);
+        if (await worldSnapshots.copy(latestSession.id, newChat.id)) {
+          const sessionWorld = await loadGameWorld(db, latestSession.id, prevMeta);
+          if (sessionWorld) {
+            const sessionLedger = (await gameRepliesBefore(db, latestSession.id)).ledger;
+            await worldSnapshots.setFold(newChat.id, worldFold(sessionWorld, sessionLedger));
+          }
+        }
+        await chats.updateMetadata(newChat.id, updatedNewMeta);
 
         if (recapText) {
           try {
@@ -8607,77 +8673,84 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             logger.warn(err, "[game/session/start] Failed to persist recap message");
           }
         }
-      }
 
-      let carriedStateSnapshotId = "";
-      if (previousState) {
-        try {
-          const previousSpatialState = await resolveEffectiveSpatialState(latestSession.id, {}, prevMeta);
-          if (previousSpatialState.definition?.enabled && previousSpatialState.currentLocationId) {
-            await createSpatialContextStorage().replaceBootstrap({
+        const stateStore = createGameStateStorage(db);
+        let carriedStateSnapshotId = "";
+        if (previousState) {
+          try {
+            const previousSpatialState = await resolveEffectiveSpatialState(latestSession.id, {}, prevMeta);
+            if (previousSpatialState.definition?.enabled && previousSpatialState.currentLocationId) {
+              await createSpatialContextStorage().replaceBootstrap({
+                chatId: newChat.id,
+                currentLocationId: previousSpatialState.currentLocationId,
+                definitionRevision: previousSpatialState.definition.revision,
+                source: "branch_copy",
+                transitionCommandId: null,
+                transitionPayloadHash: null,
+              });
+            }
+            const ownerSpatialProjection = await resolveOwnerSpatialProjection(newChat.id, {}, updatedNewMeta);
+            carriedStateSnapshotId = await stateStore.create({
               chatId: newChat.id,
-              currentLocationId: previousSpatialState.currentLocationId,
-              definitionRevision: previousSpatialState.definition.revision,
-              source: "branch_copy",
-              transitionCommandId: null,
-              transitionPayloadHash: null,
+              messageId: recapMessageId,
+              swipeIndex: 0,
+              date: previousState.date,
+              time: previousState.time,
+              location:
+                ownerSpatialProjection?.ownerMode === "game"
+                  ? formatOwnerSpatialBreadcrumb(ownerSpatialProjection)
+                  : previousState.location,
+              weather: previousState.weather,
+              temperature: previousState.temperature,
+              worldCustomFields: previousWorldCustomFields,
+              presentCharacters: previousPresentCharacters,
+              recentEvents: previousRecentEvents,
+              playerStats: previousPlayerStats as any,
+              personaStats: previousPersonaStats as any,
+              personaPools: previousPersonaPools as any,
+              hiddenTrackerFields: previousHiddenTrackerFields,
+              // A new session continues with the party as the last one left it: spent slots stay
+              // spent until a rest restores them.
+              rulesetLive: parseStoredRulesetLive(previousState.rulesetLive),
+              rulesetClocks: parseStoredRulesetClocks(previousState.rulesetClocks),
+              committed: true,
+            });
+          } catch (err) {
+            if (lobby) throw err;
+            logger.warn(err, "[game/session/start] Failed to carry forward previous game state");
+          }
+        }
+
+        // Auto-checkpoint at session start
+        try {
+          if (carriedStateSnapshotId) {
+            const cpSvc = createCheckpointService(db);
+            await cpSvc.create({
+              chatId: newChat.id,
+              snapshotId: carriedStateSnapshotId,
+              messageId: recapMessageId,
+              label: `Session ${sessionNumber} Start`,
+              triggerType: "session_start",
+              location: previousState?.location,
+              gameState: "exploration",
+              weather: previousState?.weather,
+              timeOfDay: previousState?.time,
             });
           }
-          const ownerSpatialProjection = await resolveOwnerSpatialProjection(newChat.id, {}, updatedNewMeta);
-          carriedStateSnapshotId = await stateStore.create({
-            chatId: newChat.id,
-            messageId: recapMessageId,
-            swipeIndex: 0,
-            date: previousState.date,
-            time: previousState.time,
-            location:
-              ownerSpatialProjection?.ownerMode === "game"
-                ? formatOwnerSpatialBreadcrumb(ownerSpatialProjection)
-                : previousState.location,
-            weather: previousState.weather,
-            temperature: previousState.temperature,
-            worldCustomFields: previousWorldCustomFields,
-            presentCharacters: previousPresentCharacters,
-            recentEvents: previousRecentEvents,
-            playerStats: previousPlayerStats as any,
-            personaStats: previousPersonaStats as any,
-            personaPools: previousPersonaPools as any,
-            hiddenTrackerFields: previousHiddenTrackerFields,
-            // A new session continues with the party as the last one left it: spent slots stay
-            // spent until a rest restores them.
-            rulesetLive: parseStoredRulesetLive(previousState.rulesetLive),
-            rulesetClocks: parseStoredRulesetClocks(previousState.rulesetClocks),
-            committed: true,
-          });
-        } catch (err) {
-          logger.warn(err, "[game/session/start] Failed to carry forward previous game state");
+        } catch {
+          /* non-fatal */
         }
-      }
 
-      // Auto-checkpoint at session start
-      try {
-        if (carriedStateSnapshotId) {
-          const cpSvc = createCheckpointService(app.db);
-          await cpSvc.create({
-            chatId: newChat.id,
-            snapshotId: carriedStateSnapshotId,
-            messageId: recapMessageId,
-            label: `Session ${sessionNumber} Start`,
-            triggerType: "session_start",
-            location: previousState?.location,
-            gameState: "exploration",
-            weather: previousState?.weather,
-            timeOfDay: previousState?.time,
-          });
-        }
-      } catch {
-        /* non-fatal */
-      }
+        const updatedChat = await chats.getById(newChat.id);
+        if (!updatedChat) throw new Error("Failed to reload new session chat");
 
-      const updatedChat = await chats.getById(newChat.id);
-      if (!updatedChat) throw new Error("Failed to reload new session chat");
+        return updatedChat;
+      };
 
-      return { sessionChat: updatedChat, sessionNumber, recap: recapText };
+      const sessionChat = shared
+        ? await options.roomSessions!.continueGameSession(latestSession, persistSession)
+        : await persistSession(app.db);
+      return { sessionChat, sessionNumber, recap: recapText };
     });
 
     pendingSessionStarts.set(gameId, startSessionRequest);
@@ -8712,6 +8785,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
+      assertRoundFinished(meta);
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -8857,6 +8931,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           return {};
         }
 
+        assertRoundFinished(freshMeta, meta);
         conclusionWasStored = true;
         return {
           ...(syncedSetupConfig ? { gameSetupConfig: keepFreshClassicSetup(syncedSetupConfig, freshMeta) } : {}),
@@ -8979,6 +9054,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude/apply-json] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
+      assertRoundFinished(meta);
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -9029,6 +9105,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           return {};
         }
 
+        assertRoundFinished(freshMeta, meta);
         conclusionWasStored = true;
         return {
           ...(syncedSetupConfig ? { gameSetupConfig: keepFreshClassicSetup(syncedSetupConfig, freshMeta) } : {}),

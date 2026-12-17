@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ApiError, api, isJsonRepairApiError, postGameStream } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
+import { multiplayerKeys } from "./use-multiplayer";
 import { lorebookKeys } from "./use-lorebooks";
 import {
   clearPendingHudWidgetPersist,
@@ -382,23 +383,28 @@ export function useStartSession() {
         id: `game-session-start:${variables.gameId}`,
       });
     },
-    onSuccess: (res, variables) => {
+    onSuccess: async (res, variables) => {
+      // The stream can return the storage row with JSON metadata. The lobby needs the saved setup on first mount.
+      const sessionChat = patchChatMetadata(res.sessionChat, {})!;
+      if (sessionChat.metadata.multiplayer?.role === "host") {
+        await qc.invalidateQueries({ queryKey: multiplayerKeys.host, exact: true });
+      }
       useGameAssetStore.getState().resetPlaybackState();
-      store.getState().setActiveGame(variables.gameId, res.sessionChat.id, null);
+      store.getState().setActiveGame(variables.gameId, sessionChat.id, null);
       store.getState().setSessionNumber(res.sessionNumber);
       // Deliberately unguarded (#5641): the session chat id is unknown until
       // the response arrives, and a chat being started/switched to has no
       // concurrent local metadata edits to protect.
-      qc.setQueryData(chatKeys.detail(res.sessionChat.id), res.sessionChat);
+      qc.setQueryData(chatKeys.detail(sessionChat.id), sessionChat);
       const chatStore = useChatStore.getState();
-      chatStore.setActiveChatId(res.sessionChat.id);
-      chatStore.setActiveChat(res.sessionChat);
+      chatStore.setActiveChatId(sessionChat.id);
+      chatStore.setActiveChat(sessionChat);
       toast.success(`Session ${res.sessionNumber} is ready.`, {
         id: `game-session-start:${variables.gameId}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: gameKeys.sessions(variables.gameId) });
-      qc.invalidateQueries({ queryKey: chatKeys.messages(res.sessionChat.id) });
+      qc.invalidateQueries({ queryKey: chatKeys.messages(sessionChat.id) });
     },
     onError: (err, variables) => {
       console.error("[startSession] Error:", err);
