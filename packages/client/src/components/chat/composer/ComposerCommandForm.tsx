@@ -202,7 +202,8 @@ function ComposerCommandFormDialog({
     onClose();
     // The values stay saved until the command has run: a failed one opens the form again as it was.
     void Promise.resolve(onRun(buildComposerCommandLine(spec, current, context))).then((ok) => {
-      if (ok !== false) savedForms.delete(savedKey);
+      // Only this send's values: a draft written while it ran stays.
+      if (ok !== false && savedForms.get(savedKey) === current) savedForms.delete(savedKey);
     });
   };
 

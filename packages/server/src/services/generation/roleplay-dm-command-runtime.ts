@@ -142,6 +142,8 @@ async function ensureRoleplayContextCard(
     dedupePerTarget: boolean;
     /** The source row's `/hide N Name` list: the copy stays hidden from them in the Conversation too. */
     hiddenFromAICharacterIds?: string[];
+    /** False when the caller records the activity itself, once its whole send has stood. */
+    recordActivity?: boolean;
   },
 ) {
   const targetMessages = await chats.listMessages(args.targetChatId);
@@ -177,7 +179,7 @@ async function ensureRoleplayContextCard(
     },
   });
   // The user did act, in the Roleplay.
-  recordUserActivity(args.targetChatId);
+  if (args.recordActivity !== false) recordUserActivity(args.targetChatId);
   return contextMsg;
 }
 
@@ -247,7 +249,8 @@ export async function sendPersonaRoleplayDm(args: {
   /** Who sent it, as user messages keep it (`personaSnapshot`), so a later persona change doesn't rename it. */
   personaSnapshot?: Record<string, unknown> | null;
 }) {
-  const text = stripConversationPromptTimestamps(args.message).trim();
+  // The player typed it: a leading "[12:34]" is theirs, not a copied prompt timestamp.
+  const text = args.message.trim();
   if (!text) throw new PersonaDmError("message is required");
   if (text.length > PERSONA_DM_MAX_LENGTH) throw new PersonaDmError("message is too long");
   const roleplayChat = await args.chats.getById(args.roleplayChatId);
@@ -326,6 +329,7 @@ export async function sendPersonaRoleplayDm(args: {
         targetCharId: characterId,
         dedupePerTarget: isPrivate,
         hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(storySoFar!),
+        recordActivity: false,
       });
     }
     // The row says where it came from, so the Conversation reads the exchange as texting from the story (#10825).
@@ -352,7 +356,6 @@ export async function sendPersonaRoleplayDm(args: {
     throw error;
   }
   if (typeof sent?.id !== "string") throw new Error("Failed to save the DM");
-  recordUserActivity(targetChat.id);
 
   // The text and the card are one send: without the card the player can't see or delete the text from the story, so a
   // failed card takes the text (and what this send added with it) back out.
@@ -378,6 +381,11 @@ export async function sendPersonaRoleplayDm(args: {
     receiptError = error;
   }
   if (typeof storyRow?.id !== "string") {
+    // A write that threw after its row went in leaves a card for a text that is taken back below.
+    const halfWritten = (await args.chats.listMessages(roleplayChat.id).catch(() => [])).find(
+      (message) => getRoleplayPersonaDm(parseExtra(message.extra) as Record<string, unknown>)?.messageId === sent.id,
+    );
+    if (typeof halfWritten?.id === "string") await args.chats.removeMessage(halfWritten.id).catch(() => undefined);
     if (created) await args.chats.remove(targetChat.id).catch(() => undefined);
     else {
       await args.chats.removeMessage(sent.id).catch(() => undefined);
@@ -385,6 +393,8 @@ export async function sendPersonaRoleplayDm(args: {
     }
     throw receiptError ?? new Error("Failed to save the DM");
   }
+  // Only now: a send taken back above leaves no user turn for the check-ins to answer.
+  recordUserActivity(targetChat.id);
   logger.info(
     "[commands] Persona DM to %s posted to %s chat %s from roleplay %s",
     args.characterName,
@@ -501,10 +511,14 @@ async function runRoleplayDmCommand(
     }));
   };
 
-  const linkedConversationId = (await linkedConversationOf(args.chats, args.chatId))?.id ?? null;
-
-  // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937).
-  if (linkedConversationId && command.to !== "private") {
+  const linkedRow = await linkedConversationOf(args.chats, args.chatId);
+  const linkedConversationId = linkedRow?.id ?? null;
+  // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937), for the story's people
+  // only: a name the parser matched elsewhere in the library still goes to the linked chat, as before.
+  const inStoryCast =
+    parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
+    (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
+  if (linkedConversationId && (command.to !== "private" || !inStoryCast)) {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
     const dmMessage = await args.chats.createMessage({
       chatId: linkedConversationId,

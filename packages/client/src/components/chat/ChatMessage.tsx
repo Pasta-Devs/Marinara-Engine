@@ -2336,7 +2336,8 @@ export const ChatMessage = memo(function ChatMessage({
     [characterMap],
   );
   // Where a /dm text went is named from the chat list (#10937).
-  const { data: chatList } = useChats();
+  // Not on every row mount: older rows mount as the transcript scrolls, and invalidation still renames.
+  const { data: chatList } = useChats({ refetchOnMount: false });
 
   const extra = useMemo(() => {
     if (!message.extra) return {};

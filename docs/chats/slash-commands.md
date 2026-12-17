@@ -66,7 +66,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | --- | --- |
 | `/guided` | Steers the next reply. Also `/narrator`, `/narrate`, `/nar`. Format: `/guided [direction]`. |
 | `/as` | Posts a message as a character, or asks that character to reply. Files attached in the box go with the character's message. Also `/respond`. Format: `/as [name] [message (optional)]`. |
-| `/dm` | Roleplay only. Texts a story character: in the linked Conversation, or with `private` in a private chat with them. With `group` it goes to everyone in the linked Conversation, with no character picked. The character answers there; the Roleplay doesn't reply. Also `/text`. See [Text a character from the story](connected-chats.md#text-a-character-from-the-story). Format: `/dm [private|group] [name] [message]`. |
+| `/dm` | Roleplay only. Texts a story character: in the linked Conversation, or with `private` in a private chat with them. With `group` it goes to everyone in the linked Conversation, with no character picked. The character answers there; the Roleplay doesn't reply. Also `/text`. See [Text a character from the story](connected-chats.md#text-a-character-from-the-story). Formats: `/dm [name] [message]`, `/dm private [name] [message]`, `/dm group [message]` (no name). |
 | `/emote` | Lists or switches a sprite expression. Also `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Rolls dice and posts the result. Also `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Asks the model to add a surprise event. Also `/rand`, `/event`. |
