@@ -67,7 +67,7 @@ Os três compartilham o registro do diretor: uma linha de armazenamento por chat
 4. Execute `pnpm ruleset:schema` para gerar novamente `docs/extending/ruleset.schema.json`.
 5. Documente-a na página correspondente do guia para autores (`docs/extending/ruleset-*.md`) e na documentação para jogadores se eles forem vê-la.
 6. Acrescente um `scripts/regressions/*.regression.ts` que a exercite pelo código puro, incluindo uma entrada recusada.
-7. Liste as páginas em inglês alteradas na issue `[docs-i18n]` aberta.
+7. Abra imediatamente um pull request para `docs-i18n` que traduza as páginas em inglês alteradas. Se não puder traduzir, liste-as em uma issue `[docs-i18n]` e explique o motivo.
 
 `docs/development/ruleset-5e-2014.example.json` é um rascunho reduzido de 5e que centenas de regressões e testes de ponta a ponta leem como massa de teste. Ele não é o pacote SRD distribuído, que fica no Marinara-Agents em `packages/ruleset-5e-2014/`.
 
