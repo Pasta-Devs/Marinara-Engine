@@ -55,6 +55,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
+import { AgentSourceChoiceRow, EditorSwitchRow, TrackerDataSourceRow } from "../agents/AgentContextSourceRows";
 import {
   CHAT_SUMMARY_PREVIOUS_COUNT,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
@@ -69,6 +70,10 @@ import {
   estimateTextTokens,
   normalizeChatSummaryEntries,
   sortChatSummaryEntryIdsByRange,
+  DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES,
+  normalizeChatSummaryContextSources,
+  type AgentCardContextMode,
+  type ChatSummaryContextSources,
   type ChatSummaryEntry,
   type ChatSummaryPromptSettings,
   type ChatSummaryPromptTemplate,
@@ -119,6 +124,8 @@ interface ChatSummaryPanelProps {
   summaryPreviousCount?: number | null;
   /** Per-chat override for summary headers in the reply prompt; null follows the global default. */
   summaryIncludeHeaders?: boolean | null;
+  /** Per-chat override for what summary requests carry (#10946); null follows the global default. */
+  summaryContextSources?: ChatSummaryContextSources | null;
   automaticSummaryEnabled?: boolean;
   advancedMemoryEnabled?: boolean;
   semanticSummaryRetrievalEnabled?: boolean;
@@ -339,6 +346,7 @@ export function ChatSummaryPanel({
   summaryMaxTokens,
   summaryPreviousCount = null,
   summaryIncludeHeaders = null,
+  summaryContextSources = null,
   automaticSummaryEnabled = false,
   advancedMemoryEnabled = false,
   semanticSummaryRetrievalEnabled = false,
@@ -443,6 +451,11 @@ export function ChatSummaryPanel({
     value: summaryIncludeHeaders,
   });
   latestIncludeHeadersOverrideRef.current = { chatId, value: summaryIncludeHeaders };
+  const latestContextSourcesOverrideRef = useRef<{ chatId: string; value: ChatSummaryContextSources | null }>({
+    chatId,
+    value: summaryContextSources,
+  });
+  latestContextSourcesOverrideRef.current = { chatId, value: summaryContextSources };
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -601,6 +614,12 @@ export function ChatSummaryPanel({
   const effectiveIncludeSummaryHeaders = hasChatIncludeHeadersOverride
     ? summaryIncludeHeaders === true
     : globalIncludeSummaryHeaders;
+  const globalContextSources = globalPromptSettings.data?.contextSources ?? DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES;
+  const hasChatContextSourcesOverride =
+    !!summaryContextSources && typeof summaryContextSources === "object" && !Array.isArray(summaryContextSources);
+  const effectiveContextSources = hasChatContextSourcesOverride
+    ? normalizeChatSummaryContextSources(summaryContextSources)
+    : globalContextSources;
   const hasChatPreviousSummaryOverride =
     typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount);
   const effectivePreviousSummaryCount = hasChatPreviousSummaryOverride
@@ -649,6 +668,7 @@ export function ChatSummaryPanel({
         activeTemplateId: cached.activeTemplateId?.trim() || null,
         previousSummaryCount: clampChatSummaryPreviousCount(cached.previousSummaryCount),
         includeSummaryHeaders: cached.includeSummaryHeaders === true,
+        contextSources: normalizeChatSummaryContextSources(cached.contextSources),
       };
     }
     return {
@@ -656,9 +676,11 @@ export function ChatSummaryPanel({
       activeTemplateId: normalizedActivePromptTemplateId,
       previousSummaryCount: globalPreviousSummaryCount,
       includeSummaryHeaders: globalIncludeSummaryHeaders,
+      contextSources: globalContextSources,
     };
   }, [
     cleanedPromptTemplates,
+    globalContextSources,
     globalIncludeSummaryHeaders,
     globalPreviousSummaryCount,
     normalizedActivePromptTemplateId,
@@ -1527,6 +1549,7 @@ export function ChatSummaryPanel({
       combinePrompt = combinePromptDraft,
       previousSummaryCount?: number,
       includeSummaryHeaders?: boolean,
+      contextSources?: ChatSummaryContextSources,
     ): Promise<boolean> => {
       if (!globalPromptSettingsReady || promptSettingsSaveLockedRef.current) return false;
       promptSettingsSaveLockedRef.current = true;
@@ -1538,6 +1561,7 @@ export function ChatSummaryPanel({
       );
       // The settings are saved whole, so a template save must carry the headers default along.
       const resolvedIncludeHeaders = includeSummaryHeaders ?? readCurrentPromptSettings().includeSummaryHeaders;
+      const resolvedContextSources = contextSources ?? readCurrentPromptSettings().contextSources;
       const queuedSave = promptSettingsSaveQueueRef.current.then(async () => {
         try {
           await updateGlobalPromptSettings.mutateAsync({
@@ -1546,6 +1570,7 @@ export function ChatSummaryPanel({
             combinePrompt: normalizedCombinePrompt,
             previousSummaryCount: resolvedPreviousCount,
             includeSummaryHeaders: resolvedIncludeHeaders,
+            contextSources: resolvedContextSources,
           });
           return true;
         } catch {
@@ -1603,6 +1628,40 @@ export function ChatSummaryPanel({
     },
     [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
   );
+
+  const handleSaveContextSourcesAsDefault = useCallback(
+    async (sources: ChatSummaryContextSources) => {
+      const currentSettings = readCurrentPromptSettings();
+      const saved = await persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        currentSettings.previousSummaryCount,
+        currentSettings.includeSummaryHeaders,
+        sources,
+      );
+      const latest = latestContextSourcesOverrideRef.current;
+      if (
+        saved &&
+        latest.chatId === chatId &&
+        latest.value &&
+        JSON.stringify(normalizeChatSummaryContextSources(latest.value)) === JSON.stringify(sources)
+      ) {
+        updateMeta.mutate({ id: chatId, summaryContextSources: null });
+      }
+    },
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+  );
+  const setChatContextSources = useCallback(
+    (patch: Partial<ChatSummaryContextSources>) =>
+      updateMeta.mutate({ id: chatId, summaryContextSources: { ...effectiveContextSources, ...patch } }),
+    [chatId, effectiveContextSources, updateMeta],
+  );
+  const cardSourceModeOptions: Array<{ value: AgentCardContextMode; label: string }> = [
+    { value: "off", label: localizeUi("ui.agents.agenteditor.cardSourceMode.off") },
+    { value: "full", label: localizeUi("ui.agents.agenteditor.cardSourceMode.full") },
+    { value: "publicFace", label: localizeUi("ui.agents.agenteditor.cardSourceMode.publicFace") },
+  ];
 
   const commitCombinePromptDraft = useCallback(async (): Promise<boolean> => {
     combinePromptFocused.current = false;
@@ -2462,6 +2521,75 @@ export function ChatSummaryPanel({
                         count: globalPreviousSummaryCount,
                       })}
                     </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5" data-summary-context-sources>
+                <p className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.contextSources")}
+                </p>
+                <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.contextSourcesHelp")}
+                </p>
+                <AgentSourceChoiceRow<AgentCardContextMode>
+                  label={localizeUi("ui.agents.agenteditor.contextSource.characters.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesCharacters")}
+                  value={effectiveContextSources.characters}
+                  options={cardSourceModeOptions}
+                  onChange={(mode) => setChatContextSources({ characters: mode })}
+                />
+                <AgentSourceChoiceRow<AgentCardContextMode>
+                  label={localizeUi("ui.agents.agenteditor.contextSource.persona.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesPersona")}
+                  value={effectiveContextSources.persona}
+                  options={cardSourceModeOptions}
+                  onChange={(mode) => setChatContextSources({ persona: mode })}
+                />
+                <TrackerDataSourceRow
+                  label={localizeUi("ui.agents.agenteditor.contextSource.trackerData.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesTrackerData")}
+                  enabled={effectiveContextSources.trackerData}
+                  sections={effectiveContextSources.trackerDataSections}
+                  onChange={(enabled, sections) =>
+                    setChatContextSources({ trackerData: enabled, trackerDataSections: sections })
+                  }
+                />
+                <EditorSwitchRow
+                  label={localizeUi("ui.chat.summarypopover.contextSourcesLorebookEntriesLabel")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesLorebookEntries")}
+                  checked={effectiveContextSources.lorebookEntries}
+                  onChange={(checked) => setChatContextSources({ lorebookEntries: checked })}
+                />
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.contextSource.authorNotes.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesAuthorNotes")}
+                  checked={effectiveContextSources.authorNotes}
+                  onChange={(checked) => setChatContextSources({ authorNotes: checked })}
+                />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {hasChatContextSourcesOverride ? (
+                    <>
+                      <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveContextSourcesAsDefault(effectiveContextSources)}
+                        disabled={promptSettingsSaveLocked || updateMeta.isPending || !globalPromptSettingsReady}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesSaveAsDefault")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeta.mutate({ id: chatId, summaryContextSources: null })}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.contextSourcesReset")}
+                      </button>
+                    </>
+                  ) : (
+                    <span>{localizeUi("ui.chat.summarypopover.contextSourcesUsingDefault")}</span>
                   )}
                 </div>
               </div>

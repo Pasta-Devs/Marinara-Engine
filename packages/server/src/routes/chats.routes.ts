@@ -60,6 +60,8 @@ import {
   normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
   resolveEffectiveChatSummaryIncludeHeaders,
+  normalizeChatSummaryContextSources,
+  resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
   resolveMacros,
@@ -322,6 +324,7 @@ import {
   selectPreviousSummaryEntries,
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
+import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -2244,6 +2247,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryIncludeHeaders")) {
       incoming.summaryIncludeHeaders =
         typeof incoming.summaryIncludeHeaders === "boolean" ? incoming.summaryIncludeHeaders : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryContextSources")) {
+      const sources = incoming.summaryContextSources;
+      incoming.summaryContextSources =
+        sources && typeof sources === "object" && !Array.isArray(sources)
+          ? normalizeChatSummaryContextSources(sources)
+          : null;
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryReadBehind")) {
       incoming.summaryReadBehind = normalizeSummaryReadBehind(incoming.summaryReadBehind);
@@ -7188,6 +7198,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       rangeEndIndex: selectedRangeEndIndex,
       macroSources: [rawSummaryPrompt],
       model,
+      contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
     });
     const chatLog = formatRoleplaySummaryChatLog(
       summaryContext.resolveHistoryMessages(selectedMessages),
@@ -7209,15 +7220,17 @@ export async function chatsRoutes(app: FastifyInstance) {
     const previousSummaryText = previousEntries
       .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
       .join("\n\n");
-    const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [
       { role: "system", content: summaryPrompt },
       {
         role: "user",
-        content:
-          (previousSummaryText ? `${previousSummaryLabel}:\n${previousSummaryText}\n\n` : "") +
-          `Recent conversation:\n${chatLog}`,
+        content: formatRoleplaySummaryRequestContent({
+          contextBlock: summaryContext.contextBlock,
+          previousSummaryText,
+          previousSummaryCount: previousEntries.length,
+          chatLog,
+        }),
       },
     ];
     logDebugOverride(requestDebugMode, "[debug/chat-summary/generate] Final prompt messages:\n%s", debugJson(messages));

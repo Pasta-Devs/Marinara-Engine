@@ -126,6 +126,18 @@ Each automatic summary covers only messages no summary covers yet. The count sta
 - **Summary Provider**: the account that writes summaries. It uses your default agent account first and the chat's own second.
 - **Maximum output size**: how long a summary can be. The default is 4096 tokens. The range is 1 to 32768.
 
+### Context sources
+
+What the summary model gets besides the prompt and the messages it summarizes, chosen like an agent's context sources. Every summary request also lists all of the chat's characters by name, including characters who aren't in the current scene, so the summary uses the right names. This applies to **Generate**, **Range**, **Backfill** and Automatic Summaries; **Combine** gets none of it.
+
+- **Characters**: the cards of every character in the chat. **Public Face** sends only each name and Public Face. On at Public Face by default.
+- **Persona**: your persona's card, at **Public Face** or **Full card**. On at Public Face by default.
+- **Tracker data**: the tracker as of the last message being summarized, or only the sections you pick, plus the date, time and location wherever they changed inside those messages. Off by default.
+- **Lorebook entries**: always-on entries, and the entries whose keywords appear anywhere in the messages being summarized, whatever the lorebook's scan depth. Off by default.
+- **Author notes**: the chat's current author notes. Off by default.
+
+Like the display options below, these apply to every Roleplay chat until you change them in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
+
 ### Display options
 
 - **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.

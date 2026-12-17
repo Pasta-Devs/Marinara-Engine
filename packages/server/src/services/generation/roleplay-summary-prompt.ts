@@ -1,8 +1,27 @@
-import type { MacroContext } from "@marinara-engine/shared";
+import {
+  omitCharacterTrackerFields,
+  resolveMacros,
+  type ChatSummaryContextSources,
+  type MacroContext,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
+import { parseGameStateRow, resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
+import {
+  buildCurrentGameStateJson,
+  loadCharacterTrackerFieldsOff,
+  trackerSectionsForPicked,
+} from "../agents/agent-tracker-context.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../chat-user-identity.js";
 import { cardPromptText } from "../prompt/card-text.js";
+import { loadCharacterPromptInfo } from "./character-prompt-context.js";
+import {
+  buildSummaryContextBlock,
+  collectSummarySceneChanges,
+  scanSummaryLorebookEntries,
+  type SummaryLorebookEntry,
+  type SummaryPersonaContext,
+} from "./summary-context-sources.js";
 import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
@@ -30,6 +49,8 @@ export interface RoleplaySummaryPromptContext {
   messageNumbers: Map<string, number>;
   /** Resolve per-message macros (such as {{char}} and {{user}}) against each message's own speaker. */
   resolveHistoryMessages: <T extends SummaryContextMessage>(messages: readonly T[]) => T[];
+  /** The Context Sources block for the request's user message; empty when no sources were asked for. */
+  contextBlock: string;
 }
 
 /**
@@ -83,6 +104,8 @@ export async function buildRoleplaySummaryPromptContext(args: {
   rangeEndIndex?: number;
   macroSources?: readonly string[];
   model?: string;
+  /** Summarize, Range, Backfill and automatic runs pass these; Combine does not, so it gets no context block. */
+  contextSources?: ChatSummaryContextSources;
 }): Promise<RoleplaySummaryPromptContext> {
   const charStore = createCharactersStorage(args.db);
   const allCharacterIds = parseCharacterIds(args.chat.characterIds ?? null);
@@ -192,10 +215,113 @@ export async function buildRoleplaySummaryPromptContext(args: {
     });
   };
 
+  let contextBlock = "";
+  if (args.contextSources) {
+    const sources = args.contextSources;
+    // Every character in the chat, disabled ones too: a Backfill may cover a scene they were in (#10946).
+    const roster = allCharacterIds.map((id) => ({ id, name: characterNames.get(id) ?? "" }));
+    const characterCards =
+      sources.characters === "off"
+        ? []
+        : await loadCharacterPromptInfo({
+            chars: charStore,
+            characterIds: allCharacterIds,
+            chatMode: args.chat.mode ?? "roleplay",
+            chatId: args.chat.id,
+          });
+    const resolvePersonaText = (value: string | undefined) =>
+      value?.includes("{{") ? resolveMacros(value, macroContext).trim() : (value ?? "").trim();
+    const persona: SummaryPersonaContext | null =
+      identity && sources.persona !== "off"
+        ? {
+            name: personaName,
+            description: resolvePersonaText(personaDescription),
+            personality: resolvePersonaText(personaFields?.personality) || undefined,
+            backstory: resolvePersonaText(personaFields?.backstory) || undefined,
+            appearance: resolvePersonaText(personaFields?.appearance) || undefined,
+            scenario: resolvePersonaText(personaFields?.scenario) || undefined,
+            publicFace: resolvePersonaText(personaFields?.publicFace) || undefined,
+          }
+        : null;
+    let trackerStateJson: string | null = null;
+    let sceneChanges: ReturnType<typeof collectSummarySceneChanges> = [];
+    if (sources.trackerData) {
+      const sections = trackerSectionsForPicked(sources.trackerDataSections);
+      // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
+      const fieldsOff = await loadCharacterTrackerFieldsOff(createAgentsStorage(args.db));
+      const toState = (row: unknown) => {
+        if (!row || typeof row !== "object") return null;
+        const state = parseGameStateRow(row as Record<string, unknown>) as unknown as Record<string, unknown>;
+        return fieldsOff.length > 0 && Array.isArray(state.presentCharacters)
+          ? { ...state, presentCharacters: omitCharacterTrackerFields(state.presentCharacters, fieldsOff) }
+          : state;
+      };
+      // worldState is the snapshot as of the range's last message (resolveSummaryWorldState).
+      trackerStateJson = buildCurrentGameStateJson(toState(worldState), sections);
+      const rangeMessages = args.selectedMessages ?? [];
+      if (sections.has("scene") && rangeMessages.length > 1) {
+        const committed = await createGameStateStorage(args.db).getCommittedForMessages(args.chat.id, [
+          ...rangeMessages,
+        ]);
+        sceneChanges = collectSummarySceneChanges(
+          rangeMessages.map((message) => ({
+            messageNumber: messageNumbers.get(message.id) ?? 0,
+            state: toState(committed.get(message.id)),
+          })),
+        );
+      }
+    }
+    // A copy, so macro side effects in lorebook entries ({{setvar}}) never reach the summary prompt.
+    const isolatedMacroContext = (): MacroContext => ({
+      ...macroContext,
+      variables: { ...macroContext.variables },
+      localVariables: macroContext.localVariables ? { ...macroContext.localVariables } : undefined,
+    });
+    let lorebookEntries: SummaryLorebookEntry[] = [];
+    if (sources.lorebookEntries && args.selectedMessages?.length) {
+      const lorebookMacroContext = isolatedMacroContext();
+      lorebookEntries = await scanSummaryLorebookEntries({
+        db: args.db,
+        chat: args.chat,
+        chatMeta: args.chatMeta,
+        // The messages as the chat log sends them, macros resolved.
+        messages: resolveHistoryMessages(args.selectedMessages),
+        gameState:
+          worldState && typeof worldState === "object"
+            ? (parseGameStateRow(worldState as Record<string, unknown>) as unknown as Record<string, unknown>)
+            : null,
+        // Every chat character, as the cast list; a persona that is one of them counts as a character.
+        characterIds:
+          identity?.source === "character" && !allCharacterIds.includes(identity.id)
+            ? [...allCharacterIds, identity.id]
+            : allCharacterIds,
+        personaId: identity && identity.source !== "character" ? identity.id : null,
+        resolveContent: (value) => (value.includes("{{") ? resolveMacros(value, lorebookMacroContext) : value),
+      });
+    }
+    // The chat's current author notes, as the Lorebook Keeper gets them on every run.
+    const rawAuthorNotes = typeof args.chatMeta.authorNotes === "string" ? args.chatMeta.authorNotes : "";
+    const authorNotes =
+      sources.authorNotes && rawAuthorNotes.trim()
+        ? resolveMacros(rawAuthorNotes, isolatedMacroContext(), { trimResult: false }).trim() || null
+        : null;
+    contextBlock = buildSummaryContextBlock({
+      sources,
+      characters: roster,
+      characterCards,
+      persona,
+      authorNotes,
+      trackerStateJson,
+      sceneChanges,
+      lorebookEntries,
+    });
+  }
+
   return {
     macroContext,
     messageNumbers,
     resolveHistoryMessages,
+    contextBlock,
     chatLogOptions: {
       messageNumbers,
       characterNames,
