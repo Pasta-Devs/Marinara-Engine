@@ -9,14 +9,16 @@
 // and a link at a preview's name is never served.
 // The shared avatar cleanup used by the app's own deletes keeps a file whose avatar folder's real path is outside the
 // data dir. A media store (platform/media-store.ts) reads through a link at a picture's name as the gallery did, removes
-// a link at a name without following it, and refuses a folder that is a link. A category folder is never deleted through a trailing slash, dot or other case. Normal work still runs with
-// DATA_DIR behind a link and with game-assets behind a link, and a dangling link (game-assets on an unplugged disk
-// included) or a manifest that cannot be written never blocks boot. Every case runs and the failures are reported
-// together.
+// a link at a name without following it, refuses a folder that is a link, and writes a stream (an upload) over a link at
+// a name without reading where it leads. A category folder is never deleted through a trailing slash, dot or other
+// case. Normal work still runs with DATA_DIR behind a link and with game-assets behind a link, and a dangling link
+// (game-assets on an unplugged disk included) or a manifest that cannot be written never blocks boot. Every case runs
+// and the failures are reported together.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -34,6 +36,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { Readable } from "node:stream";
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "marinara-game-assets-links-")));
 const dataDir = join(root, "data");
@@ -797,6 +800,23 @@ try {
       "media store",
     );
     assert.ok(!lstatSync(join(chat, "linked.png"), { throwIfNoEntry: false }), "the link at the name is removed");
+  });
+  await check("a media store writes a stream and replaces a link at the name without reading its target", async () => {
+    const sounds = join(dataDir, "notification-sounds");
+    const locked = join(outside, "locked-sounds");
+    mkdirSync(sounds, { recursive: true });
+    mkdirSync(locked);
+    symlinkSync(join(locked, "notification.wav"), join(sounds, "notification.wav"));
+    // The link's target cannot be looked at (stat answers EACCES unless the tests run as root).
+    chmodSync(locked, 0o000);
+    try {
+      await openMediaStore("notificationSounds").write("notification.wav", Readable.from([Buffer.from("RIFF"), PNG]));
+    } finally {
+      chmodSync(locked, 0o755);
+    }
+    assert.ok(lstatSync(join(sounds, "notification.wav")).isFile(), "the link itself is replaced by the file");
+    assert.deepEqual(readFileSync(join(sounds, "notification.wav")), Buffer.concat([Buffer.from("RIFF"), PNG]));
+    assert.deepEqual(readdirSync(locked), [], "nothing is written where the link led");
   });
 
   // game-assets itself behind a link, as when it is moved to another disk: still followed, links inside still held.

@@ -516,6 +516,31 @@ try {
   await unlink(join(lorebookImagesDirectory(), image.path.split("/").pop()!));
   const missingExport = await app.inject("/api/backup/export-profile?format=compatible");
   assert.equal(missingExport.statusCode, 200, "a missing reference image must not abort the whole export");
+
+  // A Lorebook's own picture (served as presets', Agents' and Connections' are): saved in its media folder, served as
+  // the type its bytes show, and a name with "..", a NUL, or a file that is no picture finds nothing.
+  const cover = await app.inject({
+    method: "POST",
+    url: `/api/lorebooks/${book.id}/image`,
+    payload: { image: `data:image/png;base64,${png.toString("base64")}` },
+  });
+  assert.equal(cover.statusCode, 200, cover.body);
+  const coverPath: string = cover.json().imagePath;
+  assert.match(coverPath, /^\/api\/lorebooks\/images\/file\/lorebook-/u);
+  const coverName = coverPath.split("/").pop()!;
+  assert.deepEqual(await readFile(join(process.env.DATA_DIR!, "lorebooks", "images", coverName)), png);
+  const servedCover = await app.inject(coverPath);
+  assert.equal(servedCover.statusCode, 200, servedCover.body);
+  assert.equal(servedCover.headers["content-type"], "image/png");
+  assert.equal(servedCover.headers["cache-control"], "public, max-age=31536000, immutable");
+  assert.deepEqual(servedCover.rawPayload, png);
+  await writeFile(join(process.env.DATA_DIR!, "lorebooks", "images", "notes.png"), "not a picture");
+  await writeFile(join(process.env.DATA_DIR!, "lorebooks", "images", "cover..png"), png);
+  for (const name of ["notes.png", "missing.png", "cover..png", `${coverName}%00`]) {
+    const refused = await app.inject(`/api/lorebooks/images/file/${name}`);
+    assert.equal(refused.statusCode, 404, `${name} is not served`);
+    assert.deepEqual(refused.json(), { error: "Image not found" });
+  }
   console.info("Lorebook image storage, routes and portable import/export regressions passed");
 } finally {
   await app.close();
