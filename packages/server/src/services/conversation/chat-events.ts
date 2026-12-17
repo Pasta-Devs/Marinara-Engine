@@ -7,6 +7,7 @@
 // visible to every chat tied to the story.
 import {
   getConversationSentInfluences,
+  getRoleplayDmReply,
   getRoleplayPersonaDm,
   getRoleplayStoryInfluence,
   normalizeTextForMatch,
@@ -92,6 +93,22 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   const { reader } = ctx;
   const messageId = typeof row.id === "string" ? row.id : null;
   const extra = parseExtra(row.extra) as Record<string, unknown>;
+
+  // The reply to the player's /dm, passed back to the story (#10961): "Text from …".
+  const dmReply = getRoleplayDmReply(extra);
+  if (dmReply) {
+    if (dmReply.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
+    const source = await ctx.chatInfo(dmReply.chatId);
+    const senders = dmReply.characterId ? [dmReply.characterId] : (source?.characterIds ?? []);
+    if (!tookPart(reader, senders)) return null;
+    const where = dmReply.private ? " privately" : source?.name ? ` in "${source.name}"` : "";
+    const text = readRoleplayPersonaDmText(String(row.content ?? "")).trim();
+    return {
+      messageId,
+      speaker: null,
+      text: `${dmReply.characterName} texted back ${ctx.personaName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+    };
+  }
 
   // The player's /dm (#10937): "You texted …".
   const personaDm = getRoleplayPersonaDm(extra);

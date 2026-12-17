@@ -1,5 +1,7 @@
 import {
   getRoleplayConnectedInfluences,
+  getRoleplayDmReply,
+  getRoleplayPersonaDm,
   type ChatMode,
   type RoleplayConnectedInfluence,
 } from "@marinara-engine/shared";
@@ -342,5 +344,45 @@ export async function injectConnectedConversationPromptBlocks(args: {
     }
   }
 
+  // The player's /dm that hasn't been answered (#10961): without this the narrator wrote the reply itself. The hint
+  // expires two story replies after the text and sits in the tail injection, so dropping it never moves the cached
+  // prompt prefix (Ylli, 2026-12-17).
+  if (chatMode === "roleplay" && !isSceneChat) {
+    const pending = pendingPersonaTexts(await chats.listMessages(chatId));
+    if (pending.length > 0) {
+      injectBeforeLastUser(
+        finalMessages,
+        [
+          `<pending_texts>`,
+          ...pending.map(
+            (name) =>
+              `${persona} texted ${name}, who hasn't answered yet. Don't write that reply; it arrives as its own text message once ${name} answers.`,
+          ),
+          `</pending_texts>`,
+        ].join("\n"),
+      );
+    }
+  }
+
   return { influences, consume };
+}
+
+/** Story replies after a /dm during which the narrator is told the reply is still pending. */
+export const PENDING_TEXT_REPLIES = 2;
+
+/** Who the player's recent unanswered texts went to, oldest first. */
+export function pendingPersonaTexts(rows: Array<{ role?: unknown; extra?: unknown }>): string[] {
+  const answered = new Set<string>();
+  for (const row of rows) {
+    const reply = getRoleplayDmReply(parseJsonRecord(row.extra));
+    if (reply) answered.add(reply.personaDmMessageId);
+  }
+  const names: string[] = [];
+  rows.forEach((row, index) => {
+    const text = getRoleplayPersonaDm(parseJsonRecord(row.extra));
+    if (!text || answered.has(text.messageId)) return;
+    const storyReplies = rows.slice(index + 1).filter((later) => later.role === "assistant").length;
+    if (storyReplies < PENDING_TEXT_REPLIES && !names.includes(text.characterName)) names.push(text.characterName);
+  });
+  return names;
 }

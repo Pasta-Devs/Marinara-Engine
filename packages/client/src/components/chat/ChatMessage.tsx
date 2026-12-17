@@ -12,6 +12,7 @@ import {
   normalizeAvatarCrop,
   getRoleplayWhispers,
   getRoleplayDirectMessages,
+  getRoleplayDmReply,
   getRoleplayPersonaDm,
   getRoleplayStoryInfluence,
   readRoleplayPersonaDmText,
@@ -4658,20 +4659,23 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // A text you sent from the story with /dm (#10937).
-  const personaDm = isSystem && isRoleplay ? getRoleplayPersonaDm(extra) : null;
+  // A text you sent from the story with /dm (#10937), or the reply to it (#10961).
+  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
+  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
   if (personaDm) {
     const targetChatName = chatList?.find((chat) => chat.id === personaDm.chatId)?.name?.trim();
-    const personaDmTitle = personaDm.private
-      ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
-      : personaDm.characterId === null
-        ? localizeUi("roleplay.linkedChat.youTexted", { name: targetChatName || personaDm.characterName })
-        : targetChatName
-          ? localizeUi("roleplay.linkedChat.youTextedIn", { name: personaDm.characterName, chat: targetChatName })
-          : localizeUi("roleplay.linkedChat.youTextedInLinked", { name: personaDm.characterName });
+    const personaDmTitle = dmReply
+      ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
+      : personaDm.private
+        ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
+        : personaDm.characterId === null
+          ? localizeUi("roleplay.linkedChat.youTexted", { name: targetChatName || personaDm.characterName })
+          : targetChatName
+            ? localizeUi("roleplay.linkedChat.youTextedIn", { name: personaDm.characterName, chat: targetChatName })
+            : localizeUi("roleplay.linkedChat.youTextedInLinked", { name: personaDm.characterName });
     return (
       <RoleplayDmContextCard
-        kind="you-texted"
+        kind={dmReply ? "texted-back" : "you-texted"}
         sourceChatName={null}
         title={personaDmTitle}
         icon={linkedChatAvatar(personaDm.characterId, personaDm.characterName, "mt-0.5 h-6 w-6")}

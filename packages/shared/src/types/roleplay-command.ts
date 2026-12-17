@@ -219,12 +219,54 @@ export function getRoleplayPersonaDm(extra: Record<string, unknown>): RoleplayPe
   };
 }
 
+/**
+ * A Roleplay row for the reply to a player's /dm (#10961): the character's first answer in the chat the text went to,
+ * back in the story as a "Text from <name>" card, so the narrator reads the real reply instead of inventing one.
+ */
+export interface RoleplayDmReply {
+  /** The chat the reply was written in. */
+  chatId: string;
+  /** The reply there. */
+  messageId: string;
+  /** The player's text it answers, in the same chat. */
+  personaDmMessageId: string;
+  characterId: string | null;
+  characterName: string;
+  private: boolean;
+}
+
+export function getRoleplayDmReply(extra: Record<string, unknown>): RoleplayDmReply | null {
+  const item = extra.roleplayDmReply;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (
+    typeof record.chatId !== "string" ||
+    typeof record.messageId !== "string" ||
+    typeof record.personaDmMessageId !== "string"
+  )
+    return null;
+  if (typeof record.characterName !== "string" || !record.characterName.trim()) return null;
+  return {
+    chatId: record.chatId,
+    messageId: record.messageId,
+    personaDmMessageId: record.personaDmMessageId,
+    characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
+    characterName: record.characterName,
+    private: record.private === true,
+  };
+}
+
 /** The narrator's history text for a player's /dm, the same bracket form the character DMs use. */
 export function formatRoleplayPersonaDmText(personaName: string, characterName: string, message: string): string {
   return `[Text message from ${personaName} to ${characterName}]\n${message}\n[End of text message]`;
 }
 
-/** The text a /dm story row holds, without the bracket lines around it. */
+/** The narrator's history text for a reply to a player's /dm (#10961). */
+export function formatRoleplayDmReplyText(characterName: string, personaName: string, message: string): string {
+  return `[Text message from ${characterName} to ${personaName}]\n${message}\n[End of text message]`;
+}
+
+/** The text a /dm story row (or its reply) holds, without the bracket lines around it. */
 export function readRoleplayPersonaDmText(content: string): string {
   const lines = content.split("\n");
   return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"

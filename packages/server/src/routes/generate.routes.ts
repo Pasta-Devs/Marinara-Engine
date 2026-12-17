@@ -811,7 +811,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "./generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
-import { storyLinkOf } from "../services/conversation/story-link.js";
+import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
 import {
   characterNameLookup,
   describeRoleplayDmThread,
@@ -992,7 +992,7 @@ import { handleConversationCallCommand } from "../services/generation/conversati
 import { handleConversationMusicCommand } from "../services/generation/conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "../services/generation/conversation-react-command-runtime.js";
 import { withLatestMessageReply } from "../services/generation/message-reply.js";
-import { handleRoleplayDmCommand } from "../services/generation/roleplay-dm-command-runtime.js";
+import { handleRoleplayDmCommand, syncPersonaDmReplyCard } from "../services/generation/roleplay-dm-command-runtime.js";
 import { handleConversationScheduleCommand } from "../services/generation/conversation-schedule-command-runtime.js";
 import { handleConversationCrossPostCommand } from "../services/generation/conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "../services/generation/haptic-command-runtime.js";
@@ -16934,6 +16934,40 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
+        // The first reply to the player's text from a Roleplay goes back to it as a "Text from" card (#10961).
+        if (chatMode === "conversation" && !input.impersonate) {
+          const replyIds = new Set(
+            [firstSavedMsg?.id, lastSavedMsg?.id].filter((id): id is string => typeof id === "string"),
+          );
+          for (const replyMessageId of replyIds) {
+            try {
+              const synced = await syncPersonaDmReplyCard(chats, {
+                chatId: input.chatId,
+                replyMessageId,
+                personaName,
+                characterName: async (characterId) => {
+                  const row = await chars.getById(characterId, input.chatId);
+                  const name = row ? (parseExtra(row.data) as Record<string, unknown>).name : null;
+                  return typeof name === "string" && name.trim() ? name : null;
+                },
+              });
+              if (synced) {
+                sendSseEvent(reply, {
+                  type: "assistant_action",
+                  data: {
+                    action: "dm_reply_posted",
+                    chatId: input.chatId,
+                    messageId: replyMessageId,
+                    targetChatId: synced.roleplayChatId,
+                  },
+                });
+              }
+            } catch (err) {
+              logger.warn(err, "[commands] Could not pass reply %s back to its Roleplay", replyMessageId);
+            }
+          }
+        }
+
         if (!recoveredAlreadyAppliedOwnerTurn && !generationSignal.aborted) {
           try {
             await runAutomaticRoleplaySummary();
@@ -17152,7 +17186,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       action: "influence_sent",
                       chatId: input.chatId,
                       messageId,
-                      targetChatId: (await chats.getById(input.chatId))?.connectedChatId ?? null,
+                      targetChatId: storyChatIdOf(await chats.getById(input.chatId)),
                     },
                   });
                 }
