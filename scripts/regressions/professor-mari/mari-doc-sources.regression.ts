@@ -8,7 +8,10 @@ import type { WorkspaceCommandResult } from "../../../packages/server/src/servic
 const first = { path: "chats/managing-chats.md", heading: "The chat list and mode tabs" };
 const second = { path: "chats/sending-and-streaming.md", heading: "Send a message" };
 const answer = "There are three modes.\n\nThe guide has good taste.\n\n";
+const tabs = "\t".repeat(768);
 for (const footer of [
+  `Sources: docs/${first.path} -${tabs}${first.heading}${tabs}and\tdocs/${second.path},${tabs}“${second.heading}”`,
+  `${first.heading}${tabs}·\t\`docs/${first.path}\`\r\n${second.heading} · \`docs/${second.path}\``,
   "Source: docs/chats/managing-chats.md (The chat list and mode tabs); docs/chats/sending-and-streaming.md (Send a message).",
   "> *Source: `docs/chats/managing-chats.md` — The chat list and mode tabs; `docs/chats/sending-and-streaming.md` — Send a message*",
   "> **Sources:**\n> - `docs/chats/managing-chats.md` — The chat list and mode tabs\n> - `docs/chats/sending-and-streaming.md` — Send a message",
@@ -22,12 +25,18 @@ for (const footer of [
   assert.equal((answer + footer).slice(0, -saved.footer.length), answer);
 }
 const path = "docs/" + first.path;
+assert.equal(
+  withoutRepeatedMariSources(`Answer. Docs: ${path}${tabs}and\tdocs/${second.path}`, [first, second]),
+  "Answer.",
+);
 const repeated = `Source: \`${path}\` — One; \`${path}\` — One; \`${path}\` — Two`;
 assert.deepEqual(
   mariDocSources(answer + repeated)?.entries.map((entry) => entry.heading),
   ["One", "Two"],
 );
 for (const suffix of [
+  `Source: ${path},${tabs}unquoted text`,
+  `${first.heading}${tabs}· \`docs/\``,
   "> A real passage mentioning `docs/chats/managing-chats.md`.",
   "> Fictional narrator · `docs/chats/managing-chats.md`",
   "> *Source: `docs/../private.md` — Some heading*",

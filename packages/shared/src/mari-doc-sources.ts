@@ -34,8 +34,9 @@ export function uniqueMariDocSources(entries: MariDocSource[]): MariDocSource[] 
 }
 
 const sourceLabel = /^(?:#{1,4}\s+)?(?:\*\*)?sources?(?:\*\*)?(?:\s*:(?:\*\*)?|(?=\s*(?:\n|$)))\s*/iu;
-const docPath = /^`?(docs\/[\w./-]+\.md)`?(?:\s*(?:[—–→-]|·|:|,\s*(?=["“]))\s*(.+?)|\s+\(([^()\n;]+)\))?\.?$/iu;
-const guideLine = /^(.+?)\s+·\s+`(docs\/[\w./-]+\.md)`$/u;
+// Keep whitespace on the separator side of each heading boundary.
+const docPath = /^`?(docs\/[\w./-]+\.md)`?(?:\s*(?:[—–→·:-]\s*|,\s*(?=["“]))(\S.*?)|\s+\(([^()\n;]+)\))?\.?$/iu;
+const guideLine = /^(.*?\S)\s+·\s+`(docs\/[\w./-]+\.md)`$/u;
 
 const repeatedLabel =
   /(?:\n|([.!?])[ \t]+)(?:#{1,4}[ \t]+)?[*_]{0,2}(?:guides?|sources?|docs?|documentation|references?)[*_]{0,2}:[*_]{0,2}\s*(?:[-*•][ \t]+)?(?=`?docs\/)/giu;
@@ -105,7 +106,7 @@ export function withoutRepeatedMariSources(body: string, entries: readonly MariD
 }
 
 function onlyCitations(citation: string, entries: readonly MariDocSource[], inline: boolean) {
-  for (const part of citation.split(/(?:[;,]\s*(?:and\s+)?|\s+and\s+|\r?\n(?:[-*•][ \t]+)?)(?=`?docs\/)/iu)) {
+  for (const part of citation.split(/(?:[;,]\s*(?:and\s+)?|(?<=\s)and\s+|\r?\n(?:[-*•][ \t]+)?)(?=`?docs\/)/iu)) {
     const match = /^`?(docs\/[\w./-]+\.md)`?(?=$|[\s.,:·→–—-])/u.exec(part);
     if (!match || !mariDocSource(match[1]!)) return false;
     const page = entries.filter((entry) => "docs/" + entry.path === match[1]);
@@ -141,7 +142,7 @@ export function mariDocSources(content: string): MariDocSources | null {
   const labeled = sourceLabel.test(citation);
   if (footer.startsWith(">") && !labeled) return null;
   const entries: MariDocSource[] = [];
-  for (const part of citation.replace(sourceLabel, "").split(/\r?\n|(?:[;,]\s*|\s+and\s+)(?=`?docs\/)/u)) {
+  for (const part of citation.replace(sourceLabel, "").split(/\r?\n|(?:[;,]\s*|(?<=\s)and\s+)(?=`?docs\/)/u)) {
     const line = part.trim().replace(/^(?:[-*•]|\d+\.)\s+/u, "");
     const guide = guideLine.exec(line);
     const pathFirst = labeled ? docPath.exec(line) : null;
