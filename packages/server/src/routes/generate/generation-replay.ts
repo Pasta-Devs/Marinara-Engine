@@ -14,6 +14,8 @@ export interface GenerationReplay {
   impersonateBlockAgents?: boolean;
   impersonatePublicFaces?: boolean;
   impersonatePromptTemplate?: string | null;
+  /** Answered despite the schedule (#10980): a regenerated reply keeps the same prompt. */
+  presenceBypass?: "reply-now" | "story";
 }
 
 export interface GenerationReplayInput {
@@ -27,6 +29,7 @@ export interface GenerationReplayInput {
   impersonateBlockAgents?: boolean;
   impersonatePublicFaces?: boolean;
   impersonatePromptTemplate?: string | null;
+  presenceBypass?: "reply-now" | "story" | null;
 }
 
 const GUIDE_SOURCES = new Set<GenerationReplayGuideSource>(["narrator", "guide", "game_start"]);
@@ -45,6 +48,10 @@ function asNarrativeDirectorMode(value: unknown): "natural" | "random" | null {
   return value === "natural" || value === "random" ? value : null;
 }
 
+function asPresenceBypass(value: unknown): "reply-now" | "story" | null {
+  return value === "reply-now" || value === "story" ? value : null;
+}
+
 export function buildGenerationReplay(input: GenerationReplayInput): GenerationReplay | null {
   const replay: GenerationReplay = {};
   const guide = asNonEmptyString(input.generationGuide);
@@ -57,6 +64,9 @@ export function buildGenerationReplay(input: GenerationReplayInput): GenerationR
 
   const narrativeDirectorMode = asNarrativeDirectorMode(input.narrativeDirectorMode);
   if (narrativeDirectorMode) replay.narrativeDirectorMode = narrativeDirectorMode;
+
+  const presenceBypass = asPresenceBypass(input.presenceBypass);
+  if (presenceBypass) replay.presenceBypass = presenceBypass;
 
   if (input.impersonate === true) {
     replay.impersonate = true;
@@ -93,6 +103,7 @@ export function normalizeGenerationReplay(value: unknown): GenerationReplay | nu
     impersonateBlockAgents: raw.impersonateBlockAgents === true,
     impersonatePublicFaces: raw.impersonatePublicFaces === true,
     impersonatePromptTemplate: asNonEmptyString(raw.impersonatePromptTemplate),
+    presenceBypass: asPresenceBypass(raw.presenceBypass),
   });
 }
 
@@ -161,6 +172,11 @@ export function applyGenerationReplayToRegenerateInput(
 
   if (!asNarrativeDirectorMode(input.narrativeDirectorMode) && replay.narrativeDirectorMode) {
     input.narrativeDirectorMode = replay.narrativeDirectorMode;
+    applied = true;
+  }
+
+  if (!asPresenceBypass(input.presenceBypass) && replay.presenceBypass) {
+    input.presenceBypass = replay.presenceBypass;
     applied = true;
   }
 

@@ -15,6 +15,7 @@ import { embedSummaryDocuments, type SummaryEmbeddingStore } from "./summary-doc
 import type { ChatSummaryPromptLayout } from "../prompt/chat-summary-layout.js";
 import { formatPresentMessageRangeSentence } from "../prompt/present-message-range.js";
 import { formatSummaryEntryHeader } from "./roleplay-summary-runtime.js";
+import { privateNotesPromptText, summaryEmbeddingText } from "./summary-private-notes.js";
 const SEMANTIC_SUMMARY_CALIBRATION_TEXTS = [
   "A recipe explains how to bake a loaf of bread.",
   "A spacecraft studies distant galaxies and nebulae.",
@@ -306,23 +307,33 @@ export async function resolveRoleplayChatSummaryForPrompt(args: RoleplaySummaryP
  * or semantic retrieval recalled older summaries next to recent ones. A null layout keeps the text as it is.
  */
 export async function resolveRoleplayChatSummaryPromptSource(
-  args: RoleplaySummaryPromptArgs & { includeHeaders: boolean },
+  args: RoleplaySummaryPromptArgs & {
+    includeHeaders: boolean;
+    /**
+     * Every chat character's id → name, for private notes (#10960). Without it notes are left out: they never
+     * reach the compiled text, which agents and other readers get unscoped.
+     */
+    characterNames?: ReadonlyMap<string, string>;
+  },
 ): Promise<{ text: string | null; layout: ChatSummaryPromptLayout | null }> {
   const selection = await selectRoleplayChatSummary(args);
-  if (!selection.text || !selection.entries) return { text: selection.text, layout: null };
+  if (!selection.entries) return { text: selection.text, layout: null };
+  // An entry of private notes alone adds nothing to the text, so a layout may exist without one.
   return {
     text: selection.text,
     layout: buildChatSummaryPromptLayout(selection.entries, {
       includeHeaders: args.includeHeaders,
       recalledOlderIds: selection.recalledOlderIds,
       historyContext: args.historyContext,
+      characterNames: args.characterNames,
     }),
   };
 }
 
 /**
- * Entries as a prompt layout, or null when neither headers nor an older/recent split asks for one. Headers name
- * each entry's live message range; the range sentence needs the sent history's positions.
+ * Entries as a prompt layout, or null when no header, older/recent split or private note asks for one. Headers
+ * name each entry's live message range; the range sentence needs the sent history's positions. Private notes
+ * (#10960) follow their entry's shared text as `{{#if char == …}}` blocks, so only the layout path shows them.
  */
 export function buildChatSummaryPromptLayout(
   entries: readonly ChatSummaryEntry[],
@@ -330,18 +341,29 @@ export function buildChatSummaryPromptLayout(
     includeHeaders: boolean;
     recalledOlderIds?: ReadonlySet<string>;
     historyContext?: RoleplaySummaryHistoryContext;
+    characterNames?: ReadonlyMap<string, string>;
   },
 ): ChatSummaryPromptLayout | null {
-  const enabled = sortChatSummaryEntries([...entries]).filter((entry) => entry.enabled && entry.content.trim());
+  const names = options.characterNames;
+  const enabled = sortChatSummaryEntries([...entries])
+    .filter((entry) => entry.enabled)
+    .map((entry) => {
+      const notes = names ? privateNotesPromptText(entry.privateNotes, names) : "";
+      return { entry, notes, content: entry.content.trim() };
+    })
+    .filter((item) => item.content || item.notes);
   const older = options.recalledOlderIds;
-  const split = !!older?.size && enabled.some((entry) => older.has(entry.id)) && enabled.some((e) => !older.has(e.id));
-  if (enabled.length === 0 || (!options.includeHeaders && !split)) return null;
+  const split =
+    !!older?.size && enabled.some((item) => older.has(item.entry.id)) && enabled.some((i) => !older.has(i.entry.id));
+  const hasNotes = enabled.some((item) => item.notes);
+  if (enabled.length === 0 || (!options.includeHeaders && !split && !hasNotes)) return null;
   const order = options.historyContext?.messageOrder;
   const sent = options.historyContext?.presentPositions ?? options.historyContext?.sentPositions;
   return {
-    entries: enabled.map((entry) => ({
+    entries: enabled.map(({ entry, content, notes }) => ({
       header: options.includeHeaders ? formatSummaryEntryHeader(entry, order) : "",
-      content: entry.content.trim(),
+      content,
+      notes,
       bucket: split ? (older!.has(entry.id) ? "older" : "recent") : null,
     })),
     presentRange:
@@ -367,9 +389,10 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
   const enabledEntries = entries.filter((entry) => entry.enabled);
   const fallback: RoleplaySummarySelection = {
     text: fallbackSummary,
-    entries: enabledEntries.length > 0 ? enabledEntries : null,
+    entries: args.chatMode === "roleplay" && enabledEntries.length > 0 ? enabledEntries : null,
   };
-  if (!fallbackSummary || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
+  // Entries of private notes alone add no text but still go through the selection (#10960).
+  if (!fallback.entries || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
   if (enabledEntries.length === 0) return fallback;
   const eligibleEntries = enabledEntries.filter((entry) => !startsInsideSentHistory(entry, args.historyContext));
   if (eligibleEntries.length === 0) return { text: null, entries: null };
@@ -396,7 +419,8 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
     const newest = eligibleEntries.filter((entry) => newestEntryIds.has(entry.id));
     return { text: compileChatSummaryEntries(newest), entries: newest };
   }
-  const olderEntries = eligibleEntries.filter((entry) => !newestEntryIds.has(entry.id));
+  // Vectors come from shared text only (#10960); an older entry without any can't be recalled by similarity.
+  const olderEntries = eligibleEntries.filter((entry) => !newestEntryIds.has(entry.id) && summaryEmbeddingText(entry));
 
   try {
     const [queryEmbeddings, summaryEmbeddings] = await Promise.all([
@@ -405,7 +429,7 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
         inputType: "query",
       }),
       embedSummaryDocuments(
-        olderEntries.map((entry) => entry.content),
+        olderEntries.map(summaryEmbeddingText),
         args.embeddingOptions ?? {},
         undefined,
         args.embeddingStore,
@@ -415,7 +439,7 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
     if (!queryEmbedding?.length || summaryEmbeddings.length !== olderEntries.length) return eligibleFallback;
     if (summaryEmbeddings.some((embedding) => embedding.length !== queryEmbedding.length)) {
       const refreshed = await embedSummaryDocuments(
-        olderEntries.map((entry) => entry.content),
+        olderEntries.map(summaryEmbeddingText),
         args.embeddingOptions ?? {},
         queryEmbedding.length,
         args.embeddingStore,

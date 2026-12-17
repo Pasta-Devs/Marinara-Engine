@@ -2,8 +2,10 @@
  * #9126: a chat that stores no Model follows Main, silently, unless the reference sweep cleared its own Model: then
  * the reply says that Model was deleted, and names it. A stored Model that no longer exists is likewise reported, so a
  * notice always names the Model it is about.
+ * #10933: in Chat Settings, picking the Main model a chat follows saves it as the chat's own Model.
  */
 import assert from "node:assert/strict";
+import { pickKeepsHost } from "../../../packages/client/src/lib/connection-groups.js";
 
 const { resolveChatConnectionOrFallback } =
   await import("../../../packages/server/src/services/generation/connection-resolution.js");
@@ -81,4 +83,27 @@ for (const followsMain of [true, false]) {
   assert.deepEqual(notices, [], "no Main is not a deleted chat Model");
 }
 
-console.log("No stored Model follows Main, and only a stored Model that is gone is reported deleted (#9126).");
+// #10933: a new chat follows Main, and Chat Settings shows Main as its model. Picking that model there used to change
+// nothing, so the chat kept no Model of its own and could not answer while Main did not. Chat Settings now saves
+// the pick; the composer chip keeps a pick of the Main it follows as "follow Main", and any host keeps its own pick.
+{
+  const following = { active: true, onSelect: async () => {} };
+  const chatSettings = { ...following, pins: true };
+  const ownPick = { connectionId: MAIN.id };
+  assert.equal(
+    pickKeepsHost(true, { current: null, followDefault: chatSettings }),
+    false,
+    "Chat Settings saves a pick of the Main model the chat follows",
+  );
+  assert.equal(pickKeepsHost(true, { current: null, followDefault: following }), true, "the chip keeps following Main");
+  assert.equal(
+    pickKeepsHost(true, { current: ownPick, followDefault: { ...chatSettings, active: false } }),
+    true,
+    "a pick of the chat's own Model changes nothing",
+  );
+  assert.equal(pickKeepsHost(false, { current: null, followDefault: chatSettings }), false, "any other model is saved");
+}
+
+console.log(
+  "No stored Model follows Main, only a stored Model that is gone is reported deleted (#9126), and Chat Settings saves a pick of the followed Main (#10933).",
+);

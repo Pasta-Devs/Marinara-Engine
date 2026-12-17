@@ -65,11 +65,11 @@ Each line names who spoke. A reply in a Merged group chat is split into one line
 
 Characters write these tags inside their messages. You do not need to do anything. This is how the two chats talk to each other.
 
-| Tag | What it does |
-| --- | --- |
+| Tag           | What it does                                                                                                                                                                                                                                                                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<influence>` | A one-time steer from the Conversation into the linked story chat, or from a private chat into the Roleplay that opened it. The next story reply uses it. A Roleplay keeps it in that reply's history, so later turns still know it; regenerating that reply uses it again, and if the reply fails, the next one gets it. A Game uses it once, when the next reply starts. |
-| `<note>` | Saves a lasting fact from the Conversation, or from a private chat, into the story chat. It stays in the story chat's prompt on every turn until you clear it. |
-| `<ooc>` | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there. |
+| `<note>`      | Saves a lasting fact from the Conversation, or from a private chat, into the story chat. It stays in the story chat's prompt on every turn until you clear it.                                                                                                                                                                                                             |
+| `<ooc>`       | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there.                                                                                                                                                                                                                                                       |
 
 ### Seeing what crossed the link
 
@@ -88,7 +88,7 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, the list also starts with **Everyone in the linked chat**: the text goes in like a normal message and the group answers as usual. When you pick one character and the linked chat has several, the text starts with `@Name`, so that character answers. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, or when that character isn't in the linked chat, the text goes to a private chat with them, which Marinara creates the first time.
 
 - The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
-- The character answers right away, even if their schedule says they are busy. In a group Conversation, the character you picked answers: the `@Name` points the group at them. A text to **Everyone in the linked chat** gets the usual speakers.
+- The character answers right away, even if their schedule says they are busy or offline. The story keeps its own time, so the reply leaves out the character's real-time schedule and the status it sets. If you set them **Offline** with `/status`, they answer too, as if they checked their phone. In a group Conversation, the character you picked answers: the `@Name` points the group at them. A text to **Everyone in the linked chat** gets the usual speakers.
 - The Roleplay does not reply. It shows a **You texted** card, and the narrator reads the text on its next turn.
 - The character's first reply comes back to the Roleplay as a **Text from** card. Until it does, the narrator is told for its next two replies that the character hasn't answered yet, so it doesn't write the reply itself.
 - A private chat reads the Roleplay's recent messages and scene the way a linked Conversation does. Its characters can pass things back to that Roleplay with `<influence>` and `<note>`, and only to that one, with the same cards as a linked chat.

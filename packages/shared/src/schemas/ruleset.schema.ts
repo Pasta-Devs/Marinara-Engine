@@ -16892,6 +16892,9 @@ const combatObjectSchema = z
           })
           .strict()
           .optional(),
+        /** Walking spends from a budget of the turn (Capability API 1.864): each purchase of up to a
+         *  speed's worth of cells costs one of `budget`, which must count per turn. */
+        movementCosts: z.object({ budget: sheetId }).strict().optional(),
       })
       .strict(),
     /** How the fight screen shows this system (Capability API 1.375). `defense.short` heads its
@@ -20704,6 +20707,25 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     if (combat.economy.movement) checkRef(combat.economy.movement, at("economy", "movement"), derivedIds);
     for (const [mode, ref] of Object.entries(combat.economy.movementModes ?? {})) {
       if (ref) checkRef(ref, at("economy", "movementModes", mode), derivedIds);
+    }
+    if (combat.economy.movementCosts) {
+      const walks = at("economy", "movementCosts");
+      const budget = combat.economy.movementCosts.budget;
+      const spent = combat.economy.budgets.find((one) => one.id === budget);
+      if (!spent) issue([...walks, "budget"], `Unknown budget "${budget}"`);
+      else if (spent.per !== "turn") {
+        issue(
+          [...walks, "budget"],
+          `Walking is paid from a budget that counts per "turn", and "${budget}" counts per "${spent.per}"`,
+        );
+      }
+      if (!combat.economy.movement)
+        issue(walks, 'Walking that costs an action needs "economy.movement", the distance a turn may walk');
+      if (!combat.distance?.perCell)
+        issue(
+          walks,
+          'Walking that costs an action is counted in cells, so the block declares "distance" with "perCell"',
+        );
     }
     const checkBudget = (budget: string, path: (string | number)[]) => {
       if (!budgets.has(budget)) issue(path, `Unknown budget "${budget}"`);

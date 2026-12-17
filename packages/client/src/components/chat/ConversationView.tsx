@@ -21,6 +21,8 @@ import { SceneBanner, EndSceneBar } from "./SceneBanner";
 import { CHAT_TOOLBAR_OVERFLOW_BUTTON_SIZE_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
 import { CHAT_CONTROL_WINDOW_IDS, ChatControlWindow } from "./ChatControlWindow";
 import { ConversationPresenceCard } from "./ConversationPresenceCard";
+import { ConversationOfflineReplyRow, ConversationReplyNowRow } from "./ConversationReplyNow";
+import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
@@ -433,6 +435,8 @@ export function ConversationView({
   const streamingCharacterId = useChatStore((s) => s.streamingCharacterId);
   const typingCharacterName = useChatStore((s) => s.typingCharacterName);
   const delayedCharacterInfo = useChatStore((s) => s.delayedCharacterInfo);
+  const delayedReplyNow = useConversationReplyNow(chatId);
+  const lastTranscriptMessage = messages?.[messages.length - 1];
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const hasDraftInput = useChatStore((s) => s.hasCurrentInput);
   const isGroupConversation = chatCharIds.length > 1;
@@ -1521,11 +1525,11 @@ export function ConversationView({
           onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}
         />
 
-        {/* Delayed indicator (DND/idle — waiting for character to become available) */}
+        {/* Delayed indicator (DND/idle — waiting for character to become available), with Get reply now (#10980) */}
         {delayedCharacterInfo && hasLiveStream && !streamBuffer && !thinkingBuffer && (
-          <div className="flex items-center gap-2 px-4 py-1.5 text-[0.8125rem] text-[var(--text-secondary)]">
-            <span className="italic">
-              {delayedCharacterInfo.status === "dnd"
+          <ConversationReplyNowRow
+            text={
+              delayedCharacterInfo.status === "dnd"
                 ? localizeUi("ui.chat.conversationview.value1Value2BusyTheyLlRespondWhenTheyRe", {
                     value1: delayedDisplayName,
                     value2: delayedDisplayVerb,
@@ -1533,9 +1537,24 @@ export function ConversationView({
                 : localizeUi("ui.chat.conversationview.value1Value2AwayTheyLlRespondInAMoment", {
                     value1: delayedDisplayName,
                     value2: delayedDisplayVerb,
-                  })}
-            </span>
-          </div>
+                  })
+            }
+            pending={!!delayedReplyNow.activeReply}
+            onReplyNow={() => {
+              const ids = delayedReplyNow.delayedInfo?.characterIds ?? [];
+              void delayedReplyNow.replyNow(ids.length === 1 ? ids[0]! : null);
+            }}
+          />
+        )}
+
+        {/* Your last message, left unanswered by offline characters: Get reply now (#10980) */}
+        {!hasLiveStream && lastTranscriptMessage?.role === "user" && (
+          <ConversationOfflineReplyRow
+            chatId={chatId}
+            chatMeta={chatMeta}
+            characterMap={characterMap}
+            message={lastTranscriptMessage}
+          />
         )}
 
         {/* Typing indicator — classic mode only; bubble regen uses the draft row instead */}

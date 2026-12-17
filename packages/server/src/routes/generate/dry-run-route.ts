@@ -1,3 +1,4 @@
+import { renderChatSummaryLayout } from "../../services/prompt/chat-summary-layout.js";
 import { withLorebookImageCompatibility } from "../../services/llm/lorebook-image-provider.js";
 import {
   characterDepthPeekBlocks,
@@ -28,6 +29,7 @@ import {
   isClaudeNoSamplingModel,
   isStockMarinaraUniversalPreset,
   resolveProviderReasoningEffort,
+  resolveDeferredCharacterMacros,
   resolveMacros,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   DEFAULT_CONVERSATION_PROMPT,
@@ -46,6 +48,7 @@ import {
   type AdvancedMemoryDecisionDiagnostics,
   type CharacterTrackerField,
   type ChatMode,
+  isRoleplayCommandAllowed,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -59,6 +62,8 @@ import {
   latestRoleplayUserInput,
 } from "../../services/generation/roleplay-commands.js";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
+import { createCharacterGalleryStorage } from "../../services/storage/character-gallery.storage.js";
+import { loadGalleryPictureOffers } from "../../services/generation/gallery-picture-command.js";
 import {
   createAdvancedMemoryService,
   selectAdvancedMemoryMessages,
@@ -1172,6 +1177,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             chatMeta,
             await decisionSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
           ),
+          characterNames: await resolveCharacterNameMap(allCharacterIds, (id) => chars.getById(id, chatId)),
           chatMode,
           chatMetadata: chatMeta,
           messages: mappedMessages,
@@ -1361,6 +1367,25 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       profilesById: historyMacroProfilesById,
       unreadableIds,
     });
+    // The summary a preview without a preset adds itself: the layout with headers and private notes, as a real
+    // reply shows it. In a one-by-one group reply, character conditions resolve for the character it is for.
+    const deferredSummaryReader =
+      deferCharacterMacros && promptTargetCharacterId
+        ? historyMacroProfilesById.get(promptTargetCharacterId)
+        : undefined;
+    const renderPreviewChatSummary = (): string => {
+      if (!activeChatSummarySource.layout) return activeChatSummary ?? "";
+      const rendered = renderChatSummaryLayout(
+        activeChatSummarySource.layout,
+        promptMacroContext,
+        deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+        chatSummaryReaders,
+        wrapFormat,
+      );
+      return deferredSummaryReader
+        ? resolveDeferredCharacterMacros(rendered, deferredSummaryReader, promptMacroContext).trim()
+        : rendered;
+    };
 
     // Normal previews only read live answers. An explicit diagnostic request uses its
     // own cache; only run mode sends Decision requests, never the main generation.
@@ -1805,7 +1830,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const chatSummaryBlock = (() => {
         if (!includeChatSummary) return "";
-        const summary = activeChatSummary ?? "";
+        const summary = renderPreviewChatSummary();
         if (!summary) return "";
         return wrapContent(summary, "Chat Summary", wrapFormat);
       })();
@@ -2110,7 +2135,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         historyDropStep,
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
-        chatSummaryLayout: activeChatSummarySource.layout,
+        chatSummaryLayout: resolvedInjectChatSummary ? activeChatSummarySource.layout : null,
         ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
         runtimeAgentData,
         enableAgents: false,
@@ -2318,7 +2343,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Optional injection: chat summary (when not handled by preset assembler)
     if (!advancedMemoryEnabled && !usePromptParts && !effectivePresetId && resolvedInjectChatSummary) {
-      const summary = activeChatSummary ?? "";
+      const summary = renderPreviewChatSummary();
       if (summary) {
         const block = wrapContent(summary, "Chat Summary", wrapFormat);
         const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
@@ -2672,6 +2697,17 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           availableAgentIds,
           format: wrapFormat,
           characterNames: personalCharacters.map((character) => character.name),
+          // As in generation: the characters the reply speaks as offer their Gallery pictures.
+          gallery: isRoleplayCommandAllowed(chatMeta, "gallery", null)
+            ? await loadGalleryPictureOffers(
+                createCharacterGalleryStorage(app.db),
+                personalCharacters.filter(
+                  (character) =>
+                    characterIds.includes(character.id) &&
+                    (!(allCharacterIds.length === 1 || individual) || character.id === target),
+                ),
+              )
+            : [],
         }),
         wrapFormat,
       );

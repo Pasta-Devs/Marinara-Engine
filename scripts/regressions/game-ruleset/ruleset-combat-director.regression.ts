@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
+  createRulesetEncounter,
   currentRulesetActor,
   parseRulesetDefinition,
   planRulesetCombatCost,
@@ -44,6 +45,7 @@ import {
   RULESET_COMBAT_REASON_LIMIT,
   type RulesetDefinition,
   type RulesetSheetBuild,
+  type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 import {
   createCombatDirector,
@@ -54,6 +56,7 @@ import {
   createRulesetFight,
   directedRulesetView,
   rankRulesetChoices,
+  rulesetClosingMove,
   rulesetCellTakenFor,
   rulesetDirectorStage,
   rulesetFightLiveStates,
@@ -1662,6 +1665,237 @@ for (const setup of [
       `${actorId} ended its turn with movement and an action left while somebody was within a step of a strike`,
     );
   }
+}
+
+// ── Where walking costs an action, an opponent pays for its walk out of the same three ──
+{
+  // Speed 25 on a 5-ft grid, three actions a turn, each walk of up to 25 ft one of them, a 1-action strike.
+  const priced = parsedOrThrow(
+    variant(fiveEText, (doc) => {
+      doc.combat.economy.budgets = [
+        { id: "action", label: "Action", per: "turn", count: 3 },
+        { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+        { id: "reaction", label: "Reaction", per: "round", count: 1 },
+      ];
+      doc.combat.economy.movementCosts = { budget: "action" };
+      // Nothing but walking and the claw to choose between: no shoves or trips.
+      delete doc.combat.contests;
+    }),
+    "a ruleset that prices walking in actions",
+  );
+  const claw = { id: "claw", name: "Claw", budget: "action", toHit: 6, reach: 5, damage: { count: 1, sides: 6 } };
+  const block = (speed: number, actions: unknown[] = [claw], more: Record<string, unknown> = {}) =>
+    ({ health: 500, defense: 12, initiativeModifier: 0, speed, actions, ...more }) as unknown as RulesetStatBlock;
+  type Brute = { speed?: number; actions?: unknown[]; more?: Record<string, unknown>; rules?: RulesetDefinition };
+  /** The brute about to take its turn with the hero `cells` squares east of it. */
+  const facing = (cells: number, brute: Brute = {}) => {
+    const encounter = createRulesetEncounter({
+      definition: brute.rules ?? priced,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        { id: "brute", name: "Brute", side: "enemy", block: block(brute.speed ?? 25, brute.actions, brute.more) },
+        { id: "hero", name: "Hero", side: "party", block: block(25) },
+      ],
+      board: {
+        grid: { width: 30, height: 5, tiles: Array.from({ length: 5 }, () => Array(30).fill("plains")) },
+        placements: { brute: { x: 1, y: 2 }, hero: { x: 1 + cells, y: 2 } },
+      } as never,
+    });
+    encounter.order = ["brute", "hero"];
+    encounter.turn = 0;
+    const state = createCombatDirector({
+      id: "fight",
+      anchor: "anchor",
+      style: "ruleset",
+      party: [engineUnit("hero", "Hero", "player")],
+      enemies: [engineUnit("brute", "Brute", "enemy")],
+      gm: false,
+      difficulty: "normal",
+      seed: 3,
+    });
+    state.rulesetFight = {
+      encounter,
+      events: [],
+      eventSeq: 0,
+      controllers: { hero: "manual" },
+      bosses: [],
+      adjustments: [],
+    };
+    syncRulesetCombatants(brute.rules ?? priced, state);
+    state.stage = rulesetDirectorStage(state);
+    return state;
+  };
+  /** The brute's one turn with the hero `cells` squares east of it, and what it logged. */
+  const brutesTurn = (cells: number, made: Brute = {}) => {
+    const state = facing(cells, made);
+    assert.ok(commandRulesetCombatDirector(made.rules ?? priced, state, { type: "continue" }).ok);
+    const after = state.rulesetFight!.encounter;
+    const events = state.rulesetFight!.events.map((entry) => entry.event);
+    const brute = rulesetCombatant(after, "brute")!;
+    return {
+      ended: after.order[after.turn] === "hero",
+      gap: Math.abs(brute.x! - rulesetCombatant(after, "hero")!.x!),
+      walks: events.filter((event) => event.type === "move" && event.actorId === "brute").length,
+      bought: events.reduce(
+        (sum, event) => sum + (event.type === "move" && event.actorId === "brute" ? (event.bought ?? 0) : 0),
+        0,
+      ),
+      strikes: events.filter((event) => event.type === "attack" && event.actorId === "brute").length,
+      standards: events.flatMap((event) =>
+        event.type === "standard" && event.actorId === "brute" ? [event.action] : [],
+      ),
+      refused: events.filter((event) => event.type === "refused"),
+    };
+  };
+
+  // 30 ft to walk to the hero's side: two walks' worth of actions, and the one left is a strike.
+  const near = brutesTurn(7);
+  assert.deepEqual(near.refused, [], "nothing it chose was refused");
+  assert.ok(near.ended, "its turn ended");
+  assert.equal(near.gap, 1, "it ended beside the hero");
+  assert.equal(near.bought, 2, "two actions went on walking");
+  assert.equal(near.strikes, 1, "and the third on a strike");
+
+  // 55 ft to walk: all three actions, with nothing left to strike with, so no walk is weighed as a blow.
+  {
+    const state = facing(12);
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 200);
+    assert.ok(ranked.length > 0, "it has choices");
+    const walkedBlows = ranked.filter(
+      ({ candidate }) => candidate.action.to && candidate.action.choice.optionId === "claw",
+    );
+    assert.ok(
+      walkedBlows.every(({ candidate }) => Math.abs(candidate.action.to!.x - 13) > 1),
+      "no claw is weighed from a cell it could only pay for with all three actions",
+    );
+  }
+
+  // 80 ft off, nothing is in reach this turn: it still closes rather than standing there.
+  const far = brutesTurn(17);
+  assert.deepEqual(far.refused, [], "nothing it chose was refused");
+  assert.ok(far.ended, "its turn ended");
+  assert.ok(far.gap < 17, `it came closer: ${far.gap} squares off`);
+  assert.ok(far.bought >= 1, "and paid for it");
+  assert.equal(far.strikes, 0);
+  // The ruleset keeps its sprint, but one out of the same three actions buys nothing a walk does not.
+  assert.deepEqual(far.standards, [], "no sprint out of the walking budget");
+  // Walking bought out of a budget of its own: the ordinary sprint is paid from the turn's action,
+  // which no walk spends, so it still sprints.
+  {
+    const ownBudget = parsedOrThrow(
+      variant(fiveEText, (doc) => {
+        doc.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 1 },
+          { id: "move", label: "Move", per: "turn", count: 2 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+        ];
+        doc.combat.economy.movementCosts = { budget: "move" };
+        delete doc.combat.contests;
+      }),
+      "a ruleset that prices walking in a budget of its own",
+    );
+    const sprinter = brutesTurn(17, { rules: ownBudget });
+    assert.deepEqual(sprinter.refused, [], "nothing it chose was refused");
+    assert.deepEqual(sprinter.standards, ["dash"], "it sprints with the action no walk spends");
+  }
+
+  // Closing in with nothing in reach, the walk that buys fewest actions comes first: one action's
+  // worth, not the farthest cell three would buy.
+  {
+    const state = facing(17);
+    const closing = rulesetClosingMove(priced, state.rulesetFight!.encounter, "brute");
+    assert.ok(closing?.walked !== undefined && closing.walked <= 5, `one walk's worth: ${closing?.walked}`);
+  }
+
+  // A skirmisher that has struck beside the hero, with a single action left, does not Disengage: getting
+  // away would leave it no action to walk off with. (Getting away is the only standard action here.)
+  {
+    const getaway = parsedOrThrow(
+      variant(fiveEText, (doc) => {
+        doc.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 3 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+        ];
+        doc.combat.economy.movementCosts = { budget: "action" };
+        delete doc.combat.contests;
+        doc.combat.standard = ["disengage"];
+        // And what else of the example names the others.
+        delete doc.combat.standardEffects;
+        doc.catalogs = doc.catalogs.map((catalog: { entries?: Array<{ mechanics?: { standard?: unknown } }> }) => ({
+          ...catalog,
+          entries: catalog.entries?.filter((entry) => !entry.mechanics?.standard),
+        }));
+      }),
+      "a ruleset that prices walking, with nothing to do but get away",
+    );
+    const heavy = { ...claw, id: "heavy", name: "Heavy", price: 2 };
+    const brute = { actions: [heavy], more: { behavior: { temperament: "cautious", role: "skirmisher" } } };
+    const wary = brutesTurn(1, { ...brute, rules: getaway });
+    assert.deepEqual(wary.refused, [], "nothing it chose was refused");
+    assert.equal(wary.strikes, 1, "one two-action blow");
+    assert.deepEqual(wary.standards, [], "no Disengage with no action left to walk off with");
+    assert.ok(wary.ended);
+  }
+
+  // A teleport it pays for is not spent where a walk it can still buy gets it there.
+  {
+    const misty = {
+      id: "misty",
+      name: "Misty Step",
+      budget: "bonus",
+      teleport: { distance: 40 },
+      uses: { per: "encounter", count: 1 },
+    };
+    const state = facing(4, { actions: [claw, misty] });
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 400);
+    assert.ok(
+      !ranked.some(({ candidate }) => candidate.action.option.id === "misty"),
+      "it walks the 20 ft rather than blinking",
+    );
+  }
+
+  // A gift of an action is worth nothing where the walk to the blow and the blow cannot both be paid:
+  // one action left, one given, a walk of one and a two-action blow make three.
+  {
+    const heavy = { ...claw, id: "heavy", name: "Heavy", price: 2 };
+    const surge = {
+      id: "surge",
+      name: "Surge",
+      kind: "ability",
+      budget: "action",
+      free: true,
+      uses: { per: "encounter", count: 1 },
+      targets: { side: "self", count: 0 },
+      gives: [{ budget: "action", count: 1 }],
+    };
+    const state = facing(4, { actions: [heavy] });
+    const brute = rulesetCombatant(state.rulesetFight!.encounter, "brute")!;
+    brute.actions.push(surge as never);
+    brute.uses.surge = 1;
+    brute.budgets.action = 1;
+    const ranked = rankRulesetChoices(priced, state, state.rulesetFight!.encounter, "brute", 400);
+    assert.ok(
+      !ranked.some(({ candidate }) => candidate.action.option.id === "surge"),
+      "the gift buys no blow it can reach",
+    );
+  }
+
+  // Already beside the hero: three strikes, and no walk.
+  const beside = brutesTurn(1);
+  assert.deepEqual(beside.refused, [], "nothing it chose was refused");
+  assert.equal(beside.walks, 0, "it never walked");
+  assert.equal(beside.strikes, 3, "three strikes");
+  assert.ok(beside.ended);
+
+  // Speed 0: no walk to buy, and the turn still ends rather than trying to walk forever.
+  const rooted = brutesTurn(7, { speed: 0 });
+  assert.deepEqual(rooted.refused, [], "nothing it chose was refused");
+  assert.equal(rooted.walks, 0, "it never walked");
+  assert.equal(rooted.gap, 7);
+  assert.ok(rooted.ended, "its turn ended");
 }
 
 console.log(

@@ -60,15 +60,18 @@ export function resolveLiveConversationStatus(
   // would surface the character's global schedule-derived status here.
   if (schedulesOff && !activeOverride) return { status: "online", activity: "" };
   if (!activeOverride && !schedule) return null;
-  const timeZone =
-    typeof meta.conversationTimeZone === "string"
-      ? meta.conversationTimeZone
-      : typeof meta.promptTimeZone === "string"
-        ? meta.promptTimeZone
-        : undefined;
-  const scheduleNow = toConversationScheduleWallClockDate(now, timeZone);
+  const scheduleNow = toConversationScheduleWallClockDate(now, conversationScheduleTimeZone(meta));
   const { status, activity } = getEffectiveCurrentStatus(schedule, override, now, "free time", scheduleNow);
   return { status, activity };
+}
+
+/** The time zone a chat's schedules run in: its Conversation time zone, else its prompt time zone. */
+export function conversationScheduleTimeZone(meta: ConversationPresenceMeta): string | undefined {
+  return typeof meta.conversationTimeZone === "string"
+    ? meta.conversationTimeZone
+    : typeof meta.promptTimeZone === "string"
+      ? meta.promptTimeZone
+      : undefined;
 }
 
 /** The colour of a presence dot: grey offline, red busy (dnd), yellow away (idle), otherwise green (online). */
@@ -98,4 +101,13 @@ export function parseClock(value?: string): number | null {
   if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
   if (hours === 24 && minutes !== 0) return null;
   return hours * 60 + minutes;
+}
+
+/** A schedule time such as "08:30" in the reader's locale ("8:30 AM"), or the text as it is when it is not one. */
+export function formatScheduleClock(value: string | undefined, locale: string): string {
+  const minutes = parseClock(value);
+  if (minutes == null) return value ?? "";
+  const date = new Date();
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
 }

@@ -62,7 +62,8 @@ export function ConnectionSection({
   // The usage meter follows the active connection: only a NanoGPT connection that
   // opted in from its editor shows it, and a random pick has no single quota.
   const usageConnection = resolveUsageConnection(connections, connectionId);
-  // The same chooser and pick as the chat's composer chip (decisions 26/27), aimed at this chat.
+  // The same chooser and pick as the chat's composer chip (decisions 26/27), aimed at this chat. Here a pick of the
+  // Main model the chat follows is saved as the chat's own Model (#10933); Follow Main puts it back on Main.
   const chatPick = useChatModelPick(chatId);
   const effective = useEffectiveChatModel(chatId);
   const mainConnection = connections.find((connection) => isConnectionFlagTrue(connection.isDefault));
@@ -184,7 +185,7 @@ export function ConnectionSection({
                 autoFocusSearch
                 showLocalModel={offersLocalModel}
                 shuffle={{ active: isRandom, onToggle: () => onConnectionChange(isRandom ? null : "random") }}
-                followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
+                followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault, pins: true }}
               />
             </div>
           )}

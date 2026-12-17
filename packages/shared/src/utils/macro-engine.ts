@@ -2945,6 +2945,40 @@ export function flattenCharacterConditions(input: string, nameReaders = true, de
 }
 
 /**
+ * `input` without the parts of character-only conditions, at any depth, for text every reader may see, such as
+ * a summary's embedding. A condition on anything else keeps its tags, its branches stripped the same way.
+ */
+export function stripCharacterConditions(input: string, depth = 0): string {
+  // Past the limit, nothing: this text is for everyone, so what can't be checked stays out.
+  if (depth >= MAX_MACRO_RESOLUTION_DEPTH) return "";
+  let result = "";
+  let cursor = 0;
+  while (cursor < input.length) {
+    const start = findConditionalStart(input, cursor);
+    const block = start && findConditionalBranches(input, start.end, start.condition);
+    if (!start || !block) return result + input.slice(cursor);
+    result += input.slice(cursor, start.start);
+    if (!block.branches.every(({ condition }) => characterOnlyCondition(condition))) {
+      // In a chain that also asks about the character, its character branches (an `else` after one included)
+      // lose their text; the other branches keep theirs.
+      const asksCharacter = block.branches.some(
+        ({ condition }) => condition !== null && characterOnlyCondition(condition),
+      );
+      let tag = start.start;
+      for (const branch of block.branches) {
+        result += input.slice(tag, branch.contentStart);
+        if (!asksCharacter || !characterOnlyCondition(branch.condition))
+          result += stripCharacterConditions(input.slice(branch.contentStart, branch.contentEnd), depth + 1);
+        tag = branch.contentEnd;
+      }
+      result += input.slice(tag, block.endEnd);
+    }
+    cursor = block.endEnd;
+  }
+  return result;
+}
+
+/**
  * Keep generated summaries inside their readers' scope without nesting duplicate character guards.
  * With `mark`, each part goes to `mark(text, itsReaders, depth)` instead of a character guard, and parts no
  * reader knows are dropped, e.g. to note who knows what when one prompt serves several characters.

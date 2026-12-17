@@ -674,6 +674,7 @@ test("Conversation Trigger Response makes the chosen character reply now, guided
       chatId: chat.id,
       forCharacterId: alice.id,
       skipPresenceDelay: true,
+      presenceBypass: "reply-now",
       generationGuideSource: "guide",
       generationGuide: expect.stringContaining("Answer Bob's question."),
     });

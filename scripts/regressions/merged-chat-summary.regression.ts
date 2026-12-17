@@ -318,7 +318,7 @@ try {
   );
   assert.match(
     peek,
-    /const activeChatSummaryReaders = activeChatSummary\s+\? mergedChatSummaryReaders\(/u,
+    /const activeChatSummaryReaders =\s+activeChatSummary \|\| activeChatSummaryLayout\s+\? mergedChatSummaryReaders\(/u,
     "Peek Prompt's live preview reads the summary as generation does",
   );
   assert.match(

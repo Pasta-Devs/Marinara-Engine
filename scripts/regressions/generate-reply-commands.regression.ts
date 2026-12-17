@@ -126,6 +126,49 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   assert.deepEqual(noImageGen.commands, [], "no recovery without an image generation connection");
 }
 
+// Implicit selfie: a promised, conditional, uncertain or refused photo sends nothing, asked for or not; a photo sent
+// now does, with its context from that sentence or bracketed action alone (#10926).
+{
+  const commandsFor = (text: string, latestUserMessage?: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-2",
+      speakerAttribution: false,
+      latestUserMessage,
+    }).commands;
+  for (const text of [
+    "maybe if you ask nicely I'll send you a pic later. anyway, lunch was great",
+    "I'll send you a selfie tomorrow, promise.",
+    "If you're good I might send a pic.",
+    "I can't send a pic right now, my phone is dead.",
+    "Not sending you a photo, nice try.",
+    "Gonna take a selfie for you tonight 😘",
+    "I could send you a picture of the view, but you'd have to come see it.",
+    "Here's a selfie I might send you tomorrow.",
+  ]) {
+    for (const asked of [undefined, "Can you send me a selfie?"]) {
+      assert.deepEqual(
+        commandsFor(text, asked),
+        [],
+        `no selfie for ${JSON.stringify(text)} (asked: ${Boolean(asked)})`,
+      );
+    }
+  }
+  for (const [text, context] of [
+    ["sending you a pic from the cafe. anyway, lunch was great", "from the cafe."],
+    ["Here's a selfie! Lunch was great, the soup was amazing.", undefined],
+    ['"Here\'s a selfie." Anyway, lunch was great.', undefined],
+    ["“Here’s a selfie.” Anyway, lunch was great.", undefined],
+    ["Here's a pic of my lunch, if you want it.", "of my lunch, if you want it."],
+    ["Ugh, fine. [sends a photo of her pouting at the camera] Happy now?", "of her pouting at the camera"],
+    ["I'll send more later. [sends a selfie from the beach]", "from the beach"],
+  ] as const) {
+    assert.deepEqual(commandsFor(text), [{ type: "selfie", context }], `a selfie for ${JSON.stringify(text)}`);
+  }
+}
+
 // Disabled commands are stripped from the text but leave no command content.
 {
   const parsed = parseConversationReplyCommands("Hello there. [selfie]", {

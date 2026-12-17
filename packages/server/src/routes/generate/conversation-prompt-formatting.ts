@@ -392,10 +392,25 @@ export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefine
     .join("");
 }
 
+/** History notes for pictures a character sent from its Gallery with [gallery] (#10889): who sent it and what it shows. */
+export function formatSentGalleryPictureNotes(attachments: PromptAttachment[] | undefined): string {
+  const text = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter(
+      (attachment) => !!attachment && typeof attachment === "object" && !!text(attachment.characterGalleryImageId),
+    )
+    .map((attachment) => {
+      const sender = text(attachment.characterName);
+      const description = text(attachment.description).slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      return `\n[${sender ? `${sender} sent` : "Sent"} a picture from their Gallery${description ? `: ${description}` : ""}]`;
+    })
+    .join("");
+}
+
 /**
  * An assistant message's history text with notes for the media it sent: a photo the user uploaded under it, the
- * character's selfies (`selfieAttachments` may carry fresh captions) and video messages. Generation and Peek Prompt
- * both use it, so the preview shows what the model reads.
+ * character's selfies (`selfieAttachments` may carry fresh captions), Gallery pictures and video messages. Generation
+ * and Peek Prompt both use it, so the preview shows what the model reads.
  */
 export function appendSentMediaNotes(
   content: string,
@@ -410,7 +425,9 @@ export function appendSentMediaNotes(
   }
   return joinMediaNotes(
     content,
-    formatSentSelfieNotes(selfieAttachments) + formatSentVideoNotes(attachments, speakerNames),
+    formatSentSelfieNotes(selfieAttachments) +
+      formatSentGalleryPictureNotes(attachments) +
+      formatSentVideoNotes(attachments, speakerNames),
   );
 }
 

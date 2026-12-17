@@ -209,6 +209,8 @@ import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
   resolveEffectiveChatSummaryIncludeHeaders,
+  resolveEffectiveChatSummaryPrivateNotes,
+  resolveChatSummaryPrivateNotesPrompt,
   resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
@@ -997,6 +999,10 @@ import { handleConversationScheduleCommand } from "../services/generation/conver
 import { handleConversationCrossPostCommand } from "../services/generation/conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "../services/generation/haptic-command-runtime.js";
 import { handleConversationSelfieCommand } from "../services/generation/conversation-selfie-command-runtime.js";
+import {
+  handleGalleryPictureCommand,
+  loadGalleryPictureOffers,
+} from "../services/generation/gallery-picture-command.js";
 import { startConversationVideoCommand } from "../services/generation/conversation-video-runtime.js";
 import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../services/video/roleplay-illustrator-clips.js";
 import {
@@ -1026,6 +1032,11 @@ import {
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
+import {
+  mapPrivateNotesToCharacters,
+  privateNotesAsked,
+  withPrivateNotesInstruction,
+} from "../services/generation/summary-private-notes.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -1494,6 +1505,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (continueTargetMessage.role !== "assistant") {
         return rejectGenerationOutput(reply, 400, { error: "Only assistant messages can be continued" });
       }
+      // Continuing a Get reply now or story answer keeps its prompt, and the replay saved after it keeps the bypass.
+      input.presenceBypass ??=
+        normalizeGenerationReplay(parseExtra(continueTargetMessage.extra).generationReplay)?.presenceBypass ?? null;
       if (
         !input.forCharacterId &&
         continueTargetMessage.characterId &&
@@ -3638,6 +3652,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 chatMeta,
                 await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
               ),
+              characterNames: await getGroupHistoryCharacterNamesById(),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
@@ -4584,6 +4599,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
+            presenceBypass: input.presenceBypass,
+            turnUserMessageId: currentTurnUserMessageId,
             presenceSkips,
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,
@@ -4897,6 +4914,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
             followsStoryTime,
+            presenceBypass: input.presenceBypass,
+            respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4916,6 +4935,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
                   followsStoryTime,
+                  presenceBypass: input.presenceBypass,
+                  respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),
@@ -10168,6 +10189,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   characterId: roleplayCallerId,
                   interruptAvailable: Boolean(roleplayInterruptionTarget),
                   video: roleplayVideoOffer,
+                  // Only the characters this reply speaks as offer their Gallery pictures (#10889).
+                  gallery: isRoleplayCommandAllowed(chatMeta, "gallery", roleplayCallerId)
+                    ? await loadGalleryPictureOffers(
+                        characterGallery,
+                        charInfo.filter((character) => audienceCharacterIds.includes(character.id)),
+                      )
+                    : [],
                 }),
                 roleplayRulesetReminder,
               ]
@@ -10802,6 +10830,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let roleplayHadCommands = false;
           let replyHtmlArtifacts = 0;
           const currentRoleplayMedia: RoleplayCommand[] = [];
+          const roleplayGalleryCommands: CharacterCommand[] = [];
           if (chatMode === "roleplay" && !input.impersonate) {
             const parsed = parseRoleplayCommands(fullResponse);
             roleplayHadCommands = parsed.content !== fullResponse;
@@ -10878,6 +10907,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
               roleplayActivity.push(activity);
               roleplayActivityPlaces.set(activity, parsed.content.slice(0, parsed.positions.get(activity)));
+              // A picture from the Gallery of a character this reply speaks as, attached once the reply is saved.
+              if (command.type === "gallery")
+                roleplayGalleryCommands.push({ type: "gallery", id: command.id, ownerIds: audienceCharacterIds });
               if (
                 command.type === "illustrate" ||
                 command.type === "video" ||
@@ -10889,7 +10921,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 currentRoleplayMedia.push(command);
             }
           }
-          let parsedCommands: CharacterCommand[] = [];
+          let parsedCommands: CharacterCommand[] = roleplayGalleryCommands;
           // Parallel to parsedCommands: per-command character attribution for merged
           // group conversations (null elsewhere — caller falls back to the message char).
           let parsedCommandCharacterIds: (string | null)[] | null = null;
@@ -14382,6 +14414,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMetadata: chatMeta,
             globalSettingsValue: globalSummaryPromptSettings,
           });
+          // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+          const privateNotesOn = privateNotesAsked(
+            rawSummaryPrompt,
+            resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+          );
+          const rawPrivateNotesPrompt = privateNotesOn
+            ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings)
+            : "";
           const summaryContext = await buildRoleplaySummaryPromptContext({
             db: app.db,
             chat,
@@ -14389,7 +14429,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             allMessages: freshMessages,
             selectedMessages,
             rangeEndIndex: autoRangeEndIndex,
-            macroSources: [rawSummaryPrompt],
+            // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
+            macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
             model: summaryModel,
             contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
           });
@@ -14398,19 +14439,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMode,
             summaryContext.chatLogOptions,
           );
-          const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+          const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
+          const summaryPrompt = withPrivateNotesInstruction(
+            resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
+            rawSummaryPrompt,
+            privateNotesOn,
+            resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
+          );
           const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
           });
           const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+          // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
+          // with it off, entries of notes alone are left out before the count picks the latest.
           const previousEntries = selectPreviousSummaryEntries({
-            entries: existingEntries,
+            entries: existingEntries.filter((entry) => privateNotesOn || entry.content.trim()),
             count: previousSummaryCount,
             targetRangeStartIndex: autoRangeStartIndex,
             messageOrder: summaryContext.messageNumbers,
           });
           const previousSummaryText = previousEntries
-            .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+            .map((entry) =>
+              formatSummaryEntryForPrompt(
+                entry,
+                summaryContext.messageNumbers,
+                privateNotesOn ? characterNames : undefined,
+              ),
+            )
             .join("\n\n");
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },
@@ -14440,8 +14495,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (generationSignal.aborted) return;
           const parsedSummary = result.content
             ? parseChatSummaryResult(result.content)
-            : { summary: "", title: "", timeframe: "" };
+            : { summary: "", title: "", timeframe: "", privateNotes: [] };
           const newText = parsedSummary.summary;
+          const autoPrivateNotes = privateNotesOn
+            ? mapPrivateNotesToCharacters(parsedSummary.privateNotes, characterNames)
+            : [];
+          // ponytail: a proposal needs shared text to approve, so with approval on a run that wrote private notes
+          // alone saves nothing, like an empty one. Upgrade path: show notes in the proposal.
+          const hasSummaryOutput = !!newText || (autoPrivateNotes.length > 0 && !requireAgentWriteApproval);
 
           let createdEntry: ChatSummaryEntry | null = null;
           let summaryEntries: ChatSummaryEntry[] = [];
@@ -14470,7 +14531,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               },
             );
             const autoHidePlan =
-              newText && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
+              hasSummaryOutput && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
                 ? planSummaryEntryHiding({
                     messages: latestMessagesBeforeSummaryHide,
                     entries: existingEntriesBeforeSummaryHide,
@@ -14507,7 +14568,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     lastAutomaticSummaryMessageId: processedSummaryMessageId,
                     ...(activeAgentIds ? { activeAgentIds } : {}),
                   };
-                  if (!newText || shouldReviewSummary) return basePatch;
+                  if (!hasSummaryOutput || shouldReviewSummary) return basePatch;
 
                   const now = new Date().toISOString();
                   // Older entries take the messages hidden for them before the append prunes old automated
@@ -14535,6 +14596,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
                       ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
                       content: newText,
+                      ...(autoPrivateNotes.length > 0 ? { privateNotes: autoPrivateNotes } : {}),
                       enabled: true,
                       messageCount: selectedMessages.length,
                       rangeStartIndex: autoRangeStartIndex,
@@ -14576,7 +14638,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (updatedChat) {
             chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
-          if (newText) {
+          if (hasSummaryOutput) {
             if (shouldReviewSummary) {
               sendSseEvent(reply, {
                 type: "agent_write_proposal",
@@ -14590,6 +14652,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messageCount: selectedMessages.length,
                     summaryTitle: parsedSummary.title,
                     summaryTimeframe: parsedSummary.timeframe,
+                    ...(autoPrivateNotes.length > 0 ? { privateNotes: autoPrivateNotes } : {}),
                     rangeStartIndex: autoRangeStartIndex,
                     rangeEndIndex: autoRangeEndIndex,
                     promptTemplateId:
@@ -17055,6 +17118,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   .maxCharacterVideosPerReply
               : 0;
             const videoCharacterIds = new Set<string>();
+            // Replies that already got their one Gallery picture.
+            const galleryPictureMessageIds = new Set<string>();
             for (const { command, characterId, messageId, swipeIndex } of collectedCommands) {
               if (
                 !roomConversationCommandAllowed(command.type) ||
@@ -17124,6 +17189,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     (characterId ? conversationLorebookScansByResponder.get(characterId) : undefined) ??
                     lorebookPromptScanResult
                   )?.imageEntries,
+                });
+
+                await handleGalleryPictureCommand({
+                  command,
+                  characterId,
+                  messageId,
+                  swipeIndex,
+                  sent: galleryPictureMessageIds,
+                  nameOf: (id) => charInfo.find((character) => character.id === id)?.name,
+                  gallery: characterGallery,
+                  chats,
                 });
 
                 // A clip takes minutes; it finishes after "done" while the stream stays open for media.

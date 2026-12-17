@@ -21,6 +21,7 @@
 // - [react: emoji="😂"] or [react: emoji=":custom_name:"] (react to the user's latest message; Conversation mode)
 //   with optional `to "Character Name"` suffix to react to that character's most recent part instead
 // - [haptic: action="vibrate", intensity=0.5, duration=3] (haptic device feedback)
+// - [gallery: id="…"] (send a picture already in the character's own Gallery; opt-in)
 // - <influence>text</influence> (OOC influence for connected roleplay, one-shot)
 // - <note>text</note> (durable note for connected roleplay, persists until cleared)
 // - [dm: character="CharName", message="text"] (Roleplay-only: open a direct-message conversation)
@@ -185,6 +186,14 @@ export interface HapticCommand {
   duration?: number;
   /** Named output pattern. */
   pattern?: HapticFeedbackPattern;
+}
+
+export interface GalleryPictureCommand {
+  /** Send a picture already in a character's Gallery, by the id the prompt listed it under (#10889). */
+  type: "gallery";
+  id: string;
+  /** Whose Galleries the id may come from. Unset: only the character the command is credited to. */
+  ownerIds?: string[];
 }
 
 export interface SpotifyCommand {
@@ -446,6 +455,7 @@ export type CharacterCommand =
   | SpotifyCommand
   | YouTubeCommand
   | ReactCommand
+  | GalleryPictureCommand
   | AssistantCommand;
 
 // Param block matcher: any char that isn't `"` or `]`, OR a complete
@@ -582,6 +592,15 @@ function stripVideoTags(content: string): string {
     from = tag.end;
   }
   return out + content.slice(from);
+}
+const GALLERY_RE = new RegExp(`\\[gallery:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
+/**
+ * A reply's text without its [gallery] tags, also those that name no picture, tidied as parseCharacterCommands does;
+ * a text without one comes back unchanged.
+ */
+export function stripGalleryTags(content: string): string {
+  const stripped = content.replace(GALLERY_RE, "");
+  return stripped === content ? content : stripped.replace(/\n{3,}/g, "\n\n").trim();
 }
 const MEMORY_RE = /\[memory:\s*target="([^"]+)"\s*,\s*summary="([^"]+)"\]/gi;
 const SCENE_RE = new RegExp(`\\[scene:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
@@ -1332,6 +1351,11 @@ export function parseCharacterCommands(content: string): {
     if (tag.context !== null) commands.push({ type: "video", context: tag.context });
   }
 
+  for (const match of content.matchAll(GALLERY_RE)) {
+    const id = parseQuotedParam(match[1]!, "id")?.trim();
+    if (id) commands.push({ type: "gallery", id });
+  }
+
   // Parse memory commands
   for (const match of content.matchAll(MEMORY_RE)) {
     commands.push({ type: "memory", target: match[1]!, summary: match[2]! });
@@ -1592,6 +1616,7 @@ export function parseCharacterCommands(content: string): {
     .replace(SCHEDULE_UPDATE_RE, "")
     .replace(CROSS_POST_RE, "")
     .replace(SELFIE_RE, "")
+    .replace(GALLERY_RE, "")
     .replace(MEMORY_RE, "")
     .replace(SCENE_RE, "")
     .replace(CALL_RE, "")
