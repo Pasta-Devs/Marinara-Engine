@@ -76,7 +76,7 @@ Conversation सेल्फ़ी की तरह चैट का इमे�
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
 | **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** | **Link with @** | कोई नहीं |
-| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**, **Random event**, **Peek prompt** और **Help** तुरंत चलते हैं, जैसे आपने `/games`, `/random`, `/prompt` या `/help` टाइप किया हो। आपका टाइप किया हुआ टेक्स्ट बॉक्स में रहता है। **Peek prompt** [प्रॉम्प्ट का प्रीव्यू](peek-prompt.md) खोलता है।
 - बाकी कमांड की पंक्तियाँ एक फ़ॉर्म खोलती हैं। कंप्यूटर पर विंडो और फ़ोन पर स्क्रीन के नीचे से शीट खुलती है। फ़ॉर्म ब्योरा माँगता है और **Same as typing** के नीचे दिखाता है कि कौन-सा कमांड चलेगा। उसका मुख्य बटन कमांड को वैसे ही चलाता है जैसे आपने उसे टाइप किया हो। आपका लिखा हुआ टेक्स्ट बॉक्स में रहता है।
@@ -87,6 +87,7 @@ Conversation सेल्फ़ी की तरह चैट का इमे�
   - **Remind me** पूछता है कि कितनी देर रुकना है, घंटे और मिनट में या **15 min** जैसे बटन से, और किस बारे में याद दिलाना है।
   - **Impersonate** (Roleplay) एक सबमेनू है। देखें [सबमेनू](#submenus-and-more)। **Write it as a draft** जवाब को आपके संदेश बॉक्स में रखता है ताकि आप उसे पहले एडिट कर सकें। **Post it** जवाब लिखकर तुरंत भेज देता है। दोनों में चाहें तो दिशा बता सकते हैं। **Impersonate prompt** इस चैट में आपकी ओर से जवाब लिखने का निर्देश दिखाता है। उसे बदल सकते हैं या **Reset to default** से वापस डिफ़ॉल्ट पर ला सकते हैं। देखें [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md)।
   - **Speak as** (Roleplay) पूछता है कि कौन बोले और संदेश क्या हो। इनपुट में अटैच की गई फ़ाइलें उस कैरेक्टर के संदेश के साथ जाती हैं, जैसा `/as` में होता है। संदेश खाली छोड़ें और कुछ भी अटैच न हो, तो वह कैरेक्टर अपना जवाब खुद लिखता है।
+  - **Text a character** (Roleplay) पूछता है कि आप किसे टेक्स्ट कर रहे हैं, टेक्स्ट क्या है, और Conversation जुड़ी हो तो वह जुड़ी हुई चैट में जाए या निजी चैट में। देखें [कहानी से किसी कैरेक्टर को टेक्स्ट करना](connected-chats.md#text-a-character-from-the-story)।
   - **New scene** पूछता है कि आगे क्या होगा। खाली छोड़ने पर सीन अब तक की बातचीत से आगे बढ़ता है। यह `/scene` की तरह चैट से एक Roleplay सीन की ब्रांच बनाता है।
   - **HTML panel** (Roleplay) पूछता है कि पैनल में क्या दिखे। शुरू करने के चार विकल्प हैं: **Map**, **Letter**, **Notice board** और **Character sheet**। पैनल बिना स्क्रिप्ट के बनता है। यह एक स्थिर चित्र है, इस पर मोहरे नहीं चला सकते।
   - **Messages** सबमेनू में **Hide messages**, **Unhide messages** और **Go to message** हैं। पहले दो में एक संदेश नंबर या पहले और आखिरी संदेश के नंबर दें। गिनती चैट के पहले संदेश से शुरू होती है। Roleplay में **Hide messages** से सिर्फ़ एक कैरेक्टर से संदेश छिपा सकते हैं। **Go to message** एक नंबर पूछकर उस संदेश तक स्क्रोल करता है।
