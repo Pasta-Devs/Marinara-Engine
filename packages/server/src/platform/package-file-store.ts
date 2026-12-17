@@ -1,4 +1,4 @@
-// A package's own files on disk (#10605, Capability API 1.865): one folder per package under package-data, reached
+// A package's own files on disk (#10605, Capability API 1.866): one folder per package under package-data, reached
 // only through paths relative to it. The interface takes and returns web-standard values (strings, Uint8Array,
 // Request, Response), so a native build can keep the same calls over its own storage.
 import { constants, type Stats } from "node:fs";

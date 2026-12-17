@@ -95,16 +95,16 @@ export function isHostLifecycleActivationError(error: unknown): boolean {
 
 type Cleanup = () => void | Promise<void>;
 type CapabilityActivationContext = {
-  /** The older way to reach the server. New code uses api.registerRoutes and api.files (Capability API 1.865). */
+  /** The older way to reach the server. New code uses api.registerRoutes and api.files (Capability API 1.866). */
   app: FastifyInstance;
-  /** The older way to keep files. New code uses api.files (Capability API 1.865). */
+  /** The older way to keep files. New code uses api.files (Capability API 1.866). */
   dataDir: string;
   package: InstalledCapabilityPackage;
   api: {
     runtime: CapabilityRuntimeHost;
-    /** Capability API 1.865. This package's own folder in the data folder. Requires the `storage` permission. */
+    /** Capability API 1.866. This package's own folder in the data folder. Requires the `storage` permission. */
     files: CapabilityPackageFiles;
-    /** Capability API 1.865. Routes on standard Request and Response under /api/<package id>. Requires `routes`. */
+    /** Capability API 1.866. Routes on standard Request and Response under /api/<package id>. Requires `routes`. */
     registerRoutes(routes: readonly CapabilityWebRoute[], options: { prefix: string }): Promise<Cleanup>;
     registerTurnGameEngine(engine: AnyTurnGameEngine): Cleanup;
     registerConversationCommand(registration: CapabilityConversationCommandRegistration): Cleanup;
@@ -124,7 +124,7 @@ type CapabilityActivationContext = {
     registerAchievements(achievements: readonly PackagedAchievementDefinition[]): Cleanup;
     /** Let this package's threads be the origin of a roleplay scene. Requires the `scenes` permission. */
     registerSceneOrigin(provider: SceneOriginProvider): Cleanup;
-    /** The older way to add routes, on Fastify. New code uses registerRoutes (Capability API 1.865). */
+    /** The older way to add routes, on Fastify. New code uses registerRoutes (Capability API 1.866). */
     registerPrivilegedRoutes(
       routes: import("fastify").FastifyPluginAsync,
       options: { prefix: string },

@@ -242,7 +242,7 @@ export async function registerCapabilityPrivilegedRoutes(
   };
 }
 
-/** A package route on standard Request and Response (Capability API 1.865). `path` takes `:name` parameters. */
+/** A package route on standard Request and Response (Capability API 1.866). `path` takes `:name` parameters. */
 export type CapabilityWebRoute = {
   method: RouteMethod;
   path: string;

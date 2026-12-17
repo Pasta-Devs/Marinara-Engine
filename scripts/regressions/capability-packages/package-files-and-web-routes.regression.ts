@@ -246,14 +246,14 @@ try {
           entrypoints: { server: "server.mjs" },
           files: [{ path: "server.mjs", sha256: "0".repeat(64), bytes: 1 }],
           permissions: ["storage"],
-          capabilityApi: { major: 1, minor: 865 },
+          capabilityApi: { major: 1, minor: 866 },
           builtAgainst: { engineVersion: "2.3.0", engineCommit: "a".repeat(40) },
           legacyDataFolders: ["old-pack-data", "capability-package-data/old-pack"],
         };
         assert.deepEqual(capabilityPackageManifestSchema.parse(manifest).legacyDataFolders, manifest.legacyDataFolders);
         assert.throws(
-          () => capabilityPackageManifestSchema.parse({ ...manifest, capabilityApi: { major: 1, minor: 864 } }),
-          /capabilityApi 1\.865/u,
+          () => capabilityPackageManifestSchema.parse({ ...manifest, capabilityApi: { major: 1, minor: 865 } }),
+          /capabilityApi 1\.866/u,
         );
         for (const folder of ["../outside", ".hidden", "/abs", "a//b", "a\\b"]) {
           assert.throws(

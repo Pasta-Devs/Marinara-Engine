@@ -9,7 +9,7 @@ const React = requireClient("react");
 const { renderToStaticMarkup } = requireClient("react-dom/server");
 // tsx compiles the client's JSX to React.createElement here.
 (globalThis as { React?: unknown }).React = React;
-const { Tabs } = await import("../../../packages/client/src/components/ui/Tabs.js");
+const { Tabs, focusTabInRow } = await import("../../../packages/client/src/components/ui/Tabs.js");
 
 const ROUND = "calc(0.75rem - 1px)";
 const DIVIDER = "1px solid var(--marinara-chat-chrome-button-border)";
@@ -103,5 +103,34 @@ assert.deepEqual(
   [undefined, undefined, undefined, undefined, "span 2"],
 );
 assert.deepEqual(five.map((cell) => cell.corners).slice(3), [`0 0 0 ${ROUND}`, `0 0 ${ROUND} 0`]);
+
+// Arrow keys move focus to a tab past the row's right edge. A plain focus() would also scroll the page and the panels
+// around the row down to the bar (Slurp's profile tabs on a phone), so the browser is told not to scroll and the row
+// alone moves its own scrollLeft until the tab is inside it.
+{
+  const focusCalls: unknown[] = [];
+  const list = { scrollLeft: 0, offsetWidth: 240, getBoundingClientRect: () => ({ left: 0, right: 240, width: 240 }) };
+  const tab = {
+    focus: (options?: unknown) => focusCalls.push(options),
+    getBoundingClientRect: () => ({ left: 300, right: 360 }),
+  };
+  focusTabInRow(list as unknown as HTMLElement, tab as unknown as HTMLElement, false);
+  assert.deepEqual(focusCalls, [{ preventScroll: true }], "focus leaves the page where it is");
+  assert.equal(list.scrollLeft, 120, "the row scrolls until the focused tab's right edge is inside it");
+}
+
+// A pill grid wraps into rows instead of scrolling sideways, so its focus keeps the browser's scroll into view: a tab
+// in a row below the edge of a scrolling panel comes into sight.
+{
+  const focusCalls: unknown[] = [];
+  const list = { scrollLeft: 0, offsetWidth: 240, getBoundingClientRect: () => ({ left: 0, right: 240, width: 240 }) };
+  const tab = {
+    focus: (options?: unknown) => focusCalls.push(options),
+    getBoundingClientRect: () => ({ left: 0, right: 80 }),
+  };
+  focusTabInRow(list as unknown as HTMLElement, tab as unknown as HTMLElement, true);
+  assert.deepEqual(focusCalls, [undefined], "a pill grid's focus scrolls the tab into view");
+  assert.equal(list.scrollLeft, 0, "a pill grid's row is not scrolled sideways");
+}
 
 console.log("shared-tabs regression passed");

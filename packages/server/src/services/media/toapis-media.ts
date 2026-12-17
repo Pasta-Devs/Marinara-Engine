@@ -12,7 +12,13 @@ import {
 } from "@marinara-engine/shared";
 import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { createToAPIsTaskReceiptFolder, writeToAPIsTaskReceipt } from "../../platform/toapis-task-receipts.js";
-import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
+import {
+  PUBLIC_HTTPS_ONLY,
+  publicHttpsFetch,
+  safeFetch,
+  resolveValidatedImage,
+  validateOutboundUrl,
+} from "../../utils/security.js";
 import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
@@ -26,7 +32,6 @@ function apiUrl(base: string, path: string): string {
   return `${new URL(base).origin}/v1/${path}`;
 }
 
-const policy = { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] };
 type Task = { id?: string; status?: string; result?: { data?: Array<{ url?: string }> }; data?: { url?: string } };
 export class ToAPIsHttpError extends Error {
   readonly [privateErrorLogFields]: { type: string; status: number; messageLength: number };
@@ -77,7 +82,7 @@ async function api(
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     signal,
     // Never replay a paid POST on redirect, or send provider credentials to another origin.
-    policy: { ...policy, allowedOrigins: [new URL(base).origin], maxRedirects: 0 },
+    policy: { ...PUBLIC_HTTPS_ONLY, allowedOrigins: [new URL(base).origin], maxRedirects: 0 },
     maxResponseBytes: 2 * 1024 * 1024,
     decodeCompressedResponse: true,
   });
@@ -145,7 +150,7 @@ async function upload(
   const result = await api(base, key, "uploads/images", form, signal);
   const url = result.data?.url;
   if (typeof url !== "string") throw new Error("ToAPIs upload did not return an HTTPS URL");
-  return (await validateOutboundUrl(url, policy)).toString();
+  return (await validateOutboundUrl(url, PUBLIC_HTTPS_ONLY)).toString();
 }
 
 async function runTask(
@@ -220,7 +225,7 @@ async function runTask(
       if (task.status === "completed") {
         const url = task.result?.data?.[0]?.url;
         if (typeof url !== "string") throw new Error("ToAPIs completed without an HTTPS media URL");
-        return (await validateOutboundUrl(url, policy)).toString();
+        return (await validateOutboundUrl(url, PUBLIC_HTTPS_ONLY)).toString();
       }
       if (["failed", "cancelled", "canceled", "expired"].includes(task.status || ""))
         throw new Error(`ToAPIs task ${task.status}; no replacement task submitted`);
@@ -260,12 +265,7 @@ async function runTask(
 }
 
 async function download(url: string, maxResponseBytes: number, signal?: AbortSignal): Promise<Buffer> {
-  const response = await safeFetch(url, {
-    signal,
-    policy,
-    maxResponseBytes,
-    decodeCompressedResponse: true,
-  });
+  const response = await publicHttpsFetch(url, { signal }, maxResponseBytes);
   // Provider credentials are deliberately never forwarded to media storage.
   if (!response.ok) {
     await response.body?.cancel();

@@ -1,4 +1,4 @@
-// api.files (Capability API 1.865): a package's own folder, data-folder/package-data/<package id>, through the
+// api.files (Capability API 1.866): a package's own folder, data-folder/package-data/<package id>, through the
 // platform's file store. This file decides which old folders a package may copy into it (adoptLegacyFolder).
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { DATA_FOLDERS } from "../../platform/data-layout.js";

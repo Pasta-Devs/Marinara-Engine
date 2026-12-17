@@ -24,7 +24,7 @@ const BACKED_UP_FOLDERS = {
   agentImages: "agents/images",
   connectionImages: "connections/images",
   longTermMemory: "long-term-memory",
-  // One folder per package, named for its id: the files a package keeps through api.files (Capability API 1.865).
+  // One folder per package, named for its id: the files a package keeps through api.files (Capability API 1.866).
   packageData: "package-data",
 } as const;
 

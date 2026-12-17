@@ -854,14 +854,14 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 - **Kept versions.** `versions/<id>` keeps the current version and `previousVersion`, which rollback restores when a new server runtime fails to start. Older versions, and a version a failed update was rolled back from, are deleted after an activation or an update succeeds and at startup. A package whose update waits for a restart (`restart-required`), or whose runtime has not started yet (`readiness: "pending"`), keeps every version until it has started.
 - **Never deleted:** package data (folders such as `DATA_DIR/package-data/<id>` and `DATA_DIR/long-term-memory`, and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
 
-### Capability API 1.865: package files and web routes
+### Capability API 1.866: package files and web routes
 
 A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the native app will not have (#10605), so new code uses two members that take and return only web-standard values:
 
 - `api.files`: the package's own folder, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
 
-Both are a soft seam. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.865 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
+Both are a soft seam. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.866 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
 
 ```js
 export async function activate({ api }) {
@@ -911,9 +911,9 @@ A method throws for a path that is absolute, has an empty, `.` or `..` part, con
 
 #### Move files from an old folder
 
-`api.files.adoptLegacyFolder(folder, { into })` copies a folder the package kept its files in before 1.865 into its own folder, once. `folder` is relative to the data folder, such as `long-term-memory`. `into` is a folder inside the package's folder, its top level when left out.
+`api.files.adoptLegacyFolder(folder, { into })` copies a folder the package kept its files in before 1.866 into its own folder, once. `folder` is relative to the data folder, such as `long-term-memory`. `into` is a folder inside the package's folder, its top level when left out.
 
-1. List the folder in the manifest's `legacyDataFolders` (at most 8 entries, names joined by `/`). A manifest that lists any declares capability API 1.865.
+1. List the folder in the manifest's `legacyDataFolders` (at most 8 entries, names joined by `/`). A manifest that lists any declares capability API 1.866.
 2. Call `adoptLegacyFolder` in `activate()` before the package reads or writes its files, and switch the package's reads and writes to `api.files`.
 
 The call returns `{ status, files, bytes, skipped }`:
