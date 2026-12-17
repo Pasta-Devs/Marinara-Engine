@@ -5667,18 +5667,14 @@ function movementOptions(
   const budget = rulesetMovementCostBudget(combat);
   const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
   /** What buying `cells` of a fixed step costs in actions: 0 where the walking left covers it,
-   *  undefined where it cannot be afforded. A way of moving read on its own is priced against its own
-   *  allowance, and against no more than is left of the walking as a whole. */
-  const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined =>
-    mode
-      ? rulesetMovementPurchase(
-          combat,
-          actor,
-          cells,
-          Math.min(actor.modeLeft?.[mode] ?? 0, actor.movementLeft ?? 0),
-          modes?.[mode] ?? 0,
-        )
-      : rulesetMovementPurchase(combat, actor, cells);
+   *  undefined where it cannot be afforded. A way of moving read on its own must be covered both by its
+   *  own allowance and by the walking as a whole, each bought in its own size: the larger count. */
+  const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined => {
+    const whole = rulesetMovementPurchase(combat, actor, cells);
+    if (!mode || whole === undefined) return whole;
+    const own = rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0);
+    return own === undefined ? undefined : Math.max(whole, own);
+  };
   const priced = <T extends { actions?: number }>(entry: T, actions: number | undefined): T =>
     actions ? { ...entry, actions } : entry;
   // Riding (1.496): the mount goes where they go, and getting down costs half their speed.

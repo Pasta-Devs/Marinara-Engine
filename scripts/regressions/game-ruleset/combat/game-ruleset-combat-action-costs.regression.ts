@@ -3590,6 +3590,13 @@ try {
           flier.modeLeft = { ...flier.modeLeft, fly: 8 };
           flier.movementLeft = 1;
           assert.equal(optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION)!.actions, 1);
+          // Each is bought in its own size: one purchase of the whole covers 4 cells, and the flight
+          // left already does, so a slow flight's small allowance does not ask for a second.
+          winged.board!.levelCells = 4;
+          flier.speeds = { ...flier.speeds, fly: 10 };
+          flier.modeLeft = { ...flier.modeLeft, fly: 5 };
+          flier.movementLeft = 0;
+          assert.equal(optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION)!.actions, 1);
         }
 
         // Getting up is an action of its own, not a distance.
