@@ -3324,6 +3324,71 @@ try {
     }
   }
 
+  // ── Walking that costs an action ──
+  {
+    /** The ruleset the walking cases share, as a fresh document: a five-foot cell, three actions a turn,
+     *  a reaction a round, a speed of 25, and walking that costs an action of the turn. */
+    const walkingDocument = (options: { movementCosts?: boolean } = {}) =>
+      doc((document) => {
+        document.combat.distance = { label: "ft", perCell: 5 };
+        document.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 3 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+          { id: "quick", label: "Quick", per: "turn", count: 0 },
+        ];
+        document.combat.economy.movement = { field: "speed" };
+        if (options.movementCosts !== false) document.combat.economy.movementCosts = { budget: "action" };
+        document.combat.opportunity = { budget: "reaction" };
+        document.combat.conditions.push({
+          condition: "hastened",
+          budgets: [{ budget: "quick", flat: 1 }],
+          grants: { budget: "quick", standard: ["dash"] },
+        });
+        document.sheet.live.conditions.push({ id: "hastened", label: "Hastened" });
+      });
+    const costs = (edit: (document: Record<string, any>) => void) => {
+      const document = walkingDocument();
+      edit(document);
+      return document;
+    };
+
+    const walking = accepted(walkingDocument());
+    assert.deepEqual(walking.combat?.economy.movementCosts, { budget: "action" });
+    assert.equal(accepted(walkingDocument({ movementCosts: false })).combat?.economy.movementCosts, undefined);
+
+    refused(
+      costs((d) => void (d.combat.economy.movementCosts = { budget: "nothing" })),
+      /combat\.economy\.movementCosts\.budget.*Unknown budget "nothing"/,
+    );
+    refused(
+      costs((d) => void (d.combat.economy.movementCosts = { budget: "reaction" })),
+      /combat\.economy\.movementCosts\.budget.*per "turn"/,
+    );
+    refused(
+      costs((d) => void delete d.combat.economy.movement),
+      /combat\.economy\.movementCosts.*"economy\.movement"/,
+    );
+    refused(
+      costs((d) => {
+        delete d.combat.distance;
+        delete d.combat.opportunity;
+      }),
+      /combat\.economy\.movementCosts.*"distance"/,
+    );
+    refused(
+      costs((d) => void (d.combat.economy.movementCosts = { budget: "action", extra: 1 })),
+      /movementCosts/,
+    );
+
+    // The package gate: Capability API 1.864.
+    const walkingIssue =
+      'A ruleset whose walking costs an action ("economy.movementCosts") requires schemaVersion 2 and capabilityApi 1.864 or newer';
+    assert.equal(gate(863, walkingDocument()), walkingIssue);
+    assert.doesNotMatch(gate(864, walkingDocument()) ?? "", /1\.864/);
+    assert.doesNotMatch(gate(863, walkingDocument({ movementCosts: false })) ?? "", /1\.864/);
+  }
+
   console.log("combat action costs: parse checks, the 1.856 gate, the attack penalty and action prices passed");
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
