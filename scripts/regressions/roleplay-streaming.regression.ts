@@ -42,6 +42,7 @@ import {
   resolveEchoChamberPersistedBaseline,
 } from "../../packages/client/src/lib/echo-chamber-queue.js";
 import { useAgentStore } from "../../packages/client/src/stores/agent.store.js";
+import { abortGenerationForChat, generationStopId } from "../../packages/client/src/stores/chat.store.js";
 import { advanceWeatherFrameClock } from "../../packages/client/src/lib/weather-frame-clock.js";
 import { trackerEditableText } from "../../packages/client/src/features/tracker-panel/lib/tracker-display.js";
 import { api, ApiError, StreamResumeDisconnectError } from "../../packages/client/src/lib/api-client.js";
@@ -837,6 +838,41 @@ try {
 assert.ok(capturedAbortRequest, "the shared API client should send an abort request");
 assert.equal(String(capturedAbortRequest.input), "/api/generate/abort");
 assert.equal(new Headers(capturedAbortRequest.init?.headers).get(CSRF_HEADER), CSRF_HEADER_VALUE);
+// #10955: the store's Stop names the generation its controller's request sent, so a late Stop leaves the next one
+// running; a controller whose request sent no id sends none, and the Stop stops the chat's generation as before.
+async function stopRequestFor(controller: AbortController) {
+  const sent: { input: string | URL | Request; init?: RequestInit }[] = [];
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    sent.push({ input, init });
+    return new Response(JSON.stringify({ aborted: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    await abortGenerationForChat("roleplay-stop-regression", controller);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(sent.length, 1, "a Stop sends one abort request");
+  const [request] = sent;
+  assert.equal(String(request!.input), "/api/generate/abort");
+  assert.equal(new Headers(request!.init?.headers).get(CSRF_HEADER), CSRF_HEADER_VALUE, "the Stop keeps CSRF");
+  assert.equal(controller.signal.aborted, true, "the Stop also ends the request in this tab");
+  return JSON.parse(String(request!.init?.body)) as Record<string, unknown>;
+}
+const namedGeneration = new AbortController();
+const namedStopId = generationStopId(namedGeneration);
+assert.deepEqual(
+  await stopRequestFor(namedGeneration),
+  { chatId: "roleplay-stop-regression", stopId: namedStopId },
+  "a Stop sends the stopId its generation's request sent",
+);
+assert.deepEqual(
+  await stopRequestFor(new AbortController()),
+  { chatId: "roleplay-stop-regression" },
+  "a Stop for a request that sent no stopId sends none",
+);
 
 class VisibilityDocument extends EventTarget {
   visibilityState: DocumentVisibilityState = "visible";

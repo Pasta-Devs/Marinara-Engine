@@ -112,7 +112,7 @@ import {
   type ActivationQuestionCandidate,
   type DecisionMessage,
 } from "../services/generation/agent-activation-questions.js";
-import { registerSequentialGameTasks } from "../services/game/sequential-tasks.js";
+import { queuedGameTaskStop, registerSequentialGameTasks } from "../services/game/sequential-tasks.js";
 import { loadGameWorld } from "../services/game/game-world.service.js";
 import { readMapPackPeople } from "../services/game/map-pack.service.js";
 import {
@@ -17541,7 +17541,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
    * POST /api/generate/abort
    * Explicitly abort an in-progress generation for a given chat. A `stopId` names the generation the Stop was pressed
    * for (#10955): a Stop that arrives after that one ended leaves the chat's next generation running. Without one, the
-   * Stop stops whatever generation the chat runs.
+   * Stop stops whatever generation the chat runs. A `stopId` also finds a request still waiting its turn in the chat's
+   * Game queue, which is then answered as stopped instead of run.
    */
   app.post("/abort", async (req, reply) => {
     const body = req.body as { chatId?: string; agentsOnly?: boolean; stopId?: unknown };
@@ -17554,6 +17555,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       typeof body.stopId === "string" && registeredGeneration?.stopId !== body.stopId
         ? undefined
         : registeredGeneration;
+    const queuedStop = typeof body.stopId === "string" ? queuedGameTaskStop(chatId, body.stopId) : undefined;
     const targets = [...(activeGeneration ? [activeGeneration] : []), ...agentRuns];
     const abortControllers = Array.from(
       new Set(
@@ -17562,7 +17564,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ...(activeGeneration?.agentAbortController ? [activeGeneration.agentAbortController] : []),
               ...agentRuns.map((run) => run.agentAbortController ?? run.abortController),
             ]
-          : targets.map((target) => target.abortController),
+          : [...targets.map((target) => target.abortController), ...(queuedStop ? [queuedStop] : [])],
       ),
     );
     if (abortControllers.length === 0) {
