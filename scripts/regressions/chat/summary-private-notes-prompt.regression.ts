@@ -65,6 +65,13 @@ try {
   const compiled = compileChatSummaryEntries(entries);
   assert.equal(compiled, "{{user}} reached the harbor.");
   assert.equal(buildChatSummaryPromptLayout(entries, { includeHeaders: false, historyContext }), null);
+  // Off stays off: with names passed (as every reply path now does) but no notes, headers off still gives no
+  // layout, so the prompt keeps the plain summary block it had before.
+  const withoutNotes = entries.map((entry) => ({ ...entry, privateNotes: undefined }));
+  assert.equal(
+    buildChatSummaryPromptLayout(withoutNotes, { includeHeaders: false, historyContext, characterNames: names }),
+    null,
+  );
   const source = await resolveRoleplayChatSummaryPromptSource({
     includeHeaders: false,
     chatMode: "roleplay",
