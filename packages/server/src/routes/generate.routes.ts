@@ -1493,6 +1493,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (continueTargetMessage.role !== "assistant") {
         return rejectGenerationOutput(reply, 400, { error: "Only assistant messages can be continued" });
       }
+      // Continuing a Get reply now or story answer keeps its prompt, and the replay saved after it keeps the bypass.
+      input.presenceBypass ??=
+        normalizeGenerationReplay(parseExtra(continueTargetMessage.extra).generationReplay)?.presenceBypass ?? null;
       if (
         !input.forCharacterId &&
         continueTargetMessage.characterId &&

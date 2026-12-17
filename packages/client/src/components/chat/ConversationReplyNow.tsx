@@ -70,7 +70,11 @@ export function ConversationOfflineReplyRow({
 
   const nameOf = (id: string) => {
     const character = characterMap.get(id);
-    return character?.convoDisplayName?.trim() || character?.name || "Character";
+    return (
+      character?.convoDisplayName?.trim() ||
+      character?.name ||
+      localizeUi("ui.chat.conversationreplynow.unnamedCharacter")
+    );
   };
   // The mark says who was offline then; the live status says what to show now.
   const stillOffline = characterIds.filter((id) => (statuses?.[id]?.status ?? "offline") === "offline");

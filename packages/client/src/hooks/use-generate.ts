@@ -764,10 +764,15 @@ function withoutDeletedMessages(qc: QueryClient, chatId: string, messages: Messa
   return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
 }
 
-/** Put the server's Get reply now mark on a cached message (#10980). False when the message isn't cached. */
+/**
+ * Put the server's Get reply now mark on a cached message (#10980). True only when that message is the newest one
+ * cached, the only message the row shows under; otherwise the toast stays the notice.
+ */
 function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId: string, characterIds: unknown) {
   if (!Array.isArray(characterIds)) return false;
   let found = false;
+  let newer = false;
+  let markedAt = Number.NaN;
   qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) => {
     if (!old?.pages) return old;
     return {
@@ -776,6 +781,7 @@ function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId
         page.map((message) => {
           if (message.id !== messageId) return message;
           found = true;
+          markedAt = Date.parse(message.createdAt);
           const presenceUnanswered = characterIds.filter((id): id is string => typeof id === "string");
           const extra = { ...parseMessageExtraRecord(message.extra), presenceUnanswered };
           // Saved messages carry extra as JSON text; keep the shape the cache has.
@@ -785,7 +791,10 @@ function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId
       ),
     };
   });
-  return found;
+  if (!found) return false;
+  for (const page of qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))?.pages ?? [])
+    for (const message of page) if (message.id !== messageId && Date.parse(message.createdAt) > markedAt) newer = true;
+  return !newer;
 }
 
 export function upsertPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {

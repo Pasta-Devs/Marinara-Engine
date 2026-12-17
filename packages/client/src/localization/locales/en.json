@@ -12444,6 +12444,7 @@
   "ui.chat.conversationreplynow.haveNotReplied": "{{names}} haven't replied yet",
   "ui.chat.conversationreplynow.isOffline": "{{name}} is offline",
   "ui.chat.conversationreplynow.replyWhenBack": "they'll reply when they're back",
+  "ui.chat.conversationreplynow.unnamedCharacter": "Character",
   "ui.chat.conversationstartaction.changeWhoStartsHere": "Change who starts context here",
   "ui.chat.conversationstartaction.chooseWhoStartsHere": "Choose whose context starts at this message",
   "ui.chat.conversationstartaction.newStartForAll": "New Start: All",

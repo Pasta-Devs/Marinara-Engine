@@ -206,6 +206,15 @@ try {
     "regenerating keeps the story prompt",
   );
 
+  // Continuing it keeps the story prompt too.
+  const storyContinued = await turn(story.chatId, { continueMessageId: storyAgain.last?.id });
+  assert(storyContinued.prompt, "a continued story text asks the model");
+  assert.doesNotMatch(
+    storyContinued.prompt,
+    /schedule today|The current time and date/u,
+    "continuing keeps the story prompt",
+  );
+
   // A status set by hand stays in a story text; the schedule's activity under it doesn't.
   const busy = await turn(await conversation(ivy.id), { userMessage: "Lunch?", presenceBypass: "story" });
   assert(busy.prompt, "busy by hand still answers a text from a Roleplay");
