@@ -1,15 +1,9 @@
-import { stat } from "node:fs/promises";
 import type { ImageGenRequest } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { resolveInside } from "../../utils/security.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { DECISION_MEDIA_LIMITS, resizeDecisionPicture } from "../decision/decision-media.js";
 import { pictureFileDataUrl } from "../decision/picture-decisions.js";
-import {
-  GALLERY_DIR,
-  MAX_FILE_IMAGE_BYTES,
-  MAX_FILE_IMAGE_PIXELS,
-  type SavedImageGenResult,
-} from "./generated-image-files.js";
+import { MAX_FILE_IMAGE_BYTES, MAX_FILE_IMAGE_PIXELS, type SavedImageGenResult } from "./generated-image-files.js";
 import { generateAndSaveGalleryImage, removeSavedImageFromDisk } from "./image-generation.js";
 
 /** Own generated files until their gallery rows exist. Failed writes and unselected pictures are removed. */
@@ -46,8 +40,11 @@ export function createPendingGalleryImages(chatId: string) {
 
 export async function generatedGalleryPictureDataUrl(image: SavedImageGenResult): Promise<string | null> {
   try {
-    const path = resolveInside(GALLERY_DIR, image.filePath);
-    const { size } = await stat(path);
+    const gallery = openMediaStore("gallery");
+    const path = gallery.pathOf(image.filePath);
+    const file = await gallery.stat(image.filePath);
+    if (!file) throw new Error("The generated picture's file is missing");
+    const { size } = file;
     if (size > MAX_FILE_IMAGE_BYTES) return null;
     if (size <= DECISION_MEDIA_LIMITS.imageBytes) return pictureFileDataUrl(path);
     // The decision model needs only a preview. Keep the original pixels and file for the gallery.

@@ -390,6 +390,10 @@ try {
   const mislabelled = stageImageToDisk("chat", converted.base64, "png");
   assert.match(mislabelled.filePath, /\.webp$/, "staged WebP bytes labelled PNG get .webp");
   mislabelled.compensate();
+  // An extension that climbs out of the staging folder is refused before anything is written, so the sweep never
+  // misses a staged file.
+  assert.throws(() => stageImageToDisk("chat", "AA==", "png/../../x"), /escapes/);
+  assert.deepEqual(readdirSync(join(directory, "gallery", ".staging")), ["noodle"], "nothing staged beside noodle");
 
   // A stored preference is reloaded at startup, rather than relying on the browser sending it per request.
   applyGeneratedImageFormatUiSettingsValue(null);

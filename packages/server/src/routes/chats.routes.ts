@@ -29,14 +29,11 @@ import {
   validateChatVariableName,
   createChatSchema,
   createMessageSchema,
-  appendChatSummaryEntryToMetadata,
   clampChatSummaryPreviousCount,
-  normalizeChatSummaryPrivateNotes,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
   normalizeChatSummaryEntries,
   normalizeSummaryReadBehind,
-  normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
   normalizeChatSummaryContextSources,
   coerceGameStateTextValue,
@@ -75,7 +72,6 @@ import {
 } from "@marinara-engine/shared";
 import type {
   Chat,
-  ChatSummaryEntry,
   Lorebook,
   LorebookEntry,
   RulesetLiveStates,
@@ -119,7 +115,6 @@ import { clearChatActivity, recordUserReaction } from "../services/conversation/
 import { storyChatIdOf } from "../services/conversation/story-link.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
-import { newId } from "../utils/id-generator.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
@@ -143,10 +138,7 @@ import { collectCapabilityLorebookClaims } from "../services/capability-packages
 import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
-import {
-  clampRoleplaySummaryMaxTokens,
-  normalizeChatSummaryTitle,
-} from "../services/generation/roleplay-summary-runtime.js";
+import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
 import {
   PersonaDmError,
   findPersonaDmPartners,
@@ -218,10 +210,12 @@ import {
   type SummaryEntriesPatchBody,
   patchConversationSummaries,
   patchChatSummaryEntries,
+  commitChatSummaryApproval,
   chatSummaryBacklog,
 } from "../services/chat-summary/summary-entries.js";
 import { summaryVectorStatus, vectorizeChatSummaries } from "../services/chat-summary/summary-vectors.js";
 import { backfillConversationSummaries, generateChatSummary } from "../services/chat-summary/summary-generation.js";
+import { staleSummaryEntryIds, resummarizeSummaryEntry } from "../services/chat-summary/summary-stale.js";
 import { peekChatPrompt, type PeekPromptBody } from "../services/prompt/peek-prompt.js";
 import {
   type ChatRow,
@@ -1327,78 +1321,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     if (body.kind === "summary_update") {
       const payload = isRecord(body.payload) ? body.payload : {};
-      // Mapped to character ids when the proposal was made (#10960).
-      const summaryPrivateNotes = normalizeChatSummaryPrivateNotes(payload.privateNotes);
-      const messageIds = Array.isArray(payload.messageIds)
-        ? payload.messageIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
-        : [];
-      const messageCount =
-        typeof payload.messageCount === "number" && Number.isFinite(payload.messageCount)
-          ? Math.max(1, Math.trunc(payload.messageCount))
-          : messageIds.length || undefined;
-      const promptTemplateId =
-        typeof payload.promptTemplateId === "string" && payload.promptTemplateId.trim()
-          ? payload.promptTemplateId.trim()
-          : null;
-      const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
-      const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
-      const rangeStartIndex =
-        typeof payload.rangeStartIndex === "number" &&
-        Number.isInteger(payload.rangeStartIndex) &&
-        payload.rangeStartIndex > 0
-          ? payload.rangeStartIndex
-          : undefined;
-      const rangeEndIndex =
-        typeof payload.rangeEndIndex === "number" &&
-        Number.isInteger(payload.rangeEndIndex) &&
-        payload.rangeEndIndex > 0
-          ? payload.rangeEndIndex
-          : undefined;
-      let combined: string | null = text;
-      let createdEntry: ChatSummaryEntry | null = null;
-      let summaryEntries: ChatSummaryEntry[] = [];
-      const updated = await storage.patchMetadata(
-        req.params.id,
-        (freshMeta) => {
-          const now = new Date().toISOString();
-          const result = appendChatSummaryEntryToMetadata(
-            freshMeta,
-            {
-              kind: "rolling",
-              origin: "automated",
-              sourceMode: "agent",
-              ...(summaryTitle ? { title: summaryTitle } : {}),
-              ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
-              content: text,
-              ...(summaryPrivateNotes.length > 0 ? { privateNotes: summaryPrivateNotes } : {}),
-              enabled: true,
-              ...(messageCount ? { messageCount } : {}),
-              ...(rangeStartIndex ? { rangeStartIndex } : {}),
-              ...(rangeEndIndex ? { rangeEndIndex } : {}),
-              ...(messageIds.length > 0 ? { messageIds } : {}),
-              promptTemplateId,
-              createdAt: now,
-              updatedAt: now,
-            },
-            { createId: newId, now },
-          );
-          combined = result.summary;
-          createdEntry = result.entry;
-          summaryEntries = result.entries;
-          return {
-            summary: result.summary,
-            summaryEntries: result.entries,
-          };
-        },
-        { withSummaryEntries: true },
-      );
-      if (!updated) return notFound(reply, "Chat not found");
-      // Auto-hide is intentionally NOT applied on the approval-gated commit path:
-      // the proposal's messageIds/ordering are captured at proposal time but the
-      // entry commits later, so hiding here could target a drifted snapshot.
-      // Approval-gated chats hide via the manual popover toggle; only the inline
-      // auto-summary path (no approval delay) auto-hides.
-      return { ok: true, summary: combined, entry: createdEntry, entries: summaryEntries };
+      return answerChatRequest(reply, () => commitChatSummaryApproval(storage, req.params.id, text, payload));
     }
 
     if (body.kind === "lorebook_update") {
@@ -3072,6 +2995,28 @@ export async function chatsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/branch", async (req, reply) => {
     return answerChatRequest(reply, () => branchChat(app.db, storage, req.params.id, req.body));
   });
+
+  app.get<{ Params: { id: string } }>("/:id/summary-entries/stale", async (req, reply) => {
+    return answerChatRequest(reply, () => staleSummaryEntryIds(storage, req.params.id));
+  });
+
+  app.post<{ Params: { id: string; entryId: string } }>(
+    "/:id/summary-entries/:entryId/resummarize",
+    async (req, reply) => {
+      const signal = createChatSummaryAbortTracker(reply);
+      return answerChatRequest(reply, async () => {
+        const result = await resummarizeSummaryEntry(
+          app.db,
+          storage,
+          req.params.id,
+          req.params.entryId,
+          req.body,
+          signal,
+        );
+        return result ?? reply;
+      });
+    },
+  );
 
   // Generate Summary
   // Calls the LLM to produce a rolling summary from the chat history,
