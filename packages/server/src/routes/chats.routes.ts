@@ -3997,10 +3997,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       let afterText = false;
       for (const row of await storage.listMessages(req.params.chatId)) {
         if (row.role === "user") afterText = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true;
-        else if (row.role === "assistant" && afterText) {
+        // Only the first answer after the text holds its card. Rows holding only commands come before it and hold none
+        // (picking such a swipe already took its card back), so they are skipped.
+        else if (row.role === "assistant" && afterText && parseExtra(row.extra).commandOnly !== true) {
           if (chosen.has(row.id)) replies.push(row);
-          // Only the first answer after the text holds its card; rows holding only commands come before it.
-          if (parseExtra(row.extra).commandOnly !== true) afterText = false;
+          afterText = false;
         }
       }
       const syncedStoryChatIds = new Set<string>();
