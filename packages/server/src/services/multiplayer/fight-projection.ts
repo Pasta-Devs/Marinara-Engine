@@ -9,6 +9,7 @@ import {
   type MultiplayerFight,
   utf8ByteLength,
 } from "@marinara-engine/shared";
+import { MARINARA_REASONING_KIND } from "../game/combat-director.service.js";
 import { legacyFightOptions } from "./legacy-snapshot.js";
 
 /** The most a fight may take of a guest's snapshot, so the room's messages still fit beside it. */
@@ -205,8 +206,10 @@ function classicFight(anchor: string, view: DirectedCombatView): MultiplayerFigh
     prompt: null,
     deploy: null,
     log: view.log
-      .filter((entry) =>
-        ["attack", "damage", "heal", "skill", "defend", "reaction", "interrupted", "move"].includes(entry.kind),
+      .filter(
+        ({ kind }) =>
+          ["action", "attack", "damage", "heal", "skill", "defend", "reaction", "interrupted", "move"].includes(kind) ||
+          (kind.startsWith("marinara:") && kind !== MARINARA_REASONING_KIND),
       )
       .slice(-16)
       .map((entry) => entry.text.trim().slice(0, 300))
@@ -325,7 +328,7 @@ export function projectMultiplayerFight(
       };
     }),
     grid,
-    options: over ? [] : options.slice(0, 60),
+    options: over ? [] : options,
     ...(hands.length ? { hands: hands.slice(0, 60) } : {}),
     prompt: !over && window && options.length ? (window.label ?? "").slice(0, 300) || "Your answer" : null,
     deploy:
@@ -341,10 +344,14 @@ export function projectMultiplayerFight(
 }
 
 function boundedFight(projected: MultiplayerFight): MultiplayerFight | null {
-  const parsed = multiplayerFightSchema.safeParse(projected);
+  const parsed = multiplayerFightSchema.safeParse({ ...projected, options: projected.options.slice(0, 60) });
   if (!parsed.success) return null;
-  // A board too big to send leaves its cells out; the fight still reads as a list.
   if (utf8ByteLength(JSON.stringify(parsed.data)) <= MULTIPLAYER_FIGHT_BYTES) return parsed.data;
+  // A forced move can carry hundreds of cells per target. Retry the full menu
+  // without those moves so ordinary choices beyond the first 60 still fit.
+  if (parsed.data.options.some((option) => option.destinations))
+    return boundedFight({ ...projected, options: projected.options.filter((option) => !option.destinations) });
+  // A board too big to send leaves its cells out; the fight still reads as a list.
   const listed = {
     ...parsed.data,
     grid: null,

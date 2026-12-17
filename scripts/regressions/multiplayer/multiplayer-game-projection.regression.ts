@@ -48,6 +48,11 @@ assert.ok(
 assert.equal(gameNarrationForParticipant("[Guide][thought: truncated secret", room, "host_fixture"), "");
 const publicLine = 'A sigh (thought so). [Guide] [main]: "Come on." [choices: Speech | Thought | Exit]';
 assert.equal(gameNarrationForParticipant(publicLine, room, null), publicLine);
+for (const name of ["Whisper", "Thought"]) {
+  const spoken = `[${name}] [main]: The bell rings.`;
+  assert.equal(gameNarrationForParticipant(spoken, room, null), spoken);
+  assert.equal(gameNarrationForParticipant(`[${name}] [whisper:Rowan]: Secret`, room, "host_fixture", audience), "");
+}
 const publicReturn = "[Thistle](/main): The ferry is here.";
 const privatePassage = "[Guide](/whisper:Rowan): Hide the key.\nKeep this quiet.";
 for (const viewer of ["host_fixture", null]) {
@@ -500,6 +505,25 @@ assert.equal(
   });
   assert.equal(grid.adventure?.map?.party, 1);
   assert.equal(grid.adventure?.map?.points.length, 2);
+  const large = projectMultiplayerGame({
+    ...turn,
+    metadata: {
+      gameMap: {
+        type: "grid",
+        partyPosition: { x: 12, y: 12 },
+        cells: Array.from({ length: 169 }, (_, index) => ({
+          x: index % 13,
+          y: Math.floor(index / 13),
+          label: String(index),
+          discovered: index !== 154,
+        })),
+      },
+    },
+  }).adventure!.map!;
+  assert.equal(large.points.length, 144);
+  assert.equal(large.points[large.party!]!.label, "168");
+  assert.ok(["155", "167"].every((label) => large.points.some((point) => point.label === label)));
+  assert.ok(!large.points.some((point) => point.label === "154"));
   assert.equal(grid.adventure?.qte, undefined, "a malformed timer cannot strand the room");
 }
 {

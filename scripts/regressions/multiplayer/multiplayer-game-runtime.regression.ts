@@ -235,6 +235,119 @@ try {
     "the existing generation commit binds Game whisper audiences to participant IDs",
   );
   assert.deepEqual(introExtra.multiplayerActor, { id: null, name: "GM", role: "gm" });
+  // A crash between saving the GM reply and applying it must not change who
+  // receives the welcome, use an edited command, or run the provider again.
+  {
+    const { saveRoomGameReply } =
+      await import("../../../packages/server/src/services/multiplayer/pending-game-reply.js");
+    const { createMultiplayerRoomStore } =
+      await import("../../../packages/server/src/services/multiplayer/room-store.js");
+    for (const recovery of ["opening", "resume", "deleted", "stop", "invalid"] as const) {
+      const fixture = await chats.create({ name: "Pending effects", mode: "game", characterIds: [] });
+      assert.ok(fixture);
+      const id = fixture.id;
+      const store = createMultiplayerRoomStore(db, id, room.roomId, room.epoch);
+      const cards = openingCards.map(({ marinara: _progression, ...card }) => card);
+      const round =
+        recovery === "opening"
+          ? null
+          : {
+              id: "round_original",
+              number: 1,
+              phase: "resolving",
+              requiredParticipantIds: room.participants.map((p) => p.id),
+              submissions: {},
+              resolutionId: claim.operationId,
+            };
+      await chats.patchMetadata(id, {
+        gameSetupConfig: { marinaraClasses: true },
+        gameCharacterCards: cards,
+        gameSessionStatus: "active",
+        multiplayer: {
+          ...room,
+          round,
+          revision: 1,
+          generation: "running",
+          generations: 1,
+          maxGenerations: 1,
+          receipts: [],
+        },
+      });
+      const policy = resolveRoomGenerationPolicy(id, (await store.read()).metadata, [], claim)!;
+      const save = () =>
+        runWithRoomGeneration(policy, () =>
+          saveRoomGameReply(db, policy, async (tx) => {
+            const content = '[mrpg_join: character="Rowan" level="7" sister="hexer" stats="luck+4"]';
+            return {
+              savedMsg: (await tx.createMessage({ chatId: id, characterId: null, role: "assistant", content }))!,
+              fullResponse: content,
+            };
+          }),
+        );
+      const { savedMsg } = await save();
+      const current = async () => (await store.read()).metadata as Record<string, any>;
+      assert.equal((await current()).multiplayerGamePending.messageId, savedMsg.id);
+      if (recovery === "deleted") await chats.removeMessage(savedMsg.id);
+      else await chats.updateMessageContent(savedMsg.id, '[mrpg_join: character="Rowan" stats="luck+1"]');
+      await chats.createMessage({
+        chatId: id,
+        characterId: null,
+        role: "assistant",
+        content: "A newer, unrelated reply.",
+      });
+      if (recovery === "invalid") {
+        await chats.patchMetadata(id, { gameNpcs: [null] });
+        await store.stop();
+        assert.equal((await store.read()).room.status, "ended");
+        assert.match((await chats.listMessages(id)).at(-1)!.content, /pending effects were cancelled/);
+        continue;
+      }
+      if (recovery === "stop") {
+        // A fresh coordinator uses this same stop path at process startup.
+        await createMultiplayerRoomStore(db, id, room.roomId, room.epoch).stop();
+        assert.equal((await store.read()).room.status, "ended");
+      } else if (recovery === "opening") {
+        await runtime.runGameStart({ chatId: id, config }, claim, async () =>
+          assert.fail("pending opening cannot regenerate"),
+        );
+      } else {
+        await store.finishGeneration({ ...claim, roundId: round!.id }, false);
+        if (recovery === "deleted") {
+          await assert.rejects(store.resume(), { code: "missing-reply" });
+          await assert.rejects(store.retry(), { code: "missing-reply" });
+          assert.equal((await store.read()).room.status, "paused");
+          await store.stop();
+          assert.match((await chats.listMessages(id)).at(-1)!.content, /pending effects were cancelled/);
+          continue;
+        }
+        await store.kick("guest_fixture");
+        await assert.rejects(
+          store.admit({
+            ...room.participants[1]!,
+            id: "guest_replacement",
+            joinsNextRound: false,
+            lastSequence: -1,
+          } as never),
+          { code: "identity-conflict" },
+        );
+        const retry = await store.retry();
+        assert.ok(retry?.effectsOnly);
+        await runtime.finishGameTurn(id, retry);
+        assert.equal((await store.read()).room.generations, 1);
+        await store.finishGeneration(retry, false, true);
+        const boundary = await store.resume();
+        assert.ok(boundary?.effectsOnly);
+        assert.deepEqual(await runtime.finishGameTurn(id, boundary), { applied: false });
+      }
+      const result = await current();
+      assert.equal(result.multiplayerGamePending, null);
+      assert.deepEqual(result.multiplayerGameAppliedMessages, [savedMsg.id]);
+      assert.deepEqual(
+        result.gameCharacterCards.find((c: any) => c.multiplayerParticipantId === "guest_fixture").marinara.statBonus,
+        { luck: 4 },
+      );
+    }
+  }
   {
     const { applyRoomGameItemHeld, roomItemControl, roomGearExchangeHeld } =
       await import("../../../packages/server/src/services/multiplayer/game-items.js");
@@ -499,6 +612,7 @@ try {
     payload: { chatId: chat.id, name: "Rowan" },
   });
   assert.equal(directJoin.statusCode, 409, "a second screen cannot replay a welcome outside the room claim");
+  assert.match(directJoin.body, /coordinated by the active host room/u);
   for (const route of ["start", "setup"]) {
     const denied = await app.inject({ method: "POST", url: `/api/game/${route}`, payload: { chatId: chat.id } });
     assert.equal(denied.statusCode, 409, "live room Games cannot be driven by the single-player controller");

@@ -43,6 +43,7 @@ import {
 } from "./room-store.js";
 import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from "./room-projection.js";
 import { requestMultiplayerPeer } from "./peer-client.js";
+import { pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "./peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
@@ -472,6 +473,10 @@ export class MultiplayerService {
           tls,
           port: Number(origin.port || 443),
           enabled: () => this.options.available && this.enabled && this.host === host && !host.abort.signal.aborted,
+          canUploadScene: (token) => {
+            const session = host.sessions.get(hash(token).toString("hex"));
+            return host.scene.guests && session?.status === "approved" && session.expiresAt > Date.now();
+          },
           handle: (message, context) => this.receive(host, message, context),
         });
         this.replaceInvite(host, roomId);
@@ -1036,12 +1041,13 @@ export class MultiplayerService {
   }
   private async startGame(host: Host, action: GameStartAction) {
     if (!this.game || !this.runner) throw new MultiplayerError("unavailable");
-    const claim = await host.store.change((room, _chats, chat) => {
+    const claim = await host.store.change(async (room, chats, chat) => {
+      const pending = pendingGameReply(record(chat.metadata));
       if (
         chat.mode !== "game" ||
         room.status !== "lobby" ||
         room.generation === "running" ||
-        room.generations >= room.maxGenerations
+        (!pending && room.generations >= room.maxGenerations)
       )
         throw new MultiplayerError("busy");
       // The Players roster is authoritative, including removals made after the setup wizard.
@@ -1049,7 +1055,9 @@ export class MultiplayerService {
       room.status = "active";
       room.generation = "running";
       room.generationOperationId = newId();
-      room.generations++;
+      if (pending && !(await savedGameMessage(chats, host.chatId, pending)))
+        throw new MultiplayerError("missing-reply");
+      if (!pending) room.generations++;
       return { roomId: room.roomId, epoch: room.epoch, operationId: room.generationOperationId, roundId: null };
     });
     this.launch(host, claim, async (signal) => {

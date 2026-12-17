@@ -1,8 +1,11 @@
 import { createContext } from "react";
-import type { MultiplayerHostAction, MultiplayerStoredRoom } from "@marinara-engine/shared";
+import type { MultiplayerHostAction } from "@marinara-engine/shared";
 
-/** A host's whole-roster save must match the room the draft was read from, even after a poll. */
-export type HostSheetBase = Pick<MultiplayerStoredRoom, "roomId" | "revision">;
+/** Only the fields the host's editor replaces form its base. A pass never changes these. */
+export interface HostSheetBase {
+  roomId: string;
+  expected: Record<string, unknown>;
+}
 
 export type HostTurn = string | { stackId: string; more?: number; lasts?: number };
 

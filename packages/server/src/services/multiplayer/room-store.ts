@@ -7,11 +7,13 @@ import type {
   MultiplayerStoredRound,
 } from "@marinara-engine/shared";
 import { normalizeCharacterLookupName, normalizeGameInventoryStacks } from "@marinara-engine/shared";
+import { logger } from "../../lib/logger.js";
 import type { DB } from "../../db/connection.js";
 import { ItemUseRefused, useGameRulesetItemHeld } from "../game/game-item-use.service.js";
 import { loadGameRulesetSheetContext } from "../game/ruleset-sheet-turn.service.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { record } from "./room-projection.js";
 import { roomPlayerCommand } from "./player-commands.js";
 import {
@@ -529,7 +531,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         else if (room.round?.id === completed.roundId) {
           if (success) await advanceRound(room, transaction);
           else {
-            if (effectsPending) room.round.effectsPending = true;
+            if (effectsPending || pendingGameReply(record(chat.metadata))) room.round.effectsPending = true;
             room.round.phase = "interrupted";
             room.status = "paused";
           }
@@ -558,11 +560,15 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async resume() {
-      return change(async (room, chats, _chat, transaction) => {
+      return change(async (room, chats, chat, transaction) => {
         if (room.status !== "paused") throw new MultiplayerError("busy");
         if (room.generation === "running") throw new MultiplayerError("busy");
         room.status = "active";
-        if (room.round?.effectsPending) return claim(room);
+        if (room.round?.effectsPending) {
+          const pending = pendingGameReply(record(chat.metadata));
+          if (pending && !(await savedGameMessage(chats, chatId, pending))) throw new MultiplayerError("missing-reply");
+          return claim(room);
+        }
         // Explicit resume acknowledges ambiguous partial effects; move forward without replaying actions.
         if (room.round?.phase === "interrupted") await advanceRound(room, transaction);
         room.generation = "idle";
@@ -574,7 +580,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
      *  both players' actions to Resume). Only while the Game Master wrote nothing of it, so nothing it
      *  did is done twice: its actions, or a pause notice after them, are still the newest messages. */
     async retry() {
-      return change(async (room, chats) => {
+      return change(async (room, chats, chat) => {
         // At the generation limit claim() cannot start it; refuse before the room is left active with nothing to run.
         if (
           room.status !== "paused" ||
@@ -584,6 +590,8 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         )
           throw new MultiplayerError("busy");
         if (room.round.effectsPending) {
+          const pending = pendingGameReply(record(chat.metadata));
+          if (pending && !(await savedGameMessage(chats, chatId, pending))) throw new MultiplayerError("missing-reply");
           room.status = "active";
           return claim(room);
         }
@@ -597,21 +605,61 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async stop() {
-      return change(async (room, chats) => {
-        const round = room.round;
-        // A resolving or interrupted round has already written its moves.
-        if (round?.phase === "collecting") {
-          for (const participant of room.participants) {
-            const move = round.submissions[participant.id];
-            if (move?.itemResult) await appendSubmission(chats, participant, move);
+      let failedReply: string | undefined;
+      const endRoom = () =>
+        change(async (room, chats, chat, tx) => {
+          const metadata = record(chat.metadata);
+          const pending = pendingGameReply(metadata);
+          if (pending && chat.mode === "game") {
+            if (failedReply !== pending.messageId && (await savedGameMessage(chats, chatId, pending))) {
+              try {
+                const { applyRoomGameTurn } = await import("./game-runtime.js");
+                await applyRoomGameTurn(
+                  tx,
+                  chatId,
+                  metadata,
+                  room.characters.map((one) => one.id),
+                );
+              } catch (error) {
+                failedReply = pending.messageId;
+                throw error;
+              }
+            } else {
+              // Lost narration or an invalid saved turn must not block Engine startup.
+              await chats.createMessage({
+                chatId,
+                characterId: null,
+                role: "narrator",
+                content: failedReply
+                  ? "The room ended without applying the saved Game Master reply. Its pending effects were cancelled."
+                  : "The Game Master reply was missing when the room ended. Its pending effects were cancelled.",
+              });
+              await chats.patchMetadata(chatId, { multiplayerGamePending: null }, { metadataQueueHeld: true });
+            }
           }
-        }
-        room.status = "ended";
-        room.pendingResponse = false;
-        room.generationOperationId = null;
-        if (room.generation === "running") room.generation = "failed";
-        if (round) round.phase = "interrupted";
-      });
+          const round = room.round;
+          if (round) delete round.effectsPending;
+          // A resolving or interrupted round has already written its moves.
+          if (round?.phase === "collecting") {
+            for (const participant of room.participants) {
+              const move = round.submissions[participant.id];
+              if (move?.itemResult) await appendSubmission(chats, participant, move);
+            }
+          }
+          room.status = "ended";
+          room.pendingResponse = false;
+          room.generationOperationId = null;
+          if (room.generation === "running") room.generation = "failed";
+          if (round) round.phase = "interrupted";
+        });
+      try {
+        await endRoom();
+      } catch (error) {
+        if (!failedReply) throw error;
+        // The entire failed effects transaction has rolled back.
+        logger.warn({ err: error }, "[multiplayer] Could not settle a saved turn on shutdown");
+        await endRoom();
+      }
     },
   };
 }

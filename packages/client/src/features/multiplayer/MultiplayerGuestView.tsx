@@ -511,7 +511,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
         />
       )}
 
-      {playersOpen && snapshot ? (
+      {playersOpen && snapshot && (
         <section id={playersId} aria-label={labels.players} className="min-h-0 flex-1 overflow-y-auto p-3">
           <h2 className="mb-3 text-sm font-semibold">{labels.players}</h2>
           <ul className="divide-y divide-[var(--border)]">
@@ -559,124 +559,122 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           </ul>
           <p className="mt-5 text-xs leading-relaxed text-[var(--muted-foreground)]">{labels.textOnly}</p>
         </section>
-      ) : showingCharacter ? null : (
-        <section
-          ref={transcriptRef}
-          aria-label={labels.modes[snapshot?.mode ?? "conversation"]}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4"
-          onScroll={(event) => {
-            const transcript = event.currentTarget;
-            followingLatestRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 80;
-          }}
-        >
-          {!snapshot?.messages.length && (
-            <p className="mx-auto max-w-prose py-8 text-center text-sm text-[var(--muted-foreground)]">
-              {snapshot ? labels.emptyMessages : phaseText}
-            </p>
-          )}
-          <ol className={cn("space-y-4", isGame && "mx-auto max-w-prose")}>
-            {snapshot?.messages.map((message) => {
-              const isSelf = message.actorId === snapshot.selfId;
-              // The server sets the host flag, so a look-alike persona name cannot borrow it.
-              const fromHost =
-                message.kind === "user" &&
-                snapshot.players.some((player) => player.isHost && player.id === message.actorId);
-              const bubble = snapshot.mode === "conversation" && message.kind !== "event";
-              return (
-                <li key={message.id} className={cn("flex min-w-0", isSelf && bubble && "justify-end")}>
-                  <article
-                    className={cn(
-                      "mari-message-body min-w-0 max-w-prose",
-                      bubble
-                        ? "max-w-[90%] rounded-2xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 sm:max-w-[80%]"
-                        : "w-full py-1",
-                      message.kind === "event" && "text-[var(--muted-foreground)]",
+      )}
+      <section
+        hidden={playersOpen || showingCharacter}
+        ref={transcriptRef}
+        aria-label={labels.modes[snapshot?.mode ?? "conversation"]}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4"
+        onScroll={(event) => {
+          const transcript = event.currentTarget;
+          followingLatestRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 80;
+        }}
+      >
+        {!snapshot?.messages.length && (
+          <p className="mx-auto max-w-prose py-8 text-center text-sm text-[var(--muted-foreground)]">
+            {snapshot ? labels.emptyMessages : phaseText}
+          </p>
+        )}
+        <ol className={cn("space-y-4", isGame && "mx-auto max-w-prose")}>
+          {snapshot?.messages.map((message) => {
+            const isSelf = message.actorId === snapshot.selfId;
+            // The server sets the host flag, so a look-alike persona name cannot borrow it.
+            const fromHost =
+              message.kind === "user" &&
+              snapshot.players.some((player) => player.isHost && player.id === message.actorId);
+            const bubble = snapshot.mode === "conversation" && message.kind !== "event";
+            return (
+              <li key={message.id} className={cn("flex min-w-0", isSelf && bubble && "justify-end")}>
+                <article
+                  className={cn(
+                    "mari-message-body min-w-0 max-w-prose",
+                    bubble
+                      ? "max-w-[90%] rounded-2xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 sm:max-w-[80%]"
+                      : "w-full py-1",
+                    message.kind === "event" && "text-[var(--muted-foreground)]",
+                  )}
+                >
+                  <p className="mari-message-meta mb-1 break-words text-xs font-semibold">
+                    {message.actorName}
+                    {fromHost && <span className="ml-2 font-normal text-[var(--muted-foreground)]">{labels.host}</span>}
+                    {isSelf && <span className="ml-2 font-normal">{labels.you}</span>}
+                  </p>
+                  <p className="mari-message-content whitespace-pre-wrap break-words text-sm leading-relaxed">
+                    {message.kind === "event" && message.event ? (
+                      <>
+                        {eventLabels[message.event.type]}
+                        {message.event.targetName && <> · {message.event.targetName}</>}
+                      </>
+                    ) : isGame && (message.kind === "narrator" || message.kind === "assistant") ? (
+                      message.text.replace(
+                        /^\[([^\]\n]+)\][ \t]*\[(?:main|side|extra|action)\][ \t]*(?:(?:\[[^\]\n]+\][ \t]*)?:[ \t]*)?/gimu,
+                        (_, name: string) => (/^narrator$/iu.test(name) ? "" : `${name}: `),
+                      )
+                    ) : (
+                      message.text
                     )}
-                  >
-                    <p className="mari-message-meta mb-1 break-words text-xs font-semibold">
-                      {message.actorName}
-                      {fromHost && (
-                        <span className="ml-2 font-normal text-[var(--muted-foreground)]">{labels.host}</span>
-                      )}
-                      {isSelf && <span className="ml-2 font-normal">{labels.you}</span>}
-                    </p>
-                    <p className="mari-message-content whitespace-pre-wrap break-words text-sm leading-relaxed">
-                      {message.kind === "event" && message.event ? (
-                        <>
-                          {eventLabels[message.event.type]}
-                          {message.event.targetName && <> · {message.event.targetName}</>}
-                        </>
-                      ) : isGame && (message.kind === "narrator" || message.kind === "assistant") ? (
-                        message.text.replace(
-                          /^\[([^\]\n]+)\][ \t]*\[(?:main|side|extra|action)\][ \t]*(?:(?:\[[^\]\n]+\][ \t]*)?:[ \t]*)?/gimu,
-                          (_, name: string) => (/^narrator$/iu.test(name) ? "" : `${name}: `),
-                        )
-                      ) : (
-                        message.text
-                      )}
-                    </p>
-                    {!!message.reactions?.length && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {message.reactions.map((reaction, index) => (
-                          <span
-                            key={index}
-                            aria-label={formatLabel(labels.reactionBy, {
-                              emoji: reaction.emoji,
-                              names: reaction.by.join(", "),
-                            })}
-                            title={formatLabel(labels.reactionBy, {
-                              emoji: reaction.emoji,
-                              names: reaction.by.join(", "),
-                            })}
-                            className="inline-flex max-w-full items-center gap-1 break-words rounded-full border border-[var(--border)] px-2 py-1 text-xs"
-                          >
-                            <span className="min-w-0 break-words">{reaction.emoji}</span>
-                            <span>{reaction.by.length}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                </li>
-              );
-            })}
-          </ol>
-          {isGame &&
-            round &&
-            adventure &&
-            !fighting &&
-            !ownSubmission &&
-            round.phase === "collecting" &&
-            round.requiredParticipantIds.includes(snapshot.selfId) && (
-              <div className="mx-auto mt-3 max-w-prose space-y-3">
-                {adventure.qte && (
-                  <MultiplayerGuestQte
-                    key={"qte-" + round.id}
-                    qte={adventure.qte}
-                    labels={labels}
-                    disabled={!canSend || pending || !!draft.trim()}
-                    onResult={submitText}
-                  />
-                )}
-                <MultiplayerGuestChallenges
-                  key={round.id}
-                  roundId={round.id}
+                  </p>
+                  {!!message.reactions?.length && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {message.reactions.map((reaction, index) => (
+                        <span
+                          key={index}
+                          aria-label={formatLabel(labels.reactionBy, {
+                            emoji: reaction.emoji,
+                            names: reaction.by.join(", "),
+                          })}
+                          title={formatLabel(labels.reactionBy, {
+                            emoji: reaction.emoji,
+                            names: reaction.by.join(", "),
+                          })}
+                          className="inline-flex max-w-full items-center gap-1 break-words rounded-full border border-[var(--border)] px-2 py-1 text-xs"
+                        >
+                          <span className="min-w-0 break-words">{reaction.emoji}</span>
+                          <span>{reaction.by.length}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+        {isGame &&
+          round &&
+          adventure &&
+          !fighting &&
+          !ownSubmission &&
+          round.phase === "collecting" &&
+          round.requiredParticipantIds.includes(snapshot.selfId) && (
+            <div className="mx-auto mt-3 max-w-prose space-y-3">
+              {adventure.qte && (
+                <MultiplayerGuestQte
+                  key={"qte-" + round.id}
+                  qte={adventure.qte}
                   labels={labels}
                   disabled={!canSend || pending || !!draft.trim()}
                   onResult={submitText}
                 />
-              </div>
-            )}
-          {!!choices?.length && !fighting && (
-            <section aria-label={labels.gameChoices} className="mx-auto mt-5 max-w-prose">
-              <h2 className="mb-2 text-xs font-medium text-[var(--muted-foreground)]">{labels.gameChoices}</h2>
-              <div className="flex flex-wrap gap-2">
-                {choices.map((choice, index) => draftButton(choice, choice, index))}
-              </div>
-            </section>
+              )}
+              <MultiplayerGuestChallenges
+                key={round.id}
+                roundId={round.id}
+                labels={labels}
+                disabled={!canSend || pending || !!draft.trim()}
+                onResult={submitText}
+              />
+            </div>
           )}
-        </section>
-      )}
+        {!!choices?.length && !fighting && (
+          <section aria-label={labels.gameChoices} className="mx-auto mt-5 max-w-prose">
+            <h2 className="mb-2 text-xs font-medium text-[var(--muted-foreground)]">{labels.gameChoices}</h2>
+            <div className="flex flex-wrap gap-2">
+              {choices.map((choice, index) => draftButton(choice, choice, index))}
+            </div>
+          </section>
+        )}
+      </section>
 
       {snapshot && !showingCharacter && (
         <div className="shrink-0 border-t border-[var(--border)] p-2 pb-[calc(0.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-3">

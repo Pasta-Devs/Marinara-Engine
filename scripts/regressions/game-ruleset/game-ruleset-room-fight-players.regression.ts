@@ -417,6 +417,35 @@ try {
     // A guest acts on their own hero through the same director as the host.
     const { projectMultiplayerFight } =
       await import("../../../packages/server/src/services/multiplayer/fight-projection.js");
+    const endTurn: DirectedCommand = { type: "tactical", action: { type: "endTurn" } };
+    const held = await newRoomGame({ gameRuleset: null });
+    const heldStart = await post("/combat/start", {
+      ...body,
+      style: "tactical",
+      chatId: held.chat.id,
+      anchor: held.anchor.id,
+      party: [body.party[0], { ...body.party[1], speed: 0 }],
+    });
+    assert.equal(heldStart.statusCode, 200, heldStart.body);
+    const heldView = (await bridge.view(held.chat.id, guest))!.view;
+    assert.deepEqual(heldView.roomControls?.options, [], "an immobilized guest has no activation to start");
+    assert.deepEqual(
+      await bridge.command(
+        held.chat.id,
+        {
+          anchor: held.anchor.id,
+          id: heldView.id,
+          instanceId: heldView.instanceId!,
+          revision: heldView.revision,
+          command: endTurn,
+        },
+        RULESET_ROOM_HOST,
+      ),
+      { ok: true },
+      "a guest who cannot act must not keep the party on the same turn",
+    );
+    assert.ok((await bridge.view(held.chat.id, guest))!.view.round > heldView.round);
+
     for (const style of ["classic", "tactical"]) {
       const match = await newRoomGame({ gameRuleset: null, gameSetupConfig: { combatDirector: false } });
       const chatId = match.chat.id;
@@ -459,7 +488,35 @@ try {
       assert.deepEqual(await send(control), { ok: false, stale: false });
       assert.deepEqual(await send(control, RULESET_ROOM_HOST), { ok: true });
       fight = await screen();
+      if (style === "classic") {
+        const { roomDirectorMenu } =
+          await import("../../../packages/server/src/services/game/combat-director.service.js");
+        const row = await store.getByChatAndMessage(chatId, anchor, 0, COMBAT_DIRECTOR_NAMESPACE);
+        const state = JSON.parse(row!.state);
+        state.window = {
+          kind: "reaction",
+          actorId: "corwin",
+          controller: "manual",
+          options: [
+            ...Array.from({ length: 60 }, (_, i) => ({ id: "guard-" + i, kind: "skill", skillName: "Guard " + i })),
+            { id: "pass", kind: "pass" },
+          ],
+        };
+        const choices = roomDirectorMenu(state, ["corwin"]);
+        assert.equal(choices.length, 60);
+        assert.equal(choices[58]!.option.id, "58");
+        assert.deepEqual(choices[58]!.commands, [{ type: "choose", candidateId: "guard-58" }]);
+        assert.equal(choices[59]!.option.id, "59");
+        assert.equal(choices[59]!.option.action, "pass");
+        assert.deepEqual(choices[59]!.commands, [{ type: "choose", candidateId: "pass" }]);
+        assert.deepEqual(roomDirectorMenu(state, ["brenna"]), []);
+      }
       if (style === "tactical") {
+        assert.deepEqual(
+          await send(endTurn, RULESET_ROOM_HOST),
+          { ok: false, stale: false },
+          "the host cannot skip an available guest",
+        );
         assert.deepEqual(await send({ type: "begin", unitId: "brenna" }), { ok: false, stale: false });
         assert.deepEqual(await send({ type: "begin", unitId: "corwin" }, RULESET_ROOM_HOST), {
           ok: false,

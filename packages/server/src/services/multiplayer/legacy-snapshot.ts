@@ -3,7 +3,14 @@ import type { MultiplayerFight, MultiplayerSnapshot } from "@marinara-engine/sha
 export function legacyFightOptions(options: MultiplayerFight["options"]) {
   return options
     .filter(
-      (option) => !option.wall && !option.destinations && !option.kinds && !option.alterNeeded && !option.upcastOnly,
+      (option) =>
+        !option.wall &&
+        !option.destinations &&
+        !option.kinds &&
+        !option.alterNeeded &&
+        !option.upcastOnly &&
+        (option.pick !== "targets" || option.targetIds.length > 0) &&
+        (option.pick !== "cell" || option.cells.length > 0),
     )
     .map(({ id, label, pick, count, targetIds, cells, moves }) => ({
       id,

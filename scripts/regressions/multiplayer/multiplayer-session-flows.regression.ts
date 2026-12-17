@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { setTimeout as delay } from "node:timers/promises";
-import type { MultiplayerAction } from "@marinara-engine/shared";
+import type { MultiplayerAction, MultiplayerStoredRoom } from "@marinara-engine/shared";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
 
@@ -312,6 +312,11 @@ try {
           if (!starting && viewer.host) {
             starting = withCombatDirectorLock(chatId, async () => {
               const meta = JSON.parse((await chats.getById(chatId))!.metadata);
+              const { receipts } = meta.multiplayer as MultiplayerStoredRoom;
+              assert.ok(
+                receipts.some((entry) => entry.operationId === edit.operationId && entry.participantId === guestId),
+                "the fight must see Rowan's edit receipt in the same snapshot as the edited class",
+              );
               fighting = true;
               return meta.gameCharacterCards.find((one: { name: string }) => one.name === "Rowan")?.class;
             });
@@ -380,6 +385,10 @@ try {
       );
       assert.equal(prompts.length, beforeGeneration + 3, "guest edits never call a model or resolve a round");
     }
+    assert.ok(
+      lastPrompt.includes("I inspect the letter.") && lastPrompt.includes("I guard the doorway."),
+      `${mode} includes both original player actions in the model prompt`,
+    );
     assert.ok(
       lastPrompt.includes("Luna: I inspect the letter.") && lastPrompt.includes("Rowan: I guard the doorway."),
       `${mode} identifies every player's action for the model`,

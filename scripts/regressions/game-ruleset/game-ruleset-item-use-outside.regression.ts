@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  applyGameInventoryOps,
   applyGameInventoryTags,
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -110,6 +111,19 @@ try {
     readRulesetLive(definition, defaultRulesetSheetBuild(definition), live).pools.find(
       (pool) => pool.key === "resolve",
     )!;
+
+  // A second non-stackable copy still has the charges of the stack its owner gave away.
+  {
+    const bell = { id: "gift", name: "Dawn bell", item: "kit/dawn-bell", holder: "Juno", quantity: 1, charges: 1 };
+    const worn = { ...bell, id: "worn", holder: "Moss", equipped: true, charges: 3 };
+    const moved = applyGameInventoryOps(
+      [worn, bell],
+      [{ op: "give", id: bell.id, to: "Moss", count: 1 }],
+      undefined,
+      graveBook,
+    );
+    assert.deepEqual(moved.stacks, [worn, { ...bell, holder: "Moss" }]);
+  }
 
   // ── Import ──
   {

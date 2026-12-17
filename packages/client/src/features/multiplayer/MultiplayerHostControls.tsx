@@ -392,9 +392,11 @@ export function MultiplayerHostControls({
       {action.isError && (
         <p role="alert" className="text-xs text-[var(--destructive)]">
           {t(
-            multiplayerActionError(action.error) === "identity-conflict"
-              ? multiplayerGuestErrorLabelKey("identity-conflict")
-              : "multiplayer.actionFailed",
+            multiplayerActionError(action.error) === "missing-reply"
+              ? multiplayerGuestErrorLabelKey("missing-reply")
+              : multiplayerActionError(action.error) === "identity-conflict"
+                ? multiplayerGuestErrorLabelKey("identity-conflict")
+                : "multiplayer.actionFailed",
           )}
         </p>
       )}
@@ -521,7 +523,13 @@ export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostSta
       )}
       {action.isError && (
         <p className="w-full text-[var(--destructive)]">
-          {t(atLimit ? "multiplayer.host.retryLimitReached" : "multiplayer.host.retryRefused")}
+          {t(
+            multiplayerActionError(action.error) === "missing-reply"
+              ? multiplayerGuestErrorLabelKey("missing-reply")
+              : atLimit
+                ? "multiplayer.host.retryLimitReached"
+                : "multiplayer.host.retryRefused",
+          )}
         </p>
       )}
     </div>

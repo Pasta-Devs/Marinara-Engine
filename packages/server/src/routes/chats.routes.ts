@@ -1,5 +1,6 @@
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   activeWardrobeOutfitText,
@@ -2342,21 +2343,26 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
     return withChatMetadataPatchQueue(req.params.id, async () => {
-      // The host sheet editors save the whole roster. A guest may have changed their
-      // own card while the host was editing another. Compare under the same queue as guest edits.
+      // Check the fields the host is replacing under the same queue as guest edits. A room
+      // revision also counts passes and misses a save from a second host tab.
       if (Object.hasOwn(incoming, "multiplayerSheetBase")) {
         const base = incoming.multiplayerSheetBase;
         delete incoming.multiplayerSheetBase;
         const freshChat = await storage.getById(req.params.id);
         if (!freshChat) return notFound(reply, "Chat not found");
-        const room = parseChatMetadata(freshChat.metadata).multiplayer;
+        const fresh = normalizeChatForResponse(freshChat).metadata;
+        const room = fresh.multiplayer;
+        const expected = isRecord(base) && isRecord(base.expected) ? base.expected : null;
         if (
           !isRecord(room) ||
           !isRecord(base) ||
           room.role !== "host" ||
           room.status === "ended" ||
           room.roomId !== base.roomId ||
-          room.revision !== base.revision
+          !expected ||
+          Object.keys(incoming).some(
+            (key) => !Object.hasOwn(expected, key) || !isDeepStrictEqual(fresh[key] ?? null, expected[key]),
+          )
         )
           return reply
             .status(409)

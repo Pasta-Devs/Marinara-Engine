@@ -130,15 +130,6 @@ export function rulesetOptionHasAim(option: DirectedRulesetOption): boolean {
   return (option.aim?.length ?? 0) > 0;
 }
 
-export {
-  rulesetAimTurning,
-  rulesetAimLaidOverPicks,
-  rulesetAimSoFar,
-  rulesetAimTake,
-  type RulesetAimChoice,
-  type RulesetCellChoice,
-} from "./ruleset-aim";
-
 /**
  * The cells a shape aimed at `at` would cover, with the copies already set down (1.178), so the
  * board draws its template while it is aimed: a Fireball's sphere, a Lightning Bolt's line, a cone,

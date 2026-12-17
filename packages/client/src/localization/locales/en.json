@@ -7198,6 +7198,7 @@
   "multiplayer.guest.errors.incompatibleVersion": "This session uses an incompatible multiplayer version. Update your trusted Marinara installation.",
   "multiplayer.guest.errors.invalidInvite": "This invitation is invalid. Ask the host for a new one.",
   "multiplayer.guest.errors.invalidMessage": "The session sent data this client cannot accept. Leave and check with the host.",
+  "multiplayer.guest.errors.missingReply": "The saved Game Master reply is missing. Restore it before retrying, or stop hosting to cancel its pending changes.",
   "multiplayer.guest.errors.rateLimited": "Too many requests. Wait a moment before trying again.",
   "multiplayer.guest.errors.restrictedCommand": "This command is unavailable in shared sessions. Your draft has been kept.",
   "multiplayer.guest.errors.revoked": "The host removed you from the session. You can leave now.",

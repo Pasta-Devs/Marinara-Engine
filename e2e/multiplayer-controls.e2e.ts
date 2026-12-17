@@ -163,7 +163,7 @@ async function mountControls(
         function HostSheets() {
           const [revision, setRevision] = React.useState(1);
           const [showCard, setShowCard] = React.useState(false);
-          const sheetBase = { roomId: "room_123456", revision };
+          const [live, setLive] = React.useState({});
           const gameCard = {
             class: "Scout " + revision,
             shortDescription: "",
@@ -172,15 +172,20 @@ async function mountControls(
             weaknesses: [],
             extra: {},
           };
+          const sheetBase = { roomId: "room_123456", expected: { gameCharacterCards: [gameCard] } };
           React.useEffect(() => {
             const poll = () => setRevision((value: number) => value + 1);
             root.addEventListener("guest-edit", poll);
             return () => root.removeEventListener("guest-edit", poll);
           }, []);
-          const save = async (value: unknown, base: { revision: number }) => {
+          const save = async (value: unknown, base: typeof sheetBase) => {
             root.dataset.attempt = JSON.stringify({ value, base, revision });
-            if (base?.revision !== revision) throw new Error("The party changed");
+            if (JSON.stringify(base) !== JSON.stringify(sheetBase)) throw new Error("The party changed");
             setShowCard(true);
+          };
+          const onLiveChange = async (next: unknown) => {
+            await new Promise<void>((resolve) => root.addEventListener("live-saved", () => resolve(), { once: true }));
+            setLive(next);
           };
           return React.createElement(
             "div",
@@ -191,7 +196,7 @@ async function mountControls(
                   card: { title: "Rowan", gameCard },
                   onClose: () => {},
                   onSave: save,
-                  ruleset: { status: "ok", definition, onLiveChange: () => {}, onEnvelopeSave: save },
+                  ruleset: { status: "ok", definition, live, onLiveChange, onEnvelopeSave: save },
                 })
               : React.createElement(GameSessionHistory, {
                   sheetBase,
@@ -303,7 +308,9 @@ test("host video preview rejects a non-blob URL without requesting it", async ({
   expect(requests).toBe(0);
 });
 
-test("host sheet drafts keep their original room revision across guest edits", async ({ page }, info) => {
+test("host sheet drafts keep their original roster across guest edits and wait for pending spends", async ({
+  page,
+}, info) => {
   const parsed = parseRulesetDefinition(
     JSON.parse(readFileSync(new URL("../docs/examples/rulesets/gravewatch.json", import.meta.url), "utf8")),
   );
@@ -317,7 +324,10 @@ test("host sheet drafts keep their original room revision across guest edits", a
     await expect(page.getByTestId("host-editor")).toHaveAttribute("data-revision", String(revision));
   };
   const attempt = async () => JSON.parse((await root.getAttribute("data-attempt")) ?? "null");
-  const base = (revision: number) => ({ roomId: "room_123456", revision });
+  const base = (revision: number) => ({
+    roomId: "room_123456",
+    expected: { gameCharacterCards: [{ class: "Scout " + revision }] },
+  });
   await button("Show Spoilers").click();
   await button("Edit Spoilers").click();
   await page.getByLabel("World Overview").fill("Host draft");
@@ -341,6 +351,16 @@ test("host sheet drafts keep their original room revision across guest edits", a
   await button("Save sheet").click();
   await expect.poll(attempt).toMatchObject({ revision: 3, base: base(2), value: { class: "Host class" } });
   await button("Cancel").click();
+  const spend = button("Take one from Resolve for Rowan");
+  const pool = page.getByLabel("Resolve for Rowan", { exact: true });
+  const initial = Number(await pool.inputValue());
+  for (const spent of [1, 2]) {
+    await spend.click();
+    await expect(spend).toBeDisabled();
+    await expect(pool).toBeDisabled();
+    await root.dispatchEvent("live-saved");
+    await expect(pool).toHaveValue(String(initial - spent));
+  }
   await button("Edit ruleset sheet").click();
   await poll(4);
   await button("Save sheet").click();
@@ -428,8 +448,17 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await page.getByRole("button", { name: "Join session", exact: true }).click();
   const invite = page.getByLabel("Invite code", { exact: true });
   const reviewInvite = page.getByRole("button", { name: "Review invitation" });
+  await invite.fill("expired-code");
+  await reviewInvite.click();
+  await expect(page.getByRole("alert")).toContainText("This invitation has expired");
   await invite.fill("  expired-code\n");
   await reviewInvite.click();
+  await expect
+    .poll(() => writes.filter((item) => item.path === "/api/multiplayer/preview"))
+    .toEqual([
+      { path: "/api/multiplayer/preview", body: { inviteCode: "expired-code" } },
+      { path: "/api/multiplayer/preview", body: { inviteCode: "expired-code" } },
+    ]);
   await expect(page.getByRole("alert")).toContainText("This invitation has expired");
   await invite.fill("game-fixture-code");
   await reviewInvite.click();
@@ -441,7 +470,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await expect(page.getByLabel("Description to share")).toHaveValue("An astronomer.");
   const concept = page.getByLabel("Character concept for the Game Master");
   await concept.fill("A private Game draft");
-  await invite.fill(" fixture-code\n");
+  await invite.fill("fixture-code");
   await reviewInvite.click();
   await expect(
     page.getByText("Shares only the name and description shown here. Review them before continuing.", {
@@ -1594,7 +1623,17 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await expect(controls.getByRole("button", { name: "Retry turn", exact: true })).toBeDisabled();
     await controls.locator('[data-window-control="close"]').click();
     await page.screenshot({ path: info.outputPath("host-party-game.png") });
-    // The guest finishes this round. No host interaction should be needed to see the new turn.
+    // The GM wrote a reply before its effects were interrupted. This is still round one.
+    const interrupted = await request.post(`/api/chats/${chat.id}/messages`, {
+      data: { role: "assistant", content: "The chain snaps." },
+    });
+    expect(interrupted.ok()).toBeTruthy();
+    snapshot.revision++;
+    snapshot.status = "paused";
+    snapshot.round!.phase = "interrupted";
+    await expect(scene).toContainText("The chain snaps.");
+    snapshot.status = "active";
+    // No host interaction should be needed to see the next turn either.
     await nextRound(2, 'The gate opens. [mrpg_join: character="Rin" level="3"]');
     await expect(scene).toContainText("The gate opens.");
     await header.getByRole("button", { name: "Pass", exact: true }).click();

@@ -91,7 +91,7 @@ export type GameCharacterSheetRuleset =
       layerOptions?: RulesetLayerOptions;
       envelope: RulesetSheetEnvelope | undefined;
       live: RulesetLiveState | undefined;
-      onLiveChange: (next: RulesetLiveState) => void;
+      onLiveChange: (next: RulesetLiveState) => Promise<void> | void;
       onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
       readOnly?: boolean;
       /** What the character holds, which a value reading their items shows. */

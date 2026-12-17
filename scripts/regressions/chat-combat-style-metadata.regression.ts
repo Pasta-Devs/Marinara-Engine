@@ -167,17 +167,44 @@ try {
     const multiplayer = { version: 1, role: "host", status: "active", roomId: "room_001", revision: 3 };
     const id = await create({ gameCharacterCards: cards });
     await storage.patchMetadata(id, { multiplayer }, { allowRoomKeys: ["multiplayer"] });
-    const save = (revision: number) =>
+    const save = (expected: typeof cards) =>
       patch(id, {
-        multiplayerSheetBase: { roomId: multiplayer.roomId, revision },
+        multiplayerSheetBase: { roomId: multiplayer.roomId, expected: { gameCharacterCards: expected } },
         gameCharacterCards: [{ ...cards[0], class: "Mage" }],
       });
-    assert.equal((await save(2)).statusCode, 409);
+    assert.equal((await save([{ ...cards[0]!, class: "Knight" }])).statusCode, 409);
     assert.deepEqual((await read(id)).metadata.gameCharacterCards, cards);
-    assert.equal((await save(3)).statusCode, 200);
+    // A pass advances the room without changing the sheet this host is editing.
+    await storage.patchMetadata(
+      id,
+      { multiplayer: { ...multiplayer, revision: 4 } },
+      { allowRoomKeys: ["multiplayer"] },
+    );
+    assert.equal((await save(cards)).statusCode, 200);
     const saved = (await read(id)).metadata;
     assert.deepEqual(saved.gameCharacterCards, [{ ...cards[0], class: "Mage" }]);
     assert.ok(!Object.hasOwn(saved, "multiplayerSheetBase"));
+  });
+  check("a host save invalidates another tab's old roster and spoiler drafts under the metadata queue", async () => {
+    const cards = [{ name: "Juno", class: "Scout" }];
+    const room = { version: 1, role: "host", status: "active", roomId: "room_002", revision: 1 };
+    const id = await create({ gameCharacterCards: cards, gameStoryArc: "The harbor" });
+    await storage.patchMetadata(id, { multiplayer: room }, { allowRoomKeys: ["multiplayer"] });
+    const save = (base: Record<string, unknown>, fields: Record<string, unknown>) =>
+      patch(id, { multiplayerSheetBase: { roomId: room.roomId, expected: base }, ...fields });
+    const original = { gameCharacterCards: cards };
+    const first = { gameCharacterCards: [{ name: "Juno", class: "Knight" }] };
+    const second = { gameCharacterCards: [{ name: "Juno", class: "Mage" }] };
+    assert.equal((await save(original, first)).statusCode, 200);
+    const stale = await save(original, second);
+    assert.equal(stale.statusCode, 409);
+    assert.equal(stale.json().code, "stale_room_sheet");
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, first.gameCharacterCards);
+    const spoilers = { ...first, gameStoryArc: "The harbor" };
+    await storage.patchMetadata(id, { gameStoryArc: "A new island" });
+    assert.equal((await save(spoilers, { ...first, gameStoryArc: "The docks" })).statusCode, 409);
+    assert.equal((await save(first, second)).statusCode, 200, "a fresh sheet does not depend on the story arc");
+    assert.equal((await read(id)).metadata.gameStoryArc, "A new island");
   });
   const failures: string[] = [];
   for (const { name, run } of cases) {

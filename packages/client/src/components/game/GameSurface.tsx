@@ -2434,8 +2434,11 @@ function GameSurfaceComponent({
   const submitRoomTurn = useContext(HostGameTurn);
   const roomTurnBlocked = hostedRoom && !submitRoomTurn;
   const room = chat.metadata?.multiplayer;
-  const sheetBase = hostedRoom && room?.role === "host" ? { roomId: room.roomId, revision: room.revision } : undefined;
-  const roomRevision = sheetBase?.revision;
+  const sheetBase =
+    hostedRoom && room?.role === "host"
+      ? { roomId: room.roomId, expected: { gameCharacterCards: chatMeta.gameCharacterCards ?? null } }
+      : undefined;
+  const roomRevision = hostedRoom && room?.role === "host" ? room.revision : undefined;
   const roomRoundId = hostedRoom && room?.role === "host" ? room.round?.id : undefined;
   // List each player's room persona on their own card, including the host.
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
@@ -11546,7 +11549,7 @@ function GameSurfaceComponent({
       // the server's live sheets under the same queue as guest item use, even with a local snapshot.
       if (hostedRoom || current?.chatId !== activeChatId) {
         const chatId = activeChatId;
-        void api
+        return api
           .post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
             chatId,
             character: cardTitle,
@@ -11559,8 +11562,9 @@ function GameSurfaceComponent({
               .getState()
               .setGameState({ ...(shown ?? createEmptyGameState(chatId)), rulesetLive: saved.rulesetLive });
           })
-          .catch(() => toast.error(localizeUi("game.ruleset.sheet.stateNotReady")));
-        return;
+          .catch(() => {
+            toast.error(localizeUi("game.ruleset.sheet.stateNotReady"));
+          });
       }
       const { [key]: _previous, ...others } = current.rulesetLive ?? {};
       // The shared op normalises an untouched sheet back to `{}`; storing that would keep an empty
@@ -13770,7 +13774,22 @@ function GameSurfaceComponent({
                   (chatMeta.gameCurrentSessionStartedAt as string | undefined) || chat.createdAt || chat.updatedAt
                 }
                 currentSecrets={currentSessionSecrets}
-                sheetBase={sheetBase}
+                sheetBase={
+                  sheetBase && {
+                    roomId: sheetBase.roomId,
+                    expected: {
+                      ...sheetBase.expected,
+                      gameWorldOverview: chatMeta.gameWorldOverview ?? null,
+                      gameStoryArc: chatMeta.gameStoryArc ?? null,
+                      gamePlotTwists: chatMeta.gamePlotTwists ?? null,
+                      gamePartyArcs: chatMeta.gamePartyArcs ?? null,
+                      gameMaps: chatMeta.gameMaps ?? null,
+                      gameMap: chatMeta.gameMap ?? null,
+                      activeGameMapId: chatMeta.activeGameMapId ?? null,
+                      gameNpcs: chatMeta.gameNpcs ?? null,
+                    },
+                  }
+                }
                 savingSessionNumber={savingSessionSummary}
                 savingCurrentSecrets={savingCurrentSessionSecrets}
                 regeneratingSessionNumber={

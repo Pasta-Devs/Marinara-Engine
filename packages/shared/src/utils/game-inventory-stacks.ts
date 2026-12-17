@@ -1284,16 +1284,17 @@ export function giveGameInventoryStack(
     (stack) =>
       gameInventoryStackKind(stack) === kind && inBag(stack, receiver) && !stack.vanishesIn && !source.vanishesIn,
   );
-  // A whole stack given to somebody with none of it keeps its id, so a selection follows it. Whoever
-  // receives it is not wearing it and has not bound it.
-  if (!existing && amount === source.quantity) {
+  // A non-stackable copy always keeps its own id, charges and rolled uses, even beside
+  // another copy. A whole stack also keeps its id when its new holder has none of it.
+  const limit = stackLimit(item, rules);
+  if (amount === source.quantity && (!existing || limit === 1)) {
     const index = stacks.findIndex((stack) => stack.id === id);
     return {
       stacks: stacks.map((stack, i) => (i === index ? withHolder(unworn(stack), receiver.holder) : stack)),
       id,
     };
   }
-  return addLike(rest, source, amount, receiver.holder, makeId, stackLimit(item, rules));
+  return addLike(rest, source, amount, receiver.holder, makeId, limit);
 }
 
 /**

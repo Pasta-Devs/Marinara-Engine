@@ -19,7 +19,7 @@ import { RulesetCombatStatus } from "./RulesetCombatStatus";
 import { readSpendChoice, writeSpendChoice } from "./RulesetSpendToggle";
 import { rulesetValueLabel } from "../../lib/ruleset-combat-log";
 import { rulesetSpendCarry, runRulesetSpendCarry, type RulesetSpendCarried } from "../../lib/ruleset-combat-menu";
-import type { RulesetCellChoice } from "../../lib/ruleset-combat-board";
+import type { RulesetCellChoice } from "../../lib/ruleset-aim";
 import { TacticalCombatUI } from "./TacticalCombatUI";
 import { CombatAiControls } from "./CombatAiControls";
 import { MarinaraFightPanel } from "./MarinaraFightPanel";

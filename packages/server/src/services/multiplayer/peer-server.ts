@@ -38,6 +38,7 @@ interface PeerServerOptions {
   port: number;
   host?: string;
   enabled: () => boolean;
+  canUploadScene?: (session: string) => boolean;
   handle: (message: MultiplayerPeerRequest, context: MultiplayerPeerContext) => Promise<MultiplayerPeerResponse>;
 }
 
@@ -102,9 +103,7 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
     reply.end(JSON.stringify({ version: MULTIPLAYER_PROTOCOL_VERSION, type: "error", code }));
   }
 
-  async function receive(request: IncomingMessage, signal: AbortSignal) {
-    const scene = request.headers["x-marinara-scene"] === "1" && !!request.headers.authorization;
-    const limit = scene ? MULTIPLAYER_LIMITS.sceneBytes : MULTIPLAYER_LIMITS.actionBytes;
+  async function receive(request: IncomingMessage, signal: AbortSignal, scene: boolean, limit: number) {
     const body: Buffer[] = [];
     let size = 0;
     for await (const chunk of request) {
@@ -157,6 +156,15 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
       ) {
         return error(reply, "invalid-message", 400);
       }
+      const scene = request.headers["x-marinara-scene"] === "1";
+      // Removing a preview fits the ordinary limit even when uploads are off.
+      // Permission changes are checked again before the action commits.
+      const limit =
+        scene && session && options.canUploadScene?.(session)
+          ? MULTIPLAYER_LIMITS.sceneBytes
+          : MULTIPLAYER_LIMITS.actionBytes;
+      if (scene && Number(request.headers["content-length"]) > limit && limit === MULTIPLAYER_LIMITS.actionBytes)
+        return error(reply, "restricted-command");
       if (active.size >= MULTIPLAYER_PEER_SERVER_LIMITS.inFlight) return error(reply, "busy");
       const abort = new AbortController();
       active.set(abort, reply);
@@ -176,7 +184,7 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
       });
       void (async () => {
         try {
-          const message = await Promise.race([receive(request, abort.signal), cancelled]);
+          const message = await Promise.race([receive(request, abort.signal, scene, limit), cancelled]);
           if (!available() || abort.signal.aborted) return error(reply, "disabled");
           clearTimeout(timer);
           timer = setTimeout(cancel, MULTIPLAYER_LIMITS.pollMs + 5_000);

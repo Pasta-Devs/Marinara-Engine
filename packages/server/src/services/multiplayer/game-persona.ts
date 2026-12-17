@@ -117,6 +117,9 @@ export async function validateNewRoomHumanGameName(db: DB, chatId: string, name:
     key &&
     named.length === 1 &&
     removedPlayerCard(named[0]!, participants) &&
+    // The old seat must receive any pending GM changes before its card can be rebound.
+    record(metadata.multiplayer).generation !== "running" &&
+    !metadata.multiplayerGamePending &&
     ![...records(metadata.gameNpcs), ...records(metadata.gamePartyArcs)].some((row) => nameKey(row.name) === key)
   )
     return;

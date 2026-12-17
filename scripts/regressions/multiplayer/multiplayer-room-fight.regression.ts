@@ -399,6 +399,46 @@ try {
     assert.equal(over.actorId, null);
     // A nonruleset fight never shares a solo session without an explicit room roster.
     assert.equal(projectMultiplayerFight("anchor_1", { ...view({}), style: "tactical" }), null);
+    const classic = projectMultiplayerFight(
+      "anchor_1",
+      view(
+        {},
+        {
+          style: "classic",
+          party: [],
+          roomControls: { yours: [], players: {}, options: [] },
+          log: [
+            { kind: "action", text: "A hit." },
+            { kind: "reasoning", text: "Private." },
+            { kind: "marinara:heal", text: "Juno recovers." },
+            { kind: "marinara:reasoning", text: "Private." },
+            { kind: "marinara:channel", text: "A new element." },
+          ],
+        },
+      ),
+    );
+    assert.deepEqual(classic?.log, ["A hit.", "Juno recovers.", "A new element."]);
+    const alternateTargets = view({
+      options: [
+        option({ id: "strike", walls: [{ x: 1, y: 0 }] }),
+        option({ id: "dispel", dispels: [{ casterId: "corwin", actionId: "spell", label: "Spell" }] }),
+        option({ id: "cut", cuts: [{ holderId: "corwin", condition: "bound", label: "Bindings" }] }),
+        option({ id: "store", storesIn: [{ holderId: "corwin", label: "Gem" }] }),
+        option({ id: "leave", teleport: { leaves: true, cells: [] } }),
+        option({ id: "travel", teleport: { leaves: true, cells: [{ x: 2, y: 1 }] } }),
+        option({ id: "attack", targetIds: ["hound"], walls: [{ x: 1, y: 0 }] }),
+      ],
+    });
+    const modern = projectMultiplayerFight("anchor_1", alternateTargets)!;
+    assert.equal(modern.options.length, 7);
+    assert.ok(modern.options.find((one) => one.id === "leave")?.leaves);
+    const oldChoices = projectMultiplayerFight("anchor_1", alternateTargets, true)!.options;
+    assert.deepEqual(
+      oldChoices.map((one) => one.id),
+      ["travel", "attack"],
+    );
+    assert.deepEqual(oldChoices[0]?.cells, [{ x: 2, y: 1 }]);
+    assert.deepEqual(oldChoices[1]?.targetIds, ["hound"]);
     // A newer menu can exceed both the option count and the fight's own byte limit.
     // None of those target destinations or walls are sent to an older guest.
     const targetIds = Array.from({ length: 24 }, (_, i) => `enemy_${i}`);
@@ -416,6 +456,12 @@ try {
         option({ id: "sword", targetIds: ["hound"] }),
       ],
     });
+    const bounded = projectMultiplayerFight("anchor_1", crowded);
+    assert.ok(
+      bounded?.options.some((pick) => pick.id === "sword"),
+      "an oversized destination list must leave room for ordinary actions",
+    );
+    assert.ok(Buffer.byteLength(JSON.stringify(bounded)) <= MULTIPLAYER_FIGHT_BYTES);
     const legacy = projectMultiplayerFight("anchor_1", crowded, true);
     assert.ok(legacy?.grid, "unavailable moves cannot crowd out an older guest's board");
     assert.deepEqual(
@@ -656,13 +702,19 @@ try {
   // ── Wiring ──
   {
     const chat = read("../../../packages/client/src/features/multiplayer/MultiplayerChat.tsx");
-    // e2e/multiplayer-controls.e2e.ts exercises opening the Game, switching back to Room and
-    // keeping the combat screen mounted. A typed combat tag must stay an ordinary turn.
+    assert.match(chat, /host\.snapshot\.game\?\.state === "combat"/u, "a room fight opens the host's Game screen");
     assert.match(
       chat,
       /\(!!host\.snapshot\.fight && !host\.snapshot\.fight\.over\)/u,
       "a fight still being set down opens it too, before the game says combat",
     );
+    // The browser round trip exercises keeping the board mounted through the HostGameTurn provider.
+    // Outside a fight the host can open the Game screen for the party's sheets.
+    assert.match(
+      chat,
+      /const gameShown = gameOpenable && \(screen === "game" \|\| \(screen === "auto" && fighting\)\);/u,
+    );
+    assert.match(chat, /"multiplayer\.host\.showGame"/u);
     // A round waiting on a player who is not here offers Pass and Remove; blank sheets are named before a fight.
     assert.match(chat, /<MultiplayerAwayPlayers host=\{host\} \/>/u);
     const controls = read("../../../packages/client/src/features/multiplayer/MultiplayerHostControls.tsx");
@@ -744,6 +796,8 @@ try {
       snapshotting,
       /fight = projected && \(!projected\.over \|\| game\.state === "combat"\) \? projected : null;/u,
     );
+    const area = read("../../../packages/client/src/components/chat/ChatArea.tsx");
+    assert.match(area, /<MultiplayerChat[\s\S]{0,200}renderGame=\{\(\) => \(\s*<LocalChatArea/u);
     const guestView = read("../../../packages/client/src/features/multiplayer/MultiplayerGuestView.tsx");
     assert.match(guestView, /<MultiplayerGuestFight[\s\S]{0,400}type: "fight-command"/u);
     const directed = read("../../../packages/client/src/hooks/use-directed-combat.ts");

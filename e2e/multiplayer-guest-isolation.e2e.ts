@@ -807,6 +807,9 @@ test("party map and local challenges only send a result on explicit submission",
   await guest.getByRole("textbox").fill("");
   await button("Start timer · 10 s").click();
   await button("Jump").click();
+  await button("Players").click();
+  await expect(submit).toBeHidden();
+  await button("Close Players").click();
   await expect(guest.getByText("Player-reported result · Jump · +5")).toBeVisible();
   expect(await actions()).toHaveLength(0);
   await submit.click();
@@ -833,18 +836,33 @@ test("party map and local challenges only send a result on explicit submission",
   snapshot.round!.id = "round_123458";
   snapshot.revision++;
   delete snapshot.game!.adventure!.qte;
+  snapshot.game!.bag.push({
+    name: "Chalk",
+    quantity: 1,
+    equipped: false,
+    control: { version: "c".repeat(43), actions: [], gear: false, on: false, bound: false },
+  });
   await push();
   await expect(submit).toHaveCount(0);
   await guest.locator("summary").filter({ hasText: "Party minigames" }).click();
   await button("Match the runes").click();
   await button("Tile 1").click();
   await button("Tile 2").click();
+  await button("Character").click();
+  await expect(guest.getByText("Attempts · 1")).toBeHidden();
+  await button("Character").click();
   await expect(guest.getByText("Attempts · 1")).toBeVisible();
+  await expect(guest.getByRole("button", { name: /^Tile 1 ·/ })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: info.outputPath("guest-runes.png") });
   await button("Pick the lock").click();
   await button("Start").click();
   const stop = button("Stop the pin");
-  for (let i = 0; i < 5 && (await stop.isVisible()); i++) await stop.click();
+  await stop.click();
+  await button("Players").click();
+  await expect(stop).toBeHidden();
+  await button("Close Players").click();
+  await expect(guest.getByText(/\d\/3 · Attempts · 1/)).toBeVisible();
+  for (let i = 1; i < 5 && (await stop.isVisible()); i++) await stop.click();
   await expect(guest.getByText(/Player-reported result · Lock/)).toBeVisible();
   expect(await actions()).toHaveLength(1);
   await submit.click();
@@ -1052,7 +1070,10 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
   snapshot.nextSequence++;
   snapshot.game.adventure!.progression = {
     version: "r".repeat(43),
-    fields: [{ kind: "ruleset", label: "Level", min: 1, max: 20, value: 1 }],
+    fields: [
+      { kind: "ruleset", label: "Level", min: 1, max: 20, value: 1 },
+      { kind: "ruleset", label: "Backstory", multiline: true, value: "One\nTwo", max: 80 },
+    ],
   };
   await push();
   const level = guest.getByRole("spinbutton", { name: "Level" });
@@ -1069,13 +1090,35 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
     sequence: 1,
   });
   snapshot.nextSequence++;
+  const progression = snapshot.game.adventure!.progression;
+  progression.version = "s".repeat(43);
+  progression.fields[0]!.value = 2;
+  await push();
+  await guest.getByRole("button", { name: /^Choose a field ·/ }).click();
+  await button("Backstory").click();
+  const backstory = guest.getByRole("textbox", { name: "Backstory" });
+  await expect(backstory).toHaveValue("One\nTwo");
+  await expect(backstory).toHaveAttribute("maxlength", "80");
+  await backstory.fill("One\nTwo\nThree");
+  await button("Apply change").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2]).toMatchObject({
+    type: "game-build",
+    field: 1,
+    value: "One\nTwo\nThree",
+    version: progression.version,
+    sequence: 2,
+  });
+  snapshot.nextSequence++;
+  progression.version = "u".repeat(43);
+  progression.fields[1]!.value = "One\nTwo\nThree";
   await push();
   await button("Your bag").click();
   const torch = guest.locator("summary").filter({ hasText: "Torch" });
   await torch.click();
   await button("Draft an inspection").click();
   await expect(guest.getByRole("textbox")).toHaveValue("I inspect my Torch carefully before trusting it.");
-  expect(await actions()).toHaveLength(2);
+  expect(await actions()).toHaveLength(3);
   await guest.getByRole("textbox").fill("");
   await button("Character").click();
   await torch.click();
@@ -1087,10 +1130,10 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
   snapshot.usage.generations = 0;
   await push();
   await button("Use and submit turn").click();
-  await expect.poll(actions).toHaveLength(3);
-  expect((await actions())[2]).toMatchObject({
+  await expect.poll(actions).toHaveLength(4);
+  expect((await actions())[3]).toMatchObject({
     type: "game-item",
-    sequence: 2,
+    sequence: 3,
     command: { op: "use", more: 1, lasts: 2 },
   });
   await expect(button("Pass")).toBeDisabled();
@@ -1245,6 +1288,8 @@ test("a guest manages their own sheet and bag and spends a turn only on item use
     sequence: 1,
   });
   snapshot.nextSequence++;
+  // An ordinary gift still reaches a seated player who has submitted a move.
+  snapshot.round!.submittedParticipantIds = ["host_123456"];
   snapshot.game!.bag[0]!.equipped = true;
   snapshot.game!.bag[0]!.control!.version = "h".repeat(43);
   await push();
@@ -1452,10 +1497,26 @@ test("equipment offers ask the recipient before moving gear and can be withdrawn
   };
   const button = (name: string) => guest.getByRole("button", { name, exact: true });
   const actions = () => page.evaluate(() => (window as any).proof.actions);
+  snapshot.round.submittedParticipantIds = [hostId];
   await push();
   await button("Character").click();
   await guest.locator("summary").filter({ hasText: "Ring" }).click();
+  await expect(button("Offer")).toHaveCount(0);
+  const secondId = "second_guest";
+  snapshot.players.push({ ...snapshot.players[1]!, id: secondId, displayName: "Kai", personaName: "Kai" });
+  snapshot.round.requiredParticipantIds.push(secondId);
+  snapshot.round.submittedParticipantIds = [];
+  await push();
   await button("Choose a player").click();
+  await button("Kai").click();
+  await expect(button("Offer")).toBeEnabled();
+  // A poll invalidates the earlier selection without silently substituting someone else.
+  snapshot.round.submittedParticipantIds = [secondId];
+  await push();
+  await expect(button("Offer")).toBeDisabled();
+  await button("Choose a player").click();
+  const choices = guest.getByRole("group", { name: "Choose a player" });
+  await expect(choices.getByRole("button")).toHaveText(["Host persona"]);
   await button("Host persona").click();
   await button("Offer").click();
   await expect.poll(actions).toHaveLength(1);

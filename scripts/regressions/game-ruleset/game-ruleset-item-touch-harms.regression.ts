@@ -187,14 +187,18 @@ try {
     assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp, "merging a held stack does not burn its holder");
     const transfer = await ops([{ op: "give", id: pair.id, to: "Saint", count: 1 }]);
     assert.equal(transfer.statusCode, 200, transfer.body);
-    const back = await ops([
-      {
-        op: "give",
-        id: transfer.json().inventory.find((one: { holder: string }) => one.holder === "Saint").id,
-        to: "Knight",
-      },
-    ]);
+    const transferred = transfer.json().inventory as (typeof pair)[];
+    assert.equal(transferred.length, 2);
+    assert.deepEqual(
+      transferred.find((one) => one.id === pair.id),
+      { ...pair, quantity: 1 },
+    );
+    const saint = transferred.find((one) => one.holder === "Saint");
+    assert.ok(saint);
+    assert.deepEqual(saint, { ...pair, id: saint.id, holder: "Saint", quantity: 1 });
+    const back = await ops([{ op: "give", id: saint.id, to: "Knight" }]);
     assert.equal(back.statusCode, 200, back.body);
+    assert.deepEqual(back.json().inventory, [pair], "both talismans are back on Knight's original stack");
     assert.ok(
       hp("Lawful Evil", await liveOf("knight")) < knightHp,
       "an incoming transfer into the existing stack still burns",

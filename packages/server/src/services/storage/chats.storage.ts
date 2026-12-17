@@ -196,7 +196,8 @@ export function metadataTextWithSummaryEntries(metadata: string, entryTexts: rea
     [SUMMARY_ENTRIES_KEY]: Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored,
   });
 }
-type RoomMetadataKey = "multiplayerCharacterMemories" | "multiplayerGameAppliedMessages" | "multiplayerGameTurn";
+type RoomMetadataKey =
+  "multiplayerGamePending" | "multiplayerCharacterMemories" | "multiplayerGameAppliedMessages" | "multiplayerGameTurn";
 
 function protectRoomMetadata(patch: MetadataPatch, allowed: readonly RoomMetadataKey[] = []): void {
   for (const key of Object.keys(patch)) {

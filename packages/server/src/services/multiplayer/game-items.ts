@@ -3,6 +3,9 @@ import {
   gameInventoryBagKey,
   normalizeGameInventoryStacks,
   gameInventoryBearerStatus,
+  marinaraGameItemPlace,
+  marinaraOwnedGear,
+  readMarinaraCardProgression,
   rulesetMoreUsesOf,
   rulesetOwnUsesMax,
   type GameInventoryItemRules,
@@ -47,8 +50,12 @@ export function roomItemUseOptions(stack: GameInventoryStack, book?: RulesetItem
   if (item.use) add("", item.use.makesItems?.lasts);
   item.moreUses?.forEach((more, n) => {
     const at = more.usesOf ? rulesetMoreUsesOf(item, more) : n;
-    const counted = at >= 0 ? item.moreUses?.[at]?.uses : undefined;
-    if (counted && rulesetOwnUsesMax(counted, stack.id, at + 1, item.moreUsesRolled) < 1) return;
+    if (at < 0) return;
+    const counted = item.moreUses?.[at]?.uses;
+    if (counted) {
+      const max = rulesetOwnUsesMax(counted, stack.id, at + 1, item.moreUsesRolled);
+      if (Math.min(max, stack.usesLeft?.[String(at + 1)] ?? max) < 1) return;
+    }
     add(more.label, more.use?.makesItems?.lasts, n + 1);
   });
   return options;
@@ -242,6 +249,19 @@ export async function applyRoomGameItemHeld(
         command.recipientId === participantId
       )
         throw new MultiplayerError("invalid-message");
+      // MRPG wears copies by name on the card, independently of the bag stack's equipped flag.
+      const owner = roomGameCard(room, metadata, participantId);
+      const worn = readMarinaraCardProgression(owner?.card.marinara)?.equipment;
+      if (worn) {
+        const bag = gameInventoryBagKey(stack.holder);
+        const own = stacks.filter((one) => gameInventoryBagKey(one.holder) === bag);
+        const gear = marinaraOwnedGear(own, marinaraGameItemPlace(metadata)).find(
+          (one) => one.name.trim().toLowerCase() === stack.name.trim().toLowerCase(),
+        );
+        const equipped = [worn.weapon, worn.armor, ...(worn.accessories ?? [])];
+        if (gear && equipped.filter((id) => id === gear.id).length > gear.count - command.count)
+          throw new MultiplayerError("invalid-message");
+      }
       const recipient = roomGameCard(room, metadata, command.recipientId);
       if (!recipient) throw new MultiplayerError("stale-action");
       const to = recipient.participant.isHost ? undefined : recipient.participant.persona.name;

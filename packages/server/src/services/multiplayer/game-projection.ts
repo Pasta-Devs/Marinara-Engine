@@ -80,18 +80,22 @@ export function gameNarrationForParticipant(
   return normalizeInlineVnDialogueLines(content)
     .split(/\r?\n/u)
     .filter((line) => {
-      const marker = privateMarker.exec(line);
+      const repaired = repairGameSpeakerLine(line.trim());
+      // A speaker can be named Whisper or Thought. Only remove the name when
+      // the line has a separate, recognizable channel slot.
+      const channels = repaired.replace(/^\[[^[\]:|]+\]\s*(?=\[(?:main|side|extra|action|thought|whisper)\b)/iu, "");
+      const marker = privateMarker.exec(channels);
       if (marker) {
         // A malformed or second private slot on the same line has no reliable audience.
-        const ambiguous = privateMarker.test(line.slice(marker.index + marker[0].length));
-        const target = /^\s*\[[^[\]]+\]\s*\[whisper:([^[\]]+)\]/iu.exec(repairGameSpeakerLine(line.trim()))?.[1];
+        const ambiguous = privateMarker.test(channels.slice(marker.index + marker[0].length));
+        const target = /^\s*\[[^[\]]+\]\s*\[whisper:([^[\]]+)\]/iu.exec(repaired)?.[1];
         const name = !ambiguous && target ? normalizeCharacterLookupName(target) : "";
         const recipients = name
           ? participants.filter((p) => normalizeCharacterLookupName(p.name as string) === name)
           : [];
         privateBlock = recipients.length !== 1 || recipients[0]!.id !== selfId;
       } else if (
-        /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(repairGameSpeakerLine(line.trim())) ||
+        /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(repaired) ||
         /^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line)
       )
         privateBlock = false;
@@ -111,7 +115,16 @@ function discoveredMap(raw: unknown): Pick<Adventure, "places" | "map"> {
   const places = new Set<string>();
   const indices = new Map<string, number>();
   const position = record(map.partyPosition);
-  for (const entry of array(map.type === "node" ? map.nodes : map.cells)) {
+  let points = array(map.type === "node" ? map.nodes : map.cells);
+  if (map.type === "grid" && points.length > 144 && numeric(position.x) && numeric(position.y)) {
+    const { x, y } = position;
+    const nearby = (entry: unknown) => {
+      const point = record(entry);
+      return numeric(point.x) && numeric(point.y) && Math.abs(point.x - x) <= 1 && Math.abs(point.y - y) <= 1;
+    };
+    points = [...points.filter(nearby), ...points.filter((point) => !nearby(point))];
+  }
+  for (const entry of points) {
     const point = record(entry);
     const label = shortText(point.label, 120).trim();
     if (!label || point.discovered !== true) continue;

@@ -371,7 +371,13 @@ function rulesetControls(metadata: Record<string, unknown>, owner: Owner, rules:
       const max = Math.min(800, field.maxLength);
       if (typeof value === "string" && value.length > max) continue;
       controls.push({
-        field: { kind: "ruleset", label, value: typeof value === "string" ? value : "", max },
+        field: {
+          kind: "ruleset",
+          label,
+          value: typeof value === "string" ? value : "",
+          max,
+          ...(field.type === "longtext" && { multiline: true as const }),
+        },
         apply: (text) => (typeof text === "string" && text.length <= max ? set(text) : invalid()),
       });
     }

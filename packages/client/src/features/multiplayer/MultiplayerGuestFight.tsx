@@ -218,7 +218,7 @@ export function MultiplayerGuestFight({ fight, labels, disabled, onCommand }: Pr
                   className={cn(
                     "relative aspect-square min-w-0 disabled:cursor-default",
                     TILE_CLASS[tile] ?? TILE_CLASS.plains,
-                    laid && "ring-4 ring-inset ring-yellow-400",
+                    laid && "ring-4 ring-inset ring-[var(--primary)]",
                     (open || pickable) && "outline outline-2 -outline-offset-2 outline-[var(--primary)]",
                   )}
                 >

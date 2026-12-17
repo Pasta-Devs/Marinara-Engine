@@ -162,6 +162,7 @@ import { GenerationStreamOutput } from "./generate/generation-stream-output.js";
 import { parseConversationReplyCommands, parseRoleplayDmReplyCommands } from "./generate/reply-commands.js";
 import { cleanGeneratedReply } from "./generate/reply-text-cleanup.js";
 import { saveHiddenCommandAnchor } from "./generate/hidden-command-anchor.js";
+import { saveRoomGameReply } from "../services/multiplayer/pending-game-reply.js";
 import { saveGeneratedReply } from "./generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "./generate/saved-message-extra.js";
 import { addsVisibleText, errorMessageWithCause, runToolRounds } from "./generate/tool-rounds.js";
@@ -12067,16 +12068,25 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 input.chatId,
               );
               // The anchor is the reply: it keeps the lorebook timing record a saved reply keeps (#10188).
+              const persistAnchor = (store: typeof chats) =>
+                saveHiddenCommandAnchor(store, {
+                  chatId: input.chatId,
+                  regenerateMessageId: input.regenerateMessageId,
+                  targetCharId,
+                  sceneRequest,
+                  conversationCommandContent,
+                  encryptedReasoningItems,
+                });
               const anchoredMsg = await saveRerollSwipe(
-                () =>
-                  saveHiddenCommandAnchor(chats, {
-                    chatId: input.chatId,
-                    regenerateMessageId: input.regenerateMessageId,
-                    targetCharId,
-                    sceneRequest,
-                    conversationCommandContent,
-                    encryptedReasoningItems,
-                  }),
+                async () => {
+                  if (!roomPolicy || chatMode !== "game") return persistAnchor(chats);
+                  const result = await saveRoomGameReply(app.db, roomPolicy, async (store) => {
+                    const savedMsg = await persistAnchor(store);
+                    if (!savedMsg) throw new Error("Missing shared Game command anchor.");
+                    return { savedMsg, fullResponse: "" };
+                  });
+                  return result.savedMsg;
+                },
                 (anchored) => anchored,
               );
               if (!input.regenerateMessageId && anchoredMsg?.id) {
@@ -12189,20 +12199,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Save assistant message (or user message for impersonate)
+          const persist = (store: typeof chats) =>
+            saveGeneratedReply(
+              {
+                chats: store,
+                reply,
+                input,
+                chatMode,
+                targetCharId,
+                continueTargetMessage,
+                advancedMemoryEnabled,
+              },
+              fullResponse,
+            );
           const savedReply = await saveRerollSwipe(
-            () =>
-              saveGeneratedReply(
-                {
-                  chats,
-                  reply,
-                  input,
-                  chatMode,
-                  targetCharId,
-                  continueTargetMessage,
-                  advancedMemoryEnabled,
-                },
-                fullResponse,
-              ),
+            () => (roomPolicy && chatMode === "game" ? saveRoomGameReply(app.db, roomPolicy, persist) : persist(chats)),
             (saved) =>
               saved.savedMsg && {
                 id: saved.savedMsg.id,

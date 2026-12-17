@@ -96,6 +96,7 @@ import {
   roomDirectorMenu,
   type CombatDirectorState,
 } from "../services/game/combat-director.service.js";
+import { canCombatantAct } from "../services/game/combat.service.js";
 import { chooseGmCombatOption } from "../services/game/combat-boss.service.js";
 import {
   commandRulesetCombatDirector,
@@ -1711,13 +1712,14 @@ export async function combatDirectorRoutes(
                     ? state.actorId
                     : undefined;
             if (unitId && !seats.yours.includes(unitId)) return notYours;
-            // A side-ordered End turn skips the rest of the party, including an unplayed guest.
+            // Protect playable guest turns. End turn also clears unavailable activations.
             if (
               command.type === "tactical" &&
               command.action.type === "endTurn" &&
               !state.tactical?.initiative &&
               state.tactical?.units.some(
-                (unit) => unit.side === "party" && unit.hp > 0 && !unit.hasActed && !seats.yours.includes(unit.id),
+                (unit) =>
+                  unit.side === "party" && !unit.hasActed && !seats.yours.includes(unit.id) && canCombatantAct(unit),
               )
             )
               return notYours;

@@ -264,10 +264,11 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     if (chat.mode !== "game" || generating || !roomRevision || roomRevision <= savedRevision) return;
     void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id), exact: true });
   }, [chat.id, chat.mode, generating, queryClient, roomRevision, savedRevision]);
-  // The detail can already contain the new round while the narration still shows the previous one.
+  // An interrupted turn can already have saved narration without moving on to a new round.
+  const interrupted = round?.phase === "interrupted";
   useEffect(() => {
     if (chat.mode === "game" && round?.id) void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
-  }, [chat.id, chat.mode, queryClient, round?.id]);
+  }, [chat.id, chat.mode, queryClient, round?.id, interrupted]);
   // An unmade game would open the solo setup wizard and could even drop the empty chat on exit.
   const gameOpenable =
     chat.mode === "game" &&

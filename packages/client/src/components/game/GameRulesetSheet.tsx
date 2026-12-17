@@ -631,7 +631,7 @@ export interface GameRulesetSheetProps {
   cardName: string;
   envelope: RulesetSheetEnvelope | undefined;
   live: RulesetLiveState | undefined;
-  onLiveChange: (next: RulesetLiveState) => void;
+  onLiveChange: (next: RulesetLiveState) => Promise<void> | void;
   sheetBase?: HostSheetBase;
   onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
   readOnly?: boolean;
@@ -678,7 +678,8 @@ export function GameRulesetSheet({
   onRestOffers,
   startEditing: openEditing = false,
 }: GameRulesetSheetProps) {
-  const readOnly = locked || buildOnly;
+  const [savingLive, setSavingLive] = useState(false);
+  const readOnly = locked || buildOnly || savingLive;
   // In a fight on screen the sheet is read as it stands: only what play spends (points, slots,
   // wounds) is still moved here, and the rest waits for the fight to end.
   const inFight = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
@@ -783,7 +784,12 @@ export function GameRulesetSheet({
     const result = applyRulesetSheetOp(definition, build, live, op, undefined, items);
     if (!result.ok) return;
     setRestNotice(op.op === "rest" ? result.now : null);
-    onLiveChange(result.live);
+    // The host waits for a merged sheet from the server. A second click must use the saved pool.
+    const pending = onLiveChange(result.live);
+    if (pending) {
+      setSavingLive(true);
+      void pending.finally(() => setSavingLive(false));
+    }
   };
 
   /** Typing a pool value straight in is the same move as spending or restoring the difference, so

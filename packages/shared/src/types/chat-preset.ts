@@ -177,6 +177,7 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "multiplayerGameSetup",
   "multiplayerCharacterMemories",
   "multiplayerGameAppliedMessages",
+  "multiplayerGamePending",
   "multiplayerGameTurn",
   "advancedMemoryState",
   "macroVariables",

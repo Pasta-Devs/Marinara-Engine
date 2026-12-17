@@ -1412,6 +1412,7 @@ function validate(s: CombatDirectorState, a: Action): void {
  * the command lock before looking up the selected action. */
 export function roomDirectorMenu(s: CombatDirectorState, yours: readonly string[]) {
   type Option = NonNullable<DirectedCombatView["roomControls"]>["options"][number];
+  const maxRows = 60;
   const rows: Array<{ option: Option; commands: DirectedCommand[] }> = [];
   const add = (
     action: NonNullable<Option["action"]>,
@@ -1420,7 +1421,7 @@ export function roomDirectorMenu(s: CombatDirectorState, yours: readonly string[
     targetIds: string[] = [],
     cells: TacticalCoord[] = [],
   ) => {
-    if (!commands.length || rows.length >= 60) return;
+    if (!commands.length || rows.length >= maxRows) return;
     rows.push({
       option: {
         id: String(rows.length),
@@ -1438,7 +1439,13 @@ export function roomDirectorMenu(s: CombatDirectorState, yours: readonly string[
   if (!yours.length || s.outcome || s.mercy || s.style === "ruleset") return rows;
   if (s.window) {
     if (s.window.controller === "manual" && yours.includes(s.window.actorId)) {
-      for (const choice of s.window.options) {
+      // The director appends Pass after every reaction. Reserve its row before
+      // assigning the indexes used to resolve the guest's choice.
+      const options = s.window.options;
+      const last = options.at(-1);
+      const offered =
+        options.length > maxRows && last?.kind === "pass" ? [...options.slice(0, maxRows - 1), last] : options;
+      for (const choice of offered) {
         const target = choice.targetId && get(s, choice.targetId);
         const label = [choice.skillName, target && target.name].filter(Boolean).join(" · ");
         add(choice.kind, label, [{ type: "choose", candidateId: choice.id }]);

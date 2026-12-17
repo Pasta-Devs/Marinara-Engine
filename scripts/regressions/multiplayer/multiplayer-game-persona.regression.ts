@@ -524,8 +524,47 @@ try {
     const now = current.fields.find((field) => field.kind === "class")!;
     assert.equal(now.choices![Number(now.value)], classes[unlocked]);
 
+    // A worn accessory lives on the MRPG card, not the stack. A spare can still be given.
+    const { roomItemControl } = await import("../../../packages/server/src/services/multiplayer/game-items.js");
+    await chats.patchMetadata(fresh.id, { gameInventory: [guestCharm], gameCharacterCards: [other, wearer] });
+    const give = {
+      type: "game-item",
+      roundId: active.round.id,
+      operationId: "give_spare",
+      sequence: 3,
+      command: { op: "give", recipientId: host.id, count: 1 },
+      version: roomItemControl(guestCharm).version,
+    } as const;
+    await store.action(participant.id, give);
+    const last = {
+      ...give,
+      operationId: "give_last",
+      sequence: 4,
+      version: roomItemControl({ ...guestCharm, quantity: 1 }).version,
+    };
+    await assert.rejects(store.action(participant.id, last), { code: "invalid-message" });
+    const held = await store.read();
+    const wearing = roomGameBuild(fresh.id, held.room, held.metadata, participant.id)!.projection;
+    await store.action(participant.id, {
+      ...tree,
+      operationId: "remove_charm",
+      sequence: 4,
+      version: wearing.version,
+      field: wearing.fields.findIndex((field) => field.kind === "accessory"),
+      value: 0,
+    });
+    await store.action(participant.id, { ...last, sequence: 5 });
+    const handed = (await store.read()).metadata.gameInventory as (typeof guestCharm)[];
+    assert.equal(handed.length, 1);
+    assert.equal(handed[0]!.holder, undefined);
+    assert.equal(handed[0]!.quantity, 2);
+
     // A ruleset may replace the progression UI. Its own bounds, defaults and layers still apply.
-    const definition = ruleset.definition;
+    const backstory = { id: "history", label: "Backstory", type: "longtext" as const, maxLength: 80 };
+    const definition = {
+      ...ruleset.definition,
+      sheet: { ...ruleset.definition.sheet, fields: [...ruleset.definition.sheet.fields, backstory] },
+    };
     const envelope = createRulesetSheetEnvelope(definition);
     const rules = {
       resolved: {
@@ -543,6 +582,12 @@ try {
     const pinned = { gameRuleset: rules.resolved.ref, gameCharacterCards: [other, hero] };
     const build = roomGameBuild(fresh.id, promoted.room, pinned, participant.id, rules);
     assert.ok(build);
+    const history = build.projection.fields.findIndex((field) => field.label === backstory.label);
+    assert.equal(build.projection.fields[history]?.multiline, true);
+    assert.equal(build.projection.fields[history]?.max, 80);
+    const written = build.apply(history, "One\nTwo").gameCharacterCards as typeof initialCards;
+    assert.equal(written[1].rulesetSheet.build.fields.history, "One\nTwo");
+    assert.throws(() => build.apply(history, "x".repeat(81)), { code: "invalid-message" });
     const level = build.projection.fields.findIndex((field) => field.label === "Level");
     assert.ok(level >= 0);
     for (const forged of [21, -1, "9", 1.3])
@@ -552,7 +597,6 @@ try {
     assert.equal(leveled[1].rulesetSheet.build.fields.level, 2);
     assert.deepEqual(leveled[1].rulesetSheet.build.abilities, envelope.build.abilities);
     assert.equal(JSON.stringify(build.projection).includes("Private host card"), false);
-    const { roomItemControl } = await import("../../../packages/server/src/services/multiplayer/game-items.js");
     const book = {
       itemOf: (id: string) => ({
         entry: {
@@ -561,8 +605,10 @@ try {
             moreUses: [
               {
                 label: id === "gear/torch" ? "Signal" : "Disguised",
+                uses: { max: 1 },
                 use: { makesItems: { lasts: [{ label: "Brief" }, { label: "Long" }] } },
               },
+              { label: "Flash", usesOf: "Signal", use: {} },
             ],
           },
         },
@@ -579,7 +625,15 @@ try {
       { label: "" },
       { label: "Signal · Brief", more: 1, lasts: 1 },
       { label: "Signal · Long", more: 1, lasts: 2 },
+      { label: "Flash", more: 2 },
     ]);
+    const spent = roomItemControl(
+      { id: "s", name: "Torch", quantity: 1, item: "gear/torch", usesLeft: { 1: 0 } },
+      book as unknown as Parameters<typeof roomItemControl>[1],
+      true,
+    );
+    assert.deepEqual(spent.actions, ["use"], "the primary use still works");
+    assert.equal(spent.useOptions, undefined, "both further uses share the exhausted counter");
   }
 
   // Invisible characters cannot make a second player's name pass for the host's or an AI's.

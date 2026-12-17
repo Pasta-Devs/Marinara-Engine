@@ -119,6 +119,7 @@ try {
   let enabled = true;
   let calls = 0;
   let contextSession: string | null = null;
+  let uploads = false;
   let legacyPeer: boolean | undefined;
   let output: unknown = valid;
   const listener = await startMultiplayerPeerServer({
@@ -126,6 +127,7 @@ try {
     port: 0,
     host: "127.0.0.1",
     enabled: () => enabled,
+    canUploadScene: (token) => uploads && token === session,
     handle: async (_message, context) => {
       calls++;
       contextSession = context.session;
@@ -140,6 +142,34 @@ try {
   const session = "s".repeat(43);
   await post(listener.port, message, { headers: { authorization: `Bearer ${session}` } });
   assert.equal(contextSession, session);
+  const photo = {
+    version: 1,
+    type: "action",
+    roomId: message.roomId,
+    action: {
+      type: "share-scene",
+      operationId: "operation_scene",
+      sequence: 0,
+      replaces: null,
+      media: { kind: "image", data: Buffer.alloc(224 * 126 * 3).toString("base64") },
+    },
+  };
+  const upload = (token: string) =>
+    post(listener.port, photo, {
+      headers: { authorization: `Bearer ${token}`, "x-marinara-scene": "1" },
+    });
+  const denied = async (token: string) =>
+    upload(token).then(
+      (response) => assert.equal(response.data.code, "restricted-command"),
+      (error: Error) => assert.match(error.message, /socket hang up|reset|aborted|EPIPE/iu),
+    );
+  const prior = calls;
+  await denied(session);
+  uploads = true;
+  await denied("f".repeat(43));
+  assert.equal(calls, prior, "sharing must be enabled for an approved session before a large body is parsed");
+  assert.deepEqual((await upload(session)).data, valid);
+  assert.equal(calls, prior + 1);
   const beforeInvalid = calls;
   for (const path of ["/api/settings", "/api/admin", "/", "/room?path=/api/admin"]) {
     assert.equal((await post(listener.port, message, { path })).status, 404);

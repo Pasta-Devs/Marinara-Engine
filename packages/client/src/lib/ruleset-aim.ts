@@ -1,5 +1,13 @@
 import type { RulesetCombatCell } from "@marinara-engine/shared";
-import type { RulesetAimLay } from "./ruleset-combat-menu";
+
+/** A shape half laid on the board: the cell it was first set down on, further copies of it, and for
+ *  a wall whether it is a ring and which side faces out. */
+export interface RulesetAimLay {
+  at?: { x: number; y: number };
+  also?: Array<{ x: number; y: number }>;
+  ring?: boolean;
+  side?: "near" | "far";
+}
 
 type AimedOption = { area?: { shape?: string; copies?: number } };
 

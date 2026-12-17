@@ -62,6 +62,9 @@ export function MultiplayerGuestCharacter({
   const updating = nextSequence === acceptedSequence;
   const locked = !canManage || pending || updating;
   const recipients = players.filter((player) => player.id !== selfId && !player.joinsNextRound);
+  const gearRecipients = recipients.filter(
+    (player) => round?.requiredParticipantIds.includes(player.id) && !round.submittedParticipantIds.includes(player.id),
+  );
 
   const save = async (change: Change) => {
     if (locked || !round) return;
@@ -218,7 +221,7 @@ export function MultiplayerGuestCharacter({
                 item={item}
                 labels={labels}
                 budgetLeft={snapshot.usage.generations < snapshot.usage.maxGenerations}
-                recipients={recipients}
+                recipients={item.control?.gear ? gearRecipients : recipients}
                 inspect={item.control?.inspect ? inspect(item.name) : undefined}
                 locked={locked}
                 send={(command) => {
@@ -467,6 +470,15 @@ function BuildControls({
               onChange={update}
               placeholder={labels.buildChoose}
               options={field.choices.map((choice, i) => ({ value: String(i), label: choiceName(choice) }))}
+            />
+          ) : field.multiline ? (
+            <textarea
+              aria-label={titleOf(field)}
+              className={FIELD}
+              rows={4}
+              maxLength={field.max}
+              value={text}
+              onChange={(event) => update(event.target.value)}
             />
           ) : (
             <input
