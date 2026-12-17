@@ -8,7 +8,7 @@ La sección **Connected Chats** (Chats conectados) de **Chat Settings** (Ajustes
 
 Un enlace une una Conversation con un chat de Roleplay o de Game. Cada chat puede tener un solo enlace a la vez.
 
-- La Conversation lee automáticamente los mensajes recientes del chat de historia enlazado, en cada turno, junto con su escena actual del rastreador World State (lugar, hora, fecha, clima).
+- La Conversation lee automáticamente los mensajes recientes del chat de historia enlazado, en cada turno, junto con su escena actual del tracker World State (lugar, hora, fecha, clima).
 - El chat de historia no lee la Conversation de vuelta. Los personajes pasan información en el otro sentido con etiquetas, que se describen más abajo.
 
 ## Enlazar una Conversation con un chat de Roleplay o de Game
@@ -98,10 +98,10 @@ Las tarjetas muestran lo que pasó de un chat al otro. Cada una tiene un botón 
 Para escribir a un personaje sin salir del Roleplay, abre el menú más junto al cuadro de mensaje y elige **Text a character** (Escribir a un personaje), o escribe `/dm`. Elige a quién escribes y redacta el mensaje. Con una Conversation enlazada, la lista también empieza con **Everyone in the linked chat** (Todos en el chat enlazado): el mensaje entra como uno normal y el grupo responde como de costumbre. Cuando eliges a un personaje y el chat enlazado tiene varios, el mensaje empieza con `@Name`, para que ese personaje responda. Con una Conversation enlazada, **Send to** (Enviar a) te deja elegir **Linked chat** (Chat enlazado) o **Private chat** (Chat privado). Sin enlace, o cuando ese personaje no está en el chat enlazado, el mensaje va a un chat privado con él, que Marinara crea la primera vez.
 
 - El mensaje llega como tuyo en ese chat, bajo una tarjeta **From** con el nombre del Roleplay y el punto en que está la historia.
-- El personaje responde de inmediato, aunque su horario diga que está ocupado o desconectado. La historia lleva su propio tiempo, así que la respuesta omite el horario en tiempo real del personaje y el estado que este fija. Si lo pones en **Offline** con `/status`, también responde, como si hubiera mirado su teléfono. En una Conversation grupal responde el personaje que elegiste: el `@Name` dirige al grupo hacia él. Un mensaje a **Everyone in the linked chat** lo reciben los hablantes habituales.
+- El personaje responde de inmediato, aunque su horario diga que está ocupado o desconectado. La historia lleva su propio tiempo, así que la respuesta omite el horario en tiempo real del personaje y el estado que este fija. Si lo pones en **Offline** con `/status`, también responde, como si hubiera mirado su teléfono. En una Conversation grupal responde el personaje que elegiste: el `@Name` dirige al grupo hacia él. A un mensaje para **Everyone in the linked chat** responden los hablantes habituales.
 - El Roleplay no responde. Muestra una tarjeta **You texted**, y el narrador lee el mensaje en su siguiente turno.
 - La primera respuesta del personaje vuelve al Roleplay como una tarjeta **Text from**. Hasta que lo hace, al narrador se le dice durante sus dos siguientes respuestas que el personaje aún no ha respondido, para que no escriba él la respuesta.
-- Un chat privado lee los mensajes recientes y la escena del Roleplay como lo hace una Conversation enlazada. Sus personajes pueden devolver cosas a ese Roleplay con `<influence>` y `<note>`, y solo a ese, con las mismas tarjetas que un chat enlazado.
+- Un chat privado lee los mensajes recientes y la escena del Roleplay como lo hace una Conversation enlazada. Sus personajes pueden pasar cosas de vuelta a ese Roleplay con `<influence>` y `<note>`, y solo a ese, con las mismas tarjetas que un chat enlazado.
 - Si eliminas la tarjeta **You texted**, se elimina el mensaje en el chat, y si eliminas el mensaje, se elimina la tarjeta. La respuesta del personaje y la tarjeta **From** se quedan, pero la tarjeta **Text from** de la respuesta también desaparece. Si eliminas la respuesta, se elimina su tarjeta **Text from**; si eliminas esa tarjeta, la respuesta se queda.
 
 ```text

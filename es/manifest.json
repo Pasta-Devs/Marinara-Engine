@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "79b8c33ffa4aa8c4aa037df62cc63ca5024d61fd8ab8522545da2c6c387f10e5",
-      "bytes": 64129
+      "sha256": "6d9b31510a0d4bd5500a12d4a7d6ce43defd4a006c953f6bece7342b6b6664a3",
+      "bytes": 64128
     },
     {
       "path": "agents/noodle-settings.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "2200a463735ce51ad99a2b981f972470287a3f79b6852eaf789de5f843823867",
-      "bytes": 14439
+      "sha256": "d5d173ba6f28a9622afc2f25a24f24891b4024f91685f7469519ca648a8340c3",
+      "bytes": 14447
     },
     {
       "path": "chats/export-import.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "a6146feca7145b9bb3b6d3006dd2786e822c30a14d1b778a22f935e5289e7a88",
-      "bytes": 19394
+      "sha256": "afe35ae573061597ecd9c77cd247fb3421e80abcac0a88674b222d70d98bc65a",
+      "bytes": 19319
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "c592d75a10ad50866a5a30c0a1315134b1e3152cdb630e35e8dceb38a1702b93",
-      "bytes": 15821
+      "sha256": "eed232a6b954b3a0be07b63b91a5abbe6f976c588e127aabd1db95c60f0b158d",
+      "bytes": 15831
     },
     {
       "path": "configuration/features.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "5c193bdf02293f038599f38e52887e8678f81222a1e3558640a1d494ea422ed9",
-      "bytes": 14912
+      "sha256": "b160cbe46a6ecdeee144265f93c6f27edde1aad55717ec71b8330c3b36cdc8d3",
+      "bytes": 14924
     },
     {
       "path": "connections/providers-reference.md",
@@ -284,13 +284,13 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "2e6abfb4d0ff077511820d53ff874ec05c52887717c5fa1bbc1c827673b798c4",
-      "bytes": 17742
+      "sha256": "7ae9b233a6477cd8b092faadb4d5c24a0b9b3f83056a20bfe10595177e29a6a9",
+      "bytes": 18601
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "fedc9cdb54adc3e1f50608816a6c653d91e93cc0fc31be1f53770d7d10ff9559",
-      "bytes": 14831
+      "sha256": "d8e2e6af206b74513583a9723b2e48c9a958b90a1540456764f1b0fecb40d26f",
+      "bytes": 14827
     },
     {
       "path": "conversation/table-games.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "62448c0e18ffdd07b4a3f4e728f63291450f8a719e6b34ae72cb08d2d3a4d080",
-      "bytes": 32291
+      "sha256": "4a0a104a5ab489020447e3719a9d3e2581e31c41f040323fbca05302c730446e",
+      "bytes": 32271
     },
     {
       "path": "prompts/preset-variables.md",

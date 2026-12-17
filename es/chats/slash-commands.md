@@ -74,9 +74,9 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | `/illustrate` | Solo en Roleplay. Genera una imagen de galería. Necesita el agente Illustrator. También `/ill`. Formato: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Solo en Roleplay. Crea un artefacto dentro del mundo, como `a spellbook page`, al final de la respuesta más reciente. Formato: `/html [what you want]`. |
 | `/video` | Solo en Roleplay. Crea un clip corto de la respuesta más reciente, o de tu descripción, debajo de esa respuesta. Sigue el ajuste **First frame** (Primer fotograma) de Illustrator. Necesita Illustrator. Formato: `/video [description]`. |
-| `/impersonate` | Escribe una respuesta como tu persona. La publica o la escribe como borrador en el cuadro si **Destino del resultado** está en **Borrador de mensaje** en los ajustes del chat. También `/imp`. Formato: `/impersonate [direction (optional)]`. |
+| `/impersonate` | Escribe una respuesta como tu persona. La publica o la escribe como borrador en el cuadro si **Result goes to** (Destino del resultado) está en **Message draft** (Borrador de mensaje) en los ajustes del chat. También `/imp`. Formato: `/impersonate [direction (optional)]`. |
 | `/impersonate_draft` | Escribe la respuesta de tu persona en el cuadro para editarla antes de enviarla. No publica nada. También `/impd`, `/imp_draft`. Formato: `/impersonate_draft [direction (optional)]`. |
-| `/impersonate_post` | Escribe y publica la respuesta de tu persona de inmediato, sin importar **Destino del resultado**. También `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
+| `/impersonate_post` | Escribe y publica la respuesta de tu persona de inmediato, sin importar **Result goes to**. También `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Establece la instrucción que usa `/impersonate` en este chat. También `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
 La mayoría funcionan mejor en Roleplay. `/scene` se ejecuta desde una Conversation. `/impersonate` e `/impersonate_prompt` no están disponibles en Conversation.
@@ -118,7 +118,7 @@ Con un nombre y sin expresión, enumera las expresiones de ese personaje. Necesi
 
 ### Ilustrar y crear artefactos
 
-`/illustrate range=12` ilustra el mensaje 12. `/illustrate range=12-18` envía los mensajes del 12 al 18 al Illustrator. Usa los mismos números de mensaje que `/goto`, en orden ascendente y con un máximo de 200 mensajes. Los mensajes ocultos quedan fuera. La imagen se adjunta al último mensaje visible del rango. Los mensajes anteriores siguen disponibles con Advanced Memory activado. Sin `range=`, el comando trabaja sobre la escena actual. Si omites `template=` y `characters=`, el prompt que escribas se usa tal como está.
+`/illustrate range=12` ilustra el mensaje 12. `/illustrate range=12-18` envía los mensajes del 12 al 18 al Illustrator. Usa los mismos números de mensaje que `/goto`, en orden ascendente y con un máximo de 200 mensajes. Los mensajes ocultos quedan fuera. La imagen se adjunta al último mensaje visible del rango. Los mensajes anteriores siguen disponibles con Advanced Memory activado. Sin `range=`, el comando trabaja sobre la escena actual. Si omites `template=`, el prompt que escribas se usa tal como está.
 
 `template=` dibuja una sola imagen en otro estilo del selector **Prompt Mode** (Modo de prompt) del Illustrator. El chat conserva su propio **Prompt Mode**. Escribe el nombre del estilo tal como lo muestra el selector, con cualquier combinación de mayúsculas y minúsculas. Los espacios, `-` y `_` cuentan como lo mismo, y un nombre con espacios va entre comillas. `template=default` es **Illustration**.
 
