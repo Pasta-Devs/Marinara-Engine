@@ -381,7 +381,12 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
         // Only the fingerprint changes: the text, and so its vector, stay as they are.
         nextEntries = entries.map((entry) =>
           entry.id === body.entryId && entry.messageIds?.length
-            ? { ...entry, sourceFingerprint: summarySourceFingerprint(entry.messageIds, keepTexts) }
+            ? {
+                ...entry,
+                sourceFingerprint: summarySourceFingerprint(entry.messageIds, keepTexts),
+                // Never checked before: nobody knows how it was written, so it counts as hand-edited, as the check marks it.
+                ...(entry.sourceFingerprint ? {} : { editedByHand: true as const }),
+              }
             : entry,
         );
       } else {

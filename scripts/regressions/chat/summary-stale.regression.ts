@@ -405,6 +405,26 @@ try {
     [409, "confirm"],
     "an entry from before tracking: Re-summarize asks first",
   );
+  // One no check has stamped yet is the same: Re-summarize asks before the check, and Keep marks it like the check.
+  await chats.patchMetadata(
+    story.id,
+    (meta) => ({
+      summaryEntries: (meta.summaryEntries as StoredEntry[]).map((candidate) => {
+        if (candidate.id !== ending.id) return candidate;
+        const { sourceFingerprint: _print, editedByHand: _hand, ...unchecked } = candidate;
+        return unchecked;
+      }),
+    }),
+    { withSummaryEntries: true },
+  );
+  const uncheckedRedo = await resummarize(ending.id);
+  assert.deepEqual(
+    [uncheckedRedo.statusCode, (uncheckedRedo.json() as { code?: string }).code],
+    [409, "confirm"],
+    "never checked: Re-summarize asks first",
+  );
+  assert.equal((await storyPatch({ operation: "keep", entryId: ending.id })).statusCode, 200);
+  assert.deepEqual(await storyEntry(ending.id), afterKeep, "Keep on a never-checked entry marks it as the check does");
 
   // Re-summarize writes the entry again from its own messages, hidden ones included, in its place.
   await chats.updateMessageContent(lines[5]!, "Line 6, rewritten.");
@@ -449,12 +469,19 @@ try {
       entry: { id: opening.id, title: opening.title, content: "Opening, edited meanwhile." },
     });
     assert.equal(response.statusCode, 200, response.body);
+    chatDateBeforeRefusal = (await chats.getById(story.id))?.updatedAt;
   };
+  let chatDateBeforeRefusal: string | undefined;
   const raceRedo = await resummarize(opening.id);
   beforeReply = null;
   assert.equal(raceRedo.statusCode, 409, raceRedo.body);
   assert.equal((raceRedo.json() as { code?: string }).code, "changed");
   assert.equal((await storyEntry(opening.id))?.content, "Opening, edited meanwhile.");
+  assert.equal(
+    (await chats.getById(story.id))?.updatedAt,
+    chatDateBeforeRefusal,
+    "a refused Re-summarize writes nothing, so the chat keeps its place among recent chats",
+  );
 
   // Private notes: with the setting off the stored notes stay; with it on the new ones replace them.
   const notes = [{ characterIds: [ayla.id], text: "Ayla kept the map." }];

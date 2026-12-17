@@ -1631,48 +1631,58 @@ export function ChatSummaryPanel({
     [chatId, keepSummaryEntry, localizeUi],
   );
 
+  const resummarizeStartedRef = useRef(false);
   const handleResummarizeEntry = useCallback(
     async (entry: ChatSummaryEntry) => {
-      // A hand edit is the one thing Re-summarize loses, so only then does it ask first.
-      const confirmReplacingHandEdits = () =>
-        showConfirmDialog({
-          title: localizeUi("ui.chat.summaryentryrow.resummarizeEditedTitle", { title: entry.title }),
-          message: localizeUi("ui.chat.summaryentryrow.resummarizeEditedMessage"),
-          confirmLabel: localizeUi("ui.chat.summaryentryrow.resummarize"),
-          cancelLabel: localizeUi("chat.delete.dialog.cancel"),
-          tone: "destructive",
-        });
-      if (entry.editedByHand && !(await confirmReplacingHandEdits())) return;
+      // Without the prompt settings the server would fall back to the chat's own prompt instead of the active one.
+      if (!globalPromptSettingsReady || resummarizeStartedRef.current) return;
+      // Set before the first wait: the buttons only disable once the request starts, after the confirm and the save.
+      resummarizeStartedRef.current = true;
       try {
-        await persistSummaryMaxTokens(summaryMaxTokensDraft);
-      } catch {
-        return;
-      }
-      const resummarize = (handEditConfirmed: boolean) =>
-        resummarizeSummaryEntry.mutateAsync({
-          chatId,
-          entryId: entry.id,
-          promptTemplateId: normalizedActivePromptTemplateId,
-          handEditConfirmed,
-        });
-      try {
-        await resummarize(entry.editedByHand === true);
-      } catch (error) {
-        // The server knows of hand edits this copy doesn't (another tab, or a summary from before tracking): ask now.
-        if (resummarizeRefusal(error) === "confirm" && !entry.editedByHand) {
-          if (!(await confirmReplacingHandEdits())) return;
-          try {
-            await resummarize(true);
-          } catch (retryError) {
-            toast.error(resummarizeErrorMessage(retryError, localizeUi));
-          }
+        // A hand edit is the one thing Re-summarize loses, so only then does it ask first.
+        const confirmReplacingHandEdits = () =>
+          showConfirmDialog({
+            title: localizeUi("ui.chat.summaryentryrow.resummarizeEditedTitle", { title: entry.title }),
+            message: localizeUi("ui.chat.summaryentryrow.resummarizeEditedMessage"),
+            confirmLabel: localizeUi("ui.chat.summaryentryrow.resummarize"),
+            cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+            tone: "destructive",
+          });
+        if (entry.editedByHand && !(await confirmReplacingHandEdits())) return;
+        try {
+          await persistSummaryMaxTokens(summaryMaxTokensDraft);
+        } catch {
           return;
         }
-        toast.error(resummarizeErrorMessage(error, localizeUi));
+        const resummarize = (handEditConfirmed: boolean) =>
+          resummarizeSummaryEntry.mutateAsync({
+            chatId,
+            entryId: entry.id,
+            promptTemplateId: normalizedActivePromptTemplateId,
+            handEditConfirmed,
+          });
+        try {
+          await resummarize(entry.editedByHand === true);
+        } catch (error) {
+          // The server knows of hand edits this copy doesn't (another tab, or a summary from before tracking): ask now.
+          if (resummarizeRefusal(error) === "confirm" && !entry.editedByHand) {
+            if (!(await confirmReplacingHandEdits())) return;
+            try {
+              await resummarize(true);
+            } catch (retryError) {
+              toast.error(resummarizeErrorMessage(retryError, localizeUi));
+            }
+            return;
+          }
+          toast.error(resummarizeErrorMessage(error, localizeUi));
+        }
+      } finally {
+        resummarizeStartedRef.current = false;
       }
     },
     [
       chatId,
+      globalPromptSettingsReady,
       localizeUi,
       normalizedActivePromptTemplateId,
       persistSummaryMaxTokens,
@@ -3152,7 +3162,7 @@ export function ChatSummaryPanel({
                           resummarizeSummaryEntry.isPending ||
                           isGenerating
                         }
-                        onResummarize={() => void handleResummarizeEntry(entry)}
+                        onResummarize={globalPromptSettingsReady ? () => void handleResummarizeEntry(entry) : undefined}
                         onKeep={() => void handleKeepEntry(entry)}
                       />
                       {showDropAfter && (
@@ -3824,7 +3834,7 @@ function SummaryEntryRow({
             <button
               type="button"
               onClick={onResummarize}
-              disabled={staleActionsDisabled}
+              disabled={staleActionsDisabled || !onResummarize}
               className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
               aria-label={localizeUi("ui.chat.summaryentryrow.resummarizeEntry", { title: entry.title })}
             >

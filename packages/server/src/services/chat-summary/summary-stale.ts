@@ -18,6 +18,7 @@ import {
   summarySourceTexts,
   summaryStalenessTracked,
 } from "../generation/summary-source-fingerprint.js";
+import { withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { createChatSummaryEntries, throwIfChatSummaryAborted } from "./summary-entries.js";
 import { resolveRouteSummaryConnection, summarizeRoleplayMessages } from "./summary-generation.js";
 
@@ -37,10 +38,15 @@ export async function staleSummaryEntryIds(storage: ChatsStorage, chatId: string
   const legacySummary = typeof chatMeta.summary === "string" ? chatMeta.summary : null;
   let entries = normalizeChatSummaryEntries(chatMeta.summaryEntries, { legacySummary });
   if (entries.some((entry) => !entry.sourceFingerprint && entry.messageIds?.length)) {
+    let tracked = true as boolean;
     const updated = await storage.patchMetadata(
       chatId,
       (freshMeta) => {
-        if (!summaryStalenessTracked(chat.mode, freshMeta)) return {};
+        // Advanced Memory turned on meanwhile: it owns the summaries now, as if it had been on from the start.
+        if (!summaryStalenessTracked(chat.mode, freshMeta)) {
+          tracked = false;
+          return {};
+        }
         let stamped = false;
         const next = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
           legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
@@ -59,6 +65,7 @@ export async function staleSummaryEntryIds(storage: ChatsStorage, chatId: string
       { touchUpdatedAt: false, withSummaryEntries: true },
     );
     if (!updated) throw new ChatRequestError(404, { error: "Chat not found" });
+    if (!tracked) return { staleEntryIds: [] };
   }
   return { staleEntryIds: entries.filter((entry) => isSummaryEntryStale(entry, textById)).map((entry) => entry.id) };
 }
@@ -78,21 +85,29 @@ export async function resummarizeSummaryEntry(
   signal: AbortSignal,
 ) {
   const { metaWithSummaryEntries, withSummaryEntries } = createChatSummaryEntries(storage);
-  const chat = await storage.getById(chatId);
-  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
-  const chatMeta = await metaWithSummaryEntries(chat);
+  // One turn of the chat's metadata queue for the entries and the messages: a manual Hide from AI releases the
+  // summary's claim and sets the message's flag in one turn too, so these reads see a hide whole or not at all.
+  const { chat, chatMeta, storedEntries, allMessages } = await withChatMetadataPatchQueue(chatId, async () => {
+    const found = await storage.getById(chatId);
+    if (!found) throw new ChatRequestError(404, { error: "Chat not found" });
+    const meta = await metaWithSummaryEntries(found);
+    return {
+      chat: found,
+      chatMeta: meta,
+      storedEntries: normalizeChatSummaryEntries(meta.summaryEntries, {
+        legacySummary: typeof meta.summary === "string" ? meta.summary : null,
+      }),
+      allMessages: await storage.listMessages(chatId),
+    };
+  });
   if (!summaryStalenessTracked(chat.mode, chatMeta)) {
     throw new ChatRequestError(409, {
       error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
       code: "unsupported",
     });
   }
-  const storedEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
-    legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
-  });
   const entry = storedEntries.find((candidate) => candidate.id === entryId);
   if (!entry) throw new ChatRequestError(404, { error: "Summary entry not found" });
-  const allMessages = await storage.listMessages(chatId);
   // Absent `hiddenMessageIds` means the entry hid nothing, as the delete path reads an entry's own claim, so a
   // message hidden by hand stays out; known limit: an entry from before `hiddenMessageIds` whose own messages are
   // hidden is refused (`noMessages`) or rewritten from its visible messages.
@@ -115,8 +130,9 @@ export async function resummarizeSummaryEntry(
   }
   const body = (requestBody ?? {}) as Record<string, unknown>;
   // A hand edit is replaced only once the user said yes. The panel asks first, but its copy can be older than this
-  // one (another tab, or a summary from before tracking): then this answer makes it ask.
-  if (entry.editedByHand && body.handEditConfirmed !== true) {
+  // one (another tab, or a summary from before tracking): then this answer makes it ask. An entry no status check has
+  // stamped yet counts as hand-edited too, as the check would mark it.
+  if ((entry.editedByHand || !entry.sourceFingerprint) && body.handEditConfirmed !== true) {
     throw new ChatRequestError(409, { error: "This summary may hold edits made by hand", code: "confirm" });
   }
   const promptTemplateId =
@@ -146,31 +162,32 @@ export async function resummarizeSummaryEntry(
   if ("error" in summarized) throw new ChatRequestError(500, { error: summarized.error });
   const { parsedSummary, summaryText, privateNotes, privateNotesOn } = summarized;
 
-  let outcome = "saved" as "saved" | "missing" | "changed" | "unsupported";
+  // Refusals throw inside the updater, so storage writes nothing and the chat keeps its place among recent chats.
   const updated = await storage.patchMetadata(
     chatId,
     (freshMeta) => {
       throwIfChatSummaryAborted(signal);
       // Advanced Memory turned on while the model wrote: its entries stay as they are.
       if (!summaryStalenessTracked(chat.mode, freshMeta)) {
-        outcome = "unsupported";
-        return {};
+        throw new ChatRequestError(409, {
+          error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
+          code: "unsupported",
+        });
       }
       const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
         legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
       });
       const current = entries.find((candidate) => candidate.id === entry.id);
-      if (!current) {
-        outcome = "missing";
-        return {};
-      }
+      if (!current) throw new ChatRequestError(404, { error: "Summary entry not found" });
       // Edited or re-covered while the model wrote: the new text would overwrite that change.
       if (
         summaryEntryTextChanged(entry, current) ||
         JSON.stringify(current.messageIds ?? []) !== JSON.stringify(entry.messageIds ?? [])
       ) {
-        outcome = "changed";
-        return {};
+        throw new ChatRequestError(409, {
+          error: "This summary changed while it was being written again",
+          code: "changed",
+        });
       }
       const now = new Date().toISOString();
       const surviving = new Set(selectedMessages.map((message) => message.id));
@@ -208,18 +225,5 @@ export async function resummarizeSummaryEntry(
     { withSummaryEntries: true },
   );
   if (!updated) throw new ChatRequestError(404, { error: "Chat not found" });
-  if (outcome === "missing") throw new ChatRequestError(404, { error: "Summary entry not found" });
-  if (outcome === "unsupported") {
-    throw new ChatRequestError(409, {
-      error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
-      code: "unsupported",
-    });
-  }
-  if (outcome === "changed") {
-    throw new ChatRequestError(409, {
-      error: "This summary changed while it was being written again",
-      code: "changed",
-    });
-  }
   return normalizeChatForResponse(await withSummaryEntries(updated));
 }
