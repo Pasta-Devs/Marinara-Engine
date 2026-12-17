@@ -1,4 +1,4 @@
-import { isIP } from "node:net";
+import { ipToBytes } from "../../../utils/ip-cidr.js";
 import type { FandomWikiRef } from "./types.js";
 
 const FANDOM_HOST_SUFFIX = ".fandom.com";
@@ -13,7 +13,8 @@ function assertHttpsWikiUrl(url: URL, allowServices = false) {
   if (url.protocol !== "https:") throw new Error("Only HTTPS Fandom and Wikipedia URLs are allowed.");
   if (url.username || url.password) throw new Error("Wiki URLs with embedded credentials are not allowed.");
   const host = url.hostname.toLowerCase();
-  if (isIP(host)) throw new Error("IP literal hosts are not allowed.");
+  // A URL hostname spells an IPv4 address as four decimal parts and keeps IPv6 in brackets, which never parse here.
+  if (ipToBytes(host)) throw new Error("IP literal hosts are not allowed.");
   if (host === SERVICES_HOST && allowServices) return host;
   if (host === SERVICES_HOST) throw new Error("services.fandom.com is only allowed for shared search APIs.");
   if (!isFandomHost(host) && !isWikipediaHost(host)) {
