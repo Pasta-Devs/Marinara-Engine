@@ -41,7 +41,7 @@ import {
   RULESET_BOARD_LIGHT_KEYS,
   rulesetCellKey,
   rulesetCellSentences,
-  rulesetDistanceText,
+  rulesetReachText,
   rulesetHealthPercent,
   rulesetHeldCaught,
   rulesetNothingInReach,
@@ -788,7 +788,10 @@ export function RulesetCombatBoard({
                           "pointer-events-none absolute inset-0 ring-1 ring-inset",
                           provokes
                             ? "bg-amber-400/35 ring-amber-300/70"
-                            : cn(!art?.reach && "bg-sky-400/35", "ring-sky-300/70"),
+                            : cn(
+                                !art?.reach && (cell.reach.actions ? "bg-sky-400/15" : "bg-sky-400/35"),
+                                "ring-sky-300/70",
+                              ),
                         )}
                         style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
                       />
@@ -807,7 +810,7 @@ export function RulesetCombatBoard({
                     )}
                     {cell.reach && (
                       <span className="pointer-events-none absolute bottom-0 right-0 bg-black/60 px-[2px] text-[0.5rem] font-bold leading-tight tabular-nums text-white/90">
-                        {rulesetDistanceText(cell.reach.cost, grid.distance, t)}
+                        {rulesetReachText(cell.reach, grid.distance, t)}
                       </span>
                     )}
                     {/* The light on the square when it is not bright, and a fog or haze over it. */}

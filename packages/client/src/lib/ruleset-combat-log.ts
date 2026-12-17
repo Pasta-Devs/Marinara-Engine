@@ -1732,7 +1732,9 @@ export function rulesetCombatEventLine(
           y: event.to.y,
           cost: names.distance(event.cost),
           left: names.distance(event.left),
-        }),
+        }) +
+          // A walk past the free allowance: how many actions it bought.
+          (event.bought ? ` ${t("game.combat.ruleset.log.moveBought", { count: event.bought })}` : ""),
         // Whoever came along (re-test 14): a crocodile's prey, so their token does not jump unsaid.
         ...(event.dragged?.length
           ? [key("moveDragged", { names: event.dragged.map((id) => names.combatant(id)).join(", ") })]
