@@ -421,6 +421,22 @@ const capabilityPackageManifestBaseSchema = z
       .min(1),
     permissions: z.array(capabilityPermissionSchema),
     restartRequired: z.boolean().default(false),
+    /**
+     * Capability API 1.866. Folders inside the data folder, written "a/b", that this package kept its files in before
+     * api.files. Only these may be passed to api.files.adoptLegacyFolder, which adds the Engine's own checks.
+     */
+    legacyDataFolders: z
+      .array(
+        z
+          .string()
+          .max(240)
+          .regex(
+            /^[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/u,
+            'A legacy data folder is a path inside the data folder: names joined by "/", none starting with "." or "-"',
+          ),
+      )
+      .max(8)
+      .optional(),
   })
   .strict();
 
@@ -1753,7 +1769,13 @@ const capabilityPackageManifestBaseSchema = z
 //        their own row, never the page or a panel around it. Not a soft seam: an older Engine opens a picker's phone
 //        sheet, a Popover and a ContextMenu behind the surface and can pull the page down to the tab bar, so a
 //        package that relies on either declares 1.865. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 865 } as const);
+// 1.866: a package's own files and web routes (#10605). `api.files` keeps files in data-folder/package-data/<id>
+//        (read, readText, write, append, move, remove, list, stat, serve; needs `storage`), and
+//        `api.files.adoptLegacyFolder` copies a folder the manifest names in `legacyDataFolders` into it once,
+//        checking every copy. `api.registerRoutes` takes routes on standard Request and Response (needs `routes`).
+//        The new members are a soft seam: feature-detect them. `legacyDataFolders` is not: a manifest that lists
+//        any declares 1.866.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 866 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -1997,6 +2019,17 @@ export const capabilityPackageManifestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["permissions"],
           message: 'The "mari-actions" permission requires schemaVersion 2 and capabilityApi 1.50 or newer',
+        });
+      }
+    }
+    // Same reason as `tools`: `api.files.adoptLegacyFolder` only exists on an Engine this new.
+    if (manifest.legacyDataFolders?.length) {
+      const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
+      if (!api || api.major < 1 || (api.major === 1 && api.minor < 866)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["legacyDataFolders"],
+          message: "legacyDataFolders requires schemaVersion 2 and capabilityApi 1.866 or newer",
         });
       }
     }
