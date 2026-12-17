@@ -523,7 +523,7 @@ export async function activate({ api }) {
 | `stat(path)` | Los mismos campos para un archivo o una carpeta, o `null`. |
 | `serve(path, request, options)` | Una `Response` que envía el archivo, con rangos de bytes y respuestas `HEAD` y `304`, o `404` cuando el archivo no existe. `options.contentType` vale `application/octet-stream` por defecto y `options.cacheControl`, `private, max-age=0`. La respuesta prohíbe los scripts, así que un archivo guardado que se abre por sí solo no puede ejecutarse como una página del Engine. |
 
-Un método lanza un error con una ruta absoluta, con una parte vacía, `.` o `..`, con `\` o `:`, o que empieza por `.marinara/`, donde el Engine guarda sus propios registros. También lanza un error con una ruta que pasa por un enlace, y un listado se salta los enlaces. Las copias de seguridad copian `package-data`, y desinstalar un paquete conserva su carpeta.
+Un método lanza un error con una ruta absoluta, con una parte vacía, `.` o `..`, con `\` o `:`, o que empieza por `.marinara/` sin importar mayúsculas y minúsculas, donde el Engine guarda sus propios registros. También lanza un error con una ruta que pasa por un enlace, y un listado se salta los enlaces. Las copias de seguridad copian `package-data`, y desinstalar un paquete conserva su carpeta.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -540,7 +540,7 @@ La llamada devuelve `{ status, files, bytes, skipped }`:
 - `nothing-to-copy`: la carpeta no existe.
 - `already-done`: una llamada anterior copió la carpeta o no encontró nada que copiar. El Engine registra el resultado dentro de la carpeta del paquete, así que la copia se hace una sola vez y una copia de seguridad conserva el registro.
 
-La carpeta antigua se queda donde está. Eliminarla es decisión del paquete, cuando confíe en la copia. `into` tiene que estar vacía, salvo por los registros del Engine: la copia nunca se mezcla con archivos que el paquete ya tiene. Cuando una copia no pasa la comprobación o no se puede leer un archivo, la llamada quita lo que copió y su registro, deja la carpeta antigua como estaba y lanza un error. Una llamada posterior empieza de nuevo. Si el Engine se detiene durante una copia, la siguiente llamada primero quita la copia a medias.
+La carpeta antigua se queda donde está. Eliminarla es decisión del paquete, cuando confíe en la copia. `into` tiene que estar vacía, salvo por los registros del Engine: la copia nunca se mezcla con archivos que el paquete ya tiene. Cuando una copia no pasa la comprobación o no se puede leer un archivo, la llamada quita lo que copió y su registro, deja la carpeta antigua como estaba y lanza un error. También lanza un error, antes de copiar nada, cuando un archivo acabaría en una ruta que `api.files` rechaza: un nombre con `\` o `:`, o una carpeta `.marinara` en el nivel superior de la carpeta del paquete. Adoptar con `into` evita este último caso. Una llamada posterior empieza de nuevo. Si el Engine se detiene durante una copia, la siguiente llamada primero quita la copia a medias.
 
 Un paquete puede adoptar una carpeta solo cuando se cumple todo esto:
 
@@ -548,6 +548,8 @@ Un paquete puede adoptar una carpeta solo cuando se cumple todo esto:
 - La carpeta no es una carpeta de datos del Engine, no está dentro de una ni contiene una, salvo que el Engine registre que este paquete guardaba allí sus archivos: `long-term-memory` para Long-Term Memory, `conversation-call-character-videos` para Conversation Calls, `gallery/quartermaster` para Quartermaster y `gallery/slurp2-media` para Slurp. El paquete también puede adoptar una carpeta dentro de esa.
 - Dentro de `capability-package-data`, la carpeta es la del propio paquete, `capability-package-data/<package id>`.
 - Ningún otro paquete instalado incluye la carpeta, una carpeta dentro de ella o una carpeta que la contenga.
+
+Estas comprobaciones no distinguen mayúsculas de minúsculas, igual que Windows y macOS, así que `Gallery/quartermaster` cuenta como `gallery/quartermaster`.
 
 Los servidores de los paquetes se ejecutan como código de confianza, así que esta regla detecta errores. No es un sandbox.
 

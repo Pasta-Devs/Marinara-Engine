@@ -519,7 +519,7 @@ export async function activate({ api }) {
 | `stat(path)` | Les mêmes champs pour un fichier ou un dossier, ou `null`. |
 | `serve(path, request, options)` | Une `Response` qui envoie le fichier, avec les plages d'octets et les réponses `HEAD` et `304`, ou `404` quand le fichier n'existe pas. `options.contentType` vaut `application/octet-stream` par défaut et `options.cacheControl` vaut `private, max-age=0`. La réponse interdit les scripts, si bien qu'un fichier enregistré ouvert seul ne peut pas s'exécuter comme une page d'Engine. |
 
-Une méthode lève une erreur pour un chemin absolu, qui a une partie vide, `.` ou `..`, qui contient `\` ou `:`, ou qui commence par `.marinara/`, où Engine garde ses propres enregistrements. Elle lève aussi une erreur pour un chemin qui passe par un lien, et une liste ignore les liens. Les sauvegardes copient `package-data`, et la désinstallation d'un package garde son dossier.
+Une méthode lève une erreur pour un chemin absolu, qui a une partie vide, `.` ou `..`, qui contient `\` ou `:`, ou qui commence par `.marinara/`, quelle que soit la casse, où Engine garde ses propres enregistrements. Elle lève aussi une erreur pour un chemin qui passe par un lien, et une liste ignore les liens. Les sauvegardes copient `package-data`, et la désinstallation d'un package garde son dossier.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -536,7 +536,7 @@ L'appel renvoie `{ status, files, bytes, skipped }` :
 - `nothing-to-copy` : le dossier n'existe pas.
 - `already-done` : un appel précédent a copié le dossier ou n'a rien trouvé à copier. Engine enregistre le résultat dans le dossier du package, si bien que la copie ne se fait qu'une fois et qu'une sauvegarde emporte l'enregistrement.
 
-L'ancien dossier reste où il est. Le supprimer est la décision du package, une fois qu'il fait confiance à la copie. `into` doit être vide, hormis les enregistrements d'Engine : la copie ne se mélange jamais aux fichiers que le package garde déjà. Quand une copie échoue à sa vérification ou qu'un fichier ne peut pas être lu, l'appel retire ce qu'il a copié et son enregistrement, laisse l'ancien dossier tel quel et lève une erreur. Un appel ultérieur recommence. Si Engine s'arrête pendant une copie, l'appel suivant retire d'abord la copie partielle.
+L'ancien dossier reste où il est. Le supprimer est la décision du package, une fois qu'il fait confiance à la copie. `into` doit être vide, hormis les enregistrements d'Engine : la copie ne se mélange jamais aux fichiers que le package garde déjà. Quand une copie échoue à sa vérification ou qu'un fichier ne peut pas être lu, l'appel retire ce qu'il a copié et son enregistrement, laisse l'ancien dossier tel quel et lève une erreur. Il lève aussi une erreur, avant de copier quoi que ce soit, quand un fichier arriverait sur un chemin que `api.files` refuse : un nom avec `\` ou `:`, ou un dossier `.marinara` au niveau supérieur du dossier du package. Reprendre avec `into` évite ce dernier cas. Un appel ultérieur recommence. Si Engine s'arrête pendant une copie, l'appel suivant retire d'abord la copie partielle.
 
 Un package ne peut reprendre un dossier que si toutes ces conditions sont remplies :
 
@@ -544,6 +544,8 @@ Un package ne peut reprendre un dossier que si toutes ces conditions sont rempli
 - Le dossier n'est pas un dossier de données d'Engine, ne se trouve pas dans l'un d'eux et n'en contient pas, sauf si Engine indique que ce package y gardait ses fichiers : `long-term-memory` pour Long-Term Memory, `conversation-call-character-videos` pour Conversation Calls, `gallery/quartermaster` pour Quartermaster et `gallery/slurp2-media` pour Slurp. Le package peut aussi reprendre un dossier situé dans celui-là.
 - Sous `capability-package-data`, le dossier est celui du package, `capability-package-data/<package id>`.
 - Aucun autre package installé n'indique ce dossier, un dossier qu'il contient ou un dossier qui le contient.
+
+Ces vérifications ignorent la casse, comme Windows et macOS, donc `Gallery/quartermaster` compte comme `gallery/quartermaster`.
 
 Les serveurs des packages s'exécutent comme du code de confiance, donc cette règle attrape des erreurs. Ce n'est pas un bac à sable.
 

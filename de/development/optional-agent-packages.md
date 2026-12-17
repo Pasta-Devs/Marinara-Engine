@@ -524,7 +524,7 @@ export async function activate({ api }) {
 | `stat(path)` | Dieselben Felder für eine Datei oder einen Ordner, oder `null`. |
 | `serve(path, request, options)` | Eine `Response`, die die Datei sendet, mit Byte-Bereichen, `HEAD`- und `304`-Antworten, oder `404`, wenn es die Datei nicht gibt. `options.contentType` ist standardmäßig `application/octet-stream` und `options.cacheControl` standardmäßig `private, max-age=0`. Die Antwort verbietet Skripte, sodass eine gespeicherte Datei, die für sich allein geöffnet wird, nicht als Seite der Engine laufen kann. |
 
-Eine Methode wirft einen Fehler bei einem Pfad, der absolut ist, einen leeren Teil, `.` oder `..` enthält, `\` oder `:` enthält oder mit `.marinara/` beginnt, wo die Engine ihre eigenen Einträge ablegt. Sie wirft auch bei einem Pfad, der durch einen Link führt, und eine Auflistung überspringt Links. Backups kopieren `package-data`, und beim Deinstallieren eines Pakets bleibt sein Ordner erhalten.
+Eine Methode wirft einen Fehler bei einem Pfad, der absolut ist, einen leeren Teil, `.` oder `..` enthält, `\` oder `:` enthält oder mit `.marinara/` in beliebiger Groß- und Kleinschreibung beginnt, wo die Engine ihre eigenen Einträge ablegt. Sie wirft auch bei einem Pfad, der durch einen Link führt, und eine Auflistung überspringt Links. Backups kopieren `package-data`, und beim Deinstallieren eines Pakets bleibt sein Ordner erhalten.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -541,7 +541,7 @@ Der Aufruf gibt `{ status, files, bytes, skipped }` zurück:
 - `nothing-to-copy`: Den Ordner gibt es nicht.
 - `already-done`: Ein früherer Aufruf hat den Ordner kopiert oder nichts zu kopieren gefunden. Die Engine hält das Ergebnis im Ordner des Pakets fest, daher läuft die Kopie nur einmal, und ein Backup nimmt den Eintrag mit.
 
-Der alte Ordner bleibt, wo er ist. Ihn zu löschen entscheidet das Paket, sobald es der Kopie vertraut. `into` muss leer sein, abgesehen von den Einträgen der Engine: Die Kopie wird nie mit Dateien zusammengeführt, die das Paket schon hat. Wenn eine Kopie ihre Prüfung nicht besteht oder eine Datei nicht lesbar ist, entfernt der Aufruf, was er kopiert hat, und seinen Eintrag, lässt den alten Ordner, wie er war, und wirft einen Fehler. Ein späterer Aufruf beginnt von vorn. Stoppt die Engine während einer Kopie, entfernt der nächste Aufruf zuerst die halbe Kopie.
+Der alte Ordner bleibt, wo er ist. Ihn zu löschen entscheidet das Paket, sobald es der Kopie vertraut. `into` muss leer sein, abgesehen von den Einträgen der Engine: Die Kopie wird nie mit Dateien zusammengeführt, die das Paket schon hat. Wenn eine Kopie ihre Prüfung nicht besteht oder eine Datei nicht lesbar ist, entfernt der Aufruf, was er kopiert hat, und seinen Eintrag, lässt den alten Ordner, wie er war, und wirft einen Fehler. Er wirft auch einen Fehler, bevor er etwas kopiert, wenn eine Datei auf einem Pfad landen würde, den `api.files` ablehnt: ein Name mit `\` oder `:` oder ein `.marinara`-Ordner auf der obersten Ebene des Paketordners. Eine Übernahme mit `into` vermeidet den letzten Fall. Ein späterer Aufruf beginnt von vorn. Stoppt die Engine während einer Kopie, entfernt der nächste Aufruf zuerst die halbe Kopie.
 
 Ein Paket darf einen Ordner nur übernehmen, wenn alles Folgende zutrifft:
 
@@ -549,6 +549,8 @@ Ein Paket darf einen Ordner nur übernehmen, wenn alles Folgende zutrifft:
 - Der Ordner ist kein Datenordner der Engine, liegt nicht in einem und enthält keinen, es sei denn, die Engine vermerkt, dass genau dieses Paket dort seine Dateien abgelegt hat: `long-term-memory` für Long-Term Memory, `conversation-call-character-videos` für Conversation Calls, `gallery/quartermaster` für Quartermaster und `gallery/slurp2-media` für Slurp. Das Paket darf auch einen Ordner innerhalb dieses Ordners übernehmen.
 - Unter `capability-package-data` ist es der eigene Ordner des Pakets, `capability-package-data/<package id>`.
 - Kein anderes installiertes Paket trägt den Ordner, einen Ordner darin oder einen Ordner darum herum ein.
+
+Diese Prüfungen ignorieren Groß- und Kleinschreibung, wie Windows und macOS es tun, daher zählt `Gallery/quartermaster` als `gallery/quartermaster`.
 
 Paket-Server laufen als vertrauenswürdiger Code, daher fängt diese Regel Fehler ab. Sie ist keine Sandbox.
 

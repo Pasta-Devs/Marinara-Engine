@@ -515,7 +515,7 @@ export async function activate({ api }) {
 | `stat(path)` | Os mesmos campos para um arquivo ou uma pasta, ou `null`. |
 | `serve(path, request, options)` | Uma `Response` que envia o arquivo, com intervalos de bytes, respostas a `HEAD` e `304`, ou `404` quando o arquivo não existe. O padrão de `options.contentType` é `application/octet-stream` e o de `options.cacheControl` é `private, max-age=0`. A resposta proíbe scripts, então um arquivo salvo aberto sozinho não pode rodar como uma página do Engine. |
 
-Um método lança um erro para um caminho absoluto, com uma parte vazia, `.` ou `..`, que contém `\` ou `:`, ou que começa com `.marinara/`, onde o Engine guarda os próprios registros. Também lança um erro para um caminho que passa por um link, e uma listagem pula os links. Os backups copiam `package-data`, e desinstalar um pacote mantém a pasta dele.
+Um método lança um erro para um caminho absoluto, com uma parte vazia, `.` ou `..`, que contém `\` ou `:`, ou que começa com `.marinara/` em qualquer combinação de maiúsculas e minúsculas, onde o Engine guarda os próprios registros. Também lança um erro para um caminho que passa por um link, e uma listagem pula os links. Os backups copiam `package-data`, e desinstalar um pacote mantém a pasta dele.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -532,7 +532,7 @@ A chamada retorna `{ status, files, bytes, skipped }`:
 - `nothing-to-copy`: a pasta não existe.
 - `already-done`: uma chamada anterior copiou a pasta ou não encontrou nada para copiar. O Engine registra o resultado dentro da pasta do pacote, então a cópia roda uma vez e um backup leva o registro junto.
 
-A pasta antiga fica onde está. Excluí-la é decisão do pacote, quando ele confiar na cópia. `into` precisa estar vazia, exceto pelos registros do Engine: a cópia nunca se mistura com arquivos que o pacote já guarda. Quando uma cópia falha na verificação ou um arquivo não pode ser lido, a chamada remove o que copiou e o próprio registro, deixa a pasta antiga como estava e lança um erro. Uma chamada posterior começa de novo. Se o Engine parar durante uma cópia, a próxima chamada remove a cópia parcial primeiro.
+A pasta antiga fica onde está. Excluí-la é decisão do pacote, quando ele confiar na cópia. `into` precisa estar vazia, exceto pelos registros do Engine: a cópia nunca se mistura com arquivos que o pacote já guarda. Quando uma cópia falha na verificação ou um arquivo não pode ser lido, a chamada remove o que copiou e o próprio registro, deixa a pasta antiga como estava e lança um erro. Também lança um erro, antes de copiar qualquer coisa, quando um arquivo iria parar em um caminho que `api.files` recusa: um nome com `\` ou `:`, ou uma pasta `.marinara` no nível mais alto da pasta do pacote. Adotar com `into` evita esse último caso. Uma chamada posterior começa de novo. Se o Engine parar durante uma cópia, a próxima chamada remove a cópia parcial primeiro.
 
 Um pacote só pode adotar uma pasta quando tudo isto vale:
 
@@ -540,6 +540,8 @@ Um pacote só pode adotar uma pasta quando tudo isto vale:
 - A pasta não é uma pasta de dados do Engine, não fica dentro de uma nem contém uma, a menos que o Engine registre que este pacote guardava seus arquivos ali: `long-term-memory` para Long-Term Memory, `conversation-call-character-videos` para Conversation Calls, `gallery/quartermaster` para Quartermaster e `gallery/slurp2-media` para Slurp. O pacote também pode adotar uma pasta dentro daquela que usava.
 - Em `capability-package-data`, a pasta é a do próprio pacote, `capability-package-data/<package id>`.
 - Nenhum outro pacote instalado lista a pasta, uma pasta dentro dela ou uma pasta que a contém.
+
+Essas verificações ignoram maiúsculas e minúsculas, como o Windows e o macOS fazem, então `Gallery/quartermaster` conta como `gallery/quartermaster`.
 
 Os servidores dos pacotes rodam como código confiável, então essa regra pega enganos. Ela não é um sandbox.
 

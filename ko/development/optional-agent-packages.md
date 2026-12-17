@@ -519,7 +519,7 @@ export async function activate({ api }) {
 | `stat(path)` | 파일이나 폴더 하나에 대해 같은 필드를 반환하고, 없으면 `null`을 반환합니다. |
 | `serve(path, request, options)` | 파일을 보내는 `Response`를 반환합니다. 바이트 범위와 `HEAD`, `304` 응답을 지원하고, 파일이 없으면 `404`입니다. `options.contentType`의 기본값은 `application/octet-stream`이고 `options.cacheControl`의 기본값은 `private, max-age=0`입니다. 응답이 스크립트를 금지하므로, 저장된 파일을 따로 열어도 Engine의 페이지로 실행되지 않습니다. |
 
-경로가 절대 경로이거나, 빈 부분이나 `.`, `..`를 포함하거나, `\`나 `:`를 포함하거나, Engine이 자체 기록을 두는 `.marinara/`로 시작하면 메서드가 오류를 던집니다. 링크를 거치는 경로에서도 오류를 던지며, 목록은 링크를 건너뜁니다. 백업은 `package-data`를 복사하고, 패키지를 제거해도 그 폴더는 남습니다.
+경로가 절대 경로이거나, 빈 부분이나 `.`, `..`를 포함하거나, `\`나 `:`를 포함하거나, 대소문자와 관계없이 Engine이 자체 기록을 두는 `.marinara/`로 시작하면 메서드가 오류를 던집니다. 링크를 거치는 경로에서도 오류를 던지며, 목록은 링크를 건너뜁니다. 백업은 `package-data`를 복사하고, 패키지를 제거해도 그 폴더는 남습니다.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -536,7 +536,7 @@ export async function activate({ api }) {
 - `nothing-to-copy`: 폴더가 없습니다.
 - `already-done`: 이전 호출이 폴더를 복사했거나 복사할 것을 찾지 못했습니다. Engine은 결과를 패키지 폴더 안에 기록하므로 복사는 한 번만 실행되고, 백업에도 그 기록이 함께 들어갑니다.
 
-이전 폴더는 그대로 남습니다. 삭제할지는 사본을 믿을 수 있게 되었을 때 패키지가 결정합니다. `into`는 Engine의 기록을 빼면 비어 있어야 합니다. 사본이 패키지가 이미 가진 파일과 섞이는 일은 없습니다. 사본이 대조에 실패하거나 파일을 읽을 수 없으면, 호출은 복사한 것과 자신의 기록을 지우고, 이전 폴더를 그대로 두고, 오류를 던집니다. 다음 호출은 처음부터 다시 시작합니다. 복사 중에 Engine이 멈추면 다음 호출이 먼저 덜 된 사본을 지웁니다.
+이전 폴더는 그대로 남습니다. 삭제할지는 사본을 믿을 수 있게 되었을 때 패키지가 결정합니다. `into`는 Engine의 기록을 빼면 비어 있어야 합니다. 사본이 패키지가 이미 가진 파일과 섞이는 일은 없습니다. 사본이 대조에 실패하거나 파일을 읽을 수 없으면, 호출은 복사한 것과 자신의 기록을 지우고, 이전 폴더를 그대로 두고, 오류를 던집니다. 또한 파일이 `api.files`가 거부하는 경로에 놓이게 되면 아무것도 복사하기 전에 오류를 던집니다. `\`나 `:`가 들어간 이름, 또는 패키지 폴더 최상위의 `.marinara` 폴더가 그렇습니다. `into`를 지정해 넘겨받으면 후자는 피할 수 있습니다. 다음 호출은 처음부터 다시 시작합니다. 복사 중에 Engine이 멈추면 다음 호출이 먼저 덜 된 사본을 지웁니다.
 
 패키지는 다음 조건을 모두 만족할 때만 폴더를 넘겨받을 수 있습니다.
 
@@ -544,6 +544,8 @@ export async function activate({ api }) {
 - 그 폴더가 Engine 데이터 폴더가 아니고, 그 안에 있지도 않고, 그것을 포함하지도 않습니다. 단, 바로 그 패키지가 그곳에 파일을 두었다고 Engine이 기록해 둔 경우는 예외입니다. Long-Term Memory의 `long-term-memory`, Conversation Calls의 `conversation-call-character-videos`, Quartermaster의 `gallery/quartermaster`, Slurp의 `gallery/slurp2-media`가 여기에 해당합니다. 패키지는 자신이 쓰던 폴더 안의 폴더도 넘겨받을 수 있습니다.
 - `capability-package-data` 아래에서는 패키지 자신의 `capability-package-data/<package id>`입니다.
 - 설치된 다른 패키지가 그 폴더, 그 안의 폴더, 그것을 포함하는 폴더 중 어느 것도 적지 않았습니다.
+
+이 검사들은 Windows와 macOS처럼 대소문자를 구분하지 않으므로, `Gallery/quartermaster`는 `gallery/quartermaster`와 같은 것으로 봅니다.
 
 패키지 서버는 신뢰된 코드로 실행되므로, 이 규칙은 실수를 잡기 위한 것입니다. 샌드박스가 아닙니다.
 

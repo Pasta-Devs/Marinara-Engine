@@ -489,7 +489,7 @@ export async function activate({ api }) {
 | `stat(path)` | 一个文件或文件夹的同样字段，或返回 `null`。 |
 | `serve(path, request, options)` | 返回发送该文件的 `Response`，支持字节范围以及 `HEAD` 和 `304` 响应；文件不存在时返回 `404`。`options.contentType` 默认为 `application/octet-stream`，`options.cacheControl` 默认为 `private, max-age=0`。响应禁止脚本，所以单独打开的已存文件不能作为 Engine 的页面运行。 |
 
-路径是绝对路径、含有空的部分、`.` 或 `..`、含有 `\` 或 `:`，或以 Engine 存放自身记录的 `.marinara/` 开头时，方法会抛出错误。路径经过链接时也会抛出错误，列表会跳过链接。备份会复制 `package-data`，卸载包会保留它的文件夹。
+路径是绝对路径、含有空的部分、`.` 或 `..`、含有 `\` 或 `:`，或以 Engine 存放自身记录的 `.marinara/` 开头（不区分大小写）时，方法会抛出错误。路径经过链接时也会抛出错误，列表会跳过链接。备份会复制 `package-data`，卸载包会保留它的文件夹。
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -506,7 +506,7 @@ export async function activate({ api }) {
 - `nothing-to-copy`：该文件夹不存在。
 - `already-done`：之前的调用已经复制了该文件夹，或没有找到可复制的内容。Engine 在包的文件夹内记录结果，所以复制只运行一次，备份也会带上这条记录。
 
-旧文件夹留在原处。什么时候删除它由包决定，等它信任副本之后再删。除 Engine 的记录外，`into` 必须为空：副本永远不会与包已有的文件合并。副本未通过核对或某个文件无法读取时，该调用会删除已复制的内容和自己的记录，保持旧文件夹原样，并抛出错误。之后的调用会重新开始。如果 Engine 在复制过程中停止，下一次调用会先删除不完整的副本。
+旧文件夹留在原处。什么时候删除它由包决定，等它信任副本之后再删。除 Engine 的记录外，`into` 必须为空：副本永远不会与包已有的文件合并。副本未通过核对或某个文件无法读取时，该调用会删除已复制的内容和自己的记录，保持旧文件夹原样，并抛出错误。如果某个文件会落到 `api.files` 拒绝的路径上，该调用也会在复制任何内容之前抛出错误：名称含有 `\` 或 `:`，或者是位于包文件夹最顶层的 `.marinara` 文件夹。用 `into` 接管可以避开后一种情况。之后的调用会重新开始。如果 Engine 在复制过程中停止，下一次调用会先删除不完整的副本。
 
 只有满足以下全部条件时，包才能接管一个文件夹：
 
@@ -514,6 +514,8 @@ export async function activate({ api }) {
 - 该文件夹不是 Engine 的数据文件夹，不在其中，也不包含它，除非 Engine 记录了正是这个包曾在那里存放文件：Long-Term Memory 的 `long-term-memory`、Conversation Calls 的 `conversation-call-character-videos`、Quartermaster 的 `gallery/quartermaster` 和 Slurp 的 `gallery/slurp2-media`。包也可以接管它曾使用的文件夹里面的文件夹。
 - 在 `capability-package-data` 下，该文件夹是包自己的 `capability-package-data/<package id>`。
 - 没有其他已安装的包列出该文件夹、其中的文件夹或包含它的文件夹。
+
+这些检查与 Windows 和 macOS 一样不区分大小写，所以 `Gallery/quartermaster` 会被视为 `gallery/quartermaster`。
 
 包的服务端作为受信任代码运行，所以这条规则用来发现失误，它不是沙箱。
 

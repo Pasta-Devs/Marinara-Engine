@@ -517,7 +517,7 @@ export async function activate({ api }) {
 | `stat(path)` | Te same pola dla jednego pliku lub folderu albo `null`. |
 | `serve(path, request, options)` | `Response`, która wysyła plik, z zakresami bajtów, odpowiedziami na `HEAD` i `304` albo z `404`, gdy pliku nie ma. `options.contentType` domyślnie ma wartość `application/octet-stream`, a `options.cacheControl` wartość `private, max-age=0`. Odpowiedź zabrania skryptów, więc zapisany plik otwarty samodzielnie nie może działać jako strona Engine. |
 
-Metoda zgłasza błąd dla ścieżki, która jest bezwzględna, ma pustą część, `.` lub `..`, zawiera `\` lub `:` albo zaczyna się od `.marinara/`, gdzie Engine trzyma własne zapisy. Zgłasza błąd także dla ścieżki, która przechodzi przez link, a lista pomija linki. Kopie zapasowe obejmują `package-data`, a odinstalowanie pakietu zachowuje jego folder.
+Metoda zgłasza błąd dla ścieżki, która jest bezwzględna, ma pustą część, `.` lub `..`, zawiera `\` lub `:` albo zaczyna się od `.marinara/` niezależnie od wielkości liter, gdzie Engine trzyma własne zapisy. Zgłasza błąd także dla ścieżki, która przechodzi przez link, a lista pomija linki. Kopie zapasowe obejmują `package-data`, a odinstalowanie pakietu zachowuje jego folder.
 
 <a id="move-files-from-an-old-folder"></a>
 
@@ -534,7 +534,7 @@ Wywołanie zwraca `{ status, files, bytes, skipped }`:
 - `nothing-to-copy`: folder nie istnieje.
 - `already-done`: wcześniejsze wywołanie skopiowało folder albo nie znalazło nic do skopiowania. Engine zapisuje wynik w folderze pakietu, więc kopiowanie odbywa się raz, a kopia zapasowa zabiera ten zapis ze sobą.
 
-Stary folder zostaje na miejscu. O jego usunięciu decyduje pakiet, gdy zaufa kopii. `into` musi być pusty, nie licząc zapisów Engine: kopia nigdy nie łączy się z plikami, które pakiet już ma. Gdy kopia nie przejdzie sprawdzenia albo pliku nie da się odczytać, wywołanie usuwa to, co skopiowało, i swój zapis, zostawia stary folder bez zmian i zgłasza błąd. Kolejne wywołanie zaczyna od nowa. Jeśli Engine zatrzyma się w trakcie kopiowania, następne wywołanie najpierw usuwa niepełną kopię.
+Stary folder zostaje na miejscu. O jego usunięciu decyduje pakiet, gdy zaufa kopii. `into` musi być pusty, nie licząc zapisów Engine: kopia nigdy nie łączy się z plikami, które pakiet już ma. Gdy kopia nie przejdzie sprawdzenia albo pliku nie da się odczytać, wywołanie usuwa to, co skopiowało, i swój zapis, zostawia stary folder bez zmian i zgłasza błąd. Zgłasza błąd, zanim cokolwiek skopiuje, także wtedy, gdy plik trafiłby na ścieżkę odrzucaną przez `api.files`, czyli z nazwą zawierającą `\` lub `:` albo z folderem `.marinara` na najwyższym poziomie folderu pakietu. Przejęcie z `into` pozwala uniknąć tego drugiego przypadku. Kolejne wywołanie zaczyna od nowa. Jeśli Engine zatrzyma się w trakcie kopiowania, następne wywołanie najpierw usuwa niepełną kopię.
 
 Pakiet może przejąć folder tylko wtedy, gdy spełnione są wszystkie te warunki:
 
@@ -542,6 +542,8 @@ Pakiet może przejąć folder tylko wtedy, gdy spełnione są wszystkie te warun
 - Folder nie jest folderem danych Engine, nie leży w nim ani go nie zawiera, chyba że Engine odnotowuje, że właśnie ten pakiet trzymał tam pliki: `long-term-memory` dla Long-Term Memory, `conversation-call-character-videos` dla Conversation Calls, `gallery/quartermaster` dla Quartermaster i `gallery/slurp2-media` dla Slurp. Pakiet może też przejąć folder leżący wewnątrz tego, którego używał.
 - W `capability-package-data` folder jest własnym folderem pakietu, `capability-package-data/<package id>`.
 - Żaden inny zainstalowany pakiet nie wymienia tego folderu, folderu w nim ani folderu, który go zawiera.
+
+Te sprawdzenia pomijają wielkość liter, tak jak Windows i macOS, więc `Gallery/quartermaster` liczy się jako `gallery/quartermaster`.
 
 Serwery pakietów działają jako zaufany kod, więc ta reguła wyłapuje pomyłki. Nie jest piaskownicą.
 
