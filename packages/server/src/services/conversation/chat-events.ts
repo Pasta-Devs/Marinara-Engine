@@ -82,9 +82,13 @@ export function readerMaySee(row: Row, reader: ChatEventReader, options: { ignor
   return !getMessageHiddenFromAICharacterIds(row).some((id) => reader.characterIds.has(id));
 }
 
-/** True when one of the reader's characters took part: by id, or for older rows without one, by name. */
+/**
+ * True when one of the reader's characters took part: by id, or for older rows without one, by name. A row with ids
+ * never matches by name, so two characters called Alex don't see each other's texts.
+ */
 function tookPart(reader: ChatEventReader, characterIds: Array<string | null | undefined>, names: string[] = []) {
-  if (characterIds.some((id) => !!id && reader.characterIds.has(id))) return true;
+  const ids = characterIds.filter((id): id is string => !!id);
+  if (ids.length > 0) return ids.some((id) => reader.characterIds.has(id));
   return names.some((name) => reader.characterNames?.has(name) ?? false);
 }
 

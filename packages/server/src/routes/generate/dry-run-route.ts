@@ -2261,7 +2261,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
                 }),
               ),
               personaName,
-              "",
+              userMessage,
               1500,
               resolveConversationTimeZone(chatMeta),
               wrapFormat,
@@ -2469,6 +2469,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         : null,
       personaName,
       characterName: characterNameLookup(chars),
+      regenerateMessageId: regenerateMessageId ?? null,
     });
 
     // Optional injection: tracker context (read-only snapshot)

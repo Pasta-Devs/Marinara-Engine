@@ -78,11 +78,16 @@ export async function injectConnectedConversationPromptBlocks(args: {
   characterName?: (characterId: string) => Promise<string | null>;
   /** Peek: show what the reply would get, and never mark anything used, whatever the mode. */
   readOnly?: boolean;
+  /** A multiplayer room's generation: no connected-chat context at all, linked or private. */
+  inRoom?: boolean;
+  /** The reply a regenerate replaces: the pending-text hint reads the story up to it, as the reply's prompt does. */
+  regenerateMessageId?: string | null;
 }): Promise<{ influences: RoleplayConnectedInfluence[]; consume: () => Promise<void> }> {
   const { chatMode, connectedChatId, isSceneChat, chatId, chats, finalMessages } = args;
   const mode = args.influenceMode ?? "queue";
   let influences: RoleplayConnectedInfluence[] = [];
   let consume = async () => {};
+  if (args.inRoom) return { influences, consume };
   // In-world (#10825): the linked Conversation is text messages between the story's characters, so what comes from it
   // is worded as texts, not as out-of-character notes, and the fourth-wall <ooc> channel is not offered.
   let inWorld = false;
@@ -348,7 +353,9 @@ export async function injectConnectedConversationPromptBlocks(args: {
   // expires two story replies after the text and sits in the tail injection, so dropping it never moves the cached
   // prompt prefix (Ylli, 2026-12-17).
   if (chatMode === "roleplay" && !isSceneChat) {
-    const pending = pendingPersonaTexts(await chats.listMessages(chatId));
+    const rows = await chats.listMessages(chatId);
+    const replacedAt = args.regenerateMessageId ? rows.findIndex((row) => row.id === args.regenerateMessageId) : -1;
+    const pending = pendingPersonaTexts(replacedAt >= 0 ? rows.slice(0, replacedAt) : rows);
     if (pending.length > 0) {
       injectBeforeLastUser(
         finalMessages,
@@ -377,12 +384,17 @@ export function pendingPersonaTexts(rows: Array<{ role?: unknown; extra?: unknow
     const reply = getRoleplayDmReply(parseJsonRecord(row.extra));
     if (reply) answered.add(reply.personaDmMessageId);
   }
+  // From the newest row back: once two story replies follow, every older text has expired.
   const names: string[] = [];
-  rows.forEach((row, index) => {
+  let storyReplies = 0;
+  for (let index = rows.length - 1; index >= 0 && storyReplies < PENDING_TEXT_REPLIES; index--) {
+    const row = rows[index]!;
+    if (row.role === "assistant") {
+      storyReplies++;
+      continue;
+    }
     const text = getRoleplayPersonaDm(parseJsonRecord(row.extra));
-    if (!text || answered.has(text.messageId)) return;
-    const storyReplies = rows.slice(index + 1).filter((later) => later.role === "assistant").length;
-    if (storyReplies < PENDING_TEXT_REPLIES && !names.includes(text.characterName)) names.push(text.characterName);
-  });
+    if (text && !answered.has(text.messageId) && !names.includes(text.characterName)) names.unshift(text.characterName);
+  }
   return names;
 }

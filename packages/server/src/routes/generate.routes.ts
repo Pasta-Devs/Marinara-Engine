@@ -5171,6 +5171,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
           personaName,
           characterName: characterNameLookup(chars),
+          inRoom: !!roomPolicy,
+          regenerateMessageId: input.regenerateMessageId ?? null,
         });
 
         const noodlePromptContext = getCapabilityService<{

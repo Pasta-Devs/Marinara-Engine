@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 const { syncPersonaDmReplyCard, findPersonaDmPartners, isPersonaDmPairRow } =
   await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
-const { pendingPersonaTexts } =
+const { pendingPersonaTexts, injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
 const { roleplayRowEvent, chatInfoLookup } =
   await import("../../../packages/server/src/services/conversation/chat-events.js");
@@ -157,5 +157,60 @@ assert.deepEqual(await roleplayRowEvent(card, context("galchat")), {
   speaker: null,
   text: 'Raven texted back Ylli privately: "give me ten minutes."',
 });
+
+// Two characters called Raven: the one with another id never sees this Raven's texts by name.
+const twin = {
+  ...context("galchat"),
+  reader: { chatId: "twin", characterIds: new Set(["raven-2"]), characterNames: new Set(["Raven"]) },
+};
+assert.equal(await roleplayRowEvent(card, twin), null, "a namesake with another id doesn't see the reply");
+
+// The pending hint reaches the prompt before the last user turn, not in a room, and a regenerate reads only the story
+// up to the reply it replaces.
+const pendingStory: Row[] = [messages.rp![0]!, messages.rp![1]!, { id: "r1", role: "assistant", content: "…" }];
+const injectStore = {
+  async listPendingInfluences() {
+    return [];
+  },
+  async markInfluenceConsumed() {},
+  async listNotes() {
+    return [];
+  },
+  async getById(id: string) {
+    return chatRows[id] ?? null;
+  },
+  async listMessages() {
+    return pendingStory;
+  },
+};
+const promptWith = async (extra: Record<string, unknown>) => {
+  const finalMessages = [
+    { role: "system" as const, content: "system" },
+    { role: "user" as const, content: "I wait." },
+  ];
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: null,
+    isSceneChat: false,
+    chatId: "rp",
+    chats: injectStore,
+    finalMessages,
+    personaName: "Ylli",
+    ...extra,
+  });
+  return finalMessages;
+};
+const fresh = await promptWith({});
+assert.equal(fresh.length, 3);
+assert.match(fresh[1]!.content, /<pending_texts>\nYlli texted Raven, who hasn't answered yet\./);
+assert.equal(fresh[2]!.content, "I wait.", "the hint sits before the last user turn");
+assert.equal((await promptWith({ inRoom: true })).length, 2, "a room gets no connected-chat context");
+pendingStory.push({ id: "r2", role: "assistant", content: "…" });
+assert.equal((await promptWith({})).length, 2, "expired after two story replies");
+assert.equal(
+  (await promptWith({ regenerateMessageId: "r2" })).length,
+  3,
+  "regenerating the second reply still sees it",
+);
 
 console.log("persona-dm-reply regression passed");
