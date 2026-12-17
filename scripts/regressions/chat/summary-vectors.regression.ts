@@ -208,10 +208,14 @@ try {
     assert.equal((await status()).pending, true, "the count says a save is still being vectorized");
     await summaryVectorAutosaveSettled(routed.id);
     assert.equal(providerInputs.splice(0).length, 1, "a save embeds only the new summary");
-    assert.deepEqual(
-      { ...(await status()), pending: false },
-      { total: 3, vectorized: 3, available: true, model: "fixture-embed", ownSearch: false, pending: false },
-    );
+    assert.deepEqual(await status(), {
+      total: 3,
+      vectorized: 3,
+      available: true,
+      model: "fixture-embed",
+      ownSearch: false,
+      pending: false,
+    });
     await setEntries([entry("e1", "Ayla left town."), entry("e5", "Cora arrived, soaked.")]);
     await summaryVectorAutosaveSettled(routed.id);
     assert.equal(providerInputs.splice(0).length, 1, "an edit embeds only the edited one");
@@ -226,6 +230,19 @@ try {
     await summaryVectorAutosaveSettled(routed.id);
     assert.equal(await rowsFor(routed.id), 0, "with no enabled summaries left, their vectors go too");
     assert.equal(providerInputs.length, 0);
+    // Start the job while an outer transaction holding an uncommitted save is still open, from outside it (as
+    // the timer does): it must wait for that transaction and read what committed.
+    let settling: Promise<void> | undefined;
+    await assert.rejects(
+      db.transaction(async () => {
+        await chats.writeRowWithSummaryEntries(routed.id, [entry("e8", "Rolled back.")], false, async () => undefined);
+        settling = db._fileStore.outsideTransaction(() => summaryVectorAutosaveSettled(routed.id));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        throw new Error("outer transaction failed");
+      }),
+    );
+    await settling;
+    assert.equal(providerInputs.length, 0, "the job reads committed state, so an outer rollback embeds nothing");
     await chats.patchMetadata(routed.id, { semanticSummaryRetrievalEnabled: false });
     await setEntries([entry("e1", "Ayla left town."), entry("e6", "Dax waited.")]);
     await summaryVectorAutosaveSettled(routed.id);

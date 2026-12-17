@@ -51,11 +51,15 @@ export const connectionKeys = {
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
 
-/** The Embeddings model may have changed: its default, and the file page readiness that depends on it. */
+/**
+ * The Embeddings model may have changed: its default, the file page readiness that depends on it, and each chat's
+ * Chat Summary vector count, which names the model and counts vectors in its space.
+ */
 export function invalidateEmbeddingDefault(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() }),
     qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
+    qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
   ]);
 }
 

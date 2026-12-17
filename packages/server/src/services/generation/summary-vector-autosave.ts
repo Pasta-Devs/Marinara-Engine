@@ -57,14 +57,26 @@ let activeDb: DB | null = null;
 
 /** Embed whatever the chat's summaries lack. Only logs on failure: a summary save never waits on or fails with it. */
 async function vectorizeChat(db: DB, chatId: string): Promise<void> {
-  const chat = await createChatsStorage(db).getById(chatId);
-  if (!chat || !summaryVectorsEligible(chat)) return;
-  const { texts, options, spaceId } = await summaryVectorContext(db, chat);
-  if (!spaceId) return;
+  // Read inside a transaction of its own: it queues behind any still-open one, so a save nested in a longer
+  // transaction is read only after that one commits, and a rolled-back one never.
+  const context = await db.transaction(async () => {
+    const chat = await createChatsStorage(db).getById(chatId);
+    return chat && summaryVectorsEligible(chat) ? summaryVectorContext(db, chat) : null;
+  });
+  if (!context?.spaceId) return;
+  const { texts, options, spaceId } = context;
   if (texts.length > 0) {
-    // A hung provider must not leave the count pending forever.
-    const timed = { ...options, signal: AbortSignal.timeout(EMBED_TIMEOUT_MS) };
-    if ((await embedSummaryDocuments(texts, timed, undefined, { db, chatId })).length !== texts.length) return;
+    // A hung provider or a stalled local model load must not keep the count pending, or shutdown waiting, past the
+    // deadline: race it. A late result is dropped, since the embedding calls check the aborted signal.
+    const signal = AbortSignal.timeout(EMBED_TIMEOUT_MS);
+    const deadline = new Promise<never>((_, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+    );
+    const embedded = await Promise.race([
+      embedSummaryDocuments(texts, { ...options, signal }, undefined, { db, chatId }),
+      deadline,
+    ]);
+    if (embedded.length !== texts.length) return;
   }
   // Prune only from a snapshot no newer save has overtaken.
   if (!jobs.get(chatId)?.dirty) await pruneSummaryEmbeddings(db, chatId, spaceId, texts.map(summaryEmbeddingTextHash));
