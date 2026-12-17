@@ -207,9 +207,11 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   await expect(dialog.locator('[data-switcher-section="starred"]')).toContainText("Starred model");
   await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
   await expect(dialog.locator('[data-switcher-section="provider"]')).not.toContainText("Starred model");
+  // Each reload happens with the picker open. The app keeps a history entry while a window is open or a panel floats,
+  // and takes it back with history.back() once neither is (lib/back-navigation.ts): when the picker closes with the
+  // panel docked, or at the next store change after a wider viewport docks it. A reload sent before that back()
+  // lands is cancelled by it and never loads.
   for (const width of [390, 768, 1440]) {
-    await dialog.getByRole("button", { name: /^Close Model for Main$/ }).click();
-    await expect(dialog).not.toBeVisible();
     await page.setViewportSize({ width, height: 960 });
     await page.reload();
     await mainJob.locator("button[aria-haspopup=dialog]").first().click();

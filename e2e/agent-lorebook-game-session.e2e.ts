@@ -120,6 +120,12 @@ for (const theme of ["dark", "light"] as const) {
         await page.request.post(`/api/chats/${chatId}/messages`, {
           data: { role: "assistant", content: "The lantern rests beside the gate." },
         });
+        // Chromium keeps no body for an event-stream response, so the page's own response cannot be read back:
+        // the result comes from the stream the route fetched, once the page has it.
+        let startResult!: (body: { sessionChat: { id: string } }) => void;
+        const started = new Promise<{ sessionChat: { id: string } }>((resolve) => {
+          startResult = resolve;
+        });
         // Another window may already have started the session while this window still
         // shows its concluded snapshot. Exercise the real idempotent reuse response.
         await page.route("**/api/game/session/start", async (route) => {
@@ -140,6 +146,7 @@ for (const theme of ["dark", "light"] as const) {
           if (body.sessionChat.id !== chatId) chatIds.push(body.sessionChat.id);
           holdDetail = true;
           await route.fulfill({ response });
+          startResult(body);
         });
         await seedUIState(
           page,
@@ -162,11 +169,8 @@ for (const theme of ["dark", "light"] as const) {
           { id: chatId, version },
         );
         await page.goto("/", { waitUntil: "domcontentloaded" });
-        const started = page.waitForResponse(
-          (response) => response.url().endsWith("/api/game/session/start") && response.request().method() === "POST",
-        );
         await page.getByRole("button", { name: "New Session", exact: true }).click();
-        const body = streamedResult(await (await started).text());
+        const body = await started;
         expect(body.sessionChat.id === chatId).toBe(session === "reused");
         await openChatSettings(page);
         const drawer = drawerToggle(chatSettingsDrawer(page, "agents"));
