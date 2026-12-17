@@ -2462,6 +2462,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     await injectConnectedConversationPromptBlocks({
       chatMode: chatMode as ChatMode,
       connectedChatId: hostsLiveRoom(chatMeta) ? null : chat.connectedChatId,
+      inRoom: hostsLiveRoom(chatMeta),
       isSceneChat: chatMeta.sceneStatus === "active",
       chatId,
       chats,
