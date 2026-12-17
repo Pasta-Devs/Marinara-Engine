@@ -284,16 +284,33 @@ The host controls automatic replies, **Pause session** and **Resume session**. T
 
 Choose **Leave** to disconnect as a guest or **Stop hosting** to end the room for everyone. Turning off multiplayer or restarting your Engine ends its live connection. Marinara never reconnects automatically after a restart.
 
-Rooms share text only. The host runs Conversation schedules. Some commands, tools and game controls stay local. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility) for the full list.
+The host runs Conversation schedules. Some commands and tools stay local. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility) for the full list.
 
 #### Manage your character
 
 As a guest, you can make changes between turns while the party decides what to do. After you submit or pass, wait for the next round. During a fight, use the combat controls.
 
-- In **Character sheet**, change your description, class, abilities, strengths or weaknesses. Select **Save sheet**. This changes the character in this game. The host still manages ruleset builds and progression.
-- In **Your bag**, choose an item. You can rename it or split a stack. To share a plain item, set **Quantity**, choose a player and select **Give**. Some equipment can harm whoever takes it, so guests can only give plain items.
+- In **Character sheet**, change your description, class, abilities, strengths or weaknesses. Select **Save sheet**. This changes the character in this game.
+- In **Character progression**, select a field and a value, then select **Apply change**. Your options depend on the ruleset and your character’s level.
+- In **Your bag**, choose an item. You can rename it or split a stack. To share a plain item, set **Quantity**, choose a player and select **Give**. To give equipment, take it off and unbind it first. Choose a player and select **Offer**.
+- When someone offers you gear, select **Accept gear** or **Decline**. An item can look harmless and still deal damage when you take it. The offer expires when either of you submits or passes.
 - The game's rules decide which items you can equip, bind or switch on. These changes leave your turn open.
 - **Use and submit turn** spends the item or a charge immediately and tells the Game Master what happened. You cannot edit this move afterward. To describe a move first, choose the item in **Game status** instead.
+
+#### Move and fight together
+
+- In **Game status**, open the **Party map** and pick a discovered place. This adds a travel proposal to your draft. The Game Master decides where the party goes when the round ends.
+- In a fight, wait for your character’s turn. Select an action and follow the prompts to pick a target or a square. If you lose your connection, the host can take over. When you rejoin, check whose turn it is before acting.
+- Open **Party minigames** to play **Match the runes** or **Pick the lock**. Everyone gets the same challenge for that round. For a **Quick-time event**, start the timer when you’re ready. Select **Submit result as my action** to send your result to the Game Master. This uses your turn.
+
+### Share a scene
+
+1. Open **Shared scene** in the room. To let players share previews, the host selects **Allow guests to replace the shared scene**.
+2. Choose an image or audio file up to 24 MB. The host can also choose a video. Check the preview before sharing. Audio lasts up to 5 seconds and a silent video loop covers the first 3 seconds.
+3. Select **Share with everyone**. Anyone in the room, including players who join later, can open the preview. Select **Play** to hear audio or start a loop.
+4. To remove the preview, the sender or host selects **Clear for everyone**.
+
+The original file stays on your device. The host’s Engine keeps one preview until someone replaces it, clears it or stops hosting. Marinara leaves previews out of the chat history and AI requests.
 
 ## Agents and extensions
 

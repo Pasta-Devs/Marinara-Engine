@@ -14,8 +14,15 @@ import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats
 import { newId, now } from "../../utils/id-generator.js";
 import { record } from "./room-projection.js";
 import { roomPlayerCommand } from "./player-commands.js";
-import { applyRoomGameItemHeld, roomItemBook, roomItemStack } from "./game-items.js";
-import { editRoomGameSheet } from "./game-sheet.js";
+import {
+  applyRoomGameItemHeld,
+  roomItemBook,
+  roomItemStack,
+  roomItemUseOptions,
+  roomGearExchangeHeld,
+} from "./game-items.js";
+import { editRoomGameSheet, roomGameCard } from "./game-sheet.js";
+import { roomBuildRules, roomGameBuild } from "./game-progression.js";
 import {
   applyRoomPersonaChanges,
   ensureRoomHumanGameCards,
@@ -29,7 +36,13 @@ export class MultiplayerError extends Error {
     super(code);
   }
 }
-export type RoomClaim = { roomId: string; epoch: string; operationId: string; roundId: string | null };
+export type RoomClaim = {
+  roomId: string;
+  epoch: string;
+  operationId: string;
+  roundId: string | null;
+  effectsOnly?: boolean;
+};
 
 export function nextRound(room: MultiplayerStoredRoom): MultiplayerStoredRound {
   for (const participant of room.participants) {
@@ -111,6 +124,15 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         )
           throw new MultiplayerError("room-ended");
         const result = await operation(room, chats, chat, tx);
+        const round = room.round;
+        if (round?.offers)
+          round.offers = round.offers.filter(
+            (o) =>
+              round.phase === "collecting" &&
+              [o.sender, o.recipient].every(
+                (id) => round.requiredParticipantIds.includes(id) && !round.submissions[id],
+              ),
+          );
         room.revision++;
         await chats.patchMetadata(chatId, { multiplayer: room }, { metadataQueueHeld: true });
         return result;
@@ -126,23 +148,24 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     return { chat, room, metadata: record(chat.metadata) };
   }
   function claim(room: MultiplayerStoredRoom): RoomClaim | null {
+    const effectsOnly = room.round?.effectsPending === true;
     if (
       room.status !== "active" ||
       room.generation === "running" ||
-      room.generations >= room.maxGenerations ||
+      (!effectsOnly && room.generations >= room.maxGenerations) ||
       (!room.round && !room.characters.length)
     )
       return null;
     const operationId = newId();
     room.generation = "running";
     room.generationOperationId = operationId;
-    room.generations++;
+    if (!effectsOnly) room.generations++;
     room.pendingResponse = false;
     if (room.round) {
       room.round.phase = "resolving";
       room.round.resolutionId = operationId;
     }
-    return { roomId, epoch, operationId, roundId: room.round?.id ?? null };
+    return { roomId, epoch, operationId, roundId: room.round?.id ?? null, ...(effectsOnly && { effectsOnly }) };
   }
   async function appendUser(
     chats: ReturnType<typeof createChatsStorage>,
@@ -161,6 +184,22 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       },
     });
     return message!.id;
+  }
+  function appendSubmission(
+    chats: ReturnType<typeof createChatsStorage>,
+    participant: MultiplayerStoredParticipant,
+    submission: MultiplayerStoredRound["submissions"][string],
+  ) {
+    return appendUser(
+      chats,
+      participant,
+      submission.pass
+        ? `[Passes this round]`
+        : submission.itemResult
+          ? `${submission.text}\n\n[item_used]\n${submission.itemResult}\n[/item_used]`
+          : submission.text,
+      submission.operationId,
+    );
   }
   async function appendEvent(
     chats: ReturnType<typeof createChatsStorage>,
@@ -197,17 +236,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     for (const id of round.requiredParticipantIds) {
       const participant = room.participants.find((p) => p.id === id);
       const submission = round.submissions[id]!;
-      if (participant && !(quietPasses && submission.pass))
-        await appendUser(
-          chats,
-          participant,
-          submission.pass
-            ? `[Passes this round]`
-            : submission.itemResult
-              ? `${submission.text}\n\n[item_used]\n${submission.itemResult}\n[/item_used]`
-              : submission.text,
-          submission.operationId,
-        );
+      if (participant && !(quietPasses && submission.pass)) await appendSubmission(chats, participant, submission);
     }
     return claimed;
   }
@@ -231,8 +260,22 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     async action(participantId: string, action: MultiplayerAction, signal?: AbortSignal, isActive?: () => boolean) {
       // Read the same catalogs as the solo bag before taking the chat lock. Verify the turn,
       // item and owner again in the transaction that records the operation.
-      const source = action.type === "game-item" ? await read() : null;
-      const rules = source?.chat.mode === "game" ? await roomItemBook(db, source.room, source.metadata) : undefined;
+      const source =
+        action.type === "game-build" ||
+        action.type === "game-item" ||
+        action.type === "gear-response" ||
+        action.type === "gear-offer"
+          ? await read()
+          : null;
+      const owner =
+        action.type === "game-build" && source?.chat.mode === "game"
+          ? roomGameCard(source.room, source.metadata, participantId)
+          : undefined;
+      const buildRules = owner && source ? await roomBuildRules(db, source.metadata, owner.card) : undefined;
+      const rules =
+        action.type !== "game-build" && source?.chat.mode === "game"
+          ? await roomItemBook(db, source.room, source.metadata)
+          : undefined;
       const useContext =
         rules && action.type === "game-item" && action.command.op === "use"
           ? await loadGameRulesetSheetContext(db, chatId)
@@ -286,9 +329,17 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
             pass: action.type === "pass",
           };
           claimed = await closeRound(room, chats);
-        } else if (action.type === "edit-sheet" || action.type === "game-item") {
+        } else if (
+          action.type === "gear-response" ||
+          action.type === "gear-offer" ||
+          action.type === "edit-sheet" ||
+          action.type === "game-build" ||
+          action.type === "game-item"
+        ) {
           const meta = record(chat.metadata);
-          if (chat.mode !== "game" || participant.isHost) throw new MultiplayerError("restricted-command");
+          const usingItem = action.type === "game-item" && action.command.op === "use";
+          if (chat.mode !== "game" || (participant.isHost && action.type !== "gear-response" && !usingItem))
+            throw new MultiplayerError("restricted-command");
           if (
             room.status !== "active" ||
             room.generation !== "idle" ||
@@ -311,7 +362,14 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
               )
             )
               throw new MultiplayerError("stale-action");
-            if (action.command.op === "use") {
+            if (action.type === "gear-response" || action.type === "gear-offer") {
+              await roomGearExchangeHeld(transaction, chatId, room, meta, participantId, action, rules);
+            } else if (action.type === "game-build") {
+              const build = roomGameBuild(chatId, room, meta, participantId, buildRules);
+              if (!build || build.projection.version !== action.version) throw new MultiplayerError("stale-action");
+              await chats.patchMetadata(chatId, build.apply(action.field, action.value), { metadataQueueHeld: true });
+            } else if (action.command.op === "use") {
+              if (room.generations >= room.maxGenerations) throw new MultiplayerError("busy");
               const stack = roomItemStack(
                 normalizeGameInventoryStacks(meta.gameInventory),
                 room,
@@ -319,23 +377,27 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
                 participantId,
                 action.version,
               );
-              if (
-                !rules ||
-                !useContext ||
-                !stack.item ||
-                !rules.itemOf(stack.item)?.entry.item?.use ||
-                (stack.truly && !rules.itemOf(stack.truly))
-              )
+              const { more, lasts } = action.command;
+              const option = roomItemUseOptions(stack, rules).find(
+                (pick) => pick.more === more && pick.lasts === lasts,
+              );
+              if (!rules || !useContext || !option || (stack.truly && !rules.itemOf(stack.truly)))
                 throw new MultiplayerError("restricted-command");
               try {
-                const used = await useGameRulesetItemHeld(transaction, chatId, stack.id, useContext, rules, {
-                  guestHolder: participant.persona.name,
+                const context = participant.isHost
+                  ? { ...useContext, playerName: participant.persona.name }
+                  : useContext;
+                const used = await useGameRulesetItemHeld(transaction, chatId, stack.id, context, rules, {
+                  room: true,
+                  guestHolder: participant.isHost ? undefined : participant.persona.name,
+                  more: option.more,
+                  lasts: option.lasts,
                 });
                 // The same move as the solo Use button. Once spent, its result belongs to this turn.
                 room.round.submissions[participantId] = {
                   operationId: action.operationId,
                   revision: 0,
-                  text: `I use my ${stack.nickname || stack.name}.`,
+                  text: `I use my ${stack.nickname || stack.name}${option.label ? `: ${option.label}` : ""}.`,
                   pass: false,
                   itemResult: used.line,
                 };
@@ -348,6 +410,10 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
               await applyRoomGameItemHeld(transaction, chatId, room, participantId, action, rules);
             }
           }
+        } else if (action.type === "share-scene" || action.type === "scene-access") {
+          if (action.type === "scene-access" && !participant.isHost) throw new MultiplayerError("restricted-command");
+          if (action.type === "share-scene" && action.media && (room.status !== "active" || participant.joinsNextRound))
+            throw new MultiplayerError("busy");
         } else if (action.type === "fight-command") {
           // The fight itself checks the command once its receipt is kept; a room that is not
           // playing a Game has no fight to send it to.
@@ -412,6 +478,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         if (chat.mode !== "game" || room.status !== "active" || !round || round.phase !== "collecting")
           throw new MultiplayerError("busy");
         const previous = round.submissions[host.id];
+        if (previous?.itemResult) await appendSubmission(chats, host, previous);
         round.submissions[host.id] = {
           operationId: newId(),
           revision: previous ? previous.revision + 1 : 0,
@@ -434,6 +501,10 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         // A resolving turn keeps its locked actions; revocation takes effect now and
         // the next collection uses the remaining roster. Never wait on a provider to revoke access.
         if (room.round?.phase === "collecting") {
+          // A spent item has already changed the sheet. Keep the move with its
+          // original attribution before deleting the seat's draft.
+          const move = room.round.submissions[participantId];
+          if (move?.itemResult) await appendSubmission(chats, participant, move);
           room.round.requiredParticipantIds = room.round.requiredParticipantIds.filter((id) => id !== participantId);
           delete room.round.submissions[participantId];
         }
@@ -447,7 +518,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         return claim(room);
       });
     },
-    async finishGeneration(completed: RoomClaim, success: boolean) {
+    async finishGeneration(completed: RoomClaim, success: boolean, effectsPending = false) {
       return change(async (room, _chats, chat, transaction) => {
         if (room.generationOperationId !== completed.operationId) return null;
         room.generationOperationId = null;
@@ -457,6 +528,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         else if (room.round?.id === completed.roundId) {
           if (success) await advanceRound(room, transaction);
           else {
+            if (effectsPending) room.round.effectsPending = true;
             room.round.phase = "interrupted";
             room.status = "paused";
           }
@@ -489,6 +561,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         if (room.status !== "paused") throw new MultiplayerError("busy");
         if (room.generation === "running") throw new MultiplayerError("busy");
         room.status = "active";
+        if (room.round?.effectsPending) return claim(room);
         // Explicit resume acknowledges ambiguous partial effects; move forward without replaying actions.
         if (room.round?.phase === "interrupted") await advanceRound(room, transaction);
         room.generation = "idle";
@@ -506,9 +579,13 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           room.status !== "paused" ||
           room.round?.phase !== "interrupted" ||
           room.generation === "running" ||
-          room.generations >= room.maxGenerations
+          (!room.round.effectsPending && room.generations >= room.maxGenerations)
         )
           throw new MultiplayerError("busy");
+        if (room.round.effectsPending) {
+          room.status = "active";
+          return claim(room);
+        }
         const newest = (await chats.listMessagesPaginated(chatId, 8))
           .filter((message) => !(message.role === "narrator" && message.content === "The host paused the session."))
           .at(-1);
@@ -519,12 +596,20 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async stop() {
-      return change((room) => {
+      return change(async (room, chats) => {
+        const round = room.round;
+        // A resolving or interrupted round has already written its moves.
+        if (round?.phase === "collecting") {
+          for (const participant of room.participants) {
+            const move = round.submissions[participant.id];
+            if (move?.itemResult) await appendSubmission(chats, participant, move);
+          }
+        }
         room.status = "ended";
         room.pendingResponse = false;
         room.generationOperationId = null;
         if (room.generation === "running") room.generation = "failed";
-        if (room.round?.phase === "resolving") room.round.phase = "interrupted";
+        if (round) round.phase = "interrupted";
       });
     },
   };

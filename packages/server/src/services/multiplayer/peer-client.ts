@@ -2,6 +2,7 @@ import { request } from "node:https";
 import { checkServerIdentity } from "node:tls";
 import {
   MULTIPLAYER_LIMITS,
+  multiplayerActionLimit,
   multiplayerInviteSchema,
   multiplayerPeerRequestSchema,
   multiplayerPeerResponseSchema,
@@ -19,7 +20,11 @@ export async function requestMultiplayerPeer(
 ): Promise<MultiplayerPeerResponse> {
   const invite = multiplayerInviteSchema.parse(invitation);
   const body = JSON.stringify(multiplayerPeerRequestSchema.parse(input));
-  if (input.roomId !== invite.roomId || Buffer.byteLength(body) > MULTIPLAYER_LIMITS.actionBytes) {
+  if (
+    input.roomId !== invite.roomId ||
+    Buffer.byteLength(body) >
+      (input.type === "action" ? multiplayerActionLimit(input.action) : MULTIPLAYER_LIMITS.actionBytes)
+  ) {
     throw new Error("Invalid multiplayer request");
   }
   if (options.session && !/^[A-Za-z0-9_-]{43}$/u.test(options.session)) {
@@ -43,6 +48,7 @@ export async function requestMultiplayerPeer(
           accept: "application/json",
           "accept-encoding": "identity",
           "x-marinara-adventure": "1",
+          ...(input.type === "action" && input.action.type === "share-scene" && { "x-marinara-scene": "1" }),
           ...(options.session ? { authorization: `Bearer ${options.session}` } : {}),
         },
         checkServerIdentity(hostname, cert) {

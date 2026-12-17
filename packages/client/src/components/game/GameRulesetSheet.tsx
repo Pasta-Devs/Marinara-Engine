@@ -60,6 +60,7 @@ import {
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { RulesetSheetEditor } from "../rulesets/RulesetSheetEditor";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { stalePartySheet, useSavePartySheet } from "../../hooks/use-party-sheet";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { rulesetConditionName } from "../../lib/ruleset-condition-name";
@@ -631,7 +632,8 @@ export interface GameRulesetSheetProps {
   envelope: RulesetSheetEnvelope | undefined;
   live: RulesetLiveState | undefined;
   onLiveChange: (next: RulesetLiveState) => void;
-  onEnvelopeSave: (next: RulesetSheetEnvelope) => Promise<void> | void;
+  sheetBase?: HostSheetBase;
+  onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
   readOnly?: boolean;
   /** The sheet can be edited, but its live state is played elsewhere (the party's shared sheet). */
   buildOnly?: boolean;
@@ -665,6 +667,7 @@ export function GameRulesetSheet({
   live,
   onLiveChange,
   onEnvelopeSave,
+  sheetBase,
   readOnly: locked = false,
   buildOnly = false,
   draftNotice,
@@ -683,7 +686,7 @@ export function GameRulesetSheet({
   const { t: localizeUi } = useUiTranslation();
   const text = useSheetRulesetText(definition);
   const [tab, setTab] = useState<string | null>(null);
-  const [draft, setDraft] = useState<RulesetSheetEnvelope | null>(null);
+  const [draft, setDraft] = useState<{ envelope: RulesetSheetEnvelope; sheetBase?: HostSheetBase } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [restNotice, setRestNotice] = useState<string | null>(null);
   // A rest the Engine takes is one at a time: a second click would rest (and roll recharges) again.
@@ -923,7 +926,7 @@ export function GameRulesetSheet({
   const startEditing = () => {
     // Labelled with this layout, and never older than the sheet already was. Everything else the
     // envelope carries (the guided builder's choices) goes along, or re-picking would grant twice.
-    setDraft({ ...envelope, v: rulesetSheetStamp(definition, envelope), build });
+    setDraft({ envelope: { ...envelope, v: rulesetSheetStamp(definition, envelope), build }, sheetBase });
     setRestNotice(null);
     onDraftStart?.();
   };
@@ -940,7 +943,7 @@ export function GameRulesetSheet({
     if (!draft || isSaving) return;
     setIsSaving(true);
     try {
-      await onEnvelopeSave(draft);
+      await onEnvelopeSave(draft.envelope, draft.sheetBase);
       setDraft(null);
     } catch {
       // The host reports the failure; the draft stays open so nothing typed is lost.
@@ -1008,8 +1011,8 @@ export function GameRulesetSheet({
           <RulesetSheetEditor
             definition={definition}
             layerOptions={layerOptions}
-            envelope={draft}
-            onChange={setDraft}
+            envelope={draft.envelope}
+            onChange={(next) => setDraft({ ...draft, envelope: next })}
             live={live}
             items={items}
           />

@@ -27,6 +27,7 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
+const { withCombatDirectorLock } = await import("../../../packages/server/src/services/game/combat-director-queue.js");
 const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
@@ -301,7 +302,52 @@ try {
         version: card.version,
         sheet: { ...card.sheet, class: "Scout", abilities: ["Navigation"] },
       });
+      // Schedule a start exactly after the guest's "is there a fight?" read. The
+      // director must see the edited sheet and its receipt together, or neither.
+      let starting: Promise<string | undefined> | undefined;
+      let fighting = false;
+      host.setFightBridge({
+        async view(chatId, viewer) {
+          const playing = fighting;
+          if (!starting && viewer.host) {
+            starting = withCombatDirectorLock(chatId, async () => {
+              const meta = JSON.parse((await chats.getById(chatId))!.metadata);
+              fighting = true;
+              return meta.gameCharacterCards.find((one: { name: string }) => one.name === "Rowan")?.class;
+            });
+          }
+          return playing
+            ? {
+                anchor: "fight",
+                view: {
+                  id: "fight",
+                  style: "classic",
+                  revision: 1,
+                } as import("@marinara-engine/shared").DirectedCombatView,
+              }
+            : null;
+        },
+        async command() {
+          return { ok: false, stale: true };
+        },
+      });
       const edited = (await guest.guestAction(edit)).state.snapshot!;
+      assert.equal(await starting, "Scout", "a start queued during a sheet edit must read its committed class");
+      await guest.guestAction(edit);
+      for (const fields of [
+        { ...edit, operationId: newId(), sequence: 2 },
+        {
+          type: "game-item",
+          roundId,
+          version: guestGame.bag[0].control.version,
+          command: { op: "give", recipientId: hostId, count: 1 },
+        },
+        { type: "submit-action", roundId, submissionRevision: 0, text: "Wait" },
+        { type: "pass", roundId, submissionRevision: 0 },
+      ])
+        await assert.rejects(guest.guestAction(action(2, fields)), { code: "busy" });
+      await assert.rejects(host.hostAction({ type: "pass", participantId: edited.selfId }), { code: "busy" });
+      fighting = false;
       assert.equal(edited.game?.adventure?.character?.sheet.class, "Scout");
       assert.deepEqual(edited.game?.adventure?.sheet?.abilities, ["Navigation"]);
       assert.deepEqual(edited.round?.submittedParticipantIds, [], "changing gear or a sheet is not a turn");
@@ -414,6 +460,28 @@ try {
         true,
         "an explicit successful response restores ordinary autonomous eligibility",
       );
+    }
+    if (mode === "roleplay") {
+      const media = { kind: "image", data: Buffer.alloc(224 * 126 * 3, 128).toString("base64") };
+      const share = action(1, { type: "share-scene", media, replaces: null });
+      await assert.rejects(guest.guestAction(share), { code: "restricted-command" });
+      await assert.rejects(guest.guestAction(action(1, { type: "scene-access", guests: true })), {
+        code: "restricted-command",
+      });
+      await host.hostParticipantAction(action(2, { type: "scene-access", guests: true }));
+      await guest.guestAction(share);
+      const live = (await guest.guestAction(share)).state.snapshot!.scene!.current!;
+      assert.equal(live.sender, guestId);
+      assert.deepEqual(live.media, media);
+      assert.deepEqual((await host.hostState())!.snapshot.scene?.current, live);
+      assert.ok(!JSON.stringify(await chats.getById(prepared.chatId)).includes(media.data.slice(0, 128)));
+      await assert.rejects(guest.guestAction(action(2, { type: "share-scene", media, replaces: null })), {
+        code: "stale-action",
+      });
+      await host.hostParticipantAction(action(3, { type: "scene-access", guests: false }));
+      await guest.guestAction(action(2, { type: "share-scene", replaces: live.id, media: null }));
+      assert.equal((await host.hostState())!.snapshot.scene?.current, null);
+      assert.equal(prompts.length, beforeGeneration + 1, "a room preview never asks the model for another turn");
     }
     await guest.leaveGuest();
     await host.hostAction({ type: "stop" });

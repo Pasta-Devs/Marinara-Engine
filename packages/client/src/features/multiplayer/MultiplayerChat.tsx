@@ -28,7 +28,7 @@ import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { generateClientId } from "../../lib/utils";
-import { HostGameTurn } from "./host-game-turn";
+import { HostGameTurn, type HostTurn } from "./host-game-turn";
 import { MultiplayerGuestFrame } from "./MultiplayerGuestFrame";
 import { MultiplayerGuestView } from "./MultiplayerGuestView";
 import {
@@ -326,19 +326,33 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     !round.ownSubmission;
   const pendingTurn = useRef(false);
   const attempt = useRef<{ signature: string; operationId: string } | null>(null);
-  const submitTurn = async (text?: string) => {
+  const submitTurn = async (turn?: HostTurn) => {
     if (!canAct || pendingTurn.current) return false;
     const sequence = host.snapshot.nextSequence;
     const roundId = round.id;
     // A reply may be lost after the host saved the action. Retry the same operation in that round.
-    const signature = JSON.stringify([roundId, sequence, text]);
+    const version =
+      typeof turn === "object" ? host.itemVersions?.find((item) => item.id === turn.stackId)?.version : undefined;
+    const signature = JSON.stringify([roundId, sequence, turn, version]);
     if (attempt.current?.signature !== signature) attempt.current = { signature, operationId: generateClientId() };
-    const submission = { operationId: attempt.current.operationId, sequence, roundId, submissionRevision: 0 };
+    const submission = { operationId: attempt.current.operationId, sequence, roundId };
     pendingTurn.current = true;
     try {
-      await action.mutateAsync(
-        text === undefined ? { ...submission, type: "pass" } : { ...submission, type: "submit-action", text },
-      );
+      if (typeof turn === "object") {
+        if (!version) return false;
+        await action.mutateAsync({
+          ...submission,
+          type: "game-item",
+          version,
+          command: { op: "use", more: turn.more, lasts: turn.lasts },
+        });
+      } else {
+        await action.mutateAsync(
+          turn === undefined
+            ? { ...submission, type: "pass", submissionRevision: 0 }
+            : { ...submission, type: "submit-action", text: turn, submissionRevision: 0 },
+        );
+      }
       attempt.current = null;
       return true;
     } catch {

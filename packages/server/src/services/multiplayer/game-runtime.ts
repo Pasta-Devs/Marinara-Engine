@@ -230,6 +230,8 @@ export function createRoomGameRuntime(db: DB, operations: GameOperations) {
       if (status !== "setup" && status !== "ready" && status !== "active") {
         const config: GameSetupConfig = {
           ...input.config,
+          // Party combat needs a single authority for initiative and each player's choices.
+          combatDirector: true,
           // Rooms use Engine-owned narration and trackers. These options execute downloadable packages.
           gameWorldMapMode: "standard",
           enableSpotifyDj: false,

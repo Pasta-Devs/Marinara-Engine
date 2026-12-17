@@ -11,6 +11,8 @@ export interface MultiplayerStatus {
 }
 
 export interface MultiplayerHostState {
+  /** Local Game inventory IDs never cross the peer boundary. */
+  itemVersions?: Array<{ id: string; version: string }>;
   chatId: string;
   snapshot: MultiplayerSnapshot;
   pendingRequests: Array<{ id: string; displayName: string; persona: MultiplayerPersona }>;
@@ -73,6 +75,11 @@ export interface MultiplayerStoredRound {
     string,
     { operationId: string; revision: number; text: string; pass: boolean; itemResult?: string }
   >;
+  offers?: Array<
+    NonNullable<NonNullable<MultiplayerSnapshot["round"]>["offer"]> & { version: string; identity: string }
+  >;
+  /** A saved reply still needs its character changes. Never call the model again for this round. */
+  effectsPending?: boolean;
   resolutionId: string | null;
 }
 

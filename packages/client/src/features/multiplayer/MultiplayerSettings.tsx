@@ -48,7 +48,7 @@ export function MultiplayerSettings() {
       anchorId="settings-section-multiplayer"
     >
       <div className="space-y-3">
-        <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.settingsExperimental")}</p>
+        <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.settingsRequirements")}</p>
         {!joinOpen && (
           <MultiplayerHostingHelp tlsAvailable={status.data?.enabled ? status.data.tlsAvailable : undefined} />
         )}

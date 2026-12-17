@@ -31,7 +31,7 @@ The guest view is trusted bundled code in an opaque-origin sandbox, with no
 network, downloads, navigation, storage, native bridge or administrative hooks.
 An authenticated MessageChannel carries only validated room projections and a
 small explicit action union. The parent supplies local presentation preferences;
-peers cannot supply styles, assets, code, URLs to fetch or arbitrary API calls.
+peers cannot supply styles, code, URLs to fetch or arbitrary API calls. A shared scene carries a fixed number of color or audio samples. The receiver draws pixels on a canvas or plays samples through Web Audio on request.
 Peer text is rendered as text. Existing rich chat renderers are outside this
 boundary. The Android wrapper injects a native bridge into every frame and must
 remain unavailable as a guest until a bridge-free context is implemented and
@@ -43,7 +43,7 @@ verified on a physical device.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Local administrator to room controller | Existing Basic Auth, CSRF, host validation and native local-auth checks remain intact.                                           |
 | Guest Engine to peer listener          | HTTPS, fingerprint binding, separate room password, approval, expiring random sessions, bounded requests.                        |
-| Peer to trusted guest                  | Strict versioned schemas on both receiving sides, text-only projection, opaque sandbox and restrictive CSP.                      |
+| Peer to trusted guest                  | Strict versioned schemas on both receiving sides, bounded projections, opaque sandbox and restrictive CSP.                      |
 | Participant to chat/game state         | Derive identity and ownership from the authenticated session; never accept a peer-selected role, route or generation request.    |
 | Room to generation and tools           | Host-owned operation mapping, existing generation lock, explicit room command/tool policies and Game readiness barrier.          |
 | Shared state to transcript             | Allowlist visible fields; exclude credentials, debug prompts, reasoning, private notes, unrelated libraries and hidden GM state. |
@@ -105,16 +105,18 @@ command is explained in the composer; it is never executed by the guest.
 | Lorebooks and memories | Host-reviewed attached/room-owned books and room-local conversation memories. | Prompt context only, not library exports. Implicit global books, linked private chats and global card memories are excluded. |
 | Engine trackers, dice, state, summaries and variables | Explicit allowlists at the real tool/agent executor, not only in model prompts. | Safe public fields may be projected; raw agent output, hidden reasoning, debug prompts and private GM fields are withheld. Game effects stay behind the round claim. |
 | Game actions, choices, checks, inventory and sheets | Host Game setup/start and existing generation mechanics; deterministic post-turn effects commit once. | The host can submit from the Game screen or the room. Guests see their own stats and bag, public quests, discovered places and choices visible to them. Choosing an item, ability, destination or suggestion fills the draft. The server still waits for each required action or pass. |
-| Guest character edits | A seated guest can change the text on their own card before they submit or pass, outside combat. | The host checks the round, the card's owner and the version the guest saw. Identity, ruleset builds and progression stay with the host. |
-| Guest bag and equipment | The same guest can rename or split a stack, equip, bind or switch gear, and give plain items to another player. | The host checks the bag owner and item version, applies the game's rules and saves a receipt. A retry cannot transfer another item. Guests cannot give gear that might harm the recipient. |
-| **Use and submit turn** | A guest uses a ruleset item in their own bag. | The host saves the effect, the spent item or charge and the player's move together. The Game Master receives the result when everyone is ready. Other guests see the move without the private results. |
-| Ruleset combat | The host runs the fight. Each guest commands the character tied to their seat in the active room fight. | The guest sees the board and legal moves for their character. Classic and Tactical combat controls stay on the host. |
+| Guest character edits | A seated guest can change the text on their own card before they submit or pass, outside combat. | The host checks the round, the card's owner and the version the guest saw. The player can also choose progression and ruleset fields. The host recomputes available options, validates the selection and checks ownership. Player identity and earned XP stay under host control. |
+| Guest bag and equipment | The same guest can rename or split a stack, equip, bind or switch gear, and give plain items to another player. | The host checks the bag owner and item version, applies the game's rules and saves a receipt. A retry cannot transfer another item. An equipment offer names one recipient. Only they can accept. The host checks the original stack and applies contact damage to that recipient. A turn submission by either side expires the offer. |
+| **Use and submit turn** | A player uses a ruleset item in their own bag. | The host saves the effect, the spent item or charge and the player's move together. The Game Master receives the result when everyone is ready. Other guests see the move without the private results. Removing the player or ending the session keeps the spent move in the chat. |
+| Classic, Tactical and ruleset combat | The host runs the fight. Each guest commands the character tied to their seat in the active room fight. | The guest sees the board and legal moves for their character. The host can cover a disconnected player. The server checks the fight, turn and owner on each command. |
 | Suggested replies and dice | In Conversation and Roleplay, a guest can select a suggested reply. The dice picker works in all three modes. | Both controls prepare text for the player to review before sending. |
-| Media, custom/package tools, Game Experiences and device integrations | Unavailable to room generation. | No peer files, images, audio, video, remote styles, downloads, native commands or package-provided guest UI. These require a separate security increment. |
+| Party map and timed prompts | Only discovered places and prompts visible to that player go to their screen. | Selecting a destination prepares a draft. Timed prompts and party minigames send player-reported results only when the player chooses to submit. |
+| Scene previews | The host can share a preview and decide whether guests can replace it. The sender or host can clear it. | The host keeps one preview in memory. A preview contains one 224 × 126 image, nine 72 × 40 frames or 80,000 mono audio samples. The receiving Engine never opens a peer file. |
+| Custom tools, Game Experiences and device integrations | The host resolves installed rulesets and exposes supported choices. | A guest cannot run peer code, access native commands, install packages through an invitation or play another person’s private seat in a Conversation game. |
 
 Player names travel with their messages in model history. The host binds player sheets to participant IDs during setup. If setup produces two unassigned sheets with the same player name, a retry rebuilds the ambiguous entries and keeps assigned sheets. The host applies inventory, party and tracker changes during the claimed turn even when the Game screen is closed.
 
-Version 1 guests that support the extended view send `X-Marinara-Adventure: 1`. The host omits `game.adventure`, `suggestions`, bag controls and the item use flag from responses to older guests because they reject unknown fields. The header only selects the response shape. The same visibility and ownership checks apply to both.
+Version 1 guests that support the extended view send `X-Marinara-Adventure: 1`. The host omits the extended adventure, suggestions, scene, equipment offers, bag controls and new fight fields for guests without this header. Older guests reject unknown fields. The header only selects the response shape. The same visibility and ownership checks apply to both.
 
 ## Recovery and limits
 
@@ -143,12 +145,11 @@ Game saves required participants, each submission revision, and a unique
 resolution claim in existing chat metadata. Submission collection and attributed
 message commits use the existing metadata queue followed by the storage
 transaction. Provider work runs outside that transaction. Stop cancels the trusted
-operation signal; delayed room writes must still match its live claim. An interrupted turn waits for the host. **Try the round again** reuses the submitted actions when the GM has written no reply. **Resume session** starts the next round without repeating committed effects. Failed setup stays in the
+operation signal; delayed room writes must still match its live claim. An interrupted turn waits for the host. **Try the round again** reuses the submitted actions when the GM has written no reply. If the GM replied but character changes failed to save, either **Try the round again** or **Resume session** finishes saving those changes without another call to the model. Otherwise, **Resume session** starts the next round. Failed setup stays in the
 lobby for explicit inspection/restart.
 
 There is no fixed human or AI roster cap. Protocol version 1 limits each action to
-16 KiB, snapshots to 256 KiB and 100 recent messages, and text messages to 8,000
-characters. Pending approval queues, listener sockets, requests, long polls, sessions,
+16 KiB except for a scene preview request, which can use up to 112 KiB. Snapshots can carry up to 256 KiB and 100 recent messages. Each text message can contain up to 8,000 characters. Pending approval queues, listener sockets, requests, long polls, sessions,
 password derivations and generation work are bounded. One peer poll is active per
 session and one connector poll per guest Engine. No compression or redirects are
 accepted. Passwords/tokens are never placed in URLs or shared snapshots.

@@ -71,6 +71,37 @@ export function roomUserText(content: string): string {
     .trim();
 }
 
+/** Older version 1 guests reject unknown fields. Apply to a schema-validated copy so that
+ * one guest's capabilities cannot affect the host or another guest. */
+export function stripAdventureFields(snapshot: MultiplayerSnapshot) {
+  delete snapshot.suggestions;
+  delete snapshot.scene;
+  if (snapshot.round) delete snapshot.round.offer;
+  if (snapshot.fight?.style === "classic" || snapshot.fight?.style === "tactical") delete snapshot.fight;
+  if (snapshot.fight) {
+    delete snapshot.fight.style;
+    delete snapshot.fight.hands;
+    snapshot.fight.options = snapshot.fight.options
+      .filter(
+        (option) => !option.wall && !option.destinations && !option.kinds && !option.alterNeeded && !option.upcastOnly,
+      )
+      .map(({ id, label, pick, count, targetIds, cells, moves }) => ({
+        id,
+        label,
+        pick,
+        count,
+        targetIds,
+        cells,
+        moves,
+      }));
+  }
+  if (snapshot.round?.ownSubmission) delete snapshot.round.ownSubmission.itemUsed;
+  if (snapshot.game) {
+    delete snapshot.game.adventure;
+    for (const item of snapshot.game.bag) delete item.control;
+  }
+}
+
 export function projectRoomSnapshot(input: {
   room: MultiplayerStoredRoom;
   chat: { name: string; mode: string };
@@ -82,6 +113,8 @@ export function projectRoomSnapshot(input: {
   fight?: import("@marinara-engine/shared").MultiplayerFight | null;
   /** Trusted local management must remain available to reduce an oversized shared update. */
   forLocalHost?: boolean;
+  legacy?: boolean;
+  scene?: MultiplayerSnapshot["scene"];
 }): MultiplayerSnapshot {
   const { room, chat, selfId, connected } = input;
   const self = room.participants.find((p) => p.id === selfId);
@@ -167,6 +200,7 @@ export function projectRoomSnapshot(input: {
     });
   }
   const round = room.round;
+  const offer = round?.offers?.find((o) => o.sender === selfId || o.recipient === selfId);
   const snapshot = multiplayerSnapshotSchema.parse({
     version: 1,
     roomId: room.roomId,
@@ -177,6 +211,7 @@ export function projectRoomSnapshot(input: {
     nextSequence: self.lastSequence + 1,
     status: room.status,
     generation: room.generation,
+    scene: input.scene,
     usage: {
       generations: room.generations,
       maxGenerations: room.maxGenerations,
@@ -204,6 +239,15 @@ export function projectRoomSnapshot(input: {
           phase: round.phase,
           requiredParticipantIds: round.requiredParticipantIds,
           submittedParticipantIds: Object.keys(round.submissions),
+          ...(offer && {
+            offer: {
+              id: offer.id,
+              sender: offer.sender,
+              recipient: offer.recipient,
+              item: offer.item,
+              count: offer.count,
+            },
+          }),
           ownSubmission: round.submissions[selfId]
             ? {
                 revision: round.submissions[selfId]!.revision,
@@ -215,10 +259,32 @@ export function projectRoomSnapshot(input: {
         }
       : null,
   });
-  // Retain the most recent complete messages; never truncate serialized JSON or remove its ownership fields.
-  while (utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 && snapshot.messages.length)
-    snapshot.messages.shift();
-  if (!input.forLocalHost && utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
-    throw new MultiplayerSnapshotTooLargeError();
+  // Budget only the fields this peer receives, before trimming any of its history.
+  if (input.legacy) stripAdventureFields(snapshot);
+  // Keep the latest complete move ahead of optional previews and large item pickers.
+  // Count each message once. A full roster must still fail closed if it cannot fit.
+  const limit = MULTIPLAYER_LIMITS.snapshotBytes - 512;
+  const bytes = (value: unknown) => utf8ByteLength(JSON.stringify(value));
+  let required = bytes({ ...snapshot, messages: snapshot.messages.slice(-1) });
+  if (required > limit && snapshot.scene?.current) {
+    required -= bytes(snapshot.scene.current) - 4;
+    snapshot.scene.current = null;
+  }
+  if (required > limit && snapshot.game) {
+    for (const { control } of [...snapshot.game.bag].reverse()) {
+      if (!control?.useOptions) continue;
+      const before = bytes(control);
+      delete control.useOptions;
+      control.actions = control.actions.filter((action) => action !== "use");
+      required -= before - bytes(control);
+      if (required <= limit) break;
+    }
+  }
+  let total = bytes(snapshot);
+  while (total > limit && snapshot.messages.length) {
+    const removed = snapshot.messages.shift()!;
+    total -= bytes(removed) + (snapshot.messages.length ? 1 : 0);
+  }
+  if (!input.forLocalHost && total > limit) throw new MultiplayerSnapshotTooLargeError();
   return snapshot;
 }

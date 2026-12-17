@@ -29,6 +29,7 @@ import type {
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { useBackdropDismiss } from "../../hooks/use-backdrop-dismiss";
 import { GameRulesetSheet } from "./GameRulesetSheet";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { MarinaraClassSheet } from "./MarinaraClassSheet";
 import { marinaraClass, readMarinaraCardProgression } from "@marinara-engine/shared";
 import { rulesetSheetLevel } from "../../lib/ruleset-sheet-view";
@@ -91,7 +92,7 @@ export type GameCharacterSheetRuleset =
       envelope: RulesetSheetEnvelope | undefined;
       live: RulesetLiveState | undefined;
       onLiveChange: (next: RulesetLiveState) => void;
-      onEnvelopeSave: (next: RulesetSheetEnvelope) => Promise<void> | void;
+      onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
       readOnly?: boolean;
       /** What the character holds, which a value reading their items shows. */
       items?: ReadonlyArray<RulesetSheetItem>;
@@ -111,7 +112,8 @@ export type GameCharacterSheetRuleset =
 interface GameCharacterSheetProps {
   card: CharacterSheetCard;
   onClose: () => void;
-  onSave?: (gameCard: GameCharacterSheetGameCard | undefined) => Promise<void> | void;
+  sheetBase?: HostSheetBase;
+  onSave?: (gameCard: GameCharacterSheetGameCard | undefined, base?: HostSheetBase) => Promise<void> | void;
   onRegenerate?: () => Promise<GameCharacterSheetGameCard | undefined> | GameCharacterSheetGameCard | undefined;
   onAvatarSelect?: (file: File) => Promise<void> | void;
   isRegenerating?: boolean;
@@ -349,6 +351,7 @@ function SectionHeader({ icon, title, className }: { icon: React.ReactNode; titl
 
 export function GameCharacterSheet({
   card,
+  sheetBase,
   onClose,
   onSave,
   onRegenerate,
@@ -382,7 +385,8 @@ export function GameCharacterSheet({
   const sheetStats = (card.stats ?? []).filter(
     (stat) => !marinaraProgression || !/^(hp|health|mp|mana)$/i.test(stat.name.trim()),
   );
-  const [isEditing, setIsEditing] = useState(false);
+  const [editing, setEditing] = useState<{ sheetBase?: HostSheetBase } | null>(null);
+  const isEditing = editing !== null;
   const [isSaving, setIsSaving] = useState(false);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -402,14 +406,16 @@ export function GameCharacterSheet({
   }, [isEditing]);
 
   useEffect(() => {
+    // A guest may change even this card while the host types. Keep the draft and its original base.
+    if (editing?.sheetBase) return;
     // Layout and other metadata saves rebuild the card without changing its saved sheet.
     const savedGameCard = JSON.stringify(card.gameCard);
     if (savedGameCardRef.current === savedGameCard) return;
     savedGameCardRef.current = savedGameCard;
-    setIsEditing(false);
+    setEditing(null);
     setIsSaving(false);
     setDraft(createDraft(card.gameCard));
-  }, [card.gameCard]);
+  }, [card.gameCard, editing]);
 
   const previewGameCard = isEditing ? normalizeDraft(draft) : normalizeDraft(createDraft(card.gameCard));
   const hasRpgAttributes =
@@ -519,14 +525,14 @@ export function GameCharacterSheet({
 
   const handleCancelEdit = () => {
     setDraft(createDraft(card.gameCard));
-    setIsEditing(false);
+    setEditing(null);
   };
 
   const handleSave = async () => {
-    if (!onSave || isSaving) return;
+    if (!onSave || !editing || isSaving) return;
     setIsSaving(true);
     try {
-      await onSave(normalizeDraft(draft));
+      await onSave(normalizeDraft(draft), editing.sheetBase);
       onClose();
     } catch {
       return;
@@ -633,7 +639,7 @@ export function GameCharacterSheet({
                     // commits land in whatever draft is current by then).
                     // Editing must always start from the live card.
                     setDraft(createDraft(card.gameCard));
-                    setIsEditing(true);
+                    setEditing({ sheetBase });
                   }}
                   disabled={isRegenerating}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-button-bg)] p-0 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--foreground)] disabled:opacity-60 sm:h-auto sm:w-auto sm:min-w-0 sm:gap-1.5 sm:px-3 sm:py-1.5"
@@ -761,6 +767,7 @@ export function GameCharacterSheet({
             <div className="border-b border-[var(--marinara-chat-chrome-panel-border)] px-5 py-4">
               {ruleset.status === "ok" ? (
                 <GameRulesetSheet
+                  sheetBase={sheetBase}
                   definition={ruleset.definition}
                   layers={ruleset.layers}
                   layerOptions={ruleset.layerOptions}

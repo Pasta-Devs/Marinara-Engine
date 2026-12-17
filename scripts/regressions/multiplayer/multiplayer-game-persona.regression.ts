@@ -401,6 +401,185 @@ try {
       code: "stale-action",
     });
     assert.equal((await store.read()).room.receipts.length, 1, "failed edits consume no receipts");
+
+    // Main tree picks, class changes and formation share the solo checks. Only the bound card
+    // can change and nothing a player sends can award XP or choose a party member.
+    const { roomGameBuild } = await import("../../../packages/server/src/services/multiplayer/game-progression.js");
+    const { awardMarinaraXp, marinaraRandom, createRulesetSheetEnvelope } =
+      await import("../../../packages/shared/src/index.js");
+    await chats.patchMetadata(fresh.id, {
+      gameSetupConfig: { marinaraClasses: true },
+      gameCharacterCards: [other, { ...initialCards[1], ...original }, cards[1]],
+    });
+    const first = await store.read();
+    const starting = roomGameBuild(fresh.id, first.room, first.metadata, participant.id)?.projection;
+    assert.ok(starting);
+    assert.deepEqual(
+      starting.fields.map((field) => field.kind),
+      ["tree"],
+    );
+    assert.equal(roomGameBuild(fresh.id, first.room, first.metadata, host.id), undefined);
+    assert.equal(
+      roomGameBuild(
+        fresh.id,
+        first.room,
+        { ...first.metadata, gameCharacterCards: [...initialCards, { name: "Rówan" }] },
+        participant.id,
+      ),
+      undefined,
+    );
+    const tree = {
+      type: "game-build",
+      operationId: "tree_pick",
+      sequence: 1,
+      version: starting.version,
+      field: 0,
+      value: 0,
+      roundId: active.round.id,
+    } as const;
+    assert.equal(multiplayerActionSchema.safeParse({ ...tree, owner: host.id }).success, false);
+    await assert.rejects(store.action(participant.id, { ...tree, value: 99 }), { code: "invalid-message" });
+    await store.action(participant.id, tree);
+    const grown = await store.read();
+    const result = grown.metadata.gameCharacterCards as typeof initialCards;
+    assert.deepEqual(result[0], other);
+    assert.equal(result[1].marinara.primary, "blade");
+    assert.equal(result[1].marinara.level, 1);
+    assert.deepEqual(grown.room.round, active.round);
+    const low = roomGameBuild(fresh.id, grown.room, grown.metadata, participant.id)!.projection;
+    for (const missing of ["classLevels", "carried"]) {
+      const legacy = { ...result[1], marinara: { ...result[1].marinara, [missing]: undefined } };
+      const legacyMetadata = { ...grown.metadata, gameCharacterCards: [other, legacy] };
+      assert.equal(
+        roomGameBuild(fresh.id, grown.room, legacyMetadata, participant.id),
+        undefined,
+        "an incomplete Legacy progression leaves the player connected with a readable sheet",
+      );
+      assert.ok(projectRoomGameSheet(legacyMetadata, participant.id));
+    }
+    const { changeMarinaraProgression } =
+      await import("../../../packages/server/src/services/game/marinara-progression.service.js");
+    const { MARINARA_ACCESSORIES, marinaraGameItemPlace, marinaraItemName } =
+      await import("../../../packages/shared/src/index.js");
+    const charm = MARINARA_ACCESSORIES[0]!.id;
+    const charmName = marinaraItemName(charm, marinaraGameItemPlace(grown.metadata));
+    const wearer = { ...result[1], marinara: { ...result[1].marinara, equipment: { accessories: [charm] } } };
+    const guestCharm = { id: "guest_charm", name: charmName, quantity: 1, holder: "Rówan" };
+    const gearMeta = {
+      ...grown.metadata,
+      gameCharacterCards: [other, wearer],
+      gameInventory: [guestCharm, { id: "host_charm", name: charmName, quantity: 1 }],
+    };
+    const pair = { chatId: fresh.id, name: "Rowan", equipment: { accessories: [charm, charm] } };
+    assert.equal(changeMarinaraProgression(gearMeta, pair, new Map()).refusal, null, "solo shares the party's gear");
+    assert.ok(
+      changeMarinaraProgression(gearMeta, pair, new Map(), wearer).refusal,
+      "a guest cannot wear another player's matching accessory",
+    );
+    const slots = () =>
+      roomGameBuild(fresh.id, grown.room, gearMeta, participant.id)!.projection.fields.filter(
+        (field) => field.kind === "accessory",
+      );
+    assert.equal(slots().length, 1, "the second copy belongs to the host");
+    guestCharm.quantity = 2;
+    assert.equal(slots().length, 2);
+    assert.equal(changeMarinaraProgression(gearMeta, pair, new Map(), wearer).refusal, null);
+
+    const advancedClass = awardMarinaraXp(result[1].marinara, 900, marinaraRandom("guest-tree")).progression;
+    await chats.patchMetadata(fresh.id, {
+      gameCharacterCards: [other, { ...result[1], marinara: { ...result[1].marinara, ...advancedClass } }, cards[1]],
+    });
+    await assert.rejects(
+      store.action(participant.id, {
+        ...tree,
+        sequence: 2,
+        operationId: "changed_tree",
+        version: low.version,
+        value: 1,
+      }),
+      { code: "stale-action" },
+    );
+    const earned = await store.read();
+    const high = roomGameBuild(fresh.id, earned.room, earned.metadata, participant.id)!.projection;
+    assert.equal(high.level, 10);
+    assert.equal(
+      high.fields.some((field) => field.kind === "tree"),
+      false,
+    );
+    const classes = high.fields.find((field) => field.kind === "class")!.choices!;
+    const early = low.fields.find((field) => field.kind === "class")!.choices!;
+    const unlocked = classes.findIndex((label) => !early.includes(label));
+    assert.ok(unlocked >= 0, "training unlocks the same promotions as in solo");
+    const promote = {
+      ...tree,
+      sequence: 2,
+      operationId: "advance_guest",
+      version: high.version,
+      field: high.fields.findIndex((field) => field.kind === "class"),
+      value: unlocked,
+    };
+    await store.action(participant.id, promote);
+    const promoted = await store.read();
+    const current = roomGameBuild(fresh.id, promoted.room, promoted.metadata, participant.id)!.projection;
+    const now = current.fields.find((field) => field.kind === "class")!;
+    assert.equal(now.choices![Number(now.value)], classes[unlocked]);
+
+    // A ruleset may replace the progression UI. Its own bounds, defaults and layers still apply.
+    const definition = ruleset.definition;
+    const envelope = createRulesetSheetEnvelope(definition);
+    const rules = {
+      resolved: {
+        status: "ok" as const,
+        definition,
+        baseDefinition: definition,
+        layers: [],
+        packageId: null,
+        ref: { id: definition.id, version: definition.version },
+      },
+      catalogs: {},
+      envelope,
+    };
+    const hero = { ...initialCards[1], rulesetSheet: envelope };
+    const pinned = { gameRuleset: rules.resolved.ref, gameCharacterCards: [other, hero] };
+    const build = roomGameBuild(fresh.id, promoted.room, pinned, participant.id, rules);
+    assert.ok(build);
+    const level = build.projection.fields.findIndex((field) => field.label === "Level");
+    assert.ok(level >= 0);
+    for (const forged of [21, -1, "9", 1.3])
+      assert.throws(() => build.apply(level, forged), { code: "invalid-message" });
+    const leveled = build.apply(level, 2).gameCharacterCards as typeof initialCards;
+    assert.deepEqual(leveled[0], other);
+    assert.equal(leveled[1].rulesetSheet.build.fields.level, 2);
+    assert.deepEqual(leveled[1].rulesetSheet.build.abilities, envelope.build.abilities);
+    assert.equal(JSON.stringify(build.projection).includes("Private host card"), false);
+    const { roomItemControl } = await import("../../../packages/server/src/services/multiplayer/game-items.js");
+    const book = {
+      itemOf: (id: string) => ({
+        entry: {
+          item: {
+            use: {},
+            moreUses: [
+              {
+                label: id === "gear/torch" ? "Signal" : "Disguised",
+                use: { makesItems: { lasts: [{ label: "Brief" }, { label: "Long" }] } },
+              },
+            ],
+          },
+        },
+      }),
+    };
+    const torch = roomItemControl(
+      { id: "s", name: "Torch", quantity: 1, item: "gear/torch", truly: "gear/fake" },
+      book as unknown as Parameters<typeof roomItemControl>[1],
+      true,
+      true,
+    );
+    assert.equal(torch.inspect, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(torch.useOptions)), [
+      { label: "" },
+      { label: "Signal · Brief", more: 1, lasts: 1 },
+      { label: "Signal · Long", more: 1, lasts: 2 },
+    ]);
   }
 
   // Invisible characters cannot make a second player's name pass for the host's or an AI's.

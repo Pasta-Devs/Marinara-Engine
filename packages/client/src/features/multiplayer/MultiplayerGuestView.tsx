@@ -6,6 +6,10 @@ import { getChatInputShellClass } from "../../components/chat/chat-input-styles"
 import { cn, generateClientId } from "../../lib/utils";
 import type { MultiplayerGuestLabels } from "./multiplayer-guest-labels";
 import { MultiplayerGuestCharacter } from "./MultiplayerGuestCharacter";
+import { MultiplayerGuestMap } from "./MultiplayerGuestMap";
+import { MultiplayerGuestQte } from "./MultiplayerGuestQte";
+import { MultiplayerGuestChallenges } from "./MultiplayerGuestChallenges";
+import { MultiplayerScenePanel } from "./MultiplayerScene";
 import { MultiplayerGuestFight } from "./MultiplayerGuestFight";
 
 interface MultiplayerGuestViewProps {
@@ -49,6 +53,9 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   const connected = state.phase === "connected" && snapshot?.status !== "ended";
   const canAct = connected && snapshot?.status === "active";
   const ownSubmission = round?.ownSubmission;
+  const offer = round?.offer;
+  const receiving = offer?.recipient === snapshot?.selfId;
+  const other = snapshot?.players.find((p) => p.id === (receiving ? offer?.sender : offer?.recipient));
   // The host can acknowledge a use before its updated snapshot reaches the guest.
   const itemUsed = ownSubmission?.itemUsed || round?.id === usedItemRoundId;
   const editing = !itemUsed && round?.id === editingRoundId;
@@ -61,7 +68,8 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
     (!ownSubmission || editing);
   const canSend = isGame ? canSubmitRound : canAct && snapshot?.generation !== "running";
   const ownPlayer = snapshot?.players.find((player) => player.id === snapshot.selfId);
-  const hasCharacter = isGame && !!(adventure?.character || game?.bag.some((item) => item.control));
+  const hasCharacter =
+    isGame && !!(adventure?.character || adventure?.progression || game?.bag.some((item) => item.control));
   const showingCharacter = characterOpen && hasCharacter && !playersOpen && !fighting;
   const canManage =
     canSubmitRound &&
@@ -119,9 +127,8 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
     }
   };
 
-  const submit = async () => {
-    if (!canSend || pendingRef.current || !draft.trim()) return;
-    const submittedDraft = draft;
+  const submitText = async (submittedDraft: string) => {
+    if (!canSend || pendingRef.current || !submittedDraft.trim()) return false;
     const payload =
       isGame && round
         ? {
@@ -145,27 +152,40 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
       setDraft((current) => (current === submittedDraft ? "" : current));
       setEditingRoundId(null);
     }
+    return accepted;
   };
 
   // A suggestion can only extend an editable draft. Never turn peer text into a slash command.
+  const canAppend = (text: string) =>
+    canSend &&
+    !pending &&
+    !text.trimStart().startsWith("/") &&
+    !draft.trimStart().startsWith("/") &&
+    draft.length + text.length + (draft ? 1 : 0) <= MULTIPLAYER_LIMITS.text;
   const draftButton = (text: string, label: string, key: number) => (
     <button
       key={key}
       type="button"
       className={cn(BUTTON_CLASS, "!shrink max-w-full whitespace-normal text-left [overflow-wrap:anywhere]")}
       aria-label={formatLabel(labels.gameAddChoice, { choice: text })}
-      disabled={
-        !canSend ||
-        pending ||
-        text.trimStart().startsWith("/") ||
-        draft.trimStart().startsWith("/") ||
-        draft.length + text.length + (draft ? 1 : 0) > MULTIPLAYER_LIMITS.text
-      }
+      disabled={!canAppend(text)}
       onClick={() => setDraft((current) => (current ? `${current}\n${text}` : text))}
     >
       {label}
     </button>
   );
+
+  const answerOffer = (accept: boolean) => {
+    if (snapshot && round && offer)
+      void dispatch({
+        type: "gear-response",
+        roundId: round.id,
+        offerId: offer.id,
+        accept,
+        operationId: generateClientId(),
+        sequence: snapshot.nextSequence,
+      });
+  };
 
   const leave = async () => {
     // Leaving must remain possible while a send is pending or transport is down.
@@ -254,6 +274,48 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           ))}
       </div>
 
+      {snapshot && !playersOpen && !showingCharacter && !fighting && (
+        <MultiplayerScenePanel
+          key={snapshot.roomId}
+          snapshot={snapshot}
+          labels={labels}
+          disabled={!connected || pending}
+          dispatch={dispatch}
+        />
+      )}
+
+      {isGame && offer && other && !playersOpen && !fighting && (
+        <section className="shrink-0 space-y-1 border-b border-[var(--border)] px-3 py-2 text-sm [overflow-wrap:anywhere]">
+          <p role="status">
+            {formatLabel(receiving ? labels.gearReceive : labels.gearSent, {
+              name: other.personaName || other.displayName,
+              item: offer.item,
+              count: offer.count,
+            })}
+          </p>
+          {receiving && <p className="text-xs text-[var(--muted-foreground)]">{labels.gearWarning}</p>}
+          <div className="flex flex-wrap gap-2">
+            {receiving && (
+              <button
+                type="button"
+                className={BUTTON_CLASS}
+                disabled={!canManage || pending}
+                onClick={() => answerOffer(true)}
+              >
+                {labels.gearAccept}
+              </button>
+            )}
+            <button
+              type="button"
+              className={BUTTON_CLASS}
+              disabled={!canManage || pending}
+              onClick={() => answerOffer(false)}
+            >
+              {receiving ? labels.gearDecline : labels.gearCancel}
+            </button>
+          </div>
+        </section>
+      )}
       <MultiplayerGuestCharacter
         visible={showingCharacter}
         snapshot={snapshot}
@@ -261,6 +323,14 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
         canManage={canManage}
         pending={pending}
         dispatch={dispatch}
+        inspect={(item) => {
+          const text = formatLabel(labels.bagInspectMove, { item });
+          if (!canAppend(text)) return;
+          return () => {
+            setDraft((current) => (current ? current + "\n" + text : text));
+            setCharacterOpen(false);
+          };
+        }}
         onItemUsed={(roundId) => {
           setUsedItemRoundId(roundId);
           setCharacterOpen(false);
@@ -395,13 +465,25 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                 </ul>
               </section>
             )}
-            {!!adventure?.places.length && (
-              <section aria-label={labels.gamePlaces}>
-                <h2 className="mb-1 font-semibold">{labels.gamePlaces}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {adventure.places.map((place, i) => draftButton(formatLabel(labels.gameTravel, { place }), place, i))}
-                </div>
-              </section>
+            {adventure?.map ? (
+              <MultiplayerGuestMap
+                map={adventure.map}
+                labels={labels}
+                disabled={!canSend || pending}
+                draft={draft}
+                onTravel={(text) => setDraft((current) => (current ? current + "\n" + text : text))}
+              />
+            ) : (
+              !!adventure?.places.length && (
+                <section aria-label={labels.gamePlaces}>
+                  <h2 className="mb-1 font-semibold">{labels.gamePlaces}</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {adventure.places.map((place, i) =>
+                      draftButton(formatLabel(labels.gameTravel, { place }), place, i),
+                    )}
+                  </div>
+                </section>
+              )
             )}
           </div>
         </details>
@@ -559,6 +641,32 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
               );
             })}
           </ol>
+          {isGame &&
+            round &&
+            adventure &&
+            !fighting &&
+            !ownSubmission &&
+            round.phase === "collecting" &&
+            round.requiredParticipantIds.includes(snapshot.selfId) && (
+              <div className="mx-auto mt-3 max-w-prose space-y-3">
+                {adventure.qte && (
+                  <MultiplayerGuestQte
+                    key={"qte-" + round.id}
+                    qte={adventure.qte}
+                    labels={labels}
+                    disabled={!canSend || pending || !!draft.trim()}
+                    onResult={submitText}
+                  />
+                )}
+                <MultiplayerGuestChallenges
+                  key={round.id}
+                  roundId={round.id}
+                  labels={labels}
+                  disabled={!canSend || pending || !!draft.trim()}
+                  onResult={submitText}
+                />
+              </div>
+            )}
           {!!choices?.length && !fighting && (
             <section aria-label={labels.gameChoices} className="mx-auto mt-5 max-w-prose">
               <h2 className="mb-2 text-xs font-medium text-[var(--muted-foreground)]">{labels.gameChoices}</h2>
@@ -686,7 +794,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
             />
             <button
               type="button"
-              onClick={() => void submit()}
+              onClick={() => void submitText(draft)}
               disabled={!canSend || pending || !draft.trim()}
               className={BUTTON_CLASS}
             >

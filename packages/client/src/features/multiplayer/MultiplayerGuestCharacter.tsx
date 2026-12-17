@@ -1,8 +1,10 @@
+import { MultiplayerGuestPicker } from "./MultiplayerGuestPicker";
 import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import {
   multiplayerGameSheetSchema,
   type MultiplayerAction,
+  type MultiplayerGameProgression,
   type MultiplayerGameSheet,
   type MultiplayerGameState,
   type MultiplayerSnapshot,
@@ -12,6 +14,8 @@ import type { MultiplayerGuestLabels } from "./multiplayer-guest-labels";
 
 type ItemCommand = Extract<MultiplayerAction, { type: "game-item" }>["command"];
 type Change =
+  | { type: "game-build"; version: string; field: number; value: number | string }
+  | { type: "gear-offer"; version: string; recipientId: string; count: number }
   | { type: "game-item"; version: string; command: ItemCommand }
   | { type: "edit-sheet"; version: string; sheet: MultiplayerGameSheet };
 
@@ -22,6 +26,7 @@ interface Props {
   canManage: boolean;
   pending: boolean;
   dispatch: (action: MultiplayerAction) => Promise<boolean>;
+  inspect: (item: string) => (() => void) | undefined;
   onItemUsed: (roundId: string) => void;
 }
 
@@ -38,6 +43,7 @@ export function MultiplayerGuestCharacter({
   canManage,
   pending,
   dispatch,
+  inspect,
   onItemUsed,
 }: Props) {
   const [bagOpen, setBagOpen] = useState(false);
@@ -49,6 +55,8 @@ export function MultiplayerGuestCharacter({
   const { game, players, round, nextSequence, selfId } = snapshot;
   const character = game.adventure?.character;
   const form = draft ?? character;
+  const progression = game.adventure?.progression;
+  const hasSheet = form || progression;
   const stale = !!draft && draft.version !== character?.version;
   const result = draft && multiplayerGameSheetSchema.safeParse(draft.sheet);
   const updating = nextSequence === acceptedSequence;
@@ -70,7 +78,7 @@ export function MultiplayerGuestCharacter({
       attempt.current = null;
       setAcceptedSequence(nextSequence);
       if (change.type === "edit-sheet") setDraft(null);
-      else if (change.command.op === "use") onItemUsed(round.id);
+      else if (change.type === "game-item" && change.command.op === "use") onItemUsed(round.id);
     }
   };
   const edit = (patch: Partial<MultiplayerGameSheet>) => {
@@ -81,18 +89,26 @@ export function MultiplayerGuestCharacter({
       <div className="mx-auto max-w-2xl space-y-3 text-sm [overflow-wrap:anywhere]">
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--background)] py-2">
           <h2 className="mr-auto min-w-0 font-semibold">{players.find((p) => p.id === selfId)?.personaName}</h2>
-          {form && (
+          {hasSheet && (
             <button type="button" className={BUTTON} aria-pressed={!bagOpen} onClick={() => setBagOpen(false)}>
               {labels.sheet}
               {draft && <span aria-label={labels.sheetUnsaved}>•</span>}
             </button>
           )}
-          <button type="button" className={BUTTON} aria-pressed={bagOpen || !form} onClick={() => setBagOpen(true)}>
+          <button type="button" className={BUTTON} aria-pressed={bagOpen || !hasSheet} onClick={() => setBagOpen(true)}>
             {labels.bag}
           </button>
         </div>
         {!canManage && <p className="text-[var(--muted-foreground)]">{labels.characterLocked}</p>}
         {updating && <p role="status">{labels.characterUpdating}</p>}
+        {progression && !bagOpen && (
+          <BuildControls
+            build={progression}
+            labels={labels}
+            locked={locked}
+            change={(field, value) => void save({ type: "game-build", version: progression.version, field, value })}
+          />
+        )}
         {form && !bagOpen ? (
           <>
             <fieldset disabled={locked} className="min-w-0 space-y-4">
@@ -193,7 +209,7 @@ export function MultiplayerGuestCharacter({
               </div>
             </div>
           </>
-        ) : (
+        ) : bagOpen || !hasSheet ? (
           <div className="divide-y divide-[var(--border)] pb-6">
             {!game.bag.length && <p>{labels.bagEmpty}</p>}
             {game.bag.map((item, index) => (
@@ -201,15 +217,25 @@ export function MultiplayerGuestCharacter({
                 key={item.control?.version ?? index}
                 item={item}
                 labels={labels}
+                budgetLeft={snapshot.usage.generations < snapshot.usage.maxGenerations}
                 recipients={recipients}
+                inspect={item.control?.inspect ? inspect(item.name) : undefined}
                 locked={locked}
                 send={(command) => {
-                  if (item.control) void save({ type: "game-item", version: item.control.version, command });
+                  if (!item.control) return;
+                  if (command.op === "give" && item.control.gear)
+                    void save({
+                      type: "gear-offer",
+                      version: item.control.version,
+                      recipientId: command.recipientId,
+                      count: command.count,
+                    });
+                  else void save({ type: "game-item", version: item.control.version, command });
                 }}
               />
             ))}
           </div>
-        )}
+        ) : null}
       </div>
     </section>
   );
@@ -219,13 +245,17 @@ function BagItem({
   item,
   labels,
   recipients,
+  budgetLeft,
+  inspect,
   locked,
   send,
 }: {
   item: MultiplayerGameState["bag"][number];
   labels: MultiplayerGuestLabels;
+  budgetLeft: boolean;
   recipients: MultiplayerSnapshot["players"];
   locked: boolean;
+  inspect: (() => void) | undefined;
   send: (command: ItemCommand) => void;
 }) {
   const [name, setName] = useState(item.name);
@@ -234,16 +264,23 @@ function BagItem({
   const count = Number(amount);
   const validCount = Number.isSafeInteger(count) && count >= 1 && count <= item.quantity;
   const { control } = item;
+  const [useIndex, setUseIndex] = useState(0);
+  const option = control?.useOptions?.[useIndex];
   const title = [item.name, item.quantity > 1 && `×${item.quantity}`, item.equipped && labels.bagEquipped]
     .filter(Boolean)
     .join(" ");
   if (!control) return <p className="py-3">{title}</p>;
-  const canGive = !control.gear && recipients.length > 0;
+  const canGive = (!control.gear || (!item.equipped && !control.bound)) && recipients.length > 0;
   return (
     <details>
       <summary className="cursor-pointer py-3 font-medium focus-visible:outline-[var(--ring)]">{title}</summary>
       <fieldset disabled={locked} className="min-w-0 space-y-3 pb-4">
         <div className="flex flex-wrap gap-2 empty:hidden">
+          {control.inspect && (
+            <button type="button" className={BUTTON} disabled={!inspect} onClick={inspect}>
+              {labels.bagInspect}
+            </button>
+          )}
           {control.actions.includes("wear") && (
             <button type="button" className={BUTTON} onClick={() => send({ op: item.equipped ? "unequip" : "equip" })}>
               {item.equipped ? labels.bagUnequip : labels.bagEquip}
@@ -263,7 +300,23 @@ function BagItem({
         {control.actions.includes("use") && (
           <div className="space-y-2">
             <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{labels.bagUseHelp}</p>
-            <button type="button" className={BUTTON} onClick={() => send({ op: "use" })}>
+            {control.useOptions && (
+              <MultiplayerGuestPicker
+                label={labels.bagUseOption}
+                value={useIndex}
+                onChange={setUseIndex}
+                options={control.useOptions.map((pick, value) => ({
+                  value,
+                  label: pick.label || labels.bagDefaultUse,
+                }))}
+              />
+            )}
+            <button
+              type="button"
+              className={BUTTON}
+              disabled={!budgetLeft || (!!control.useOptions && !option)}
+              onClick={() => send({ op: "use", more: option?.more, lasts: option?.lasts })}
+            >
               {labels.bagUseAndSubmit}
             </button>
           </div>
@@ -311,29 +364,131 @@ function BagItem({
         )}
         {canGive && (
           <div className="flex items-center gap-2">
-            <select
-              className={`${FIELD} h-10`}
-              aria-label={labels.bagRecipient}
+            <MultiplayerGuestPicker
+              label={labels.bagRecipient}
               value={recipientId}
-              onChange={(event) => setRecipientId(event.target.value)}
-            >
-              <option value="">{labels.bagRecipient}</option>
-              {recipients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.personaName || p.displayName}
-                </option>
-              ))}
-            </select>
+              onChange={setRecipientId}
+              options={recipients.map((p) => ({ value: p.id, label: p.personaName || p.displayName }))}
+            />
             <button
               type="button"
               className={BUTTON}
               disabled={!validCount || !recipients.some((p) => p.id === recipientId)}
               onClick={() => send({ op: "give", recipientId, count })}
             >
-              {labels.bagGive}
+              {control.gear ? labels.gearOffer : labels.bagGive}
             </button>
           </div>
         )}
+      </fieldset>
+    </details>
+  );
+}
+
+/** One change at a time so an incoming room update cannot apply a stale choice to a new field. */
+function BuildControls({
+  build,
+  labels,
+  locked,
+  change,
+}: {
+  build: MultiplayerGameProgression;
+  labels: MultiplayerGuestLabels;
+  locked: boolean;
+  change: (index: number, value: string | number) => void;
+}) {
+  const [selection, setSelection] = useState(0);
+  const [edit, setEdit] = useState<{ version: string; field: number; text: string } | null>(null);
+  const index = build.fields[selection] ? selection : 0;
+  const field = build.fields[index]!;
+  const titles = {
+    tree: labels.buildTree,
+    class: labels.buildClass,
+    row: labels.buildRow,
+    skill: labels.buildSkill,
+    companion: labels.buildCompanion,
+    weapon: labels.buildWeapon,
+    armor: labels.buildArmor,
+    accessory: labels.buildAccessory,
+    ruleset: "",
+  };
+  const titleOf = (entry: typeof field) => [titles[entry.kind], entry.label].filter(Boolean).join(" ");
+  const trees: Record<string, string> = {
+    blade: labels.buildBlade,
+    guard: labels.buildGuard,
+    scout: labels.buildScout,
+    marksman: labels.buildMarksman,
+    channeler: labels.buildChanneler,
+    hexer: labels.buildHexer,
+    mender: labels.buildMender,
+    herald: labels.buildHerald,
+  };
+  const choiceName = (name: string) => {
+    if (field.kind === "tree" && Object.hasOwn(trees, name)) return trees[name];
+    if (field.kind === "row")
+      return name === "front" ? labels.buildFront : name === "back" ? labels.buildBack : labels.buildDefault;
+    if (name === "true") return labels.buildYes;
+    if (name === "false") return labels.buildNo;
+    return name || labels.buildNone;
+  };
+  const changed = edit?.field === index && edit.version === build.version;
+  const text = changed ? edit.text : String(field.value);
+  const number = typeof field.value === "number";
+  const value = number ? Number(text) : text;
+  const invalid =
+    typeof value === "number" &&
+    (!text.trim() || !Number.isFinite(value) || value < (field.min ?? -Infinity) || value > (field.max ?? Infinity));
+  const update = (text: string) => setEdit({ version: build.version, field: index, text });
+  return (
+    <details className="border-b border-[var(--border)]">
+      <summary className="cursor-pointer py-3 font-semibold focus-visible:outline-[var(--ring)]">
+        {labels.build}
+        {build.level != null && (
+          <span className="ml-2 font-normal tabular-nums">
+            {labels.buildLevel} {build.level} · {labels.buildXP} {build.xp}
+          </span>
+        )}
+      </summary>
+      <fieldset disabled={locked} className="min-w-0 space-y-3 pb-4">
+        <MultiplayerGuestPicker
+          label={labels.buildField}
+          value={index}
+          onChange={(i) => {
+            setEdit(null);
+            setSelection(i);
+          }}
+          options={build.fields.map((entry, value) => ({ value, label: titleOf(entry) }))}
+        />
+        <div className="flex items-center gap-2">
+          {field.choices ? (
+            <MultiplayerGuestPicker
+              label={titleOf(field)}
+              value={text}
+              onChange={update}
+              placeholder={labels.buildChoose}
+              options={field.choices.map((choice, i) => ({ value: String(i), label: choiceName(choice) }))}
+            />
+          ) : (
+            <input
+              aria-label={titleOf(field)}
+              className={FIELD}
+              type={number ? "number" : "text"}
+              min={field.min}
+              max={field.max}
+              maxLength={number ? undefined : field.max}
+              value={text}
+              onChange={(event) => update(event.target.value)}
+            />
+          )}
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={!changed || invalid || value === field.value}
+            onClick={() => change(index, value)}
+          >
+            {labels.buildApply}
+          </button>
+        </div>
       </fieldset>
     </details>
   );

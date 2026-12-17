@@ -178,7 +178,10 @@ export function DirectedCombatUI(props: Props) {
       props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary);
     } else send({ type: "flee" });
   };
-  const canAct = s.stage === "action" && !s.window && !busy;
+  const seats = s.roomControls;
+  const acting = s.window?.actorId ?? s.actorId;
+  const waiting = acting && seats && !seats.yours.includes(acting) ? seats.players[acting] : undefined;
+  const canAct = s.stage === "action" && !s.window && !busy && !waiting;
   const logLine = (e: (typeof s.log)[number]) =>
     `${e.message ? t(e.message.key, { ...e.message.params, defaultValue: e.text }) : e.text}${
       e.message?.suffixKey ? ` ${t(e.message.suffixKey)}` : ""
@@ -331,7 +334,7 @@ export function DirectedCombatUI(props: Props) {
                   }),
                   actorId: s.actorId,
                   canAct,
-                  busy: busy || !!s.window,
+                  busy: busy || !!s.window || !!waiting,
                   onAction: (action) =>
                     send(
                       action.type === "flee"
@@ -356,7 +359,7 @@ export function DirectedCombatUI(props: Props) {
                   actorId: s.actorId,
                   canAct,
                   round: s.round,
-                  paused: !!s.mercy,
+                  paused: !!s.mercy || !!waiting,
                   outcome: s.outcome,
                   onAction: (action) => send(action.type === "flee" ? { type: "flee" } : { type: "classic", action }),
                   onControl: (unitId, controller) => send({ type: "control", unitId, controller }),
@@ -489,6 +492,7 @@ export function DirectedCombatUI(props: Props) {
                 {s.party
                   .filter(
                     (u) =>
+                      (!seats || seats.yours.includes(u.id)) &&
                       u.hp > 0 &&
                       !s.tactical?.units.find((tu) => tu.id === u.id)?.hasActed &&
                       u.speed +
@@ -515,7 +519,12 @@ export function DirectedCombatUI(props: Props) {
                   ))}
               </div>
             )}
-            {s.window && (
+            {waiting && (
+              <p role="status" className="mt-2 font-medium">
+                {t("multiplayer.guest.fightWaitingOn", { name: waiting.name })}
+              </p>
+            )}
+            {s.window && !waiting && (
               <div className="mt-2" aria-live="polite">
                 <p className="font-medium">
                   {t(`game.combat.director.window.${s.window.kind}`, {

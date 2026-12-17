@@ -29,6 +29,7 @@ import {
   setGameInventoryStackQuantity,
   type RulesetMaterialTaken,
 } from "@marinara-engine/shared";
+import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import type { DB } from "../../db/connection.js";
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
@@ -331,26 +332,31 @@ export async function useGameRulesetItemHeld(
   stackId: string,
   context: GameRulesetSheetContext,
   book: RulesetItemBook,
-  options: { roll?: (sides: number) => number; more?: number; lasts?: number; guestHolder?: string },
+  options: { roll?: (sides: number) => number; more?: number; lasts?: number; guestHolder?: string; room?: boolean },
 ): Promise<Extract<GameItemUseResult, { ok: true }>> {
   const { roll = rollDieSecurely, more, lasts, guestHolder } = options;
   const states = createGameStateStorage(db);
   const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
   const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
   const stored: RulesetLiveStates = parseStoredRulesetLive(row?.rulesetLive) ?? {};
-  const committed = await applyGameInventoryChangeHeld(db, chatId, (stacks) => {
+  const committed = await applyGameInventoryChangeHeld(db, chatId, async (stacks, metadata) => {
+    // A stale Game screen must not bypass the room's spend-and-submit operation.
+    if (!options.room && hostsLiveRoom(metadata)) throw new ItemUseRefused("forbidden");
     const done = useForCarrier(context, book.itemOf, stacks, stackId, stored, roll, more, lasts);
     if (!done.outcome.ok) throw new ItemUseRefused(done.outcome.reason, done.outcome.heldBy);
+    // Taking up what the use creates and losing what a worn item sustained change this
+    // same row. Apply both on top of the use, inside the caller's transaction.
+    if (!(await writeGameRulesetLive(db, chatId, visibleAnchor, done.live))) throw new ItemUseRefused("no-state");
     return {
       guestHolder,
       stacks: done.outcome.stacks,
       journal: done.outcome.journal,
-      value: { live: done.live, revealed: done.revealed, said: done.outcome.said },
+      value: { revealed: done.revealed, said: done.outcome.said },
     };
   });
   if (!committed) throw new ItemUseRefused("no-stack");
-  const { live, said, revealed } = committed.value;
-  const written = await writeGameRulesetLive(db, chatId, visibleAnchor, live);
+  const { said, revealed } = committed.value;
+  const written = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
   if (!written) throw new ItemUseRefused("no-state");
   return {
     ok: true,

@@ -12,6 +12,7 @@ import {
   parseMultiplayerJson,
   MULTIPLAYER_LIMITS,
   type MultiplayerAction,
+  type MultiplayerSnapshot,
   type MultiplayerErrorCode,
   type MultiplayerGuestSession,
   type MultiplayerGuestState,
@@ -42,12 +43,14 @@ import {
 } from "./room-store.js";
 import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from "./room-projection.js";
 import { requestMultiplayerPeer } from "./peer-client.js";
-import { startMultiplayerPeerServer } from "./peer-server.js";
+import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "./peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
+import { roomBuildRules, roomGameBuild } from "./game-progression.js";
 import { roomItemControl, roomItemBook } from "./game-items.js";
 import { projectMultiplayerGame } from "./game-projection.js";
 import { projectMultiplayerFight } from "./fight-projection.js";
+import { withCombatDirectorLock } from "../game/combat-director-queue.js";
 import type { RoomFightBridge } from "../../routes/combat-director.routes.js";
 import { filterRoomGamePartyCharacterIds } from "./generation-policy.js";
 
@@ -97,6 +100,7 @@ type Host = {
   /** Participant id to the hash of that seat's private rejoin key. Memory only: a room never outlives this process. */
   seatKeys: Map<string, Buffer>;
   proposals: MultiplayerHostState["proposals"];
+  scene: NonNullable<MultiplayerSnapshot["scene"]>;
   abort: AbortController;
   listener: Awaited<ReturnType<typeof startMultiplayerPeerServer>> | null;
   waiters: Set<() => void>;
@@ -232,7 +236,21 @@ export class MultiplayerService {
     for (const chat of await chats.list()) {
       if (revision !== this.settingsRevision) return;
       const room = record(record(chat.metadata).multiplayer);
-      if (room.role === "host" && room.status !== "ended")
+      if (room.role === "host" && room.status !== "ended") {
+        // Settle already-spent moves and end the saved room in one transaction.
+        // Old host markers without a store identity have no seats to recover.
+        const round = record(room.round);
+        if (
+          room.version === 1 &&
+          typeof room.roomId === "string" &&
+          typeof room.epoch === "string" &&
+          Number.isSafeInteger(room.revision) &&
+          Array.isArray(room.participants) &&
+          (round.phase !== "collecting" || (round.submissions && typeof round.submissions === "object"))
+        ) {
+          await createMultiplayerRoomStore(this.options.db, chat.id, room.roomId, room.epoch).stop();
+          continue;
+        }
         await chats.patchMetadata(chat.id, {
           multiplayer: {
             ...room,
@@ -243,6 +261,7 @@ export class MultiplayerService {
             round: room.round ? { ...record(room.round), phase: "interrupted" } : null,
           },
         });
+      }
       if (room.role === "guest" && room.status !== "ended")
         await chats.patchMetadata(chat.id, { multiplayer: { ...room, status: "disconnected" } });
     }
@@ -440,6 +459,7 @@ export class MultiplayerService {
         sessions: new Map(),
         seatKeys: new Map(),
         proposals: [],
+        scene: { guests: false, current: null },
         abort: new AbortController(),
         listener: null,
         waiters: new Set(),
@@ -507,7 +527,8 @@ export class MultiplayerService {
         .map((s) => s.participant.id),
     );
   }
-  private async snapshot(host: Host, participantId: string, forLocalHost = false) {
+  private async snapshot(host: Host, participantId: string, audience: "host" | "legacy" | "guest") {
+    const forLocalHost = audience === "host";
     this.live(host);
     const { chat, room, metadata } = await host.store.read();
     const connected = this.connectedIds(host);
@@ -517,8 +538,9 @@ export class MultiplayerService {
       MULTIPLAYER_LIMITS.messages,
     );
     this.live(host);
-    const guest = chat.mode === "game" && !forLocalHost ? roomGameCard(room, metadata, participantId) : null;
+    const guest = chat.mode === "game" && audience === "guest" ? roomGameCard(room, metadata, participantId) : null;
     const bag = guest && gameInventoryBagKey(guest.participant.persona.name);
+    const buildRules = guest ? await roomBuildRules(this.options.db, metadata, guest.card) : undefined;
     const book =
       bag &&
       normalizeGameInventoryStacks(metadata.gameInventory).some(
@@ -526,6 +548,10 @@ export class MultiplayerService {
       )
         ? await roomItemBook(this.options.db, room, metadata)
         : undefined;
+    const inspect =
+      !!buildRules &&
+      (!!buildRules.resolved.definition.items?.revealsFakes?.length ||
+        !!book?.entries.some((entry) => entry.entry.item?.tells?.length));
     const game =
       chat.mode === "game"
         ? projectMultiplayerGame({
@@ -534,13 +560,15 @@ export class MultiplayerService {
             state: await createGameStateStorage(this.options.db).getLatest(host.chatId),
             messages,
             viewerId: participantId,
-            itemControl: guest ? (stack) => roomItemControl(stack, book, !!metadata.gameRuleset) : undefined,
+            itemControl: guest ? (stack) => roomItemControl(stack, book, !!metadata.gameRuleset, inspect) : undefined,
           })
         : null;
     this.live(host);
     if (guest && game?.adventure) {
       const character = projectRoomGameSheet(metadata, participantId);
       if (character) game.adventure.character = character;
+      const build = roomGameBuild(host.chatId, room, metadata, participantId, buildRules);
+      if (build) game.adventure.progression = build.projection;
     }
     // A guest is shown the room's fight as theirs to play; the host plays it on their own
     // screen, which this tells a fight is on. Read from the fight itself, not only the game's state, which
@@ -566,7 +594,9 @@ export class MultiplayerService {
         messages,
         game,
         fight,
+        scene: host.scene,
         forLocalHost,
+        legacy: audience === "legacy",
       });
     } catch (error) {
       if (error instanceof MultiplayerSnapshotTooLargeError) throw new MultiplayerError("snapshot-too-large");
@@ -578,10 +608,18 @@ export class MultiplayerService {
     const host = this.host;
     if (!host) return null;
     host.lastHostSeen = Date.now();
-    const { room } = await host.store.read();
+    const { room, chat, metadata } = await host.store.read();
+    const seat = room.participants.find((p) => p.isHost)!;
+    const bag = gameInventoryBagKey(seat.persona.name);
     return {
       chatId: host.chatId,
-      snapshot: await this.snapshot(host, room.participants.find((p) => p.isHost)!.id, true),
+      snapshot: await this.snapshot(host, seat.id, "host"),
+      itemVersions:
+        chat.mode === "game" && metadata.gameRuleset
+          ? normalizeGameInventoryStacks(metadata.gameInventory)
+              .filter((stack) => stack.item && (!stack.holder || gameInventoryBagKey(stack.holder) === bag))
+              .map((stack) => ({ id: stack.id, version: roomItemControl(stack).version }))
+          : undefined,
       pendingRequests: [...host.sessions.values()]
         .filter((s) => s.status === "pending" && s.expiresAt > Date.now())
         .map((s) => ({ id: s.id, displayName: s.participant.displayName, persona: s.participant.persona })),
@@ -596,14 +634,14 @@ export class MultiplayerService {
           : null,
     };
   }
-  private async sessionState(host: Host, session: Session): Promise<MultiplayerGuestState> {
+  private async sessionState(host: Host, session: Session, legacy: boolean): Promise<MultiplayerGuestState> {
     this.live(host);
     if (session.expiresAt <= Date.now() || session.status === "revoked")
       return { phase: "ended", snapshot: null, error: "revoked" };
     if (session.status === "declined")
       return { phase: "ended", snapshot: null, error: session.declinedFor ?? "declined" };
     if (session.status === "pending") return { phase: "awaiting-approval", snapshot: null, error: null };
-    const snapshot = await this.snapshot(host, session.participant.id);
+    const snapshot = await this.snapshot(host, session.participant.id, legacy ? "legacy" : "guest");
     this.live(host);
     // A concurrent Kick/Leave must win over asynchronous storage/projection reads.
     if ((session.status as Session["status"]) !== "approved" || session.expiresAt <= Date.now())
@@ -613,7 +651,7 @@ export class MultiplayerService {
   private async receive(
     host: Host,
     message: MultiplayerPeerRequest,
-    context: { session: string | null; address: string; signal: AbortSignal },
+    context: MultiplayerPeerContext,
   ): Promise<MultiplayerPeerResponse> {
     let authenticated: Session | undefined;
     try {
@@ -710,7 +748,7 @@ export class MultiplayerService {
               if (context.signal.aborted || host.abort.signal.aborted) done();
             });
           if (context.signal.aborted) throw new MultiplayerError("disconnected");
-          return { version: 1, type: "state", state: await this.sessionState(host, session) };
+          return { version: 1, type: "state", state: await this.sessionState(host, session, context.legacy) };
         } finally {
           session.polling = false;
         }
@@ -735,14 +773,14 @@ export class MultiplayerService {
         version: 1,
         type: "accepted",
         operationId: message.action.operationId,
-        state: await this.sessionState(host, session),
+        state: await this.sessionState(host, session, context.legacy),
       };
     } catch (error) {
       // Domain errors only. Never disclose exception strings, file paths or provider responses to peers.
       const code = error instanceof MultiplayerError ? error.code : "unavailable";
       const state =
         code === "stale-action" && authenticated
-          ? await this.sessionState(host, authenticated).catch(() => undefined)
+          ? await this.sessionState(host, authenticated, context.legacy).catch(() => undefined)
           : undefined;
       return { version: 1, type: "error", code, ...(state ? { state: { ...state, error: code } } : {}) };
     }
@@ -755,15 +793,15 @@ export class MultiplayerService {
     isActive?: () => boolean,
   ) {
     // Serialize the bounded proposal queue with its durable receipt, including retries at capacity.
-    if (action.type === "propose-character")
+    if (action.type === "propose-character" || action.type === "share-scene" || action.type === "scene-access")
       return this.controls(() => this.commitParticipantAction(host, participantId, action, signal, isActive));
     return this.commitParticipantAction(host, participantId, action, signal, isActive);
   }
   // The fight result closes this round. A player with an older room view cannot end it early.
-  private async playingFight(host: Host, anyStyle = false) {
+  private async playingFight(host: Host) {
     const current = await this.fights?.view(host.chatId, { host: true });
     const view = current?.view;
-    return !!view && (anyStyle || !!view.ruleset) && !view.outcome && !view.ruleset?.summary;
+    return !!view && !view.outcome && !view.ruleset?.summary;
   }
   private async commitParticipantAction(
     host: Host,
@@ -773,18 +811,50 @@ export class MultiplayerService {
     isActive?: () => boolean,
   ) {
     this.live(host);
-    const editing = action.type === "edit-sheet" || action.type === "game-item";
-    if (
-      (action.type === "propose-character" && host.proposals.length >= 8) ||
-      (editing && (await this.playingFight(host, true))) ||
-      ((action.type === "submit-action" || action.type === "pass") && (await this.playingFight(host)))
-    ) {
+    if (action.type === "share-scene" || action.type === "scene-access") {
       const { room } = await host.store.read();
-      if (!room.receipts.some((r) => r.operationId === action.operationId && r.participantId === participantId))
-        throw new MultiplayerError("busy");
+      const hostSeat = room.participants.find((p) => p.isHost)?.id;
+      if (!room.receipts.some((r) => r.operationId === action.operationId && r.participantId === participantId)) {
+        if (
+          hostSeat !== participantId &&
+          (action.type === "scene-access" ||
+            (action.media ? !host.scene.guests : host.scene.current?.sender !== participantId))
+        )
+          throw new MultiplayerError("restricted-command");
+        if (action.type === "share-scene" && action.replaces !== (host.scene.current?.id ?? null))
+          throw new MultiplayerError("stale-action");
+      }
     }
     if (action.type === "fight-command" && !this.fights) throw new MultiplayerError("unavailable");
-    const result = await host.store.action(participantId, action, signal, isActive);
+    const needsIdleFight =
+      action.type === "gear-offer" ||
+      action.type === "gear-response" ||
+      action.type === "edit-sheet" ||
+      action.type === "game-build" ||
+      action.type === "game-item" ||
+      action.type === "submit-action" ||
+      action.type === "pass";
+    const commit = async () => {
+      this.live(host);
+      if (
+        (action.type === "propose-character" && host.proposals.length >= 8) ||
+        (needsIdleFight && (await this.playingFight(host)))
+      ) {
+        const { room } = await host.store.read();
+        if (!room.receipts.some((r) => r.operationId === action.operationId && r.participantId === participantId))
+          throw new MultiplayerError("busy");
+      }
+      return host.store.action(participantId, action, signal, isActive);
+    };
+    // A fight may start before its combat flag is written. Hold the director's
+    // queue from the live check through the edit and receipt, then release it
+    // before commands (which take the same queue) or generation.
+    const result = needsIdleFight ? await withCombatDirectorLock(host.chatId, commit) : await commit();
+    // A room keeps one live preview. Never save a player's pixels or audio to a chat or pass them to a model.
+    if (!result.duplicate && action.type === "scene-access") host.scene.guests = action.guests;
+    if (!result.duplicate && action.type === "share-scene") {
+      host.scene.current = action.media && { id: newId(), sender: participantId, media: action.media };
+    }
     if (action.type === "fight-command" && !result.duplicate) {
       // The host's own Room screen commands as the host does on the game screen (the host's End turn there, and taking over a removed guest's character, did nothing).
       const { room } = await host.store.read();
@@ -869,8 +939,11 @@ export class MultiplayerService {
           if (session.participant.id === action.participantId) session.status = "revoked";
         if (claim) this.launch(host, claim);
       } else if (action.type === "pass") {
-        if (await this.playingFight(host)) throw new MultiplayerError("busy");
-        const claim = await host.store.hostPass(action.participantId);
+        const claim = await withCombatDirectorLock(host.chatId, async () => {
+          this.live(host);
+          if (await this.playingFight(host)) throw new MultiplayerError("busy");
+          return host.store.hostPass(action.participantId);
+        });
         if (claim) this.launch(host, claim);
       } else if (action.type === "pause") {
         await host.store.pause();
@@ -994,9 +1067,14 @@ export class MultiplayerService {
     const signal = AbortSignal.any([host.abort.signal, generationAbort.signal]);
     const job = (async () => {
       let success = false;
+      let effectsPending = claim.effectsOnly === true;
       try {
         this.live(host);
-        if (run) {
+        if (effectsPending) {
+          if (!this.game) throw new MultiplayerError("unavailable");
+          await this.game.finishGameTurn(host.chatId, { ...claim, signal }, signal);
+          success = true;
+        } else if (run) {
           await run(signal);
           signal.throwIfAborted();
           success = true;
@@ -1015,8 +1093,13 @@ export class MultiplayerService {
           });
           await this.runner({ chatId: host.chatId, userMessage: null, ...request }, sink, { ...claim, signal });
           this.live(host);
-          success = done && !failed && !signal.aborted;
-          if (success && claim.roundId) await this.game?.finishGameTurn(host.chatId, { ...claim, signal }, signal);
+          if (done && !failed && !signal.aborted) {
+            if (claim.roundId && this.game) {
+              effectsPending = true;
+              await this.game.finishGameTurn(host.chatId, { ...claim, signal }, signal);
+            }
+            success = true;
+          }
         }
       } catch (error) {
         if (!(error instanceof MultiplayerError))
@@ -1024,12 +1107,14 @@ export class MultiplayerService {
       } finally {
         if (host.generationAbort === generationAbort) host.generationAbort = undefined;
         if (this.host === host && !host.abort.signal.aborted) {
-          const next = await host.store.finishGeneration(claim, success).catch(async (error) => {
-            logger.error(error, "[multiplayer] Could not commit the room generation boundary");
-            // Preserve committed provider work but expose an interrupted state instead of a stuck spinner.
-            await host.store.finishGeneration(claim, false);
-            return null;
-          });
+          const next = await host.store
+            .finishGeneration(claim, success, effectsPending && !success)
+            .catch(async (error) => {
+              logger.error(error, "[multiplayer] Could not commit the room generation boundary");
+              // Preserve committed provider work but expose an interrupted state instead of a stuck spinner.
+              await host.store.finishGeneration(claim, false, effectsPending);
+              return null;
+            });
           this.wake(host);
           if (next) this.launch(host, next);
         }

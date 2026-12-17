@@ -1,3 +1,4 @@
+import { withCombatDirectorLock } from "../services/game/combat-director-queue.js";
 import { createGameStateStorage, parseStoredRulesetLive } from "../services/storage/game-state.storage.js";
 import {
   normalizeGameDifficulty,
@@ -14,6 +15,7 @@ import {
   normalizeGameInventoryStacks,
   rulesetFightItemChanges,
   rulesetCarriedLeft,
+  currentRulesetActor,
   gameWorldElementSet,
   worldElementSetSchema,
   WORLD_DEFAULT_BATTLEFIELDS,
@@ -52,31 +54,13 @@ import {
   combatOrdersSchema,
   type CombatOrders,
   normalizeCharacterLookupName,
-  marinaraLearnedSkills,
   marinaraLearnAffinities,
   marinaraOwnedAmmo,
   marinaraRecallAffinities,
   marinaraOwnsWoundingAmmo,
-  marinaraReleaseCompanion,
-  marinaraSetActiveCompanion,
-  marinaraKeptTraits,
-  marinaraCarryRedundant,
-  marinaraClass,
-  marinaraUsableSkills,
   marinaraBestiarySetting,
-  readMarinaraCardProgression,
-  marinaraEquipmentForClass,
-  marinaraEquipRefusal,
   marinaraGameItemPlace,
-  marinaraOwnedGear,
-  setMarinaraCarried,
-  setMarinaraClass,
-  createMarinaraCardProgression,
-  gameCardTemperament,
-  partyTemperamentFallback,
   type MarinaraCardClassic,
-  type MarinaraCardProgression,
-  type MarinaraPartyTemperament,
   rulesetBestiarySheetCatalogIds,
   rulesetCardHolder,
   rulesetCardItems,
@@ -96,6 +80,7 @@ import {
   type RulesetLiveStates,
 } from "@marinara-engine/shared";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
+import { changeMarinaraProgression } from "../services/game/marinara-progression.service.js";
 import { marinaraCardClassicByName } from "../services/game/marinara-card-classic.service.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../services/storage/chats.storage.js";
 import { createGameEngineStateStorage } from "../services/storage/game-engine-state.storage.js";
@@ -108,6 +93,7 @@ import {
   createCombatDirector,
   combatDirectorView,
   commandCombatDirector,
+  roomDirectorMenu,
   type CombatDirectorState,
 } from "../services/game/combat-director.service.js";
 import { chooseGmCombatOption } from "../services/game/combat-boss.service.js";
@@ -199,17 +185,6 @@ function rememberedControllers(meta: Record<string, unknown>): Record<string, "m
 // while turn-game readers and resets already exclude the entire experience: prefix.
 export const COMBAT_DIRECTOR_NAMESPACE = "experience:marinara-engine.combat";
 
-const queues = new Map<string, Promise<unknown>>();
-async function serialized<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const previous = queues.get(key) ?? Promise.resolve();
-  const run = previous.catch(() => {}).then(fn);
-  queues.set(key, run);
-  try {
-    return await run;
-  } finally {
-    if (queues.get(key) === run) queues.delete(key);
-  }
-}
 /** What a ruleset fight is resolved by, or the plain sentence saying why it cannot be. */
 type RulesetSession = { definition: RulesetDefinition; packageId: string | null } | { unavailable: string };
 
@@ -610,14 +585,50 @@ export async function combatDirectorRoutes(
     }
     return { definition: resolved.definition, packageId: resolved.packageId };
   };
+  // Keep the live room roster out of saves. If a guest disconnects partway through
+  // an activation, the host can finish it until that player rejoins.
+  const roomSeats = new WeakMap<CombatDirectorState, NonNullable<ReturnType<typeof roomFightPlayers>>>();
+  function seatClassicParty(chatId: string, meta: Record<string, unknown>, party: Combatant[]) {
+    const players = roomFightPlayers(meta, party);
+    if (!players) return;
+    const absent = options.room?.absent(chatId);
+    for (const member of party) {
+      const player = players[member.id];
+      if (!player || player.host) continue;
+      if (absent?.has(player.participantId)) delete players[member.id];
+      else member.controller = "manual";
+    }
+    return players;
+  }
+  function roomControls(s: CombatDirectorState, viewer: RulesetFightCommander) {
+    const players = roomSeats.get(s);
+    if (!players) return;
+    const yours = s.party
+      .filter(({ id }) => {
+        const player = players[id];
+        return !player || player.host ? viewer.host : !viewer.host && player.participantId === viewer.participantId;
+      })
+      .map(({ id }) => id);
+    return { players, yours };
+  }
   /** Whose own character each party member of a shared room's fight is, read from the room as it is
    *  now: a player who left hands theirs back to the host, and a fight outside a room, or
    *  in one that ended, has no players. Set on the fight in hand; saved only with a step. */
   const seatRoomPlayers = async (chatId: string, s: CombatDirectorState) => {
     const fight = s.rulesetFight;
-    if (s.style !== "ruleset" || !fight) return;
     const chat = await chats.getById(chatId);
     const meta = chat ? (JSON.parse(chat.metadata || "{}") as Record<string, unknown>) : {};
+    if (s.style !== "ruleset" || !fight) {
+      const seats = seatClassicParty(chatId, meta, s.party);
+      if (seats) {
+        roomSeats.set(s, seats);
+        for (const unit of s.tactical?.units ?? []) {
+          const player = seats[unit.id];
+          if (player && !player.host) unit.controller = "manual";
+        }
+      }
+      return;
+    }
     const party = fight.encounter.combatants.filter((one) => one.side === "party" && !one.calledBy);
     const players = roomFightPlayers(meta, party);
     if (players) fight.players = players;
@@ -643,7 +654,16 @@ export async function combatDirectorRoutes(
     viewer: RulesetFightCommander = RULESET_ROOM_HOST,
   ): DirectedCombatView => {
     const fight = s.rulesetFight;
-    if (s.style !== "ruleset" || !fight) return combatDirectorView(s);
+    if (s.style !== "ruleset" || !fight) {
+      const view = combatDirectorView(s);
+      const seats = roomControls(s, viewer);
+      if (seats)
+        view.roomControls = {
+          ...seats,
+          options: viewer.host ? [] : roomDirectorMenu(s, seats.yours).map((row) => row.option),
+        };
+      return view;
+    }
     if (session && "definition" in session) {
       const view = combatDirectorView(s);
       view.stage = rulesetDirectorStage(s);
@@ -984,7 +1004,7 @@ export async function combatDirectorRoutes(
     }
     const input = parsed.data;
     try {
-      return await serialized(input.chatId, async () => {
+      return await withCombatDirectorLock(input.chatId, async () => {
         const chat = await chats.getById(input.chatId);
         if (!chat) return reply.code(404).send({ error: "Chat not found." });
         const anchor = await chats.getMessage(input.anchor);
@@ -997,7 +1017,7 @@ export async function combatDirectorRoutes(
         }
         const meta = JSON.parse(chat.metadata || "{}"),
           setup = meta.gameSetupConfig ?? {};
-        if (setup.combatDirector !== true)
+        if (setup.combatDirector !== true && !roomPlayersByName(meta))
           return reply.code(400).send({ error: "Directed combat is not enabled for this game." });
         // An Experience's companions who never fight (1.360) travel with the party but are not put in its fights.
         // A unit is one of them by its own id alone; only a unit that arrives without one is known by its name.
@@ -1155,6 +1175,9 @@ export async function combatDirectorRoutes(
           marinaraRecallAffinities(marinara.fighters, meta.gameMarinaraKnown);
           for (const note of marinara.notes) logger.info("[combat-director/start] %s", note);
         }
+        // Seat the guests before initiative. Classic otherwise plays a fast companion's first turn for them.
+        const party = marinara?.party ?? (input.party as Combatant[]);
+        const seats = input.style !== "ruleset" ? seatClassicParty(input.chatId, meta, party) : undefined;
         const state = createCombatDirector({
           ...input,
           ...(environment ? { environment } : {}),
@@ -1169,7 +1192,7 @@ export async function combatDirectorRoutes(
             ...(item ? { item } : {}),
           })),
           itemEffects: fightItems.effects,
-          party: marinara?.party ?? (input.party as Combatant[]),
+          party,
           // What the fight is RESOLVED by is read below and never stored on the Engine's own units.
           enemies:
             marinara?.enemies ??
@@ -1202,6 +1225,7 @@ export async function combatDirectorRoutes(
             ? { turnOrder: "initiative" as const }
             : {}),
         });
+        if (seats) roomSeats.set(state, seats);
         let session: RulesetSession | null = null;
         if (input.style === "ruleset" && resolved) {
           if (resolved.status !== "ok")
@@ -1573,143 +1597,11 @@ export async function combatDirectorRoutes(
     const patched = await chats.patchMetadata(
       input.chatId,
       (current) => {
-        const cards = Array.isArray(current.gameCharacterCards)
-          ? (current.gameCharacterCards as Record<string, unknown>[])
-          : [];
-        const index = cards.findIndex(
-          (card) =>
-            typeof card.name === "string" &&
-            normalizeCharacterLookupName(card.name) === normalizeCharacterLookupName(input.name),
-        );
-        let next: MarinaraCardProgression | undefined =
-          index >= 0 ? readMarinaraCardProgression(cards[index]!.marinara) : undefined;
-        if (next?.fallen) {
-          refusal = "This party member has fallen.";
-          return {};
-        }
-        if (input.primary && index >= 0) {
-          // The player picks the primary tree. Once they have grown in it, it stays.
-          const fresh = !next || (next.level === 1 && next.xp === 0 && Object.keys(next.classLevels).length === 1);
-          if (!fresh) {
-            refusal = "Their main tree is set once they have gained experience in it.";
-            return {};
-          }
-          if (!next || next.primary !== input.primary) {
-            const card = cards[index]!;
-            const name = typeof card.name === "string" ? card.name : input.name;
-            const temperament = (gameCardTemperament(card)?.initial ??
-              partyTemperamentFallback(input.chatId, name)) as MarinaraPartyTemperament;
-            const made = createMarinaraCardProgression({
-              gameId: input.chatId,
-              card: card as unknown as Parameters<typeof createMarinaraCardProgression>[0]["card"],
-              temperament: next?.temperament ?? temperament,
-              primary: input.primary,
-              classic: classicPicks.get(normalizeCharacterLookupName(name)),
-            });
-            next = {
-              ...made,
-              ...(next?.row ? { row: next.row } : {}),
-              ...(next?.equipment ? { equipment: next.equipment } : {}),
-              // Their tamed beasts aren't the class's: they stay with them through a new main tree.
-              ...(next?.companions ? { companions: next.companions } : {}),
-              ...(next?.activeCompanion ? { activeCompanion: next.activeCompanion } : {}),
-              ...(next?.pendingCompanion ? { pendingCompanion: next.pendingCompanion } : {}),
-            };
-          }
-        }
-        if (!next) {
-          refusal =
-            "This party member has no MRPG class yet. Pick their main tree, or they get one on their first fight.";
-          return {};
-        }
-        if (input.row !== undefined) {
-          const { row: _row, ...rest } = next;
-          next = input.row ? { ...rest, row: input.row } : rest;
-        }
-        if (next.fallen) {
-          refusal = "This party member has fallen.";
-          return {};
-        }
-        if (input.activeCompanion || input.releaseCompanion) {
-          if (current.gameActiveState === "combat") {
-            refusal = "Companions are swapped outside battle.";
-            return {};
-          }
-          try {
-            if (input.releaseCompanion) next = marinaraReleaseCompanion(next, input.releaseCompanion);
-            if (input.activeCompanion) next = marinaraSetActiveCompanion(next, input.activeCompanion);
-          } catch (err) {
-            refusal = err instanceof Error ? err.message : "No such companion.";
-            return {};
-          }
-        }
-        try {
-          const before = marinaraUsableSkills(next);
-          if (input.classId && input.classId !== next.activeClass)
-            next = { ...next, ...setMarinaraClass(next, input.classId) };
-          // A class switched to sets its own skills apart from the carried ones: one carried from it is
-          // dropped, as is one its tree keeps anyway (a trait).
-          const kept = marinaraKeptTraits(next);
-          const archetype = marinaraClass(next.activeClass)?.archetype;
-          const carried: string[] = [];
-          for (const id of input.carried ?? next.carried) {
-            const keep = marinaraLearnedSkills(next!).some(
-              (skill) =>
-                skill.id === id &&
-                skill.classId !== next!.activeClass &&
-                !(kept.includes(id) && marinaraClass(skill.classId)?.archetype === archetype) &&
-                !marinaraCarryRedundant({ ...next!, carried }, id),
-            );
-            if (keep && !carried.includes(id)) carried.push(id);
-          }
-          const afterIds = () => new Set(marinaraUsableSkills(next!).map((skill) => skill.id));
-          next = { ...next, ...setMarinaraCarried(next, input.carried && !input.classId ? input.carried : carried) };
-          // Say what the change took away (a promotion dropped the Witch's Rot unseen).
-          const now = afterIds();
-          dropped = [...new Set(before.filter((skill) => !now.has(skill.id)).map((skill) => skill.label))];
-          // Gear the new class can't use comes off; gear asked for must fit the class and be in a bag,
-          // one for everyone wearing it.
-          let equipment = marinaraEquipmentForClass(next.activeClass, next.equipment);
-          if (input.equipment) {
-            const why = marinaraEquipRefusal({
-              classId: next.activeClass,
-              equipment: input.equipment,
-              owned: marinaraOwnedGear(
-                normalizeGameInventoryStacks(current.gameInventory),
-                marinaraGameItemPlace(current),
-              ),
-              others: cards.flatMap((card, i) =>
-                i === index ? [] : [readMarinaraCardProgression(card.marinara)?.equipment],
-              ),
-            });
-            if (why) {
-              refusal = why;
-              return {};
-            }
-            equipment = input.equipment;
-          }
-          const { equipment: _was, ...rest } = next;
-          next = { ...rest, ...(equipment && Object.keys(equipment).length ? { equipment } : {}) };
-        } catch (err) {
-          refusal = err instanceof Error ? err.message : "That class change is not allowed.";
-          return {};
-        }
-        progression = next;
-        // A card whose class text names its MRPG class (an upgraded Legacy card) follows a class change.
-        const was = readMarinaraCardProgression(cards[index]!.marinara);
-        const wasLabel = was ? marinaraClass(was.activeClass)?.label : undefined;
-        const nowLabel = marinaraClass(next.activeClass)?.label;
-        return {
-          gameCharacterCards: cards.map((card, i) =>
-            i !== index
-              ? card
-              : {
-                  ...card,
-                  ...(wasLabel && nowLabel && card.class === wasLabel ? { class: nowLabel } : {}),
-                  marinara: next,
-                },
-          ),
-        };
+        const result = changeMarinaraProgression(current, input, classicPicks);
+        refusal = result.refusal;
+        progression = result.progression;
+        dropped = result.dropped;
+        return result.patch;
       },
       { touchUpdatedAt: false },
     );
@@ -1774,7 +1666,7 @@ export async function combatDirectorRoutes(
     let controlled: Array<{ unitId: string; controller: "manual" | "ai" }> | undefined;
     let ordered: { unitId: string; orders: CombatOrders | null } | undefined;
     try {
-      const result = await serialized(input.chatId, async () => {
+      const result = await withCombatDirectorLock(input.chatId, async () => {
         // Loading a fight puts it on the room's board. A guest cannot switch fights with an old command.
         if (!commander.host && roomFights.get(input.chatId) !== input.anchor) return { session: null, stale: true };
         const found = await load(input.chatId, input.anchor);
@@ -1790,15 +1682,60 @@ export async function combatDirectorRoutes(
           return { session: sessionView(state, session, commander), stale: true };
         if (state.requests.includes(input.requestId)) return { session: sessionView(state, session, commander) };
         if (state.revision !== input.revision) return { session: sessionView(state, session, commander), stale: true };
-        // Only a ruleset fight seats guests. Without a seat, command checks would fall back to solo play.
-        if (
+        const notYours = {
+          refusal: { code: "ruleset_combat_not_yours", error: "This character belongs to another player." },
+        };
+        if (state.style !== "ruleset") {
+          const seats = roomControls(state, commander);
+          const command = input.command;
+          if (!commander.host) {
+            // No raw director commands from guests. Resolve just the choice the server offered
+            // this player, on the same actor and revision, including reactions and legal moves.
+            if (!seats || command.type !== "choose") return notYours;
+            const menu = roomDirectorMenu(state, seats.yours);
+            const selected = menu.flatMap(({ option, commands }) =>
+              commands.filter((_, index) => command.candidateId === `${option.id}.${index}`),
+            )[0];
+            if (!selected) return notYours;
+            commandCombatDirector(state, selected);
+            state.requests = [...state.requests, input.requestId].slice(-256);
+            return await saveLettingGo(row.id, input.chatId, state, session, ruleset);
+          }
+          if (seats) {
+            const unitId =
+              "unitId" in command
+                ? command.unitId
+                : command.type === "choose"
+                  ? state.window?.actorId
+                  : command.type === "classic" || command.type === "tactical"
+                    ? state.actorId
+                    : undefined;
+            if (unitId && !seats.yours.includes(unitId)) return notYours;
+            // A side-ordered End turn skips the rest of the party, including an unplayed guest.
+            if (
+              command.type === "tactical" &&
+              command.action.type === "endTurn" &&
+              !state.tactical?.initiative &&
+              state.tactical?.units.some(
+                (unit) => unit.side === "party" && unit.hp > 0 && !unit.hasActed && !seats.yours.includes(unit.id),
+              )
+            )
+              return notYours;
+          }
+        } else if (
           !commander.host &&
           (!ruleset ||
+            input.command.type === "choose" ||
+            ((input.command.type === "draw" || input.command.type === "ammo") &&
+              (!state.rulesetFight ||
+                state.window ||
+                state.rulesetFight.encounter.window ||
+                currentRulesetActor(state.rulesetFight.encounter)?.id !== input.command.unitId)) ||
             !Object.values(state.rulesetFight?.players ?? {}).some(
               (player) => !player.host && player.participantId === commander.participantId,
             ))
         )
-          return { refusal: { code: "ruleset_combat_not_yours", error: "You have no character in this fight." } };
+          return notYours;
         // A fight whose rules are gone changes nothing at all: it is already finished, and the view
         // says why.
         if (state.style === "ruleset" && !ruleset) return { session: sessionView(state, session, commander) };
@@ -1928,8 +1865,7 @@ export async function combatDirectorRoutes(
           )
           .catch((err) => logger.warn(err, "Unable to remember a combat controller"));
       }
-      if ("refusal" in result && result.refusal)
-        return { code: 400, body: { error: result.refusal.error, code: result.refusal.code } };
+      if ("refusal" in result) return { code: 400, body: { error: result.refusal.error, code: result.refusal.code } };
       options.room?.changed(input.chatId);
       if ("session" in result) return { code: 200, body: result };
       const job = result.job;
@@ -1959,9 +1895,10 @@ export async function combatDirectorRoutes(
         if (timer) clearTimeout(timer);
         abort.abort();
       }
-      const answered = await serialized(input.chatId, async () => {
+      const answered = await withCombatDirectorLock(input.chatId, async () => {
         const current = await load(input.chatId, input.anchor);
         if (!current) throw new Error("Battle no longer exists.");
+        await seatRoomPlayers(input.chatId, current.state);
         const session = await rulesetSessionFor(input.chatId, current.state);
         const ruleset = session && "definition" in session ? session.definition : null;
         // Row identity changes on checkpoint restore/branch; never apply a response from the old lineage.

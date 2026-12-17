@@ -168,6 +168,37 @@ try {
     assert.equal(given.statusCode, 200, given.body);
     assert.equal(hp("Lawful Good", await liveOf("saint")), 80);
     assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp, "the knight is not burned again");
+
+    // Splitting, then merging the same items changes stack ids and quantities, never who holds them.
+    const pair = { id: "pair", name: "Talisman of Pure Good", item: "kit/talisman", holder: "Knight", quantity: 2 };
+    await chats.patchMetadata(chat.id, { gameInventory: [pair] });
+    const split = await ops([{ op: "split", id: pair.id, size: 1 }]);
+    assert.equal(split.statusCode, 200, split.body);
+    const separated = split.json().inventory;
+    assert.equal(separated.length, 2);
+    assert.equal(
+      hp("Lawful Evil", await liveOf("knight")),
+      knightHp,
+      "splitting a held stack does not burn its holder",
+    );
+    const merge = await ops([{ op: "merge", from: separated[1].id, into: pair.id }]);
+    assert.equal(merge.statusCode, 200, merge.body);
+    assert.equal(merge.json().inventory.length, 1);
+    assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp, "merging a held stack does not burn its holder");
+    const transfer = await ops([{ op: "give", id: pair.id, to: "Saint", count: 1 }]);
+    assert.equal(transfer.statusCode, 200, transfer.body);
+    const back = await ops([
+      {
+        op: "give",
+        id: transfer.json().inventory.find((one: { holder: string }) => one.holder === "Saint").id,
+        to: "Knight",
+      },
+    ]);
+    assert.equal(back.statusCode, 200, back.body);
+    assert.ok(
+      hp("Lawful Evil", await liveOf("knight")) < knightHp,
+      "an incoming transfer into the existing stack still burns",
+    );
   }
 
   // ── Refused ──

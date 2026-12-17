@@ -3,6 +3,23 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS } from "@marinara-engine/shared";
 import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js";
 
+import { formatConversationPromptTurn } from "../generation/generation-text-utils.js";
+import type { GenerationPromptMessage } from "../generation/prompt-message-scope.js";
+
+/** Only player text can request a rest or roll dice. Keep the last action before naming its speaker for the model. */
+export function prefixRoomSpeakers(messages: GenerationPromptMessage[], game: boolean): string | undefined {
+  let latest: string | undefined;
+  for (const message of messages) {
+    if (message.role !== "user") continue;
+    latest = message.content;
+    if (!message.personaSnapshotName) continue;
+    const address = game ? (latest.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
+    message.content =
+      address + formatConversationPromptTurn(latest.slice(address.length), "user", message.personaSnapshotName);
+  }
+  return latest;
+}
+
 /** Only the host's room coordinator constructs this authority; it is never request JSON. */
 export interface GenerationRoomContext {
   roomId: string;

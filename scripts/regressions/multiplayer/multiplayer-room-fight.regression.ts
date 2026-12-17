@@ -147,6 +147,16 @@ const view = (ruleset: Record<string, unknown>, extra: Record<string, unknown> =
           targets: { side: "self", count: 0 },
           ready: { optionId: "move:walk", label: "walk", on: "comes" },
         }),
+        option({
+          id: "wall-fire",
+          kind: "ability",
+          label: "Wall of Fire",
+          area: { shape: "wall", size: 5, range: 6, sided: true, ring: 2 },
+          aim: [{ x: 1, y: 2, targetIds: ["hound"] }],
+          payWith: ["slot4"],
+          payLabels: { slot4: "Fourth level" },
+          designates: { count: 1, ids: ["corwin"] },
+        }),
         option({ id: "misty", kind: "ability", label: "Misty Step", teleport: { cells: [{ x: 3, y: 0 }] } }),
         option({ id: "end", kind: "end-turn", label: "End turn", targets: { side: "self", count: 0 } }),
       ],
@@ -268,9 +278,25 @@ try {
     const byId = new Map(fight.options.map((one) => [one.id, one]));
     assert.deepEqual(
       [...byId.keys()],
-      ["sword", "volley", "walk", "burst", "dodge", "dash", "ready:sword@acts", "ready:move:walk@comes", "end"],
-      "nobody in reach and a teleport's landing stay on the host's screen",
+      [
+        "sword",
+        "volley",
+        "walk",
+        "burst",
+        "dodge",
+        "dash",
+        "ready:sword@acts",
+        "ready:move:walk@comes",
+        "wall-fire",
+        "misty",
+        "end",
+      ],
+      "a teleport offers a landing even without a target",
     );
+    assert.deepEqual(byId.get("wall-fire")?.wall, { ring: true, ringOnly: false, sided: true });
+    assert.deepEqual(byId.get("wall-fire")?.cells, [{ x: 1, y: 2 }]);
+    assert.deepEqual(byId.get("wall-fire")?.payWith, [{ id: "slot4", label: "Fourth level" }]);
+    assert.deepEqual(byId.get("wall-fire")?.designates, { count: 1, ids: ["corwin"] });
     assert.equal(byId.get("sword")!.pick, "targets");
     assert.equal(byId.get("sword")!.count, 1);
     assert.deepEqual(byId.get("sword")!.targetIds, ["hound"]);
@@ -371,7 +397,7 @@ try {
     assert.equal(over.over, true);
     assert.deepEqual(over.options, []);
     assert.equal(over.actorId, null);
-    // A fight the ruleset does not resolve is not shared.
+    // A nonruleset fight never shares a solo session without an explicit room roster.
     assert.equal(projectMultiplayerFight("anchor_1", { ...view({}), style: "tactical" }), null);
     // A board too big to send is left out, and the fight still reads as a list.
     const wide = 64;
@@ -423,10 +449,65 @@ try {
       command: { type: "ruleset", optionId: "sword", targetIds: ["hound"] },
     };
     assert.ok(multiplayerActionSchema.safeParse(command).success);
+    const hands = {
+      free: true,
+      carried: [
+        { item: 1, name: "Bow" },
+        { item: 2, name: "Hidden", blockedBy: ["Curse"] },
+      ],
+      ammo: [
+        {
+          weapon: 1,
+          name: "Bow",
+          first: 5,
+          stacks: [
+            { item: 4, name: "Ice", left: 2 },
+            { item: 5, name: "Fire", left: 3 },
+          ],
+        },
+      ],
+    };
+    const armed = { combatants: [combatant("corwin", "Corwin", "party", { hands })] };
+    const choices = projectMultiplayerFight("anchor_1", view(armed))!.hands!;
+    assert.deepEqual(choices, [
+      { type: "draw", unitId: "corwin", item: 1, label: "Bow" },
+      { type: "ammo", unitId: "corwin", weapon: 1, stack: 4, label: "Ice · Bow" },
+    ]);
+    for (const { label: _label, ...change } of choices)
+      assert.ok(multiplayerActionSchema.safeParse({ ...command, command: change }).success);
+    assert.equal(projectMultiplayerFight("anchor_1", view({ ...armed, yours: ["brenna"] }))!.hands, undefined);
+    assert.equal(projectMultiplayerFight("anchor_1", view({ ...armed, actorId: "brenna" }))!.hands, undefined);
+    assert.equal(
+      multiplayerActionSchema.safeParse({ ...command, command: { type: "draw", unitId: "corwin", item: -1 } }).success,
+      false,
+    );
+    assert.equal(
+      multiplayerActionSchema.safeParse({
+        ...command,
+        command: { type: "ammo", unitId: "corwin", weapon: 1, stack: 4, all: true },
+      }).success,
+      false,
+    );
+    assert.ok(
+      multiplayerActionSchema.safeParse({
+        ...command,
+        command: {
+          type: "ruleset",
+          optionId: "wall-of-fire",
+          targetIds: [],
+          at: { x: 1, y: 2 },
+          toward: { x: 3, y: 2 },
+          side: "far",
+        },
+      }).success,
+    );
+    assert.ok(
+      multiplayerActionSchema.safeParse({ ...command, command: { type: "choose", candidateId: "0.0" } }).success,
+    );
     for (const refused of [
       { ...command, command: { type: "continue" } },
       { ...command, command: { type: "controlCompanions", controller: "ai" } },
-      { ...command, command: { type: "ruleset", optionId: "sword", targetIds: [], wall: { x: 0, y: 0 } } },
+      { ...command, command: { type: "ruleset", optionId: "sword", targetIds: [], wall: { x: -1, y: 0 } } },
       { ...command, command: { type: "ruleset", optionId: "__proto__", targetIds: [] } },
       { ...command, fight: { ...command.fight, extra: true } },
     ])
@@ -477,8 +558,28 @@ try {
     assert.equal((await chats.listMessages(game.id)).length, 0, "a fight command writes nothing to the story");
 
     const result = "*The battle is won.*\n\n[combat_result]\nOUTCOME: VICTORY (after 2 rounds)\n[/combat_result]";
-    const claim = await store.fightResult(result);
+    const { dispatchCombatResult } =
+      await import("../../../packages/client/src/features/multiplayer/host-game-turn.js");
+    const posted: unknown[] = [];
+    const moves: string[] = [];
+    let claim: Awaited<ReturnType<typeof store.fightResult>> | undefined;
+    let failures = 0;
+    const client: Parameters<typeof dispatchCombatResult>[1] = {
+      hostedRoom: true,
+      concluded: false,
+      sendMessage: async (text) => moves.push(text),
+      post: async (path, body) => {
+        posted.push({ path, body });
+        claim = await store.fightResult(body.text);
+      },
+      onFailure: () => failures++,
+    };
+    assert.equal(await dispatchCombatResult(result, client), true);
     assert.ok(claim, "the round closes on the fight's result");
+    assert.deepEqual(posted, [{ path: "/multiplayer/host/actions", body: { type: "fight-result", text: result } }]);
+    assert.deepEqual(moves, [], "a room recap never consumes the host's ordinary turn");
+    assert.equal(await dispatchCombatResult(result, { ...client, concluded: true }), false);
+    assert.equal(posted.length, 1, "a concluded game cannot submit another result");
     const messages = await chats.listMessages(game.id);
     assert.deepEqual(
       messages.map((message) => message.content),
@@ -496,6 +597,12 @@ try {
     const closed = (await store.read()).room;
     assert.equal(closed.round!.phase, "resolving");
     await assert.rejects(store.fightResult(result), expectCode("busy"), "only a round still collecting takes it");
+    assert.equal(await dispatchCombatResult(result, client), false);
+    assert.equal(failures, 1);
+    assert.deepEqual(moves, [], "a refused result never falls back to ordinary submission");
+    await dispatchCombatResult(result, { ...client, hostedRoom: false });
+    assert.deepEqual(moves, [result], "solo combat still uses the story's normal send");
+    assert.equal(posted.length, 2);
 
     // A guest's snapshot carries the fight, and a fight that does not check out is refused.
     const fight = projectMultiplayerFight("anchor_1", view({}))!;

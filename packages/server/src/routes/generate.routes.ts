@@ -39,6 +39,7 @@ import {
 import {
   currentRoomGeneration,
   resolveRoomGenerationPolicy,
+  prefixRoomSpeakers,
   roomAgentAllowed,
   roomConversationCommandAllowed,
   roomGenerationMetadata,
@@ -1051,7 +1052,6 @@ import {
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
 import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
-  formatConversationPromptTurn,
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
   addGenerationUsage,
@@ -2858,6 +2858,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       };
 
       const mappedMessages: GenerationPromptMessage[] = [];
+      let latestRoomGameAction: string | undefined;
       for (const message of chatMessages) {
         mappedMessages.push(await mapChatHistoryMessageForPrompt(message, initialLatestUserMessageId));
       }
@@ -4164,18 +4165,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // A room stores each player's original words separately. Even with a single AI (or just
           // a GM), the model needs to know which human wrote each one. Keep Game address tags first.
           if (roomPolicy && chatMode !== "conversation" && !shouldPrefixGroupHistorySpeakers) {
-            for (const message of mappedMessages) {
-              if (message.role !== "user" || !message.personaSnapshotName) continue;
-              const address =
-                chatMode === "game" ? (message.content.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
-              message.content =
-                address +
-                formatConversationPromptTurn(
-                  message.content.slice(address.length),
-                  "user",
-                  message.personaSnapshotName,
-                );
-            }
+            const action = prefixRoomSpeakers(mappedMessages, chatMode === "game");
+            if (chatMode === "game") latestRoomGameAction = action;
           }
           if (shouldPrefixGroupHistorySpeakers && !deferGroupPromptRegex) {
             const characterNamesById = await getGroupHistoryCharacterNamesById();
@@ -5996,7 +5987,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Detect special address prefixes from the latest user message so the
           // prompt block is only sent when actually relevant.
           const latestUserMsg = [...finalMessages].reverse().find((m) => m.role === "user");
-          const latestUserContent = latestUserMsg?.content.trimStart() ?? "";
+          const latestUserContent = (latestRoomGameAction ?? latestUserMsg?.content ?? "").trimStart();
           addressMode = latestUserContent.startsWith("[To the party]")
             ? "party"
             : latestUserContent.startsWith("[To the GM]")

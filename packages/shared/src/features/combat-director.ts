@@ -575,6 +575,12 @@ export interface DirectedRulesetView {
   adjustments: string[];
 }
 export interface DirectedCombatView {
+  /** Classic and Tactical room controls for this viewer, rebuilt from live seats, never persisted. */
+  roomControls?: {
+    players: Record<string, DirectedRulesetPlayer>;
+    yours: string[];
+    options: import("../schemas/multiplayer.schema.js").MultiplayerFight["options"];
+  };
   weather?: CombatWeather;
   id: string;
   /** Storage row identity changes when a checkpoint is restored or a battle is branched. */

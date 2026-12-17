@@ -67,6 +67,8 @@ export interface GameInventoryChange<T> {
   stacks: GameInventoryStack[];
   /** An authorized room guest's bag. Only that player's sheet and equipment may be re-evaluated. */
   guestHolder?: string;
+  /** After accepting a gift, only the recipient can take harm from touching it. The host bag has no name. */
+  gift?: { holder: string; recipient: string };
   journal: readonly GameInventoryJournalEntry[];
   /** Journal events beside the inventory entries (starting gear taken), saved in the same write. */
   events?: ReadonlyArray<{ title: string; content: string }>;
@@ -353,7 +355,10 @@ export async function commitGameInventoryChange<T>(
 export async function applyGameInventoryChangeHeld<T>(
   db: DB,
   chatId: string,
-  change: (stacks: GameInventoryStack[], metadata: Record<string, unknown>) => GameInventoryChange<T>,
+  change: (
+    stacks: GameInventoryStack[],
+    metadata: Record<string, unknown>,
+  ) => GameInventoryChange<T> | Promise<GameInventoryChange<T>>,
   target: GameInventoryRowTarget = { kind: "visible" },
 ): Promise<GameInventoryCommitted<T> | null> {
   const chats = createChatsStorage(db);
@@ -361,7 +366,7 @@ export async function applyGameInventoryChangeHeld<T>(
   if (!chat) return null;
   const metadata = parseJsonRecord(chat.metadata);
   const before = normalizeGameInventoryStacks(metadata.gameInventory);
-  const changed = change(before, metadata);
+  const changed = await change(before, metadata);
   const guestKey = changed.guestHolder === undefined ? undefined : gameInventoryBagKey(changed.guestHolder);
   if (guestKey === "") throw new Error("A guest inventory change requires a named bag");
   if (guestKey && changed.stacks !== before) {
@@ -391,7 +396,15 @@ export async function applyGameInventoryChangeHeld<T>(
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
-      touched = await harmWhoTouched(db, chatId, metadata, before, outcome.stacks, guestKey);
+      touched = await harmWhoTouched(
+        db,
+        chatId,
+        metadata,
+        before,
+        outcome.stacks,
+        changed.gift ? gameInventoryBagKey(changed.gift.holder) : guestKey,
+        changed.gift?.recipient,
+      );
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
     }
@@ -498,13 +511,32 @@ async function harmWhoTouched(
   before: readonly GameInventoryStack[],
   after: readonly GameInventoryStack[],
   guestKey?: string,
+  recipient?: string,
 ): Promise<{ events: Array<{ title: string; content: string }>; write: () => Promise<void> } | null> {
   if (metadata.gameRuleset == null) return null;
   const was = new Map(before.map((stack) => [stack.id, stack]));
+  // Splitting, merging and drawing from a stack can all create or grow a stack without
+  // bringing anything into this bag. Count new units of the actual item, even for fakes.
+  const keyOf = (stack: GameInventoryStack) =>
+    JSON.stringify([gameInventoryBagKey(stack.holder), stack.truly ?? stack.item]);
+  const gained = new Map<string, number>();
+  const adjust = (stack: GameInventoryStack, amount: number) => {
+    if (!stack.truly && !stack.item) return;
+    const key = keyOf(stack);
+    gained.set(key, (gained.get(key) ?? 0) + amount);
+  };
+  for (const stack of before) adjust(stack, -stack.quantity);
+  for (const stack of after) adjust(stack, stack.quantity);
   const taken = after.filter((stack) => {
-    if (guestKey && gameInventoryBagKey(stack.holder) !== guestKey) return false;
+    if (guestKey !== undefined && gameInventoryBagKey(stack.holder) !== guestKey) return false;
     const had = was.get(stack.id);
-    return !had || (had.holder ?? "") !== (stack.holder ?? "") || stack.quantity > had.quantity;
+    const transferred = had && gameInventoryBagKey(had.holder) !== gameInventoryBagKey(stack.holder);
+    const increase = stack.quantity - (transferred ? 0 : (had?.quantity ?? 0));
+    if (increase <= 0) return false;
+    const key = keyOf(stack);
+    const left = gained.get(key) ?? 0;
+    gained.set(key, left - increase);
+    return transferred || left > 0;
   });
   if (!taken.length) return null;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
@@ -530,9 +562,11 @@ async function harmWhoTouched(
     context.cards.find((each) => normalizeCharacterLookupName(each.name) === normalizeCharacterLookupName(name));
   for (const { stack, item, name } of harming) {
     // The player's own bag is the player's sheet, as an item's use reads it.
-    const card = stack.holder
-      ? named(stack.holder)
-      : ((context.playerName ? named(context.playerName) : undefined) ?? context.cards[0]);
+    const card = recipient
+      ? named(recipient)
+      : stack.holder
+        ? named(stack.holder)
+        : ((context.playerName ? named(context.playerName) : undefined) ?? context.cards[0]);
     if (!card) continue;
     const key = normalizeCharacterLookupName(card.name);
     const harm = rulesetItemTouchHarm({

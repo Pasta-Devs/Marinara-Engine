@@ -12,6 +12,7 @@ import {
   parseTrackerHiddenFields,
   parseGmTags,
   multiplayerGameStateSchema,
+  multiplayerQteSchema,
   normalizeCharacterLookupName,
   normalizeInlineVnDialogueLines,
   repairGameSpeakerLine,
@@ -90,7 +91,7 @@ export function gameNarrationForParticipant(
           : [];
         privateBlock = recipients.length !== 1 || recipients[0]!.id !== selfId;
       } else if (
-        /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(line) ||
+        /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(repairGameSpeakerLine(line.trim())) ||
         /^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line)
       )
         privateBlock = false;
@@ -100,6 +101,55 @@ export function gameNarrationForParticipant(
 }
 
 type Adventure = NonNullable<MultiplayerGameState["adventure"]>;
+
+/** Leave out both endpoints and paths through undiscovered territory. The room only needs
+ * the current tactical map, never spatial bindings, map generation prompts or descriptions. */
+function discoveredMap(raw: unknown): Pick<Adventure, "places" | "map"> {
+  const map = record(raw);
+  if (map.type !== "node" && map.type !== "grid") return { places: [] };
+  const visible: NonNullable<Adventure["map"]> = { type: map.type, points: [], edges: [], party: null };
+  const places = new Set<string>();
+  const indices = new Map<string, number>();
+  const position = record(map.partyPosition);
+  for (const entry of array(map.type === "node" ? map.nodes : map.cells)) {
+    const point = record(entry);
+    const label = shortText(point.label, 120).trim();
+    if (!label || point.discovered !== true) continue;
+    if (places.size < 32) places.add(label);
+    const { x, y } = point;
+    if (!numeric(x) || !numeric(y) || x < 0 || y < 0 || x > 255 || y > 255) continue;
+    const index = visible.points.length;
+    if (map.type === "node") {
+      if (typeof point.id !== "string" || !point.id || indices.has(point.id)) continue;
+      indices.set(point.id, index);
+      if (map.partyPosition === point.id) visible.party = index;
+    } else {
+      if (!Number.isInteger(x) || !Number.isInteger(y)) continue;
+      if (position.x === x && position.y === y) visible.party = index;
+    }
+    const glyph = shortText(point.emoji, 16);
+    visible.points.push({
+      x,
+      y,
+      label,
+      emoji: /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]*$/u.test(glyph)
+        ? glyph
+        : "",
+    });
+    if (visible.points.length === 144) break;
+  }
+  if (map.type === "node") {
+    for (const entry of array(map.edges)) {
+      const edge = record(entry);
+      if (typeof edge.from !== "string" || typeof edge.to !== "string") continue;
+      const from = indices.get(edge.from);
+      const to = indices.get(edge.to);
+      if (from !== undefined && to !== undefined && from !== to) visible.edges.push([from, to]);
+      if (visible.edges.length === 288) break;
+    }
+  }
+  return { places: [...places], ...(visible.points.length > 0 && { map: visible }) };
+}
 
 function visibleQuests(playerStats: unknown, hidden: Record<string, boolean>): Adventure["quests"] {
   const visible: Adventure["quests"] = [];
@@ -184,6 +234,7 @@ export function projectMultiplayerGame(input: {
   const trackers: MultiplayerGameState["trackers"] = [];
   let sheet: Adventure["sheet"];
   let choices = tags.choices;
+  let quickTime = tags.qte;
   for (const owner of owners) {
     const ownerKey = owner.name.trim().toLocaleLowerCase();
     if (owners.filter((candidate) => candidate.name.trim().toLocaleLowerCase() === ownerKey).length !== 1) continue;
@@ -288,6 +339,7 @@ export function projectMultiplayerGame(input: {
       record(latest?.extra).multiplayerGameAudience,
     );
     const personal = seen === publicContent ? tags : parseGmTags(seen);
+    quickTime = personal.qte ?? quickTime;
     choices = [...new Set([...(tags.choices ?? []), ...(personal.choices ?? [])])];
     for (const check of personal.skillChecks) {
       const result = check.resolvedResult;
@@ -315,18 +367,11 @@ export function projectMultiplayerGame(input: {
   }
   const field = (name: "location" | "weather" | "time" | "date" | "temperature") =>
     hidden[worldTrackerLockKey(name)] ? null : shortText(state[name], 200) || null;
-  const map = record(meta.gameMap);
-  const places = new Set<string>();
-  if (!hidden[worldTrackerLockKey("location")]) {
-    for (const raw of array(map.type === "node" ? map.nodes : map.type === "grid" ? map.cells : [])) {
-      const point = record(raw);
-      const label = shortText(point.label, 120).trim();
-      if (label && point.discovered === true) places.add(label);
-      if (places.size === 32) break;
-    }
-  }
+  // The host's saved turn includes all private dialogue. Use only this viewer's visible tags.
+  const qte = multiplayerQteSchema.safeParse(quickTime);
   const adventure: Adventure = {
-    places: [...places],
+    ...(hidden[worldTrackerLockKey("location")] ? { places: [] } : discoveredMap(meta.gameMap)),
+    ...(qte.success && { qte: qte.data }),
     quests: visibleQuests(state.playerStats, hidden),
     date: field("date"),
     temperature: field("temperature"),

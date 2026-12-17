@@ -32,24 +32,92 @@ function optionText(option: DirectedRulesetOption): string {
   return option.label;
 }
 
-/** How a guest takes one option, or null for one this view cannot offer (a teleport's landing, a wall
- *  laid in a line, a kind of zone to name): those stay on the host's own screen. */
-function optionPick(option: DirectedRulesetOption): MultiplayerFight["options"][number] | null {
-  if (option.teleport || option.movesTarget || option.alterNeeded || option.kindsOf?.length || option.walls?.length)
-    return null;
+const squares = (cells: readonly Cell[] | undefined) => (cells ?? []).filter(onBoard).slice(0, 400).map(cellOf);
+const pickName = (item: { id: string; label: string }) => ({ id: item.id, label: shortName(item.label) });
+type RoomOption = MultiplayerFight["options"][number];
+
+/** Project the menu's legal choices, never the action definition, dice or catalog. */
+function optionPick(option: DirectedRulesetOption): RoomOption | null {
   const label = optionText(option).trim().slice(0, 120) || option.id.slice(0, 120);
-  const base = { id: option.id, label, count: 0, targetIds: [] as string[], cells: [] as Cell[], moves: false };
+  const base: RoomOption = { id: option.id, label, count: 0, targetIds: [], cells: [], moves: false, pick: "none" };
+  const area = option.area;
+  if (area?.shape === "wall")
+    base.wall = { ring: area.ring !== undefined, ringOnly: !!area.ringOnly, sided: !!area.sided };
+  if (area?.copies && area.copies > 1) base.copies = Math.min(10, area.copies);
+  if (option.walls?.length) base.sections = squares(option.walls);
+  if (option.teleport?.leaves) base.leaves = true;
+  if (option.teleport?.carries)
+    base.carries = { count: Math.min(8, option.teleport.carries.count), ids: option.teleport.carries.ids.slice(0, 60) };
+  if (option.designates)
+    base.designates = { count: Math.min(20, option.designates.count), ids: option.designates.ids.slice(0, 60) };
+  if (option.movesTarget) {
+    base.destinations = option.targetIds
+      .slice(0, 60)
+      .map((id) => ({ id, cells: squares(option.movesTarget!.cells[id]) }));
+    if (option.movesTarget.levels) base.rises = Math.min(option.movesTarget.levels, 100);
+  }
+  if (option.amount) base.amount = Math.min(option.amount.max, 1000);
+  if (option.payWith?.length)
+    base.payWith = option.payWith.slice(0, 32).map((id) => ({
+      id,
+      label: shortName(option.payLabels?.[id] ?? id),
+      ...(option.targetsWith?.[id] ? { count: Math.min(20, option.targetsWith[id]) } : {}),
+    }));
+  if (option.upcastOnly) base.upcastOnly = true;
+  if (option.styles?.length) base.styles = option.styles.slice(0, 32).map(pickName);
+  if (option.modes?.length)
+    base.modes = option.modes.slice(0, 32).map((mode) => ({ ...pickName(mode), count: Math.min(20, mode.targets) }));
+  if (option.alters?.length)
+    base.alters = option.alters.slice(0, 32).map((alter) => ({
+      ...pickName(alter),
+      twins: !!alter.twins,
+      spares: Math.min(20, alter.spares ?? 0),
+      heightens: !!alter.heightens,
+    }));
+  if (option.alterNeeded) base.alterNeeded = option.alterNeeded;
+  if (option.kindsOf?.length) base.kinds = option.kindsOf.slice(0, 40).map(pickName);
+  if (option.kindsOne) base.kindsOne = true;
+  if (option.dispels?.length)
+    base.dispels = option.dispels
+      .slice(0, 40)
+      .map(({ casterId, actionId, label }) => ({ casterId, actionId, label: shortName(label) }));
+  if (option.cuts?.length)
+    base.cuts = option.cuts
+      .slice(0, 40)
+      .map(({ holderId, condition, label }) => ({ holderId, condition, label: shortName(label) }));
+  if (option.storesIn?.length)
+    base.storage = option.storesIn.slice(0, 40).map(({ holderId, item, label }) => ({
+      holderId,
+      ...(item !== undefined ? { item } : {}),
+      label: shortName(label),
+    }));
+  if (option.endsChoices)
+    base.ends = option.targetIds
+      .flatMap((targetId) =>
+        (option.endsChoices?.[targetId] ?? []).map(({ condition, label }) => ({
+          targetId,
+          id: condition,
+          label: shortName(label),
+        })),
+      )
+      .slice(0, 60);
   if (option.kind === "move") {
-    const cells = (option.cells ?? []).filter(onBoard).slice(0, 400).map(cellOf);
+    const cells = squares(option.cells);
     return cells.length ? { ...base, pick: "cell", cells, moves: true } : null;
   }
-  if (option.area) {
-    const cells = (option.aim ?? []).filter(onBoard).slice(0, 400).map(cellOf);
-    return cells.length ? { ...base, pick: "cell", cells } : null;
+  if (area || option.teleport) {
+    const cells = squares(option.teleport?.cells ?? option.aim);
+    return cells.length || base.leaves ? { ...base, pick: "cell", cells } : null;
   }
-  if (option.targets.side === "self" || option.targets.count === 0) return { ...base, pick: "none" };
-  // Nobody to point it at right now: the host's own menu folds these away too.
-  if (option.targetIds.length === 0) return null;
+  if (option.targets.side === "self" || option.targets.count === 0) return base;
+  if (
+    !option.targetIds.length &&
+    !base.sections?.length &&
+    !base.dispels?.length &&
+    !base.cuts?.length &&
+    !base.storage?.length
+  )
+    return null;
   return {
     ...base,
     pick: "targets",
@@ -88,16 +156,74 @@ function logLine(event: DirectedRulesetView["events"][number]["event"], nameOf: 
   }
 }
 
+function classicFight(anchor: string, view: DirectedCombatView): MultiplayerFight | null {
+  const room = view.roomControls;
+  if (!room || !view.instanceId) return null;
+  const over = !!view.outcome;
+  const actorId = view.window?.actorId ?? view.actorId;
+  const player = actorId ? room.players[actorId] : undefined;
+  const grid = view.tactical?.grid;
+  return boundedFight({
+    anchor,
+    id: view.id,
+    instanceId: view.instanceId,
+    revision: view.revision,
+    style: view.style,
+    round: view.round,
+    over,
+    actorId: over ? null : (actorId ?? null),
+    waitingOn: !over && player && actorId && !room.yours.includes(actorId) ? shortName(player.name) : null,
+    combatants: [...view.party, ...view.enemies].slice(0, 60).map((unit) => {
+      const placed = view.tactical?.units.find((one) => one.id === unit.id);
+      const seat = room.players[unit.id];
+      return {
+        id: unit.id,
+        name: shortName(unit.name),
+        side: unit.side === "enemy" ? "enemy" : "party",
+        health: { value: unit.hp, max: Math.max(0, unit.maxHp) },
+        down: unit.hp <= 0,
+        defeated: unit.hp <= 0,
+        conditions: (unit.statusEffects ?? [])
+          .filter((effect) => effect.turnsLeft > 0)
+          .slice(0, 8)
+          .map((effect) => shortName(effect.name)),
+        player: seat ? shortName(seat.name) : null,
+        mine: room.yours.includes(unit.id),
+        controller: null,
+        ...(placed && onBoard(placed) ? cellOf(placed) : {}),
+      };
+    }),
+    grid: grid
+      ? {
+          width: grid.width,
+          height: grid.height,
+          tiles: grid.tiles.map((row) => row.map((tile) => String(tile).slice(0, 24))),
+        }
+      : null,
+    options: over ? [] : room.options,
+    prompt: null,
+    deploy: null,
+    log: view.log
+      .filter((entry) =>
+        ["attack", "damage", "heal", "skill", "defend", "reaction", "interrupted", "move"].includes(entry.kind),
+      )
+      .slice(-16)
+      .map((entry) => entry.text.trim().slice(0, 300))
+      .filter(Boolean),
+  });
+}
+
 /**
  * The fight as one room player is shown it, from the host's view of it for that player:
  * every field copied by name and bounded, never the view itself, so a guest's snapshot carries no
- * art, no reasoning, no sheet and nothing the host's own screen keeps to itself. Null for a fight a
- * room cannot share (one the ruleset does not resolve) or one too big to send.
+ * art, no reasoning, no sheet and nothing the host's own screen keeps to itself.
  */
 export function projectMultiplayerFight(anchor: string, view: DirectedCombatView): MultiplayerFight | null {
   const fight = view.ruleset;
-  if (view.style !== "ruleset" || !fight || !view.instanceId) return null;
-  const names = new Map(fight.combatants.map((one) => [one.id, shortName(one.name)]));
+  if (view.style !== "ruleset") return classicFight(anchor, view);
+  if (!fight || !view.instanceId) return null;
+  const visible = fight.combatants.filter((one) => !one.left && !one.away && (one.side === "party" || !one.hidden));
+  const names = new Map(visible.map((one) => [one.id, shortName(one.name)]));
   const nameOf = (id?: string) => (id ? (names.get(id) ?? "Someone") : "Someone");
   const yours = new Set(fight.yours ?? []);
   const party = view.party as Array<{ id: string; controller?: unknown }>;
@@ -132,6 +258,22 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
     const line = logLine(event, nameOf);
     return line ? [line.slice(0, 300)] : [];
   });
+  // Only the acting player sees what they could draw or load. A weapon blocked by
+  // a held item would reveal that item's name without offering an action.
+  const hands: NonNullable<MultiplayerFight["hands"]> = [];
+  if (!over && !window && !fight.deploy && fight.controller === "manual" && fight.actorId && yours.has(fight.actorId)) {
+    const unitId = fight.actorId;
+    const held = visible.find((one) => one.id === unitId && one.side === "party")?.hands;
+    if (held?.free)
+      for (const { item, name, blockedBy } of held.carried) {
+        if (!blockedBy) hands.push({ type: "draw", unitId, item, label: shortName(name) });
+      }
+    for (const { weapon, first, name, stacks } of held?.ammo ?? []) {
+      for (const stack of stacks)
+        if (stack.item !== first && stack.left > 0)
+          hands.push({ type: "ammo", unitId, weapon, stack: stack.item, label: shortName(stack.name + " · " + name) });
+    }
+  }
   const projected: MultiplayerFight = {
     anchor,
     id: view.id,
@@ -141,37 +283,35 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
     over,
     actorId: over ? null : (fight.actorId ?? null),
     waitingOn: waiting ? shortName(waiting) : null,
-    combatants: fight.combatants
-      .filter((one) => !one.left && !one.away && (one.side === "party" || !one.hidden))
-      .slice(0, 60)
-      .map((one) => {
-        const player = one.side === "party" ? fight.players?.[one.id] : undefined;
-        return {
-          id: one.id,
-          name: shortName(one.name),
-          side: one.side,
-          health: { value: one.health.value, max: Math.max(0, one.health.max) },
-          down: one.down,
-          defeated: one.defeated,
-          conditions: one.conditions
-            .slice(0, 8)
-            .map((condition) => {
-              // The name is cut, never the number after it, nor a character of two units before it.
-              if (condition.points === undefined) return condition.label.trim().slice(0, 80);
-              const label = condition.label.trim().slice(0, 80 - ` ${condition.points}`.length);
-              return rulesetConditionSaid({ ...condition, label: label.replace(/[\uD800-\uDBFF]$/, "") }).trim();
-            })
-            .filter(Boolean),
-          player: player ? shortName(player.name) : null,
-          mine: yours.has(one.id),
-          controller: one.side === "party" ? controllerOf(one.id) : null,
-          ...(grid && one.x !== undefined && one.y !== undefined && onBoard({ x: one.x, y: one.y })
-            ? { x: one.x, y: one.y }
-            : {}),
-        };
-      }),
+    combatants: visible.slice(0, 60).map((one) => {
+      const player = one.side === "party" ? fight.players?.[one.id] : undefined;
+      return {
+        id: one.id,
+        name: shortName(one.name),
+        side: one.side,
+        health: { value: one.health.value, max: Math.max(0, one.health.max) },
+        down: one.down,
+        defeated: one.defeated,
+        conditions: one.conditions
+          .slice(0, 8)
+          .map((condition) => {
+            // The name is cut, never the number after it, nor a character of two units before it.
+            if (condition.points === undefined) return condition.label.trim().slice(0, 80);
+            const label = condition.label.trim().slice(0, 80 - ` ${condition.points}`.length);
+            return rulesetConditionSaid({ ...condition, label: label.replace(/[\uD800-\uDBFF]$/, "") }).trim();
+          })
+          .filter(Boolean),
+        player: player ? shortName(player.name) : null,
+        mine: yours.has(one.id),
+        controller: one.side === "party" ? controllerOf(one.id) : null,
+        ...(grid && one.x !== undefined && one.y !== undefined && onBoard({ x: one.x, y: one.y })
+          ? { x: one.x, y: one.y }
+          : {}),
+      };
+    }),
     grid,
     options: over ? [] : options.slice(0, 60),
+    ...(hands.length ? { hands: hands.slice(0, 60) } : {}),
     prompt: !over && window && options.length ? (window.label ?? "").slice(0, 300) || "Your answer" : null,
     deploy:
       !over && fight.deploy && fight.deploy.ids.length
@@ -182,6 +322,10 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
         : null,
     log: lines.slice(-16),
   };
+  return boundedFight(projected);
+}
+
+function boundedFight(projected: MultiplayerFight): MultiplayerFight | null {
   const parsed = multiplayerFightSchema.safeParse(projected);
   if (!parsed.success) return null;
   // A board too big to send leaves its cells out; the fight still reads as a list.

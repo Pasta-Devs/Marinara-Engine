@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import type { MultiplayerHostState } from "@marinara-engine/shared";
+import { parseRulesetDefinition, type MultiplayerHostState } from "@marinara-engine/shared";
+import { readFileSync } from "node:fs";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 import { openChatTool } from "./chat-settings-tools.js";
 import { chooseCharacter } from "./character-picker.js";
@@ -16,6 +17,7 @@ async function mountControls(
     | "gates"
     | "players"
     | "host"
+    | "host-sheets"
     | "guest"
     | "lobby"
     | "game-setup"
@@ -137,6 +139,62 @@ async function mountControls(
           },
         );
         controls = React.createElement(React.Fragment, null, controls, React.createElement(LibraryProbe));
+      } else if (surface === "host-sheets") {
+        const { GameSessionHistory } = await import("/src/components/game/GameSessionHistory.tsx" as string);
+        const { GameCharacterSheet } = await import("/src/components/game/GameCharacterSheet.tsx" as string);
+        const definition = await (await fetch("/fixture-ruleset")).json();
+        function HostSheets() {
+          const [revision, setRevision] = React.useState(1);
+          const [showCard, setShowCard] = React.useState(false);
+          const sheetBase = { roomId: "room_123456", revision };
+          const gameCard = {
+            class: "Scout " + revision,
+            shortDescription: "",
+            abilities: [],
+            strengths: [],
+            weaknesses: [],
+            extra: {},
+          };
+          React.useEffect(() => {
+            const poll = () => setRevision((value: number) => value + 1);
+            root.addEventListener("guest-edit", poll);
+            return () => root.removeEventListener("guest-edit", poll);
+          }, []);
+          const save = async (value: unknown, base: { revision: number }) => {
+            root.dataset.attempt = JSON.stringify({ value, base, revision });
+            if (base?.revision !== revision) throw new Error("The party changed");
+            setShowCard(true);
+          };
+          return React.createElement(
+            "div",
+            { "data-testid": "host-editor", "data-revision": revision },
+            showCard
+              ? React.createElement(GameCharacterSheet, {
+                  sheetBase,
+                  card: { title: "Rowan", gameCard },
+                  onClose: () => {},
+                  onSave: save,
+                  ruleset: { status: "ok", definition, onLiveChange: () => {}, onEnvelopeSave: save },
+                })
+              : React.createElement(GameSessionHistory, {
+                  sheetBase,
+                  summaries: [],
+                  currentSessionNumber: 1,
+                  currentSecrets: {
+                    characterCards: [gameCard],
+                    worldOverview: "",
+                    storyArc: "",
+                    plotTwists: [],
+                    partyArcs: [],
+                    maps: [],
+                    npcs: [],
+                  },
+                  onClose: () => {},
+                  onSaveCurrentSecrets: save,
+                }),
+          );
+        }
+        controls = React.createElement(HostSheets);
       } else if (surface === "game-setup") {
         controls = React.createElement(
           (await import("/src/features/multiplayer/PreparedMultiplayerGameSetup.tsx" as string))
@@ -203,6 +261,50 @@ async function mountControls(
 async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
+
+test("host sheet drafts keep their original room revision across guest edits", async ({ page }, info) => {
+  const parsed = parseRulesetDefinition(
+    JSON.parse(readFileSync(new URL("../docs/examples/rulesets/gravewatch.json", import.meta.url), "utf8")),
+  );
+  if (!parsed.ok) throw new Error(parsed.issues.join("; "));
+  await page.route("**/fixture-ruleset", (route) => route.fulfill({ json: parsed.definition }));
+  await mountControls(page, info, "host-sheets");
+  const root = page.locator("#fixture");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const poll = async (revision: number) => {
+    await root.dispatchEvent("guest-edit");
+    await expect(page.getByTestId("host-editor")).toHaveAttribute("data-revision", String(revision));
+  };
+  const attempt = async () => JSON.parse((await root.getAttribute("data-attempt")) ?? "null");
+  const base = (revision: number) => ({ roomId: "room_123456", revision });
+  await button("Show Spoilers").click();
+  await button("Edit Spoilers").click();
+  await page.getByLabel("World Overview").fill("Host draft");
+  await poll(2);
+  await button("Hide Spoilers").click();
+  await button("Show Spoilers").click();
+  await button("Save Spoilers").click();
+  await expect.poll(attempt).toMatchObject({
+    revision: 2,
+    base: base(1),
+    value: { worldOverview: "Host draft", characterCards: [{ class: "Scout 1" }] },
+  });
+  await button("Cancel").click();
+  await button("Edit Spoilers").click();
+  await button("Save Spoilers").click();
+  await expect.poll(attempt).toMatchObject({ base: base(2), value: { characterCards: [{ class: "Scout 2" }] } });
+
+  await button("Edit card").click();
+  await page.getByPlaceholder("Class or role").fill("Host class");
+  await poll(3);
+  await button("Save sheet").click();
+  await expect.poll(attempt).toMatchObject({ revision: 3, base: base(2), value: { class: "Host class" } });
+  await button("Cancel").click();
+  await button("Edit ruleset sheet").click();
+  await poll(4);
+  await button("Save sheet").click();
+  await expect.poll(attempt).toMatchObject({ revision: 4, base: base(3) });
+});
 
 test("multiplayer requires separate consent and reviews only selected persona text before joining", async ({
   page,
@@ -417,6 +519,8 @@ test("multiplayer stays inaccessible without the environment gate and native gue
     }),
   );
   await mountControls(page, info, "settings");
+  await expect(page.getByText(/^Everyone uses their own Marinara\./)).toBeVisible();
+  await expect(page.getByText(/Multiplayer is experimental|work in progress|\bWIP\b/iu)).toHaveCount(0);
   await expect(page.getByText("Set MULTIPLAYER_ENABLED=true", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Join session", exact: true })).toHaveCount(0);
   available = true;

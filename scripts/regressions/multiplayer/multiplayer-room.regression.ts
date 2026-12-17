@@ -577,6 +577,7 @@ try {
     },
     async finishGameTurn() {
       gameFinishCalls++;
+      if (gameFinishCalls === 1) throw new Error("Transient character save failure after narration");
     },
   });
   await host.hostAction({ type: "startGame", config: wizardConfig as never, preferences: "" });
@@ -708,12 +709,22 @@ try {
       "revocation removes access without waiting for provider completion",
     );
     releaseGameResolution();
+    const failedEffects = await until(
+      () => host.hostState(),
+      (value) => value?.snapshot.generation === "failed",
+    );
+    assert.equal(failedEffects!.snapshot.status, "paused");
+    assert.equal(failedEffects!.snapshot.round!.id, lockedRoundId);
+    const spent = failedEffects!.snapshot.usage.generations;
+    await host.hostAction({ type: "configure", automaticReplies: true, maxGenerations: spent });
+    await host.hostAction({ type: "retry" });
     const nextGameRound = await until(
       () => host.hostState(),
       (value) => value?.snapshot.generation === "idle" && value.snapshot.round?.number === 2,
     );
     assert.equal(gameResolutionCalls, 1);
-    assert.equal(gameFinishCalls, 1);
+    assert.equal(gameFinishCalls, 2, "Retry applies the missing effects without generating another reply");
+    assert.equal(nextGameRound!.snapshot.usage.generations, spent);
     assert.deepEqual(nextGameRound!.snapshot.round!.requiredParticipantIds, [startedGame!.snapshot.selfId]);
     assert.equal(nextGameRound!.snapshot.messages.filter((item) => item.text === "Locked Game resolution.").length, 1);
     assert.equal((await hostChats.listMessages(preparedGame.chatId)).filter((item) => item.role === "user").length, 2);

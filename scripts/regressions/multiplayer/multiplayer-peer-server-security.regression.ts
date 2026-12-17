@@ -119,6 +119,7 @@ try {
   let enabled = true;
   let calls = 0;
   let contextSession: string | null = null;
+  let legacyPeer: boolean | undefined;
   let output: unknown = valid;
   const listener = await startMultiplayerPeerServer({
     tls,
@@ -128,6 +129,7 @@ try {
     handle: async (_message, context) => {
       calls++;
       contextSession = context.session;
+      legacyPeer = context.legacy;
       assert.equal(context.address, "127.0.0.1");
       return output as MultiplayerPeerResponse;
     },
@@ -220,12 +222,17 @@ try {
     ],
     adventure: { date: null, temperature: null, places: ["Bridge"], quests: [] },
   };
+  snapshot.scene = { guests: false, current: null };
   const legacy = (await post(listener.port)).data.state.snapshot;
+  assert.equal(legacyPeer, true, "the host knows the legacy shape before projecting history");
+  assert.equal(legacy.scene, undefined);
   assert.equal(legacy.game.adventure, undefined);
   assert.deepEqual(legacy.game.bag, [{ name: "Rope", quantity: 1, equipped: false }]);
   assert.equal(legacy.suggestions, undefined);
   const updated = (await post(listener.port, message, { headers: { "x-marinara-adventure": "1" } })).data.state
     .snapshot;
+  assert.equal(legacyPeer, false, "capability is negotiated on every request");
+  assert.deepEqual(updated.scene, { guests: false, current: null });
   assert.deepEqual(updated.game.adventure.places, ["Bridge"]);
   assert.equal(updated.game.bag[0].control.version, "I".repeat(43));
   assert.deepEqual(updated.suggestions, ["Follow the river"]);

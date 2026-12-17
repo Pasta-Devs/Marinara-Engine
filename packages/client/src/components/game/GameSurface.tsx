@@ -170,7 +170,7 @@ import {
   useCapabilityClientModuleState,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
-import { HostGameTurn } from "../../features/multiplayer/host-game-turn";
+import { dispatchCombatResult, HostGameTurn, type HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { useGenerate } from "../../hooks/use-generate";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { isVisibleGameMessage } from "../../lib/chat-message-visibility";
@@ -2434,13 +2434,8 @@ function GameSurfaceComponent({
   const submitRoomTurn = useContext(HostGameTurn);
   const roomTurnBlocked = hostedRoom && !submitRoomTurn;
   const room = chat.metadata?.multiplayer;
-  const sheetBase = useMemo(
-    () =>
-      hostedRoom && room?.role === "host"
-        ? { multiplayerSheetBase: { roomId: room.roomId, revision: room.revision } }
-        : {},
-    [hostedRoom, room],
-  );
+  const sheetBase = hostedRoom && room?.role === "host" ? { roomId: room.roomId, revision: room.revision } : undefined;
+  const roomRevision = sheetBase?.revision;
   const roomRoundId = hostedRoom && room?.role === "host" ? room.round?.id : undefined;
   // List each player's room persona on their own card, including the host.
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
@@ -2753,10 +2748,10 @@ function GameSurfaceComponent({
     });
   }, [gameTimeMeta]);
 
-  // A guest can finish a round without a local generation stream to deliver the new tracker snapshot.
+  // A guest can change a pool with an item before the round ends, without a local generation stream.
   useEffect(() => {
     const existing = useGameStateStore.getState().current;
-    if (!roomRoundId && existing?.chatId === activeChatId) return;
+    if (roomRevision === undefined && existing?.chatId === activeChatId) return;
     const controller = new AbortController();
     api
       .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
@@ -2767,7 +2762,7 @@ function GameSurfaceComponent({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [activeChatId, roomRoundId]);
+  }, [activeChatId, roomRevision, roomRoundId]);
 
   // Patch game state snapshot with chatMeta weather/time when the snapshot is missing them
   // This handles: (a) server snapshot has no weather/time, (b) chatMeta loaded after the fetch,
@@ -7555,17 +7550,14 @@ function GameSurfaceComponent({
   // Only a completed fight can close a round on the party's behalf. Text typed into the composer
   // (even a pasted combat tag) always goes through the host's own participant action.
   const sendCombatResult = useCallback(
-    async (result: string) => {
-      if (!hostedRoom) return sendMessage(result);
-      if (chatMeta.gameSessionStatus === "concluded") return false;
-      try {
-        await api.post("/multiplayer/host/actions", { type: "fight-result", text: result.slice(0, 8000) });
-        return true;
-      } catch {
-        toast.error(localizeUi("game.room.fightResultFailed"));
-        return false;
-      }
-    },
+    (result: string) =>
+      dispatchCombatResult(result, {
+        hostedRoom,
+        concluded: chatMeta.gameSessionStatus === "concluded",
+        sendMessage,
+        post: api.post,
+        onFailure: () => toast.error(localizeUi("game.room.fightResultFailed")),
+      }),
     [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage],
   );
 
@@ -9461,7 +9453,12 @@ function GameSurfaceComponent({
   // Effective combat style: active encounter pin ?? runtime metadata override
   // (settings drawer) ?? wizard setup choice ?? legacy default "classic". An id
   // this client has not registered plays as classic (#8109).
-  const combatSetupConfig = chatMeta.gameSetupConfig as Record<string, unknown> | undefined;
+  const savedCombatSetup = chatMeta.gameSetupConfig as Record<string, unknown> | undefined;
+  // Older rooms may predate shared fights. Keep the solo preference intact.
+  const combatSetupConfig = useMemo<Record<string, unknown> | undefined>(
+    () => (hostedRoom ? { ...savedCombatSetup, combatDirector: true } : savedCombatSetup),
+    [hostedRoom, savedCombatSetup],
+  );
   // A style the game's ruleset leaves out (`combat.styles`, 1.379) plays as the first it lists; a fight
   // already pinned keeps its own.
   const effectiveCombatStyle: GameCombatStyle = resolveCombatStyle(
@@ -9698,6 +9695,11 @@ function GameSurfaceComponent({
         // A sheet edit still waiting to be saved lands first, so the use starts from it and is not
         // written over by it afterwards.
         if (usedIn) await flushGameStatePatch(usedIn);
+        if (hostedRoom) {
+          if (!(await submitRoomTurn?.({ stackId, more, lasts })))
+            toast.error(localizeUi("ui.game.gamesurfacecomponent.itemUseFailed", { item: label }));
+          return;
+        }
         used = await sendInventory((chatId) =>
           api.post<{
             inventory: GameInventoryStack[];
@@ -9769,6 +9771,8 @@ function GameSurfaceComponent({
     [
       activeChatId,
       gameRuleset.status,
+      hostedRoom,
+      submitRoomTurn,
       inventoryItemBook,
       localizeUi,
       sendInventory,
@@ -11386,7 +11390,11 @@ function GameSurfaceComponent({
   ]);
 
   const handleSaveCharacterSheet = useCallback(
-    async (cardTitle: string, gameCard: GameCharacterSheetGameCard | undefined) => {
+    async (
+      cardTitle: string,
+      gameCard: GameCharacterSheetGameCard | undefined,
+      multiplayerSheetBase?: HostSheetBase,
+    ) => {
       if (!activeChatId) return;
 
       const normalizedTitle = cardTitle.trim();
@@ -11455,14 +11463,18 @@ function GameSurfaceComponent({
       }
 
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards, ...sheetBase });
+        await updateChatMetadata.mutateAsync({
+          id: activeChatId,
+          gameCharacterCards: updatedCards,
+          multiplayerSheetBase,
+        });
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1SheetUpdated", { value1: normalizedTitle }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToSaveCharacterSheet"));
         throw error;
       }
     },
-    [activeChatId, chatMeta.gameCharacterCards, updateChatMetadata, localizeUi, sheetBase],
+    [activeChatId, chatMeta.gameCharacterCards, updateChatMetadata, localizeUi],
   );
 
   // Ruleset sheets
@@ -11487,7 +11499,7 @@ function GameSurfaceComponent({
   );
 
   const handleSaveRulesetSheet = useCallback(
-    async (cardTitle: string, envelope: RulesetSheetEnvelope) => {
+    async (cardTitle: string, envelope: RulesetSheetEnvelope, multiplayerSheetBase?: HostSheetBase) => {
       // Every path that does not save REJECTS, so the sheet keeps the draft instead of closing the
       // editor on edits that went nowhere.
       if (!activeChatId) {
@@ -11508,14 +11520,18 @@ function GameSurfaceComponent({
         entryIndex === index ? { ...entry, rulesetSheet: envelope } : entry,
       );
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards, ...sheetBase });
+        await updateChatMetadata.mutateAsync({
+          id: activeChatId,
+          gameCharacterCards: updatedCards,
+          multiplayerSheetBase,
+        });
         toast.success(localizeUi("game.ruleset.sheet.saved", { name: cardTitle }));
       } catch (error) {
         toastError(error, localizeUi("game.ruleset.sheet.saveFailed", { name: cardTitle }));
         throw error;
       }
     },
-    [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata, sheetBase],
+    [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata],
   );
 
   const handleRulesetLiveChange = useCallback(
@@ -11526,10 +11542,9 @@ function GameSurfaceComponent({
       // Read the snapshot at click time, not at render time: a turn's own sheet commands may have
       // landed since this sheet was rendered, and they must not be written back out.
       const current = useGameStateStore.getState().current;
-      // The patch replaces the WHOLE live object. Built from a snapshot that is missing, or that
-      // belongs to another chat, it would wipe every other character's state, so the server merges
-      // this one character in instead (and makes the game's first state if it has none yet).
-      if (current?.chatId !== activeChatId) {
+      // Other players can change their pools between any two polls. Merge this character into
+      // the server's live sheets under the same queue as guest item use, even with a local snapshot.
+      if (hostedRoom || current?.chatId !== activeChatId) {
         const chatId = activeChatId;
         void api
           .post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
@@ -11552,7 +11567,7 @@ function GameSurfaceComponent({
       // entry per character forever.
       patchGameStateField("rulesetLive", Object.keys(next).length > 0 ? { ...others, [key]: next } : others);
     },
-    [activeChatId, localizeUi, patchGameStateField],
+    [activeChatId, hostedRoom, localizeUi, patchGameStateField],
   );
 
   /** A rest from the in-game sheet, in a game whose ruleset has items: the server takes it, so the
@@ -11670,7 +11685,7 @@ function GameSurfaceComponent({
                 : [],
           }
         : {}),
-      onEnvelopeSave: (next) => handleSaveRulesetSheet(cardTitle, next),
+      onEnvelopeSave: (next, base) => handleSaveRulesetSheet(cardTitle, next, base),
       ...(items ? { items } : {}),
       // Mid-fight the fight keeps the sheet's pools and tracks: a slot pressed back with + would be
       // a free spell, so the sheet is shown and not edited until the fight is over.
@@ -11850,7 +11865,7 @@ function GameSurfaceComponent({
   );
 
   const handleSaveCurrentSessionSecrets = useCallback(
-    async (nextSecrets: CurrentSessionSecrets) => {
+    async (nextSecrets: CurrentSessionSecrets, multiplayerSheetBase?: HostSheetBase) => {
       if (!activeChatId) return;
 
       const nextActiveMap =
@@ -11870,7 +11885,7 @@ function GameSurfaceComponent({
           activeGameMapId: nextActiveMapId,
           gameNpcs: nextSecrets.npcs,
           gameCharacterCards: nextSecrets.characterCards,
-          ...sheetBase,
+          multiplayerSheetBase,
         });
         useGameModeStore.getState().setNpcs(nextSecrets.npcs);
         useGameModeStore.getState().setMaps(nextSecrets.maps, nextActiveMapId);
@@ -11883,7 +11898,7 @@ function GameSurfaceComponent({
         setSavingCurrentSessionSecrets(false);
       }
     },
-    [activeChatId, activeMapId, updateChatMetadata, localizeUi, sheetBase],
+    [activeChatId, activeMapId, updateChatMetadata, localizeUi],
   );
 
   const handleRegenerateSessionConclusion = useCallback(
@@ -13755,6 +13770,7 @@ function GameSurfaceComponent({
                   (chatMeta.gameCurrentSessionStartedAt as string | undefined) || chat.createdAt || chat.updatedAt
                 }
                 currentSecrets={currentSessionSecrets}
+                sheetBase={sheetBase}
                 savingSessionNumber={savingSessionSummary}
                 savingCurrentSecrets={savingCurrentSessionSecrets}
                 regeneratingSessionNumber={
@@ -15235,6 +15251,7 @@ function GameSurfaceComponent({
         {characterSheetOpen && characterSheetCharId && partyCards[characterSheetCharId] && (
           <GameCharacterSheet
             key={`${activeChatId}:${characterSheetCharId}`}
+            sheetBase={sheetBase}
             card={partyCards[characterSheetCharId]}
             onClose={closeCharacterSheet}
             onRegenerate={async () => {
@@ -15247,8 +15264,8 @@ function GameSurfaceComponent({
               return result.gameCard;
             }}
             isRegenerating={regenerateCharacterSheet.isPending}
-            onSave={(gameCard: GameCharacterSheetGameCard | undefined) =>
-              handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard)
+            onSave={(gameCard, base) =>
+              handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard, base)
             }
             onAvatarSelect={(file) =>
               handlePartyPortraitUpload(characterSheetCharId, partyCards[characterSheetCharId].title, file)

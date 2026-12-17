@@ -3,7 +3,10 @@ import {
   projectMultiplayerGame,
   gameNarrationForParticipant,
 } from "../../../packages/server/src/services/multiplayer/game-projection.js";
-import { projectRoomSnapshot } from "../../../packages/server/src/services/multiplayer/room-projection.js";
+import {
+  MultiplayerSnapshotTooLargeError,
+  projectRoomSnapshot,
+} from "../../../packages/server/src/services/multiplayer/room-projection.js";
 import {
   characterStatTrackerLockKey,
   personaStatTrackerLockKey,
@@ -45,6 +48,11 @@ assert.ok(
 assert.equal(gameNarrationForParticipant("[Guide][thought: truncated secret", room, "host_fixture"), "");
 const publicLine = 'A sigh (thought so). [Guide] [main]: "Come on." [choices: Speech | Thought | Exit]';
 assert.equal(gameNarrationForParticipant(publicLine, room, null), publicLine);
+const publicReturn = "[Thistle](/main): The ferry is here.";
+const privatePassage = "[Guide](/whisper:Rowan): Hide the key.\nKeep this quiet.";
+for (const viewer of ["host_fixture", null]) {
+  assert.equal(gameNarrationForParticipant(`${privatePassage}\n${publicReturn}`, room, viewer, audience), publicReturn);
+}
 for (const privateLine of [
   "Outside. [Guide] [whisper:Rowan]: Open it.",
   "[Guide](/whisper:Rowan) [main] [smiling]: Open it.",
@@ -398,5 +406,216 @@ assert.equal(
     multiplayerGameStateSchema.safeParse({ ...view, adventure: { ...view.adventure, privateNotes: "unsafe" } }).success,
     false,
   );
+}
+{
+  const gameMap = {
+    type: "node",
+    partyPosition: "PRIVATE dock id",
+    nodes: [
+      {
+        id: "PRIVATE dock id",
+        x: 10,
+        y: 80,
+        emoji: "⚓",
+        label: "Dock",
+        discovered: true,
+        description: "PRIVATE note",
+      },
+      { id: "private", x: 20, y: 20, label: "SECRET library", discovered: false },
+      {
+        id: "PRIVATE tower id",
+        x: 80,
+        y: 10,
+        emoji: "https://SECRET",
+        label: "Tower",
+        discovered: true,
+        spatialLocationId: "SECRET location",
+      },
+    ],
+    edges: [
+      { from: "PRIVATE dock id", to: "PRIVATE tower id", label: "PRIVATE path" },
+      { from: "PRIVATE dock id", to: "private" },
+    ],
+  };
+  const turn = {
+    ...base,
+    metadata: { gameMap, multiplayerGameTurn: { qte: { actions: ["SECRET action"], timer: 9 } } },
+    messages: [
+      {
+        role: "assistant",
+        content: "[Narrator][main]Waves rise.\n[GM][whisper:Rowan]React now.\n[qte: Jump | Dodge, timer: 5s]",
+        extra: { multiplayerGameAudience: audience },
+      },
+    ],
+  };
+  const guest = projectMultiplayerGame({ ...turn, viewerId: "guest_fixture" });
+  assert.deepEqual(guest.adventure?.qte, { actions: ["Jump", "Dodge"], timer: 5 });
+  assert.deepEqual(guest.adventure?.map, {
+    type: "node",
+    party: 0,
+    edges: [[0, 1]],
+    points: [
+      { x: 10, y: 80, label: "Dock", emoji: "⚓" },
+      { x: 80, y: 10, label: "Tower", emoji: "" },
+    ],
+  });
+  assert.doesNotMatch(JSON.stringify(guest), /SECRET|PRIVATE/);
+  assert.equal(projectMultiplayerGame({ ...turn, viewerId: "host_fixture" }).adventure?.qte, undefined);
+  const sharedTurn = {
+    ...turn,
+    messages: [{ role: "assistant", content: "[qte: Jump | Dodge, timer: 5s]", extra: {} }],
+  };
+  for (const selfId of ["host_fixture", "guest_fixture"]) {
+    const snapshot = projectRoomSnapshot({
+      room: renamedRoom,
+      chat: { name: "Shared Game", mode: "game" },
+      selfId,
+      forLocalHost: selfId === "host_fixture",
+      connected: new Set(),
+      messages: [],
+      game: projectMultiplayerGame({ ...sharedTurn, viewerId: selfId }),
+    });
+    assert.deepEqual(snapshot.game?.adventure?.map, guest.adventure?.map);
+    assert.deepEqual(snapshot.game?.adventure?.qte, guest.adventure?.qte);
+  }
+  const hidden = projectMultiplayerGame({
+    ...turn,
+    state: { hiddenTrackerFields: { [worldTrackerLockKey("location")]: true } },
+  });
+  assert.equal(hidden.adventure?.map, undefined);
+  const grid = projectMultiplayerGame({
+    ...turn,
+    metadata: {
+      gameMap: {
+        type: "grid",
+        partyPosition: { x: 4, y: 2 },
+        cells: [
+          { x: 3, y: 2, label: "Beach", discovered: true },
+          { x: 4, y: 2, label: "Cave", discovered: true },
+          { x: 5, y: 2, label: "SECRET", discovered: false },
+        ],
+      },
+    },
+    messages: [{ role: "assistant", content: "[qte: Jump | Dodge, timer: 9999s]", extra: {} }],
+  });
+  assert.equal(grid.adventure?.map?.party, 1);
+  assert.equal(grid.adventure?.map?.points.length, 2);
+  assert.equal(grid.adventure?.qte, undefined, "a malformed timer cannot strand the room");
+}
+{
+  const snapshot = projectRoomSnapshot({
+    room: renamedRoom,
+    chat: { name: "Shared Game", mode: "game" },
+    selfId: "guest_fixture",
+    connected: new Set(),
+    messages: [
+      {
+        id: "current_turn",
+        role: "assistant",
+        characterId: "gm_fixture",
+        content: "A new day.",
+        extra: {},
+        createdAt: "2026-09-29T12:00:00.000Z",
+      },
+    ],
+    scene: {
+      guests: false,
+      current: {
+        id: "scene_photo",
+        sender: "host_fixture",
+        media: { kind: "image", data: Buffer.alloc(224 * 126 * 3).toString("base64") },
+      },
+    },
+    game: {
+      state: "exploration",
+      location: null,
+      weather: null,
+      time: null,
+      choices: [],
+      rolls: [],
+      ownRolls: [],
+      trackers: [],
+      bag: Array.from({ length: 48 }, () => ({
+        name: "Wand",
+        quantity: 1,
+        equipped: false,
+        control: {
+          version: "x".repeat(43),
+          gear: true,
+          bound: false,
+          on: false,
+          actions: ["use", "wear"],
+          useOptions: Array.from({ length: 128 }, () => ({ label: "x".repeat(140) })),
+        },
+      })),
+    },
+  });
+  assert.equal(snapshot.messages[0]?.text, "A new day.");
+  assert.equal(snapshot.scene?.current, null);
+  assert.equal(snapshot.game?.bag.length, 48);
+  for (const item of snapshot.game!.bag) {
+    assert.equal(item.control!.actions.includes("use"), !!item.control!.useOptions);
+    assert.ok(item.control!.actions.includes("wear"));
+  }
+}
+{
+  // Charge each guest only for the shape their Engine understands. This map would displace
+  // several full moves, and with a large tracker roster it would prevent the update entirely.
+  const input: Parameters<typeof projectRoomSnapshot>[0] = {
+    room: renamedRoom,
+    chat: { name: "Shared Game", mode: "game" },
+    selfId: "guest_fixture",
+    connected: new Set(),
+    messages: Array.from({ length: 29 }, (_, index) => ({
+      id: "message_" + index,
+      role: "assistant",
+      characterId: "gm_fixture",
+      content: "x".repeat(8000),
+      extra: {},
+      createdAt: "2026-09-29T12:00:00.000Z",
+    })),
+    game: {
+      state: "exploration",
+      location: null,
+      weather: null,
+      time: null,
+      choices: [],
+      rolls: [],
+      ownRolls: [],
+      trackers: [],
+      bag: [],
+      adventure: {
+        date: null,
+        temperature: null,
+        places: [],
+        quests: [],
+        map: {
+          type: "grid",
+          party: 0,
+          edges: [],
+          points: Array.from({ length: 144 }, (_, x) => ({ x, y: 0, label: "海".repeat(120), emoji: "" })),
+        },
+      },
+    },
+  };
+  const old = projectRoomSnapshot({ ...input, legacy: true });
+  assert.equal(old.game?.adventure, undefined);
+  assert.deepEqual(
+    old.messages.map((one) => one.id),
+    input.messages.map((one) => one.id),
+  );
+  const modern = projectRoomSnapshot(input);
+  assert.ok(modern.game?.adventure?.map);
+  assert.ok(modern.messages.length < old.messages.length);
+  assert.deepEqual(modern.messages, old.messages.slice(-modern.messages.length));
+  input.game!.trackers = Array.from({ length: 76 }, (_, i) => ({
+    ownerId: "tracker_" + i,
+    name: "Hero",
+    values: Array.from({ length: 16 }, () => ({ label: "a".repeat(80), value: "b".repeat(80) })),
+  }));
+  assert.throws(() => projectRoomSnapshot(input), MultiplayerSnapshotTooLargeError);
+  const fitting = projectRoomSnapshot({ ...input, legacy: true });
+  assert.equal(fitting.messages.at(-1)?.id, input.messages.at(-1)?.id);
+  assert.deepEqual(fitting.game?.trackers, input.game!.trackers);
 }
 process.stdout.write("Multiplayer Game projection regression passed.\n");

@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
+  MULTIPLAYER_LIMITS,
+  multiplayerActionLimit,
   multiplayerActionSchema,
   multiplayerHostBodySchema,
   multiplayerIdSchema,
@@ -21,6 +23,13 @@ import { multiplayerGuestDocument } from "../services/multiplayer/guest-document
 import { parseRoomGameConfig } from "./game.routes.js";
 import { WORLD_SHARE_FILE_MAX_BYTES } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
+
+function participantAction(body: unknown) {
+  const action = multiplayerActionSchema.parse(body);
+  if (Buffer.byteLength(JSON.stringify(action)) > multiplayerActionLimit(action))
+    throw new MultiplayerError("invalid-message");
+  return action;
+}
 
 const id = multiplayerIdSchema;
 const hostAction = z.discriminatedUnion("type", [
@@ -96,8 +105,8 @@ export async function multiplayerRoutes(app: FastifyInstance, options: { service
     service.startHost(multiplayerHostBodySchema.parse(request.body)),
   );
   app.get("/host", async () => service.hostState());
-  app.post("/host/action", { bodyLimit: 16_384 }, async (request) =>
-    service.hostParticipantAction(multiplayerActionSchema.parse(request.body)),
+  app.post("/host/action", { bodyLimit: MULTIPLAYER_LIMITS.sceneBytes }, async (request) =>
+    service.hostParticipantAction(participantAction(request.body)),
   );
   // Room for a game's start with a world's snapshot, which can be as large as a world file.
   app.post("/host/actions", { bodyLimit: WORLD_SHARE_FILE_MAX_BYTES + 65_536 }, async (request) =>
@@ -111,8 +120,8 @@ export async function multiplayerRoutes(app: FastifyInstance, options: { service
     return service.join(multiplayerJoinBodySchema.parse(request.body));
   });
   app.get("/guest", async () => service.guestState());
-  app.post("/guest/action", { bodyLimit: 16_384 }, async (request) =>
-    service.guestAction(multiplayerActionSchema.parse(request.body)),
+  app.post("/guest/action", { bodyLimit: MULTIPLAYER_LIMITS.sceneBytes }, async (request) =>
+    service.guestAction(participantAction(request.body)),
   );
   app.delete("/guest", async (request) => {
     await service.leaveGuest(multiplayerLeaveGuestQuerySchema.parse(request.query).chatId);

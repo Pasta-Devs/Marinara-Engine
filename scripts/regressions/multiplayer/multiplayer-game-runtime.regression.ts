@@ -198,6 +198,7 @@ try {
   assert.ok(prompts[0]!.includes("Verbatim <host> & {{user}}."));
   const meta = () => chats.getById(chat.id).then((row) => JSON.parse(row!.metadata));
   assert.equal((await meta()).gameSessionStatus, "active");
+  assert.equal((await meta()).gameSetupConfig.combatDirector, true, "room fights always use the shared director");
   assert.equal((await meta()).gameActiveState, "dialogue");
   assert.ok(
     prompts[0]!.includes("Allowed characterCards names: Reviewed Host, Rowan"),
@@ -235,7 +236,7 @@ try {
   );
   assert.deepEqual(introExtra.multiplayerActor, { id: null, name: "GM", role: "gm" });
   {
-    const { applyRoomGameItemHeld, roomItemControl } =
+    const { applyRoomGameItemHeld, roomItemControl, roomGearExchangeHeld } =
       await import("../../../packages/server/src/services/multiplayer/game-items.js");
     const { createMultiplayerRoomStore } =
       await import("../../../packages/server/src/services/multiplayer/room-store.js");
@@ -346,6 +347,54 @@ try {
     );
     assert.deepEqual(await current("maps"), hostStack);
     assert.deepEqual(await current("chain"), hostChain, "guest edits never release another player's bindings");
+    await store.change((current) => {
+      current.round = {
+        id: "round_fixture",
+        phase: "collecting",
+        requiredParticipantIds: current.participants.map((p) => p.id),
+        submissions: {},
+        number: 2,
+        resolutionId: null,
+      };
+    });
+    const exchange = async (id: string, gift: Extract<MultiplayerAction, { type: "gear-response" | "gear-offer" }>) => {
+      const { metadata } = await store.read();
+      return store.change((current, _chats, _chat, tx) =>
+        roomGearExchangeHeld(tx, bagChat.id, current, metadata, id, gift, book),
+      );
+    };
+    const gift = {
+      type: "gear-offer",
+      version: roomItemControl(ring).version,
+      operationId: "give_gear",
+      sequence: 2,
+      roundId: "round_fixture",
+      recipientId: second.id,
+      count: 1,
+    } as const;
+    await exchange("guest_fixture", gift);
+    assert.deepEqual(await current("ring"), ring, "offering does not move gear");
+    const offerId = (await store.read()).room.round!.offers![0]!.id;
+    const accept = {
+      type: "gear-response",
+      operationId: "receive_gear",
+      roundId: "round_fixture",
+      sequence: 3,
+      offerId,
+      accept: true,
+    } as const;
+    await assert.rejects(exchange("host_fixture", accept), /stale-action/);
+    await assert.rejects(exchange("guest_fixture", accept), /stale-action/);
+    const unchanged = await readStacks();
+    await chats.patchMetadata(bagChat.id, {
+      gameInventory: unchanged.map((s) => (s.id === "ring" ? { ...s, truly: "gear/curse" } : s)),
+    });
+    await assert.rejects(exchange(second.id, accept), /stale-action/, "a disguised replacement requires a fresh offer");
+    await chats.patchMetadata(bagChat.id, { gameInventory: unchanged });
+    await exchange(second.id, accept);
+    assert.equal((await current("ring")).holder, "Sage");
+    await assert.rejects(exchange(second.id, accept), /stale-action/);
+    assert.deepEqual(await current("chain"), hostChain);
   }
   // A room game made before MRPG plays Legacy sheets: each check reads its own participant's card.
   const legacySetup = { ...((await meta()).gameSetupConfig as Record<string, unknown>), marinaraClasses: false };
