@@ -88,6 +88,7 @@ import {
   readGameInventoryTurn,
   rulesetLiveStatesSchema,
   applyContextMessageLimitWithPins,
+  steppedLimitFloor,
   isMessagePinnedToContext,
   normalizeMessageMarkPatch,
   normalizeGroupChatMode,
@@ -140,6 +141,7 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createChatsStorage,
+  exclusiveMemoryRecallPatch,
   InvalidMessageCursorError,
   RoleplayInterruptionConflictError,
   readRoleplayInterruption,
@@ -277,6 +279,7 @@ import {
   parseGameStateRow,
   readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
+  chatHistoryDropStep,
 } from "./generate/generate-route-utils.js";
 import {
   filterGameInternalAgentIds,
@@ -1199,6 +1202,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               entries: plannedEntries,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
+              historyDropStep: chatHistoryDropStep(latestMeta),
             })
           : null;
       checkAborted();
@@ -2331,16 +2335,20 @@ export async function chatsRoutes(app: FastifyInstance) {
           : {}),
       });
       if (
-        Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
-        typeof incoming.hideSummarisedMessages === "boolean"
+        (Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
+          typeof incoming.hideSummarisedMessages === "boolean") ||
+        Object.prototype.hasOwnProperty.call(incoming, "historyDropStep") ||
+        Object.prototype.hasOwnProperty.call(incoming, "advancedMemory") ||
+        Object.prototype.hasOwnProperty.call(incoming, "enableMemoryRecall")
       ) {
         const updated = await storage.patchMetadata(
           req.params.id,
           async (freshMeta) => ({
             ...mergeIncoming(freshMeta),
+            // Hide against the settings as storage saves them: turning on Memory Recall turns Advanced Memory off.
             ...(await summaryHidingPatch(storage, req.params.id, freshMeta, {
               ...freshMeta,
-              ...mergeIncoming(freshMeta),
+              ...exclusiveMemoryRecallPatch(freshMeta, mergeIncoming(freshMeta)),
             })),
           }),
           // Hiding and showing rewrite the entries' hidden ids, so the updater reads them and the reply carries them.
@@ -3348,8 +3356,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       { userName, characterNames },
       {
         embeddingSource,
-        readBehindMessageCount:
-          typeof contextMessageLimit === "number" && contextMessageLimit > 0 ? contextMessageLimit : undefined,
+        readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatHistoryDropStep(chatMeta, chat.mode)),
       },
     );
     return { rebuilt };
@@ -4448,10 +4455,22 @@ export async function chatsRoutes(app: FastifyInstance) {
           if (chatMode === "roleplay") filteredMessages = capSummarizedHistory(filteredMessages, chatMeta).messages;
           const promptIdleDuration = resolvePromptIdleDuration(filteredMessages);
 
+          // Peek shows only what is sent: trailing replies stand for a regenerate, which takes them out before the
+          // message limit, so the limit counts the same messages a live regenerate does.
+          let historyEnd = filteredMessages.length;
+          while (historyEnd > 0 && filteredMessages[historyEnd - 1]!.role === "assistant") historyEnd--;
+          const trailingReplies = filteredMessages.slice(historyEnd);
+          filteredMessages = filteredMessages.slice(0, historyEnd);
+
           // Apply context message limit
           const contextLimit = chatMeta.contextMessageLimit as number | null;
           if (contextLimit && contextLimit > 0 && filteredMessages.length > contextLimit) {
-            filteredMessages = applyContextMessageLimitWithPins(filteredMessages, contextLimit);
+            filteredMessages = applyContextMessageLimitWithPins(
+              filteredMessages,
+              contextLimit,
+              undefined,
+              chatHistoryDropStep(chatMeta, chatMode),
+            );
           }
 
           const mappedMessages = filteredMessages.map((m: any) => ({
@@ -4541,7 +4560,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               })
             : undefined;
           // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
-          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
+          const firstDroppedReplyId: unknown = trailingReplies[0]?.id ?? filteredMessages[mappedMessages.length]?.id;
           const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
           // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
           const peekLoreSwipeOverride = peekRegenerateMessageId
@@ -5037,6 +5056,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaPoolsLive,
             liveCharacterPoolKeys,
             chatMessages: mappedMessages,
+            historyDropStep: chatHistoryDropStep(chatMeta, chatMode),
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
             chatSummaryReaders: activeChatSummaryReaders,

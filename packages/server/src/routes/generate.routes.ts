@@ -754,6 +754,7 @@ import {
   claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
   planSummaryEntryHiding,
+  chatHistoryDropStep,
   selectAutomaticRoleplaySummary,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
@@ -970,7 +971,12 @@ import {
   resolveGenerationProviderRuntime,
   resolveReasoningMacroValue,
 } from "../services/generation/provider-generation-runtime.js";
-import { applyContextMessageLimitWithPins, supportsNativeToolCalls } from "@marinara-engine/shared";
+import {
+  applyContextMessageLimitWithPins,
+  normalizeHistoryDropStep,
+  steppedLimitFloor,
+  supportsNativeToolCalls,
+} from "@marinara-engine/shared";
 import { planGameToolCalls } from "../services/generation/game-tool-planning.js";
 import { extractLeadingGmPlanning, stripStrayRuleLines } from "../services/game/gm-planning.js";
 import {
@@ -2572,13 +2578,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       // Context message limit (from chat metadata, off by default)
       const lorebookKeeperSettings = getLorebookKeeperSettings(chatMeta);
       const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
+      // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
+      const historyDropStep = advancedMemoryEnabled ? 1 : normalizeHistoryDropStep(chatMeta.historyDropStep);
       if (
         !advancedMemoryEnabled &&
         contextMessageLimit &&
         contextMessageLimit > 0 &&
         chatMessages.length > contextMessageLimit
       ) {
-        chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit);
+        chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
       }
       const pastReasoning = collectPastReasoningMetadata(
         chatMessages,
@@ -4406,6 +4414,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             })(),
             chatMessages: mappedMessages,
+            historyDropStep,
             lorebookScanMessages: toLorebookScanMessages(),
             chatSummary: activeChatSummary,
             chatSummaryReaders,
@@ -4559,6 +4568,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,
             contextMessageLimit,
+            historyDropStep,
             chatMessages,
             finalMessages,
             abortSignal: generationSignal,
@@ -6537,6 +6547,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messages: limitPastReasoningMetadata(messages, chatMeta),
                     policy: { ...modelAccessPolicy, effectiveMaxContext },
                     maxTokens,
+                    historyDropStep,
                   }).messages,
                 onHistoryLeftOut: (messages) => memoryRecallLeftOutHistory.push(...messages),
               };
@@ -10263,6 +10274,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               maxTokens,
               tools: gameToolConnection ? undefined : responderToolDefs,
               keepLatestUserTurn: true,
+              historyDropStep,
             });
             finalPromptSent = fit.messages;
             effectiveMaxTokensForSend = fit.maxTokensForSend;
@@ -10413,6 +10425,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
             // newest turn either.
             ...(advancedMemoryEnabled ? { preserveContext: true } : { keepLatestUserTurn: true }),
+            historyDropStep,
             localPriority: "reply",
             model: conn.model,
             temperature,
@@ -10494,6 +10507,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     model: conn.model,
                     preserveContext: advancedMemoryEnabled,
                     keepLatestUserTurn: !advancedMemoryEnabled,
+                    historyDropStep,
                     temperature,
                     maxTokens: effectiveMaxTokensForSend,
                     maxContext: maxContextForSend,
@@ -14423,6 +14437,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     entries: existingEntriesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
+                    historyDropStep: chatHistoryDropStep(latestMetaBeforeSummaryHide),
                   })
                 : null;
             if (autoHidePlan && autoHidePlan.allIds.length > 0) {
@@ -17354,8 +17369,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               { userName: personaName, characterNames: charNameMap },
               {
                 embeddingSource: memoryRecallEmbeddingSource,
-                readBehindMessageCount:
-                  typeof contextMessageLimit === "number" && contextMessageLimit > 0 ? contextMessageLimit : undefined,
+                readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }
