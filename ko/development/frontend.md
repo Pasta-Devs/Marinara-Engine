@@ -206,7 +206,6 @@ Roleplay 모드의 장면과 세계 컨텍스트를 담습니다.
 | `useCreateAgent()` | Mutation | 사용자 지정 에이전트 만들기 |
 | `useUpdateAgent()` | Mutation | 에이전트 설정 수정 |
 | `useDeleteAgent()` | Mutation | 에이전트 삭제 |
-| `useUpdateAgentByType()` | Mutation | 에이전트 종류를 기준으로 설정 수정 |
 
 ### 생성 훅(`use-generate.ts`)
 

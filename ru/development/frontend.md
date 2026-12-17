@@ -206,7 +206,6 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 | `useCreateAgent()`   | Mutation | Создать своего агента             |
 | `useUpdateAgent()`   | Mutation | Обновить настройки агента            |
 | `useDeleteAgent()`   | Mutation | Удалить агента                    |
-| `useUpdateAgentByType()` | Mutation | Обновить настройки агента по его типу |
 
 ### Хук генерации (`use-generate.ts`)
 

@@ -206,7 +206,6 @@ Roleplay मोड के लिए सीन और दुनिया का �
 | `useCreateAgent()`   | Mutation | कस्टम एजेंट बनाना               |
 | `useUpdateAgent()`   | Mutation | एजेंट कॉन्फ़िग अपडेट करना        |
 | `useDeleteAgent()`   | Mutation | एजेंट मिटाना                    |
-| `useUpdateAgentByType()` | Mutation | एजेंट टाइप के हिसाब से कॉन्फ़िग अपडेट करना |
 
 ### जेनरेशन हुक (`use-generate.ts`)
 
