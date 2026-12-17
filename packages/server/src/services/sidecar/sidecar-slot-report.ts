@@ -17,11 +17,11 @@ import {
   getGpuProbe,
   getMeasuredProcessBytes,
   resolveSharedDevice,
-} from "./sidecar-footprint.js";
+} from "../../platform/local-models/sidecar-footprint.js";
 import { sidecarModelService } from "./sidecar-model.service.js";
-import { sidecarProcessService } from "./sidecar-process.service.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
-import { decisionProcessService } from "./decision-process.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
+import { utilitySidecarService } from "../../platform/local-models/utility-sidecar.service.js";
+import { decisionProcessService } from "../../platform/local-models/decision-process.service.js";
 import { decisionSidecarSettings, installedDecisionModel } from "../decision/decision-slots.js";
 
 /**

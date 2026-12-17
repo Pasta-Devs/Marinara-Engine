@@ -24,21 +24,21 @@ import type {
 } from "@marinara-engine/shared";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { extractArchive } from "../../platform/archive.js";
+import { extractArchive } from "../archive.js";
 import {
   LLAMA_CPP_RUNTIME_MANIFEST,
   getLlamaRuntimeManifestEntry,
   type RuntimeManifestAsset,
-} from "./runtime-integrity-manifest.js";
+} from "../../services/sidecar/runtime-integrity-manifest.js";
 import {
   buildPreferredRuntimeVariants,
   formatRuntimePreference,
   isVariantCompatibleWithPreference,
   type GpuVendor,
   type RuntimeCapabilities,
-} from "./sidecar-runtime-selection.js";
+} from "../../services/sidecar/sidecar-runtime-selection.js";
 import { isSidecarSystemLlamaPreferred } from "../../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);

@@ -9,11 +9,11 @@ import { existsSync, rmSync, statSync } from "node:fs";
 import { totalmem } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { dataPath } from "../../../platform/data-layout.js";
-import { resolveOnnxRuntimeBindingPath } from "../../local-embedder.js";
-import { downloadFileWithProgress, isAbortError, retry } from "../../sidecar/sidecar-download.js";
-import { getHostCapabilities } from "../../../platform/host.js";
+import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../data-layout.js";
+import { resolveOnnxRuntimeBindingPath } from "../../services/local-embedder.js";
+import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
+import { getHostCapabilities } from "../host.js";
 
 export const AVATAR_EMOTION_MODEL_ID = "Horizon-Labs/multilingual-emotions-small";
 export const AVATAR_EMOTION_MODEL_REVISION = "1bc9627f189e5aa08b00cf525c3c86052067b81e";

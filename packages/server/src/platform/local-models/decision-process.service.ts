@@ -19,9 +19,9 @@ import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
-import { askNoulQuestions } from "../decision/system-one.client.js";
+import { askNoulQuestions } from "../../services/decision/system-one.client.js";
 import {
   artifactSnapshotPath,
   decisionRuntimeInstalled,
@@ -30,12 +30,12 @@ import {
 } from "./decision-runtime.service.js";
 import { configuredCudaIndex, preflightDecisionModel } from "./decision-preflight.js";
 import { getMeasuredProcessBytes } from "./sidecar-footprint.js";
-import { localModelManager, type LocalModelPlacement } from "./local-model-manager.js";
+import { localModelManager, type LocalModelPlacement } from "../../services/sidecar/local-model-manager.js";
 import { decisionServerInstall, type DecisionServerInstall } from "./decision-server-runtimes.js";
 import { DecisionSystemOneShim, type DecisionShimMode } from "./decision-systemone-shim.js";
 import { availableParallelism } from "node:os";
 import { sleep } from "../../utils/sleep.js";
-import { allocateLoopbackPort } from "../../platform/process.js";
+import { allocateLoopbackPort } from "../process.js";
 
 const LOG_PATH = dataPath(getDataDir(), "decisionRuntime", "server.log");
 /** Loading 4.5 GB of weights and building the LoRA takes a while on a cold cache. */

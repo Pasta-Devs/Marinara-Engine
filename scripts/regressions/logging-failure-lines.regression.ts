@@ -84,9 +84,9 @@ assert.doesNotMatch(decisionDefault, /cannot serve decisions/u, "the slot writes
 const { runWithRootLogContext } = await import("../../packages/server/src/lib/log-context.js");
 const { getLogContext } = await import("../../packages/server/src/lib/log-context.js");
 const { decisionProcessService } =
-  await import("../../packages/server/src/services/sidecar/decision-process.service.js");
+  await import("../../packages/server/src/platform/local-models/decision-process.service.js");
 const { utilitySidecarService } =
-  await import("../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../packages/server/src/platform/local-models/utility-sidecar.service.js");
 const startContexts: Array<string | undefined> = [];
 const decisionStarter = decisionProcessService as unknown as { start: () => Promise<string | null> };
 const utilityStarter = utilitySidecarService as unknown as { start: () => Promise<void> };

@@ -18,7 +18,7 @@ import type {
   MemoryRecallEmbeddingInputType,
   MemoryRecallEmbeddingSource,
 } from "./memory-recall.js";
-import { pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
+import { pictureEmbeddingContent } from "../platform/local-models/builtin-embedding.service.js";
 import { localModels } from "./sidecar/local-models.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";

@@ -15,10 +15,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parentPort, workerData } from "node:worker_threads";
 import { BUILTIN_TTS_ESPEAK_LANGUAGE } from "@marinara-engine/shared";
-import { JapaneseG2P, type JaTokenizer } from "./tts-g2p/ja.js";
-import { ChineseG2P } from "./tts-g2p/zh.js";
-import { prepareKokoroText } from "./tts-g2p/kokoro-text.js";
-import { CHUNK_CHARS, CJK_CHUNK_CHARS, chunkText, toPhonemes, type Phonemize } from "./builtin-tts-text.js";
+import { JapaneseG2P, type JaTokenizer } from "../../services/sidecar/tts-g2p/ja.js";
+import { ChineseG2P } from "../../services/sidecar/tts-g2p/zh.js";
+import { prepareKokoroText } from "../../services/sidecar/tts-g2p/kokoro-text.js";
+import {
+  CHUNK_CHARS,
+  CJK_CHUNK_CHARS,
+  chunkText,
+  toPhonemes,
+  type Phonemize,
+} from "../../services/sidecar/builtin-tts-text.js";
 
 interface BuiltinTtsWorkerData {
   /** transformers.js localModelPath: the folder that holds `modelId`. */

@@ -4,10 +4,10 @@ import { dirname } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline as streamPipeline } from "node:stream/promises";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
-import { sanitizeApiError } from "../llm/base-provider.js";
-import { USER_AGENT } from "./sidecar-fetch.js";
+import { sanitizeApiError } from "../../services/llm/base-provider.js";
+import { USER_AGENT } from "../../services/sidecar/sidecar-fetch.js";
 
-export { fetchJson, isAbortError, retry } from "./sidecar-fetch.js";
+export { fetchJson, isAbortError, retry } from "../../services/sidecar/sidecar-fetch.js";
 
 export interface DownloadFileOptions {
   url: string;

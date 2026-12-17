@@ -27,18 +27,18 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
-import { allocateLoopbackPort } from "../../platform/process.js";
+import { allocateLoopbackPort } from "../process.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
-import { localModelManager } from "./local-model-manager.js";
-import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
-import { stopSlotProcess } from "./slot-process.js";
+import { localModelManager } from "../../services/sidecar/local-model-manager.js";
+import { buildLlamaArgs, buildLlamaStartupPlans } from "../../services/sidecar/sidecar-launch-plan.js";
+import { stopSlotProcess } from "../../services/sidecar/slot-process.js";
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
-import { getHostCapabilities } from "../../platform/host.js";
+import { getHostCapabilities } from "../host.js";
 import { sleep } from "../../utils/sleep.js";
 
 const EMBEDDING_DIR = dataPath(getDataDir(), "models", "builtin-embedding");

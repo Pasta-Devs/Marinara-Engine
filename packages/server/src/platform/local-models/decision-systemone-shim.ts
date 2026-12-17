@@ -31,7 +31,7 @@ import {
   spreadLetters,
   type Question,
   type Reader,
-} from "./decision-systemone-letters.js";
+} from "../../services/sidecar/decision-systemone-letters.js";
 
 export type DecisionShimMode =
   { kind: "letters"; temperature: number; knockoutTemperature: number } | { kind: "text-state" };

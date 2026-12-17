@@ -22,7 +22,7 @@ const { ChineseG2P, numberToChinese, syllableToIpa } =
   await import("../../../packages/server/src/services/sidecar/tts-g2p/zh.js");
 const { JapaneseG2P, numberToKana } = await import("../../../packages/server/src/services/sidecar/tts-g2p/ja.js");
 const { normalizeBuiltinTtsVoice } =
-  await import("../../../packages/server/src/services/sidecar/builtin-tts.service.js");
+  await import("../../../packages/server/src/platform/local-models/builtin-tts.service.js");
 const { recommendedBuiltinTtsModel, BUILTIN_TTS_VOICES, BUILTIN_TTS_ESPEAK_LANGUAGE } =
   await import("../../../packages/shared/src/types/builtin-tts.js");
 
