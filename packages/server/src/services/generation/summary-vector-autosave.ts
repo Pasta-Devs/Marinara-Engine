@@ -1,4 +1,3 @@
-import { AsyncResource } from "node:async_hooks";
 import { normalizeAdvancedMemorySettings, normalizeChatSummaryEntries } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -99,7 +98,9 @@ function schedule(chatId: string): void {
   jobs.set(chatId, job);
   if (job.timer) clearTimeout(job.timer);
   if (job.running) job.dirty = true;
-  job.timer = setTimeout(() => run(chatId), SAVE_DELAY_MS);
+  // A save notifies from its writer's async context; a timer started there would make the job's transactions nested.
+  const startTimer = () => setTimeout(() => run(chatId), SAVE_DELAY_MS);
+  job.timer = activeDb ? activeDb._fileStore.outsideTransaction(startTimer) : startTimer();
 }
 
 /** Whether a save of this chat's summaries is still waiting to be vectorized. */
@@ -129,9 +130,7 @@ export async function summaryVectorAutosaveSettled(chatId?: string): Promise<voi
  */
 export function startSummaryVectorAutosave(db: DB): () => Promise<void> {
   activeDb = db;
-  // Bound here, outside any transaction: a save notifies from its writer's async context, and a timer started there
-  // would make the job's own transactions look nested in the file-backed store.
-  const unsubscribe = onSummaryEntriesChanged(AsyncResource.bind(schedule));
+  const unsubscribe = onSummaryEntriesChanged(schedule);
   return async () => {
     unsubscribe();
     for (const job of jobs.values()) if (job.timer) clearTimeout(job.timer);
