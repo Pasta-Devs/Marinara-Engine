@@ -460,16 +460,16 @@ Serwerowa część pakietu nie działa bezpośrednio z `DATA_DIR/capability-pack
 - **Zachowywane wersje.** `versions/<id>` przechowuje bieżącą wersję i `previousVersion`, którą przywraca wycofanie, gdy nowe środowisko serwerowe nie wystartuje. Starsze wersje oraz wersja, z której wycofano nieudaną aktualizację, są usuwane po udanej aktywacji lub aktualizacji oraz przy starcie. Pakiet, którego aktualizacja czeka na restart (`restart-required`) albo którego środowisko uruchomieniowe jeszcze nie wystartowało (`readiness: "pending"`), zachowuje wszystkie wersje, dopóki nie wystartuje.
 - **Nigdy nieusuwane:** dane pakietów (foldery takie jak `DATA_DIR/package-data/<id>` i `DATA_DIR/long-term-memory` oraz tabele pakietu w `storage`), czaty, ustawienia, `installed.json`, decyzje o aktualizacjach, foldery `.install-*` oraz foldery w `versions/` dla identyfikatorów, których nie ma w rejestrze. Odinstalowanie nadal usuwa kod pakietu i zachowuje jego dane.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: pliki pakietu i trasy webowe
+### Capability API 1.866: pliki pakietu i trasy webowe
 
 Serwerowa część pakietu dostaje `activate(context)`. Trzy elementy kontekstu dają pakietowi własny serwer i folder danych Engine: `context.app` to instancja Fastify, `context.dataDir` to ścieżka folderu danych, a `context.api.registerPrivilegedRoutes(plugin, { prefix })` przyjmuje plugin Fastify. Nadal działają i starsze pakiety mogą dalej z nich korzystać. Wiążą jednak pakiet z Node i Fastify, których natywna aplikacja nie będzie mieć (#10605), dlatego nowy kod korzysta z dwóch elementów, które przyjmują i zwracają tylko wartości ze standardów webowych:
 
 - `api.files`: własny folder pakietu, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: trasy na standardowych obiektach `Request` i `Response`.
 
-Starsze wersje Engine nie mają żadnego z nich. Sprawdź `typeof api.registerRoutes === "function"` i `api.files`, a wersję 1.865 deklaruj tylko wtedy, gdy pakiet bez nich nie działa. Engine nadal ustawia `process.env.DATA_DIR` dla narzędzi Engine, które pakiet dołącza.
+Starsze wersje Engine nie mają żadnego z nich. Sprawdź `typeof api.registerRoutes === "function"` i `api.files`, a wersję 1.866 deklaruj tylko wtedy, gdy pakiet bez nich nie działa. Engine nadal ustawia `process.env.DATA_DIR` dla narzędzi Engine, które pakiet dołącza.
 
 ```js
 export async function activate({ api }) {
@@ -523,9 +523,9 @@ Metoda zgłasza błąd dla ścieżki, która jest bezwzględna, ma pustą częś
 
 #### Przenoszenie plików ze starego folderu
 
-`api.files.adoptLegacyFolder(folder, { into })` jeden raz kopiuje do własnego folderu pakietu folder, w którym pakiet trzymał pliki przed 1.865. `folder` jest względny wobec folderu danych, na przykład `long-term-memory`. `into` to folder wewnątrz folderu pakietu; bez tego argumentu jego najwyższy poziom.
+`api.files.adoptLegacyFolder(folder, { into })` jeden raz kopiuje do własnego folderu pakietu folder, w którym pakiet trzymał pliki przed 1.866. `folder` jest względny wobec folderu danych, na przykład `long-term-memory`. `into` to folder wewnątrz folderu pakietu; bez tego argumentu jego najwyższy poziom.
 
-1. Wpisz folder do `legacyDataFolders` w manifeście (najwyżej 8 wpisów, nazwy połączone znakiem `/`). Manifest, który zawiera choć jeden wpis, deklaruje capability API 1.865.
+1. Wpisz folder do `legacyDataFolders` w manifeście (najwyżej 8 wpisów, nazwy połączone znakiem `/`). Manifest, który zawiera choć jeden wpis, deklaruje capability API 1.866.
 2. Wywołaj `adoptLegacyFolder` w `activate()`, zanim pakiet odczyta lub zapisze swoje pliki, i przełącz odczyty i zapisy pakietu na `api.files`.
 
 Wywołanie zwraca `{ status, files, bytes, skipped }`:

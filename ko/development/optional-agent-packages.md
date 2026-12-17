@@ -462,16 +462,16 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 - **보관 버전.** `versions/<id>`는 현재 버전과, 새 서버 런타임이 시작에 실패할 때 롤백으로 복원하는 `previousVersion`을 보관합니다. 그보다 오래된 버전과, 업데이트에 실패해 롤백된 새 버전은 활성화나 업데이트가 성공한 뒤와 시작할 때 삭제됩니다. 업데이트가 다시 시작을 기다리는 패키지(`restart-required`)나 런타임이 아직 시작되지 않은 패키지(`readiness: "pending"`)는 시작될 때까지 모든 버전을 보관합니다.
 - **절대 삭제하지 않는 것:** 패키지 데이터(`DATA_DIR/package-data/<id>`, `DATA_DIR/long-term-memory` 같은 폴더와 `storage` 안의 패키지 테이블), 채팅, 설정, `installed.json`, 업데이트 결정, `.install-*` 폴더, 레지스트리에 없는 ID의 `versions/` 폴더. 제거할 때도 여전히 패키지 코드만 지우고 데이터는 유지합니다.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: 패키지 파일과 웹 라우트
+### Capability API 1.866: 패키지 파일과 웹 라우트
 
 패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Engine 자체의 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 Fastify 인스턴스이고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 네이티브 앱에는 둘 다 없습니다(#10605). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
 
 - `api.files`: 패키지 전용 폴더인 `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: 표준 `Request`와 `Response`로 동작하는 라우트.
 
-이전 Engine에는 둘 다 없습니다. `typeof api.registerRoutes === "function"`과 `api.files`를 확인하고, 이 멤버 없이는 패키지가 동작하지 않을 때만 1.865를 선언하세요. Engine은 패키지가 번들에 넣은 Engine 유틸리티를 위해 계속 `process.env.DATA_DIR`을 설정합니다.
+이전 Engine에는 둘 다 없습니다. `typeof api.registerRoutes === "function"`과 `api.files`를 확인하고, 이 멤버 없이는 패키지가 동작하지 않을 때만 1.866를 선언하세요. Engine은 패키지가 번들에 넣은 Engine 유틸리티를 위해 계속 `process.env.DATA_DIR`을 설정합니다.
 
 ```js
 export async function activate({ api }) {
@@ -525,9 +525,9 @@ export async function activate({ api }) {
 
 #### 이전 폴더에서 파일 옮기기
 
-`api.files.adoptLegacyFolder(folder, { into })`는 패키지가 1.865 이전에 파일을 두던 폴더를 패키지 전용 폴더로 한 번 복사합니다. `folder`는 데이터 폴더 기준의 상대 경로이며, 예를 들어 `long-term-memory`입니다. `into`는 패키지 폴더 안의 폴더이며, 생략하면 그 최상위입니다.
+`api.files.adoptLegacyFolder(folder, { into })`는 패키지가 1.866 이전에 파일을 두던 폴더를 패키지 전용 폴더로 한 번 복사합니다. `folder`는 데이터 폴더 기준의 상대 경로이며, 예를 들어 `long-term-memory`입니다. `into`는 패키지 폴더 안의 폴더이며, 생략하면 그 최상위입니다.
 
-1. 매니페스트의 `legacyDataFolders`에 폴더를 적습니다(최대 8개, 이름은 `/`로 연결). 항목이 하나라도 있는 매니페스트는 Capability API 1.865를 선언합니다.
+1. 매니페스트의 `legacyDataFolders`에 폴더를 적습니다(최대 8개, 이름은 `/`로 연결). 항목이 하나라도 있는 매니페스트는 Capability API 1.866를 선언합니다.
 2. 패키지가 파일을 읽거나 쓰기 전에 `activate()`에서 `adoptLegacyFolder`를 호출하고, 패키지의 읽기와 쓰기를 `api.files`로 바꿉니다.
 
 호출은 `{ status, files, bytes, skipped }`를 반환합니다.

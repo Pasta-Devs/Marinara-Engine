@@ -459,16 +459,16 @@ Engineは、`GET /api/capability-packages/:id/documentation?guide=overview`で�
 - **残すバージョン。** `versions/<id>`には、現在のバージョンと`previousVersion`が残ります。後者は、新しいサーバーランタイムが起動に失敗したときにロールバックで戻すバージョンです。それより古いバージョンと、失敗してロールバックされたアップデートのバージョンは、有効化かアップデートが成功した後と起動時に削除されます。アップデートが再起動待ちのパッケージ(`restart-required`)や、ランタイムがまだ起動していないパッケージ(`readiness: "pending"`)は、起動するまですべてのバージョンを残します。
 - **削除されないもの:** パッケージのデータ(`DATA_DIR/package-data/<id>`や`DATA_DIR/long-term-memory`などのフォルダーや、`storage`内のパッケージのテーブル)、チャット、設定、`installed.json`、アップデートの判断、`.install-*`フォルダー、レジストリーにないIDの`versions/`フォルダー。アンインストールでは、これまでどおりパッケージのコードが削除され、データは残ります。
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: パッケージのファイルとWebルート
+### Capability API 1.866: パッケージのファイルとWebルート
 
 パッケージのサーバー側は`activate(context)`を受け取ります。コンテキストのうち3つのメンバーは、Engine自身のサーバーとデータフォルダーをパッケージに渡します。`context.app`はFastifyのインスタンス、`context.dataDir`はデータフォルダーのパスで、`context.api.registerPrivilegedRoutes(plugin, { prefix })`はFastifyのプラグインを受け取ります。これらは引き続き動作し、古いパッケージはそのまま使い続けられます。ただし、パッケージをNodeとFastifyに縛り付けてしまい、ネイティブアプリにはそのどちらもありません(#10605)。そのため新しいコードでは、Web標準の値だけを受け取り、返す次の2つのメンバーを使います。
 
 - `api.files`: パッケージ専用のフォルダー、`DATA_DIR/package-data/<package id>`。
 - `api.registerRoutes(routes, { prefix })`: 標準の`Request`と`Response`で動くルート。
 
-古いEngineにはどちらもありません。`typeof api.registerRoutes === "function"`と`api.files`を確認し、これらがないとパッケージが動かない場合にだけ1.865を宣言してください。Engineは、パッケージがバンドルするEngineのユーティリティーのために、引き続き`process.env.DATA_DIR`を設定します。
+古いEngineにはどちらもありません。`typeof api.registerRoutes === "function"`と`api.files`を確認し、これらがないとパッケージが動かない場合にだけ1.866を宣言してください。Engineは、パッケージがバンドルするEngineのユーティリティーのために、引き続き`process.env.DATA_DIR`を設定します。
 
 ```js
 export async function activate({ api }) {
@@ -522,9 +522,9 @@ export async function activate({ api }) {
 
 #### 古いフォルダーからのファイルの移行
 
-`api.files.adoptLegacyFolder(folder, { into })`は、1.865より前にパッケージがファイルを置いていたフォルダーを、パッケージ専用のフォルダーに一度だけコピーします。`folder`はデータフォルダーからの相対パスで、たとえば`long-term-memory`です。`into`はパッケージのフォルダー内のフォルダーで、省略時はその最上位です。
+`api.files.adoptLegacyFolder(folder, { into })`は、1.866より前にパッケージがファイルを置いていたフォルダーを、パッケージ専用のフォルダーに一度だけコピーします。`folder`はデータフォルダーからの相対パスで、たとえば`long-term-memory`です。`into`はパッケージのフォルダー内のフォルダーで、省略時はその最上位です。
 
-1. マニフェストの`legacyDataFolders`にフォルダーを記載します(最大8件、名前は`/`でつなぎます)。1件でも記載したマニフェストは、Capability API 1.865を宣言することになります。
+1. マニフェストの`legacyDataFolders`にフォルダーを記載します(最大8件、名前は`/`でつなぎます)。1件でも記載したマニフェストは、Capability API 1.866を宣言することになります。
 2. パッケージがファイルを読み書きする前に、`activate()`内で`adoptLegacyFolder`を呼び出し、パッケージの読み書きを`api.files`に切り替えます。
 
 呼び出しは`{ status, files, bytes, skipped }`を返します。

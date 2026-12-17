@@ -458,16 +458,16 @@ O servidor de um pacote não roda a partir de `DATA_DIR/capability-packages/vers
 - **Versões mantidas.** `versions/<id>` mantém a versão atual e a `previousVersion`, que o rollback restaura quando um tempo de execução novo do servidor não consegue iniciar. As versões mais antigas, e uma versão da qual uma atualização com falha foi revertida, são excluídas depois que uma ativação ou uma atualização dá certo e na inicialização. Um pacote cuja atualização espera um reinício (`restart-required`), ou cujo tempo de execução ainda não iniciou (`readiness: "pending"`), mantém todas as versões até ter iniciado.
 - **Nunca excluídos:** os dados dos pacotes (pastas como `DATA_DIR/package-data/<id>` e `DATA_DIR/long-term-memory`, e as tabelas do pacote em `storage`), os chats, as configurações, `installed.json`, as decisões de atualização, as pastas `.install-*` e as pastas de `versions/` de ids que não estão no registro. A desinstalação continua removendo o código do pacote e mantendo os dados dele.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: arquivos do pacote e rotas web
+### Capability API 1.866: arquivos do pacote e rotas web
 
 A metade de servidor de um pacote recebe `activate(context)`. Três membros do contexto entregam ao pacote o próprio servidor e a pasta de dados do Engine: `context.app` é a instância do Fastify, `context.dataDir` é o caminho da pasta de dados, e `context.api.registerPrivilegedRoutes(plugin, { prefix })` recebe um plugin do Fastify. Eles continuam funcionando, e pacotes mais antigos podem continuar usando-os. Mas eles prendem o pacote ao Node e ao Fastify, que o app nativo não terá (#10605), então o código novo usa dois membros que recebem e retornam apenas valores dos padrões da web:
 
 - `api.files`: a pasta do próprio pacote, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: rotas sobre `Request` e `Response` padrão.
 
-Engines mais antigos não têm nenhum dos dois. Verifique `typeof api.registerRoutes === "function"` e `api.files`, e declare 1.865 só quando o pacote não funcionar sem eles. O Engine continua definindo `process.env.DATA_DIR` para os utilitários do Engine que um pacote inclui.
+Engines mais antigos não têm nenhum dos dois. Verifique `typeof api.registerRoutes === "function"` e `api.files`, e declare 1.866 só quando o pacote não funcionar sem eles. O Engine continua definindo `process.env.DATA_DIR` para os utilitários do Engine que um pacote inclui.
 
 ```js
 export async function activate({ api }) {
@@ -521,9 +521,9 @@ Um método lança um erro para um caminho absoluto, com uma parte vazia, `.` ou 
 
 #### Mover arquivos de uma pasta antiga
 
-`api.files.adoptLegacyFolder(folder, { into })` copia uma vez, para a pasta do próprio pacote, uma pasta onde o pacote guardava seus arquivos antes da 1.865. `folder` é relativo à pasta de dados, como `long-term-memory`. `into` é uma pasta dentro da pasta do pacote; quando omitido, o nível mais alto dela.
+`api.files.adoptLegacyFolder(folder, { into })` copia uma vez, para a pasta do próprio pacote, uma pasta onde o pacote guardava seus arquivos antes da 1.866. `folder` é relativo à pasta de dados, como `long-term-memory`. `into` é uma pasta dentro da pasta do pacote; quando omitido, o nível mais alto dela.
 
-1. Liste a pasta em `legacyDataFolders` no manifesto (no máximo 8 entradas, nomes unidos por `/`). Um manifesto que lista alguma declara a capability API 1.865.
+1. Liste a pasta em `legacyDataFolders` no manifesto (no máximo 8 entradas, nomes unidos por `/`). Um manifesto que lista alguma declara a capability API 1.866.
 2. Chame `adoptLegacyFolder` em `activate()` antes que o pacote leia ou grave seus arquivos, e mude as leituras e gravações do pacote para `api.files`.
 
 A chamada retorna `{ status, files, bytes, skipped }`:

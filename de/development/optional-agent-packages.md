@@ -467,16 +467,16 @@ Ein Paket-Server läuft nicht direkt aus `DATA_DIR/capability-packages/versions/
 - **Behaltene Versionen.** `versions/<id>` behält die aktuelle Version und `previousVersion`, die der Rollback wiederherstellt, wenn eine neue Server-Laufzeit nicht startet. Ältere Versionen und eine Version, von der ein fehlgeschlagenes Update zurückgerollt wurde, werden nach einer erfolgreichen Aktivierung oder einem erfolgreichen Update sowie beim Start gelöscht. Ein Paket, dessen Update auf einen Neustart wartet (`restart-required`) oder dessen Laufzeit noch nicht gestartet ist (`readiness: "pending"`), behält jede Version, bis es gestartet ist.
 - **Nie gelöscht:** Paketdaten (Ordner wie `DATA_DIR/package-data/<id>` und `DATA_DIR/long-term-memory` sowie die Tabellen des Pakets in `storage`), Chats, Einstellungen, `installed.json`, Update-Entscheidungen, `.install-*`-Ordner und `versions/`-Ordner von IDs, die in der Registry fehlen. Die Deinstallation entfernt weiterhin den Code des Pakets und behält seine Daten.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: Paketdateien und Web-Routen
+### Capability API 1.866: Paketdateien und Web-Routen
 
 Die Server-Hälfte eines Pakets bekommt `activate(context)`. Drei seiner Mitglieder geben dem Paket den Server und den Datenordner der Engine selbst in die Hand: `context.app` ist die Fastify-Instanz, `context.dataDir` ist der Pfad des Datenordners, und `context.api.registerPrivilegedRoutes(plugin, { prefix })` nimmt ein Fastify-Plugin entgegen. Sie funktionieren weiterhin, und ältere Pakete dürfen sie weiter benutzen. Sie binden ein Paket aber an Node und Fastify, die die native App nicht haben wird (#10605). Neuer Code benutzt deshalb zwei Mitglieder, die nur Web-Standard-Werte annehmen und zurückgeben:
 
 - `api.files`: der eigene Ordner des Pakets, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: Routen auf Standard-`Request` und -`Response`.
 
-Beide sind eine weiche Schnittstelle. Prüfe `typeof api.registerRoutes === "function"` und `api.files`, und deklariere 1.865 nur, wenn das Paket ohne sie nicht funktioniert. Die Engine setzt weiterhin `process.env.DATA_DIR` für die Engine-Hilfsmodule, die ein Paket mitbringt.
+Beide sind eine weiche Schnittstelle. Prüfe `typeof api.registerRoutes === "function"` und `api.files`, und deklariere 1.866 nur, wenn das Paket ohne sie nicht funktioniert. Die Engine setzt weiterhin `process.env.DATA_DIR` für die Engine-Hilfsmodule, die ein Paket mitbringt.
 
 ```js
 export async function activate({ api }) {
@@ -530,9 +530,9 @@ Eine Methode wirft einen Fehler bei einem Pfad, der absolut ist, einen leeren Te
 
 #### Dateien aus einem alten Ordner übernehmen
 
-`api.files.adoptLegacyFolder(folder, { into })` kopiert einen Ordner, in dem das Paket vor 1.865 seine Dateien abgelegt hat, einmalig in seinen eigenen Ordner. `folder` ist relativ zum Datenordner, etwa `long-term-memory`. `into` ist ein Ordner innerhalb des Paketordners; ohne Angabe dessen oberste Ebene.
+`api.files.adoptLegacyFolder(folder, { into })` kopiert einen Ordner, in dem das Paket vor 1.866 seine Dateien abgelegt hat, einmalig in seinen eigenen Ordner. `folder` ist relativ zum Datenordner, etwa `long-term-memory`. `into` ist ein Ordner innerhalb des Paketordners; ohne Angabe dessen oberste Ebene.
 
-1. Trag den Ordner im Manifest unter `legacyDataFolders` ein (höchstens 8 Einträge, Namen mit `/` verbunden). Ein Manifest, das einen Eintrag enthält, deklariert Capability API 1.865.
+1. Trag den Ordner im Manifest unter `legacyDataFolders` ein (höchstens 8 Einträge, Namen mit `/` verbunden). Ein Manifest, das einen Eintrag enthält, deklariert Capability API 1.866.
 2. Ruf `adoptLegacyFolder` in `activate()` auf, bevor das Paket seine Dateien liest oder schreibt, und stell die Lese- und Schreibzugriffe des Pakets auf `api.files` um.
 
 Der Aufruf gibt `{ status, files, bytes, skipped }` zurück:

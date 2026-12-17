@@ -462,16 +462,16 @@ Le serveur d'un package ne s'exécute pas depuis `DATA_DIR/capability-packages/v
 - **Versions conservées.** `versions/<id>` garde la version actuelle et `previousVersion`, que le rollback restaure quand un nouveau runtime serveur ne démarre pas. Les versions plus anciennes, ainsi que la version abandonnée lors du rollback d'une mise à jour échouée, sont supprimées après la réussite d'une activation ou d'une mise à jour, et au démarrage. Un package dont la mise à jour attend un redémarrage (`restart-required`), ou dont le runtime n'a pas encore démarré (`readiness: "pending"`), garde toutes ses versions jusqu'à ce qu'il ait démarré.
 - **Jamais supprimés :** les données des packages (des dossiers comme `DATA_DIR/package-data/<id>` et `DATA_DIR/long-term-memory`, et les tables du package dans `storage`), les chats, les réglages, `installed.json`, les décisions de mise à jour, les dossiers `.install-*` et les dossiers `versions/` des identifiants absents du registre. La désinstallation retire toujours le code du package et garde ses données.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865 : fichiers du package et routes web
+### Capability API 1.866 : fichiers du package et routes web
 
 La moitié serveur d'un package reçoit `activate(context)`. Trois de ses membres donnent au package le serveur et le dossier de données d'Engine lui-même : `context.app` est l'instance Fastify, `context.dataDir` est le chemin du dossier de données, et `context.api.registerPrivilegedRoutes(plugin, { prefix })` prend un plugin Fastify. Ils fonctionnent toujours, et les packages plus anciens peuvent continuer à s'en servir. Mais ils lient un package à Node et à Fastify, que l'app native n'aura pas (#10605). Le nouveau code utilise donc deux membres qui ne prennent et ne renvoient que des valeurs standard du web :
 
 - `api.files` : le dossier propre au package, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })` : des routes sur les `Request` et `Response` standard.
 
-Les deux sont une interface souple : vérifie `typeof api.registerRoutes === "function"` et `api.files`, et ne déclare 1.865 que si le package ne peut pas fonctionner sans eux. Engine définit toujours `process.env.DATA_DIR` pour les utilitaires d'Engine qu'un package embarque.
+Les deux sont une interface souple : vérifie `typeof api.registerRoutes === "function"` et `api.files`, et ne déclare 1.866 que si le package ne peut pas fonctionner sans eux. Engine définit toujours `process.env.DATA_DIR` pour les utilitaires d'Engine qu'un package embarque.
 
 ```js
 export async function activate({ api }) {
@@ -525,9 +525,9 @@ Une méthode lève une erreur pour un chemin absolu, qui a une partie vide, `.` 
 
 #### Reprendre les fichiers d'un ancien dossier
 
-`api.files.adoptLegacyFolder(folder, { into })` copie une seule fois, dans le dossier propre au package, un dossier où le package gardait ses fichiers avant 1.865. `folder` est relatif au dossier de données, par exemple `long-term-memory`. `into` est un dossier à l'intérieur du dossier du package ; s'il est omis, c'est son niveau supérieur.
+`api.files.adoptLegacyFolder(folder, { into })` copie une seule fois, dans le dossier propre au package, un dossier où le package gardait ses fichiers avant 1.866. `folder` est relatif au dossier de données, par exemple `long-term-memory`. `into` est un dossier à l'intérieur du dossier du package ; s'il est omis, c'est son niveau supérieur.
 
-1. Ajoute le dossier à `legacyDataFolders` dans le manifeste (8 entrées au plus, noms reliés par `/`). Un manifeste qui en contient déclare la capability API 1.865.
+1. Ajoute le dossier à `legacyDataFolders` dans le manifeste (8 entrées au plus, noms reliés par `/`). Un manifeste qui en contient déclare la capability API 1.866.
 2. Appelle `adoptLegacyFolder` dans `activate()` avant que le package lise ou écrive ses fichiers, et fais passer les lectures et écritures du package par `api.files`.
 
 L'appel renvoie `{ status, files, bytes, skipped }` :

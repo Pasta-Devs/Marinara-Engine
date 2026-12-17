@@ -466,16 +466,16 @@ El servidor de un paquete no se ejecuta desde `DATA_DIR/capability-packages/vers
 - **Versiones conservadas.** `versions/<id>` conserva la versión actual y `previousVersion`, que la reversión restaura cuando un nuevo tiempo de ejecución del servidor no consigue arrancar. Las versiones más antiguas, y una versión desde la que se revirtió una actualización fallida, se eliminan después de una activación o una actualización correctas y en el arranque. Un paquete cuya actualización espera un reinicio (`restart-required`), o cuyo tiempo de ejecución todavía no ha arrancado (`readiness: "pending"`), conserva todas las versiones hasta que arranque.
 - **Nunca se elimina:** los datos de los paquetes (carpetas como `DATA_DIR/package-data/<id>` y `DATA_DIR/long-term-memory`, y las tablas del paquete en `storage`), los chats, los ajustes, `installed.json`, las decisiones de actualización, las carpetas `.install-*` y las carpetas de `versions/` de ids que no están en el registro. La desinstalación sigue quitando el código del paquete y conservando sus datos.
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865: archivos del paquete y rutas web
+### Capability API 1.866: archivos del paquete y rutas web
 
 La mitad de servidor de un paquete recibe `activate(context)`. Tres de sus miembros le dan al paquete el propio servidor y la carpeta de datos del Engine: `context.app` es la instancia de Fastify, `context.dataDir` es la ruta de la carpeta de datos y `context.api.registerPrivilegedRoutes(plugin, { prefix })` recibe un plugin de Fastify. Siguen funcionando, y los paquetes más antiguos pueden seguir usándolos. Pero atan el paquete a Node y a Fastify, que la app nativa no tendrá (#10605), así que el código nuevo usa dos miembros que solo reciben y devuelven valores estándar de la web:
 
 - `api.files`: la carpeta propia del paquete, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: rutas sobre `Request` y `Response` estándar.
 
-Ambos son una costura blanda: comprueba `typeof api.registerRoutes === "function"` y `api.files`, y declara 1.865 solo cuando el paquete no puede funcionar sin ellos. El Engine sigue definiendo `process.env.DATA_DIR` para las utilidades del Engine que un paquete incluye en su bundle.
+Ambos son una costura blanda: comprueba `typeof api.registerRoutes === "function"` y `api.files`, y declara 1.866 solo cuando el paquete no puede funcionar sin ellos. El Engine sigue definiendo `process.env.DATA_DIR` para las utilidades del Engine que un paquete incluye en su bundle.
 
 ```js
 export async function activate({ api }) {
@@ -529,9 +529,9 @@ Un método lanza un error con una ruta absoluta, con una parte vacía, `.` o `..
 
 #### Mover archivos desde una carpeta antigua
 
-`api.files.adoptLegacyFolder(folder, { into })` copia una sola vez, a la carpeta propia del paquete, una carpeta donde el paquete guardaba sus archivos antes de 1.865. `folder` es relativa a la carpeta de datos, como `long-term-memory`. `into` es una carpeta dentro de la carpeta del paquete; si la omites, es su nivel superior.
+`api.files.adoptLegacyFolder(folder, { into })` copia una sola vez, a la carpeta propia del paquete, una carpeta donde el paquete guardaba sus archivos antes de 1.866. `folder` es relativa a la carpeta de datos, como `long-term-memory`. `into` es una carpeta dentro de la carpeta del paquete; si la omites, es su nivel superior.
 
-1. Agrega la carpeta a `legacyDataFolders` en el manifiesto (8 entradas como máximo, con los nombres unidos por `/`). Un manifiesto que tenga alguna declara la capability API 1.865.
+1. Agrega la carpeta a `legacyDataFolders` en el manifiesto (8 entradas como máximo, con los nombres unidos por `/`). Un manifiesto que tenga alguna declara la capability API 1.866.
 2. Llama a `adoptLegacyFolder` en `activate()` antes de que el paquete lea o escriba sus archivos, y pasa las lecturas y escrituras del paquete a `api.files`.
 
 La llamada devuelve `{ status, files, bytes, skipped }`:

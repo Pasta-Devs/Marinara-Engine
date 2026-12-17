@@ -432,16 +432,16 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 - **保留的版本。** `versions/<id>` 保留当前版本和 `previousVersion`；新的服务器运行时启动失败时，回滚会恢复后者。更旧的版本，以及更新失败后被回滚掉的那个版本，会在激活或更新成功后以及启动时删除。如果某个包的更新正在等待重启（`restart-required`），或者它的运行时还没启动（`readiness: "pending"`），它会保留所有版本，直到启动为止。
 - **永不删除：** 包数据（例如 `DATA_DIR/package-data/<id>` 和 `DATA_DIR/long-term-memory` 这类文件夹，以及包在 `storage` 中的数据表）、聊天、设置、`installed.json`、更新决定、`.install-*` 文件夹，以及注册表中不存在的 ID 对应的 `versions/` 文件夹。卸载仍会移除包的代码，并保留它的数据。
 
-<a id="capability-api-1865-package-files-and-web-routes"></a>
+<a id="capability-api-1866-package-files-and-web-routes"></a>
 
-### Capability API 1.865：包文件和 Web 路由
+### Capability API 1.866：包文件和 Web 路由
 
 包的服务端部分会收到 `activate(context)`。上下文中有三个成员把 Engine 自己的服务器和数据文件夹交给包：`context.app` 是 Fastify 实例，`context.dataDir` 是数据文件夹的路径，`context.api.registerPrivilegedRoutes(plugin, { prefix })` 接收一个 Fastify 插件。它们仍然可用，旧包也可以继续使用。但它们把包绑定在 Node 和 Fastify 上，而原生应用不会有这两者（#10605），所以新代码使用两个只接收和返回 Web 标准值的成员：
 
 - `api.files`：包自己的文件夹，`DATA_DIR/package-data/<package id>`。
 - `api.registerRoutes(routes, { prefix })`：基于标准 `Request` 和 `Response` 的路由。
 
-旧版 Engine 两者都没有。检查 `typeof api.registerRoutes === "function"` 和 `api.files`，只有在包离开它们就无法工作时才声明 1.865。Engine 仍会为包所打包的 Engine 工具设置 `process.env.DATA_DIR`。
+旧版 Engine 两者都没有。检查 `typeof api.registerRoutes === "function"` 和 `api.files`，只有在包离开它们就无法工作时才声明 1.866。Engine 仍会为包所打包的 Engine 工具设置 `process.env.DATA_DIR`。
 
 ```js
 export async function activate({ api }) {
@@ -495,9 +495,9 @@ export async function activate({ api }) {
 
 #### 从旧文件夹迁移文件
 
-`api.files.adoptLegacyFolder(folder, { into })` 把包在 1.865 之前存放文件的文件夹复制到包自己的文件夹中，只复制一次。`folder` 相对于数据文件夹，例如 `long-term-memory`。`into` 是包文件夹内的一个文件夹；省略时为其最顶层。
+`api.files.adoptLegacyFolder(folder, { into })` 把包在 1.866 之前存放文件的文件夹复制到包自己的文件夹中，只复制一次。`folder` 相对于数据文件夹，例如 `long-term-memory`。`into` 是包文件夹内的一个文件夹；省略时为其最顶层。
 
-1. 在清单的 `legacyDataFolders` 中列出该文件夹（最多 8 项，名称用 `/` 连接）。列出任意一项的清单即声明了 capability API 1.865。
+1. 在清单的 `legacyDataFolders` 中列出该文件夹（最多 8 项，名称用 `/` 连接）。列出任意一项的清单即声明了 capability API 1.866。
 2. 在包读取或写入自己的文件之前，在 `activate()` 中调用 `adoptLegacyFolder`，并把包的读写切换到 `api.files`。
 
 该调用返回 `{ status, files, bytes, skipped }`：
