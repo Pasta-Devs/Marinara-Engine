@@ -1,3 +1,4 @@
+import { renderChatSummaryLayout } from "../../services/prompt/chat-summary-layout.js";
 import { withLorebookImageCompatibility } from "../../services/llm/lorebook-image-provider.js";
 import {
   characterDepthPeekBlocks,
@@ -1801,7 +1802,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const chatSummaryBlock = (() => {
         if (!includeChatSummary) return "";
-        const summary = activeChatSummary ?? "";
+        // The layout carries headers and private notes, as a real reply without a preset shows them.
+        const summary = activeChatSummarySource.layout
+          ? renderChatSummaryLayout(
+              activeChatSummarySource.layout,
+              promptMacroContext,
+              deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+              chatSummaryReaders,
+              wrapFormat,
+            )
+          : (activeChatSummary ?? "");
         if (!summary) return "";
         return wrapContent(summary, "Chat Summary", wrapFormat);
       })();
@@ -2267,7 +2277,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Optional injection: chat summary (when not handled by preset assembler)
     if (!advancedMemoryEnabled && !usePromptParts && !effectivePresetId && resolvedInjectChatSummary) {
-      const summary = activeChatSummary ?? "";
+      // The layout carries headers and private notes, as a real reply without a preset shows them.
+      const summary = activeChatSummarySource.layout
+        ? renderChatSummaryLayout(
+            activeChatSummarySource.layout,
+            promptMacroContext,
+            deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+            chatSummaryReaders,
+            wrapFormat,
+          )
+        : (activeChatSummary ?? "");
       if (summary) {
         const block = wrapContent(summary, "Chat Summary", wrapFormat);
         const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
