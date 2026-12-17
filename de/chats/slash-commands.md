@@ -74,9 +74,9 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | `/illustrate` | Nur Roleplay. Generiert ein Galeriebild. Braucht den Illustrator-Agenten. Auch `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Nur Roleplay. Erstellt am Ende der neuesten Antwort ein Artefakt aus der Spielwelt, zum Beispiel `a spellbook page`. Format: `/html [what you want]`. |
 | `/video` | Nur Roleplay. Erstellt unter der neuesten Antwort einen kurzen Clip dieser Antwort oder deiner Beschreibung. Folgt Illustrators Einstellung **First frame** (Startbild). Braucht Illustrator. Format: `/video [description]`. |
-| `/impersonate` | Schreibt eine Antwort als deine Persona. Postet sie oder schreibt sie als Entwurf ins Nachrichtenfeld, wenn **Ergebnis senden an** in den Chat-Einstellungen auf **Nachrichtenentwurf** steht. Auch `/imp`. Format: `/impersonate [direction (optional)]`. |
+| `/impersonate` | Schreibt eine Antwort als deine Persona. Postet sie oder schreibt sie als Entwurf ins Nachrichtenfeld, wenn **Result goes to** (Ergebnis senden an) in den Chat-Einstellungen auf **Message draft** (Nachrichtenentwurf) steht. Auch `/imp`. Format: `/impersonate [direction (optional)]`. |
 | `/impersonate_draft` | Schreibt die Antwort deiner Persona zum Bearbeiten vor dem Senden ins Nachrichtenfeld. Nichts wird gepostet. Auch `/impd`, `/imp_draft`. Format: `/impersonate_draft [direction (optional)]`. |
-| `/impersonate_post` | Schreibt und postet die Antwort deiner Persona sofort, unabhängig von **Ergebnis senden an**. Auch `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
+| `/impersonate_post` | Schreibt und postet die Antwort deiner Persona sofort, unabhängig von **Result goes to**. Auch `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Legt die Anweisung fest, die `/impersonate` in diesem Chat verwendet. Auch `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
 Die meisten davon funktionieren in Roleplay am besten. `/scene` wird aus einer Conversation heraus ausgeführt. `/impersonate` und `/impersonate_prompt` stehen in Conversation nicht zur Verfügung.
@@ -118,7 +118,7 @@ Mit einem Namen und ohne Gesichtsausdruck listet der Befehl die Gesichtsausdrüc
 
 ### Illustrieren und Artefakte erstellen
 
-`/illustrate range=12` illustriert Nachricht 12. `/illustrate range=12-18` übergibt die Nachrichten 12 bis 18 an Illustrator. Verwende dieselben Nachrichtennummern wie bei `/goto`, aufsteigend und mit höchstens 200 Nachrichten. Verborgene Nachrichten bleiben außen vor. Das Bild wird an die letzte sichtbare Nachricht im Bereich angehängt. Frühere Nachrichten bleiben mit eingeschaltetem Advanced Memory verfügbar. Ohne `range=` arbeitet der Befehl mit der aktuellen Szene. Ohne `template=` oder `characters=` wird der Text unverändert verwendet.
+`/illustrate range=12` illustriert Nachricht 12. `/illustrate range=12-18` übergibt die Nachrichten 12 bis 18 an Illustrator. Verwende dieselben Nachrichtennummern wie bei `/goto`, aufsteigend und mit höchstens 200 Nachrichten. Verborgene Nachrichten bleiben außen vor. Das Bild wird an die letzte sichtbare Nachricht im Bereich angehängt. Frühere Nachrichten bleiben mit eingeschaltetem Advanced Memory verfügbar. Ohne `range=` arbeitet der Befehl mit der aktuellen Szene. Ohne `template=` wird ein Prompt, den du eingibst, unverändert verwendet.
 
 `template=` zeichnet ein einzelnes Bild in einem anderen Stil aus Illustrators Auswahl **Prompt Mode**. Der Chat behält seinen eigenen **Prompt Mode**. Tipp den Namen des Stils so, wie ihn die Auswahl anzeigt, in beliebiger Groß- und Kleinschreibung. Leerzeichen, `-` und `_` gelten als gleich, und ein Name mit Leerzeichen kommt in Anführungszeichen. `template=default` steht für **Illustration**.
 

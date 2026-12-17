@@ -59,7 +59,7 @@ Ein privater Chat, den ein Roleplay eröffnet hat (siehe [Einen Charakter aus de
 
 ## Was der andere Chat weiß
 
-Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay eröffnet wurde, liest vor jeder Antwort die letzten 20 Nachrichten des Roleplays. Sie liest sie als Ereignisse: den Text des Erzählers samt den Textnachrichten, die der Erzähler darin geschickt hat, und für die Karten Zeilen wie „Ylli texted Raven privately“. Die Erzählung der Story erreicht jeden solchen Chat. Eine Textnachricht, eine Antwort oder etwas Weitergereichtes erreicht nur einen Chat, in dem einer ihrer Charaktere es gesendet oder bekommen hat. Eine private Nachricht an Raven taucht also nie in einem Gruppenchat auf, in dem Raven nicht ist. **Peek Prompt** zeigt denselben Text, den die Antwort bekommt.
+Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay eröffnet wurde, liest vor jeder Antwort die letzten 20 Nachrichten des Roleplays. Sie liest sie als Ereignisse: den Text des Erzählers samt den Textnachrichten, die der Erzähler darin geschickt hat, und für die Karten Zeilen wie „Ylli texted Raven privately“. Die Erzählung der Story erreicht jeden solchen Chat. Eine Textnachricht, eine Antwort oder etwas Weitergereichtes erreicht nur einen Chat, in dem einer seiner Charaktere es gesendet oder bekommen hat. Eine private Nachricht an Raven taucht also nie in einem Gruppenchat auf, in dem Raven nicht ist. **Peek Prompt** zeigt denselben Text, den die Antwort bekommt.
 
 ## Cross-Chat Awareness
 
@@ -81,7 +81,7 @@ Charaktere schreiben diese Tags in ihre Nachrichten. Du musst nichts tun. So spr
 
 ### Sehen, was über die Verknüpfung gegangen ist
 
-Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Schaltfläche **Open chat** (Chat öffnen), die zum anderen Chat führt, und langer Text hat **Show all** (alle anzeigen). Wird der andere Chat gelöscht, bleibt die Karte als Aufzeichnung ohne die Schaltfläche stehen.
+Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Schaltfläche **Open chat** (Chat öffnen), die zum anderen Chat führt, und langer Text hat **Show all** (alles anzeigen). Wird der andere Chat gelöscht, bleibt die Karte als Aufzeichnung ohne die Schaltfläche stehen.
 
 - **Text from Raven** in einer Roleplay-Antwort: eine Direktnachricht, die der Erzähler geschickt hat, mit Ravens Bild, angezeigt dort, wo sie in der Story geschrieben wurde.
 - **From** und der Name des Roleplays über einer Direktnachricht in der Conversation: die Roleplay-Nachricht, auf die die Direktnachricht antwortet.
@@ -89,7 +89,7 @@ Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Sch
 - **You texted Raven** im Roleplay, von dem aus du sie geschickt hast: eine Textnachricht, die du aus der Story mit **Text a character** oder `/dm` geschickt hast. Bei einem privaten Chat steht dort **privately**, sonst der Name des Chats, in den sie ging.
 - **Text from Raven** im Roleplay nach deiner Textnachricht: Ravens erste Antwort darauf. Generierst du diese Antwort neu, aktualisiert sich die Karte.
 - **Texted from** und der Name des Roleplays über dieser Textnachricht in der Conversation: wo du sie abgeschickt hast, mit **Open chat**, um dorthin zurückzugehen.
-- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus Merged steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald etwas geschickt wurde. Deine nächste Roleplay-Antwort nutzt es und sieht die letzten Textnachrichten, die dazu geführt haben, bis zurück zu Ravens Direktnachricht, wenn sie auf eine antwortet.
+- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus Merged steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald etwas geschickt wurde. Deine nächste Roleplay-Antwort nutzt es und sieht die letzten Textnachrichten, die dazu geführt haben, bis zurück zu Ravens Direktnachricht, wenn die Conversation auf eine antwortet.
 
 <a id="text-a-character-from-the-story"></a>
 
@@ -98,7 +98,7 @@ Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Sch
 Um einem Charakter zu schreiben, ohne das Roleplay zu verlassen, öffne das Plus-Menü neben dem Nachrichtenfeld und wähle **Text a character** (Charakter anschreiben), oder tippe `/dm`. Such aus, wen du anschreibst, und schreib den Text. Bei einer verknüpften Conversation beginnt die Liste außerdem mit **Everyone in the linked chat** (alle im verknüpften Chat): Der Text geht wie eine normale Nachricht hinein, und die Gruppe antwortet wie gewohnt. Wählst du einen Charakter und der verknüpfte Chat hat mehrere, beginnt der Text mit `@Name`, damit dieser Charakter antwortet. Bei einer verknüpften Conversation kannst du mit **Send to** (senden an) zwischen **Linked chat** (verknüpfter Chat) und **Private chat** (privater Chat) wählen. Ohne Verknüpfung, oder wenn der Charakter nicht im verknüpften Chat ist, geht der Text in einen privaten Chat mit ihm, den Marinara beim ersten Mal anlegt.
 
 - Der Text kommt als deine Nachricht in diesem Chat an, unter einer **From**-Karte mit dem Namen des Roleplays und dem Stand der Story.
-- Der Charakter antwortet sofort, auch wenn sein Zeitplan sagt, dass er beschäftigt oder offline ist. Die Story hat ihre eigene Zeit, deshalb lässt die Antwort den Echtzeit-Zeitplan des Charakters und den Status, den er setzt, weg. Setzt du ihn mit `/status` auf **Offline**, antwortet er ebenfalls, als hätte er auf sein Handy geschaut. In einer Gruppen-Conversation antwortet der Charakter, den du gewählt hast: Das `@Name` richtet die Gruppe auf ihn aus. Ein Text an **Everyone in the linked chat** bekommt die üblichen Sprecher.
+- Der Charakter antwortet sofort, auch wenn sein Zeitplan sagt, dass er beschäftigt oder offline ist. Die Story hat ihre eigene Zeit, deshalb lässt die Antwort den Echtzeit-Zeitplan des Charakters und den Status, den er setzt, weg. Setzt du ihn mit `/status` auf **Offline**, antwortet er ebenfalls, als hätte er auf sein Handy geschaut. In einer Gruppen-Conversation antwortet der Charakter, den du gewählt hast: Das `@Name` richtet die Gruppe auf ihn aus. Auf einen Text an **Everyone in the linked chat** antworten die üblichen Sprecher.
 - Das Roleplay antwortet nicht. Es zeigt eine **You texted**-Karte, und der Erzähler liest den Text in seinem nächsten Zug.
 - Die erste Antwort des Charakters kommt als **Text from**-Karte ins Roleplay zurück. Bis dahin wird dem Erzähler für seine nächsten beiden Antworten gesagt, dass der Charakter noch nicht geantwortet hat, damit er die Antwort nicht selbst schreibt.
 - Ein privater Chat liest die letzten Nachrichten und die Szene des Roleplays so wie eine verknüpfte Conversation. Seine Charaktere können Dinge mit `<influence>` und `<note>` an dieses Roleplay zurückgeben, und nur an dieses, mit denselben Karten wie bei einem verknüpften Chat.
