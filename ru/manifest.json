@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "122c5d6ef92808432889e566760243cb5527534d4e9c4287bffb13e615fc1eb4",
-      "bytes": 102912
+      "sha256": "fcdab8a0daa5957d0b28db5d61e415b59c94d3930de55bf3e37bcf0b43621da8",
+      "bytes": 102983
     },
     {
       "path": "agents/noodle-settings.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "7528f77331b7699f23d7cfaf7407a1eb9de8028ee7e85e77e10ef2f9c13c0661",
-      "bytes": 21320
+      "sha256": "5db4d46117ccfb882a1153fc3c085173c3a96d221ccba2bdbfa42d2eb8aae61b",
+      "bytes": 21442
     },
     {
       "path": "chats/export-import.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "64cfe77ec29bfe36e1e8b0adb70c3a4d07766c01504172f7bc12022b8791c790",
-      "bytes": 26866
+      "sha256": "257d66d5c7995f53ecc2098304a07d9b017ae57a404abf46209d2a38e4f777f3",
+      "bytes": 26863
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "6e72ce1bc1bc330740b3e165676787ae099c3730b0e4c08aefab6deb87fc3d16",
-      "bytes": 30484
+      "sha256": "b4712ac2c216121b4532f90bf22f538ecb4d8228436ea71545bb093537eac88f",
+      "bytes": 30476
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "7738b34a03327f29865b743e174719da2a83d986cf3bfa5d2c13adbb138a850b",
-      "bytes": 23673
+      "sha256": "597e9540e5d1fa1d38af45aa46d42278fd15a546342afde705193f4be91bcc68",
+      "bytes": 23657
     },
     {
       "path": "configuration/features.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "15de7c75eac461c961c218f3a99a0d62a9e557d05f4e3c3ff2ac227aa444e8b5",
-      "bytes": 23716
+      "sha256": "85318455290b96b0cb0ae0e5a412e1f3bd1c51f6fe3c3ef2d5341dddd8b30fc9",
+      "bytes": 23728
     },
     {
       "path": "connections/providers-reference.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "c9e6ab140bfbf5d03ce433c6e6a9476897e4c6011c604638f6a6f834d8ac1c34",
-      "bytes": 27511
+      "sha256": "205acddd26536b0269032bb1ee1bc806423482f5b49db33b3b5aea245ba59223",
+      "bytes": 28961
     },
     {
       "path": "conversation/selfies.md",
