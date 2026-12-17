@@ -32,6 +32,7 @@ import {
   storyScriptPromptText,
   type StoryScript,
   type GameIntro,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
@@ -226,10 +227,6 @@ function normalizePromptTextList(value: unknown): string[] {
   return text ? [text] : [];
 }
 
-function normalizePromptRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function derivePromptResumePointFallback(summary: string): string {
   const paragraphs = summary
     .split(/\n{2,}/)
@@ -240,7 +237,7 @@ function derivePromptResumePointFallback(summary: string): string {
 }
 
 function normalizePromptSessionSummary(value: unknown, index: number): SessionSummary {
-  const source = normalizePromptRecord(value);
+  const source = recordOrEmpty(value);
   const summary = normalizePromptText(source.summary, `Session ${index + 1} concluded.`);
 
   return {
@@ -255,7 +252,7 @@ function normalizePromptSessionSummary(value: unknown, index: number): SessionSu
     keyDiscoveries: [...normalizePromptTextList(source.keyDiscoveries), ...normalizePromptTextList(source.revelations)],
     characterMoments: normalizePromptTextList(source.characterMoments),
     littleDetails: normalizePromptTextList(source.littleDetails),
-    statsSnapshot: normalizePromptRecord(source.statsSnapshot),
+    statsSnapshot: recordOrEmpty(source.statsSnapshot),
     npcUpdates: normalizePromptTextList(source.npcUpdates),
     nextSessionRequest: normalizePromptText(source.nextSessionRequest) || null,
     timestamp: normalizePromptText(source.timestamp, new Date().toISOString()),
@@ -270,7 +267,7 @@ function normalizePromptSessionSummaries(value: unknown): SessionSummary[] {
 function normalizePromptNpcs(value: unknown): GameNpc[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item, index) => {
-    const source = normalizePromptRecord(item);
+    const source = recordOrEmpty(item);
     const name = normalizePromptText(source.name);
     if (!name) return [];
 

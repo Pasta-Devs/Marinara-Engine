@@ -5,14 +5,10 @@
  * over (Gemini Flash-Lite went from 0 to 4 clean replies of 6).
  */
 
-import { gameInventoryNameStem } from "@marinara-engine/shared";
+import { gameInventoryNameStem, escapeRegExp } from "@marinara-engine/shared";
 
 /** The most missing items one notice names. */
 const MAX_MISSING_NAMED = 8;
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** Whether `text` names `name` as a whole word, singular or plural, ignoring case. */
 function namesItem(text: string, name: string): boolean {

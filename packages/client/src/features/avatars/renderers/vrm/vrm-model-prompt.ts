@@ -2,7 +2,7 @@
 // paste into an outside image or 3D tool. It reads only the name and the look (the image appearance override
 // when it is on, then the appearance, then the description, as readAvatarOwnerInfo does on the server), never
 // other card fields or chat text.
-import { readImageAppearanceOverride, type AvatarOwnerRef } from "@marinara-engine/shared";
+import { readImageAppearanceOverride, type AvatarOwnerRef, trimmedStringOrEmpty } from "@marinara-engine/shared";
 
 /** The server's avatar generation limit for the look (MAX_APPEARANCE_CHARS in generation-context.ts). */
 const MAX_LOOK_CHARS = 1500;
@@ -17,11 +17,6 @@ function record(value: unknown): Record<string, unknown> {
     }
   }
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-/** Trimmed, so a blank field falls through to the next one. */
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 /** One line of plain text: no control characters or line breaks, at most `maxChars`. */
@@ -42,15 +37,20 @@ export function vrmModelPrompt(owner: AvatarOwnerRef, card: unknown): string {
   let look: string | null;
   if (owner.ownerType === "persona") {
     const persona = record(card);
-    name = text(persona.name);
-    look = readImageAppearanceOverride(persona, text(persona.appearance) || text(persona.description));
+    name = trimmedStringOrEmpty(persona.name);
+    look = readImageAppearanceOverride(
+      persona,
+      trimmedStringOrEmpty(persona.appearance) || trimmedStringOrEmpty(persona.description),
+    );
   } else {
     const data = record(record(card).data);
     const extensions = record(data.extensions);
-    name = text(data.name);
+    name = trimmedStringOrEmpty(data.name);
     look = readImageAppearanceOverride(
       extensions,
-      text(extensions.appearance) || text(data.appearance) || text(data.description),
+      trimmedStringOrEmpty(extensions.appearance) ||
+        trimmedStringOrEmpty(data.appearance) ||
+        trimmedStringOrEmpty(data.description),
     );
   }
   name = oneLine(name, MAX_NAME_CHARS);

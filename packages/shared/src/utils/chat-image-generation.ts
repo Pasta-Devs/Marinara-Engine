@@ -1,5 +1,6 @@
 import type { ImageAnimation } from "../types/generation-integration.js";
 import type { SceneIllustrationCharacterPrompt } from "../types/sidecar.js";
+import { trimmedStringOrNull } from "./trimmed-string.js";
 
 /**
  * The outgoing image request a chat gallery image was rendered from, saved so the
@@ -78,22 +79,16 @@ function readReferenceSource(value: unknown): ChatImageReferenceSource | null {
   return value === "character-sheet" || value === "avatar" || value === "sprite" ? value : null;
 }
 
-function readTrimmed(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
-}
-
 function readCharacterPrompts(value: unknown): SceneIllustrationCharacterPrompt[] {
   if (!Array.isArray(value)) return [];
   const prompts: SceneIllustrationCharacterPrompt[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
     const record = entry as Record<string, unknown>;
-    const name = readTrimmed(record.name);
-    const prompt = readTrimmed(record.prompt);
+    const name = trimmedStringOrNull(record.name);
+    const prompt = trimmedStringOrNull(record.prompt);
     if (!name || !prompt) continue;
-    const negativePrompt = readTrimmed(record.negativePrompt);
+    const negativePrompt = trimmedStringOrNull(record.negativePrompt);
     const position = record.position as Record<string, unknown> | undefined;
     const hasPosition =
       !!position && typeof position === "object" && Number.isFinite(position.x) && Number.isFinite(position.y);
@@ -119,12 +114,12 @@ function readAnimation(value: unknown): ImageAnimation | null {
 /** Like readIds, but keeps duplicates: wardrobe paths pair with their owners by index (#10096). */
 function readPaths(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.map(readTrimmed).filter((path): path is string => path !== null);
+  return value.map(trimmedStringOrNull).filter((path): path is string => path !== null);
 }
 
 function readIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.map(readTrimmed).filter((id): id is string => id !== null))];
+  return [...new Set(value.map(trimmedStringOrNull).filter((id): id is string => id !== null))];
 }
 
 function readSeed(value: unknown): number | undefined {
@@ -149,19 +144,19 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
   const wardrobeReplacedIds = readIds(input.wardrobeReplacedIds);
   return {
     version: 1,
-    prompt: readTrimmed(input.prompt),
-    connectionId: readTrimmed(input.connectionId),
+    prompt: trimmedStringOrNull(input.prompt),
+    connectionId: trimmedStringOrNull(input.connectionId),
     negativePrompt: input.negativePrompt?.trim() ?? "",
     characterPrompts: readCharacterPrompts(input.characterPrompts),
     references: animation
       ? { characterIds: [], personaId: null, personaSource: null, locationImageId: null }
       : {
           characterIds: readIds(input.referenceCharacterIds),
-          personaId: readTrimmed(input.referencePersonaId),
-          personaSource: readTrimmed(input.referencePersonaId)
+          personaId: trimmedStringOrNull(input.referencePersonaId),
+          personaSource: trimmedStringOrNull(input.referencePersonaId)
             ? readReferenceSource(input.referencePersonaSource)
             : null,
-          locationImageId: readTrimmed(input.locationImageId),
+          locationImageId: trimmedStringOrNull(input.locationImageId),
           ...(lorebookImagePaths.length ? { lorebookImagePaths } : {}),
           ...(wardrobeImagePaths.length ? { wardrobeImagePaths } : {}),
           ...(wardrobeReplacedIds.length ? { wardrobeReplacedIds } : {}),

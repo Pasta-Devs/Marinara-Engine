@@ -39,6 +39,7 @@ import {
 } from "../../schemas/ruleset.schema.js";
 import type { TacticalGrid, TacticalGroundCell } from "../tactical-combat/types.js";
 import { elevationAt } from "../tactical-combat/math.js";
+import { recordOrEmpty } from "../../utils/json-record.js";
 import { TACTICAL_TERRAINS } from "../tactical-combat/environments.js";
 import {
   pickRulesetSymbolSpends,
@@ -9164,7 +9165,7 @@ function keepCardLive(combat: RulesetCombat, combatant: RulesetCombatant, stored
 }
 
 function readStoredLive(stored: unknown): RulesetLiveState {
-  return stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as RulesetLiveState) : {};
+  return recordOrEmpty(stored) as RulesetLiveState;
 }
 
 /** A copy of what disperses a fog (1.286, 1.289): at once, or after it stands in a wind a while. */

@@ -1,4 +1,4 @@
-import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile } from "@marinara-engine/shared";
+import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile, escapeRegExp } from "@marinara-engine/shared";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -752,8 +752,4 @@ export function scopeIndividualGroupMessagesForTarget(
   reassignHistoryLastMessageWrapper(nonEmpty, messages);
   pruneEmptyPromptWrappers(nonEmpty);
   return nonEmpty;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

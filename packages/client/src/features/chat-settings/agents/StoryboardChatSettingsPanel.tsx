@@ -11,6 +11,7 @@ import {
   type StoryboardAgentSettings,
   type StoryboardAutoGenerateMode,
   type StoryboardViewerMode,
+  trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
 import { mergeBuiltInAgentSettings, normalizeStoryboardAgentSettings } from "@marinara-engine/shared";
 import { useAgentConfigs, type AgentConfigRow } from "../../../hooks/use-agents";
@@ -44,10 +45,6 @@ type StoryboardChatSettingsBridgeProps = {
   ownerMode?: "game" | "roleplay";
 };
 
-function readString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function readBoundedInteger(value: unknown, fallback: number, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.max(min, Math.min(max, Math.trunc(value)));
@@ -58,7 +55,7 @@ function resolveSelectedId(
   fallback: string | null,
   options: readonly AgentPromptTemplateOption[],
 ): string {
-  const selected = readString(value);
+  const selected = trimmedStringOrEmpty(value);
   if (selected && options.some((option) => option.id === selected)) return selected;
   if (fallback && options.some((option) => option.id === fallback)) return fallback;
   return options[0]?.id ?? "";
@@ -235,7 +232,7 @@ function StoryboardImageAwarePlannerOverride({
   const enabled = enabledOverridden
     ? metadata.storyboardAgentImageAwareShotPlanningEnabled === true
     : settings.imageAwareShotPlanningEnabled;
-  const templateOverridden = readString(metadata.storyboardAgentAnimationRefinementTemplateId) !== "";
+  const templateOverridden = trimmedStringOrEmpty(metadata.storyboardAgentAnimationRefinementTemplateId) !== "";
   const selectedTemplateId = resolveSelectedId(
     metadata.storyboardAgentAnimationRefinementTemplateId,
     settings.animationRefinementTemplateId,
@@ -672,7 +669,7 @@ function RoleplayStoryboardChatSettingsPanel({
       <span className="text-[0.625rem] font-medium text-[var(--foreground)]">{label}</span>
       <ConnectionSelect
         job={label}
-        value={readString(value) || null}
+        value={trimmedStringOrEmpty(value) || null}
         onChange={(connectionId) => onUpdate({ [metadataKey]: connectionId })}
         kind={kind}
         defaultLabel={localizeUi("ui.agents.storyboard.useGlobalConnection")}

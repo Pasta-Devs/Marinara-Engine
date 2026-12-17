@@ -96,6 +96,31 @@ const cases = [
         ),
         ["crc"],
       );
+      // The same characters escaped in another order, with or without the u flag.
+      for (const pattern of ["/[.*+?^${}()|[\\]\\\\]/g", "/[\\\\^$.*+?()[\\]{}|]/gu"]) {
+        assert.deepEqual(
+          copied(`function escapeRegex(text: string): string {\n  return text.replace(${pattern}, "\\\\$&");\n}\n`),
+          ["escapeRegex"],
+          pattern,
+        );
+      }
+      assert.deepEqual(
+        copied(
+          "function asRecord(value: unknown): Record<string, unknown> {\n" +
+            '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};\n}\n',
+        ),
+        ["asRecord"],
+      );
+      assert.deepEqual(
+        copied(
+          "const readLive = (stored: unknown): LiveState =>\n" +
+            '  stored !== null && typeof stored === "object" && !Array.isArray(stored) ? (stored as LiveState) : null;\n',
+        ),
+        ["readLive"],
+      );
+      assert.deepEqual(copied("function record(value: unknown) {\n  return isRecord(value) ? value : null;\n}\n"), [
+        "record",
+      ]);
     },
   },
 
@@ -120,6 +145,16 @@ const cases = [
           '  return typeof value === "string" && value.trim().length <= MAX_LENGTH ? value.trim() : null;\n}\n',
         // Names the polynomial without computing a checksum.
         "function crcPolynomial(): number {\n  return 0xedb88320;\n}\n",
+        // Escapes "-" and "/" too, which a u-flag pattern rejects outside a class.
+        "function escapeForClass(text: string): string {\n" +
+          '  return text.replace(/[-/.*+?^${}()|[\\]\\\\]/g, "\\\\$&");\n}\n',
+        // Returns a property of the record, or another fallback.
+        "function readData(value: unknown) {\n" +
+          '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row).data : {};\n}\n',
+        "function asList(value: unknown) {\n" +
+          '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : [];\n}\n',
+        // A type guard that calls the helper is a narrower name for it, not a copy.
+        "export const isTimingChanges = (value: unknown): value is TimingChanges => isJsonRecord(value);\n",
       ]) {
         assert.deepEqual(copied(text), [], text);
       }
@@ -131,7 +166,14 @@ const cases = [
     run: () => {
       assert.deepEqual(copied(isRecordCopy, "packages/client/src/lib/thing.ts"), ["isPlainRecord"]);
       assert.deepEqual(copied(isRecordCopy, "packages/shared/src/utils/thing.ts"), ["isPlainRecord"]);
-      assert.deepEqual(copied(isRecordCopy, `${SERVER}utils/large-json.ts`), []);
+      assert.deepEqual(copied(isRecordCopy, "packages/shared/src/utils/json-record.ts"), []);
+      // Shared exports the trimmed-string readers, so client and shared copies are found as well as server ones.
+      const trimmedCopy =
+        'function text(value: unknown): string {\n  return typeof value === "string" ? value.trim() : "";\n}\n';
+      for (const path of [`${SERVER}a.ts`, "packages/client/src/a.ts", "packages/shared/src/utils/a.ts"]) {
+        assert.deepEqual(copied(trimmedCopy, path), ["text"], path);
+      }
+      assert.deepEqual(copied(trimmedCopy, "packages/shared/src/utils/trimmed-string.ts"), []);
       const sleepCopy = "function sleep(ms: number) {\n  return new Promise((r) => setTimeout(r, ms));\n}\n";
       assert.deepEqual(copied(sleepCopy), ["sleep"]);
       assert.deepEqual(copied(sleepCopy, "packages/client/src/lib/thing.ts"), []);
