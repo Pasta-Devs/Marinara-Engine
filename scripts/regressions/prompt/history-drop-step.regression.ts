@@ -13,6 +13,7 @@ import {
 import type { DB } from "../../../packages/server/src/db/connection.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/index.js";
 import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
+import { exclusiveMemoryRecallPatch } from "../../../packages/server/src/services/storage/chats.storage.js";
 import {
   capSummarizedHistory,
   chatHistoryDropStep,
@@ -415,7 +416,8 @@ const cases: RegressionCase[] = [
           .filter((id) => id !== "m5"),
       );
       const storage = {
-        listMessages: async () => messages,
+        listMessages: async () =>
+          messages.map((row) => ({ ...row, extra: { ...(row.extra ?? {}), hiddenFromAI: hidden.has(row.id) } })),
         bulkSetHiddenFromAI: async (_chatId: string, ids: string[], hide: boolean) =>
           ids.filter((id) => (hide ? !hidden.has(id) && !!hidden.add(id) : hidden.delete(id))),
       };
@@ -441,6 +443,15 @@ const cases: RegressionCase[] = [
         .sort();
       assert.deepEqual([...hidden].sort(), expected, "m11 shows again and m5 stays shown");
       assert.deepEqual(patch.summaryEntries?.[0]?.hiddenMessageIds?.slice().sort(), expected);
+      // Turning on Memory Recall turns Advanced Memory off, which brings a saved step back into force.
+      const withAdvanced = { ...before, historyDropStep: 10, advancedMemory: { enabled: true } };
+      hidden.clear();
+      rows(11).forEach((row) => row.id !== "m5" && hidden.add(row.id));
+      await summaryHidingPatch(storage, "chat", withAdvanced, {
+        ...withAdvanced,
+        ...exclusiveMemoryRecallPatch(withAdvanced, { enableMemoryRecall: true }),
+      });
+      assert.deepEqual([...hidden].sort(), expected, "Memory Recall replacing Advanced Memory shows m11 again");
       assert.deepEqual(
         await summaryHidingPatch(
           storage,

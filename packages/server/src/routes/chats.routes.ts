@@ -139,6 +139,7 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createChatsStorage,
+  exclusiveMemoryRecallPatch,
   InvalidMessageCursorError,
   RoleplayInterruptionConflictError,
   readRoleplayInterruption,
@@ -2320,15 +2321,17 @@ export async function chatsRoutes(app: FastifyInstance) {
         (Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
           typeof incoming.hideSummarisedMessages === "boolean") ||
         Object.prototype.hasOwnProperty.call(incoming, "historyDropStep") ||
-        Object.prototype.hasOwnProperty.call(incoming, "advancedMemory")
+        Object.prototype.hasOwnProperty.call(incoming, "advancedMemory") ||
+        Object.prototype.hasOwnProperty.call(incoming, "enableMemoryRecall")
       ) {
         const updated = await storage.patchMetadata(
           req.params.id,
           async (freshMeta) => ({
             ...mergeIncoming(freshMeta),
+            // Hide against the settings as storage saves them: turning on Memory Recall turns Advanced Memory off.
             ...(await summaryHidingPatch(storage, req.params.id, freshMeta, {
               ...freshMeta,
-              ...mergeIncoming(freshMeta),
+              ...exclusiveMemoryRecallPatch(freshMeta, mergeIncoming(freshMeta)),
             })),
           }),
           // Hiding and showing rewrite the entries' hidden ids, so the updater reads them and the reply carries them.
