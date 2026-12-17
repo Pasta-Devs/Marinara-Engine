@@ -369,6 +369,14 @@ import {
   privateNotesAsked,
   withPrivateNotesInstruction,
 } from "../services/generation/summary-private-notes.js";
+import {
+  fingerprintSummaryMessages,
+  isSummaryEntryStale,
+  STALE_SUMMARY_SOURCE_FINGERPRINT,
+  summaryEntryTextChanged,
+  summarySourceFingerprint,
+  summarySourceTexts,
+} from "../services/generation/summary-source-fingerprint.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -2587,9 +2595,17 @@ export async function chatsRoutes(app: FastifyInstance) {
           rangeEndIndex! - 1,
         );
         if ("error" in selection) return reply.status(400).send({ error: selection.error, code: selection.code });
-        const { hiddenMessageIds: _hiddenMessageIds, ...entry } = rangeEntry;
+        const {
+          hiddenMessageIds: _hiddenMessageIds,
+          sourceFingerprint: _sourceFingerprint,
+          editedByHand: _editedByHand,
+          ...entry
+        } = rangeEntry;
         const { updatedChat } = await appendSummaryEntryHidingMessages(req, {
           ...entry,
+          // Written by hand for these messages as they read now (#10996).
+          editedByHand: true,
+          sourceFingerprint: fingerprintSummaryMessages(selection.messages),
           messageCount: selection.messages.length,
           rangeStartIndex: selection.rangeStartIndex,
           rangeEndIndex: selection.rangeEndIndex,
@@ -2612,17 +2628,22 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (body.operation === "replace") {
           const now = new Date().toISOString();
           const existing = entries.find((entry) => entry.id === body.entry.id);
+          // The fingerprint and the hand-edit mark are the server's: a client copy never sets them (#10996).
+          const { sourceFingerprint: _sourceFingerprint, editedByHand: _editedByHand, ...edit } = body.entry;
           const replacement = createChatSummaryEntry(
             {
               ...existing,
-              ...body.entry,
+              ...edit,
               id: body.entry.id,
               content: body.entry.content,
+              sourceFingerprint: existing?.sourceFingerprint,
+              editedByHand: existing?.editedByHand,
               updatedAt: now,
               createdAt: existing?.createdAt ?? body.entry.createdAt ?? now,
             },
             { createId: newId, now },
           );
+          if (!existing || summaryEntryTextChanged(existing, replacement)) replacement.editedByHand = true;
           nextEntries = entries.some((entry) => entry.id === replacement.id)
             ? entries.map((entry) => (entry.id === replacement.id ? replacement : entry))
             : [...entries, replacement];
@@ -2704,6 +2725,9 @@ export async function chatsRoutes(app: FastifyInstance) {
           : null;
       const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
       const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
+      // Taken when the proposal was written, so an edit made before Accept still shows (#10996).
+      const sourceFingerprint =
+        messageIds.length > 0 && typeof payload.sourceFingerprint === "string" ? payload.sourceFingerprint : "";
       const rangeStartIndex =
         typeof payload.rangeStartIndex === "number" &&
         Number.isInteger(payload.rangeStartIndex) &&
@@ -2738,6 +2762,10 @@ export async function chatsRoutes(app: FastifyInstance) {
               ...(rangeStartIndex ? { rangeStartIndex } : {}),
               ...(rangeEndIndex ? { rangeEndIndex } : {}),
               ...(messageIds.length > 0 ? { messageIds } : {}),
+              ...(sourceFingerprint ? { sourceFingerprint } : {}),
+              ...(typeof payload.proposedText === "string" && payload.proposedText.trim() !== text
+                ? { editedByHand: true }
+                : {}),
               promptTemplateId,
               createdAt: now,
               updatedAt: now,
@@ -7480,6 +7508,14 @@ export async function chatsRoutes(app: FastifyInstance) {
           const privateNotes = carryPrivateNotes(selected, (entry) =>
             formatSummaryEntryHeader(entry, summaryContext.messageNumbers),
           );
+          // The combined entry is as current as what it was made from: a summary that was already out of date
+          // keeps the combined one marked (#10996). Messages as they were when the combine started.
+          const textById = summarySourceTexts(allMessages);
+          const sourceFingerprint = selected.some((entry) => isSummaryEntryStale(entry, textById))
+            ? STALE_SUMMARY_SOURCE_FINGERPRINT
+            : messageIds.length > 0
+              ? summarySourceFingerprint(messageIds, textById)
+              : undefined;
           combinedEntry = createChatSummaryEntry(
             {
               kind: "rolling",
@@ -7498,6 +7534,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               rangeEndIndex: ends.length > 0 ? Math.max(...ends) : undefined,
               messageIds,
               hiddenMessageIds,
+              sourceFingerprint,
+              ...(selected.some((entry) => entry.editedByHand) ? { editedByHand: true } : {}),
               promptTemplateId: requestedPromptTemplateId,
               createdAt: selected[0]?.createdAt ?? now,
               updatedAt: now,
@@ -7683,6 +7721,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         rangeStartIndex: selectedRangeStartIndex,
         rangeEndIndex: selectedRangeEndIndex,
         messageIds,
+        sourceFingerprint: fingerprintSummaryMessages(selectedMessages),
         promptTemplateId: requestedPromptTemplateId,
       },
       {
