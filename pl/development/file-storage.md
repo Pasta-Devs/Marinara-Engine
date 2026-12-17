@@ -46,7 +46,7 @@ Format 11 i starsze przechowywały persony w `personas`, `persona_card_versions`
 
 ## Model działania
 
-Plik `packages/server/src/db/file-backed-store.ts` wczytuje migawki tabel do pamięci przy starcie. Serwer odczytuje i zmienia te wiersze przez operacje plikowe udostępniane przez `db/file-query.ts`. Plik `db/file-schema.ts` dostarcza odporne na kolizje metadane tabel i kolumn dla definicji z folderu `db/schema/`.
+Funkcja `createFileNativeDB()` z pliku `packages/server/src/db/file-backed-store.ts` wczytuje migawki tabel do pamięci przy starcie. Plik `db/file-table-store.ts` trzyma wiersze w pamięci i wykonuje zapytania oraz transakcje bez importowania modułów Node, a `platform/file-table-disk.ts` odczytuje i zapisuje pliki. Serwer odczytuje i zmienia te wiersze przez operacje plikowe udostępniane przez `db/file-query.ts`. Plik `db/file-schema.ts` dostarcza odporne na kolizje metadane tabel i kolumn dla definicji z folderu `db/schema/`.
 
 Płynne API `select`, `insert`, `update` i `delete` utrzymuje usługi zapisu w zwięzłej formie, a przy tym nie wymaga zewnętrznej bazy danych ani ORM. Obsługiwane filtry i sortowanie to jawne obiekty wyrażeń, więc magazyn nigdy nie parsuje zapytań tekstowych.
 

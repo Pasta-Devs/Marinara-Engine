@@ -46,7 +46,7 @@ O formato 11 e os anteriores mantinham personas em `personas`, `persona_card_ver
 
 ## Modelo de execução
 
-O arquivo `packages/server/src/db/file-backed-store.ts` carrega os snapshots das tabelas na memória durante a inicialização. O servidor lê e altera essas linhas pelas operações nativas de arquivo que o arquivo `db/file-query.ts` expõe. O arquivo `db/file-schema.ts` fornece metadados de tabela e de coluna à prova de colisão para as definições da pasta `db/schema/`.
+A função `createFileNativeDB()` do arquivo `packages/server/src/db/file-backed-store.ts` carrega os snapshots das tabelas na memória durante a inicialização. O arquivo `db/file-table-store.ts` mantém as linhas na memória e executa as consultas e as transações sem importar nenhum módulo do Node, e o arquivo `platform/file-table-disk.ts` lê e grava os arquivos. O servidor lê e altera essas linhas pelas operações nativas de arquivo que o arquivo `db/file-query.ts` expõe. O arquivo `db/file-schema.ts` fornece metadados de tabela e de coluna à prova de colisão para as definições da pasta `db/schema/`.
 
 A API fluente de `select`, `insert`, `update` e `delete` mantém os serviços de armazenamento enxutos, sem depender de um banco de dados externo nem de um ORM. Os filtros e as ordenações com suporte são objetos de expressão explícitos. Assim, a camada de armazenamento nunca faz parsing de strings de consulta.
 

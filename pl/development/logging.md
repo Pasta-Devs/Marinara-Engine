@@ -65,7 +65,7 @@ Fazy nie dodają `stage` do kontekstu logu. Uruchomione w nich usługi zachowuj�
 
 ## Czasy operacji pamięci masowej
 
-`db/file-backed-store.ts` zapisuje jeden wiersz przy każdym wczytaniu plików czatu do pamięci i przy każdym zapisie fragmentu (`logStorageStep`):
+Magazyn danych w plikach zapisuje jeden wiersz przy każdym wczytaniu plików czatu do pamięci i przy każdym zapisie fragmentu (`logStorageStep` w `db/file-table-store.ts`):
 
 - `event: "storage.load"` zawiera identyfikator czatu jako `key`, `elapsedMs`, `rows` (w tym wiersze omyłkowo umieszczone w plikach innych czatów) i `bytes` (rozmiar na dysku plików fragmentów czatu znanych modułowi zapisu. Gdy nie można odczytać rozmiaru pliku, liczy się on jako 0). Wczytywanie i analizowanie odbywa się synchronicznie, więc wszystkie inne żądania czekają. Od 500 ms wpis ma poziom warn, który pokazuje domyślne `LOG_LEVEL=warn`.
 - `event: "storage.save"` zawiera `table/key`, `elapsedMs` i `chars` (długość zserializowanego JSON). Przy włączonym `STORAGE_SKIP_UNCHANGED_WRITES` fragment o niezmienionej treści nie jest zapisywany ponownie, ale wpis i tak się pojawia. Gdy `STORAGE_YIELDING_SERIALIZE` jest włączone (domyślnie), zapis oddaje sterowanie między porcjami. Zmierzony czas długiego zapisu to dlatego głównie czas zegarowy. Serializacja jednego bardzo dużego wiersza i połączenie gotowego tekstu nadal blokują inne żądania, przez około 100 ms dla czatu z 16 000 wiadomości. Od 500 ms wpis ma poziom info.

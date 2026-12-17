@@ -46,7 +46,7 @@ storage/
 
 ## 运行时模型
 
-`packages/server/src/db/file-backed-store.ts` 在启动时把各表快照载入内存。服务器通过 `db/file-query.ts` 暴露的文件原生操作读取和修改这些行。`db/file-schema.ts` 为 `db/schema/` 里的定义提供互不冲突的表元数据和列元数据。
+`packages/server/src/db/file-backed-store.ts` 中的 `createFileNativeDB()` 在启动时把各表快照载入内存。`db/file-table-store.ts` 把这些行保存在内存中，并在不导入任何 Node 模块的情况下执行查询和事务；`platform/file-table-disk.ts` 负责读写文件。服务器通过 `db/file-query.ts` 暴露的文件原生操作读取和修改这些行。`db/file-schema.ts` 为 `db/schema/` 里的定义提供互不冲突的表元数据和列元数据。
 
 `select`、`insert`、`update`、`delete` 这套链式 API 让存储服务的代码保持精简，同时不依赖任何外部数据库或 ORM。支持的过滤条件和排序方式都是显式的表达式对象，因此存储层从不解析查询字符串。
 

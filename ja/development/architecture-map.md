@@ -94,7 +94,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 - `assets/`: サーバーに同梱するデータです。デフォルトの背景とゲームアセット、盤面パック、ワールドマップのタイル、Mariのスキル、Claude Codeプラグイン、ランタイム要件のロックファイル、個人用拡張機能の実行スクリプトなどが含まれます。
 - `db/schema`: `DATA_DIR/storage`の下に保存するデータのファイルテーブル定義。
 - `db/file-schema.ts`、`db/file-query.ts`: ネイティブテーブルのメタデータとクエリー式。
-- `db/file-backed-store.ts`: インメモリーのテーブルストア、トランザクションの境界、クラッシュからの復旧、JSONスナップショットの永続化。[ファイルネイティブストレージ](file-storage.md)を参照してください。
+- `db/file-backed-store.ts`: ファイルネイティブストアを開き、`STORAGE_VERSION`を宣言します。`db/file-table-store.ts`はインメモリーのテーブルストアとトランザクションの境界、`platform/file-table-disk.ts`はクラッシュからの復旧とJSONスナップショットの永続化を担います。[ファイルネイティブストレージ](file-storage.md)を参照してください。
 
 現時点で注意したい依存の交差:
 

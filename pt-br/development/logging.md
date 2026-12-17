@@ -65,7 +65,7 @@ Fases não acrescentam `stage` ao contexto de log. Serviços iniciados numa fase
 
 ## Tempos de armazenamento
 
-`db/file-backed-store.ts` registra uma linha a cada carregamento dos arquivos de um chat na memória e a cada gravação de um fragmento (`logStorageStep`):
+O armazenamento nativo em arquivos registra uma linha a cada carregamento dos arquivos de um chat na memória e a cada gravação de um fragmento (`logStorageStep` em `db/file-table-store.ts`):
 
 - `event: "storage.load"` inclui o ID do chat como `key`, `elapsedMs`, `rows` (inclusive linhas guardadas no arquivo errado e lidas de arquivos de outros chats) e `bytes` (o tamanho em disco dos arquivos de fragmento do chat conhecidos pelo armazenamento. Um arquivo de tamanho ilegível conta como 0). A leitura e a análise são síncronas, então todas as outras requisições esperam. A partir de 500 ms, a linha fica no nível warn, visível com o padrão `LOG_LEVEL=warn`.
 - `event: "storage.save"` inclui `table/key`, `elapsedMs` e `chars` (o comprimento do JSON serializado). Com `STORAGE_SKIP_UNCHANGED_WRITES` ligada, um fragmento sem mudanças não é regravado, mas a linha ainda aparece. Com `STORAGE_YIELDING_SERIALIZE` ligada, como vem por padrão, a gravação devolve o controle ao loop de eventos entre fatias. Por isso, um salvamento longo mede sobretudo o tempo corrido. Serializar uma linha muito grande e juntar o texto final ainda bloqueiam outras requisições, por cerca de 100 ms em um chat de 16.000 mensagens. A partir de 500 ms, a linha fica no nível info.

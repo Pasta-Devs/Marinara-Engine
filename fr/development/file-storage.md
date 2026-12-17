@@ -46,7 +46,7 @@ Le format 11 et les précédents gardaient les personas dans `personas`, `person
 
 ## Modèle d'exécution
 
-Le fichier `packages/server/src/db/file-backed-store.ts` charge les instantanés des tables en mémoire au démarrage. Le serveur lit et modifie ces lignes via les opérations natives en fichiers exposées par `db/file-query.ts`. Le fichier `db/file-schema.ts` fournit des métadonnées de tables et de colonnes sans risque de collision pour les définitions de `db/schema/`.
+La fonction `createFileNativeDB()` de `packages/server/src/db/file-backed-store.ts` charge les instantanés des tables en mémoire au démarrage. Le fichier `db/file-table-store.ts` garde les lignes en mémoire et exécute les requêtes et les transactions sans importer de module Node, et `platform/file-table-disk.ts` lit et écrit les fichiers. Le serveur lit et modifie ces lignes via les opérations natives en fichiers exposées par `db/file-query.ts`. Le fichier `db/file-schema.ts` fournit des métadonnées de tables et de colonnes sans risque de collision pour les définitions de `db/schema/`.
 
 L'API fluide `select`, `insert`, `update` et `delete` garde les services de stockage compacts, sans dépendre d'une base de données externe ni d'un ORM. Les filtres et les tris pris en charge sont des objets d'expression explicites : le store n'analyse donc jamais de chaînes de requête.
 

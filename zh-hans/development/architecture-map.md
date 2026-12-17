@@ -94,7 +94,7 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 - `assets/`：服务器附带的数据，例如默认背景、默认游戏素材、棋盘包、世界地图地块、Mari 技能、Claude Code 插件、运行时依赖锁文件，以及个人扩展的运行脚本。
 - `db/schema`：存放在 `DATA_DIR/storage` 下的数据所对应的文件表定义。
 - `db/file-schema.ts`、`db/file-query.ts`：原生表元数据和查询表达式。
-- `db/file-backed-store.ts`：内存表存储、事务边界、崩溃恢复和 JSON 快照持久化。参见[文件原生存储](file-storage.md)。
+- `db/file-backed-store.ts`：打开文件原生存储并声明 `STORAGE_VERSION`。`db/file-table-store.ts` 是内存表存储和事务边界，`platform/file-table-disk.ts` 负责崩溃恢复和 JSON 快照持久化。参见[文件原生存储](file-storage.md)。
 
 当前需要注意的交叉依赖：
 

@@ -65,7 +65,7 @@ Phasen fügen dem Log-Kontext kein `stage` hinzu. Während einer Phase gestartet
 
 ## Dauer von Speichervorgängen
 
-`db/file-backed-store.ts` schreibt mit `logStorageStep` jeweils eine Zeile, wenn es die Dateien eines Chats in den Arbeitsspeicher lädt oder einen Shard speichert:
+Der dateinative Speicher schreibt mit `logStorageStep` (in `db/file-table-store.ts`) jeweils eine Zeile, wenn er die Dateien eines Chats in den Arbeitsspeicher lädt oder einen Shard speichert:
 
 - `event: "storage.load"` enthält die Chat-ID als `key`, `elapsedMs`, `rows` (einschließlich falsch abgelegter Zeilen aus Dateien anderer Chats) und `bytes` (die Größe der dem Speicher bekannten Shard-Dateien des Chats auf der Festplatte; Dateien mit nicht lesbarer Größe zählen als 0). Das Laden liest und parst die Daten synchron. Alle anderen Anfragen warten darauf. Ab 500 ms schreibt der Vorgang auf Stufe warn. Die Standardeinstellung `LOG_LEVEL=warn` zeigt diese Zeilen.
 - `event: "storage.save"` enthält `table/key`, `elapsedMs` und `chars` (die Länge des serialisierten JSON). Ist `STORAGE_SKIP_UNCHANGED_WRITES` an, wird ein unveränderter Shard nicht erneut geschrieben. Seine Zeile erscheint trotzdem. Mit der standardmäßig aktiven Einstellung `STORAGE_YIELDING_SERIALIZE` gibt das Speichern zwischen Abschnitten die Ereignisschleife frei. Bei langen Speichervorgängen vergeht daher vor allem Zeit, ohne andere Anfragen zu blockieren. Das Serialisieren einer einzelnen sehr großen Zeile und das Zusammenfügen des fertigen Texts blockieren andere Anfragen weiterhin, bei einem Chat mit 16.000 Nachrichten etwa 100 ms. Ab 500 ms schreibt der Vorgang auf Stufe info.

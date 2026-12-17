@@ -94,7 +94,7 @@ Estrutura atual no nível de topo:
 - `assets/`: dados incluídos no servidor, como planos de fundo padrão, assets padrão do jogo, pacotes de tabuleiros, tiles do mapa-múndi, habilidades da Mari, o plugin do Claude Code, arquivos de bloqueio de dependências de execução e o script que executa extensões pessoais.
 - `db/schema`: as definições das tabelas em arquivo para os dados guardados em `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: os metadados nativos das tabelas e as expressões de consulta.
-- `db/file-backed-store.ts`: o store de tabelas em memória, o limite de transação, a recuperação após falhas e a persistência em snapshots JSON. Veja [Armazenamento nativo em arquivos](file-storage.md).
+- `db/file-backed-store.ts`: abre o armazenamento nativo em arquivos e declara `STORAGE_VERSION`. `db/file-table-store.ts` é o store de tabelas em memória e o limite de transação, e `platform/file-table-disk.ts` cuida da recuperação após falhas e da persistência em snapshots JSON. Veja [Armazenamento nativo em arquivos](file-storage.md).
 
 Cruzamentos importantes que existem hoje:
 

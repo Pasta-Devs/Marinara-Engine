@@ -94,7 +94,7 @@ Structure actuelle de premier niveau :
 - `assets/` : les données fournies avec le serveur, dont les arrière-plans et ressources de jeu par défaut, les packs de plateaux et les tuiles de la carte du monde, les compétences de Mari, le plugin Claude Code, les fichiers de verrouillage des dépendances d'exécution et le script qui lance les extensions personnelles.
 - `db/schema` : définitions des tables fichier pour les données stockées sous `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts` : métadonnées des tables natives et expressions de requête.
-- `db/file-backed-store.ts` : store de tables en mémoire, frontière transactionnelle, reprise après crash et persistance par instantanés JSON. Voir [Stockage natif sur fichiers (développeurs)](file-storage.md).
+- `db/file-backed-store.ts` : ouvre le stockage natif sur fichiers et déclare `STORAGE_VERSION`. `db/file-table-store.ts` est le store de tables en mémoire et la frontière transactionnelle, et `platform/file-table-disk.ts` assure la reprise après crash et la persistance par instantanés JSON. Voir [Stockage natif sur fichiers (développeurs)](file-storage.md).
 
 Recoupements notables aujourd'hui :
 

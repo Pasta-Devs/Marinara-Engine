@@ -65,7 +65,7 @@ const db = await startup.phase("storage.open", () => getDB());
 
 ## 存储耗时
 
-每次把聊天文件加载进内存，以及每次保存分片时，`db/file-backed-store.ts` 都会通过 `logStorageStep` 记一行：
+每次把聊天文件加载进内存，以及每次保存分片时，文件原生存储都会通过 `logStorageStep`（位于 `db/file-table-store.ts`）记一行：
 
 - `event: "storage.load"` 把聊天 ID 记为 `key`，并记录 `elapsedMs`、`rows`（包括从其他聊天文件读取的误放行）和 `bytes`（存储模块所知的该聊天分片文件在磁盘上的大小，读取不到大小的文件按 0 计）。读取和解析是同步进行的，因此其他所有请求都要等。达到 500 毫秒时以 warn 级别记录，默认 `LOG_LEVEL=warn` 时可见。
 - `event: "storage.save"` 记录 `table/key`、`elapsedMs` 和 `chars`（序列化后 JSON 的长度）。开启 `STORAGE_SKIP_UNCHANGED_WRITES` 时，内容没变的分片不会重写，但仍会记录一行。默认开启的 `STORAGE_YIELDING_SERIALIZE` 会在写入的时间片之间让出控制权，因此长时间保存主要记录的是实际经过的时间。序列化单条特别大的记录、拼接最后的文本仍会堵住其他请求。一个包含 16,000 条消息的聊天会阻塞约 100 毫秒。达到 500 毫秒时以 info 级别记录。

@@ -94,7 +94,7 @@ Aktueller Aufbau der obersten Ebene:
 - `assets/`: mitgelieferte Serverdaten wie Standardhintergründe, Standardspielressourcen, Board-Pakete, Weltkartenkacheln, Mari-Skills, das Claude-Code-Plugin, Lockfiles für Laufzeitanforderungen und das Skript zum Ausführen persönlicher Erweiterungen.
 - `db/schema`: Definitionen der Dateitabellen für die Daten unter `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: native Tabellen-Metadaten und Abfrageausdrücke.
-- `db/file-backed-store.ts`: In-Memory-Tabellenspeicher, Transaktionsgrenze, Wiederherstellung nach Abstürzen und Persistenz per JSON-Snapshot. Siehe [Dateinativer Speicher (für Entwickler)](file-storage.md).
+- `db/file-backed-store.ts`: öffnet den dateinativen Speicher und legt `STORAGE_VERSION` fest. `db/file-table-store.ts` ist der In-Memory-Tabellenspeicher mit der Transaktionsgrenze, `platform/file-table-disk.ts` übernimmt die Wiederherstellung nach Abstürzen und die Persistenz per JSON-Snapshot. Siehe [Dateinativer Speicher (für Entwickler)](file-storage.md).
 
 Wichtige Überschneidungen im aktuellen Stand:
 

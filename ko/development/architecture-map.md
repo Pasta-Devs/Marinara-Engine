@@ -94,7 +94,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 - `assets/`: 서버에 포함되는 데이터입니다. 기본 배경과 게임 에셋, 보드 팩, 월드 타일, Mari 스킬, Claude Code 플러그인, 런타임 요구 사항 잠금 파일, 개인 확장 기능 실행 스크립트 등이 있습니다.
 - `db/schema`: `DATA_DIR/storage` 아래에 저장되는 데이터의 파일 테이블 정의.
 - `db/file-schema.ts`, `db/file-query.ts`: 네이티브 테이블 메타데이터와 쿼리 표현식.
-- `db/file-backed-store.ts`: 인메모리 테이블 스토어, 트랜잭션 경계, 크래시 복구, JSON 스냅샷 영속화. [파일 네이티브 저장소](file-storage.md) 문서를 참고하세요.
+- `db/file-backed-store.ts`: 파일 네이티브 저장소를 열고 `STORAGE_VERSION`을 선언합니다. `db/file-table-store.ts`는 인메모리 테이블 스토어이자 트랜잭션 경계이고, `platform/file-table-disk.ts`는 크래시 복구와 JSON 스냅샷 영속화를 맡습니다. [파일 네이티브 저장소](file-storage.md) 문서를 참고하세요.
 
 지금 경계를 넘나드는 지점:
 
