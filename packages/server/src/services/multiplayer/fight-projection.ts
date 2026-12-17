@@ -39,9 +39,11 @@ const pickName = (item: { id: string; label: string }) => ({ id: item.id, label:
 type RoomOption = MultiplayerFight["options"][number];
 
 /** Project the menu's legal choices, never the action definition, dice or catalog. */
-function optionPick(option: DirectedRulesetOption): RoomOption | null {
+function optionPick(option: DirectedRulesetOption, visible: (id: string) => boolean): RoomOption | null {
   const label = optionText(option).trim().slice(0, 120) || option.id.slice(0, 120);
   const base: RoomOption = { id: option.id, label, count: 0, targetIds: [], cells: [], moves: false, pick: "none" };
+  // Some choices (including a layered wall's exemptions) are calculated for the whole fight.
+  const targetIds = option.targetIds.filter(visible).slice(0, 60);
   const area = option.area;
   if (area?.shape === "wall")
     base.wall = { ring: area.ring !== undefined, ringOnly: !!area.ringOnly, sided: !!area.sided };
@@ -49,13 +51,17 @@ function optionPick(option: DirectedRulesetOption): RoomOption | null {
   if (option.walls?.length) base.sections = squares(option.walls);
   if (option.teleport?.leaves) base.leaves = true;
   if (option.teleport?.carries)
-    base.carries = { count: Math.min(8, option.teleport.carries.count), ids: option.teleport.carries.ids.slice(0, 60) };
+    base.carries = {
+      count: Math.min(8, option.teleport.carries.count),
+      ids: option.teleport.carries.ids.filter(visible).slice(0, 60),
+    };
   if (option.designates)
-    base.designates = { count: Math.min(20, option.designates.count), ids: option.designates.ids.slice(0, 60) };
+    base.designates = {
+      count: Math.min(20, option.designates.count),
+      ids: option.designates.ids.filter(visible).slice(0, 60),
+    };
   if (option.movesTarget) {
-    base.destinations = option.targetIds
-      .slice(0, 60)
-      .map((id) => ({ id, cells: squares(option.movesTarget!.cells[id]) }));
+    base.destinations = targetIds.map((id) => ({ id, cells: squares(option.movesTarget!.cells[id]) }));
     if (option.movesTarget.levels) base.rises = Math.min(option.movesTarget.levels, 100);
   }
   if (option.amount) base.amount = Math.min(option.amount.max, 1000);
@@ -81,20 +87,25 @@ function optionPick(option: DirectedRulesetOption): RoomOption | null {
   if (option.kindsOne) base.kindsOne = true;
   if (option.dispels?.length)
     base.dispels = option.dispels
+      .filter(({ casterId }) => visible(casterId))
       .slice(0, 40)
       .map(({ casterId, actionId, label }) => ({ casterId, actionId, label: shortName(label) }));
   if (option.cuts?.length)
     base.cuts = option.cuts
+      .filter(({ holderId }) => visible(holderId))
       .slice(0, 40)
       .map(({ holderId, condition, label }) => ({ holderId, condition, label: shortName(label) }));
   if (option.storesIn?.length)
-    base.storage = option.storesIn.slice(0, 40).map(({ holderId, item, label }) => ({
-      holderId,
-      ...(item !== undefined ? { item } : {}),
-      label: shortName(label),
-    }));
+    base.storage = option.storesIn
+      .filter(({ holderId }) => visible(holderId))
+      .slice(0, 40)
+      .map(({ holderId, item, label }) => ({
+        holderId,
+        ...(item !== undefined ? { item } : {}),
+        label: shortName(label),
+      }));
   if (option.endsChoices)
-    base.ends = option.targetIds
+    base.ends = targetIds
       .flatMap((targetId) =>
         (option.endsChoices?.[targetId] ?? []).map(({ condition, label }) => ({
           targetId,
@@ -113,7 +124,7 @@ function optionPick(option: DirectedRulesetOption): RoomOption | null {
   }
   if (option.targets.side === "self" || option.targets.count === 0) return base;
   if (
-    !option.targetIds.length &&
+    !targetIds.length &&
     !base.sections?.length &&
     !base.dispels?.length &&
     !base.cuts?.length &&
@@ -124,7 +135,7 @@ function optionPick(option: DirectedRulesetOption): RoomOption | null {
     ...base,
     pick: "targets",
     count: Math.min(20, option.targets.count),
-    targetIds: option.targetIds.slice(0, 60),
+    targetIds,
   };
 }
 
@@ -230,8 +241,11 @@ export function projectMultiplayerFight(
   const fight = view.ruleset;
   if (view.style !== "ruleset") return legacy ? null : classicFight(anchor, view);
   if (!fight || !view.instanceId) return null;
-  const visible = fight.combatants.filter((one) => !one.left && !one.away && (one.side === "party" || !one.hidden));
+  const visible = fight.combatants
+    .filter((one) => !one.left && !one.away && (one.side === "party" || !one.hidden))
+    .slice(0, 60);
   const names = new Map(visible.map((one) => [one.id, shortName(one.name)]));
+  const isVisible = (id: string) => names.has(id);
   const nameOf = (id?: string) => (id ? (names.get(id) ?? "Someone") : "Someone");
   const yours = new Set(fight.yours ?? []);
   const party = view.party as Array<{ id: string; controller?: unknown }>;
@@ -252,7 +266,7 @@ export function projectMultiplayerFight(
       ? askedPlayer.name
       : null;
   const picks = (fight.options ?? []).flatMap((option) => {
-    const pick = optionPick(option);
+    const pick = optionPick(option, isVisible);
     return pick ? [pick] : [];
   });
   // Keep the menu and byte limits for choices this guest can actually see.
@@ -299,9 +313,9 @@ export function projectMultiplayerFight(
     revision: view.revision,
     round: fight.round,
     over,
-    actorId: over ? null : (fight.actorId ?? null),
+    actorId: !over && fight.actorId && isVisible(fight.actorId) ? fight.actorId : null,
     waitingOn: waiting ? shortName(waiting) : null,
-    combatants: visible.slice(0, 60).map((one) => {
+    combatants: visible.map((one) => {
       const player = one.side === "party" ? fight.players?.[one.id] : undefined;
       return {
         id: one.id,
@@ -334,7 +348,7 @@ export function projectMultiplayerFight(
     deploy:
       !over && fight.deploy && fight.deploy.ids.length
         ? {
-            unitIds: fight.deploy.ids.slice(0, 20),
+            unitIds: fight.deploy.ids.filter(isVisible).slice(0, 20),
             cells: fight.deploy.cells.filter(onBoard).slice(0, 400).map(cellOf),
           }
         : null,

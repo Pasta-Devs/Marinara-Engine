@@ -590,6 +590,8 @@ try {
     assert.throws(() => build.apply(history, "x".repeat(81)), { code: "invalid-message" });
     const level = build.projection.fields.findIndex((field) => field.label === "Level");
     assert.ok(level >= 0);
+    assert.equal(build.projection.fields[level]?.integer, true);
+    assert.equal(build.projection.fields.find((field) => field.label === "Strength")?.integer, true);
     for (const forged of [21, -1, "9", 1.3])
       assert.throws(() => build.apply(level, forged), { code: "invalid-message" });
     const leveled = build.apply(level, 2).gameCharacterCards as typeof initialCards;

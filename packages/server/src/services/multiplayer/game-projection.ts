@@ -96,7 +96,8 @@ export function gameNarrationForParticipant(
         privateBlock = recipients.length !== 1 || recipients[0]!.id !== selfId;
       } else if (
         /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(repaired) ||
-        /^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line)
+        /^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line) ||
+        /^\s*Narration\s*:\s*\S/iu.test(line)
       )
         privateBlock = false;
       return !privateBlock;
@@ -116,7 +117,10 @@ function discoveredMap(raw: unknown): Pick<Adventure, "places" | "map"> {
   const indices = new Map<string, number>();
   const position = record(map.partyPosition);
   let points = array(map.type === "node" ? map.nodes : map.cells);
-  if (map.type === "grid" && points.length > 144 && numeric(position.x) && numeric(position.y)) {
+  if (map.type === "node" && points.length > 144 && typeof map.partyPosition === "string") {
+    const party = points.find((entry) => record(entry).id === map.partyPosition && record(entry).discovered === true);
+    if (party) points = [party, ...points.filter((point) => point !== party)];
+  } else if (map.type === "grid" && points.length > 144 && numeric(position.x) && numeric(position.y)) {
     const { x, y } = position;
     const nearby = (entry: unknown) => {
       const point = record(entry);

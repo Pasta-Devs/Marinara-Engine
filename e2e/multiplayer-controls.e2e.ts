@@ -157,6 +157,7 @@ async function mountControls(
           ),
         });
       } else if (surface === "host-sheets") {
+        const { useHostSheetWrites } = await import("/src/features/multiplayer/host-game-turn.ts" as string);
         const { GameSessionHistory } = await import("/src/components/game/GameSessionHistory.tsx" as string);
         const { GameCharacterSheet } = await import("/src/components/game/GameCharacterSheet.tsx" as string);
         const definition = await (await fetch("/fixture-ruleset")).json();
@@ -164,6 +165,7 @@ async function mountControls(
           const [revision, setRevision] = React.useState(1);
           const [showCard, setShowCard] = React.useState(false);
           const [live, setLive] = React.useState({});
+          const { currentRead, writeSheet } = useHostSheetWrites(true);
           const gameCard = {
             class: "Scout " + revision,
             shortDescription: "",
@@ -183,10 +185,37 @@ async function mountControls(
             if (JSON.stringify(base) !== JSON.stringify(sheetBase)) throw new Error("The party changed");
             setShowCard(true);
           };
-          const onLiveChange = async (next: unknown) => {
-            await new Promise<void>((resolve) => root.addEventListener("live-saved", () => resolve(), { once: true }));
-            setLive(next);
+          const onLiveChange = (next: unknown) => {
+            // Return the snapshot that was in flight before Spend only after the POST settles.
+            root.addEventListener(
+              "finish-old-read",
+              () => {
+                if (currentRead()) setLive(live);
+                root.dataset.oldRead = currentRead() ? "accepted" : "discarded";
+              },
+              { once: true },
+            );
+            return writeSheet(async () => {
+              await new Promise<void>((resolve, reject) =>
+                root.addEventListener(
+                  "live-saved",
+                  (event) => {
+                    if ((event as CustomEvent).detail === "failed") reject(new Error("Save refused"));
+                    else resolve();
+                  },
+                  { once: true },
+                ),
+              );
+              setLive(next);
+            });
           };
+          const onRest =
+            revision < 4
+              ? undefined
+              : async () => {
+                  await onLiveChange({});
+                  return "Server rest saved";
+                };
           return React.createElement(
             "div",
             { "data-testid": "host-editor", "data-revision": revision },
@@ -196,7 +225,7 @@ async function mountControls(
                   card: { title: "Rowan", gameCard },
                   onClose: () => {},
                   onSave: save,
-                  ruleset: { status: "ok", definition, live, onLiveChange, onEnvelopeSave: save },
+                  ruleset: { status: "ok", definition, live, onLiveChange, onRest, onEnvelopeSave: save },
                 })
               : React.createElement(GameSessionHistory, {
                   sheetBase,
@@ -360,11 +389,38 @@ test("host sheet drafts keep their original roster across guest edits and wait f
     await expect(pool).toBeDisabled();
     await root.dispatchEvent("live-saved");
     await expect(pool).toHaveValue(String(initial - spent));
+    await root.dispatchEvent("finish-old-read");
+    await expect(root).toHaveAttribute("data-old-read", "discarded");
+    await expect(pool).toHaveValue(String(initial - spent));
   }
+  const rest = button("Stand down from the vigil for Rowan");
+  const notice = rest.locator("../..").getByRole("status");
+  await rest.click();
+  await expect(rest).toBeDisabled();
+  await expect(notice).toHaveCount(0);
+  await root.evaluate((el) => el.dispatchEvent(new CustomEvent("live-saved", { detail: "failed" })));
+  await expect(rest).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+  await expect(pool).toHaveValue(String(initial - 2));
+  await rest.click();
+  await root.dispatchEvent("live-saved");
+  await expect(pool).toHaveValue(String(initial));
+  await expect(notice).toBeVisible();
   await button("Edit ruleset sheet").click();
   await poll(4);
   await button("Save sheet").click();
   await expect.poll(attempt).toMatchObject({ revision: 4, base: base(3) });
+  await button("Cancel").click();
+  await spend.click();
+  await root.dispatchEvent("live-saved");
+  await expect(pool).toHaveValue(String(initial - 1));
+  await rest.click();
+  await expect(spend).toBeDisabled();
+  await expect(pool).toBeDisabled();
+  await root.dispatchEvent("live-saved");
+  await expect(notice).toHaveText("Server rest saved");
+  await expect(pool).toHaveValue(String(initial));
+  await expect(spend).toBeEnabled();
 });
 
 test("multiplayer requires separate consent and reviews only selected persona text before joining", async ({
@@ -1533,6 +1589,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
   };
   const writes: Array<Record<string, unknown>> = [];
   const room = { chatId: chat.id, snapshot, pendingRequests: [], proposals: [], invite: null };
+  let gameSessionStatus = "active";
   await page.route("**/api/multiplayer/status", (route) =>
     route.fulfill({ json: { available: true, enabled: true, hosting: true, joined: false, tlsAvailable: true } }),
   );
@@ -1554,7 +1611,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
             round: snapshot.round,
             participants: players.map((player) => ({ ...player, persona: { name: player.personaName } })),
           },
-          ...(snapshot.round ? { gameId: "harbor_game", gameSessionStatus: "active" } : {}),
+          ...(snapshot.round ? { gameId: "harbor_game", gameSessionStatus } : {}),
         },
       },
     }),
@@ -1660,6 +1717,12 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await expect(scene).toBeAttached();
     await header.getByRole("button", { name: "Back to the fight" }).click();
     await expect(scene).toBeVisible();
+    // End Session must leave the existing game reachable so the host can start the next session.
+    gameSessionStatus = "concluded";
+    snapshot.game.state = "exploration";
+    snapshot.revision++;
+    await game.click();
+    await expect(page.getByRole("button", { name: "New Session", exact: true })).toBeVisible();
     expect(bypass).toEqual([]);
     await noHorizontalOverflow(page);
   } finally {

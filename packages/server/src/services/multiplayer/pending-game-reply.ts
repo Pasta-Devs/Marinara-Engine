@@ -17,13 +17,13 @@ export interface PendingGameReply {
 export function saveRoomGameReply<T extends { savedMsg: { id: string }; fullResponse: string }>(
   db: DB,
   policy: RoomGenerationPolicy,
-  save: (chats: Store) => Promise<T>,
+  save: (chats: Store, tx: DB) => Promise<T>,
 ) {
   const { chatId, roomId, epoch } = policy;
   return withChatMetadataPatchQueue(chatId, () =>
     db.transaction(async (tx) => {
       const chats = createChatsStorage(tx);
-      const saved = await save(chats);
+      const saved = await save(chats, tx);
       const pending: PendingGameReply = {
         roomId,
         epoch,

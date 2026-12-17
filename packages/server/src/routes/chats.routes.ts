@@ -2345,24 +2345,26 @@ export async function chatsRoutes(app: FastifyInstance) {
     return withChatMetadataPatchQueue(req.params.id, async () => {
       // Check the fields the host is replacing under the same queue as guest edits. A room
       // revision also counts passes and misses a save from a second host tab.
-      if (Object.hasOwn(incoming, "multiplayerSheetBase")) {
+      const submittedBase = Object.hasOwn(incoming, "multiplayerSheetBase");
+      if (submittedBase || (chat.mode === "game" && Object.hasOwn(incoming, "gameCharacterCards"))) {
         const base = incoming.multiplayerSheetBase;
         delete incoming.multiplayerSheetBase;
         const freshChat = await storage.getById(req.params.id);
         if (!freshChat) return notFound(reply, "Chat not found");
         const fresh = normalizeChatForResponse(freshChat).metadata;
         const room = fresh.multiplayer;
+        // A tab can have opened a solo draft before another tab started hosting this chat.
+        const hosted = isRecord(room) && room.role === "host" && room.status !== "ended";
         const expected = isRecord(base) && isRecord(base.expected) ? base.expected : null;
         if (
-          !isRecord(room) ||
-          !isRecord(base) ||
-          room.role !== "host" ||
-          room.status === "ended" ||
-          room.roomId !== base.roomId ||
-          !expected ||
-          Object.keys(incoming).some(
-            (key) => !Object.hasOwn(expected, key) || !isDeepStrictEqual(fresh[key] ?? null, expected[key]),
-          )
+          (hosted || submittedBase) &&
+          (!hosted ||
+            !isRecord(base) ||
+            room.roomId !== base.roomId ||
+            !expected ||
+            Object.keys(incoming).some(
+              (key) => !Object.hasOwn(expected, key) || !isDeepStrictEqual(fresh[key] ?? null, expected[key]),
+            ))
         )
           return reply
             .status(409)
@@ -6149,6 +6151,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   ): Record<string, unknown> => {
     // Outside addresses and keys (Discord mirror, translator, haptics server) stay on this install.
     const sanitized = omitChatMetadataLocalDestinations(metadata);
+    // A deleted reply can still be awaiting recovery. Its original text belongs only to the host.
+    delete sanitized.multiplayerGamePending;
     delete sanitized.branchParentChatId;
     delete sanitized.branchParentMessageId;
     delete sanitized.branchMessageId;

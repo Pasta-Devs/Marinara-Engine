@@ -194,11 +194,13 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
 }
 
 export function MultiplayerScenePanel({
+  hidden,
   snapshot,
   labels,
   disabled,
   dispatch,
 }: {
+  hidden?: boolean;
   snapshot: MultiplayerSnapshot;
   labels: MultiplayerGuestLabels;
   disabled: boolean;
@@ -209,7 +211,8 @@ export function MultiplayerScenePanel({
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<{ media: MultiplayerScene; replaces: string | null } | null>(null);
   const scene = snapshot.scene;
-  if (!scene) return null;
+  // Stop playback when another panel opens, but keep the unsent draft in this room.
+  if (hidden || !scene) return null;
   const { current, guests } = scene;
   const host = snapshot.players.some((p) => p.id === snapshot.selfId && p.isHost);
   const sender = snapshot.players.find((p) => p.id === current?.sender);

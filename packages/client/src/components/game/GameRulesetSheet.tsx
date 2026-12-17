@@ -690,8 +690,6 @@ export function GameRulesetSheet({
   const [draft, setDraft] = useState<{ envelope: RulesetSheetEnvelope; sheetBase?: HostSheetBase } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [restNotice, setRestNotice] = useState<string | null>(null);
-  // A rest the Engine takes is one at a time: a second click would rest (and roll recharges) again.
-  const [resting, setResting] = useState(false);
   // The dice a rest spends to heal first (a Short rest's hit dice), picked pool by pool before it.
   const [restDice, setRestDice] = useState<Record<string, number>>({});
   // What each rest offers to use as it ends (1.789), by rest, and what the player picked of it: on or
@@ -777,19 +775,24 @@ export function GameRulesetSheet({
     }),
   );
 
+  // Both kinds of rest can change the pools. Keep the controls locked until the new values
+  // arrive, and only announce recovery the server saved. The caller reports a failed write.
+  const waitForLive = (write: Promise<string | null>) => {
+    setRestNotice(null);
+    setSavingLive(true);
+    void write.then(setRestNotice, () => undefined).finally(() => setSavingLive(false));
+  };
+
   /** Every change a player makes takes the same route a Game Master command does. */
   const apply = (op: RulesetSheetOp) => {
     if (readOnly) return;
     // What they hold counts, as a Game Master's command's does: an Amulet of Health's hit points.
     const result = applyRulesetSheetOp(definition, build, live, op, undefined, items);
     if (!result.ok) return;
-    setRestNotice(op.op === "rest" ? result.now : null);
-    // The host waits for a merged sheet from the server. A second click must use the saved pool.
+    const notice = op.op === "rest" ? result.now : null;
     const pending = onLiveChange(result.live);
-    if (pending) {
-      setSavingLive(true);
-      void pending.finally(() => setSavingLive(false));
-    }
+    if (pending) waitForLive(pending.then(() => notice));
+    else setRestNotice(notice);
   };
 
   /** Typing a pool value straight in is the same move as spending or restoring the difference, so
@@ -1507,9 +1510,9 @@ export function GameRulesetSheet({
                       <button
                         key={rest.id}
                         type="button"
-                        disabled={settled || resting}
+                        disabled={settled}
                         onClick={() => {
-                          if (settled || resting) return;
+                          if (settled) return;
                           const owns = new Set(rulesetRestDiceEntries(rest.dice).map((entry) => entry.pool));
                           const picked = Object.fromEntries(
                             Object.entries(restDice).filter(([pool, count]) => owns.has(pool) && count > 0),
@@ -1525,13 +1528,7 @@ export function GameRulesetSheet({
                               .map(([pool, count]) => ({ pool, count }));
                             return chosen?.on && pools.length > 0 ? [{ name: offer.name, recover: pools }] : [];
                           });
-                          setResting(true);
-                          void onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined)
-                            .then((now) => {
-                              if (now !== null) setRestNotice(now);
-                            })
-                            .catch(() => undefined)
-                            .finally(() => setResting(false));
+                          waitForLive(onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined));
                         }}
                         aria-label={localizeUi("game.ruleset.sheet.restAria", {
                           name: text(rest.label),

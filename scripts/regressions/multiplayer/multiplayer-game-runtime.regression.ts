@@ -77,6 +77,7 @@ const provider = createServer(async (req, res) => {
         '[mrpg_join: character="Reviewed Host" level="8"]',
         '[mrpg_join: character="Rowan" level="9" stats="luck+6"]',
         "[reputation: Harbormaster, helped]",
+        '[inventory: action="add" item="Rope" who="Rowan"]',
         "[state: dialogue]",
         "[widget: keys, count: 1]",
         "[choices: Ask about the letter | Visit the docks]",
@@ -183,11 +184,28 @@ try {
   blockSetup = new Promise<void>((done) => {
     finishSetup = done;
   });
+  // Snapshot the first commit that survives a crash after the GM reply. A later
+  // inventory write cannot repair this snapshot once the process has stopped.
+  let atReplyCommit: GameInventoryStack[] | undefined;
+  const transaction = db.transaction;
+  db.transaction = (operation) =>
+    transaction(async (tx) => {
+      const result = await operation(tx);
+      if (!atReplyCommit) {
+        const saved = JSON.parse((await createChatsStorage(tx).getById(chat.id))!.metadata);
+        if (saved.multiplayerGamePending) atReplyCommit = saved.gameInventory ?? [];
+      }
+      return result;
+    });
   const starting = runtime.runGameStart({ chatId: chat.id, config }, claim, runner);
   await setupStarted;
   await chats.patchMetadata(chat.id, { unrelated: "changed during setup", concurrentMarker: "retained" });
   finishSetup!();
-  await starting;
+  try {
+    await starting;
+  } finally {
+    db.transaction = transaction;
+  }
   blockSetup = undefined;
   setupEntered = undefined;
   assert.equal(prompts.length, 2, "one setup and one intro use the existing pipelines");
@@ -197,6 +215,10 @@ try {
   );
   assert.ok(prompts[0]!.includes("Verbatim <host> & {{user}}."));
   const meta = () => chats.getById(chat.id).then((row) => JSON.parse(row!.metadata));
+  const ropes = (items: GameInventoryStack[] = []) =>
+    items.filter((s) => s.name === "Rope" && s.holder === "Rowan").reduce((n, s) => n + s.quantity, 0);
+  assert.equal(ropes((await meta()).gameInventory), 1, "finishing the turn gives exactly one rope");
+  assert.equal(ropes(atReplyCommit), 1, "the guest already owns the rope when the GM reply commits");
   assert.equal((await meta()).gameSessionStatus, "active");
   assert.equal((await meta()).gameSetupConfig.combatDirector, true, "room fights always use the shared director");
   assert.equal((await meta()).gameActiveState, "dialogue");
@@ -299,10 +321,14 @@ try {
         await chats.patchMetadata(id, { gameNpcs: [null] });
         await store.stop();
         assert.equal((await store.read()).room.status, "ended");
-        assert.match((await chats.listMessages(id)).at(-1)!.content, /pending effects were cancelled/);
-        continue;
-      }
-      if (recovery === "stop") {
+        await assert.rejects(store.resume(), { code: "room-ended" });
+        assert.equal((await current()).multiplayerGamePending.messageId, savedMsg.id);
+        assert.equal((await chats.listMessages(id)).length, 2);
+        await chats.patchMetadata(id, { gameNpcs: [] });
+        await createMultiplayerRoomStore(db, id, room.roomId, room.epoch).stop();
+        assert.equal((await store.read()).room.status, "ended");
+        assert.equal((await chats.listMessages(id)).length, 2, "recovery must not replay narration");
+      } else if (recovery === "stop") {
         // A fresh coordinator uses this same stop path at process startup.
         await createMultiplayerRoomStore(db, id, room.roomId, room.epoch).stop();
         assert.equal((await store.read()).room.status, "ended");
@@ -311,10 +337,12 @@ try {
           assert.fail("pending opening cannot regenerate"),
         );
       } else {
+        await store.pause();
         await store.finishGeneration({ ...claim, roundId: round!.id }, false);
         if (recovery === "deleted") {
           await assert.rejects(store.resume(), { code: "missing-reply" });
           await assert.rejects(store.retry(), { code: "missing-reply" });
+          assert.equal((await chats.listMessages(id)).at(-1)!.content, "The host paused the session.");
           assert.equal((await store.read()).room.status, "paused");
           await store.stop();
           assert.match((await chats.listMessages(id)).at(-1)!.content, /pending effects were cancelled/);
@@ -330,12 +358,13 @@ try {
           } as never),
           { code: "identity-conflict" },
         );
-        const retry = await store.retry();
+        const retry = await store.resume();
         assert.ok(retry?.effectsOnly);
+        assert.equal((await chats.listMessages(id)).at(-1)!.content, "The host resumed the session.");
         await runtime.finishGameTurn(id, retry);
         assert.equal((await store.read()).room.generations, 1);
         await store.finishGeneration(retry, false, true);
-        const boundary = await store.resume();
+        const boundary = await store.retry();
         assert.ok(boundary?.effectsOnly);
         assert.deepEqual(await runtime.finishGameTurn(id, boundary), { applied: false });
       }

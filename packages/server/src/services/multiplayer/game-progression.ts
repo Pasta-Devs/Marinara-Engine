@@ -326,7 +326,7 @@ function rulesetControls(metadata: Record<string, unknown>, owner: Owner, rules:
     save: (n: number) => CardPatch,
   ) => {
     controls.push({
-      field: { kind: "ruleset", label, value, min, max },
+      field: { kind: "ruleset", label, value, min, max, ...(integer && { integer: true as const }) },
       apply: (n) => {
         if (typeof n !== "number" || !Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n)))
           return invalid();

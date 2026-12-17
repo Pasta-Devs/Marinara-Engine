@@ -114,7 +114,7 @@ const view = (ruleset: Record<string, unknown>, extra: Record<string, unknown> =
         combatant("lurker", "Lurker", "enemy", { x: 3, y: 2, hidden: true }),
       ],
       options: [
-        option({ id: "sword", targetIds: ["hound"] }),
+        option({ id: "sword", targetIds: ["lurker", "hound"] }),
         option({ id: "volley", label: "Volley", targets: { side: "enemy", count: 3 }, targetIds: ["hound"] }),
         option({ id: "far", label: "Spear", targetIds: [] }),
         option({
@@ -155,7 +155,7 @@ const view = (ruleset: Record<string, unknown>, extra: Record<string, unknown> =
           aim: [{ x: 1, y: 2, targetIds: ["hound"] }],
           payWith: ["slot4"],
           payLabels: { slot4: "Fourth level" },
-          designates: { count: 1, ids: ["corwin"] },
+          designates: { count: 1, ids: ["brenna", "lurker", "hound"] },
         }),
         option({ id: "misty", kind: "ability", label: "Misty Step", teleport: { cells: [{ x: 3, y: 0 }] } }),
         option({ id: "end", kind: "end-turn", label: "End turn", targets: { side: "self", count: 0 } }),
@@ -296,7 +296,9 @@ try {
     assert.deepEqual(byId.get("wall-fire")?.wall, { ring: true, ringOnly: false, sided: true });
     assert.deepEqual(byId.get("wall-fire")?.cells, [{ x: 1, y: 2 }]);
     assert.deepEqual(byId.get("wall-fire")?.payWith, [{ id: "slot4", label: "Fourth level" }]);
-    assert.deepEqual(byId.get("wall-fire")?.designates, { count: 1, ids: ["corwin"] });
+    assert.deepEqual(byId.get("wall-fire")?.designates, { count: 1, ids: ["brenna", "hound"] });
+    assert.doesNotMatch(JSON.stringify(fight), /lurker/i);
+    assert.equal(projectMultiplayerFight("anchor_1", view({ actorId: "lurker", options: [] }))?.actorId, null);
     assert.equal(byId.get("sword")!.pick, "targets");
     assert.equal(byId.get("sword")!.count, 1);
     assert.deepEqual(byId.get("sword")!.targetIds, ["hound"]);
@@ -444,6 +446,7 @@ try {
     const targetIds = Array.from({ length: 24 }, (_, i) => `enemy_${i}`);
     const landings = Array.from({ length: 400 }, (_, i) => ({ x: i % 20, y: Math.floor(i / 20) }));
     const crowded = view({
+      combatants: [...view({}).ruleset!.combatants, ...targetIds.map((id) => combatant(id, id, "enemy"))],
       options: [
         option({
           id: "shove",

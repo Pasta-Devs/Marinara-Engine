@@ -132,6 +132,7 @@ export const multiplayerGameProgressionSchema = z
             label: z.string().max(160).optional(),
             value: gameBuildValue,
             multiline: z.literal(true).optional(),
+            integer: z.literal(true).optional(),
             choices: z.array(z.string().max(160)).min(1).max(512).optional(),
             min: z.number().finite().optional(),
             max: z.number().finite().optional(),

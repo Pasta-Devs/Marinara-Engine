@@ -275,7 +275,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     !!host &&
     !!round &&
     !!metadata.gameId &&
-    metadata.gameSessionStatus === "active" &&
+    (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
     !!renderGame;
   const fighting =
     gameOpenable && (host.snapshot.game?.state === "combat" || (!!host.snapshot.fight && !host.snapshot.fight.over));
@@ -315,6 +315,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   const action = useMultiplayerParticipantAction(true);
   const canAct =
     gameShown &&
+    metadata.gameSessionStatus === "active" &&
     !fighting &&
     !hostQuery.isError &&
     !generating &&

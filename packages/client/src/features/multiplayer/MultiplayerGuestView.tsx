@@ -274,9 +274,10 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           ))}
       </div>
 
-      {snapshot && !playersOpen && !showingCharacter && !fighting && (
+      {snapshot && (
         <MultiplayerScenePanel
           key={snapshot.roomId}
+          hidden={playersOpen || showingCharacter || !!fighting}
           snapshot={snapshot}
           labels={labels}
           disabled={!connected || pending}

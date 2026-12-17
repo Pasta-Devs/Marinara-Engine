@@ -170,7 +170,12 @@ import {
   useCapabilityClientModuleState,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
-import { dispatchCombatResult, HostGameTurn, type HostSheetBase } from "../../features/multiplayer/host-game-turn";
+import {
+  dispatchCombatResult,
+  HostGameTurn,
+  type HostSheetBase,
+  useHostSheetWrites,
+} from "../../features/multiplayer/host-game-turn";
 import { useGenerate } from "../../hooks/use-generate";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { isVisibleGameMessage } from "../../lib/chat-message-visibility";
@@ -2752,7 +2757,9 @@ function GameSurfaceComponent({
   }, [gameTimeMeta]);
 
   // A guest can change a pool with an item before the round ends, without a local generation stream.
+  const { currentRead, writeSheet } = useHostSheetWrites(hostedRoom);
   useEffect(() => {
+    if (!currentRead()) return;
     const existing = useGameStateStore.getState().current;
     if (roomRevision === undefined && existing?.chatId === activeChatId) return;
     const controller = new AbortController();
@@ -2761,11 +2768,11 @@ function GameSurfaceComponent({
         signal: controller.signal,
       })
       .then((gs) => {
-        if (gs && !controller.signal.aborted) useGameStateStore.getState().setGameState(gs);
+        if (gs && !controller.signal.aborted && currentRead()) useGameStateStore.getState().setGameState(gs);
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [activeChatId, roomRevision, roomRoundId]);
+  }, [activeChatId, roomRevision, roomRoundId, currentRead]);
 
   // Patch game state snapshot with chatMeta weather/time when the snapshot is missing them
   // This handles: (a) server snapshot has no weather/time, (b) chatMeta loaded after the fetch,
@@ -11549,29 +11556,30 @@ function GameSurfaceComponent({
       // the server's live sheets under the same queue as guest item use, even with a local snapshot.
       if (hostedRoom || current?.chatId !== activeChatId) {
         const chatId = activeChatId;
-        return api
-          .post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
-            chatId,
-            character: cardTitle,
-            live: Object.keys(next).length > 0 ? next : null,
-          })
-          .then((saved) => {
+        return writeSheet(async () => {
+          try {
+            const saved = await api.post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
+              chatId,
+              character: cardTitle,
+              live: Object.keys(next).length > 0 ? next : null,
+            });
             const shown = useGameStateStore.getState().current;
             if (shown && shown.chatId !== chatId) return;
             useGameStateStore
               .getState()
               .setGameState({ ...(shown ?? createEmptyGameState(chatId)), rulesetLive: saved.rulesetLive });
-          })
-          .catch(() => {
+          } catch (error) {
             toast.error(localizeUi("game.ruleset.sheet.stateNotReady"));
-          });
+            throw error;
+          }
+        });
       }
       const { [key]: _previous, ...others } = current.rulesetLive ?? {};
       // The shared op normalises an untouched sheet back to `{}`; storing that would keep an empty
       // entry per character forever.
       patchGameStateField("rulesetLive", Object.keys(next).length > 0 ? { ...others, [key]: next } : others);
     },
-    [activeChatId, hostedRoom, localizeUi, patchGameStateField],
+    [activeChatId, hostedRoom, localizeUi, patchGameStateField, writeSheet],
   );
 
   /** A rest from the in-game sheet, in a game whose ruleset has items: the server takes it, so the
@@ -11588,20 +11596,22 @@ function GameSurfaceComponent({
       try {
         // A sheet edit still waiting to be saved lands first, so the rest starts from it.
         await flushGameStatePatch(activeChatId);
-        const rested = await sendInventory((chatId) =>
-          api.post<{
-            inventory: GameInventoryStack[];
-            rulesetLive: RulesetLiveStates;
-            now: string;
-            recharged: Array<{ item: string; now: number; max: number }>;
-            playerStats?: PlayerStats;
-          }>("/game/inventory/rest", {
-            chatId,
-            character: cardTitle,
-            rest,
-            ...(diceFrom ? { diceFrom } : {}),
-            ...(recover ? { recover } : {}),
-          }),
+        const rested = await writeSheet(() =>
+          sendInventory((chatId) =>
+            api.post<{
+              inventory: GameInventoryStack[];
+              rulesetLive: RulesetLiveStates;
+              now: string;
+              recharged: Array<{ item: string; now: number; max: number }>;
+              playerStats?: PlayerStats;
+            }>("/game/inventory/rest", {
+              chatId,
+              character: cardTitle,
+              rest,
+              ...(diceFrom ? { diceFrom } : {}),
+              ...(recover ? { recover } : {}),
+            }),
+          ),
         );
         if (!rested) return null;
         return [
@@ -11615,7 +11625,7 @@ function GameSurfaceComponent({
         return null;
       }
     },
-    [activeChatId, localizeUi, sendInventory],
+    [activeChatId, localizeUi, sendInventory, writeSheet],
   );
 
   const characterSheetRuleset = useMemo<GameCharacterSheetRuleset | undefined>(() => {

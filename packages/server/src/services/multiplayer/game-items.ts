@@ -8,6 +8,7 @@ import {
   readMarinaraCardProgression,
   rulesetMoreUsesOf,
   rulesetOwnUsesMax,
+  rulesetStackCharges,
   type GameInventoryItemRules,
   type GameInventoryOp,
   type GameInventoryStack,
@@ -15,6 +16,7 @@ import {
   type MultiplayerStoredRoom,
   type MultiplayerGameState,
   type RulesetItemBook,
+  type RulesetItemUse,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { newId } from "../../utils/id-generator.js";
@@ -36,7 +38,10 @@ export function roomItemUseOptions(stack: GameInventoryStack, book?: RulesetItem
   const options: NonNullable<ItemControl["useOptions"]> = [];
   const item = stack.item ? book?.itemOf(stack.item)?.entry.item : undefined;
   if (!item?.use && !item?.moreUsesRolled) return options;
-  function add(label: string, lasts?: readonly { label?: string }[], more?: number) {
+  const charges = rulesetStackCharges(item, stack);
+  function add(label: string, use: RulesetItemUse | undefined, more?: number) {
+    if (!use || (use.charges !== undefined && charges < use.charges)) return;
+    const lasts = use.makesItems?.lasts;
     if (!lasts || lasts.length < 2) options.push({ label, more });
     else
       lasts.forEach((pick, index) =>
@@ -47,7 +52,7 @@ export function roomItemUseOptions(stack: GameInventoryStack, book?: RulesetItem
         }),
       );
   }
-  if (item.use) add("", item.use.makesItems?.lasts);
+  add("", item.use);
   item.moreUses?.forEach((more, n) => {
     const at = more.usesOf ? rulesetMoreUsesOf(item, more) : n;
     if (at < 0) return;
@@ -56,7 +61,7 @@ export function roomItemUseOptions(stack: GameInventoryStack, book?: RulesetItem
       const max = rulesetOwnUsesMax(counted, stack.id, at + 1, item.moreUsesRolled);
       if (Math.min(max, stack.usesLeft?.[String(at + 1)] ?? max) < 1) return;
     }
-    add(more.label, more.use?.makesItems?.lasts, n + 1);
+    add(more.label, more.use ?? item.use, n + 1);
   });
   return options;
 }

@@ -115,7 +115,7 @@ try {
   // A second non-stackable copy still has the charges of the stack its owner gave away.
   {
     const bell = { id: "gift", name: "Dawn bell", item: "kit/dawn-bell", holder: "Juno", quantity: 1, charges: 1 };
-    const worn = { ...bell, id: "worn", holder: "Moss", equipped: true, charges: 3 };
+    const worn = { ...bell, id: "worn", holder: "Moss", equipped: true as const, charges: 3 };
     const moved = applyGameInventoryOps(
       [worn, bell],
       [{ op: "give", id: bell.id, to: "Moss", count: 1 }],
@@ -123,6 +123,36 @@ try {
       graveBook,
     );
     assert.deepEqual(moved.stacks, [worn, { ...bell, holder: "Moss" }]);
+
+    // A changed catalog may no longer specify the old stack limit.
+    const give = [{ op: "give", id: bell.id, to: "Moss" }] as const;
+    const unlimited = {
+      ...graveBook,
+      itemOf: (ref: string) => ({ ...graveBook.itemOf(ref)!, stack: undefined }),
+    };
+    assert.deepEqual(applyGameInventoryOps([worn, bell], give, undefined, unlimited).stacks, moved.stacks);
+    const fresh = { ...bell, charges: undefined };
+    const spent = { ...bell, id: "spent", holder: "Moss", charges: 0 };
+    assert.deepEqual(
+      applyGameInventoryOps([spent, fresh], give, undefined, unlimited).stacks,
+      [spent, { ...fresh, holder: "Moss" }],
+      "the recipient's discharged copy cannot be topped up by an incoming one",
+    );
+    const pistol = { id: bell.id, name: "Watch pistol", item: "kit/watch-pistol", quantity: 1, holder: "Juno" };
+    const full = { ...pistol, id: "full", holder: "Moss" };
+    assert.deepEqual(
+      applyGameInventoryOps([{ ...pistol, loaded: 0 }, full], give, undefined, unlimited).stacks,
+      [{ ...pistol, loaded: 0, holder: "Moss" }, full],
+      "an empty pistol stays empty beside an unworn copy",
+    );
+    // An old stack can also exceed a new catalog limit. Split it on arrival with or without a matching copy.
+    for (const existing of [[], [worn]]) {
+      const oversized = { ...fresh, quantity: 3 };
+      const given = applyGameInventoryOps([...existing, oversized], give, undefined, graveBook);
+      assert.equal(given.stacks.length, existing.length + 3);
+      assert.ok(given.stacks.every((stack) => stack.quantity === 1 && stack.holder === "Moss"));
+      assert.equal(new Set(given.stacks.map((stack) => stack.id)).size, given.stacks.length);
+    }
   }
 
   // ── Import ──
@@ -533,6 +563,33 @@ try {
     assert.deepEqual(use(gravewatch, graveBook, rung.stacks, "st-bell", worn), { ok: false, reason: "none-left" });
     const unbound = stacks.map((stack) => (stack.id === "st-bell" ? { ...stack, bound: undefined } : stack));
     assert.deepEqual(use(gravewatch, graveBook, unbound, "st-bell", worn), { ok: false, reason: "not-worn" });
+    const { roomItemUseOptions } = await import("../../../packages/server/src/services/multiplayer/game-items.js");
+    assert.deepEqual(
+      roomItemUseOptions(
+        rung.stacks.find((s) => s.id === "st-bell")!,
+        graveBook,
+      ),
+      [],
+    );
+    const rolling = parsedOrThrow(
+      variant(gravewatchText, (doc) => {
+        const bell = itemEntry(doc, "dawn-bell").item;
+        bell.charges.rolled = "1d2";
+        bell.moreUses = [{ label: "Peal", use: { ...bell.use, charges: 3 } }];
+      }),
+      "a bell found partly charged",
+    );
+    const options = rulesetItemBook(rolling, entriesOf(rolling));
+    const apparent = { ...stacks[1]!, charges: undefined, truly: "kit/warming-tonic" };
+    assert.deepEqual(
+      roomItemUseOptions(apparent, options).map((option) => option.label),
+      [""],
+    );
+    assert.deepEqual(
+      roomItemUseOptions({ ...apparent, charges: 3 }, options).map((option) => option.label),
+      ["", "Peal"],
+    );
+    assert.deepEqual(roomItemUseOptions({ ...apparent, charges: 0 }, options), []);
     // A charm that binds and takes no slot is used once bound, with nothing to put on.
     const charmed = parsedOrThrow(
       variant(gravewatchText, (doc) => delete itemEntry(doc, "dawn-bell").item.slots),

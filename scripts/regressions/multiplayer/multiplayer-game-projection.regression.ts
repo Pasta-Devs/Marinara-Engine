@@ -55,6 +55,12 @@ for (const name of ["Whisper", "Thought"]) {
 }
 const publicReturn = "[Thistle](/main): The ferry is here.";
 const privatePassage = "[Guide](/whisper:Rowan): Hide the key.\nKeep this quiet.";
+const narration = "Narration: The ferry arrives.";
+const crossing = `${privatePassage}\n${narration}`;
+assert.equal(gameNarrationForParticipant(crossing, room, "guest_fixture", audience), crossing);
+assert.equal(gameNarrationForParticipant(crossing, room, "host_fixture", audience), narration);
+assert.equal(gameNarrationForParticipant(crossing, room, null, audience), narration);
+assert.equal(gameNarrationForParticipant(`${privatePassage}\nNarration: [Guide][thought]Secret`, room, null), "");
 for (const viewer of ["host_fixture", null]) {
   assert.equal(gameNarrationForParticipant(`${privatePassage}\n${publicReturn}`, room, viewer, audience), publicReturn);
 }
@@ -505,6 +511,33 @@ assert.equal(
   });
   assert.equal(grid.adventure?.map?.party, 1);
   assert.equal(grid.adventure?.map?.points.length, 2);
+  const nodes = Array.from({ length: 145 }, (_, x) => ({
+    id: String(x),
+    x,
+    y: 0,
+    label: `Dock ${x}`,
+    discovered: true,
+  }));
+  const dockMap = projectMultiplayerGame({
+    ...turn,
+    metadata: {
+      gameMap: {
+        type: "node",
+        partyPosition: "144",
+        nodes,
+        edges: [
+          { from: "0", to: "144" },
+          { from: "143", to: "144" },
+        ],
+      },
+    },
+  }).adventure!.map!;
+  assert.equal(dockMap.points.length, 144);
+  assert.equal(dockMap.points[dockMap.party!]?.label, "Dock 144");
+  assert.deepEqual(
+    dockMap.edges.map(([a, b]) => [dockMap.points[a]!.label, dockMap.points[b]!.label]),
+    [["Dock 0", "Dock 144"]],
+  );
   const large = projectMultiplayerGame({
     ...turn,
     metadata: {

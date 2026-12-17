@@ -236,8 +236,9 @@ export class MultiplayerService {
     const chats = createChatsStorage(this.options.db);
     for (const chat of await chats.list()) {
       if (revision !== this.settingsRevision) return;
-      const room = record(record(chat.metadata).multiplayer);
-      if (room.role === "host" && room.status !== "ended") {
+      const metadata = record(chat.metadata);
+      const room = record(metadata.multiplayer);
+      if (room.role === "host" && (room.status !== "ended" || pendingGameReply(metadata))) {
         // Settle already-spent moves and end the saved room in one transaction.
         // Old host markers without a store identity have no seats to recover.
         const round = record(room.round);
@@ -446,7 +447,10 @@ export class MultiplayerService {
         new Set(room.characters.map((c) => normalizeCharacterLookupName(c.name))).size !== room.characters.length
       )
         throw new MultiplayerError("identity-conflict");
-      await chats.patchMetadata(chat.id, { multiplayer: room });
+      await chats.patchMetadata(chat.id, (metadata) => {
+        if (pendingGameReply(metadata)) throw new MultiplayerError("busy");
+        return { multiplayer: room };
+      });
       const host: Host = {
         chatId: chat.id,
         lastHostSeen: Date.now(),

@@ -41,7 +41,13 @@ import {
   rulesetTierAddsProficiency,
 } from "./check-effects.js";
 import type { RulesetItemBookEntry } from "./item-book.js";
-import { rulesetItemFacts, rulesetItemGateDifficulty, rulesetItemUseDoes, rulesetSheetItems } from "./item-book.js";
+import {
+  rulesetItemFacts,
+  rulesetItemGateDifficulty,
+  rulesetItemUseDoes,
+  rulesetSheetItems,
+  rulesetStackCharges,
+} from "./item-book.js";
 import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
@@ -254,12 +260,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   if (forbidding) return { ok: false, reason: "forbidden" };
   const facts = rulesetItemFacts(definition, chosen ? { ...item, use } : item).use;
   const max = facts?.charges?.max;
-  if (use.charges !== undefined) {
-    if (max === undefined) return { ok: false, reason: "none-left" };
-    // A stack found with rolled charges (1.573) holds that many until something changes them.
-    const now = Math.min(max, stack.charges ?? rulesetChargesStart(facts!.charges!, max, stack.id));
-    if (now < use.charges) return { ok: false, reason: "none-left" };
-  }
+  const charges = use.charges !== undefined ? rulesetStackCharges(item, stack) - use.charges : undefined;
+  if (charges !== undefined && (max === undefined || charges < 0)) return { ok: false, reason: "none-left" };
   // Its own uses (1.519), kept on the stack by its place, or another's it spends (1.747).
   const ownPlace = chosen?.usesOf ? rulesetMoreUsesOf(item, chosen) + 1 : input.more;
   if (chosen?.usesOf && !ownPlace) return { ok: false, reason: "no-use" };
@@ -623,9 +625,6 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     ...(again ? { a: Math.min(100, usedBefore + 1) } : {}),
   };
 
-  // Spent the way a fight spends it, on the stack by its id.
-  const charges =
-    use.charges !== undefined && max !== undefined ? Math.min(max, stack.charges ?? max) - use.charges : undefined;
   // The last charge spent: an item that may break rolls for it, as it would in a fight.
   const breaks = charges === 0 ? item.charges?.breaksOn : undefined;
   const face = breaks ? roll(breaks.die) : undefined;

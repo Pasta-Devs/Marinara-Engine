@@ -110,19 +110,21 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       chat: NonNullable<Awaited<ReturnType<ReturnType<typeof createChatsStorage>["getById"]>>>,
       transaction: DB,
     ) => Promise<T> | T,
+    mode?: "stop",
   ): Promise<T> {
     return withChatMetadataPatchQueue(chatId, () =>
       db.transaction(async (tx) => {
         const chats = createChatsStorage(tx);
         const chat = await chats.getById(chatId);
-        const room = record(record(chat?.metadata).multiplayer) as unknown as MultiplayerStoredRoom;
+        const metadata = record(chat?.metadata);
+        const room = record(metadata.multiplayer) as unknown as MultiplayerStoredRoom;
         if (
           !chat ||
           room.version !== 1 ||
           room.role !== "host" ||
           room.roomId !== roomId ||
           room.epoch !== epoch ||
-          room.status === "ended"
+          (room.status === "ended" && (mode !== "stop" || !pendingGameReply(metadata)))
         )
           throw new MultiplayerError("room-ended");
         const result = await operation(room, chats, chat, tx);
@@ -567,7 +569,9 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         if (room.round?.effectsPending) {
           const pending = pendingGameReply(record(chat.metadata));
           if (pending && !(await savedGameMessage(chats, chatId, pending))) throw new MultiplayerError("missing-reply");
-          return claim(room);
+          const started = claim(room);
+          if (started) await appendEvent(chats, "resume");
+          return started;
         }
         // Explicit resume acknowledges ambiguous partial effects; move forward without replaying actions.
         if (room.round?.phase === "interrupted") await advanceRound(room, transaction);
@@ -605,34 +609,28 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async stop() {
-      let failedReply: string | undefined;
+      let attemptedReply: string | undefined;
       const endRoom = () =>
         change(async (room, chats, chat, tx) => {
           const metadata = record(chat.metadata);
           const pending = pendingGameReply(metadata);
-          if (pending && chat.mode === "game") {
-            if (failedReply !== pending.messageId && (await savedGameMessage(chats, chatId, pending))) {
-              try {
-                const { applyRoomGameTurn } = await import("./game-runtime.js");
-                await applyRoomGameTurn(
-                  tx,
-                  chatId,
-                  metadata,
-                  room.characters.map((one) => one.id),
-                );
-              } catch (error) {
-                failedReply = pending.messageId;
-                throw error;
-              }
+          if (pending && chat.mode === "game" && attemptedReply !== pending.messageId) {
+            attemptedReply = pending.messageId;
+            if (await savedGameMessage(chats, chatId, pending)) {
+              const { applyRoomGameTurn } = await import("./game-runtime.js");
+              await applyRoomGameTurn(
+                tx,
+                chatId,
+                metadata,
+                room.characters.map((one) => one.id),
+              );
             } else {
-              // Lost narration or an invalid saved turn must not block Engine startup.
+              // Only a missing reply cancels effects. A storage error can be retried.
               await chats.createMessage({
                 chatId,
                 characterId: null,
                 role: "narrator",
-                content: failedReply
-                  ? "The room ended without applying the saved Game Master reply. Its pending effects were cancelled."
-                  : "The Game Master reply was missing when the room ended. Its pending effects were cancelled.",
+                content: "The Game Master reply was missing when the room ended. Its pending effects were cancelled.",
               });
               await chats.patchMetadata(chatId, { multiplayerGamePending: null }, { metadataQueueHeld: true });
             }
@@ -651,13 +649,14 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           room.generationOperationId = null;
           if (room.generation === "running") room.generation = "failed";
           if (round) round.phase = "interrupted";
-        });
+        }, "stop");
       try {
         await endRoom();
       } catch (error) {
-        if (!failedReply) throw error;
-        // The entire failed effects transaction has rolled back.
-        logger.warn({ err: error }, "[multiplayer] Could not settle a saved turn on shutdown");
+        if (!attemptedReply) throw error;
+        // The failed transaction rolled back. End access now and keep the exact saved
+        // turn for the next startup, without replaying the provider or the party's moves.
+        logger.warn({ err: error }, "[multiplayer] Saved turn deferred until the next startup");
         await endRoom();
       }
     },

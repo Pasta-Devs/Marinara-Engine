@@ -471,6 +471,7 @@ import {
   loadGameMarket,
 } from "../services/game/game-market.service.js";
 import {
+  applyGameInventoryChangeHeld,
   commitGameInventoryChange,
   followGameInventoryOnRow,
   gameRulesetLayerOptions,
@@ -12212,8 +12213,113 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               },
               fullResponse,
             );
+          let inventoryLive: RulesetLiveStates | undefined;
+          const inventoryChange =
+            (pending: NonNullable<typeof inventoryTurn>, messageId: string, swipeIndex: number) =>
+            (stacks: ReturnType<typeof normalizeGameInventoryStacks>, metadata: Record<string, unknown>) => {
+              const plan = gameInventoryTellingStart(
+                readGameInventoryTurn(metadata.gameInventoryTurn),
+                stacks,
+                pending.telling,
+              );
+              const user =
+                pending.uses && pending.rules
+                  ? gameInventoryItemUser(
+                      pending.uses.context,
+                      pending.rules.itemOf,
+                      pending.uses.live,
+                      pending.uses.seed,
+                    )
+                  : undefined;
+              const outcome = pending.tellsInventory
+                ? applyGameInventoryTags(
+                    pending.requested,
+                    plan.start,
+                    pending.party,
+                    undefined,
+                    pending.rules,
+                    user?.useItem,
+                    pending.loot
+                      ? gameLootTagRoller(pending.loot.definition, pending.rules, pending.loot.seed)
+                      : undefined,
+                    pending.market?.(),
+                  )
+                : { content: pending.requested, stacks: plan.start, journal: [] };
+              // The turn's rests bring charges back on top of what its tags did, from the same start.
+              if (pending.uses?.rests.length && pending.rules) {
+                outcome.stacks = gameInventoryRestRecharge(
+                  pending.uses.context,
+                  pending.rules.itemOf,
+                  pending.uses.rests,
+                  pending.uses.seed,
+                )(outcome.stacks);
+              }
+              if (pending.uses?.materials.length) {
+                outcome.stacks = gameInventoryMaterialsTaken(pending.uses.materials)(outcome.stacks);
+              }
+              const turnRecord = recordGameInventoryTelling(
+                pending.messageId ?? messageId,
+                plan.before,
+                plan.swipes,
+                swipeIndex,
+                outcome.stacks,
+              );
+              return {
+                stacks: outcome.stacks,
+                journal: outcome.journal,
+                // What this telling left, remembered in the same write as the stacks, with any
+                // item its tags invented, so a stack never names an item the game does not keep.
+                // Only what the stacks or a remembered telling still hold is kept: a switch back
+                // to another telling finds the item it holds.
+                metadata: {
+                  gameInventoryTurn: turnRecord,
+                  ...(pending.rules?.inventedChanged()
+                    ? {
+                        gameInventedItems: rulesetInventedItemsHeld(
+                          pending.rules.inventedItems(),
+                          outcome.stacks,
+                          turnRecord.before,
+                          ...Object.values(turnRecord.swipes),
+                        ),
+                      }
+                    : {}),
+                },
+                value: { content: outcome.content, before: stacks, plan, live: user?.used() ? user.live() : undefined },
+              };
+            };
+
+          // The room can recover a saved reply without calling the provider again.
+          // Its inventory, journal and item uses must already belong to that same commit.
+          const roomGame = chatMode === "game" ? roomPolicy : null;
+          const persistRoom = async (store: typeof chats, tx: typeof app.db) => {
+            const saved = await persist(store);
+            if (!inventoryTurn) return saved;
+            const messageId = saved.savedMsg.id;
+            const swipeIndex = saved.savedSwipeIndex ?? 0;
+            const committed = await applyGameInventoryChangeHeld(
+              tx,
+              input.chatId,
+              inventoryChange(inventoryTurn, messageId, swipeIndex),
+              { kind: "message", messageId, swipeIndex, baseSnapshot: baseGameStateSnapshot },
+            );
+            if (!committed || committed.value.content !== inventoryTurn.preview) {
+              throw new Error("The shared inventory changed before the Game Master reply could be saved.");
+            }
+            inventoryLive = committed.value.live;
+            if (inventoryLive) {
+              await createGameStateStorage(tx).updateByMessage(
+                messageId,
+                swipeIndex,
+                input.chatId,
+                { rulesetLive: inventoryLive },
+                undefined,
+                { baseSnapshot: baseGameStateSnapshot },
+              );
+            }
+            return saved;
+          };
           const savedReply = await saveRerollSwipe(
-            () => (roomPolicy && chatMode === "game" ? saveRoomGameReply(app.db, roomPolicy, persist) : persist(chats)),
+            () => (roomGame ? saveRoomGameReply(app.db, roomGame, persistRoom) : persist(chats)),
             (saved) =>
               saved.savedMsg && {
                 id: saved.savedMsg.id,
@@ -12449,93 +12555,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // save with the journal. What this telling left is remembered beside where its turn began,
           // and what its tags did is laid onto the row the reply was saved with.
           // The sheets as the items the reply's inventory tags used left them, when any were used.
-          let inventoryLive: RulesetLiveStates | undefined;
-          if (inventoryTurn && savedMsg?.id) {
+          if (inventoryTurn && savedMsg?.id && !roomGame) {
             const pending = inventoryTurn;
             let carriedOut = false;
-            // The items used here change the sheets the turn saves below.
-            let user: ReturnType<typeof gameInventoryItemUser> | undefined;
             try {
               const swipeIndex = savedSwipeIndex ?? 0;
               const committed = await commitGameInventoryChange(
                 app.db,
                 input.chatId,
-                (stacks, metadata) => {
-                  const plan = gameInventoryTellingStart(
-                    readGameInventoryTurn(metadata.gameInventoryTurn),
-                    stacks,
-                    pending.telling,
-                  );
-                  user =
-                    pending.uses && pending.rules
-                      ? gameInventoryItemUser(
-                          pending.uses.context,
-                          pending.rules.itemOf,
-                          pending.uses.live,
-                          pending.uses.seed,
-                        )
-                      : undefined;
-                  const outcome = pending.tellsInventory
-                    ? applyGameInventoryTags(
-                        pending.requested,
-                        plan.start,
-                        pending.party,
-                        undefined,
-                        pending.rules,
-                        user?.useItem,
-                        pending.loot
-                          ? gameLootTagRoller(pending.loot.definition, pending.rules, pending.loot.seed)
-                          : undefined,
-                        pending.market?.(),
-                      )
-                    : { content: pending.requested, stacks: plan.start, journal: [] };
-                  // The turn's rests bring charges back on top of what its tags did, from the same start.
-                  if (pending.uses?.rests.length && pending.rules) {
-                    outcome.stacks = gameInventoryRestRecharge(
-                      pending.uses.context,
-                      pending.rules.itemOf,
-                      pending.uses.rests,
-                      pending.uses.seed,
-                    )(outcome.stacks);
-                  }
-                  if (pending.uses?.materials.length) {
-                    outcome.stacks = gameInventoryMaterialsTaken(pending.uses.materials)(outcome.stacks);
-                  }
-                  const turnRecord = recordGameInventoryTelling(
-                    pending.messageId ?? savedMsg.id,
-                    plan.before,
-                    plan.swipes,
-                    swipeIndex,
-                    outcome.stacks,
-                  );
-                  return {
-                    stacks: outcome.stacks,
-                    journal: outcome.journal,
-                    // What this telling left, remembered in the same write as the stacks, with any
-                    // item its tags invented, so a stack never names an item the game does not keep.
-                    // Only what the stacks or a remembered telling still hold is kept: a switch back
-                    // to another telling finds the item it holds.
-                    metadata: {
-                      gameInventoryTurn: turnRecord,
-                      ...(pending.rules?.inventedChanged()
-                        ? {
-                            gameInventedItems: rulesetInventedItemsHeld(
-                              pending.rules.inventedItems(),
-                              outcome.stacks,
-                              turnRecord.before,
-                              ...Object.values(turnRecord.swipes),
-                            ),
-                          }
-                        : {}),
-                    },
-                    value: { content: outcome.content, before: stacks, plan },
-                  };
-                },
+                inventoryChange(pending, savedMsg.id, swipeIndex),
                 { kind: "none" },
               );
               if (committed) {
                 carriedOut = true;
-                if (user?.used()) inventoryLive = user.live();
+                inventoryLive = committed.value.live;
                 const { plan, content, before } = committed.value;
                 // The stacks moved while the reply was being written (the player changed them), so
                 // its saved answers are brought in line with what really happened.

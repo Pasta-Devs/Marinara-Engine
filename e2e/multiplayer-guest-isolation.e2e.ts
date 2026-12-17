@@ -877,7 +877,7 @@ test("party map and local challenges only send a result on explicit submission",
 });
 
 test("party progress, inventory and skills follow the room without submitting a turn", async ({ page }, info) => {
-  await page.emulateMedia({ colorScheme: info.project.name === "mobile-webkit" ? "light" : "dark" });
+  await page.emulateMedia({ colorScheme: "dark" });
   const guest = await openGuest(page);
   const state: MultiplayerGuestState = {
     ...initialState,
@@ -1071,13 +1071,16 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
   snapshot.game.adventure!.progression = {
     version: "r".repeat(43),
     fields: [
-      { kind: "ruleset", label: "Level", min: 1, max: 20, value: 1 },
+      { kind: "ruleset", label: "Level", min: 1, max: 20, value: 1, integer: true },
       { kind: "ruleset", label: "Backstory", multiline: true, value: "One\nTwo", max: 80 },
+      { kind: "ruleset", label: "Weight", min: 1, max: 20, value: 1 },
     ],
   };
   await push();
   const level = guest.getByRole("spinbutton", { name: "Level" });
   await level.fill("21");
+  await expect(button("Apply change")).toBeDisabled();
+  await level.fill("12.5");
   await expect(button("Apply change")).toBeDisabled();
   await level.fill("2");
   await button("Apply change").click();
@@ -1094,7 +1097,12 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
   progression.version = "s".repeat(43);
   progression.fields[0]!.value = 2;
   await push();
-  await guest.getByRole("button", { name: /^Choose a field ·/ }).click();
+  const chooseField = guest.getByRole("button", { name: /^Choose a field ·/ });
+  await chooseField.click();
+  await button("Weight").click();
+  await guest.getByRole("spinbutton", { name: "Weight" }).fill("12.5");
+  await expect(button("Apply change")).toBeEnabled();
+  await chooseField.click();
   await button("Backstory").click();
   const backstory = guest.getByRole("textbox", { name: "Backstory" });
   await expect(backstory).toHaveValue("One\nTwo");
@@ -1141,7 +1149,7 @@ test("a guest advances their own build and chooses how to use gear", async ({ pa
 });
 
 test("a guest manages their own sheet and bag and spends a turn only on item use", async ({ page }, info) => {
-  await page.emulateMedia({ colorScheme: info.project.name === "mobile-webkit" ? "light" : "dark" });
+  await page.emulateMedia({ colorScheme: "dark" });
   const guest = await openGuest(page);
   const sheet = {
     class: "Scout",
@@ -1371,6 +1379,25 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
     await page.evaluate((value) => (window as any).proof.setState(value), state);
   };
   const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  snapshot.mode = "game";
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    trackers: [],
+    rolls: [],
+    ownRolls: [],
+    bag: [
+      {
+        name: "Chalk",
+        quantity: 1,
+        equipped: false,
+        control: { version: "c".repeat(43), actions: [], gear: false, on: false, bound: false },
+      },
+    ],
+  };
   snapshot.scene = { guests: false, current: null };
   await push();
   await expect(button("Shared scene")).toHaveCount(0);
@@ -1413,7 +1440,16 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
     mimeType: "image/png",
     buffer: Buffer.from(sample, "base64"),
   });
-  await expect(guest.getByRole("img", { name: "Shared scene" })).toBeVisible();
+  const preview = guest.getByRole("img", { name: "Shared scene" });
+  await expect(preview).toBeVisible();
+  await button("Character").click();
+  await expect(preview).toBeHidden();
+  await button("Character").click();
+  await expect(preview).toBeVisible();
+  await button("Players").click();
+  await expect(preview).toBeHidden();
+  await button("Close Players").click();
+  await expect(preview).toBeVisible();
   expect(await page.evaluate(() => (window as any).proof.actions)).toHaveLength(0);
   await page.screenshot({ path: info.outputPath("guest-scene.png") });
   await button("Share with everyone").click();

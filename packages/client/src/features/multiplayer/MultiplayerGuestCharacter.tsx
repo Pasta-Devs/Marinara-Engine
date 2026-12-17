@@ -440,7 +440,11 @@ function BuildControls({
   const value = number ? Number(text) : text;
   const invalid =
     typeof value === "number" &&
-    (!text.trim() || !Number.isFinite(value) || value < (field.min ?? -Infinity) || value > (field.max ?? Infinity));
+    (!text.trim() ||
+      !Number.isFinite(value) ||
+      (field.integer && !Number.isInteger(value)) ||
+      value < (field.min ?? -Infinity) ||
+      value > (field.max ?? Infinity));
   const update = (text: string) => setEdit({ version: build.version, field: index, text });
   return (
     <details className="border-b border-[var(--border)]">
@@ -485,6 +489,7 @@ function BuildControls({
               aria-label={titleOf(field)}
               className={FIELD}
               type={number ? "number" : "text"}
+              step={number ? (field.integer ? 1 : "any") : undefined}
               min={field.min}
               max={field.max}
               maxLength={number ? undefined : field.max}
