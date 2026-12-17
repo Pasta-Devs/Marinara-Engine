@@ -13769,7 +13769,7 @@
   "ui.chat.summarypopover.summaryScope": "Summary Scope",
   "ui.chat.summarypopover.summaryVectorsCount": "{{value1}}/{{value2}} summaries vectorized",
   "ui.chat.summarypopover.summaryVectorsFailed": "Vectorizing summaries failed.",
-  "ui.chat.summarypopover.summaryVectorsHelp": "Vectors are saved with the chat, so replies don't embed every summary again after a restart. Replies make the ones they need on their own.",
+  "ui.chat.summarypopover.summaryVectorsHelp": "Vectors are saved with the chat and survive a restart. Replies make the ones they need on their own.",
   "ui.chat.summarypopover.summaryVectorsModel": "Embeddings: {{value1}}",
   "ui.chat.summarypopover.summaryVectorsNoModel": "No embedding model is available for this chat, so summaries can't be vectorized. Set one on the Embeddings job in Connections.",
   "ui.chat.summarypopover.templateName": "Template name",
