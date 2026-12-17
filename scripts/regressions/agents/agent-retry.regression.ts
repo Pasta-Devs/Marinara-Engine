@@ -15,8 +15,9 @@ process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const require = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
-const { parseCyoaGuidance, runRetrySetupPhase } =
-  await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const { parseCyoaGuidance } = await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const { runRetrySetupPhase } =
+  await import("../../../packages/server/src/services/generation/agent-retry/run-agent-retry.js");
 const { shouldAutomaticallyRetryAgentResult } =
   await import("../../../packages/server/src/routes/generate/agent-result-capabilities.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");

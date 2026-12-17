@@ -395,7 +395,7 @@ const cases: RegressionCase[] = [
         /const writerSources = buildIllustratorPromptSources\(\{\s*generatedStyle: writerStyle,\s*imagePrompt: writerPrompt,\s*imagePositivePrompt,\s*promptMode,\s*\}\);\s*let fullPrompt = writerSources\.prompt;/u,
       );
       assert.equal(generateRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
-      const retryRoute = routeSource("routes/generate/retry-agents-route.ts");
+      const retryRoute = routeSource("services/generation/agent-retry/retry-agent-effects.ts");
       assert.match(
         retryRoute,
         /generatedStyle: writerStyle,\s+imagePrompt: removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\),/u,
