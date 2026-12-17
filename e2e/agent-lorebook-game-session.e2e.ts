@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -13,7 +13,7 @@ const streamedResult = (body: string) =>
       .at(-1)!
       .slice(6),
   ).data;
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   for (const session of ["reused", "carried"] as const) {
     test(`agent reference survives ${session} Game session (${theme})`, async ({ page }, testInfo) => {
       const chatIds: string[] = [];

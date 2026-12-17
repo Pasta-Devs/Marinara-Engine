@@ -2,7 +2,7 @@ import { chooseConnection } from "./connection-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
@@ -95,8 +95,8 @@ async function mountWizard(page: Page, testInfo: TestInfo, options: WizardMountO
       const { default: ReactDOM } = await import(dependencyUrl("react-dom_client"));
       const { QueryClient, QueryClientProvider } = await import(dependencyUrl("@tanstack_react-query"));
       const container = document.createElement("div");
-      // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level pickers
-      // (z-[10000]). Mounted straight on <body> they would cover the "Model for …" picker, so the
+      // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level modals
+      // (z-[10000]) and pickers (z-[10050]). Mounted straight on <body> they would cover a modal, so the
       // container holds them just under it and over the Home page.
       container.style.cssText = "position: fixed; inset: 0; z-index: 9999";
       document.body.append(container);
@@ -299,7 +299,7 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
   await page.screenshot({ path: info.outputPath("game-feature-switches.png"), animations: "disabled" });
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Registered combat setup choices stay visible, allowed and selected (${theme})`, async ({ page }, info) => {
     test.setTimeout(90_000);
     const customLabel = "Hex board with a deliberately long registered combat presentation label";

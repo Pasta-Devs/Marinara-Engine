@@ -67,7 +67,7 @@ All three share the director's ledger: one storage row per chat, one revision, a
 4. Run `pnpm ruleset:schema` to regenerate `docs/extending/ruleset.schema.json`.
 5. Document it on the matching page of the author guide (`docs/extending/ruleset-*.md`), and in the player docs if players will see it.
 6. Add a `scripts/regressions/*.regression.ts` that drives it through the pure code, including a refused input.
-7. List the changed English pages on the open `[docs-i18n]` issue.
+7. Open a pull request against `docs-i18n` right away that translates the changed English pages. If you cannot translate, list them on a `[docs-i18n]` issue instead and say why.
 
 `docs/development/ruleset-5e-2014.example.json` is a trimmed 5e draft that hundreds of regressions and end-to-end tests read as a fixture. It is not the shipped SRD package, which lives in Marinara-Agents under `packages/ruleset-5e-2014/`.
 

@@ -1747,7 +1747,13 @@ const capabilityPackageManifestBaseSchema = z
 // 1.864: walking may cost an action (#10599): `combat.economy.movementCosts` names a per-turn budget that each
 //        purchase of up to a speed's worth of cells is paid from. Not a soft seam: an Engine that cannot read
 //        the key refuses the whole ruleset file, so a ruleset that uses it declares 1.864. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 864 } as const);
+// 1.865: the host's pickers draw above a full-screen package surface (z-index 10020, World Maps' editor):
+//        `Select` and the other picker fields (a popover, or a sheet on a phone), `Popover` and `ContextMenu` open
+//        over it. The host's underline `Tabs` bring a selected or arrow-key-focused tab into view by scrolling only
+//        their own row, never the page or a panel around it. Not a soft seam: an older Engine opens a picker's phone
+//        sheet, a Popover and a ContextMenu behind the surface and can pull the page down to the tab bar, so a
+//        package that relies on either declares 1.865. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 865 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -8,7 +8,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { hideExistingItems, openJobSettings } from "./connections-panel.js";
@@ -985,7 +985,7 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
 });
 
 // Catalogs stay available even when a saved setting from the old chooser disables them.
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`catalog browsing survives a legacy disabled preference in ${theme} theme`, async ({
     page,
     request,

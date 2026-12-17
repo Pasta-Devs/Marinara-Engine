@@ -90,7 +90,6 @@ export const characterKeys = {
   personaVersions: (id: string) => [...characterKeys.personaDetail(id), "versions"] as const,
   groups: ["character-groups"] as const,
   personaGroups: ["persona-groups"] as const,
-  personaGroupDetail: (id: string) => ["persona-groups", "detail", id] as const,
 };
 
 export type CharacterSummary = {

@@ -23,7 +23,6 @@ export {
   isSafePendingChatId,
   MAX_PENDING_MESSAGES_PER_CHAT,
   MariPendingStoreError,
-  summarizePending,
   type MariPromptOutcome,
 } from "./workspace-pending-queue.js";
 

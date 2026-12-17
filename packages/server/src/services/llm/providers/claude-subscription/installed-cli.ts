@@ -16,7 +16,7 @@ import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runt
 import { logger } from "../../../../lib/logger.js";
 import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
 
-export { compareVersions, type ClaudeCatalogModel } from "./model-catalog.js";
+export { compareVersions } from "./model-catalog.js";
 
 export interface ClaudeCodeInstall {
   path: string;

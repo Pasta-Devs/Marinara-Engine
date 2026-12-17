@@ -195,6 +195,19 @@ export function validatePullRequestTriage() {
   const verdict = extractJob(browserWorkflow, "node");
   assert.match(verdict, /^\s+name: complete-node-regressions$/mu);
   assert.match(verdict, /SHARDS_RESULT: \$\{\{ needs\.node-shards\.result \}\}/u);
+  // It is a required check on staging (#10605), and a skipped required check counts as passed, so it must run after a
+  // failed or cancelled shard and fail unless every shard succeeded.
+  assert.match(
+    verdict,
+    /^ {4}if: always\(\) && github\.event_name != 'schedule'$/mu,
+    "complete-node-regressions must run after a failed or cancelled shard",
+  );
+  assert.equal(verdict.match(/\bexit 0\b/gu)?.length, 1, "complete-node-regressions must pass in one place only");
+  assert.match(
+    verdict,
+    /if \[\[ "\$SHARDS_RESULT" == "success" \]\]; then\s+exit 0\s+fi\s+echo "Shard result: \$SHARDS_RESULT"\s+exit 1$/u,
+    "complete-node-regressions must fail unless every shard succeeded",
+  );
 
   const prChecks = readFileSync(new URL("../.github/workflows/pull-request-checks.yml", import.meta.url), "utf8");
   const requiredSmoke = extractNamedStep(extractJob(prChecks, "validate-smoke"), "Run required Chromium smoke suite");

@@ -205,10 +205,6 @@ export function getMonorepoRoot() {
   return MONOREPO_ROOT;
 }
 
-export function getServerRoot() {
-  return SERVER_ROOT;
-}
-
 /** Exported for the regression lane; production goes through the cached path. */
 export function detectSteamOs(
   osReleasePath = "/etc/os-release",

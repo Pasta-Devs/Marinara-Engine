@@ -89,8 +89,8 @@ interface ModalProps {
   modeless?: boolean;
   /** Open above the omnibar, floating UI Editor (+1) and screen picker (+2). */
   topLayer?: boolean;
-  /** Stacking: `default`; `omnibar` = the omnibar's layer (same as `topLayer`); `top` = one above the omnibar, for dialogs opened from inside it; `app-dialog` also sits above the UI Editor. */
-  layer?: "default" | "omnibar" | "top" | "app-dialog";
+  /** Stacking: `default`; `picker` = the pickers' layer (`POPOVER_Z_INDEX`), above full-screen package surfaces, for PickerWindow's phone sheet; `omnibar` = the omnibar's layer (same as `topLayer`); `top` = one above the omnibar, for dialogs opened from inside it; `app-dialog` also sits above the UI Editor. */
+  layer?: "default" | "picker" | "omnibar" | "top" | "app-dialog";
   /** `blur` (default) dims and blurs; `dark` dims more, for image viewers; `solid` = `opaque`; `none` shows no backdrop (an outside tap still closes). */
   backdrop?: "blur" | "dark" | "solid" | "none";
 }
@@ -488,7 +488,7 @@ export function Modal({
       aria-labelledby={labelledBy}
       data-chat-floating-panel={chatFloatingPanel ? "true" : undefined}
       data-component={dataComponent}
-      className={`mari-modal${backdrop === "solid" ? " mari-modal--opaque" : ""} fixed inset-x-0 overflow-clip top-[var(--mari-visual-viewport-offset-top,0px)] h-[var(--mari-visual-viewport-height,100dvh)] ${layer === "app-dialog" ? "z-[calc(var(--mari-layer-omnibar)+3)]" : layer === "top" ? "z-[calc(var(--mari-layer-omnibar)+1)]" : overOmnibar || layer === "omnibar" ? "z-(--mari-layer-omnibar)" : "z-[10000]"} flex items-center justify-center ${sheet ? "max-sm:items-end max-sm:p-0! max-sm:pt-[calc(env(safe-area-inset-top)+2.5rem)]!" : ""} ${dragThrough || modeless || animating === "exit" ? "pointer-events-none" : ""} ${modeless ? "pt-16! sm:pl-[var(--dialog-left)]! sm:pr-[var(--dialog-right)]!" : ""} ${
+      className={`mari-modal${backdrop === "solid" ? " mari-modal--opaque" : ""} fixed inset-x-0 overflow-clip top-[var(--mari-visual-viewport-offset-top,0px)] h-[var(--mari-visual-viewport-height,100dvh)] ${layer === "app-dialog" ? "z-[calc(var(--mari-layer-omnibar)+3)]" : layer === "top" ? "z-[calc(var(--mari-layer-omnibar)+1)]" : overOmnibar || layer === "omnibar" ? "z-(--mari-layer-omnibar)" : layer === "picker" ? "z-[10050]" : "z-[10000]"} flex items-center justify-center ${sheet ? "max-sm:items-end max-sm:p-0! max-sm:pt-[calc(env(safe-area-inset-top)+2.5rem)]!" : ""} ${dragThrough || modeless || animating === "exit" ? "pointer-events-none" : ""} ${modeless ? "pt-16! sm:pl-[var(--dialog-left)]! sm:pr-[var(--dialog-right)]!" : ""} ${
         mobileFullscreen
           ? "p-0 sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]"
           : "p-3 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]"

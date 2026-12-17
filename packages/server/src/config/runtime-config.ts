@@ -17,10 +17,7 @@ export {
   detectSteamOs,
   getEnvFilePath,
   getMonorepoRoot,
-  getServerRoot,
-  getTlsFilePaths,
   loadMultiplayerTlsOptions,
-  loadRuntimeEnv,
   loadTlsOptions,
   reloadRuntimeEnv,
   saveRequestTimeoutSettings,
@@ -824,10 +821,6 @@ export function buildSpotifyRedirectUri(req: RedirectUriRequest): string {
   return getLoopbackFallbackRedirectUri();
 }
 
-export function getSpotifyRedirectUri() {
-  return getSpotifyRedirectUriOverride() ?? getLoopbackFallbackRedirectUri();
-}
-
 /**
  * Cross-origin browser frontends. None by default: Marinara's own pages are same-origin, and so is the
  * Vite dev server, which proxies /api. A default origin would let any program that serves a page on it
@@ -850,10 +843,6 @@ export function getCorsConfig(): { origin: string | string[]; credentials: boole
     origin: origins.length === 1 ? origins[0]! : origins,
     credentials: true,
   };
-}
-
-export function isAutoOpenBrowserDisabled(value = process.env.AUTO_OPEN_BROWSER) {
-  return isDisabledFlag(value);
 }
 
 export function isAutoCreateDefaultConnectionDisabled(value = process.env.AUTO_CREATE_DEFAULT_CONNECTION) {

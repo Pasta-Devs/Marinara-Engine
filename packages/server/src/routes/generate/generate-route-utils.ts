@@ -63,7 +63,6 @@ import {
   type PlayerStats,
   type WrapFormat,
 } from "@marinara-engine/shared";
-import { wrapContent } from "../../services/prompt/format-engine.js";
 import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import type { createCharactersStorage } from "../../services/storage/characters.storage.js";
@@ -84,10 +83,7 @@ import {
 import { newId } from "../../utils/id-generator.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
-export {
-  createLocalSidecarGenerationConnection,
-  type LocalSidecarGenerationConnection,
-} from "../../services/generation/local-sidecar-generation-connection.js";
+export { createLocalSidecarGenerationConnection } from "../../services/generation/local-sidecar-generation-connection.js";
 export {
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
@@ -102,11 +98,8 @@ import {
 } from "../../services/generation/model-access-policy.js";
 export {
   appendReadableAttachmentsToContent,
-  buildReadableAttachmentBlocks,
-  escapeXmlAttribute,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
-  getAttachmentFilename,
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
@@ -2230,18 +2223,6 @@ export function stripSpeakerTagsExceptLastAssistant(messages: SimpleMessage[]): 
  */
 export function groupSpeakerInstruction(names: readonly string[]): string {
   return `- Since this is a group chat, wrap each character's dialogue in <speaker="name"> tags. Tags can appear inline with narration, they don't need to be on separate lines. Example: <speaker="${names[0] ?? "John"}">"Hello there,"</speaker> [action beat/dialogue tag]. Available characters: ${names.join(", ")}. Use their exact names.`;
-}
-
-/** Build wrapped field parts from a record of { fieldName: value }. */
-export function wrapFields(
-  fields: Record<string, string | undefined | null>,
-  format: "xml" | "markdown" | "none",
-): string[] {
-  const parts: string[] = [];
-  for (const [name, value] of Object.entries(fields)) {
-    if (value) parts.push(wrapContent(value, name, format, 2));
-  }
-  return parts;
 }
 
 export function trackerCharacterIdKey(character: Record<string, unknown>) {

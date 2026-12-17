@@ -27,7 +27,7 @@ import {
 } from "./package-documentation-rules.js";
 
 // The rules that need no disk moved to package-documentation-rules.ts; importers keep this path.
-export { resolvePackageDocumentationUrl, type PackageDocumentationContext } from "./package-documentation-rules.js";
+export { resolvePackageDocumentationUrl } from "./package-documentation-rules.js";
 
 const FRESH_MS = 5 * 60_000;
 const OFFLINE_MS = 7 * 24 * 60 * 60_000;

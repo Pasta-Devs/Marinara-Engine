@@ -163,15 +163,3 @@ export const CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT: PromptOverrideKeyDef<Convers
       "Reference: use the attached 16:9 image as the character identity, crop, and first/final frame target.",
   },
 };
-
-export const CONVERSATION_CALL_VIDEO_PROMPT_BY_KIND = new Map(
-  CLIP_PROMPT_SEEDS.map((seed, index) => [seed.kind, CONVERSATION_CALL_VIDEO_PROMPTS[index]!]),
-);
-
-export const CONVERSATION_CALL_VIDEO_CLIP_INSTRUCTION_BY_KIND = new Map(
-  CLIP_PROMPT_SEEDS.map((seed) => [seed.kind, seed.instruction]),
-);
-
-export const CONVERSATION_CALL_VIDEO_CLIP_LABEL_BY_KIND = new Map(
-  CLIP_PROMPT_SEEDS.map((seed) => [seed.kind, seed.label]),
-);
