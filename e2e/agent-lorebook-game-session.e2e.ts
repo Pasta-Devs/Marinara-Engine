@@ -123,30 +123,37 @@ for (const theme of ["dark", "light"] as const) {
         // Chromium keeps no body for an event-stream response, so the page's own response cannot be read back:
         // the result comes from the stream the route fetched, once the page has it.
         let startResult!: (body: { sessionChat: { id: string } }) => void;
-        const started = new Promise<{ sessionChat: { id: string } }>((resolve) => {
+        let startFailed!: (error: unknown) => void;
+        const started = new Promise<{ sessionChat: { id: string } }>((resolve, reject) => {
           startResult = resolve;
+          startFailed = reject;
         });
         // Another window may already have started the session while this window still
         // shows its concluded snapshot. Exercise the real idempotent reuse response.
         await page.route("**/api/game/session/start", async (route) => {
-          if (session === "reused") {
-            const changed = await page.request.patch(`/api/chats/${chatId}/metadata`, {
-              data: { gameSessionStatus: "active" },
+          try {
+            if (session === "reused") {
+              const changed = await page.request.patch(`/api/chats/${chatId}/metadata`, {
+                data: { gameSessionStatus: "active" },
+              });
+              expect(changed.ok()).toBeTruthy();
+            }
+            const response = await route.fetch();
+            const body = streamedResult(await response.text());
+            expect(response.ok()).toBeTruthy();
+            expect(typeof body.sessionChat.metadata).toBe("string");
+            expect(JSON.parse(body.sessionChat.metadata).agentLorebookAttachments["hierarchical-maps"]).toEqual({
+              enabled: true,
+              lorebookId: bookId,
             });
-            expect(changed.ok()).toBeTruthy();
+            if (body.sessionChat.id !== chatId) chatIds.push(body.sessionChat.id);
+            holdDetail = true;
+            await route.fulfill({ response });
+            startResult(body);
+          } catch (error) {
+            startFailed(error);
+            await route.abort().catch(() => {});
           }
-          const response = await route.fetch();
-          const body = streamedResult(await response.text());
-          expect(response.ok()).toBeTruthy();
-          expect(typeof body.sessionChat.metadata).toBe("string");
-          expect(JSON.parse(body.sessionChat.metadata).agentLorebookAttachments["hierarchical-maps"]).toEqual({
-            enabled: true,
-            lorebookId: bookId,
-          });
-          if (body.sessionChat.id !== chatId) chatIds.push(body.sessionChat.id);
-          holdDetail = true;
-          await route.fulfill({ response });
-          startResult(body);
         });
         await seedUIState(
           page,
@@ -170,7 +177,14 @@ for (const theme of ["dark", "light"] as const) {
         );
         await page.goto("/", { waitUntil: "domcontentloaded" });
         await page.getByRole("button", { name: "New Session", exact: true }).click();
-        const body = await started;
+        // Bounded below the test's own timeout, so a start that never comes still reaches the cleanup below.
+        let startTimer: ReturnType<typeof setTimeout> | undefined;
+        const body = await Promise.race([
+          started,
+          new Promise<never>((_, reject) => {
+            startTimer = setTimeout(() => reject(new Error("the page never started the session")), 30_000);
+          }),
+        ]).finally(() => clearTimeout(startTimer));
         expect(body.sessionChat.id === chatId).toBe(session === "reused");
         await openChatSettings(page);
         const drawer = drawerToggle(chatSettingsDrawer(page, "agents"));
