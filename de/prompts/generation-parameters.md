@@ -116,9 +116,28 @@ Ein Wert bleibt im Feld sichtbar, auch wenn sein Send-Schalter aus ist. Gesendet
 
 ## Grenze für Kontextnachrichten
 
-**Limit Context Messages** (Kontextnachrichten begrenzen), auch als **Context message limit** beschriftet, schickt statt des ganzen Chats nur die letzten N Nachrichten. Standardmäßig ist die Option aus. Schaltest du sie ein, steht die Anzahl auf 50; möglich sind 1 bis 9.999. Eine kleinere Zahl senkt die Kosten und beschleunigt alles, dafür erinnert sich die KI an weniger.
+**Kontextnachrichten begrenzen**, auch als **Limit für Kontextnachrichten** beschriftet, schickt statt des ganzen Chats nur die letzten N Nachrichten. Standardmäßig ist die Option aus. Schaltest du sie ein, steht die Anzahl auf 50; möglich sind 1 bis 9.999. Dabei wird auch **Alte Nachrichten schrittweise entfernen** mit dem Wert 10 eingeschaltet, sofern du noch keine Schrittgröße festgelegt hast. Denn wenn bei jeder Antwort eine einzelne Nachricht wegfällt, kann das Prompt-Caching den Verlauf nicht wiederverwenden. Eine kleinere Zahl senkt die Kosten und beschleunigt alles, dafür erinnert sich die KI an weniger.
 
 In einem Roleplay-Chat mit eingeschaltetem **Advanced Memory Recall** (erweiterter Erinnerungsabruf) gilt diese Grenze nicht. Wie viel Verlauf mitgeht, legt Advanced Memory Recall über **Maximum allowed context before compression (tokens)** fest. Willst du weniger senden, senk diesen Wert unter **Chat Settings → Memory Recall**. Siehe [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+
+## Alte Nachrichten schrittweise entfernen
+
+**Alte Nachrichten schrittweise entfernen** ist standardmäßig aus. Ist die Option an, werden so viele alte Nachrichten auf einmal aus dem Prompt entfernt statt einer pro Antwort. Die Anzahl beginnt bei 10; möglich sind 2 bis 100.
+
+Ohne diese Option fällt in einem langen Chat bei jeder Antwort die älteste Nachricht weg, sobald eine Grenze erreicht ist. Der Anfang des Verlaufs ändert sich dann in jedem Zug, sodass das Prompt-Caching ihn nicht wiederverwenden kann. Bei einer Schrittgröße von 10 bleibt der Anfang etwa zehn neue Nachrichten lang gleich, dann fallen zehn auf einmal weg. Die meisten Antworten verwenden den zwischengespeicherten Verlauf erneut; etwa jede zehnte Antwort schreibt einen neuen Cache.
+
+Das gilt überall, wo alte Nachrichten abgeschnitten werden:
+
+- **Kontextnachrichten begrenzen**.
+- Die Kontextgröße der Verbindung, wenn der Prompt zu lang ist.
+- **Max messages** im Chatverlauf des Presets.
+- Zusammengefasste Nachrichten, wenn **Zusammengefasste Nachrichten ausblenden** an ist. Hier bildet die Zusammenfassung selbst den Schritt: Die Nachrichten verlassen den Chatverlauf nur in dem Zug, in dem eine neue Zusammenfassung gespeichert wird und sich die vergangenen Ereignisse ohnehin ändern. Dazwischen bleibt der Anfang des Verlaufs gleich.
+
+Der Nachteil: Direkt nach einem Schritt sieht die KI bis zu so viele alte Nachrichten weniger, als eigentlich hineinpassen würden. Eine Schrittgröße über der Hälfte von **Kontextnachrichten begrenzen** wird auf die Hälfte des Limits begrenzt, damit nach einem Schritt nie nur wenige Nachrichten übrig bleiben. Advanced Memory Recall bemisst den Verlauf stattdessen nach Szenen; solange es an ist, wird diese Einstellung ausgeblendet.
+
+Wenn automatische Zusammenfassungen die zusammengefassten Nachrichten ausblenden, setze **Kontextnachrichten begrenzen** mindestens auf folgende Summe: **Ende der letzten Nachrichten**, der Wert **Alle** der Zusammenfassung, zwei Nachrichten für jede Antwort unter **Rückblickend lesen**, eine für die Nachricht, die beantwortet wird, und die Schrittgröße. Bei 10 neuesten Nachrichten, Alle 5, Rückblickend lesen 1 und einer Schrittgröße von 10 ergibt das 28. Ein niedrigeres Limit entfernt Nachrichten zwischen den Zusammenfassungen, und jedes Entfernen schreibt den Cache erneut. Die erweiterten Parameter zeigen diese Zahl an, wenn das Limit darunter liegt.
+
+Ist **Memory Recall** an, werden Nachrichten für den Erinnerungsabruf gespeichert, sobald sie das Limit verlassen. Mit eingeschalteten Schritten beginnt das einen Schritt früher, damit auch eine vorzeitig entfernte Nachricht noch abgerufen werden kann.
 
 ## Exclude Past Reasoning
 
@@ -184,7 +203,7 @@ In Roleplay gelten **Reasoning Effort** des Chats und der zugehörige Send-Schal
 
 Installierte Agentenpakete folgen denselben Kontowerten. Ein Wert, den das Konto speichert und sendet, ersetzt die Vorgabe des Pakets; alles, was nicht gesetzt ist, behält die eigene Einstellung des Pakets. Sind **Reasoning Effort** oder **Max Output Tokens** im Konto ausgeschaltet, werden sie nicht gesendet, auch wenn das Paket sie anfordert. Temperature und Verbosity sind anfangs ausgeschaltet, daher bleibt bei ihnen der eigene Wert des Pakets.
 
-Das Planen einer Szene und die Zusammenfassung, die **End Scene** (Szene beenden) schreibt, folgen den Kontowerten auf dieselbe Weise. Die Planung behält ihr eigenes Limit von 16.384 Ausgabe-Tokens, sofern das Konto kein größeres speichert. Ein kleiner gespeicherter Wert für **Max Output Tokens** schneidet den Plan also nicht ab.
+Das Planen einer Szene und die Zusammenfassung, die **Szene beenden** schreibt, folgen den Kontowerten auf dieselbe Weise. Die Planung behält ihr eigenes Limit von 16.384 Ausgabe-Tokens, sofern das Konto kein größeres speichert. Ein kleiner gespeicherter Wert für **Maximale Ausgabe-Tokens** schneidet den Plan also nicht ab.
 
 ## Manche Modelle ignorieren manche Parameter
 

@@ -105,7 +105,7 @@ Otwórz **Chat Settings** i rozwiń sekcję **Chat Summary** pod **Lorebooks**. 
 1. W sekcji **Summary Scope** (zakres podsumowania) wybierz **Last** (ostatnie), żeby objąć najnowsze wiadomości, albo **Range** (zakres), żeby wskazać zakres wiadomości.
 2. Kliknij **Generate** (generuj), żeby AI napisało wpis, albo **Write** (napisz), żeby wpisać go samodzielnie.
 
-Każdy wpis pokazuje tytuł, zakres źródłowy lub liczbę wiadomości oraz szacowaną liczbę tokenów. Możesz go włączyć lub wyłączyć, rozwinąć, zmienić przyciskiem **Edit** (edytuj) albo usunąć przyciskiem **Delete** (usuń). **Show Inactive** (pokaż nieaktywne) i **Hide Inactive** (ukryj nieaktywne) zmieniają to, co pokazuje lista. **Activate All** (aktywuj wszystkie) i **Deactivate All** (dezaktywuj wszystkie) przełączają naraz wszystkie wpisy.
+Każdy wpis pokazuje tytuł, zakres źródłowy lub liczbę wiadomości, ramy czasowe, jeśli je ma, oraz szacowaną liczbę tokenów. Ramy czasowe określają, kiedy w fabule rozgrywają się wydarzenia z wpisu, na przykład "Dzień 3, wieczór". AI uzupełnia je, gdy prompt podsumowania o to prosi, a wbudowany prompt zawiera taką prośbę. Możesz je też ustawić przyciskiem **Edytuj**. Możesz go włączyć lub wyłączyć, rozwinąć, zmienić przyciskiem **Edit** (edytuj) albo usunąć przyciskiem **Delete** (usuń). **Show Inactive** (pokaż nieaktywne) i **Hide Inactive** (ukryj nieaktywne) zmieniają to, co pokazuje lista. **Activate All** (aktywuj wszystkie) i **Deactivate All** (dezaktywuj wszystkie) przełączają naraz wszystkie wpisy.
 
 Żeby zmienić kilka wpisów, zaznacz je (na komputerze kliknij z wciśniętym klawiszem Shift, żeby zaznaczyć zakres), a potem użyj **Enable selected** (włącz zaznaczone) lub **Disable selected** (wyłącz zaznaczone).
 
@@ -116,8 +116,11 @@ Jeśli włączone jest **Review Agent Outputs** (przeglądanie wyników agentów
 Panel **Automatic Summaries** (automatyczne podsumowania) dba o aktualność podsumowań w trakcie rozmowy.
 
 1. Włącz **Enabled** (włączone).
-2. W polu **Every** (co) ustaw, ile wiadomości użytkownika mija między podsumowaniami. Domyślnie jest to 5, a zakres wynosi od 1 do 200.
-3. Opcjonalnie: kliknij **Backfill Summary** (uzupełnienie podsumowania), żeby podsumować starszy czat, który nigdy nie miał podsumowań. Pojawi się pasek postępu. Kliknij **Stop** (zatrzymaj), żeby przerwać wcześniej.
+2. W polu **Co** ustaw, ile wiadomości, twoich i AI, mija między podsumowaniami. Domyślnie jest to 5, a zakres wynosi od 1 do 200.
+3. Ustaw **Czytaj wstecz**, aby określić, na ile najnowszych odpowiedzi AI czeka podsumowanie. Domyślna wartość to 1: najnowsza odpowiedź jest podsumowywana dopiero po nadejściu kolejnej, więc zmiana jej wariantu nigdy nie zmienia odpowiedzi już objętej podsumowaniem. Wartość 0 obejmuje najnowszą odpowiedź. Zakres wynosi od 0 do 20.
+4. Opcjonalnie: kliknij **Backfill Summary** (uzupełnienie podsumowania), żeby podsumować starszy czat, który nigdy nie miał podsumowań. Pojawi się pasek postępu. Kliknij **Stop** (zatrzymaj), żeby przerwać wcześniej.
+
+Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmuje jeszcze żadne podsumowanie. Liczenie zaczyna się po najnowszej wiadomości objętej dowolnym podsumowaniem, więc po użyciu **Uzupełnij** lub samodzielnym utworzeniu podsumowania następne automatyczne podsumowanie czeka na liczbę nowych wiadomości ustawioną w **Co**. W czacie bez podsumowań pierwsze automatyczne podsumowanie obejmuje tylko najnowsze wiadomości. Użyj **Uzupełnij podsumowanie**, aby podsumować pozostałe.
 
 ### Prompt podsumowania, dostawca i rozmiar wyniku
 
@@ -127,11 +130,14 @@ Panel **Automatic Summaries** (automatyczne podsumowania) dba o aktualność pod
 
 ### Opcje wyświetlania
 
+- **Nagłówki podsumowań i bieżący zakres**: oznacza każdy wpis w prompcie odpowiedzi zakresem wiadomości, ramami czasowymi i tytułem, na przykład `Messages #40–#55 · Day 3 — The harbor`, oraz wskazuje, które wiadomości prompt wysyła w całości. Domyślnie wyłączone. Dotyczy każdego czatu w trybie Roleplay, chyba że zmienisz tę opcję w jednym czacie. Wtedy **Zapisz jako domyślne** ustawia wybór z tego czatu jako domyślny, a **Resetuj** go przywraca.
 - **Hide summarised messages** (ukrywanie podsumowanych wiadomości): ukrywa surowe wiadomości, gdy obejmie je podsumowanie. Domyślnie wyłączone.
 - **Recent message tail** (końcówka najnowszych wiadomości): określa, ile najnowszych wiadomości pozostaje widocznych nawet przy włączonym ukrywaniu. Domyślnie jest to 10. Działa każda liczba całkowita od 0 w górę. Wartość 0 ukrywa całą podsumowaną porcję. Wyższe wartości zwiększają rozmiar i koszt promptów.
 - **Collapse hidden messages** (zwijanie ukrytych wiadomości): zmienia wygląd ukrytych wiadomości w zapisie czatu.
 
 Końcówka ogranicza podsumowane wiadomości. Podsumowana wiadomość starsza niż końcówka od razu przestaje trafiać do promptu, jeszcze zanim ukryje ją następne podsumowanie. Starsza wiadomość, której nie obejmuje jeszcze żadne podsumowanie, nadal jest wysyłana, bo jej pominięcie oznaczałoby jej utratę. Gdy są takie wiadomości, Chat Summary pokazuje ich liczbę pod **Recent message tail**. Kliknij **Backfill Summary**, żeby je podsumować.
+
+Przy włączonej opcji **Usuwaj stare wiadomości partiami** (Ustawienia czatu → Parametry zaawansowane) końcówka jest liczona wstecz od najnowszej wiadomości objętej podsumowaniem, a nie od najnowszej wiadomości. Podsumowane wiadomości opuszczają wtedy prompt tylko w turze, w której zapisuje się nowe podsumowanie, więc początek historii czatu pozostaje taki sam między podsumowaniami, a pamięć podręczna promptów nadal go wykorzystuje. Zobacz [Usuwanie starych wiadomości partiami](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
 <a id="deleting-messages"></a>
 

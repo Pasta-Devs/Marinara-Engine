@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "2b661f850e92462f7fbb01384d48f9410deadcaedc66c2bb074fee78ce8eeb9e",
-      "bytes": 55491
+      "sha256": "e38fa93d6c24a0b50030fb9e1c35055585bfa6d0830d7382ceea890678d80733",
+      "bytes": 57642
     },
     {
       "path": "agents/noodle-settings.md",
@@ -699,8 +699,8 @@
     },
     {
       "path": "prompts/generation-parameters.md",
-      "sha256": "610dd3d16a5a8e60522ed6d906b88912cf07d9e65237228868e266ccd1cbbce6",
-      "bytes": 22218
+      "sha256": "60375de02ea7ced1279607ec393841e80625f41390541a4241f57f9accca9a88",
+      "bytes": 25077
     },
     {
       "path": "prompts/macros.md",

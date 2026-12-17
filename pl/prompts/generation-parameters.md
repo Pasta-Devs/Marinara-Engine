@@ -116,9 +116,28 @@ Ustawienie **Service Tier** (poziom usługi) pojawia się tylko wtedy, gdy konto
 
 ## Limit wiadomości w kontekście
 
-Ustawienie **Limit Context Messages** (limit wiadomości w kontekście; podpisane też jako **Context message limit**) wysyła tylko ostatnie N wiadomości zamiast całego czatu. Domyślnie jest wyłączone. Po włączeniu licznik startuje od 50, a ustawić można wartość od 1 do 9999. Mniejsza liczba obniża koszt i przyspiesza działanie, a AI pamięta mniej.
+Ustawienie **Limit Context Messages** (limit wiadomości w kontekście; podpisane też jako **Context message limit**) wysyła tylko ostatnie N wiadomości zamiast całego czatu. Domyślnie jest wyłączone. Po włączeniu licznik startuje od 50, a ustawić można wartość od 1 do 9999. Włączenie limitu włącza też opcję **Usuwaj stare wiadomości partiami** z wartością 10, chyba że rozmiar partii został już ustawiony, ponieważ limit usuwający jedną wiadomość przy każdej odpowiedzi uniemożliwia ponowne wykorzystanie historii z pamięci podręcznej promptów. Mniejsza liczba obniża koszt i przyspiesza działanie, a AI pamięta mniej.
 
 W czacie w trybie Roleplay z włączoną funkcją **Advanced Memory Recall** (zaawansowane przywoływanie pamięci) ten limit nie jest używany. Advanced Memory Recall ustala, ile historii jest wysyłane, za pomocą ustawienia **Maximum allowed context before compression (tokens)** (maksymalny kontekst przed kompresją). Aby wysyłać mniej, zmniejsz to ustawienie w **Chat Settings → Memory Recall**. Zobacz [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+
+## Usuwanie starych wiadomości partiami
+
+Opcja **Usuwaj stare wiadomości partiami** jest domyślnie wyłączona. Po jej włączeniu stare wiadomości opuszczają prompt po tyle naraz zamiast po jednej przy każdej odpowiedzi. Początkowa wartość to 10, a ustawić można od 2 do 100.
+
+Bez tej opcji długi czat usuwa najstarszą wiadomość przy każdej odpowiedzi po osiągnięciu limitu. Początek historii zmienia się wtedy co turę, więc pamięć podręczna promptów nie może go ponownie wykorzystać. Przy partii 10 wiadomości historia zachowuje ten sam początek przez około dziesięć nowych wiadomości, a potem usuwa dziesięć naraz. Większość odpowiedzi korzysta z historii zapisanej w pamięci podręcznej, a mniej więcej co dziesiąta zapisuje nową pamięć podręczną.
+
+Dotyczy to każdego miejsca, w którym odcinane są stare wiadomości:
+
+- **Ogranicz wiadomości w kontekście**.
+- Rozmiaru kontekstu połączenia, gdy prompt jest zbyt długi, żeby się zmieścić.
+- **Maks. liczba wiadomości** w sekcji Chat History presetu.
+- Podsumowanych wiadomości, gdy włączona jest opcja **Ukrywaj podsumowane wiadomości**. Tutaj partią jest samo podsumowanie: wiadomości opuszczają Chat History dopiero w turze, w której zapisuje się nowe podsumowanie, czyli wtedy, gdy i tak zmienia się Past Events, a pomiędzy tymi turami początek historii pozostaje bez zmian.
+
+Koszt: tuż po usunięciu partii AI widzi nawet o tyle mniej starych wiadomości, niż mogłoby się zmieścić. Partia większa niż połowa wartości **Ogranicz wiadomości w kontekście** jest liczona jako połowa limitu, więc nigdy nie pozostawia tylko kilku wiadomości. Zaawansowane przywoływanie pamięci ustala rozmiar historii na podstawie scen, dlatego to ustawienie jest ukryte, gdy ta funkcja jest włączona.
+
+Gdy automatyczne podsumowania ukrywają podsumowane wiadomości, ustaw **Ogranicz wiadomości w kontekście** co najmniej na sumę następujących wartości: **Końcówka ostatnich wiadomości**, licznik **Co** podsumowania, dwie wiadomości na każdą odpowiedź w **Czytaj wstecz**, jedna na wiadomość, na którą powstaje odpowiedź, oraz rozmiar partii. Przy końcówce 10, wartości Co 5, Czytaj wstecz 1 i partii 10 daje to 28. Niższy limit usuwa wiadomości między podsumowaniami, a każde usunięcie oznacza kolejne przepisanie pamięci podręcznej. Sekcja Parametry zaawansowane pokazuje tę liczbę, gdy limit jest od niej niższy.
+
+Przy włączonej funkcji **Przywoływanie pamięci** wiadomości są zapisywane do późniejszego przywołania, gdy wyjdą poza limit. Przy włączonym usuwaniu partiami zaczyna się to o jedną partię wcześniej, więc wiadomość usuniętą wcześniej w ramach partii nadal można przywołać.
 
 ## Exclude Past Reasoning
 
@@ -184,7 +203,7 @@ W trybie Roleplay opcja **Reasoning Effort** czatu i jej przełącznik Send doty
 
 Zainstalowane pakiety agentów korzystają z tych samych wartości konta. Wartość, którą konto zapisuje i wysyła, zastępuje tę, o którą prosi pakiet, a wszystko, co nie jest ustawione, zachowuje ustawienie pakietu. **Reasoning Effort** albo **Max Output Tokens** wyłączone w koncie nie są wysyłane, nawet jeśli pakiet o nie prosi. Temperature i Verbosity są początkowo wyłączone, więc zostaje własna wartość pakietu.
 
-Planowanie sceny i podsumowanie, które zapisuje **End Scene** (zakończenie sceny), tak samo korzystają z wartości konta. Planowanie zachowuje własny limit 16384 tokenów odpowiedzi, chyba że konto zapisuje większy, więc mała zapisana wartość **Max Output Tokens** nie ucina planu.
+Planowanie sceny i podsumowanie, które zapisuje **Zakończ scenę**, tak samo korzystają z wartości konta. Planowanie zachowuje własny limit 16384 tokenów odpowiedzi, chyba że konto zapisuje większy, więc mała zapisana wartość **Max Output Tokens** nie ucina planu.
 
 ## Część modeli ignoruje część parametrów
 

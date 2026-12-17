@@ -103,7 +103,7 @@ Ouvre **Chat Settings** et déplie **Chat Summary**, sous **Lorebooks**. Sur un 
 1. Sous **Summary Scope** (portée du résumé), choisis **Last** (derniers) pour les messages les plus récents, ou **Range** (plage) pour une plage de messages.
 2. Clique sur **Generate** (générer) pour que l'IA rédige une entrée, ou sur **Write** (écrire) pour en écrire une toi-même.
 
-Chaque entrée affiche un titre, sa plage source ou son nombre de messages, et une estimation en tokens. Tu peux l'activer ou la désactiver, la déplier, la modifier avec **Edit** (modifier) ou la supprimer avec **Delete** (supprimer). **Show Inactive** (afficher les inactives) et **Hide Inactive** (masquer les inactives) changent ce que la liste affiche. **Activate All** (tout activer) et **Deactivate All** (tout désactiver) basculent toutes les entrées d'un coup.
+Chaque entrée affiche un titre, sa plage source ou son nombre de messages, sa période si elle en a une, et une estimation en tokens. La période indique quand les événements de l'entrée se déroulent dans l'histoire, par exemple "Jour 3, soir". L'IA la renseigne quand son prompt de résumé le demande, ce que fait le prompt intégré. Tu peux aussi la définir avec **Modifier**. Tu peux l'activer ou la désactiver, la déplier, la modifier avec **Edit** (modifier) ou la supprimer avec **Delete** (supprimer). **Show Inactive** (afficher les inactives) et **Hide Inactive** (masquer les inactives) changent ce que la liste affiche. **Activate All** (tout activer) et **Deactivate All** (tout désactiver) basculent toutes les entrées d'un coup.
 
 Pour modifier plusieurs entrées, coche-les (sur un ordinateur, clique en maintenant Shift pour sélectionner une plage), puis utilise **Enable selected** (activer la sélection) ou **Disable selected** (désactiver la sélection).
 
@@ -114,8 +114,11 @@ Si **Review Agent Outputs** (relire les sorties des agents) est activé, les ré
 Le panneau **Automatic Summaries** (résumés automatiques) maintient les résumés à jour au fil du chat.
 
 1. Active **Enabled** (activé).
-2. Règle **Every** (tous les) sur le nombre de messages de l'utilisateur entre deux résumés. La valeur par défaut est 5. La plage va de 1 à 200.
-3. Facultatif : clique sur **Backfill Summary** (rattraper le résumé) pour résumer un ancien chat qui n'a jamais eu de résumés. Une barre de progression s'affiche. Clique sur **Stop** (arrêter) pour l'interrompre avant la fin.
+2. Règle **Tous les** sur le nombre de messages, les tiens et ceux de l'IA, entre deux résumés. La valeur par défaut est 5. La plage va de 1 à 200.
+3. Règle **Lecture en arrière** sur le nombre de réponses récentes de l'IA qu'un résumé attend. La valeur par défaut est 1 : la réponse la plus récente est résumée quand la suivante arrive, pour qu'un swipe ne modifie jamais une réponse déjà couverte par un résumé. 0 inclut la réponse la plus récente. La plage va de 0 à 20.
+4. Facultatif : clique sur **Backfill Summary** (rattraper le résumé) pour résumer un ancien chat qui n'a jamais eu de résumés. Une barre de progression s'affiche. Clique sur **Stop** (arrêter) pour l'interrompre avant la fin.
+
+Chaque résumé automatique couvre uniquement les messages qu'aucun résumé ne couvre encore. Le décompte commence après le message le plus récent couvert par un résumé : après un **Rattrapage** ou un résumé que tu as créé toi-même, le prochain résumé automatique attend donc le nombre de nouveaux messages défini dans **Tous les**. Dans un chat sans résumés, le premier résumé automatique ne couvre que les messages les plus récents. Utilise **Rattraper le résumé** pour le reste.
 
 ### Prompt, fournisseur et taille de sortie des résumés
 
@@ -125,11 +128,14 @@ Le panneau **Automatic Summaries** (résumés automatiques) maintient les résum
 
 ### Options d'affichage
 
+- **Summary headers & present range** : indique pour chaque entrée dans le prompt de réponse ses messages, sa période et son titre, par exemple `Messages #40–#55 · Day 3 — The harbor`, et précise quels messages le prompt envoie en entier. Désactivé par défaut. Ce réglage s'applique à tous les chats Roleplay, sauf si tu le modifies dans un chat. **Enregistrer par défaut** fait alors du choix de ce chat la valeur par défaut, et **Réinitialiser** revient à cette valeur.
 - **Hide summarised messages** (masquer les messages résumés) : masque les messages bruts dès qu'un résumé les couvre. Désactivé par défaut.
 - **Recent message tail** (derniers messages conservés) : garde ce nombre de messages parmi les plus récents visibles, même quand le masquage est actif. La valeur par défaut est 10. Tout nombre entier à partir de 0 fonctionne. Avec 0, tout le lot résumé est masqué. Plus la valeur est élevée, plus les prompts sont longs et coûteux.
 - **Collapse hidden messages** (replier les messages masqués) : change l'apparence des messages masqués dans la transcription.
 
 Le nombre de derniers messages conservés limite les messages résumés. Un message résumé plus ancien que ces derniers messages est exclu du prompt tout de suite, avant même que le prochain résumé ne le masque. Un message plus ancien qui n'est encore couvert par aucun résumé est toujours envoyé, car l'exclure reviendrait à le perdre. Quand il y a de tels messages, Chat Summary en affiche le nombre sous **Recent message tail**. Clique sur **Backfill Summary** pour les résumer.
+
+Avec **Retirer les anciens messages par lots** activé (Réglages du chat → Paramètres avancés), le décompte des derniers messages conservés part du message le plus récent couvert par un résumé, au lieu du message le plus récent. Les messages résumés ne quittent alors le prompt qu'au tour où un nouveau résumé est enregistré : le début de l'historique du chat reste donc identique entre les résumés, et la mise en cache du prompt continue de le réutiliser. Voir [Retirer les anciens messages par lots](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
 <a id="deleting-messages"></a>
 
