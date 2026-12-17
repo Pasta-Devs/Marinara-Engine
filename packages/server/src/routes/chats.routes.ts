@@ -359,6 +359,7 @@ import { formatRoleplaySummaryRequestContent } from "../services/generation/summ
 import {
   carryPrivateNotes,
   mapPrivateNotesToCharacters,
+  privateNotesAsked,
   withPrivateNotesInstruction,
 } from "../services/generation/summary-private-notes.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
@@ -7457,7 +7458,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       chat.mode,
       summaryContext.chatLogOptions,
     );
-    const privateNotesOn = resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings);
+    // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+    const privateNotesOn = privateNotesAsked(
+      rawSummaryPrompt,
+      resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+    );
     const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
     const summaryPrompt = withPrivateNotesInstruction(
       resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),

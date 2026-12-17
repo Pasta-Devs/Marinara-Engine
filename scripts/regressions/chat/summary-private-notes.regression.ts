@@ -23,6 +23,7 @@ const shared = await import("../../../packages/shared/src/index.js");
 const {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
+  LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   characterDataSchema,
   compileChatSummaryEntries,
   normalizeChatSummaryEntry,
@@ -171,13 +172,15 @@ assert.equal(
   "",
   "an all-private macro summary embeds nothing",
 );
-assert.doesNotMatch(
-  summaryEmbeddingText({
-    content: 'Open.\n\n{{#if user == "Mari"}}Shared. {{#if char == "Ayla"}}SECRET{{/if}}{{/if}}',
-  }),
-  /SECRET/u,
-  "a character condition inside another condition leaves the embedded text too",
-);
+for (const operand of ["char", "speaker", "character"]) {
+  assert.equal(
+    summaryEmbeddingText({
+      content: `Open.\n\n{{#if user == "Mari"}}Shared. {{#if ${operand} == "Ayla"}}SECRET{{/if}}{{/if}}`,
+    }),
+    'Open.\n\n{{#if user == "Mari"}}Shared. {{/if}}',
+    `a ${operand} condition inside another condition leaves the embedded text; the text around it stays`,
+  );
+}
 
 // --- Routes: a range summary with the toggle off and on, then a combine -------------------------------------------
 const db = await getDB();
@@ -277,6 +280,25 @@ try {
   assert.match(seen.at(-1)!.user, /- Known only to Ayla, Bram: Secret of Two/u);
   assert.equal(notesOnly.entry.content, "", "a scene known only to some characters saves as notes alone");
   assert.deepEqual(notesOnly.entry.privateNotes, [{ characterIds: [ayla.id], text: "Only Ayla went down." }]);
+
+  // The Long-term memory prompt gets no instruction, so earlier notes stay away from it too.
+  await chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds: ["long-term-memory"] });
+  reply = JSON.stringify({ summary: "Imported.", title: "Import" });
+  const imported = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { rangeStartIndex: 7, rangeEndIndex: 8, promptTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID },
+  });
+  assert.equal(imported.statusCode, 200, imported.body);
+  assert.doesNotMatch(seen.at(-1)!.system, /Private notes:/u);
+  assert.doesNotMatch(seen.at(-1)!.user, /Known only to|Secret of Two/u, "no earlier notes without the instruction");
+  const importDeleted = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.id}/summary-entries`,
+    payload: { operation: "delete", entryId: imported.json().entry.id },
+  });
+  assert.equal(importDeleted.statusCode, 200, importDeleted.body);
+  await chats.patchMetadata(chat.id, { enableAgents: false, activeAgentIds: [] });
 
   // An empty summary with no usable note is still an error.
   reply = JSON.stringify({ summary: "", private: [{ characters: ["Stranger"], text: "x" }] });

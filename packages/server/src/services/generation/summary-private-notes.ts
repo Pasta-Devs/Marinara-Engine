@@ -2,6 +2,7 @@ import {
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   normalizeChatSummaryPrivateNotes,
   scopeCharacterSummary,
+  stripCharacterConditions,
   type ChatSummaryEntry,
   type ChatSummaryPrivateNote,
 } from "@marinara-engine/shared";
@@ -20,10 +21,18 @@ export const CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION = `Private notes: some event
 - Do not write {{#if}} conditions or any other macros; private notes replace them.
 - Use an empty list when nothing is private.`;
 
+/**
+ * Whether a summary request asks for private notes: the setting is on and the prompt isn't Long-term memory's,
+ * whose output is an import contract that gets no extra field. Earlier notes go to the model only then, next to
+ * the instruction that keeps them out of the shared text.
+ */
+export function privateNotesAsked(rawPrompt: string, enabled: boolean): boolean {
+  return enabled && rawPrompt.trim() !== DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT.trim();
+}
+
 /** The summary prompt with the private-notes instruction, unless notes are off or the LTM import prompt is used. */
 export function withPrivateNotesInstruction(summaryPrompt: string, rawPrompt: string, enabled: boolean): string {
-  // The Long-term memory prompt's output is an import contract; it gets no extra field.
-  if (!enabled || rawPrompt.trim() === DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT.trim()) return summaryPrompt;
+  if (!privateNotesAsked(rawPrompt, enabled)) return summaryPrompt;
   return `${summaryPrompt.trimEnd()}\n\n${CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION}`;
 }
 
@@ -146,12 +155,7 @@ export function privateNotesForSummaryModel(
 export function summaryEmbeddingText(entry: Pick<ChatSummaryEntry, "content">): string {
   const content = entry.content.trim();
   if (!content.includes("{{")) return content;
-  // A reader no condition names: text outside character conditions is at depth 0, everything inside is deeper.
-  // A condition on something else is kept whole, so one that holds a character condition is left out entirely.
-  const characterInside = (text: string) => /\{\{\s*#if\b/iu.test(text) && /\bchar\b/u.test(text);
-  return scopeCharacterSummary(content, ["\u0000shared"], 0, (text, _readers, depth) =>
-    depth === 0 && !characterInside(text) ? text : "",
-  )
+  return stripCharacterConditions(content)
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
 }

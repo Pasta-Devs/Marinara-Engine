@@ -1028,6 +1028,7 @@ import { buildRoleplaySummaryPromptContext } from "../services/generation/rolepl
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import {
   mapPrivateNotesToCharacters,
+  privateNotesAsked,
   withPrivateNotesInstruction,
 } from "../services/generation/summary-private-notes.js";
 import {
@@ -14371,7 +14372,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMode,
             summaryContext.chatLogOptions,
           );
-          const privateNotesOn = resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings);
+          // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+          const privateNotesOn = privateNotesAsked(
+            rawSummaryPrompt,
+            resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+          );
           const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
           const summaryPrompt = withPrivateNotesInstruction(
             resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
