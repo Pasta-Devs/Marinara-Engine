@@ -74,9 +74,9 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`です。 |
 | `/html` | Roleplay専用です。最新の返信の末尾に、`a spellbook page`のような作中世界のアーティファクトを1つ作ります。書式は`/html [what you want]`です。 |
 | `/video` | Roleplay専用です。最新の返信、または指定した内容の短いクリップを、その返信の下に作ります。Illustratorの**First frame**(開始フレーム)設定に従います。Illustratorが必要です。書式は`/video [description]`です。 |
-| `/impersonate` | ペルソナとして返答を書きます。通常は投稿し、チャット設定の**結果の送り先**が**メッセージの下書き**ならメッセージ欄に下書きを作成します。別名`/imp`。書式：`/impersonate [direction (optional)]`。 |
-| `/impersonate_draft` | 送信前に編集できるよう、ペルソナの返答をメッセージ欄に書きます。投稿はしません。別名`/impd`、`/imp_draft`。書式：`/impersonate_draft [direction (optional)]`。 |
-| `/impersonate_post` | **結果の送り先**に関係なく、ペルソナの返答をすぐに書いて投稿します。別名`/impp`、`/imp_post`。書式：`/impersonate_post [direction (optional)]`。 |
+| `/impersonate` | ペルソナとして返信を書きます。通常は投稿し、Chat Settingsの**Result goes to**(結果の送り先)が**Message draft**(メッセージの下書き)ならメッセージ入力欄に下書きを作成します。別名は`/imp`です。書式は`/impersonate [direction (optional)]`です。 |
+| `/impersonate_draft` | 送信前に編集できるよう、ペルソナの返信をメッセージ入力欄に書きます。投稿はしません。別名は`/impd`、`/imp_draft`です。書式は`/impersonate_draft [direction (optional)]`です。 |
+| `/impersonate_post` | **Result goes to**に関係なく、ペルソナの返信をすぐに書いて投稿します。別名は`/impp`、`/imp_post`です。書式は`/impersonate_post [direction (optional)]`です。 |
 | `/impersonate_prompt` | このチャットで`/impersonate`が使う指示を設定します。別名は`/imp_prompt`です。書式は`/impersonate_prompt [prompt or reset]`です。 |
 
 ほとんどのコマンドは、Roleplayで使うのに向いています。`/scene`はConversationから実行します。`/impersonate`と`/impersonate_prompt`は、Conversationでは使えません。
@@ -118,7 +118,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 
 ### イラストとアーティファクトを作る
 
-`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced Memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`と`characters=`のどちらも付けない場合、入力したプロンプトは書いたとおりに使われます。
+`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced Memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`を付けない場合、入力したプロンプトは書いたとおりに使われます。
 
 `template=`は、Illustratorの**Prompt Mode**(プロンプトモード)の選択肢にある別の画風で、絵を1枚描きます。チャット自身の**Prompt Mode**は変わりません。画風の名前は、選択肢に表示されるとおりに入力してください。大文字と小文字は区別しません。空白、`-`、`_`は同じものとみなされ、空白を含む名前は引用符で囲みます。`template=default`は**Illustration**(イラスト)です。
 

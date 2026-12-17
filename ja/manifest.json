@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "39061888f3485adab2973abb56cfb940986d5ba555489382d4194d9ed8fcf600",
-      "bytes": 80312
+      "sha256": "cfe4643472a098bc051305a590d654cc24f711ebaf2c2d565dadf70c208e45c0",
+      "bytes": 80309
     },
     {
       "path": "agents/noodle-settings.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "2affd4582c2236ab2848094106cca9bf674122272872cc060b2abccff1f5351c",
-      "bytes": 18533
+      "sha256": "b2878f86aa3a006211b7b99b17adfd5dbaea1404260d0cbb388ca7d213c6f5c1",
+      "bytes": 18548
     },
     {
       "path": "chats/export-import.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "1b1a8ca94f3d86d23b58780203d26060ce80de5e6daddc8e6e0685aa06a556a4",
-      "bytes": 21652
+      "sha256": "be8d92eb19faa2a85d8f03fe6e8572eb0480fa92a20c9a17c9736f731cb61a54",
+      "bytes": 21549
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "9dad111c2a0d20172e8ea84e55d0cacdc8486a2606d8af59a10000fbb5703b47",
-      "bytes": 23315
+      "sha256": "3a5d2cfe16a16ea51b680fa1dab7b350af844215382dbde0cb2fe8830cb58bff",
+      "bytes": 23281
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "3b6a67ead3bc1de182ffc5112d84a27c014b8b1689f0a91e6d0e99b93f866f3c",
-      "bytes": 20024
+      "sha256": "d1644875ac566982fc6593c1ba44cc4446a62e41a53ad996ef7e179b923ab05a",
+      "bytes": 20075
     },
     {
       "path": "configuration/features.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "0cf04ee79e2f17c552a3ea9cae6427c70fb3c621bfe123bffd36533d8521cf9c",
-      "bytes": 21664
+      "sha256": "3f0cb52b567217fecdee0593ae66f2c64d61bcf5b1de2b41ba513c7874efbeb3",
+      "bytes": 22838
     },
     {
       "path": "conversation/selfies.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "e09d99e342bbf9e296a0cd598318249e3322f01bed0b1353bc6d18509f6c94f0",
-      "bytes": 38490
+      "sha256": "ed0b74c500f1c72989b562d65c80424e0e3ca06bb103b7bf0ed9ab2b3b1208cd",
+      "bytes": 38493
     },
     {
       "path": "prompts/preset-variables.md",
