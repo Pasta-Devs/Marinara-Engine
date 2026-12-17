@@ -9,6 +9,7 @@ import {
   type MultiplayerAction,
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { writeStoredText } from "../lib/stored-settings";
 import { chatKeys } from "./use-chats";
 
 export const multiplayerKeys = {
@@ -38,13 +39,8 @@ async function stopMultiplayerQueries(queryClient: QueryClient, notifyOtherTabs 
       ? { ...status, enabled: false, hosting: false, joined: false }
       : status,
   );
-  if (notifyOtherTabs) {
-    try {
-      window.localStorage.setItem(DISABLED_STORAGE_KEY, String(Date.now()));
-    } catch {
-      // Storage can be unavailable. An active tab also stops on its next disabled response.
-    }
-  }
+  // Where storage is unavailable, an active tab also stops on its next disabled response.
+  if (notifyOtherTabs) writeStoredText(DISABLED_STORAGE_KEY, String(Date.now()));
   queryClient.setQueryData(multiplayerKeys.host, null);
   queryClient.setQueryData(multiplayerKeys.guest, null);
 }

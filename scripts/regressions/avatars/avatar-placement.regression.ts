@@ -51,17 +51,15 @@ const data = new Map<string, string>();
 let phase = "event";
 let rejectWrites = false;
 const writes: string[] = [];
-const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-Object.defineProperty(globalThis, "window", {
+const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
   value: {
-    localStorage: {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem(key: string, value: string) {
-        writes.push(phase);
-        if (rejectWrites) throw new Error("quota exceeded");
-        data.set(key, value);
-      },
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem(key: string, value: string) {
+      writes.push(phase);
+      if (rejectWrites) throw new Error("quota exceeded");
+      data.set(key, value);
     },
   },
 });
@@ -206,7 +204,7 @@ try {
   );
   assert.deepEqual(unsaved.avatarFramings, { a: "full-body" }, "and so does the framing");
 } finally {
-  if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-  else Reflect.deleteProperty(globalThis, "window");
+  if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 }
 console.log("avatar placement regression passed");

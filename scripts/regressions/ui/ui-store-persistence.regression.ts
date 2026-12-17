@@ -1,7 +1,8 @@
 // The UI store's saved settings: old and current tracker settings migrate to the same clean values, Send on Enter
 // stays on the device while other settings sync, and every synced setting is also kept in browser storage. Also two
 // store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for. Conversation
-// bubble and message box widths are clamped wherever they are saved or loaded.
+// bubble and message box widths are clamped wherever they are saved or loaded. Last, the helpers the client's other
+// browser-only settings use: blocked storage reads as nothing saved, and a refused write is dropped.
 import assert from "node:assert/strict";
 import type { ChatMode } from "../../../packages/shared/src/types/chat.js";
 
@@ -244,3 +245,35 @@ assert.equal(
 );
 useUIStore.getState().openPresetDetail("preset-2");
 assert.equal(useUIStore.getState().presetDetailInitialTab, null, "a plain open starts at the preset's first tab");
+
+const { readStoredJson, readStoredText, removeStoredValue, writeStoredJson, writeStoredText } =
+  await import("../../../packages/client/src/lib/stored-settings.js");
+writeStoredJson("stored-settings:json", { a: [1] });
+assert.deepEqual(readStoredJson("stored-settings:json"), { a: [1] });
+writeStoredText("stored-settings:text", "1");
+assert.equal(readStoredText("stored-settings:text"), "1");
+removeStoredValue("stored-settings:text");
+assert.equal(readStoredText("stored-settings:text"), null, "a removed setting reads as nothing saved");
+assert.equal(readStoredJson("stored-settings:text"), undefined);
+uiStorage.set("stored-settings:broken", "{not json");
+assert.equal(readStoredJson("stored-settings:broken"), undefined, "malformed JSON reads as nothing saved");
+const workingStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage")!;
+const refuse = () => {
+  throw new Error("storage is blocked");
+};
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: { getItem: refuse, setItem: refuse, removeItem: refuse },
+});
+try {
+  assert.equal(readStoredText("stored-settings:json"), null, "blocked storage reads as nothing saved");
+  assert.equal(readStoredJson("stored-settings:json"), undefined);
+  assert.doesNotThrow(() => {
+    writeStoredText("stored-settings:text", "1");
+    writeStoredJson("stored-settings:json", {});
+    removeStoredValue("stored-settings:json");
+  }, "a refused write or removal is dropped");
+} finally {
+  Object.defineProperty(globalThis, "localStorage", workingStorage);
+}
+assert.deepEqual(readStoredJson("stored-settings:json"), { a: [1] }, "a refused write changed nothing");
