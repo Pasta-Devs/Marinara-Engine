@@ -202,9 +202,13 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 You can close her window while she works. A thin line along the bottom of the top bar wavers while she works, turns green when she finishes, gold while an approval waits, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
 
-### Appearance
+### Choose how Mari looks and talks
 
-Under **Search and Professor Mari settings → Appearance**, pick a look such as **Basic**, **Prof. Mari loves Dottore** or **Safari Prof. Mari**. It shows in her chat, Search, Home and the top bar. Some looks unlock after enough play time, and a locked look shows your hours so far.
+Open **Search and Professor Mari settings → Professor Mari** and choose a card. **In use** marks your choice. Try **Office Mari** for short, direct replies. The look changes in her chat, Search, Home and the top bar. The voice changes with the next request. A message you already queued keeps the voice you chose when you sent it.
+
+Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
+
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Both stay available after the holidays. **Disable seasonal Engine themes** in **Settings → General** turns off the decorations and keeps your choice of Mari.
 
 ### Skills
 

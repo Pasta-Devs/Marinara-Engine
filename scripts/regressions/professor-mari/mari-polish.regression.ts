@@ -98,6 +98,19 @@ echo.push("alpha");
 echo.push("—beta");
 echo.finish("alpha—beta");
 assert.equal(exact, "alpha—beta");
+for (const label of ["“A—B”", '"A—B"', "'A—B'", "‘A—B’", "«A—B»", "「A—B」", "『A—B』"]) {
+  const user = "The label is “A—B”.";
+  const answer = `Use ${label} — then try “another—name”.`;
+  const expected = `Use ${label}, then try “another, name”.`;
+  assert.equal(mariSpeech(answer, user), expected);
+  let visible = "";
+  const stream = quickMariSpeech((token) => (visible += token), user);
+  for (const token of answer) stream.push(token);
+  stream.finish(answer);
+  assert.equal(visible, expected);
+}
+assert.equal(mariSpeech('Use "A—B" and "C—D".', 'The labels are "C—D" and "A—B".'), 'Use "A—B" and "C—D".');
+assert.equal(mariSpeech('Use "A—B".', "Choose a label."), 'Use "A. B".');
 const classicVoice = buildMariSystemPrompt("catalog");
 assert.equal(buildMariSystemPrompt("catalog", "__proto__"), classicVoice, "unknown presets fall back safely");
 const identities = new Set<string>();

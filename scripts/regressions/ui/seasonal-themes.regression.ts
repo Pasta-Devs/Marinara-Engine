@@ -192,6 +192,8 @@ try {
   const savedPreset = JSON.parse(stored.get(UI_PERSISTENCE.name) ?? "{}").state;
   assert.equal(savedPreset?.mariAppearancePackId, "raccoon");
   assert.ok(!("seasonalPreview" in savedPreset));
+  assert.deepEqual(savedPreset.seasonalThemeOffYears, {});
+  assert.deepEqual(savedPreset.seasonalGreetingYears, {});
 } finally {
   if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
   else Reflect.deleteProperty(globalThis, "localStorage");

@@ -25,6 +25,8 @@ export function hasMariPreset(id?: string): id is MariPresetId {
 }
 
 const dash = /(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)/iu;
+const quotedText =
+  /"[^"\n]+"|“[^”\n]+”|‘[^’\n]+’|(?<![\p{L}\p{N}])'[^'\n]+'(?![\p{L}\p{N}])|«[^»\n]+»|「[^」\n]+」|『[^』\n]+』/gu;
 const literalOrDash =
   /^(?: {0,3}>[^\n]*)|`+[^`\n]+`+|https?:\/\/[^\s)]+|\]\([^\n)]*\)|[ \t]*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)+[ \t]*/gimu;
 
@@ -35,10 +37,15 @@ export function mariSpeech(text: string, userText?: string): string {
   const body = sources ? text.slice(0, text.lastIndexOf(sources.footer)) : text;
   const fences = mariCodeFences(body);
   let fence = fences.next().value;
+  // Match the label itself so the answer can use a different pair of quotation marks.
+  const quotes = body.matchAll(quotedText);
+  let quote = quotes.next().value;
   const spoken = body.replace(literalOrDash, (match: string, offset: number) => {
     while (fence && offset >= fence.end) fence = fences.next().value;
     if (fence && offset >= fence.start) return match;
     if (!/^[ \t]*(?:\u2014|&)/u.test(match)) return match;
+    while (quote && offset >= quote.index + quote[0].length) quote = quotes.next().value;
+    if (quote && offset > quote.index && userText?.includes(quote[0].slice(1, -1))) return match;
     const before = body[offset - 1];
     const after = body[offset + match.length];
     if (!before || before === "\n") return "";

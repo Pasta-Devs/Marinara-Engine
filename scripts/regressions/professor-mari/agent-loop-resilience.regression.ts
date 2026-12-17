@@ -5,8 +5,7 @@
 //    stays in Mari's history. Without being told, she assumed the user saw it and
 //    ended runs with "I checked ... the original plan I made is still there",
 //    referencing a plan the user never saw. Repair prompts on both runtimes now carry
-//    MARI_WITHHELD_REPLY_NOTICE, and both runtime prompts say hidden reasoning is never
-//    shown. Separately, only the final round's words are saved as her answer, so a plan
+//    MARI_WITHHELD_REPLY_NOTICE. Only the final round's words are saved as her answer, so a plan
 //    written in an earlier round ends up in the step timeline; the prompts say to repeat it.
 //
 // 2. OpenRouter limits. A connection's Max Tokens is often copied from the model's whole
@@ -198,6 +197,7 @@ try {
     // pi, the default runtime, has plain assistant text and no `say`: the same rule in its words.
     const pi = piRuntimePrompt();
     assert.match(pi, /Only the final turn is kept/u);
+    assert.match(pi, /Include the complete answer there even when earlier steps discussed it/u);
   }
 
   // ── The real loops over a scripted provider ──
@@ -583,6 +583,17 @@ try {
       );
       const readDoc = command("docs_read", { path: "docs/chats/managing-chats.md" });
       const flags = { source: "command-center", capability: "explain" } as const;
+      // The final turn must stand alone after the lookup, with the user's label intact in both the stream and history.
+      const plan = await run(
+        runtime,
+        [inspect, final("Use “A—B” — then check the result.")],
+        "office",
+        "Read hello.txt and give me a plan using the label “A—B”.",
+        "Use “A—B”, then check the result.",
+        undefined,
+        { path: "work" },
+      );
+      assert.equal(plan.length, 2);
       for (const preset of MARI_PRESET_IDS) {
         const identity = singleSpeakerPrompt(preset);
         const literal = "alpha—beta";

@@ -123,11 +123,13 @@ try {
     }
     const shares: number[] = [];
     const reusedHistory: boolean[] = [];
+    const suffixLengths: number[] = [];
     for (let turn = 1; turn < turns.length; turn += 1) {
       const previous = wire(turns[turn - 1]!.at(-1)!);
       const current = wire(turns[turn]![0]!);
       const shared = sharedStart(previous, current);
       shares.push(shared / current.length);
+      suffixLengths.push(current.length - shared);
       // A shorter system prompt lowers the percentage even with identical history reuse.
       // Check every byte through the last stable message before the previous turn's context.
       const prior = turns[turn - 1]!.at(-1)!;
@@ -159,6 +161,14 @@ try {
     assert.ok(
       reusedHistory.slice(-10).filter(Boolean).length >= 9,
       `${runtime} at depth ${depth}: a long chat reuses most of its prompt from the turn before`,
+    );
+    // Bound the changing part independently of the length of each runtime's system prompt.
+    // This fixture resends about 9,200 characters of context and, at depth 2, one 1,800-character exchange.
+    const suffixLimit = depth === 0 ? 10_240 : 12_288;
+    const suffixes = suffixLengths.slice(-10);
+    assert.ok(
+      suffixes.filter((length) => length <= suffixLimit).length >= 9,
+      `${runtime} at depth ${depth}: changing suffix exceeds ${suffixLimit} characters: ${suffixes.join(", ")}`,
     );
   }
   // On the wire: the system prompt goes as one message and the per-turn context keeps its place after the history.
