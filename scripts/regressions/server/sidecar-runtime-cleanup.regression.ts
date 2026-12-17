@@ -32,13 +32,13 @@ try {
   assert.equal(getHostCapabilities().localModels, true, "the full build has local models");
 
   await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
-  await import("../../../packages/server/src/services/sidecar/sidecar-speech.service.js");
-  await import("../../../packages/server/src/services/sidecar/builtin-tts.service.js");
-  await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
-  await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../../packages/server/src/platform/local-models/sidecar-speech.service.js");
+  await import("../../../packages/server/src/platform/local-models/builtin-tts.service.js");
+  await import("../../../packages/server/src/platform/local-models/builtin-embedding.service.js");
+  await import("../../../packages/server/src/platform/local-models/utility-sidecar.service.js");
   await import("../../../packages/server/src/services/sidecar/local-model-manager.js");
   const { sidecarRuntimeService } =
-    await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
+    await import("../../../packages/server/src/platform/local-models/sidecar-runtime.service.js");
   assert.deepEqual(readdirSync(dataDir), [], "importing the local-model services creates nothing");
   const runtimeDir = join(dataDir, "sidecar-runtime");
   sidecarRuntimeService.getLogPath();

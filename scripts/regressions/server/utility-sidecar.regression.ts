@@ -25,7 +25,7 @@ process.env.DATA_DIR = dataDir;
 
 // Imported after DATA_DIR is set: the service resolves its paths at module load.
 const { UtilitySidecarService, utilitySlotServesAgent, compareModelVersions } =
-  await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../../packages/server/src/platform/local-models/utility-sidecar.service.js");
 const { buildUtilitySidecarEntry, UTILITY_SIDECAR_CONNECTION_PREFIX } =
   await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.provider.js");
 
@@ -262,7 +262,7 @@ assert.ok(mainSidecarBefore.includes("operators-own-model"), "fixture must finge
   const { sidecarModelService } =
     await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
   const { sidecarProcessService } =
-    await import("../../../packages/server/src/services/sidecar/sidecar-process.service.js");
+    await import("../../../packages/server/src/platform/local-models/sidecar-process.service.js");
   const { runTestMessage } = await import("../../../packages/server/src/services/sidecar/sidecar-inference.service.js");
   const originals = {
     fetch: globalThis.fetch,

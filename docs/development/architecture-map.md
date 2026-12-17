@@ -87,14 +87,15 @@ Current top-level shape:
 - `services/prompt`: shared prompt assembly for non-game generation.
 - `services/conversation`: schedules, autonomous messages, awareness, conversation profiles, conversation command handling.
 - `services/game`: GM prompts, dice, combat, state machine, party prompts, maps, weather, time, sessions, checkpoints, reputation, assets.
-- `services/sidecar`: local runtime, model management, scene analysis, scene postprocessing.
+- `services/sidecar`: model management, scene analysis, scene postprocessing.
+- `platform/local-models`: the local runtime, with model downloads, runtime installs, model processes and worker threads.
 - `services/agents`: agent execution and knowledge routing.
 - Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
 - `bin/mari.ts`: the `mari` command-line tool (the package's only `bin` entry), which talks to a running local server.
 - `assets/`: bundled data the server ships, such as default backgrounds, default game assets, board packs, overworld tiles, Mari skills, the Claude Code plugin, runtime requirement lockfiles, and the personal-extension runner script.
 - `db/schema`: file-table definitions for data stored under `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: native table metadata and query expressions.
-- `db/file-backed-store.ts`: in-memory table store, transaction boundary, crash recovery, and JSON snapshot persistence. See [File-Native Storage (Developers)](file-storage.md).
+- `db/file-backed-store.ts`: opens the file-native store and declares `STORAGE_VERSION`. `db/file-table-store.ts` is the in-memory table store and transaction boundary, and `platform/file-table-disk.ts` does the crash recovery and JSON snapshot persistence. See [File-Native Storage (Developers)](file-storage.md).
 
 Important current crossovers:
 

@@ -22,6 +22,7 @@ import {
   type EngineTone,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { Button } from "../ui/Button";
 
 const MODEL_LABEL = "Multilingual Emotions (small)";
 const MODEL_LICENSE = "Apache 2.0";
@@ -159,15 +160,10 @@ export function BuiltinEmotionDetail() {
           </span>
         </div>
       ) : !onDisk && !data.unsupported ? (
-        <button
-          type="button"
-          onClick={() => void startDownload()}
-          disabled={busy}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={() => void startDownload()} disabled={busy} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", { model: MODEL_LABEL, size: formatBytes(data.totalBytes) })}
-        </button>
+        </Button>
       ) : null}
 
       {!onDisk && !data.unsupported && (

@@ -11,9 +11,6 @@
  *     never; a zombie stays bunched beside the cultist who keeps clear of them.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   createRulesetEncounter,
@@ -26,9 +23,8 @@ import { placeSpawns } from "../../../../packages/shared/src/features/tactical-c
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-deploy-spread-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("deploy-spread");
 const { createRulesetFight, rulesetDeploySpread } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -248,5 +244,5 @@ try {
     "Deploying spread: a party facing a blast starts spread by its size, one facing none starts together, and either side spreads without stepping toward the other.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

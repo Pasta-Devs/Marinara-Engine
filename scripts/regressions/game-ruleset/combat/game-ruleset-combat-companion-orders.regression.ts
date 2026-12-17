@@ -9,37 +9,26 @@
  *   - The commands: set, cleared, and protecting oneself refused.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   chooseCombatCandidate,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatantRole,
   type CombatOrders,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-companion-orders-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("companion-orders");
 const { commandCombatDirector, createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(JSON.parse(fiveEText));
   const block = (actions: unknown[], extra: Record<string, unknown> = {}): RulesetStatBlock =>
     ({
@@ -554,5 +543,5 @@ try {
     "Companion orders: it guards the leader by default, follows, protects, heals first, spares, holds, retreats and conserves; set and cleared by command.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

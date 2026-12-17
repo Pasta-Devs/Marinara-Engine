@@ -3,15 +3,13 @@
 // none), the writer gets the video connection's instructions, a new clip arrives as a message from the
 // character, animating a gallery picture joins the newest reply, and later replies see a note.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-convo-video-command-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("convo-video-command");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -19,7 +17,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
 const { agentsRoutes } = await import("../../packages/server/src/routes/agents.routes.js");
@@ -61,10 +59,7 @@ const comfyPrompts: string[] = [];
 // What the image service returns for a selfie (Venice always returns WebP), and what it was asked to draw.
 let selfieImage: Buffer | null = null;
 const imageRequests: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = Buffer.concat(chunks).toString();
+const provider = await startFakeProvider((request, response, body) => {
   const url = request.url ?? "";
   const json = (value: unknown) => {
     response.setHeader("content-type", "application/json");
@@ -126,10 +121,7 @@ await app.register(agentsRoutes, { prefix: "/api/agents" });
 await app.register(generateRoutes, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text",
@@ -159,8 +151,8 @@ try {
     videoPromptInstructions: INSTRUCTIONS,
   });
 
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "aster.png"), avatarPng);
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "aster.png"), avatarPng);
   const aster = await createCharactersStorage(db).create(
     characterDataSchema.parse({ name: "Aster", description: "silver hair" }),
     "/api/avatars/file/aster.png",
@@ -353,8 +345,8 @@ try {
   assert.match(imageRequests.at(-1) ?? "", /REVIEWED_SELFIE_PROMPT/u);
 
   // Animating a gallery picture joins the newest reply, even when an earlier one shows it; no new message is made.
-  mkdirSync(join(fixtureDir, "gallery", convo.id), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", convo.id, "pic.png"), avatarPng);
+  mkdirSync(join(store.dir, "gallery", convo.id), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", convo.id, "pic.png"), avatarPng);
   const picture = await gallery.create({
     chatId: convo.id,
     filePath: `${convo.id}/pic.png`,
@@ -806,7 +798,6 @@ try {
   console.log("convo-video-command regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

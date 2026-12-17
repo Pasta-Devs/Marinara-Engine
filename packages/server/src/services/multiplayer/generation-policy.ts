@@ -1,6 +1,6 @@
 import type { ChatUserIdentity } from "../chat-user-identity.js";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS } from "@marinara-engine/shared";
+import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS, recordOrEmpty } from "@marinara-engine/shared";
 import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js";
 
 /** Only the host's room coordinator constructs this authority; it is never request JSON. */
@@ -34,10 +34,6 @@ export function runWithRoomGeneration<T>(policy: RoomGenerationPolicy | null, op
   return roomGeneration.run(policy, operation);
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 export interface PendingGameReply {
   roomId: string;
   epoch: string;
@@ -47,7 +43,7 @@ export interface PendingGameReply {
 }
 
 export function pendingGameReply(metadata: Record<string, unknown>) {
-  const room = record(metadata.multiplayer);
+  const room = recordOrEmpty(metadata.multiplayer);
   const pending = metadata.multiplayerGamePending as PendingGameReply | undefined;
   if (pending && room.role === "host" && pending.roomId === room.roomId && pending.epoch === room.epoch) return pending;
 }
@@ -65,7 +61,7 @@ export function assertRoomRepliesRemovable(metadata: Record<string, unknown>, id
 
 /** Ending a room revokes access immediately. A deferred turn must settle before solo play can change its state. */
 export function assertSoloGameSettled(metadata: Record<string, unknown>) {
-  if (record(metadata.multiplayer).status === "ended" && pendingGameReply(metadata))
+  if (recordOrEmpty(metadata.multiplayer).status === "ended" && pendingGameReply(metadata))
     throw Object.assign(
       new Error(
         "The last multiplayer Game turn needs recovery. Restart the Engine with multiplayer enabled before continuing this Game.",
@@ -76,7 +72,7 @@ export function assertSoloGameSettled(metadata: Record<string, unknown>) {
 
 /** A chat that hosts a live room: its replies get no connected-chat context, so previews of them get none either. */
 export function hostsLiveRoom(metadata: Record<string, unknown>): boolean {
-  const room = record(metadata.multiplayer);
+  const room = recordOrEmpty(metadata.multiplayer);
   return room.role === "host" && room.status !== "ended";
 }
 
@@ -87,7 +83,7 @@ export function resolveRoomGenerationPolicy(
   authority?: GenerationRoomContext,
 ): RoomGenerationPolicy | null {
   authority?.signal?.throwIfAborted();
-  const room = record(metadata.multiplayer);
+  const room = recordOrEmpty(metadata.multiplayer);
   if (!hostsLiveRoom(metadata)) {
     assertSoloGameSettled(metadata);
     if (authority) throw new Error("The room generation authority is no longer active.");
@@ -106,8 +102,8 @@ export function resolveRoomGenerationPolicy(
     throw new Error("Shared-room generation must be coordinated by the active host room.");
   const participants = Array.isArray(room.participants)
     ? room.participants.filter((value): value is Participant => {
-        const participant = record(value);
-        const persona = record(participant.persona);
+        const participant = recordOrEmpty(value);
+        const persona = recordOrEmpty(participant.persona);
         return (
           participant.joinsNextRound !== true &&
           typeof participant.id === "string" &&
@@ -122,7 +118,7 @@ export function resolveRoomGenerationPolicy(
     throw new Error("The room's approved roster is invalid.");
   // In a game each player plays the card bound to them, which the Game Master must not voice either
   // (the GM spoke for a guest's "Guest Hero" in the opening).
-  const cards = Array.isArray(metadata.gameCharacterCards) ? metadata.gameCharacterCards.map(record) : [];
+  const cards = Array.isArray(metadata.gameCharacterCards) ? metadata.gameCharacterCards.map(recordOrEmpty) : [];
   for (const [index, participant] of participants.entries()) {
     const bound = cards.find((card) => card.multiplayerParticipantId === participant.id);
     const name = typeof bound?.name === "string" ? bound.name.trim().slice(0, 80) : "";
@@ -130,7 +126,7 @@ export function resolveRoomGenerationPolicy(
   }
   const characters: RoomGenerationPolicy["characters"] = Array.isArray(room.characters)
     ? room.characters.flatMap((value) => {
-        const character = record(value);
+        const character = recordOrEmpty(value);
         return typeof character.id === "string" &&
           typeof character.name === "string" &&
           (character.role === "character" || character.role === "gm")
@@ -140,11 +136,11 @@ export function resolveRoomGenerationPolicy(
     : [];
   const approvedCharacterIds = characters.map((character) => character.id);
   const memories: RoomGenerationPolicy["memories"] = {};
-  for (const [id, values] of Object.entries(record(metadata.multiplayerCharacterMemories))) {
+  for (const [id, values] of Object.entries(recordOrEmpty(metadata.multiplayerCharacterMemories))) {
     if (!approvedCharacterIds.includes(id) || !Array.isArray(values)) continue;
     memories[id] = values
       .flatMap((value) => {
-        const memory = record(value);
+        const memory = recordOrEmpty(value);
         return typeof memory.from === "string" && typeof memory.summary === "string"
           ? [{ from: memory.from, summary: memory.summary }]
           : [];
@@ -206,7 +202,7 @@ export function roomAgentAllowed(type: string, settings?: unknown): boolean {
   if (room.signal?.aborted) return false;
   const results = ROOM_AGENT_RESULTS[type];
   if (!results) return false;
-  const resultType = record(settings).resultType;
+  const resultType = recordOrEmpty(settings).resultType;
   return resultType === undefined || (typeof resultType === "string" && results.includes(resultType));
 }
 
@@ -217,7 +213,7 @@ export function filterRoomGamePartyCharacterIds(
 ): string[] {
   const trackedNpcIds = new Set(
     (Array.isArray(metadata.gameNpcs) ? metadata.gameNpcs : []).flatMap((value) => {
-      const name = record(value).name;
+      const name = recordOrEmpty(value).name;
       return typeof name === "string" && name.trim() ? [buildPartyNpcId(name)] : [];
     }),
   );
@@ -239,13 +235,13 @@ export function roomGenerationMetadata(metadata: Record<string, unknown>): Recor
     gamePartyCharacterIds: filterRoomGamePartyCharacterIds(metadata, room.characterIds),
     discordWebhookUrl: "",
     conversationCommandToggles: {
-      ...record(metadata.conversationCommandToggles),
+      ...recordOrEmpty(metadata.conversationCommandToggles),
       ...Object.fromEntries(
         CONVERSATION_COMMAND_KEYS.filter((key) => !ROOM_CONVERSATION_COMMANDS.has(key)).map((key) => [key, false]),
       ),
     },
     roleplayCommandToggles: {
-      ...record(metadata.roleplayCommandToggles),
+      ...recordOrEmpty(metadata.roleplayCommandToggles),
       ...Object.fromEntries(
         ROLEPLAY_COMMAND_KEYS.filter((key) => !ROOM_ROLEPLAY_COMMANDS.has(key)).map((key) => [key, false]),
       ),

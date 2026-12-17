@@ -8,15 +8,11 @@
  * Import and export keep the two fields.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-lorebook-decisions-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("lorebook-decisions");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -195,11 +191,12 @@ assert.deepEqual(plannedBatches, [["Asked by the prompt", "New one"], ["New one"
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { processLorebooks } = await import("../../../packages/server/src/services/lorebook/index.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
@@ -397,10 +394,8 @@ try {
   let noul = 0.9;
   const decisionBodies: Array<{ questions: Record<string, { instructions?: string }> }> = [];
   const prompts: string[] = [];
-  const provider = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+  const provider = await startFakeProvider((request, response, raw) => {
+    const body = JSON.parse(raw || "{}");
     if (request.url?.endsWith("/systemone")) {
       decisionBodies.push(body);
       const out: Record<string, unknown> = {};
@@ -424,10 +419,7 @@ try {
   await app.register(chatsRoutes, { prefix: "/api/chats" });
   await app.register(lorebooksRoutes, { prefix: "/api/lorebooks" });
   try {
-    await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-    const address = provider.address();
-    assert(address && typeof address === "object");
-    const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+    const baseUrl = `${provider.origin}/v1`;
     const connections = createConnectionsStorage(db);
     const chatConnection = await connections.create({
       name: "Chat fixture",
@@ -643,9 +635,8 @@ try {
     console.log("lorebook-decision-activation regression passed");
   } finally {
     await app.close();
-    await new Promise<void>((done) => provider.close(() => done()));
+    await provider.close();
   }
 } finally {
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

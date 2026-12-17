@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
+import { readStoredText, writeStoredText } from "../../../lib/stored-settings";
 import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
@@ -71,6 +72,7 @@ import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
 import { Avatar } from "../../ui/Avatar";
 import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "./SettingControls";
+import { Input } from "../../ui/Input";
 
 type BackgroundLibraryItem = {
   id: string;
@@ -92,11 +94,7 @@ type BackgroundLibraryItem = {
 const SHOW_VERSIONS_KEY = "marinara.backgrounds.showVersions";
 
 function readShowVersions(): boolean {
-  try {
-    return localStorage.getItem(SHOW_VERSIONS_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText(SHOW_VERSIONS_KEY) === "1";
 }
 
 type BackgroundLibraryFolder = {
@@ -349,11 +347,7 @@ export function BackgroundPicker({
   const [showVersions, setShowVersionsState] = useState(readShowVersions);
   const setShowVersions = useCallback((on: boolean) => {
     setShowVersionsState(on);
-    try {
-      localStorage.setItem(SHOW_VERSIONS_KEY, on ? "1" : "0");
-    } catch {
-      /* only a convenience */
-    }
+    writeStoredText(SHOW_VERSIONS_KEY, on ? "1" : "0");
   }, []);
   const [sort, setSort] = useState<BackgroundLibrarySort>("name-asc");
   const [sourceFilter, setSourceFilter] = useState<"all" | "user" | "game_asset" | "characters">("all");
@@ -1482,12 +1476,12 @@ export function BackgroundPicker({
           <div className="flex gap-1.5">
             <div className="relative min-w-0 flex-1">
               <Search size="0.8125rem" className="mari-chrome-field-icon absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={localizeUi("ui.panels.backgroundpicker.searchBackgrounds")}
-                className="mari-chrome-field h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
+                className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
               />
               {searchQuery.trim() && (
                 <button

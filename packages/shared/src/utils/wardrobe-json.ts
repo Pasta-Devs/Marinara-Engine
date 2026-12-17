@@ -11,6 +11,8 @@ import {
 } from "../schemas/wardrobe.schema.js";
 import type { AvatarCrop } from "../types/avatar-crop.js";
 import { normalizeWardrobeItems, wardrobeTriggerSubset } from "./wardrobe.js";
+import { recordOrNull } from "./json-record.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 export const SLURP_WARDROBE_JSON_FORMAT = "slurp-wardrobe";
 
@@ -61,16 +63,6 @@ export interface WardrobeJsonParseResult {
   error?: WardrobeJsonParseError;
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function trimString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function parseTagList(value: unknown): string[] {
   if (Array.isArray(value)) return normalizeWardrobeTags(value);
   if (typeof value === "string") return normalizeWardrobeTags(value.split(","));
@@ -94,7 +86,7 @@ function parseEmbeddedImages(value: unknown): WardrobeExportImage[] | undefined 
   const result: WardrobeExportImage[] = [];
   let hasAvatar = false;
   for (const raw of value) {
-    const entry = record(raw);
+    const entry = recordOrNull(raw);
     if (!entry) continue;
     const dataUrl = typeof entry.dataUrl === "string" ? entry.dataUrl.trim() : "";
     if (!IMAGE_DATA_URL_RE.test(dataUrl)) continue;
@@ -153,27 +145,29 @@ export function buildWardrobeJsonExport(
 
 function locateList(data: unknown): { list: unknown[]; source: WardrobeJsonImportSource } | null {
   if (Array.isArray(data)) return { list: data, source: "generic" };
-  const obj = record(data);
+  const obj = recordOrNull(data);
   if (!obj) return null;
   if (obj.format === SLURP_WARDROBE_JSON_FORMAT && Array.isArray(obj.looks)) {
     return { list: obj.looks, source: "slurp" };
   }
   if (Array.isArray(obj.items)) return { list: obj.items, source: "marinara" };
   if (Array.isArray(obj.looks)) return { list: obj.looks, source: "slurp" };
-  const nestedWardrobe = record(obj.wardrobe);
+  const nestedWardrobe = recordOrNull(obj.wardrobe);
   if (nestedWardrobe && Array.isArray(nestedWardrobe.items)) {
     return { list: nestedWardrobe.items, source: "marinara" };
   }
-  const directCardWardrobe = record(record(obj.extensions)?.wardrobe);
+  const directCardWardrobe = recordOrNull(recordOrNull(obj.extensions)?.wardrobe);
   if (directCardWardrobe && Array.isArray(directCardWardrobe.items)) {
     return { list: directCardWardrobe.items, source: "card" };
   }
-  const v2CardWardrobe = record(record(record(obj.data)?.extensions)?.wardrobe);
+  const v2CardWardrobe = recordOrNull(recordOrNull(recordOrNull(obj.data)?.extensions)?.wardrobe);
   if (v2CardWardrobe && Array.isArray(v2CardWardrobe.items)) {
     return { list: v2CardWardrobe.items, source: "card" };
   }
   // Marinara native character export: { type: "marinara_character", data: { data: { extensions: { wardrobe: { items } } } } }
-  const nativeCardWardrobe = record(record(record(record(obj.data)?.data)?.extensions)?.wardrobe);
+  const nativeCardWardrobe = recordOrNull(
+    recordOrNull(recordOrNull(recordOrNull(obj.data)?.data)?.extensions)?.wardrobe,
+  );
   if (nativeCardWardrobe && Array.isArray(nativeCardWardrobe.items)) {
     return { list: nativeCardWardrobe.items, source: "card" };
   }
@@ -208,13 +202,13 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
   let hasDefault = false;
 
   for (const rawEntry of capped) {
-    const entry = record(rawEntry);
+    const entry = recordOrNull(rawEntry);
     if (!entry) {
       skipped += 1;
       continue;
     }
 
-    const name = cutWardrobeText(trimString(entry.name), WARDROBE_ITEM_NAME_MAX).trim();
+    const name = cutWardrobeText(trimmedStringOrEmpty(entry.name), WARDROBE_ITEM_NAME_MAX).trim();
     const isSlurpEntry =
       source === "slurp" ||
       (typeof entry.summary === "string" && entry.prose === undefined && typeof entry.mode !== "string");
@@ -233,8 +227,8 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
     if (isSlurpEntry) {
       // Slurp look shape: summary -> 1-line description, description ("Exact visual description") -> prose,
       // tags -> imageTags. If only summary exists, duplicate it into both description and prose.
-      const summary = trimString(entry.summary);
-      const visual = trimString(entry.description);
+      const summary = trimmedStringOrEmpty(entry.summary);
+      const visual = trimmedStringOrEmpty(entry.description);
       if (summary && visual) {
         description = cutWardrobeText(summary, WARDROBE_ITEM_DESCRIPTION_MAX);
         prose = visual;
@@ -250,12 +244,12 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
         imageTagsEnabled = true;
       }
     } else {
-      const rawMode = trimString(entry.mode).toLowerCase();
+      const rawMode = trimmedStringOrEmpty(entry.mode).toLowerCase();
       mode = rawMode === "transformation" || rawMode === "form" ? "transformation" : "outfit";
       const hasProse = typeof entry.prose === "string";
-      const rawProse = trimString(entry.prose);
-      const rawDescription = trimString(entry.description);
-      const rawSummary = trimString(entry.summary);
+      const rawProse = trimmedStringOrEmpty(entry.prose);
+      const rawDescription = trimmedStringOrEmpty(entry.description);
+      const rawSummary = trimmedStringOrEmpty(entry.summary);
 
       if (hasProse) {
         prose = rawProse;

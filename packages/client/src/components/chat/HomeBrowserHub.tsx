@@ -85,6 +85,7 @@ import {
 } from "../../lib/capability-package-localization";
 import { isApplePlatform } from "../../lib/command-center";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { readStoredJson, readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -246,20 +247,12 @@ function isHomeWidgetId(value: unknown): value is HomeWidgetId {
 }
 
 function readSeenNoodleRefreshMarker(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(NOODLE_REFRESH_SEEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY);
 }
 
+/** Where storage is unavailable, the badge still clears for the current mount. */
 function rememberSeenNoodleRefreshMarker(marker: string) {
-  try {
-    window.localStorage.setItem(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
-  } catch {
-    /* Local storage is optional; the badge still clears for the current mount. */
-  }
+  writeStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
 }
 
 function BrowserPackageTabIcon({
@@ -395,36 +388,23 @@ type HomeBrowserHubProps = {
 };
 
 function readHomeWidgetOrder(): HomeWidgetId[] {
-  if (typeof window === "undefined") return [...DEFAULT_HOME_WIDGET_ORDER];
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(HOME_WIDGET_ORDER_STORAGE_KEY) ?? "null") as unknown;
-    if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
-    const valid = parsed.filter(
-      (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
-    );
-    return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
-  } catch {
-    return [...DEFAULT_HOME_WIDGET_ORDER];
-  }
+  const parsed = readStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY);
+  if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
+  const valid = parsed.filter(
+    (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
+  );
+  return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
 }
 
 function readHomeWidgetVisibility(): HomeWidgetId[] {
-  if (typeof window === "undefined") return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-  try {
-    const current = window.localStorage.getItem(HOME_WIDGET_VISIBILITY_STORAGE_KEY);
-    if (current !== null) {
-      const parsed = JSON.parse(current) as unknown;
-      if (!Array.isArray(parsed)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-      return parsed.filter((id, index): id is HomeWidgetId => isHomeWidgetId(id) && parsed.indexOf(id) === index);
-    }
-    const legacy = JSON.parse(
-      window.localStorage.getItem(LEGACY_HOME_WIDGET_VISIBILITY_STORAGE_KEY) ?? "null",
-    ) as unknown;
-    if (!Array.isArray(legacy)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
-    return HOME_WIDGET_IDS.filter((id) => legacy.includes(id) || NEW_DEFAULT_HOME_WIDGET_IDS.includes(id));
-  } catch {
-    return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+  if (readStoredText(HOME_WIDGET_VISIBILITY_STORAGE_KEY) !== null) {
+    const parsed = readStoredJson(HOME_WIDGET_VISIBILITY_STORAGE_KEY);
+    if (!Array.isArray(parsed)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+    return parsed.filter((id, index): id is HomeWidgetId => isHomeWidgetId(id) && parsed.indexOf(id) === index);
   }
+  const legacy = readStoredJson(LEGACY_HOME_WIDGET_VISIBILITY_STORAGE_KEY);
+  if (!Array.isArray(legacy)) return [...DEFAULT_VISIBLE_HOME_WIDGETS];
+  return HOME_WIDGET_IDS.filter((id) => legacy.includes(id) || NEW_DEFAULT_HOME_WIDGET_IDS.includes(id));
 }
 
 function homeWidgetSpotCount(
@@ -498,17 +478,10 @@ function widgetOrderFromSlots(slots: readonly HomeWidgetSlot[]) {
 
 function readHomeWidgetLayouts(visibleWidgets = readHomeWidgetVisibility()): HomeWidgetLayouts {
   const legacyOrder = readHomeWidgetOrder();
-  let parsed: Partial<Record<HomeGridColumns, unknown>> = {};
-  if (typeof window !== "undefined") {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(HOME_WIDGET_LAYOUT_STORAGE_KEY) ?? "null") as unknown;
-      if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-        parsed = stored as Partial<Record<HomeGridColumns, unknown>>;
-      }
-    } catch {
-      /* A malformed preference falls back to the stable legacy order. */
-    }
-  }
+  const stored = readStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY);
+  // A malformed preference falls back to the stable legacy order.
+  const parsed: Partial<Record<HomeGridColumns, unknown>> =
+    stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return {
     1: normalizeHomeWidgetSlots(parsed[1], 1, legacyOrder, visibleWidgets),
     2: normalizeHomeWidgetSlots(parsed[2], 2, legacyOrder, visibleWidgets),
@@ -1305,13 +1278,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
   useEffect(() => {
     if (!customWidgetsQuery.isSuccess) return;
-    let knownIds: string[] = [];
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY) ?? "[]") as unknown;
-      if (Array.isArray(parsed)) knownIds = parsed.filter((id): id is string => typeof id === "string");
-    } catch {
-      /* A malformed marker simply makes the current catalog visible once. */
-    }
+    // A malformed marker simply makes the current catalog visible once.
+    const parsed = readStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY);
+    const knownIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
     const catalogIds = customWidgets.map((widget) => widget.id);
     const catalogWidgetIds = new Set(catalogIds.map(customHomeWidgetId));
     const newlyCreated = catalogIds.filter((id) => !knownIds.includes(id)).map(customHomeWidgetId);
@@ -1319,11 +1288,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       ...current.filter((id) => !id.startsWith("custom:") || catalogWidgetIds.has(id)),
       ...newlyCreated.filter((id) => !current.includes(id)),
     ]);
-    try {
-      window.localStorage.setItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, JSON.stringify(catalogIds));
-    } catch {
-      /* Local storage is optional; the current session still updates. */
-    }
+    writeStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, catalogIds);
   }, [customWidgets, customWidgetsQuery.isSuccess]);
 
   useEffect(() => {
@@ -1543,16 +1508,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   }, [activeTab, latestNoodleRefreshMarker]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(HOME_WIDGET_LAYOUT_STORAGE_KEY, JSON.stringify(widgetLayouts));
-      window.localStorage.setItem(HOME_WIDGET_VISIBILITY_STORAGE_KEY, JSON.stringify(visibleWidgets));
-      window.localStorage.setItem(
-        HOME_WIDGET_ORDER_STORAGE_KEY,
-        JSON.stringify(widgetOrderFromSlots(activeWidgetSlots)),
-      );
-    } catch {
-      /* Local storage is optional; the current-session order still works. */
-    }
+    writeStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY, widgetLayouts);
+    writeStoredJson(HOME_WIDGET_VISIBILITY_STORAGE_KEY, visibleWidgets);
+    writeStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY, widgetOrderFromSlots(activeWidgetSlots));
   }, [activeWidgetSlots, visibleWidgets, widgetLayouts]);
 
   const installedIds = useMemo(() => new Set((installed.data ?? []).map((item) => item.id)), [installed.data]);

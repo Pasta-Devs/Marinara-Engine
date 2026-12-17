@@ -49,7 +49,7 @@ import {
   parseNvidiaSmi,
   parseNvidiaSmiApps,
   resolveSharedDevice,
-} from "../../../packages/server/src/services/sidecar/sidecar-footprint.js";
+} from "../../../packages/server/src/platform/local-models/sidecar-footprint.js";
 import {
   askSidecarNoulQuestions,
   probeDecisionSlot,

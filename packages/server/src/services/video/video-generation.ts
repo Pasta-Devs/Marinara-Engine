@@ -7,6 +7,7 @@ import {
 } from "../../config/runtime-config.js";
 import { gameSceneVideoSavePath } from "../../platform/game-scene-video-files.js";
 import { newId } from "../../utils/id-generator.js";
+import { trimmedStringOrNull as readString } from "../../utils/large-json.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import { publicHttpsFetch, safeFetch } from "../../utils/security.js";
@@ -29,6 +30,7 @@ import {
   buildComfyUiLoraWorkflowReplacements,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
+  recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
 
 import type {
@@ -2098,14 +2100,6 @@ function delayWithSignal(ms: number, signal: AbortSignal | undefined): Promise<v
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 function readFirstString(value: unknown): string | null {

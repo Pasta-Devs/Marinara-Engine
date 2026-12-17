@@ -129,6 +129,7 @@ import { ChatProfileBuilder } from "./ChatProfileBuilder";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 // Step definitions
 
@@ -2796,7 +2797,7 @@ function RoleplaySetupWizard({
           />
         </label>
 
-        {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+        {!IS_LITE_BUILD && (
           <AdvancedMemorySettings
             variant="wizard"
             chatId={chat.id}

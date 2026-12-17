@@ -110,6 +110,8 @@ import {
   readPersonaFields,
   type PersonaFields,
   bytesToBase64,
+  escapeRegExp,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import {
   gameCardTemperament,
@@ -1092,7 +1094,7 @@ function getStoryboardLibraryCharacterIds(
 }
 
 function storyboardTrackedNpcsFromState(latestState: unknown): Array<Record<string, unknown>> {
-  const latest = asStoryboardRecord(latestState);
+  const latest = recordOrEmpty(latestState);
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latest.presentCharacters) ?? [];
   const trackedNpcs: Array<Record<string, unknown>> = [];
   for (const character of presentCharacters) {
@@ -1122,7 +1124,7 @@ async function buildStoryboardCharacterContext(args: {
   const maps = emptyIllustrationCharacterAssetMaps();
   const resolveAppearance = createIllustrationAppearanceResolver({
     ...args,
-    worldState: args.latestState == null ? null : asStoryboardRecord(args.latestState),
+    worldState: args.latestState == null ? null : recordOrEmpty(args.latestState),
   });
   const allowedCharacterNames: string[] = [];
   const seenAllowedNames = new Set<string>();
@@ -3136,10 +3138,6 @@ function normalizeSessionTextList(value: unknown): string[] {
   return [];
 }
 
-function normalizeSessionStatsSnapshot(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function normalizeMoraleValue(value: unknown, fallback = 50): number {
   const raw = typeof value === "string" && value.trim() ? Number(value.trim()) : value;
   if (typeof raw !== "number" || !Number.isFinite(raw)) return fallback;
@@ -3273,7 +3271,7 @@ function normalizeStoredSessionSummaries(raw: unknown): SessionSummary[] {
       keyDiscoveries: dedupedFacts.keyDiscoveries,
       characterMoments: dedupedFacts.characterMoments,
       littleDetails: dedupedFacts.littleDetails,
-      statsSnapshot: normalizeSessionStatsSnapshot(source.statsSnapshot),
+      statsSnapshot: recordOrEmpty(source.statsSnapshot),
       npcUpdates: dedupedFacts.npcUpdates,
       nextSessionRequest: normalizeSessionText(source.nextSessionRequest) || null,
       timestamp: normalizeSessionText(source.timestamp, new Date().toISOString()),
@@ -3303,7 +3301,7 @@ function normalizeSessionSummaryPayload(
     keyDiscoveries: dedupedFacts.keyDiscoveries,
     characterMoments: dedupedFacts.characterMoments,
     littleDetails: dedupedFacts.littleDetails,
-    statsSnapshot: normalizeSessionStatsSnapshot(payload.statsSnapshot),
+    statsSnapshot: recordOrEmpty(payload.statsSnapshot),
     npcUpdates: dedupedFacts.npcUpdates,
     nextSessionRequest: normalizeSessionText(payload.nextSessionRequest) || null,
     timestamp: new Date().toISOString(),
@@ -5164,10 +5162,6 @@ function addExistingNpcAvatar(avatarByName: Map<string, string>, name: unknown, 
   avatarByName.set(normalizedName, normalizedAvatarUrl);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function isLikelyNarrationNpcName(rawName: string): boolean {
   const name = rawName.trim();
   if (!name || name.length > 48) return false;
@@ -5754,7 +5748,7 @@ function normalizeStoryboardSections(rawSections: unknown, sourceNarration: stri
   const sections = Array.isArray(rawSections)
     ? rawSections
         .map((raw): StoryboardSourceSection | null => {
-          const section = asStoryboardRecord(raw);
+          const section = recordOrEmpty(raw);
           const parsedIndex =
             typeof section.index === "number" ? section.index : Number.parseInt(String(section.index ?? ""), 10);
           if (!Number.isFinite(parsedIndex)) return null;
@@ -6052,10 +6046,6 @@ function reconcileStoryboardFrameForRendering(args: {
   };
 }
 
-function asStoryboardRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /** Plan-time sanitizer keeps up to the V5 cap; render time trims to the actual model's limit. */
 function sanitizeStoryboardCharacterPrompts(
   value: unknown,
@@ -6185,13 +6175,13 @@ function sanitizeStoryboardPlan(
     narrationBeatMaxChars?: number;
   },
 ): PlannedStoryboard {
-  const root = asStoryboardRecord(raw);
+  const root = recordOrEmpty(raw);
   const rawKeyframes = Array.isArray(root.keyframes) ? root.keyframes : [];
   const fallback = fallbackStoryboardPlan(args);
   const keyframeCount = normalizeStoryboardKeyframeCount(args.keyframeCount);
   const frames = rawKeyframes
     .map((rawFrame, index): PlannedStoryboardKeyframe | null => {
-      const frame = asStoryboardRecord(rawFrame);
+      const frame = recordOrEmpty(rawFrame);
       const fallbackFrame = fallback.keyframes[index] ?? fallback.keyframes[0] ?? null;
       const narrationBeat = args.narrationBeatMaxChars
         ? compactStoryboardText(frame.narrationBeat, args.narrationBeatMaxChars)
@@ -6308,7 +6298,7 @@ function buildStoryboardGameContextBlock(args: {
   latestState: unknown;
   allowedCharacterNames?: string[];
 }): string {
-  const latest = asStoryboardRecord(args.latestState);
+  const latest = recordOrEmpty(args.latestState);
   const lines = [
     `Mode: ${trimmedStringOrNull(args.meta.gameActiveState) ?? "game"}`,
     trimmedStringOrNull(latest.location) ? `Location: ${trimmedStringOrNull(latest.location)}` : "",
@@ -6337,7 +6327,7 @@ function buildStoryboardRoleplayContextBlock(args: {
   latestState: unknown;
   spatialBreadcrumb?: string | null;
 }): string {
-  const latest = asStoryboardRecord(args.latestState);
+  const latest = recordOrEmpty(args.latestState);
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latest.presentCharacters) ?? [];
   const lines = [
     "Mode: Roleplay",

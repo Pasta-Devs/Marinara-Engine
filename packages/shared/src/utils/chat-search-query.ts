@@ -1,4 +1,5 @@
 import type { ChatSearchHighlight } from "../types/chat-insights.js";
+import { escapeRegExp } from "./escape-regexp.js";
 
 export interface ParsedChatSearchQuery {
   /** Every needle (loose words and quoted phrases) that must appear, in query order. */
@@ -18,10 +19,6 @@ export interface ChatSearchSnippet {
 
 const MAX_NEEDLES = 12;
 const MAX_NEEDLE_LENGTH = 200;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-}
 
 /**
  * Split a query into needles. `"quoted phrases"` stay together, everything else

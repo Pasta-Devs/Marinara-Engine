@@ -12,9 +12,6 @@
 // forwarding headers count as the remote clients they relay.
 
 import type { FastifyRequest, FastifyReply } from "fastify";
-import { readFileSync } from "node:fs";
-import { isIP } from "node:net";
-import os, { networkInterfaces } from "node:os";
 import {
   getDockerBypassMode,
   getIpAllowlist,
@@ -28,6 +25,14 @@ import {
   isUnauthenticatedRemoteAllowed,
 } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
+import {
+  hostName,
+  isIP,
+  listNetworkInterfaces,
+  readInterfaceIndexField,
+  readRouteTable,
+  type NetworkInterfaces,
+} from "../platform/host-machine.js";
 import { getAdminSecretSource, getLoginConfig, setProxyLogsVisitorsIn } from "../config/login-credential.js";
 import { evaluateAccessPolicy, isForwardedLoopbackPeer, type AccessFacts, type AccessPolicy } from "./access-policy.js";
 import {
@@ -198,7 +203,7 @@ export function parseDockerDefaultGatewayIp(routeTable: string): string | null {
 /** Read and parse Docker's default gateway once during module initialization. */
 function readDockerDefaultGatewayIp(): string | null {
   try {
-    return parseDockerDefaultGatewayIp(readFileSync("/proc/net/route", "utf8"));
+    return parseDockerDefaultGatewayIp(readRouteTable());
   } catch {
     return null;
   }
@@ -209,7 +214,7 @@ const dockerDefaultGatewayIp = isDockerRuntime() ? readDockerDefaultGatewayIp() 
 function readInterfaceIndex(interfaceName: string, field: "ifindex" | "iflink"): number | null {
   if (!/^[a-z0-9_.:-]+$/iu.test(interfaceName)) return null;
   try {
-    const raw = readFileSync(`/sys/class/net/${interfaceName}/${field}`, "utf8").trim();
+    const raw = readInterfaceIndexField(interfaceName, field).trim();
     if (!/^\d+$/u.test(raw)) return null;
     const value = Number(raw);
     return Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -223,9 +228,7 @@ function readInterfaceIndex(interfaceName: string, field: "ifindex" | "iflink"):
  * host namespace. Host-network interfaces link to themselves, so they are not
  * sufficient evidence for the automatic bypass.
  */
-function readContainerPeerInterfaceNames(
-  interfaces: ReturnType<typeof networkInterfaces> = networkInterfaces(),
-): ReadonlySet<string> {
+function readContainerPeerInterfaceNames(interfaces: NetworkInterfaces = listNetworkInterfaces()): ReadonlySet<string> {
   const names = new Set<string>();
   for (const interfaceName of Object.keys(interfaces)) {
     const ifindex = readInterfaceIndex(interfaceName, "ifindex");
@@ -241,12 +244,12 @@ type ParsedDockerInterfaceCidr = { interfaceName: string; cidr: CIDREntry };
 let cachedDockerInterfaces:
   | {
       expiresAt: number;
-      interfaces: ReturnType<typeof networkInterfaces>;
+      interfaces: NetworkInterfaces;
       parsedCidrs: ParsedDockerInterfaceCidr[];
     }
   | undefined;
 
-function parseDockerInterfaceCidrs(interfaces: ReturnType<typeof networkInterfaces>): ParsedDockerInterfaceCidr[] {
+function parseDockerInterfaceCidrs(interfaces: NetworkInterfaces): ParsedDockerInterfaceCidr[] {
   const entries: ParsedDockerInterfaceCidr[] = [];
   for (const [interfaceName, addresses] of Object.entries(interfaces)) {
     for (const address of addresses ?? []) {
@@ -261,7 +264,7 @@ function parseDockerInterfaceCidrs(interfaces: ReturnType<typeof networkInterfac
 function getDockerInterfaceSnapshot() {
   const timestamp = Date.now();
   if (!cachedDockerInterfaces || cachedDockerInterfaces.expiresAt <= timestamp) {
-    const interfaces = networkInterfaces();
+    const interfaces = listNetworkInterfaces();
     cachedDockerInterfaces = {
       expiresAt: timestamp + DOCKER_INTERFACE_CACHE_TTL_MS,
       interfaces,
@@ -280,7 +283,7 @@ function matchesIp(ip: string, cidr: string): boolean {
 /** True only when the client matches an actual container network or its exact gateway. */
 export function isDockerRuntimeNetworkIp(
   ip: string,
-  interfaces?: ReturnType<typeof networkInterfaces>,
+  interfaces?: NetworkInterfaces,
   gatewayIp: string | null = dockerDefaultGatewayIp,
   containerInterfaceNames: ReadonlySet<string> = dockerContainerInterfaceNames,
   parsedInterfaceCidrs?: readonly ParsedDockerInterfaceCidr[],
@@ -303,7 +306,7 @@ export function isDockerRuntimeNetworkIp(
 
 function isDockerCompatibilityNetworkIp(
   ip: string,
-  interfaces: ReturnType<typeof networkInterfaces>,
+  interfaces: NetworkInterfaces,
   gatewayIp: string | null,
   parsedInterfaceCidrs: readonly ParsedDockerInterfaceCidr[] = parseDockerInterfaceCidrs(interfaces),
 ): boolean {
@@ -546,7 +549,7 @@ const TAILSCALE_IPV6_CIDR = parseCIDR("fd7a:115c:a1e0::/48")!;
  * Carriers use the same range for mobile data, so the address alone does not prove a tailnet.
  */
 function hasTailscaleInterfaceAddress(
-  interfaces: ReturnType<typeof networkInterfaces>,
+  interfaces: NetworkInterfaces,
   address: string | undefined,
   platform: NodeJS.Platform,
 ): boolean {
@@ -597,7 +600,7 @@ function requestHostname(request: Pick<FastifyRequest, "headers">): string | nul
 
 /** This machine's own name, full or short, and its mDNS `.local` form. */
 function isOwnHostname(hostname: string): boolean {
-  const own = os.hostname().toLowerCase().replace(/\.$/, "");
+  const own = hostName().toLowerCase().replace(/\.$/, "");
   const short = own.split(".")[0];
   return hostname === own || hostname === `${own}.local` || hostname === short || hostname === `${short}.local`;
 }
@@ -862,7 +865,7 @@ const NO_PEER_FACTS: Omit<AccessFacts, "config"> = {
  */
 export function getPasswordlessPeers(
   bindHost: string,
-  interfaces: ReturnType<typeof networkInterfaces> = networkInterfaces(),
+  interfaces: NetworkInterfaces = listNetworkInterfaces(),
   withLogin = false,
   platform: NodeJS.Platform = process.platform,
 ): PasswordlessPeer[] {
@@ -984,7 +987,7 @@ export function getRequestAccess(request: Parameters<typeof getAccessPolicy>[0])
 export function isTrustedInterfaceRequest(
   request: Pick<FastifyRequest, "headers" | "ip"> & Partial<Pick<FastifyRequest, "raw">>,
   dockerNetwork: {
-    interfaces?: ReturnType<typeof networkInterfaces>;
+    interfaces?: NetworkInterfaces;
     gatewayIp?: string | null;
     containerInterfaceNames?: ReadonlySet<string>;
     /** Host OS for the Tailscale interface rule; tests pin it. */

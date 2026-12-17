@@ -26,6 +26,7 @@ import { librarySortOptions } from "../../lib/library-sort-options";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SearchInput } from "./SearchInput";
 import { Select } from "./Select";
+import { Button, IconButton } from "./Button";
 
 /** Which panel's gradient the create button uses (`mari-panel-gradient--<tone>`). */
 export type LibraryToolbarTone = "characters" | "personas" | "lorebooks" | "agents" | "presets" | "connections";
@@ -427,10 +428,10 @@ export function LibraryToolbar({
         (library.openLibrary ? (
           <SegmentedButtons buttons={[library.download, library.openLibrary]} dataComponent={library.dataComponent} />
         ) : (
-          <button
-            type="button"
+          <Button
             onClick={library.download.onClick}
-            className="mari-chrome-control mari-chrome-control--primary w-full text-xs"
+            variant="primary"
+            className="w-full text-xs"
             data-component={library.dataComponent}
             title={library.download.title}
           >
@@ -441,7 +442,7 @@ export function LibraryToolbar({
                 {library.download.badge}
               </span>
             )}
-          </button>
+          </Button>
         ))}
 
       {/* Add and Import / Export: two equal halves aligned with the Download | Open Library row above. */}
@@ -528,23 +529,20 @@ export function LibraryToolbar({
         )}
         {allMoreItems.length > 0 && (
           <>
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
                 setMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
               }}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--small h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9",
-                select?.active && "mari-chrome-control--selected",
-              )}
-              title={moreLabel}
-              aria-label={moreLabel}
+              size="small"
+              selected={select?.active}
+              className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
+              label={moreLabel}
               aria-haspopup="menu"
               aria-expanded={Boolean(moreMenu)}
             >
               <MoreHorizontal size="0.875rem" aria-hidden="true" />
-            </button>
+            </IconButton>
             {moreMenu && (
               <ContextMenu
                 x={moreMenu.x}

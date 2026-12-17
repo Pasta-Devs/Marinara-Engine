@@ -9,14 +9,21 @@
 // Vectors come from the app-wide Embeddings default (Connections > Embeddings), else the built-in small embedder,
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
 // by embedding space and file version, so they are made again only when either changes.
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import {
+  findFileInfoSync,
+  makeFolderSync,
+  pathExists,
+  readFileBytes,
+  readTextFile,
+  readTextFileSync,
+  removeFolderSync,
+} from "../../platform/files.js";
 import { resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
@@ -137,7 +144,7 @@ function isPdf(filePath: string): boolean {
 export function removeFilePages(fileId: string): void {
   parsedIndexes.delete(fileId);
   try {
-    rmSync(fileDir(fileId), { recursive: true, force: true });
+    removeFolderSync(fileDir(fileId));
   } catch (error) {
     logger.warn(error, "[knowledge-pages] Could not remove the pages of %s", fileId);
   }
@@ -149,12 +156,12 @@ const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }
 function readIndex(fileId: string): PageIndex | null {
   try {
     const path = indexPath(fileId);
-    const info = statSync(path, { throwIfNoEntry: false });
-    if (!info?.isFile()) return null;
+    const info = findFileInfoSync(path);
+    if (!info?.isFile) return null;
     const stamp = `${info.size}:${info.mtimeMs}`;
     const cached = parsedIndexes.get(fileId);
     if (cached?.stamp === stamp) return cached.index;
-    const parsed = JSON.parse(readFileSync(path, "utf-8")) as PageIndex;
+    const parsed = JSON.parse(readTextFileSync(path)) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
     parsedIndexes.set(fileId, { stamp, index });
     return index;
@@ -231,7 +238,7 @@ type PdfDocument = {
 
 async function openPdf(filePath: string): Promise<PdfDocument> {
   const { PDFParse } = await import("pdf-parse");
-  return new PDFParse({ data: new Uint8Array(await readFile(filePath)) }) as unknown as PdfDocument;
+  return new PDFParse({ data: new Uint8Array(await readFileBytes(filePath)) }) as unknown as PdfDocument;
 }
 
 /** Render one PDF page to a JPEG inside PAGE_PICTURE_SIDE; null when it cannot be drawn. */
@@ -261,7 +268,7 @@ async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Pr
 
 async function pictureDataUrl(path: string): Promise<string | null> {
   try {
-    return `data:image/jpeg;base64,${bytesToBase64(await readFile(path))}`;
+    return `data:image/jpeg;base64,${bytesToBase64(await readFileBytes(path))}`;
   } catch {
     return null;
   }
@@ -303,9 +310,9 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
   // index keeps them and a failed rebuild leaves that index working.
   const previous = readIndex(file.id);
   if (!previous || previous.size !== file.size || previous.uploadedAt !== file.uploadedAt) {
-    rmSync(dir, { recursive: true, force: true });
+    removeFolderSync(dir);
   }
-  mkdirSync(dir, { recursive: true });
+  makeFolderSync(dir);
   const withPictures = isPdf(file.filePath) && !!embedder.source?.embedPictures;
   let pages: Array<{ page: number; text: string }>;
   let pdf: PdfDocument | null = null;
@@ -314,7 +321,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       pdf = await openPdf(file.filePath);
       pages = (await pdf.getText()).pages.map((entry) => ({ page: entry.num, text: entry.text.trim() }));
     } else {
-      pages = splitTextIntoSections(await readFile(file.filePath, "utf-8")).map((text, index) => ({
+      pages = splitTextIntoSections(await readTextFile(file.filePath)).map((text, index) => ({
         page: index + 1,
         text,
       }));
@@ -361,8 +368,8 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
     }
     // Deleted while it was being read: leave nothing behind.
-    if (!existsSync(file.filePath)) {
-      rmSync(dir, { recursive: true, force: true });
+    if (!pathExists(file.filePath)) {
+      removeFolderSync(dir);
       return null;
     }
     const index: PageIndex = {
@@ -378,8 +385,8 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
     };
     await writeFileAtomic(indexPath(file.id), JSON.stringify(index));
     // Deleted during that write: the delete removes the file before its pages, so this leaves nothing either.
-    if (!existsSync(file.filePath)) {
-      rmSync(dir, { recursive: true, force: true });
+    if (!pathExists(file.filePath)) {
+      removeFolderSync(dir);
       return null;
     }
     logger.info(
@@ -482,7 +489,7 @@ export async function searchFilePages(args: {
         page: page.page,
         kind: isPdf(file.filePath) ? ("page" as const) : ("section" as const),
         text: page.text,
-        picturePath: picture && existsSync(picture) ? picture : null,
+        picturePath: picture && pathExists(picture) ? picture : null,
       };
     });
   return { pages, notReady };

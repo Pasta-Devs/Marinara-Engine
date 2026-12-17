@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useSetLorebooksEnabled } from "../../../hooks/use-lorebooks";
+import { Button } from "../../ui/Button";
 
 interface LorebookSelectionEnableActionsProps {
   selectedIds: ReadonlySet<string>;
@@ -55,30 +56,28 @@ export function LorebookSelectionEnableActions({ selectedIds }: LorebookSelectio
   const disableLabel = localizeUi("ui.panels.lorebookspanel.disableSelectedLorebooks");
   return (
     <>
-      <button
-        type="button"
+      <Button
         data-lorebook-selection-enable="enable"
         onClick={() => void apply(Array.from(selectedIds), true)}
         disabled={setEnabled.isPending || selectedIds.size === 0}
-        className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+        className="min-w-0 flex-1 px-2 py-2 text-xs"
         title={enableLabel}
         aria-label={enableLabel}
       >
         <Power size="0.75rem" className="shrink-0" />
         <span className="truncate">{localizeUi("ui.panels.lorebookspanel.enable")}</span>
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         data-lorebook-selection-enable="disable"
         onClick={() => void apply(Array.from(selectedIds), false)}
         disabled={setEnabled.isPending || selectedIds.size === 0}
-        className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+        className="min-w-0 flex-1 px-2 py-2 text-xs"
         title={disableLabel}
         aria-label={disableLabel}
       >
         <PowerOff size="0.75rem" className="shrink-0" />
         <span className="truncate">{localizeUi("ui.panels.lorebookspanel.disable")}</span>
-      </button>
+      </Button>
     </>
   );
 }

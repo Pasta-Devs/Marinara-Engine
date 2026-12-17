@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { resolveProviderReasoningEffort } from "../../packages/shared/src/constants/model-lists.js";
 import {
   isCustomGatewayReasoningModel,
   OpenAIProvider,
 } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // A generic custom (OpenAI-compatible) connection used to send a reasoning effort only for GPT ids, so Claude, Gemini
 // and DeepSeek behind a gateway ran without the level the user picked. Wire-level fixtures; no paid calls.
@@ -44,10 +44,8 @@ for (const model of [
 
 const requests: Array<Record<string, unknown>> = [];
 let rejectReasoning = false;
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+const server = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw) as Record<string, unknown>;
   requests.push(body);
   if (rejectReasoning && "reasoning_effort" in body) {
     response.writeHead(400, { "content-type": "application/json" });
@@ -57,18 +55,8 @@ const server = createServer(async (request, response) => {
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const provider = new OpenAIProvider(
-    `http://127.0.0.1:${address.port}/v1`,
-    "fixture",
-    undefined,
-    undefined,
-    undefined,
-    "custom",
-  );
+  const provider = new OpenAIProvider(`${server.origin}/v1`, "fixture", undefined, undefined, undefined, "custom");
   // The fixture listens on loopback, which the provider treats as a local inference server; the case under test is a
   // remote gateway.
   Object.assign(provider, { isLocalInferenceEndpoint: () => false });
@@ -131,7 +119,7 @@ try {
   );
   assert.equal(requests.length, 1);
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 
 console.log("custom-gateway-reasoning-effort regression passed");

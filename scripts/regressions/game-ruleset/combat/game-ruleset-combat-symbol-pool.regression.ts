@@ -17,9 +17,7 @@
  *   - Every import refusal, the 1.382 install gate and the log lines.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -46,18 +44,14 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-symbol-fight-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-symbol-fight");
 
 try {
-  const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
-  ]);
+  const { rulesetCombatEventLine, rulesetCombatNames } =
+    await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const ember = JSON.parse(read("../../../../docs/examples/rulesets/ember-roads.json"));
   const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
@@ -889,9 +883,5 @@ try {
 
   console.info("game ruleset combat symbol pool regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

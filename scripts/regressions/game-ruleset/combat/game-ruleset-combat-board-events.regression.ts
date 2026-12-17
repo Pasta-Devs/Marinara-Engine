@@ -12,9 +12,6 @@
  *     view; the client draws and says it; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   WORLD_GENERATOR_VERSION,
@@ -48,8 +45,6 @@ import {
   type RulesetBoardEventInput,
   type RulesetCatalogEntry,
   type RulesetCombatCell,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
@@ -57,13 +52,10 @@ import { rulesetCellEnterCost } from "../../../../packages/shared/src/features/r
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 import { rulesetBoardCells, rulesetCellSentences } from "../../../../packages/client/src/lib/ruleset-combat-board.js";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-board-events-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("board-events");
 process.env.LOG_LEVEL = "silent";
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { createRulesetFight, directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -72,11 +64,6 @@ try {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(fiveE());
   const spell = (id: string, mechanics: Record<string, unknown>) =>
@@ -159,8 +146,6 @@ try {
     return state;
   };
   const keys = (cells: RulesetCombatCell[] | undefined) => (cells ?? []).map((cell) => `${cell.x},${cell.y}`).sort();
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   /** To the next round: the brute's turn ends. */
   const nextRound = (state: RulesetEncounterState) => {
     state.turn = 1;
@@ -612,19 +597,6 @@ try {
     assert.ok(
       !entry.ok && entry.issues.some((issue) => issue.includes('"clears" takes growth off the cells of an area')),
     );
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with an entry or an item use that clears growth requires schemaVersion 2 and capabilityApi 1.318 or newer";
     const doc = shears({ range: 5, area: { shape: "box", size: 15 }, clears: "growth" });
@@ -833,5 +805,5 @@ try {
     "Board events: rings, sweeps, blocks and spreading growth each round; terrain, light, fog, seasons and a turning wheel; growth cut, burnt and cleared; asked-for features that clash keep those that can; painted, shown and gated.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

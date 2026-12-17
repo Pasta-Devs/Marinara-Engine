@@ -49,6 +49,7 @@ import {
   GAME_REWARD_PROMPT_LINE,
   marinaraGameWorldKit,
   omitCharacterTrackerFields,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 // Game: Main Surface (rendered by ChatArea when mode === "game")
 import { chosenGameSetting } from "../../lib/game-setting";
@@ -1396,10 +1397,6 @@ function getChatCharacterIds(value: unknown): string[] {
   } catch {
     return [];
   }
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function extractGameDialogueSpeakerNames(content: string): string[] {

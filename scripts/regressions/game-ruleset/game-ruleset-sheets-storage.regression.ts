@@ -8,9 +8,7 @@
  * what holds for any ruleset: a usable key, an object, and the 64 KB cap.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   capImportedRulesetSheets,
@@ -24,10 +22,9 @@ import {
   storedRulesetSheetsSchema,
   updateCharacterSchema,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-sheets-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-sheets");
 
 try {
   const { normalizeNativeCharacterData } =
@@ -178,7 +175,5 @@ try {
 
   console.info("game ruleset sheet storage regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

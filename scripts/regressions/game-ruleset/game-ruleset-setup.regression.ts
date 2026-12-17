@@ -6,7 +6,6 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createServer } from "node:http";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +23,7 @@ import {
   type GameSetupConfig,
   type InstalledRuleset,
 } from "../../../packages/shared/src/index.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
 const exampleBytes = readFileSync(fileURLToPath(exampleUrl));
@@ -367,9 +367,7 @@ try {
   // a sheet is the game's own, and the Game Master reads sheets in their own block.
   {
     let prompt = "";
-    const provider = createServer(async (req, res) => {
-      let raw = "";
-      for await (const chunk of req) raw += chunk;
+    const provider = await startFakeProvider((_req, res, raw) => {
       prompt = JSON.stringify(JSON.parse(raw).messages);
       res.setHeader("Content-Type", "application/json");
       res.end(
@@ -390,16 +388,13 @@ try {
         }),
       );
     });
-    await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
     try {
-      const address = provider.address();
-      assert.ok(address && typeof address !== "string");
       const { createConnectionsStorage } =
         await import("../../../packages/server/src/services/storage/connections.storage.js");
       const connection = await createConnectionsStorage(db).create({
         name: "Local recruit fixture",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${provider.origin}/v1`,
         model: "fixture-model",
         treatAsLocalEndpoint: true,
       } as never);
@@ -481,8 +476,7 @@ try {
       assert.equal((await characters.getPersona(scopedPersona.id))!.data.description, "BASE PLAYER SHEET DESCRIPTION");
       assert.doesNotMatch(prompt, /rulesetSheet/, `no sheet in the prompt: ${prompt.slice(0, 400)}`);
     } finally {
-      provider.closeAllConnections();
-      await new Promise<void>((resolve) => provider.close(() => resolve()));
+      await provider.close();
     }
   }
 

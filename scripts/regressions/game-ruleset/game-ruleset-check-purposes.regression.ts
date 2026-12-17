@@ -9,15 +9,12 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed, refused } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   parseSkillCheckTagBody,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
@@ -27,18 +24,12 @@ import {
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-check-purposes-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const [
-  { buildSkillCheckRulesetContext, resolveSkillCheckTagsInContent },
-  { buildGmFormatReminder },
-  { getCapabilityPackageInstallIssue },
-] = await Promise.all([
-  import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-  import("../../../packages/server/src/services/game/gm-prompts.js"),
-  import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-]);
+const store = makeTempStore("check-purposes");
+const [{ buildSkillCheckRulesetContext, resolveSkillCheckTagsInContent }, { buildGmFormatReminder }] =
+  await Promise.all([
+    import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
+    import("../../../packages/server/src/services/game/gm-prompts.js"),
+  ]);
 
 try {
   const gloves = { to: "checks", skills: ["athletics"], flat: 5, for: ["climb", "swim"] };
@@ -47,16 +38,6 @@ try {
     doc.sheet.live.conditions.push({ id: "gloved", label: "Gloves of Swimming and Climbing" });
     doc.combat.conditions.push({ condition: "gloved", effects: [], modifiers: [modifier] });
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const definition = parsed(document());
   const build = rulesetSheetBuildSchema.parse({
@@ -163,19 +144,6 @@ try {
   {
     const gate =
       'A ruleset with a change to checks made only for some purposes (a modifier\'s "for") requires schemaVersion 2 and capabilityApi 1.752 or newer';
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(751) as never, document()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(752) as never, document()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(751) as never, JSON.parse(fiveEText)), gate);
@@ -185,5 +153,5 @@ try {
     "Check purposes: Gloves of Swimming and Climbing add +5 to Athletics only for a check marked for climb or swim, never for anything else or a fight's shove; the record keeps for=, the Game Master is told the purposes; gated at 1.752.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

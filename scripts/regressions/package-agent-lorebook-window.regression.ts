@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-package-reference-window-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("package-reference-window");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -52,10 +48,8 @@ OpenAIProvider.prototype.chatComplete = async (messages) => {
   };
 };
 const embeddingBatches: string[][] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const { input } = JSON.parse(Buffer.concat(chunks).toString()) as { input: string[] };
+const provider = await startFakeProvider((_request, response, raw) => {
+  const { input } = JSON.parse(raw) as { input: string[] };
   embeddingBatches.push(input);
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ data: input.map((_, index) => ({ index, embedding: [0, 1] })) }));
@@ -69,13 +63,10 @@ app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Local reference fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     embeddingModel: "fixture",
@@ -342,6 +333,6 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  await new Promise<void>((resolve, reject) => provider.close((error) => (error ? reject(error) : resolve())));
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

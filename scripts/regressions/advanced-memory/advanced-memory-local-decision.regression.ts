@@ -85,7 +85,7 @@ const { createConnectionsStorage } =
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { sidecarModelService } = await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
 const { sidecarProcessService } =
-  await import("../../../packages/server/src/services/sidecar/sidecar-process.service.js");
+  await import("../../../packages/server/src/platform/local-models/sidecar-process.service.js");
 const { resolveDecisionSlot } = await import("../../../packages/server/src/services/decision/decision-slots.js");
 const { SIDECAR_CONNECTION_ID } = await import("../../../packages/shared/dist/index.js");
 const db = await createFileNativeDB();

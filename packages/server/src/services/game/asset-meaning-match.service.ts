@@ -8,7 +8,6 @@
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
 import { sha256Hex } from "../../utils/sha256.js";
-import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   ASSET_MEANING_MATCH_SETTINGS_KEY,
@@ -22,6 +21,7 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
 import {
@@ -149,8 +149,8 @@ function loadVectors(space: string): VectorStore {
   try {
     // Read only a plain file at the name, as the manifest is read.
     const path = gameAssetEntry(VECTORS_PATH);
-    if (lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
-      const parsed = JSON.parse(readFileSync(path, "utf-8")) as Partial<VectorStore>;
+    if (linkInfoSync(path)?.isFile) {
+      const parsed = JSON.parse(readTextFileSync(path)) as Partial<VectorStore>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
         return (store = { space, vectors: parsed.vectors });
       }
@@ -326,8 +326,8 @@ function backgroundFile(entry: AssetEntry): { path: string; stamp: string } | nu
           join(USER_BACKGROUNDS_DIR, entry.path.slice(USER_BACKGROUND_PREFIX.length)),
         )
       : realGameAssetPath(join(GAME_ASSETS_DIR, entry.path));
-    const info = statSync(path);
-    return info.isFile() ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
+    const info = fileInfoSync(path);
+    return info.isFile ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
   } catch {
     return null;
   }

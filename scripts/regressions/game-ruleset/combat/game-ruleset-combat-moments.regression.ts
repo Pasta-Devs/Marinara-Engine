@@ -14,9 +14,7 @@
  *   - Every import refusal, the words on screen, and the 1.44 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -39,27 +37,23 @@ import {
   type RulesetEncounterState,
   type TacticalGrid,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-moments-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-moments");
 
 try {
-  const [
-    { getCapabilityPackageInstallIssue },
-    { rulesetWindowTargetOf },
-    { rulesetCombatEventLine, rulesetCombatNames },
-  ] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
+  const [{ rulesetWindowTargetOf }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
     import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js"),
     import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
   ]);
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
   const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
     const parsed = parseRulesetDefinition(document);
     assert.ok(parsed.ok, `${what} must import cleanly: ${parsed.ok ? "" : parsed.issues.join("; ")}`);
@@ -614,9 +608,5 @@ try {
 
   console.info("game ruleset combat moment regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

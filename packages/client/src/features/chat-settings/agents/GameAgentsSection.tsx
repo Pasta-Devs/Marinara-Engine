@@ -42,6 +42,7 @@ import {
   useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
+import { IS_LITE_BUILD } from "../../../lib/build-flags";
 
 type GameAgentsSectionProps = Pick<
   UseChatAgentsOptions,
@@ -221,16 +222,14 @@ export function GameAgentsSection({
               job={t("connections.picker.job.sceneEffects")}
               value={(metadata.gameSceneConnectionId as string) || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })}
-              inherits={
-                import.meta.env.VITE_MARINARA_LITE === "true" ? { connectionId: chat.connectionId ?? null } : undefined
-              }
+              inherits={IS_LITE_BUILD ? { connectionId: chat.connectionId ?? null } : undefined}
               // Lite has no sidecar; an empty scene connection falls back to the chat's own.
               defaultLabel={
-                import.meta.env.VITE_MARINARA_LITE === "true"
+                IS_LITE_BUILD
                   ? t("connections.select.default")
                   : localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma")
               }
-              includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+              includeLocalSidecar={!IS_LITE_BUILD}
             />
           </div>
         )}

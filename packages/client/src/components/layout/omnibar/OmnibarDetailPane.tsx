@@ -1,13 +1,13 @@
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "../../../lib/utils";
 import type {
   CommandCenterPreviewFact,
   CommandResultPreviewAction,
   RichCommandResult,
 } from "../../command-center/command-result-preview.types";
 import { resultMetadata, type RankedOmnibarResult } from "./omnibar-result-view";
+import { Button } from "../../ui/Button";
 
 export interface OmnibarDetailPaneProps {
   result: RankedOmnibarResult;
@@ -95,21 +95,19 @@ export function OmnibarDetailPane({
           {actions.slice(0, 3).map((action, index) => {
             const ActionIcon = action.icon ?? ArrowRight;
             return (
-              <button
+              <Button
                 key={`${action.label}-${index}`}
-                type="button"
                 onClick={() =>
                   action.onSelect({ command: result.command, score: result.score, preview } as RichCommandResult)
                 }
                 disabled={action.disabled}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--small max-w-full text-xs",
-                  action.danger && "mari-chrome-control--danger",
-                )}
+                variant={action.danger ? "danger" : undefined}
+                size="small"
+                className="max-w-full text-xs"
               >
                 <ActionIcon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span>{action.label}</span>
-              </button>
+              </Button>
             );
           })}
         </div>

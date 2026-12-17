@@ -28,9 +28,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
 import {
   capabilityPackageManifestSchema,
@@ -42,15 +40,13 @@ import {
   translateRulesetView,
   RULESET_TEXT_AS_IS,
 } from "../../../packages/client/src/lib/ruleset-text.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const { rulesetBudgetMarks } = await import("../../../packages/client/src/components/game/RulesetBudgetPip.js");
 const { rulesetKindLine } = await import("../../../packages/client/src/components/game/RulesetTurnOrder.js");
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-locales-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-locales");
 process.env.LOG_LEVEL = "silent";
-
 
 // ── The file, read strictly ──
 {
@@ -348,7 +344,7 @@ try {
     await closeDB();
   }
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 // ── On screen: swapped as it is drawn, ids never ──

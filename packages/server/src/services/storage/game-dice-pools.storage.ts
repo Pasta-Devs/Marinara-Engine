@@ -5,7 +5,7 @@
 // crosses a chat even when a message id is reused by an import.
 //
 // The row's id IS the triple. The lazy tier cannot declare a `uniqueBy` constraint
-// (`file-backed-store.ts` refuses to boot a lazy table that does), so the primary key
+// (`platform/file-table-disk.ts` refuses to boot a lazy table that does), so the primary key
 // is what makes the triple unique: a save is an upsert on the id, and two saves for the
 // same turn can never leave two rows for `getForTurn` to choose between.
 
