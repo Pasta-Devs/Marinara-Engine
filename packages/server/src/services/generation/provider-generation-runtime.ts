@@ -13,16 +13,14 @@ import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { getLocalSidecarProvider } from "../llm/local-sidecar.js";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
-import {
-  mergeCustomParameters,
-  normalizeServiceTier,
-  parseStoredGenerationParameters,
-  resolveProviderTopK,
-} from "../../routes/generate/generate-route-utils.js";
 import { mergeModelContextLimit, resolveStoredModelContextLimit } from "./model-access-policy.js";
 import {
   keepsCodexDefaultEffort,
+  mergeCustomParameters,
   normalizeChatTopP,
+  normalizeServiceTier,
+  parseStoredGenerationParameters,
+  resolveProviderTopK,
   supportsAssistantReasoningPrefill,
 } from "./generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "./output-token-limits.js";

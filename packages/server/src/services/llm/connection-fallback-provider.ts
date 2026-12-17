@@ -10,9 +10,13 @@ import {
 import { getFallbackFirstOutputTimeoutMs } from "../../config/runtime-config.js";
 import { createLLMProvider } from "./provider-registry.js";
 import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
-import { mergeCustomParameters, parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 import { logger } from "../../lib/logger.js";
-import { keepsCodexDefaultEffort, minContextLimit } from "../generation/generation-parameters.js";
+import {
+  keepsCodexDefaultEffort,
+  mergeCustomParameters,
+  minContextLimit,
+  parseStoredGenerationParameters,
+} from "../generation/generation-parameters.js";
 import {
   currentFallbackAgents,
   notifyGenerationFallback,
