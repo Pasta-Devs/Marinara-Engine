@@ -126,10 +126,6 @@ export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
 export const DEFAULT_PROSE_GUARDIAN_AVOID =
   "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
 
-function hasOwn(source: Record<string, unknown>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(source, key);
-}
-
 function normalizeStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -492,7 +488,7 @@ export function buildAgentAddMetadataPatch(
       defaultValue: boolean | number | undefined,
     ) => {
       if (defaultValue === undefined || value !== defaultValue) patch[key] = value;
-      else if (hasOwn(metadata, key)) patch[key] = null;
+      else if (Object.hasOwn(metadata, key)) patch[key] = null;
     };
     applyIllustratorDefault(
       "illustratorIncludeCharacterAppearance",

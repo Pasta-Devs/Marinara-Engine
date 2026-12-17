@@ -1,4 +1,2 @@
-/** Escape a dynamic value before inserting it into XML element or attribute syntax. */
-export function escapeXmlAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+// The prompt builders import the escape from here; it lives in packages/shared so the client uses the same one.
+export { escapeXmlAttribute } from "@marinara-engine/shared";

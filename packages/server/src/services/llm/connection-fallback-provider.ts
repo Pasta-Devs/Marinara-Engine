@@ -34,6 +34,7 @@ import type {
   GenerationFallbackReason,
   GenerationProviderOrigin,
 } from "@marinara-engine/shared";
+import { isTrueFlag } from "@marinara-engine/shared";
 export type { FallbackConnection, GenerationProviderOrigin } from "@marinara-engine/shared";
 
 type ConnectionFallbackProviderArgs = Omit<
@@ -43,10 +44,6 @@ type ConnectionFallbackProviderArgs = Omit<
   primary: BaseLLMProvider;
   wrapProvider?: (provider: BaseLLMProvider) => BaseLLMProvider;
 };
-
-function isEnabled(value: unknown): boolean {
-  return value === true || value === "true";
-}
 
 type FallbackFailure = { reason: GenerationFallbackReason; status?: number };
 
@@ -281,8 +278,8 @@ function fallbackOptions(options: ChatOptions, connection: FallbackConnection): 
     stop: stored?.stopSequences ?? options.stop,
     customParameters: mergeCustomParameters(stored?.customParameters, options.customParameters),
     enabledParameters: stored?.enabledParameters,
-    enableCaching: isEnabled(connection.enableCaching),
-    anthropicExtendedCacheTtl: isEnabled(connection.anthropicExtendedCacheTtl),
+    enableCaching: isTrueFlag(connection.enableCaching),
+    anthropicExtendedCacheTtl: isTrueFlag(connection.anthropicExtendedCacheTtl),
     cachingAtDepth:
       typeof connection.cachingAtDepth === "number" && connection.cachingAtDepth >= 0 ? connection.cachingAtDepth : 5,
     openrouterProvider: connection.openrouterProvider ?? undefined,
@@ -658,8 +655,8 @@ export function withConnectionFallbackProvider({
           fallbackConnection.maxContext,
           fallbackConnection.openrouterProvider,
           fallbackConnection.maxTokensOverride,
-          isEnabled(fallbackConnection.claudeFastMode),
-          isEnabled(fallbackConnection.treatAsLocalEndpoint),
+          isTrueFlag(fallbackConnection.claudeFastMode),
+          isTrueFlag(fallbackConnection.treatAsLocalEndpoint),
           fallbackConnection.defaultParameters,
         ),
       ),

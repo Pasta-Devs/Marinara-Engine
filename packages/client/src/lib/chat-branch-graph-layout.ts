@@ -1,4 +1,4 @@
-import type { ChatBranchGraphEntry } from "@marinara-engine/shared";
+import { clamp, type ChatBranchGraphEntry } from "@marinara-engine/shared";
 import { parseChatMetadata } from "./chat-display";
 import type { BranchTreeChat, BranchTreeRow } from "./chat-branch-tree";
 
@@ -234,8 +234,4 @@ export function laneSpansGap(lane: { start: number; tip: number }, gap: { from: 
 function readParentChatId(chat: BranchTreeChat): string | null {
   const value = parseChatMetadata(chat.metadata).branchParentChatId;
   return typeof value === "string" && value.trim() ? value : null;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
 }

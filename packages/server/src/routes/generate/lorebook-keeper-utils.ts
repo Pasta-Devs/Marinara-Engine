@@ -7,6 +7,7 @@ import {
   type LorebookEntry,
   type LorebookWriterOrder,
   type SourceMessageRef,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { createLorebooksStorage } from "../../services/storage/lorebooks.storage.js";
@@ -126,10 +127,6 @@ export function tryClaimCustomLorebookReadBehindRun(activeRuns: Set<string>, run
   return true;
 }
 
-function isEnabledLorebook(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function getAssistantMessages<T extends { id: string; role: string }>(messages: T[]): T[] {
   return messages.filter((message) => message.role === "assistant");
 }
@@ -194,7 +191,7 @@ export async function resolveLorebookKeeperTarget(args: {
 
   const relevantBooks = allBooks.filter((book) => {
     if (preferredTargetLorebookId && book.id === preferredTargetLorebookId) return true;
-    if (!isEnabledLorebook(book.enabled)) return false;
+    if (!isTrueFlag(book.enabled)) return false;
     if (activeLorebookIds.includes(book.id)) return true;
     if (lorebookLinkedToCards(book, [...characterIds, personaId])) return true;
     if (book.chatId && book.chatId === chatId) return true;

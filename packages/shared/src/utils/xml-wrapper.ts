@@ -14,3 +14,8 @@ export function nameToXmlTag(name: string): string {
     .replace(/[\s-]+/g, "_")
     .replace(/_+/g, "_");
 }
+
+/** Escape a dynamic value before inserting it into XML element or attribute syntax, or an HTML attribute. */
+export function escapeXmlAttribute(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
