@@ -14,15 +14,15 @@
  * install gate on its own.
  */
 import type { NamedShutdownStep } from "../../lib/shutdown-steps.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
-import { builtinEmbeddingService } from "./builtin-embedding.service.js";
-import { builtinTtsService } from "./builtin-tts.service.js";
-import { decisionProcessService } from "./decision-process.service.js";
+import { utilitySidecarService } from "../../platform/local-models/utility-sidecar.service.js";
+import { builtinEmbeddingService } from "../../platform/local-models/builtin-embedding.service.js";
+import { builtinTtsService } from "../../platform/local-models/builtin-tts.service.js";
+import { decisionProcessService } from "../../platform/local-models/decision-process.service.js";
 import { localModelManager } from "./local-model-manager.js";
 import { sidecarModelService } from "./sidecar-model.service.js";
-import { sidecarProcessService } from "./sidecar-process.service.js";
-import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
-import { sidecarSpeechService } from "./sidecar-speech.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
+import { sidecarRuntimeService } from "../../platform/local-models/sidecar-runtime.service.js";
+import { sidecarSpeechService } from "../../platform/local-models/sidecar-speech.service.js";
 
 export interface LocalModels {
   /** The chat model's settings and state. */

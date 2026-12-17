@@ -110,7 +110,7 @@ try {
   );
 
   const { sidecarRuntimeService } =
-    await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
+    await import("../../../packages/server/src/platform/local-models/sidecar-runtime.service.js");
   const { LLAMA_CPP_RUNTIME_MANIFEST } =
     await import("../../../packages/server/src/services/sidecar/runtime-integrity-manifest.js");
   const service = sidecarRuntimeService as unknown as {
