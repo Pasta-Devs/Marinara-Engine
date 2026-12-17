@@ -102,6 +102,7 @@ These are optional features. Commands are actions a character can take on its ow
 - **Soundtrack**: add the Music DJ agent, and turn agents on.
 - **Personal Notes**, **Reminders**, **Whisper**: use a solo chat, or a group chat with **Individual** generation.
 - **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
+- **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
 - **Documents**, **HTML Artifacts**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
 
 **Rolls**, **Combat**, **Documents** and **Whisper** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. It can use narrator-only commands and read everyone's notes, reminders and whispers.

@@ -4,6 +4,7 @@ import {
   parseCharacterCommands,
   parseCharacterCommandsBySpeaker,
   parseDirectMessageCommands,
+  stripGalleryTags,
   type CharacterCommand,
   type DirectMessageCommand,
 } from "../../services/conversation/character-commands.js";
@@ -79,6 +80,10 @@ export function parseConversationReplyCommands(
       commands.length,
       commands.map((c) => c.type),
     );
+  } else if (stripGalleryTags(text) !== text) {
+    // A [gallery] that names no picture runs nothing, but is hidden like one that does (#10889).
+    text = stripGalleryTags(text);
+    changed = true;
   }
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
     response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,

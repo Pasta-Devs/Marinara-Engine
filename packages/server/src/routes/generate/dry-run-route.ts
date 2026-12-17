@@ -46,6 +46,7 @@ import {
   type AdvancedMemoryDecisionDiagnostics,
   type CharacterTrackerField,
   type ChatMode,
+  isRoleplayCommandAllowed,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -59,6 +60,8 @@ import {
   latestRoleplayUserInput,
 } from "../../services/generation/roleplay-commands.js";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
+import { createCharacterGalleryStorage } from "../../services/storage/character-gallery.storage.js";
+import { loadGalleryPictureOffers } from "../../services/generation/gallery-picture-command.js";
 import {
   createAdvancedMemoryService,
   selectAdvancedMemoryMessages,
@@ -2672,6 +2675,17 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           availableAgentIds,
           format: wrapFormat,
           characterNames: personalCharacters.map((character) => character.name),
+          // As in generation: the characters the reply speaks as offer their Gallery pictures.
+          gallery: isRoleplayCommandAllowed(chatMeta, "gallery", null)
+            ? await loadGalleryPictureOffers(
+                createCharacterGalleryStorage(app.db),
+                personalCharacters.filter(
+                  (character) =>
+                    characterIds.includes(character.id) &&
+                    (!(allCharacterIds.length === 1 || individual) || character.id === target),
+                ),
+              )
+            : [],
         }),
         wrapFormat,
       );
