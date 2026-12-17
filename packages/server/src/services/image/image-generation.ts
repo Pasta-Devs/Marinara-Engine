@@ -703,7 +703,6 @@ async function generateImageResult(
 }
 
 import type { SaveImageToDiskOptions } from "@marinara-engine/shared";
-export type { SaveImageToDiskOptions } from "@marinara-engine/shared";
 
 /**
  * Save a generated image to the gallery directory on disk.
@@ -733,7 +732,6 @@ export function removeSavedImageFromDisk(filePath: string): void {
 }
 
 import type { StagedGalleryImage } from "@marinara-engine/shared";
-export type { StagedGalleryImage } from "@marinara-engine/shared";
 
 /**
  * Staged files are named for the writing process and only survive it if that process was killed

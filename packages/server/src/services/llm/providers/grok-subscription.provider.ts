@@ -36,7 +36,7 @@ import {
   type GrokCliModel,
 } from "./grok-cli-format.js";
 
-export { parseGrokCliJsonResult, type GrokCliModel } from "./grok-cli-format.js";
+export { parseGrokCliJsonResult } from "./grok-cli-format.js";
 
 // The scratch cwd must live OUTSIDE any git checkout: the grok CLI walks up
 // from its working directory to the nearest repo root and indexes the whole

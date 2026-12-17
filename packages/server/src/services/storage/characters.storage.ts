@@ -15,7 +15,6 @@ import {
 } from "../personas/persona-card-storage.js";
 import { cardFromPersonaSnapshot } from "../../db/persona-library-migration.js";
 import type { DB } from "../../db/connection.js";
-import type { PersonaFlatWriteFields } from "@marinara-engine/shared";
 import {
   characters,
   chats,
@@ -254,8 +253,6 @@ type CharacterListRow = {
 };
 /** Flat serialized persona view; on disk the authored fields live in `personas.data`. */
 export type { PersonaStorageRow };
-/** Serialized Persona fields accepted by the normal create and update paths. */
-export type PersonaStorageWriteFields = PersonaFlatWriteFields;
 /** Lists and name lookups default to the character library; by-id reads never filter. */
 const DEFAULT_LIBRARY: CardLibrary = "character";
 type CharacterListPageOptions = {
@@ -1671,16 +1668,6 @@ export function createCharactersStorage(db: DB) {
         .from(characterCardVersions)
         .where(and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId)));
       return rows[0] ? personaVersionFromStored(rows[0]) : null;
-    },
-
-    async createPersonaVersionSnapshot(
-      personaId: string,
-      options?: { source?: string; reason?: string; createdAt?: string | null },
-    ) {
-      const existing = await selectPersonaCardRow(db, personaId);
-      if (!existing) return null;
-      const id = await insertPersonaVersionSnapshot(db, existing, options);
-      return this.getPersonaVersionById(personaId, id);
     },
 
     /**

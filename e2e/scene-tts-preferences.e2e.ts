@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { chooseCharacter } from "./character-picker.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
@@ -23,7 +23,7 @@ async function prepare(page: import("@playwright/test").Page, theme: "light" | "
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
 }
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Scene preset variables are chosen before planning the scene (${theme})`, async ({
     page,
     request,

@@ -17,7 +17,7 @@ import {
   type OpenAIChatGPTAuth,
 } from "./openai-chatgpt-token.js";
 
-export { buildOpenAIChatGPTHeaders, type OpenAIChatGPTAuth } from "./openai-chatgpt-token.js";
+export { buildOpenAIChatGPTHeaders } from "./openai-chatgpt-token.js";
 
 export const OPENAI_CHATGPT_CODEX_BASE_URL = "https://chatgpt.com/backend-api/codex";
 

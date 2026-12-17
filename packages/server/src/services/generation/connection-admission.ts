@@ -24,22 +24,7 @@ import type {
   ConnectionAttemptFinalizer,
   ConnectionAdmissionMode,
 } from "@marinara-engine/shared";
-export type {
-  ConnectionAttemptOutcome,
-  ConnectionAttemptFinalizer,
-  ConnectionAdmissionMode,
-} from "@marinara-engine/shared";
-
-/**
- * Marks a request the server issued to itself on a scheduler's behalf. Background admission is
- * strictly self-limiting — it can only make the caller yield — so an outside client setting this
- * gains nothing; it is a routing hint, not a privilege.
- */
-export const AUTOMATIC_GENERATION_HEADER = "x-marinara-automatic-generation";
-
-export function admissionModeForRequest(headers: Record<string, unknown>): ConnectionAdmissionMode {
-  return headers[AUTOMATIC_GENERATION_HEADER] === "1" ? { kind: "background" } : { kind: "foreground" };
-}
+export type { ConnectionAttemptOutcome, ConnectionAdmissionMode } from "@marinara-engine/shared";
 
 export class BackgroundConnectionBusyError extends Error {
   constructor(readonly connectionId: string) {

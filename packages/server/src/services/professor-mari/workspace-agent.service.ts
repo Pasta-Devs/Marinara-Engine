@@ -157,13 +157,7 @@ import type { PiRunInput } from "./pi-runtime.js";
 import { quickEditFingerprint, validateQuickEditProposal, QuickEditConflictError } from "./quick-edit-proposal.js";
 import { isRecord } from "../../utils/large-json.js";
 
-export {
-  isWithin,
-  parseDirectMariArgv,
-  prependPathEntry,
-  windowsShellCompatibilityIssue,
-  workspaceMutationTargetForPath,
-} from "./workspace-paths.js";
+export { workspaceMutationTargetForPath } from "./workspace-paths.js";
 
 type DbConnectionWithKey = typeof apiConnections.$inferSelect & { apiKey: string };
 export type WorkspaceConnection = Pick<

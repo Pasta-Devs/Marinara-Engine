@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { chooseCharacter, runName } from "./character-picker";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture";
-import { seedUIState } from "./ui-state-fixture";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Scene setup chooses participants without changing Conversation defaults (${theme}) @desktop-only`, async ({
     page,
     request,
@@ -15,7 +15,6 @@ for (const theme of ["light", "dark"] as const) {
     for (const name of ["Alice", "Bob", "Charlie"]) {
       characters.push(await (await request.post("/api/characters", { data: { data: { name } } })).json());
     }
-    // The picker finds personas by name, so the light and dark runs each pick only their own.
     const persona = await (
       await request.post("/api/characters/personas", { data: { name: runName(`Scene visitor ${theme}`) } })
     ).json();

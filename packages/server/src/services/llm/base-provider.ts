@@ -328,7 +328,6 @@ import type {
 } from "@marinara-engine/shared";
 export type {
   ChatMessage,
-  ChatMediaAttachment,
   LLMToolCall,
   LLMToolDefinition,
   ChatOptions,

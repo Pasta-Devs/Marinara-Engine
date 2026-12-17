@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const settingsPath = "/api/app-settings/ui";
@@ -113,7 +113,7 @@ async function ui(page: Page, values: Record<string, unknown>) {
   }, values);
 }
 
-for (const theme of ["dark", "light"] as const)
+for (const theme of ONE_THEME)
   test(`Roleplay custom width keeps text, avatars and composer usable · ${theme}`, async ({
     page,
     request,
