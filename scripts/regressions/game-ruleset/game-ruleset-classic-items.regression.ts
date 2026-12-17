@@ -48,8 +48,9 @@ const { createGameRulesetsStorage } =
 const { resolveCombatRound } = await import("../../../packages/server/src/services/game/combat.service.js");
 const { loadGameFightItems, loadGameInventoryItemBook } =
   await import("../../../packages/server/src/services/game/game-inventory.service.js");
-const { combatBlueprintCutOff, encounterRoutes } =
-  await import("../../../packages/server/src/routes/encounter.routes.js");
+const { combatBlueprintCutOff } =
+  await import("../../../packages/server/src/services/game/combat-encounter-blueprint.js");
+const { encounterRoutes } = await import("../../../packages/server/src/routes/encounter.routes.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
 const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =

@@ -34,7 +34,7 @@ const store = makeTempStore("named-creatures");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { encounterRulesetBrief, buildInitPrompt } =
-  await import("../../../packages/server/src/routes/encounter.routes.js");
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
 const { buildGmSceneState, buildGmFormatReminder } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
 

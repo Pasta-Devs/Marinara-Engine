@@ -30,7 +30,7 @@ const store = makeTempStore("budget");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { buildInitPrompt, encounterRulesetBrief } =
-  await import("../../../packages/server/src/routes/encounter.routes.js");
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
 
 try {
   const text = fiveEText;

@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 
-const { parseJSON, escapeRawStringBreaks } = await import("../../packages/server/src/routes/encounter.routes.js");
+const { parseJSON, escapeRawStringBreaks } =
+  await import("../../packages/server/src/services/game/combat-encounter-blueprint.js");
 
 const broken = '```json\n{"party":[{"name":"Shape Dru\nid","note":"a\ttab"}],"enemies":[]}\n```';
 assert.deepEqual(parseJSON(broken), { party: [{ name: "Shape Dru\nid", note: "a\ttab" }], enemies: [] });
