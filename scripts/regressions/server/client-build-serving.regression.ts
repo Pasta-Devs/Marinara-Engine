@@ -5,4 +5,4 @@ import { readFileSync } from "node:fs";
 
 const serverAppSource = readFileSync(new URL("../../../packages/server/src/app.ts", import.meta.url), "utf8");
 assert.match(serverAppSource, /const clientIndex = resolve\(clientDist, "index\.html"\)/u);
-assert.match(serverAppSource, /if \(existsSync\(clientIndex\)\)/u);
+assert.match(serverAppSource, /if \(pathExists\(clientIndex\)\)/u);

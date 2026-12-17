@@ -4,7 +4,6 @@ packages/server/src/assets/personal-extension-runner.mjs
 packages/server/src/bin/mari.ts
 packages/server/src/config/build-info.ts
 packages/server/src/config/login-credential.ts
-packages/server/src/db/migration-free-space.ts
 packages/server/src/db/seed.ts
 packages/server/src/index.ts
 packages/server/src/lib/fastify-inject-gate.ts
@@ -17,7 +16,6 @@ packages/server/src/middleware/android-local-auth.ts
 packages/server/src/middleware/basic-auth.ts
 packages/server/src/middleware/compress-json.ts
 packages/server/src/middleware/host-validation.ts
-packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
@@ -25,16 +23,22 @@ packages/server/src/platform/async-context.ts
 packages/server/src/platform/background-library-organization-file.ts
 packages/server/src/platform/bubblewrap-runtime.ts
 packages/server/src/platform/card-folder-moves.ts
+packages/server/src/platform/claude-code-cli.ts
 packages/server/src/platform/client-static-config.ts
+packages/server/src/platform/codex-auth-file.ts
 packages/server/src/platform/compromised-certificate-authorities.ts
 packages/server/src/platform/data-layout.ts
 packages/server/src/platform/docs-files.ts
 packages/server/src/platform/durable-file.ts
+packages/server/src/platform/encryption-key-file.ts
 packages/server/src/platform/env-file-watcher.ts
 packages/server/src/platform/env.ts
 packages/server/src/platform/file-table-disk.ts
+packages/server/src/platform/files.ts
 packages/server/src/platform/game-scene-video-files.ts
 packages/server/src/platform/generated-image-staging.ts
+packages/server/src/platform/grok-cli.ts
+packages/server/src/platform/host-machine.ts
 packages/server/src/platform/http-client.ts
 packages/server/src/platform/local-models/builtin-embedding.service.ts
 packages/server/src/platform/local-models/builtin-tts-supertonic.worker.ts
@@ -58,6 +62,7 @@ packages/server/src/platform/local-models/sidecar-runtime.service.ts
 packages/server/src/platform/local-models/sidecar-speech.service.ts
 packages/server/src/platform/local-models/utility-sidecar.service.ts
 packages/server/src/platform/local-music-folder.ts
+packages/server/src/platform/lorebook-image-files.ts
 packages/server/src/platform/mari-db-files.ts
 packages/server/src/platform/mari-documentation-files.ts
 packages/server/src/platform/mari-pending-files.ts
@@ -75,6 +80,7 @@ packages/server/src/platform/seed-game-assets.ts
 packages/server/src/platform/session-postmortem.ts
 packages/server/src/platform/storage-blocked-server.ts
 packages/server/src/platform/taskbar-shortcut-migration.ts
+packages/server/src/platform/terminal.ts
 packages/server/src/platform/toapis-task-receipts.ts
 packages/server/src/platform/workspace-change-files.ts
 packages/server/src/platform/workspace-paths.ts
@@ -161,8 +167,6 @@ packages/server/src/services/generation/agent-result-effects/world-state.ts
 packages/server/src/services/generation/background-agent-candidates.ts
 packages/server/src/services/generation/background-picture-ranking.ts
 packages/server/src/services/generation/background-reuse-by-looking.ts
-packages/server/src/services/generation/conversation-emoji-sheet.ts
-packages/server/src/services/generation/conversation-video-runtime.ts
 packages/server/src/services/generation/fallback-notification.ts
 packages/server/src/services/generation/illustrator-background-reuse.ts
 packages/server/src/services/generation/lorebook-generation-runtime.ts
@@ -192,12 +196,10 @@ packages/server/src/services/import/st-bulk.importer.ts
 packages/server/src/services/import/st-character.importer.ts
 packages/server/src/services/knowledge/file-pages.ts
 packages/server/src/services/llm/base-provider.ts
-packages/server/src/services/llm/openai-chatgpt-auth.ts
 packages/server/src/services/llm/providers/claude-subscription.provider.ts
 packages/server/src/services/llm/providers/claude-subscription/installed-cli.ts
 packages/server/src/services/llm/providers/claude-subscription/session-store.ts
 packages/server/src/services/llm/providers/google.provider.ts
-packages/server/src/services/llm/providers/grok-subscription.provider.ts
 packages/server/src/services/local-embedder.ts
 packages/server/src/services/lorebook/lorebook-images.ts
 packages/server/src/services/lorebook/regex-timeout.ts
@@ -229,7 +231,6 @@ packages/server/src/utils/atomic-write.ts
 packages/server/src/utils/crc32.ts
 packages/server/src/utils/crypto.ts
 packages/server/src/utils/export-stream.ts
-packages/server/src/utils/image-metadata.ts
 packages/server/src/utils/media-file-security.ts
 packages/server/src/utils/opencode-session.ts
 packages/server/src/utils/png-chunks.ts
