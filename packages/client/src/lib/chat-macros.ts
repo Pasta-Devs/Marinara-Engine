@@ -2,6 +2,7 @@ import {
   findChatPlayerCard,
   normalizeTextForMatch,
   resolveMacros,
+  stringOrEmpty,
   usesLorebookIncludes,
   type MacroContext,
   type Persona,
@@ -33,10 +34,6 @@ export interface MacroPersonaData {
   appearance?: string;
   publicFace?: string;
   scenario?: string;
-}
-
-function getString(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }
 
 function getRecord(value: unknown): Record<string, unknown> | null {
@@ -77,16 +74,16 @@ export function parseCharacterMacroData(
     const extensions = getRecord(data.extensions);
     return {
       id: raw.id,
-      name: getString(data.name) || "Unknown",
-      description: getString(data.description),
-      personality: getString(data.personality),
-      backstory: getString(extensions?.backstory),
-      appearance: getString(extensions?.appearance),
-      publicFace: getString(extensions?.publicFace),
-      scenario: getString(data.scenario),
-      example: getString(data.mes_example),
-      systemPrompt: getString(data.system_prompt),
-      postHistoryInstructions: getString(data.post_history_instructions),
+      name: stringOrEmpty(data.name) || "Unknown",
+      description: stringOrEmpty(data.description),
+      personality: stringOrEmpty(data.personality),
+      backstory: stringOrEmpty(extensions?.backstory),
+      appearance: stringOrEmpty(extensions?.appearance),
+      publicFace: stringOrEmpty(extensions?.publicFace),
+      scenario: stringOrEmpty(data.scenario),
+      example: stringOrEmpty(data.mes_example),
+      systemPrompt: stringOrEmpty(data.system_prompt),
+      postHistoryInstructions: stringOrEmpty(data.post_history_instructions),
     };
   } catch {
     return { id: raw.id, name: "Unknown" };

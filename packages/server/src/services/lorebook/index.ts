@@ -39,7 +39,6 @@ import {
   type ScanOptions,
   type GameStateForScanning,
   type ActivatedEntry,
-  type EntryTimingState,
   updateTimingStatesForScan,
 } from "./keyword-scanner.js";
 import type { LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
@@ -524,9 +523,9 @@ function isLorebookScopeActiveForChat(value: unknown, chatId?: string | null): b
   return true;
 }
 
-function toTimingStateMap(states?: Record<string, LorebookEntryTimingState>): Map<string, EntryTimingState> {
+function toTimingStateMap(states?: Record<string, LorebookEntryTimingState>): Map<string, LorebookEntryTimingState> {
   if (!states) return new Map();
-  const map = new Map<string, EntryTimingState>();
+  const map = new Map<string, LorebookEntryTimingState>();
   for (const [entryId, state] of Object.entries(states)) {
     if (!state || typeof state !== "object") continue;
     map.set(entryId, {
@@ -544,7 +543,7 @@ function hasSerializedTimingStates(states?: Record<string, LorebookEntryTimingSt
 }
 
 export function serializeTimingStateMap(
-  states: Map<string, EntryTimingState>,
+  states: Map<string, LorebookEntryTimingState>,
 ): Record<string, LorebookEntryTimingState> {
   const record: Record<string, LorebookEntryTimingState> = {};
   for (const [entryId, state] of states) {

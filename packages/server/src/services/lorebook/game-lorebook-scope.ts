@@ -1,5 +1,6 @@
 import { collectCapabilityLorebookClaims } from "../capability-packages/capability-lorebook-claims.service.js";
 import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 export const GAME_LOREBOOK_KEEPER_SOURCE_ID = "game-lorebook-keeper";
 
@@ -13,10 +14,6 @@ export type LorebookScopeExclusions = {
   unclaimedExcludedLorebookIds: string[];
   capabilityProvider?: CapabilityLorebookContext;
 };
-
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 /**
  * Resolve which lorebooks/source-agents are excluded from scope for a chat.
@@ -46,7 +43,7 @@ export function resolveLorebookScopeExclusions(
     : [];
 
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
-  const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
+  const gameLorebookId = hideGameKeeper ? trimmedStringOrNull(metadata?.gameLorebookKeeperLorebookId) : null;
 
   // Provider dispatch is handed these same claims (capabilityProvider.claims), so exclusion and ownership agree.
   const capabilityContext = { ...metadata, mode: chatMode };

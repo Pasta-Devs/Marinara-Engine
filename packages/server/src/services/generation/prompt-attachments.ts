@@ -1,4 +1,4 @@
-import { utf8ByteLength, base64ToBytes } from "@marinara-engine/shared";
+import { utf8ByteLength, base64ToBytes, escapeXmlAttribute } from "@marinara-engine/shared";
 
 export type PromptAttachment = {
   type?: string | null;
@@ -48,17 +48,7 @@ const TEXT_ATTACHMENT_EXTENSIONS = new Set([
 ]);
 
 /** Parse a JSON extra field safely. */
-export function parseExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  try {
-    const parsed: unknown = typeof extra === "string" ? JSON.parse(extra) : extra;
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
+export { parseJsonRecord as parseExtra } from "../../utils/large-json.js";
 
 /**
  * A Conversation selfie the character sent. Selfies are the only generated images saved as
@@ -171,10 +161,6 @@ function decodeDataUrlText(dataUrl: string): string | null {
   } catch {
     return null;
   }
-}
-
-export function escapeXmlAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** Read the same bounded source text for prompt formatting and derived memories. */

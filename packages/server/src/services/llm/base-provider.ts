@@ -17,6 +17,7 @@ import {
   sliceTextToTokenBudget,
   type GenerationParameterSendKey,
 } from "@marinara-engine/shared";
+import { isRecord } from "../../utils/large-json.js";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
 
@@ -1115,13 +1116,13 @@ export abstract class BaseLLMProvider {
 }
 
 export function parseEmbeddingResponse(json: unknown): number[][] {
-  const data = Array.isArray(json) ? json : isPlainRecord(json) ? json.data : undefined;
+  const data = Array.isArray(json) ? json : isRecord(json) ? json.data : undefined;
   if (!Array.isArray(data)) {
     throw new Error("Embedding response did not include an embedding array.");
   }
 
   const items = data.map((item) => {
-    if (!isPlainRecord(item) || !Array.isArray(item.embedding)) {
+    if (!isRecord(item) || !Array.isArray(item.embedding)) {
       throw new Error("Embedding response contained an invalid embedding item.");
     }
     // #9960: a nested or non-numeric vector is refused here, where Test embedding and Vectorize see the reason,
@@ -1166,10 +1167,6 @@ export function parseEmbeddingResponse(json: unknown): number[][] {
   return items.map((item) => item.embedding);
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function isUnsafeRequestBodyKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
@@ -1179,7 +1176,7 @@ function deepMergeRequestBody(target: Record<string, unknown>, source: Record<st
     if (isUnsafeRequestBodyKey(key)) continue;
     if (value === undefined) continue;
     const current = target[key];
-    if (isPlainRecord(current) && isPlainRecord(value)) {
+    if (isRecord(current) && isRecord(value)) {
       deepMergeRequestBody(current, value);
     } else {
       target[key] = value;

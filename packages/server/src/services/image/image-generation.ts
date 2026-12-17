@@ -6,6 +6,7 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHmac, randomBytes } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
+import { crc32Buffer } from "../../utils/crc32.js";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
@@ -114,31 +115,10 @@ import {
 } from "../llm/openai-chatgpt-auth.js";
 import { isRecord } from "../../utils/large-json.js";
 import { readImageDimensions } from "../../utils/image-metadata.js";
-
-// sharp is an optional native module (no prebuilds on some platforms like Termux).
-// Lazy-load so the server boots even when sharp is missing. The Draw Things img2img
-// init resize falls back to passing the original; NovelAI director reference prep
-// (prepareNovelAiDirectorReferenceImages) hard-throws when sharp is unavailable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SharpFn = any;
-let _sharp: SharpFn | null = null;
-let _sharpLoadAttempted = false;
-async function tryLoadSharp(): Promise<SharpFn | null> {
-  if (_sharp || _sharpLoadAttempted) return _sharp;
-  _sharpLoadAttempted = true;
-  try {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore - optional native dep
-    const mod = await import("sharp");
-    _sharp = (mod.default ?? mod) as SharpFn;
-    return _sharp;
-  } catch {
-    return null;
-  }
-}
+import { getSharp } from "../../utils/sharp.js";
 
 async function resizeBase64ToExactSize(b64: string, width: number, height: number): Promise<string> {
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) return b64;
   try {
     const buf = Buffer.from(b64, "base64");
@@ -2116,7 +2096,7 @@ async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
   if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
   // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
   // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (sharpFn) {
     try {
       const source = Buffer.from(reference.slice(reference.indexOf(",") + 1), "base64");
@@ -3223,7 +3203,7 @@ async function prepareImageEditInputs(
     throw new NovelAiEditInputError(`Edit source image could not be decoded.${detail}`);
   }
 
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) {
     throw new Error(
       "Image editing requires server image preprocessing, but the optional sharp dependency is unavailable.",
@@ -3429,7 +3409,7 @@ function selectNovelAiV5ReferenceBucket(width: number, height: number): { width:
 async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], v5 = false): Promise<string[]> {
   if (referenceImages.length === 0) return [];
 
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) {
     throw new Error(
       "NovelAI precise reference images require server image preprocessing, but the optional sharp dependency is unavailable.",
@@ -4175,19 +4155,8 @@ function buildPngChunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
   const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([typeBytes, data])) >>> 0);
+  crc.writeUInt32BE(crc32Buffer(Buffer.concat([typeBytes, data])));
   return Buffer.concat([length, typeBytes, data, crc]);
-}
-
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    crc ^= buf[i]!;
-    for (let j = 0; j < 8; j++) {
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 /**

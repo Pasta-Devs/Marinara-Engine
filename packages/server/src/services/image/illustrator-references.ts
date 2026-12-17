@@ -14,6 +14,7 @@ import { extname } from "node:path";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { castReferenceLine, type ReferencePicture } from "./reference-budget.js";
 
@@ -314,19 +315,6 @@ export function mergeIllustratorNegativePrompt(
     .join(", ");
 }
 
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function normalizeReferenceName(value: string): string {
   return value
     .normalize("NFKD")
@@ -373,7 +361,7 @@ export function normalizeIllustratorAppearance(value: unknown): string | null {
  * are identical; the helper only picks override-vs-fallback.
  */
 export function readIllustratorAppearance(data: Record<string, unknown>): string | null {
-  const extensions = parseRecord(data.extensions);
+  const extensions = parseJsonRecord(data.extensions);
   const stored =
     normalizeIllustratorAppearance(extensions.appearance) ?? normalizeIllustratorAppearance(data.appearance);
   // The helper is trim-only, so the override is normalized here too.
@@ -453,8 +441,8 @@ export function selectIllustratorNamedCast<T extends { name: string; nameAliases
 }
 
 function characterRowToSource(row: CharacterRowLike, sourceOrder: number): CharacterReferenceSource | null {
-  const data = parseRecord(row.data);
-  const extensions = parseRecord(data.extensions);
+  const data = parseJsonRecord(row.data);
+  const extensions = parseJsonRecord(data.extensions);
   const rawName = typeof data.name === "string" ? stripMacroComments(data.name).trim() : "";
   if (!rawName) return null;
   return {
@@ -655,7 +643,7 @@ export async function readRecordedReferencePictures(
   const markedFormPaths = new Set<string>();
   const outfitOnlyPaths = new Set<string>();
   const readMarks = (data: unknown) => {
-    const marks = wardrobePictureMarks(parseRecord(data));
+    const marks = wardrobePictureMarks(parseJsonRecord(data));
     for (const path of marks.formPaths) markedFormPaths.add(path);
     for (const path of marks.outfitOnlyPaths) outfitOnlyPaths.add(path);
   };

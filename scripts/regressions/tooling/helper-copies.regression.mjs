@@ -211,7 +211,7 @@ const cases = [
   {
     name: "on a source tree, a new copy fails and a listed one passes",
     run: () => {
-      const listed = `${SERVER}listed.ts isPlainRecord: Marinara-Agents keeps a copy of this file\n`;
+      const listed = `${SERVER}listed.ts isPlainRecord: the reason it stays\n`;
       const known = tree({ [`${SERVER}listed.ts`]: isRecordCopy, "scripts/helper-copies.txt": listed });
       const added = tree({
         [`${SERVER}listed.ts`]: isRecordCopy,

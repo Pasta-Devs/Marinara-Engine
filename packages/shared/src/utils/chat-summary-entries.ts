@@ -6,6 +6,7 @@ import type {
   ChatSummaryPrivateNote,
 } from "../types/chat.js";
 import { estimateTextTokens } from "./token-estimator.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 const VALID_KINDS = new Set<ChatSummaryEntryKind>(["rolling"]);
 const VALID_ORIGINS = new Set<ChatSummaryEntryOrigin>(["manual", "automated", "legacy"]);
@@ -36,10 +37,6 @@ function fallbackId(prefix: string, seed: string) {
   return `${prefix}-${(hash >>> 0).toString(36)}`;
 }
 
-function trimString(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** Longest story timeframe a summary entry keeps. */
 export const CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH = 120;
 
@@ -65,12 +62,12 @@ export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPri
   for (const raw of value) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
     const record = raw as Record<string, unknown>;
-    const text = trimString(record.text).slice(0, CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH).trim();
+    const text = trimmedStringOrEmpty(record.text).slice(0, CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH).trim();
     const characterIds = Array.isArray(record.characterIds)
-      ? Array.from(new Set(record.characterIds.map((id) => trimString(id)).filter(Boolean)))
+      ? Array.from(new Set(record.characterIds.map((id) => trimmedStringOrEmpty(id)).filter(Boolean)))
       : [];
     if (!text || characterIds.length === 0) continue;
-    const source = trimString(record.source)
+    const source = trimmedStringOrEmpty(record.source)
       .replace(/\s+/gu, " ")
       .slice(0, CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH)
       .trim();
@@ -87,7 +84,7 @@ export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPri
 const CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH = 128;
 
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
-  const text = trimString(value);
+  const text = trimmedStringOrEmpty(value);
   return text && !Number.isNaN(Date.parse(text)) ? text : fallback;
 }
 
@@ -123,7 +120,7 @@ export function createLegacyChatSummaryEntry(
   summary: string | null | undefined,
   options: ChatSummaryEntryNormalizeOptions = {},
 ): ChatSummaryEntry | null {
-  const content = trimString(summary);
+  const content = trimmedStringOrEmpty(summary);
   if (!content) return null;
   const now = options.now ?? defaultNow();
   const id = options.createId?.() ?? fallbackId("summary-legacy", content);
@@ -147,7 +144,7 @@ export function normalizeChatSummaryEntry(
 ): ChatSummaryEntry | null {
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
-  const content = trimString(value.content);
+  const content = trimmedStringOrEmpty(value.content);
   const privateNotes = normalizeChatSummaryPrivateNotes(value.privateNotes);
   // An entry may be private notes alone: a scene no one but its witnesses knows about.
   if (!content && privateNotes.length === 0) return null;
@@ -160,10 +157,10 @@ export function normalizeChatSummaryEntry(
     ? (value.sourceMode as ChatSummaryEntrySource)
     : sourceFromOrigin(origin);
   const base: ChatSummaryEntry = {
-    id: trimString(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
+    id: trimmedStringOrEmpty(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
     kind: VALID_KINDS.has(value.kind as ChatSummaryEntryKind) ? (value.kind as ChatSummaryEntryKind) : "rolling",
     origin,
-    title: trimString(value.title),
+    title: trimmedStringOrEmpty(value.title),
     content,
     enabled: typeof value.enabled === "boolean" ? value.enabled : true,
     sourceMode,
@@ -188,7 +185,10 @@ export function normalizeChatSummaryEntry(
   if (messageIds) base.messageIds = messageIds;
   const hiddenMessageIds = normalizeMessageIds(value.hiddenMessageIds);
   if (hiddenMessageIds) base.hiddenMessageIds = hiddenMessageIds;
-  const sourceFingerprint = trimString(value.sourceFingerprint).slice(0, CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH);
+  const sourceFingerprint = trimmedStringOrEmpty(value.sourceFingerprint).slice(
+    0,
+    CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH,
+  );
   if (sourceFingerprint) base.sourceFingerprint = sourceFingerprint;
   if (value.editedByHand === true) base.editedByHand = true;
   if (typeof value.promptTemplateId === "string") {
