@@ -103,9 +103,9 @@
 
 1. **Position**을 **Outlet**으로 설정하세요. **Outlet name**(아웃렛 이름) 입력란이 나타납니다.
 2. `character_rules`처럼 대소문자까지 정확한 이름을 입력하세요.
-3. [프리셋](../prompts/presets.md)의 프롬프트 섹션에 `{{outlet::character_rules}}`를 넣으세요.
+3. [프리셋](../prompts/presets.md)의 프롬프트 섹션이나 [Conversation(대화) 채팅](../prompts/presets.md#conversation-and-game-chats)의 프롬프트에 `{{outlet::character_rules}}`를 넣으세요.
 
-이름이 같은 항목은 **Order** 순서대로 이어지고, 줄바꿈으로 구분됩니다. Outlet 매크로는 Conversation(대화), Roleplay(롤플레이), Game(게임) 채팅의 프롬프트 섹션에서 작동합니다. 이번 답변에서 활성화된 항목만 나타납니다. 이 항목도 키, 확률, 필터, 타이밍, **Entry Limit**(항목 제한), **Token Budget**(토큰 예산)을 그대로 따릅니다. 활성화된 항목이 없으면 매크로는 아무것도 추가하지 않습니다. Outlet 항목은 다른 Outlet 매크로를 호출할 수 없습니다. 이 매크로는 [매크로](../prompts/macros.md)를 참고하세요.
+이름이 같은 항목은 **Order** 순서대로 이어지고, 줄바꿈으로 구분됩니다. Outlet 매크로는 프리셋의 프롬프트 섹션과 Conversation 프롬프트에서 작동합니다. Game(게임) 채팅은 이를 비워 둡니다. Conversation 채팅에서는 프롬프트가 한 번도 쓰지 않는 이름의 Outlet 항목이 다른 항목과 함께 로어북 블록에 들어가므로, 그 항목도 모델에 전달됩니다. 이번 답변에서 활성화된 항목만 나타납니다. 이 항목도 키, 확률, 필터, 타이밍, **Entry Limit**(항목 제한), **Token Budget**(토큰 예산)을 그대로 따릅니다. 활성화된 항목이 없으면 매크로는 아무것도 추가하지 않습니다. Outlet 항목은 다른 Outlet 매크로를 호출할 수 없습니다. 이 매크로는 [매크로](../prompts/macros.md)를 참고하세요.
 
 ## 확률과 타이밍
 
