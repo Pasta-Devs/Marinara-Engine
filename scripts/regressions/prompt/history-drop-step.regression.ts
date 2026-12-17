@@ -197,6 +197,7 @@ const cases: RegressionCase[] = [
       const question = fitted.find((message) => message.content.includes("QUESTION?"));
       assert.ok(question, "the question stays");
       assert.match(question.content, /^<chat_history>\nQUESTION\?/u, "and carries the opening tag");
+      assert.equal(question.scopedParts?.length, 1, "the merged reply is still recorded");
       for (const part of question.scopedParts ?? []) {
         assert.ok(question.content.startsWith(part.text, part.start), "merged replies keep their recorded positions");
       }
