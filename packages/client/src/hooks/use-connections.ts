@@ -254,6 +254,8 @@ export function useUpdateConnection() {
         qc.invalidateQueries({ queryKey: connectionAccountKeys.all }),
         // A new embedding model on the Embeddings connection changes which file pages are ready.
         qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
+        // Chat Summary vector counts name the embedding model and count vectors in its space.
+        qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
       ]),
   });
 }
