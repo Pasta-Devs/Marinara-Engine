@@ -156,11 +156,23 @@ Cada dia, de segunda a domingo, tem a sua própria linha. Um dia vazio mostra **
 
 Use o ícone de lixeira para remover um bloco. Para refazer um dia, digite uma dica em **Guide Monday** (ou no dia que você quer) e clique em **Regenerate Monday**.
 
-Durante um bloco **Offline**, o personagem nunca envia mensagem primeiro. Durante um bloco **Busy**, ele espera três vezes mais que o normal.
+Durante um bloco **Offline**, o personagem nunca envia mensagem primeiro e deixa as suas mensagens sem resposta. Durante um bloco **Busy**, ele espera três vezes mais que o normal.
 
 ### Mova uma agenda entre personagens
 
 Clique em **Export schedule** para baixar o rascunho como um arquivo JSON (blocos semanais, resumo, loquacidade, momentos de check-in e tempos). No editor de outro personagem, clique em **Import schedule** para carregá-lo. O Marinara confere o arquivo e move a agenda para a semana atual. Nada é salvo até você clicar em **Save schedule**.
+
+## Receber uma resposta quando um personagem está offline
+
+Quando um personagem está **Offline**, a sua mensagem fica sem resposta. Uma linha embaixo diz quem está offline, o que está fazendo e quando a agenda o traz de volta, por exemplo "Mira is offline · sleeping · back around 7:00 AM". Ela fica até chegar uma resposta, também depois de recarregar o chat.
+
+Clique em **Get reply now** (responder agora) para o personagem responder mesmo assim. Ele responde como se tivesse olhado o celular.
+
+Com as mensagens autônomas ativadas, a linha acrescenta "they'll reply when they're back": o personagem então responde por conta própria assim que a agenda o traz de volta. Com as mensagens autônomas desativadas, ninguém responde até você clicar em **Get reply now** ou enviar outra mensagem quando o personagem já tiver voltado.
+
+Quando um personagem está **Busy** ou **Away**, a mesma linha diz que ele responde quando voltar, e **Get reply now** encerra a espera. Escolher um personagem no seletor **Trigger Response** (acionar resposta) funciona do mesmo jeito: ele responde na hora, mesmo estando **Offline**.
+
+Um personagem que está dentro de uma cena em andamento não pode responder, nem com **Get reply now**.
 
 ## Defina um status com /status
 
