@@ -13,6 +13,7 @@ import {
 import type { DB } from "../../../packages/server/src/db/connection.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/index.js";
 import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
+import { exclusiveMemoryRecallPatch } from "../../../packages/server/src/services/storage/chats.storage.js";
 import {
   capSummarizedHistory,
   chatHistoryDropStep,
@@ -404,10 +405,71 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "turning steps on while summarised messages are hidden hides them again with the stepped tail",
+    async run() {
+      // A summary covers m1-m20 while m21 exists; tail 10. Without steps it hid m1-m11; with steps the tail is m11-m20.
+      // The user showed m5 by hand, so the summary never hid it and it stays shown.
+      const messages = rows(21).map((row) => (row.id === "m5" ? { ...row, extra: { visibilityManual: true } } : row));
+      const hidden = new Set(
+        rows(11)
+          .map((row) => row.id)
+          .filter((id) => id !== "m5"),
+      );
+      const storage = {
+        listMessages: async () =>
+          messages.map((row) => ({ ...row, extra: { ...(row.extra ?? {}), hiddenFromAI: hidden.has(row.id) } })),
+        bulkSetHiddenFromAI: async (_chatId: string, ids: string[], hide: boolean) =>
+          ids.filter((id) => (hide ? !hidden.has(id) && !!hidden.add(id) : hidden.delete(id))),
+      };
+      const before = {
+        hideSummarisedMessages: true,
+        summaryTailMessages: 10,
+        summaryEntries: [
+          {
+            id: "e1",
+            content: "Recap",
+            enabled: true,
+            messageIds: rows(20).map((row) => row.id),
+            hiddenMessageIds: rows(11)
+              .map((row) => row.id)
+              .filter((id) => id !== "m5"),
+          },
+        ],
+      };
+      const patch = await summaryHidingPatch(storage, "chat", before, { ...before, historyDropStep: 10 });
+      const expected = rows(10)
+        .map((row) => row.id)
+        .filter((id) => id !== "m5")
+        .sort();
+      assert.deepEqual([...hidden].sort(), expected, "m11 shows again and m5 stays shown");
+      assert.deepEqual(patch.summaryEntries?.[0]?.hiddenMessageIds?.slice().sort(), expected);
+      // Turning on Memory Recall turns Advanced Memory off, which brings a saved step back into force.
+      const withAdvanced = { ...before, historyDropStep: 10, advancedMemory: { enabled: true } };
+      hidden.clear();
+      rows(11).forEach((row) => row.id !== "m5" && hidden.add(row.id));
+      await summaryHidingPatch(storage, "chat", withAdvanced, {
+        ...withAdvanced,
+        ...exclusiveMemoryRecallPatch(withAdvanced, { enableMemoryRecall: true }),
+      });
+      assert.deepEqual([...hidden].sort(), expected, "Memory Recall replacing Advanced Memory shows m11 again");
+      assert.deepEqual(
+        await summaryHidingPatch(
+          storage,
+          "chat",
+          { ...before, historyDropStep: 10 },
+          { ...before, historyDropStep: 20 },
+        ),
+        {},
+        "a different step size alone hides nothing new",
+      );
+    },
+  },
+  {
     name: "Advanced Memory Recall ignores a saved step when hiding summarised messages",
     async run() {
       const am = { historyDropStep: 10, advancedMemory: { enabled: true } };
       assert.equal(chatHistoryDropStep(am), 1, "summaries (roleplay) ignore the step");
+      assert.equal(chatHistoryDropStep(am, "game"), 1, "Game chats run Advanced Memory too");
       assert.equal(chatHistoryDropStep(am, "conversation"), 10, "Advanced Memory never runs in a conversation");
       assert.equal(chatHistoryDropStep({ historyDropStep: 10 }), 10, "without Advanced Memory the step counts");
       // A summary covers m1-m20 while m21 exists; tail 10: without a step the newest ten (m12-m21) stay.

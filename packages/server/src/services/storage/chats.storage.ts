@@ -410,7 +410,7 @@ function mergeConversationStatusOverrides(current: unknown, incoming: unknown): 
   return incoming;
 }
 
-function exclusiveMemoryRecallPatch(current: MetadataPatch, patch: MetadataPatch): MetadataPatch {
+export function exclusiveMemoryRecallPatch(current: MetadataPatch, patch: MetadataPatch): MetadataPatch {
   // Explicit enables switch modes in the same queued write. Unrelated saves and
   // disables preserve the other mode, and switching never discards prepared memory.
   // A bulk patch enabling both retains generation's existing Advanced precedence.

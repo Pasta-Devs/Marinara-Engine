@@ -1265,8 +1265,18 @@ export function resolveRetireStoredTail(value: unknown): number {
 }
 
 /**
+ * Whether `next` changes which summarised messages are hidden: "Hide summarised messages" turns on or off, or,
+ * while it stays on, steps turn on or off (the tail then counts back from a different message).
+ */
+export function summaryHidingChanges(current: Record<string, unknown>, next: Record<string, unknown>): boolean {
+  const hide = next.hideSummarisedMessages === true;
+  if ((current.hideSummarisedMessages === true) !== hide) return true;
+  return hide && chatHistoryDropStep(current) > 1 !== chatHistoryDropStep(next) > 1;
+}
+
+/**
  * Hide or show a chat's summarised messages when `next` turns "Hide summarised messages" on or off
- * compared with `current`. Turning it on hides each enabled entry's messages, except the recent tail,
+ * compared with `current`, or turns steps on or off while it stays on (the hidden set is then worked out again). Turning it on hides each enabled entry's messages, except the recent tail,
  * and records them in the entry's `hiddenMessageIds`; turning it off shows only those again. Returns
  * the summary keys to save with `next`, or nothing when the setting does not change. The caller holds
  * the chat's metadata queue and saves the result in the same write.
@@ -1280,15 +1290,19 @@ export async function summaryHidingPatch(
   current: Record<string, unknown>,
   next: Record<string, unknown>,
 ): Promise<{ summaryEntries?: ChatSummaryEntry[]; summary?: string | null }> {
+  if (!summaryHidingChanges(current, next)) return {};
   const hide = next.hideSummarisedMessages === true;
-  if ((current.hideSummarisedMessages === true) === hide) return {};
 
-  const entries = normalizeChatSummaryEntries(next.summaryEntries, {
+  let entries = normalizeChatSummaryEntries(next.summaryEntries, {
     legacySummary: typeof next.summary === "string" ? next.summary : null,
   });
   const now = new Date().toISOString();
   let nextEntries: ChatSummaryEntry[];
 
+  // Steps changed while hiding stays on: show what the summaries hid, then hide again with the new tail. Messages the
+  // user showed or hid by hand keep their choice.
+  const recompute = hide && current.hideSummarisedMessages === true;
+  if (recompute) entries = await showSummaryHiddenMessages(storage, chatId, entries, now);
   if (hide) {
     const allMessages = await storage.listMessages(chatId);
     const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
@@ -1298,11 +1312,18 @@ export async function summaryHidingPatch(
       chatHistoryDropStep(next) > 1 ? enabledSummaryCoverage(entries) : undefined,
     );
     const messagePosition = new Map(allMessages.map((message, index) => [message.id, index]));
+    const byId = new Map(allMessages.map((message) => [message.id, message]));
 
     const eligibleByEntry = entries.map((entry) => {
       if (!entry.enabled || !entry.messageIds?.length) return [];
       return Array.from(new Set(entry.messageIds))
-        .filter((id) => messagePosition.has(id) && !tailIdSet.has(id))
+        .filter((id) => {
+          if (!messagePosition.has(id) || tailIdSet.has(id)) return false;
+          if (!recompute) return true;
+          // A recompute leaves alone what the user hid or showed by hand.
+          const message = byId.get(id)!;
+          return !isMessageHiddenFromAI(message) && parseExtra(message.extra).visibilityManual !== true;
+        })
         .sort((left, right) => (messagePosition.get(left) ?? 0) - (messagePosition.get(right) ?? 0));
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
@@ -1322,18 +1343,28 @@ export async function summaryHidingPatch(
         : entry;
     });
   } else {
-    const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
-    if (summaryOwnedHiddenIds.length > 0) {
-      await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
-    }
-    nextEntries = entries.map((entry) => {
-      if (!entry.hiddenMessageIds?.length) return entry;
-      const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
-      return { ...rest, updatedAt: now };
-    });
+    nextEntries = await showSummaryHiddenMessages(storage, chatId, entries, now);
   }
 
   return { summaryEntries: nextEntries, summary: compileChatSummaryEntries(nextEntries) };
+}
+
+/** Show again only the messages the summaries hid, and forget them on the entries. */
+async function showSummaryHiddenMessages(
+  storage: { bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]> },
+  chatId: string,
+  entries: ChatSummaryEntry[],
+  now: string,
+): Promise<ChatSummaryEntry[]> {
+  const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
+  if (summaryOwnedHiddenIds.length > 0) {
+    await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
+  }
+  return entries.map((entry) => {
+    if (!entry.hiddenMessageIds?.length) return entry;
+    const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
+    return { ...rest, updatedAt: now };
+  });
 }
 
 /** Return the one-based range covered by selected messages in the full chat order. */
