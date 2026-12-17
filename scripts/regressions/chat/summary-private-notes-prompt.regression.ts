@@ -91,7 +91,7 @@ try {
 
   const render = async (
     responder: string,
-    options: { readers?: string[]; defer?: boolean; layout?: typeof layout } = {},
+    options: { readers?: string[]; defer?: boolean; layout?: typeof layout; text?: string | null } = {},
   ) => {
     const ctx = await buildPromptMacroContext({
       db,
@@ -101,7 +101,7 @@ try {
     });
     return appendFallbackChatSummaryToSystemPrompt(
       [],
-      compiled,
+      options.text === undefined ? compiled : options.text,
       "none",
       ctx,
       options.defer ? { deferCharacterMacros: "all" } : undefined,
@@ -170,7 +170,7 @@ try {
     characterNames: names,
   });
   assert.equal(notesOnly.text, null);
-  assert.ok((await render(maukie.id, { layout: notesOnly.layout! })).includes(LEDGER));
+  assert.ok((await render(maukie.id, { layout: notesOnly.layout!, text: notesOnly.text })).includes(LEDGER));
 } finally {
   await store.remove();
 }

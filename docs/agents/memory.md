@@ -158,7 +158,7 @@ In the reply prompt, each character sees only the notes that name them, after th
 
 Expand an entry to read its notes. In **Edit**, change a note's text, pick who knows it, add a note with **Add private note** or delete one. An entry may hold notes and no summary text.
 
-When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`.
+When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries that hold more than 50 notes together can't be combined; delete some notes first.
 
 Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, Chat Summary entries don't go into replies, so private notes reach no one.
 

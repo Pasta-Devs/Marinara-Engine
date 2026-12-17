@@ -43,6 +43,7 @@ import {
   createMessageSchema,
   appendChatSummaryEntryToMetadata,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  CHAT_SUMMARY_PRIVATE_NOTES_MAX,
   clampChatSummaryPreviousCount,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
@@ -7163,6 +7164,15 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (selectedEntries.length !== requestedIds.size) {
         return reply.status(400).send({ error: "One or more selected summary entries no longer exist" });
       }
+      // The combined entry carries every note over; refuse before anything changes rather than drop notes at the cap.
+      if (
+        selectedEntries.reduce((count, entry) => count + (entry.privateNotes?.length ?? 0), 0) >
+        CHAT_SUMMARY_PRIVATE_NOTES_MAX
+      ) {
+        return reply.status(400).send({
+          error: `These summaries hold more than ${CHAT_SUMMARY_PRIVATE_NOTES_MAX} private notes together. Delete some before combining.`,
+        });
+      }
       const effectiveSummaryMaxTokens = Math.min(summaryMaxTokens, provider.maxTokensOverrideValue ?? summaryMaxTokens);
       const requestedPromptTemplateId =
         typeof body.promptTemplateId === "string" && body.promptTemplateId.trim()
@@ -7292,7 +7302,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       // Combine shortens the shared text only; any `private` it returns is ignored, the notes are carried over.
       const parsedSummary = parseChatSummaryResult(result.content);
       const summaryText = parsedSummary.summary;
-      if (!summaryText && !selectedEntries.some((entry) => entry.privateNotes?.length)) {
+      // An empty reply may only stand in for selected summaries that had no shared text either (notes alone).
+      if (!summaryText && selectedEntries.some((entry) => entry.content.trim())) {
         return reply.status(500).send({ error: "No summary returned by AI" });
       }
 

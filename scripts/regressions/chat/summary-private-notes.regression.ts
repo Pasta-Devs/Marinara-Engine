@@ -283,6 +283,17 @@ try {
   assert.equal(overridden.entry.privateNotes, undefined);
   assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
 
+  // An empty reply can't stand in for shared text, even when the summaries carry notes: nothing changes.
+  const beforeEmpty = await chats.getSummaryEntries(chat.id);
+  reply = JSON.stringify({ summary: "", title: "Empty" });
+  const emptied = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { summaryEntryIds: [on.entry.id, notesOnly.entry.id] },
+  });
+  assert.equal(emptied.statusCode, 500, emptied.body);
+  assert.deepEqual(await chats.getSummaryEntries(chat.id), beforeEmpty);
+
   // Combine shortens the shared text only: the model never sees the notes, a `private` list it returns is ignored,
   // and every note is carried over with a label of the summary it was written for.
   reply = JSON.stringify({
@@ -321,6 +332,37 @@ try {
   );
   const noText = await patch({ id: on.entry.id, content: " ", privateNotes: [] });
   assert.equal(noText.statusCode, 400, "an entry needs text or a note");
+
+  // A combine whose notes would pass the cap is refused before the model runs, so no note is dropped.
+  const manyNotes = (prefix: string) =>
+    Array.from({ length: 26 }, (_, index) => ({ characterIds: [ayla.id], text: `${prefix} fact ${index}` }));
+  for (const id of ["many-a", "many-b"]) {
+    const saved = await patch({
+      id,
+      kind: "rolling",
+      origin: "manual",
+      sourceMode: "last",
+      title: id,
+      content: "",
+      enabled: true,
+      privateNotes: manyNotes(id),
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+  }
+  const callsBefore = seen.length;
+  const tooMany = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { summaryEntryIds: ["many-a", "many-b"] },
+  });
+  assert.equal(tooMany.statusCode, 400, tooMany.body);
+  assert.equal(seen.length, callsBefore, "the model is not asked");
+  const removed = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.id}/summary-entries`,
+    payload: { operation: "delete", entryIds: ["many-a", "many-b"] },
+  });
+  assert.equal(removed.statusCode, 200, removed.body);
 
   // Vectors come from shared text only: an entry of notes alone has nothing to embed and never counts as missing.
   const added = await patch({
