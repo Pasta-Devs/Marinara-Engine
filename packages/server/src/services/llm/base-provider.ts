@@ -521,6 +521,17 @@ const HISTORY_OPEN_PREFIX = /^(?:<(chat|recent)_history>\n|## (Chat|Recent) Hist
 // earlier in a message is not the boundary.
 const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>(?:\n\n\[The user's private note on this message[\s\S]*)?$/;
 
+/** Whether a history message from `from` on ends in a closing tag before another history part opens. */
+function laterHistoryMessageClosesPart(messages: readonly ChatMessage[], from: number): boolean {
+  for (let index = from; index < messages.length; index++) {
+    const message = messages[index]!;
+    if (message.contextKind !== "history" || typeof message.content !== "string") continue;
+    if (HISTORY_OPEN_PREFIX.test(message.content)) return false;
+    if (HISTORY_CLOSE_SUFFIX.test(message.content)) return true;
+  }
+  return false;
+}
+
 /**
  * Remove the oldest history block and keep the history wrapper whole: when the removed message opened
  * `<chat_history>` (or `<recent_history>`, or their markdown headings) and the part goes on, its opening tag
@@ -531,7 +542,12 @@ function spliceHistoryBlock(messages: ChatMessage[], block: { start: number; del
   const opener =
     typeof removed[0]?.content === "string" ? HISTORY_OPEN_PREFIX.exec(removed[0].content)?.[0] : undefined;
   const lastRemoved = removed.at(-1)?.content;
-  const partEnded = typeof lastRemoved === "string" && HISTORY_CLOSE_SUFFIX.test(lastRemoved);
+  // A removed message ending in a closing tag ended the part, unless a later history message of the same part ends in
+  // one too: then the removed tag was quoted text (history text stays verbatim), and the part goes on.
+  const partEnded =
+    typeof lastRemoved === "string" &&
+    HISTORY_CLOSE_SUFFIX.test(lastRemoved) &&
+    !laterHistoryMessageClosesPart(messages, block.start);
   // A depth injection may sit between history messages: the tag goes to the next history message, not the injection.
   let nextIndex = block.start;
   while (nextIndex < messages.length && messages[nextIndex]!.contextKind !== "history") nextIndex++;
