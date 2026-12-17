@@ -190,16 +190,20 @@ await app.register(chatsRoutes, { prefix: "/api/chats" });
 
 const seen: Array<{ system: string; user: string }> = [];
 let reply = "";
+/** Runs while the model "thinks", before it replies. */
+let beforeReply: (() => Promise<void>) | null = null;
 const provider = await startFakeProvider((_request, response, body) => {
   const parsed = JSON.parse(body) as { messages: Array<{ role: string; content: string }> };
   seen.push({
     system: String(parsed.messages.find((message) => message.role === "system")?.content ?? ""),
     user: String(parsed.messages.at(-1)?.content ?? ""),
   });
-  response.setHeader("content-type", "application/json");
-  response.end(
-    JSON.stringify({ choices: [{ message: { role: "assistant", content: reply }, finish_reason: "stop" }] }),
-  );
+  void Promise.resolve(beforeReply?.()).then(() => {
+    response.setHeader("content-type", "application/json");
+    response.end(
+      JSON.stringify({ choices: [{ message: { role: "assistant", content: reply }, finish_reason: "stop" }] }),
+    );
+  });
 });
 
 try {
@@ -284,12 +288,15 @@ try {
   assert.equal(empty.statusCode, 500, empty.body);
 
   // The per-chat override wins over the global default.
-  await chats.patchMetadata(chat.id, { summaryPrivateNotes: false });
+  // One previous summary: the latest with shared text, not the newer entry of notes alone.
+  await chats.patchMetadata(chat.id, { summaryPrivateNotes: false, summaryPreviousCount: 1 });
   reply = modelReply("Three");
   const overridden = await summarize(7, 8);
   assert.equal(overridden.entry.privateNotes, undefined);
   assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
   assert.doesNotMatch(seen.at(-1)!.user, /Secret of Two|Known only to/u, "earlier notes stay out with the setting off");
+  assert.match(seen.at(-1)!.user, /Messages #3–#4[^\n]*:\nTwo\n/u, "notes alone don't take the previous-summary slot");
+  await chats.patchMetadata(chat.id, { summaryPreviousCount: null });
 
   // An empty reply can't stand in for shared text, even when the summaries carry notes: nothing changes.
   const beforeEmpty = await chats.getSummaryEntries(chat.id);
@@ -301,6 +308,34 @@ try {
   });
   assert.equal(emptied.statusCode, 500, emptied.body);
   assert.deepEqual(await chats.getSummaryEntries(chat.id), beforeEmpty);
+
+  // A fact moved out of the shared text while the model ran would come back as shared: the combine stops instead.
+  reply = JSON.stringify({ summary: "Combined. Secret of Two.", title: "Combined" });
+  const beforeRace = await chats.getSummaryEntries(chat.id);
+  beforeReply = async () => {
+    beforeReply = null;
+    const moved = await app.inject({
+      method: "PATCH",
+      url: `/api/chats/${chat.id}/summary-entries`,
+      payload: { operation: "replace", entry: { id: on.entry.id, content: "Two, minus a secret." } },
+    });
+    assert.equal(moved.statusCode, 200, moved.body);
+  };
+  const raced = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { summaryEntryIds: [on.entry.id, notesOnly.entry.id] },
+  });
+  assert.ok(raced.statusCode >= 400, raced.body);
+  const afterRace = await chats.getSummaryEntries(chat.id);
+  assert.equal(afterRace.length, beforeRace.length, "no combined entry");
+  assert.ok(afterRace.every((entry) => entry.enabled === beforeRace.find((b) => b.id === entry.id)?.enabled));
+  const restored = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.id}/summary-entries`,
+    payload: { operation: "replace", entry: { id: on.entry.id, content: on.entry.content } },
+  });
+  assert.equal(restored.statusCode, 200, restored.body);
 
   // Combine shortens the shared text only: the model never sees the notes, a `private` list it returns is ignored,
   // and every note is carried over with a label of the summary it was written for.

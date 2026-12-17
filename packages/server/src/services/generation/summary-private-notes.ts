@@ -14,7 +14,7 @@ import {
 /** What a summary request adds to the system prompt while private notes are on. */
 export const CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION = `Private notes: some events in the log are known only to some characters, such as messages marked "[Message visibility: only [...] can know this message.]", whispers, or scenes other characters were not present for. Keep those facts out of "summary" and add them to the JSON object as:
 "private": [{ "characters": ["Exact character name"], "text": "..." }]
-- "summary" holds only what every character in the scene could know. Leave it empty when nothing was shared.
+- "summary" holds only what every character in the scene could know. Leave private events out of it completely: do not mention or hint at them ("hid something", "spoke to him privately"). Leave it empty when nothing was shared.
 - Each note is one self-contained fact in the third person that names who did what, so it makes sense on its own long after. Do not write a character's inner reaction or a first-person memory.
 - "characters" lists everyone who knows the fact, with names written exactly as the chat log or the character list writes them.
 - Do not write {{#if}} conditions or any other macros; private notes replace them.
@@ -100,7 +100,8 @@ function groupPrivateNotes(
     const key = JSON.stringify([...names].sort());
     const group = groups.get(key) ?? { names, lines: [], seen: new Set<string>() };
     groups.set(key, group);
-    // One line per note: a line break could make a bare `[` line, which switches the summary to group-block mode.
+    // One line per note, and every note after the first starts with "- " (below): a bare `[` line would switch the
+    // summary to group-block mode, which resolves it for one character only.
     const line = inertBraces(note.source ? `${note.source}: ${note.text}` : note.text).replace(/\s+/gu, " ");
     if (group.seen.has(line)) continue;
     group.seen.add(line);
@@ -120,7 +121,9 @@ export function privateNotesPromptText(
 ): string {
   if (!notes?.length) return "";
   return groupPrivateNotes(notes, characterNames)
-    .map(({ names, lines }) => scopeCharacterSummary(`[Known only to ${names.join(", ")}: ${lines.join("\n")}]`, names))
+    .map(({ names, lines }) =>
+      scopeCharacterSummary(`[Known only to ${names.join(", ")}: ${lines.join("\n- ")}]`, names),
+    )
     .join("\n\n");
 }
 

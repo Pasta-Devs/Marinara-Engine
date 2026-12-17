@@ -14382,15 +14382,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
           });
           const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+          // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
+          // with it off, entries of notes alone are left out before the count picks the latest.
           const previousEntries = selectPreviousSummaryEntries({
-            entries: existingEntries,
+            entries: existingEntries.filter((entry) => privateNotesOn || entry.content.trim()),
             count: previousSummaryCount,
             targetRangeStartIndex: autoRangeStartIndex,
             messageOrder: summaryContext.messageNumbers,
           });
-          // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart.
           const previousSummaryText = previousEntries
-            .filter((entry) => privateNotesOn || entry.content.trim())
             .map((entry) =>
               formatSummaryEntryForPrompt(
                 entry,

@@ -349,9 +349,9 @@ export function buildChatSummaryPromptLayout(
     .filter((entry) => entry.enabled)
     .map((entry) => {
       const notes = names ? privateNotesPromptText(entry.privateNotes, names) : "";
-      return { entry, notes, content: [entry.content.trim(), notes].filter(Boolean).join("\n\n") };
+      return { entry, notes, content: entry.content.trim() };
     })
-    .filter((item) => item.content);
+    .filter((item) => item.content || item.notes);
   const older = options.recalledOlderIds;
   const split =
     !!older?.size && enabled.some((item) => older.has(item.entry.id)) && enabled.some((i) => !older.has(i.entry.id));
@@ -360,9 +360,10 @@ export function buildChatSummaryPromptLayout(
   const order = options.historyContext?.messageOrder;
   const sent = options.historyContext?.presentPositions ?? options.historyContext?.sentPositions;
   return {
-    entries: enabled.map(({ entry, content }) => ({
+    entries: enabled.map(({ entry, content, notes }) => ({
       header: options.includeHeaders ? formatSummaryEntryHeader(entry, order) : "",
       content,
+      notes,
       bucket: split ? (older!.has(entry.id) ? "older" : "recent") : null,
     })),
     presentRange:

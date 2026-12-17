@@ -7319,7 +7319,13 @@ export async function chatsRoutes(app: FastifyInstance) {
             legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
           });
           const selected = entries.filter((entry) => requestedIds.has(entry.id));
-          if (selected.length !== requestedIds.size) {
+          // The model shortened the shared text it was sent. Text edited since, say a fact moved into a private note,
+          // would come back as shared, so a changed entry stops the combine.
+          const sentContent = new Map(selectedEntries.map((entry) => [entry.id, entry.content]));
+          if (
+            selected.length !== requestedIds.size ||
+            selected.some((entry) => entry.content !== sentContent.get(entry.id))
+          ) {
             throw new Error("One or more selected summary entries changed while they were being combined");
           }
           // Checked again on the entries this replaces: notes added while the model ran could pass the cap.
@@ -7463,15 +7469,15 @@ export async function chatsRoutes(app: FastifyInstance) {
       legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
     });
     const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+    // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart;
+    // with it off, entries of notes alone are left out before the count picks the latest.
     const previousEntries = selectPreviousSummaryEntries({
-      entries: existingEntries,
+      entries: existingEntries.filter((entry) => privateNotesOn || entry.content.trim()),
       count: previousSummaryCount,
       targetRangeStartIndex: selectedRangeStartIndex,
       messageOrder: summaryContext.messageNumbers,
     });
-    // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart.
     const previousSummaryText = previousEntries
-      .filter((entry) => privateNotesOn || entry.content.trim())
       .map((entry) =>
         formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, privateNotesOn ? characterNames : undefined),
       )

@@ -58,7 +58,7 @@ try {
     messageOrder: new Map(["m1", "m2", "m3", "m4", "m5"].map((id, index) => [id, index + 1])),
     sentPositions: new Set([5]),
   };
-  const DEBT = "[Known only to Pantalone, Cara: Pantalone paid Cara's debt.\nCara kept the receipt.]";
+  const DEBT = "[Known only to Pantalone, Cara: Pantalone paid Cara's debt.\n- Cara kept the receipt.]";
   const LEDGER = "[Known only to Maukie: Maukie stole the ledger { {/if} } at night.]";
 
   // The compiled text carries no note, and without names no layout shows one: notes fail closed.
@@ -148,6 +148,11 @@ try {
     !(await render(cara.id, { layout: headed })).includes("Ledger"),
     "no header for an entry a reader can't see",
   );
+  // Individual group replies keep a shared entry's header: only its notes wait for the responder.
+  const headedDeferred = await render(pantalone.id, { defer: true, layout: headed });
+  assert.ok(headedDeferred.includes("Messages #1–#2 — Harbor:\nMari reached the harbor."), headedDeferred);
+  const headedLater = resolveDeferredCharacterMacros(headedDeferred, profiles.get(cara.id)!);
+  assert.ok(headedLater.includes("Messages #1–#2 — Harbor:") && headedLater.includes(DEBT), headedLater);
 
   // The reply route's source: names given, the layout carries the notes; the text stays the shared text.
   const named = await resolveRoleplayChatSummaryPromptSource({
@@ -159,7 +164,7 @@ try {
     characterNames: names,
   });
   assert.equal(named.text, compiled);
-  assert.ok(named.layout?.entries.some((entry) => entry.content.includes("Maukie stole the ledger")));
+  assert.ok(named.layout?.entries.some((entry) => entry.notes?.includes("Maukie stole the ledger")));
   // A chat whose only summaries are notes has no text but still a layout.
   const notesOnly = await resolveRoleplayChatSummaryPromptSource({
     includeHeaders: false,
@@ -182,6 +187,8 @@ try {
         content: "Shared.",
         privateNotes: [
           { characterIds: [maukie.id], text: "first\n[\nsecret" },
+          // A note that is only `[` would sit on a line of its own without the list mark.
+          { characterIds: [maukie.id], text: "[" },
           { characterIds: [pantalone.id], text: "Pantalone's own." },
         ],
       }),
@@ -189,7 +196,7 @@ try {
     { includeHeaders: false, characterNames: names },
   )!;
   const bracketMerged = await render(maukie.id, { readers: [maukie.id, pantalone.id], layout: bracketed });
-  assert.ok(bracketMerged.includes("[Known only to Maukie: first [ secret]"), bracketMerged);
+  assert.ok(bracketMerged.includes("[Known only to Maukie: first [ secret\n- []"), bracketMerged);
   assert.ok(bracketMerged.includes("[Known only to Pantalone: Pantalone's own.]"), bracketMerged);
 
   // With Semantic retrieval on, entries of notes alone still go through the selection: only the newest is kept.
@@ -218,7 +225,7 @@ try {
     characterNames: names,
   });
   assert.equal(selected.layout?.entries.length, 1, "recent count 1, older count 0");
-  assert.match(selected.layout!.entries[0]!.content, /Fact 3\./u);
+  assert.match(selected.layout!.entries[0]!.notes ?? "", /Fact 3\./u);
 
   // Other chat modes get no summary layout, notes or not.
   const conversation = await resolveRoleplayChatSummaryPromptSource({
