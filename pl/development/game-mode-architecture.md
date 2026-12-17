@@ -67,7 +67,7 @@ Wszystkie trzy współdzielą rejestr reżysera: jeden wiersz przechowywanych da
 4. Uruchom `pnpm ruleset:schema`, aby ponownie wygenerować `docs/extending/ruleset.schema.json`.
 5. Opisz go na odpowiedniej stronie przewodnika dla autorów (`docs/extending/ruleset-*.md`), a także w dokumentacji dla graczy, jeśli będzie dla nich widoczny.
 6. Dodaj `scripts/regressions/*.regression.ts`, który sprawdza go przez kod funkcji czystych, uwzględniając odrzucane dane wejściowe.
-7. Wymień zmienione strony angielskie w otwartym zgłoszeniu `[docs-i18n]`.
+7. Od razu otwórz pull request do `docs-i18n`, który tłumaczy zmienione strony angielskie. Jeśli nie możesz tłumaczyć, wymień je zamiast tego w zgłoszeniu `[docs-i18n]` i podaj powód.
 
 `docs/development/ruleset-5e-2014.example.json` to okrojony szkic 5e, który setki testów regresyjnych i testów od początku do końca odczytują jako dane testowe. Nie jest to dostarczany pakiet SRD, który znajduje się w repozytorium Marinara-Agents w `packages/ruleset-5e-2014/`.
 

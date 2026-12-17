@@ -354,8 +354,8 @@
     },
     {
       "path": "development/game-mode-architecture.md",
-      "sha256": "61ab1d35a73e68d91768f5f4b37fb02cc3c14340498b0a1931278b5acc8b81c8",
-      "bytes": 12079
+      "sha256": "173e1a26197befb26cb57905512854b5e03dd04fa006b90b22c5d67da4861843",
+      "bytes": 12215
     },
     {
       "path": "development/hierarchical-locations-prd-v3.md",

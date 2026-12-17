@@ -67,7 +67,7 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 4. 运行 `pnpm ruleset:schema`，重新生成 `docs/extending/ruleset.schema.json`。
 5. 在作者指南的对应页面（`docs/extending/ruleset-*.md`）中记录；如果玩家会看到，也要写入玩家文档。
 6. 添加一个 `scripts/regressions/*.regression.ts`，通过纯函数代码实际运行该键的逻辑，并包含会被拒绝的输入。
-7. 在尚未关闭的 `[docs-i18n]` 议题中列出已修改的英文页面。
+7. 立即向 `docs-i18n` 提交翻译已修改英文页面的拉取请求。如果无法翻译，请改为在 `[docs-i18n]` 议题中列出这些页面并说明原因。
 
 `docs/development/ruleset-5e-2014.example.json` 是一份精简的 5e 草案，数百项回归与端到端测试将它作为测试夹具读取。它不是随应用发布的 SRD 包；后者位于 Marinara-Agents 的 `packages/ruleset-5e-2014/` 下。
 
