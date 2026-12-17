@@ -68,9 +68,11 @@ test("Get reply now answers for an offline character", async ({ page, request },
     const composer = page.locator("textarea[data-chat-composer]");
     await composer.fill("hey");
     await composer.press("Enter");
-    const row = page.getByText("Jubilee is offline · sleeping", { exact: true });
-    const button = page.getByRole("button", { name: "Get reply now", exact: true });
+    const row = page.locator('[data-linked-chat-card="reply-now"]');
+    const button = row.getByRole("button", { name: "Get reply now", exact: true });
     await expect(row).toBeVisible();
+    await expect(row.getByText("Jubilee is offline", { exact: true })).toBeVisible();
+    await expect(row.getByText("sleeping", { exact: true })).toBeVisible();
     await expect(button).toBeVisible();
     await expect(page.getByText(/Offline; they can reply when they are back online/u)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("offline-row.png"), animations: "disabled" });
