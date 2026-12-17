@@ -475,16 +475,15 @@ export async function syncPersonaDmReplyCard(
   // reply keeps the text's id on its own, written before any card, and its card link names it too.
   const answeredTextId = boundTextIdOf(requestedExtra);
   const hiddenReply = requestedExtra.hiddenFromAI === true;
+  // A row answers this text when it has words and isn't saved as the answer to another (deleted) text.
+  const answersThis = (row: (typeof rows)[number]) =>
+    isPersonaDmAnswerRow(row) &&
+    [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined);
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
-  const ownsAnswer = !rows.slice(textAt + 1, replyAt).some((row) => row.role === "user" || isPersonaDmAnswerRow(row));
+  const ownsAnswer = !rows.slice(textAt + 1, replyAt).some((row) => row.role === "user" || answersThis(row));
   // A real answer after this row, before the player talks again, answers the text whatever this row holds.
   const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
-  const laterAnswer = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).find(
-    (row) =>
-      isPersonaDmAnswerRow(row) &&
-      // A saved answer to another (deleted) text answers nothing here.
-      [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined),
-  );
+  const laterAnswer = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).find(answersThis);
   const answeredLater = !!laterAnswer;
   // A swipe that answered another (deleted) text never answers this one: it takes back a card another swipe of it wrote
   // here, and this text is no longer answered by it.
@@ -513,9 +512,9 @@ export async function syncPersonaDmReplyCard(
       answered: !ownsAnswer ? null : !blankReply ? true : answeredLater ? null : false,
       textId: text.id,
     });
-    // A blank first answer that just lost the card hands it to the real answer after it, with the audience that answer
-    // saved.
-    if (!removed || !ownsAnswer || !blankReply || typeof laterAnswer?.id !== "string") return removed;
+    // A blank first answer hands the card to the real answer after it, with the audience that answer saved, also when
+    // its own card was already gone.
+    if (!ownsAnswer || !blankReply || typeof laterAnswer?.id !== "string") return removed;
     const handedOver = await syncPersonaDmReplyCard(chats, {
       ...args,
       replyMessageId: laterAnswer.id,
@@ -525,7 +524,7 @@ export async function syncPersonaDmReplyCard(
   }
   // The first turn after the text: a reply, or the player talking again (then the reply never came first). A row that
   // holds only commands (a <note>) or nothing is no answer, so a real reply after it is the first.
-  const next = rows.slice(textAt + 1).find((row) => row.role === "user" || isPersonaDmAnswerRow(row));
+  const next = rows.slice(textAt + 1).find((row) => row.role === "user" || answersThis(row));
   if (!next || next.role !== "assistant" || next.id !== args.replyMessageId || typeof text.id !== "string") return null;
   const reply = stripConversationPromptTimestamps(String(next.content ?? ""))
     .trim()

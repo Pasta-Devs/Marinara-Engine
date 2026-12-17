@@ -362,8 +362,10 @@ const miaCard = (textId: string) =>
   messages.rp!.find(
     (row) => (row.extra?.roleplayDmReply as { personaDmMessageId?: string })?.personaDmMessageId === textId,
   );
-assert.equal(await syncMia("m-anchor"), null, "a command-only anchor is no answer");
-assert.deepEqual(await syncMia("m-reply-1"), { roleplayChatId: "rp" });
+// A command-only anchor is no answer: syncing it publishes the real reply after it.
+assert.deepEqual(await syncMia("m-anchor"), { roleplayChatId: "rp" });
+assert.equal((miaCard("m-text-1")!.extra!.roleplayDmReply as { messageId: string }).messageId, "m-reply-1");
+assert.equal(await syncMia("m-reply-1"), null, "already published");
 assert.deepEqual(await syncMia("m-reply-2"), { roleplayChatId: "rp" });
 messages["mia-dm"]![2]!.content = "hi! long day";
 assert.deepEqual(await syncMia("m-reply-1"), { roleplayChatId: "rp" }, "the older reply is regenerated");
@@ -527,15 +529,17 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
     content: "",
     extra: { commandOnly: true, hiddenFromAI: true },
   } as (typeof messages)["raven-dm"][number]);
-  assert.equal(
-    await syncPersonaDmReplyCard(chats, {
-      chatId: "raven-dm",
-      replyMessageId: "anchor",
-      characterName: async () => "Raven",
-    }),
-    null,
-  );
+  await syncPersonaDmReplyCard(chats, {
+    chatId: "raven-dm",
+    replyMessageId: "anchor",
+    characterName: async () => "Raven",
+  });
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the reply after it answered the text");
+  assert.deepEqual(
+    ravenCards().map((row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId),
+    ["reply"],
+    "the reply after it keeps the one card",
+  );
   messages["raven-dm"]!.splice(1, 1);
   messages["raven-dm"]!.push(laterRow);
 
@@ -591,6 +595,35 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
   for (const row of handedTo) messages.rp!.splice(messages.rp!.indexOf(row), 1);
   laterRow.extra = laterExtraBeforeHandOver;
+  replyRow.content = keptReplyContent;
+  await syncShown();
+
+  // The hand-over also runs when the card was already gone (deleted by hand), and it skips a reply saved as the answer
+  // to another (deleted) text.
+  const replyCardNow = ravenCards().find(
+    (row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId === "reply",
+  )!;
+  messages.rp!.splice(messages.rp!.indexOf(replyCardNow), 1);
+  const otherAnswer = {
+    id: "other-answer",
+    chatId: "raven-dm",
+    role: "assistant",
+    characterId: "raven",
+    content: "an answer to a deleted text",
+    extra: { roleplayPersonaDmTextId: "gone" },
+  } as (typeof messages)["raven-dm"][number];
+  messages["raven-dm"]!.splice(messages["raven-dm"]!.indexOf(replyRow) + 1, 0, otherAnswer);
+  const laterExtraBeforeSecond = laterRow.extra;
+  replyRow.content = "";
+  await syncShown();
+  const secondHandOver = ravenCards().filter(
+    (row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId === "later",
+  );
+  assert.equal(secondHandOver.length, 1, "the eligible later reply gets the card, not the other text's answer");
+  assert.equal(otherAnswer.extra!.roleplayPersonaDmTextId, "gone", "the other text's answer keeps its binding");
+  for (const row of secondHandOver) messages.rp!.splice(messages.rp!.indexOf(row), 1);
+  messages["raven-dm"]!.splice(messages["raven-dm"]!.indexOf(otherAnswer), 1);
+  laterRow.extra = laterExtraBeforeSecond;
   replyRow.content = keptReplyContent;
   await syncShown();
 }
