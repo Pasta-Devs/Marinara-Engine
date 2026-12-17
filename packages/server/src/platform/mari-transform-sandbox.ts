@@ -1,14 +1,14 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../lib/logger.js";
 import {
   getWorkspaceShellSandboxStatus,
   sanitizeWorkspaceShellEnv,
   spawnWorkspaceSandboxedProcess,
   type WorkspaceSandboxedShell,
-} from "../professor-mari/workspace-shell-sandbox.js";
-import { readEnvFlagOverride } from "../../config/runtime-config.js";
+} from "./workspace-shell-sandbox.js";
+import { readEnvFlagOverride } from "../config/runtime-config.js";
 
 type Row = Record<string, unknown>;
 

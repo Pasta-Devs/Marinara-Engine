@@ -4,7 +4,7 @@ import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { getBubblewrapRuntimeStatus } from "../sandbox/bubblewrap-runtime.js";
+import { getBubblewrapRuntimeStatus } from "../../platform/bubblewrap-runtime.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 
