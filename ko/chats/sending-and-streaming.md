@@ -76,7 +76,7 @@ Conversation은 셀피와 같이 채팅의 이미지 연결을 사용합니다. 
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
 | **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** | **Link with @** | 없음 |
-| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**, **Random event**, **Peek prompt**, **Help**는 각각 `/games`, `/random`, `/prompt`, `/help`를 입력한 것처럼 즉시 실행됩니다. 이미 입력한 텍스트는 그대로 남습니다. **Peek prompt**는 [프롬프트 미리 보기](peek-prompt.md)를 엽니다.
 - 다른 명령어 줄은 양식을 엽니다. 컴퓨터에서는 창으로, 휴대폰에서는 화면 아래에서 올라오는 시트로 열립니다. 양식에 세부 내용을 입력하면 **Same as typing** 아래에 실행할 명령어가 표시됩니다. 주 버튼은 직접 입력한 것처럼 그 명령어를 실행하며, 이미 입력한 텍스트는 남아 있습니다.
@@ -87,6 +87,7 @@ Conversation은 셀피와 같이 채팅의 이미지 연결을 사용합니다. 
   - **Remind me**는 기다릴 시간을 시와 분 또는 **15 min** 같은 버튼으로 정하고 무엇을 알려 줄지 묻습니다.
   - **Impersonate**(Roleplay)는 [하위 메뉴](#submenus-and-more)입니다. **Write it as a draft**는 먼저 고칠 수 있도록 입력란에 답변을 작성합니다. **Post it**은 답변을 작성해 바로 보냅니다. 두 옵션 모두 원한다면 어떤 방향으로 쓸지 정할 수 있습니다. **Impersonate prompt**에서는 이 채팅에서 대리 답변에 쓰는 지시를 확인하고 고칠 수 있으며, **Reset to default**로 되돌릴 수도 있습니다. [유도 생성과 Impersonate](guided-and-impersonate.md)를 참고하세요.
   - **Speak as**(Roleplay)는 말할 인물과 메시지 내용을 묻습니다. 입력란에 첨부한 파일은 `/as`처럼 그 캐릭터의 메시지와 함께 전송됩니다. 메시지를 비우고 첨부한 파일도 없으면 그 캐릭터가 직접 답변을 씁니다.
+  - **Text a character**(Roleplay)는 누구에게 문자를 보낼지, 문자 내용, 그리고 Conversation이 연결되어 있으면 연결된 채팅으로 보낼지 비공개 채팅으로 보낼지를 묻습니다. [이야기에서 캐릭터에게 문자 보내기](connected-chats.md#text-a-character-from-the-story)를 참고하세요.
   - **New scene**은 다음에 무슨 일이 일어날지 묻습니다. 비우면 지금까지의 대화에서 이어집니다. `/scene`처럼 채팅에서 Roleplay 장면을 분기합니다.
   - **HTML panel**(Roleplay)은 패널에 무엇을 보여 줄지 묻습니다. **Map**, **Letter**, **Notice board**, **Character sheet**를 출발점으로 삼을 수 있습니다. 패널은 스크립트 없이 그리므로 말을 움직이는 판이 아닌 정적인 그림입니다.
   - **Messages**는 **Hide messages**, **Unhide messages**, **Go to message**가 있는 하위 메뉴입니다. 앞의 두 옵션에는 메시지 하나의 번호나 범위의 처음과 끝 번호를 입력합니다. 채팅의 첫 메시지부터 셉니다. Roleplay에서 **Hide messages**를 사용하면 특정 캐릭터 한 명에게만 메시지를 숨길 수 있습니다. **Go to message**는 번호 하나를 입력하면 그 메시지로 스크롤합니다.

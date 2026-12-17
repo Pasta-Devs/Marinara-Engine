@@ -8,7 +8,7 @@
 
 연결은 Conversation 하나를 Roleplay 또는 Game 채팅 하나와 이어 줍니다. 각 채팅은 한 번에 연결을 하나만 가질 수 있습니다.
 
-- Conversation은 연결된 이야기 채팅의 최근 메시지를 매 턴 자동으로 읽습니다.
+- Conversation은 연결된 이야기 채팅의 최근 메시지를 매 턴 자동으로 읽습니다. World State 트래커의 현재 장면(장소, 시간, 날짜, 날씨)도 함께 읽습니다.
 - 이야기 채팅은 반대로 Conversation을 읽지 않습니다. 반대 방향으로는 캐릭터가 태그로 정보를 전달합니다. 태그는 아래에서 설명합니다.
 
 ## Conversation을 Roleplay나 Game 채팅에 연결하기
@@ -30,9 +30,42 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 **Chat Settings → Connected Chats**를 열고 **Disconnect**(연결 해제)라는 라벨이 붙은 연결 해제 버튼을 클릭하세요. 그러면 그 연결에 딸린 대기 중인 영향 지시와 저장된 노트도 함께 지워집니다. 채팅을 삭제해도 연결이 해제됩니다.
 
+<a id="follow-roleplay-time"></a>
+
+## Follow roleplay time
+
+**Follow roleplay time**은 Roleplay나 Game 채팅에 연결된 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. Roleplay 캐릭터가 DM으로 열어 준 Conversation에도 나타나며, 이 경우 그 Roleplay를 따라갑니다. 기본값은 꺼짐이므로, 캐릭터 밖(OOC) 대화에 쓰던 연결은 이전처럼 동작합니다.
+
+켜 두면 연결된 채팅에서 캐릭터와 보낸 시간이 Conversation에서도 그 캐릭터와 보낸 시간으로 계산됩니다.
+
+- 연결된 채팅을 플레이하는 동안 자율 메시지는 기다립니다. 거기서 새 턴이 진행되면, 이어지던 후속 메시지는 Conversation에서 답변했을 때처럼 끝납니다. 타이밍, 쿨다운, 하루 상한은 그대로입니다.
+- 자율 메시지는 더 이상 캐릭터에게 내가 조용했거나 자리를 비웠다고 알려 주지 않습니다.
+- 프레즌스 카드의 **Last contact**는 연결된 채팅에 있는 캐릭터의 메시지도 셉니다.
+- 연결이 이야기의 일부가 됩니다. [연결이 이야기의 일부일 때](#when-the-link-is-part-of-the-story)를 참고하세요.
+
+<a id="when-the-link-is-part-of-the-story"></a>
+
+## 연결이 이야기의 일부일 때
+
+Conversation과 Roleplay 사이의 연결은 Conversation에서 **Follow roleplay time**이 켜져 있거나 Roleplay에서 **Allow character DMs**가 켜져 있으면 이야기의 일부로 취급됩니다. 그러면 Conversation은 이야기 바깥에서 이야기에 대해 나누는 채팅이 아니라, 나와 이야기 속 캐릭터가 주고받는 문자 메시지가 됩니다.
+
+- Roleplay는 Conversation이 전달하는 내용을 캐릭터 밖 OOC 노트가 아니라, 캐릭터들이 알고 있는 문자 메시지로 받습니다.
+- Roleplay는 더 이상 캐릭터에게 `<ooc>` 태그를 제공하지 않습니다.
+- Conversation의 캐릭터는 `<influence>`로 무언가를 전달할 때, 자신의 문자가 이야기의 일부라는 안내를 받습니다.
+
+Roleplay가 연 비공개 채팅([이야기에서 캐릭터에게 문자 보내기](#text-a-character-from-the-story) 참고)은 항상 이야기의 일부로 취급됩니다.
+
+<a id="what-the-other-chat-knows"></a>
+
+## 상대 채팅이 아는 것
+
+연결된 Conversation이나 Roleplay에서 연 비공개 채팅은 답변하기 전마다 Roleplay의 최근 메시지 20개를 읽습니다. 이 메시지는 사건으로 읽힙니다. 내레이터의 텍스트(내레이터가 보낸 문자가 그 안에 들어 있습니다)와, 카드에 해당하는 "Ylli texted Raven privately" 같은 줄입니다. 이야기의 서술은 이런 채팅 모두에 전달됩니다. 문자, 그에 대한 답변, 전달된 내용은 그 캐릭터가 보내거나 받은 채팅에만 전달됩니다. 그래서 Raven에게 보낸 비공개 문자는 Raven이 없는 그룹 채팅에 나타나지 않습니다. **Peek Prompt**는 답변이 받는 것과 같은 텍스트를 보여 줍니다.
+
 ## Cross-Chat Awareness
 
 **Cross-Chat Awareness**는 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. 설명 문구는 "Characters know what happens in their other chats"입니다. 한 캐릭터가 Conversation 채팅 여러 개에 등장하면, 그 캐릭터는 다른 채팅에서 있었던 일을 기억하고 언급할 수 있습니다. Marinara는 이런 채팅을 공통 사용자가 아니라 공통 캐릭터를 기준으로 찾습니다. 기본값은 켜짐이며 연결이 필요 없습니다.
+
+각 줄에는 누가 말했는지가 적힙니다. Merged 그룹 채팅의 답변은 캐릭터별로 한 줄씩 나뉘고, Roleplay에서 온 **From** 카드는 이야기가 말한 내용으로, `<influence>`로 전달된 내용은 전달된 것으로 읽힙니다. 캐릭터에게 숨겨진 메시지는 그 캐릭터의 다른 채팅에서도 계속 숨겨집니다.
 
 ## 연결을 통해 정보 주고받기
 
@@ -40,9 +73,44 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 | 태그 | 하는 일 |
 | --- | --- |
-| `<influence>` | Conversation에서 연결된 이야기 채팅으로 보내는 일회성 방향 지시입니다. 연결된 채팅의 다음 턴에 영향을 준 뒤 소모됩니다. |
-| `<note>` | Conversation의 지속되는 사실 하나를 이야기 채팅에 저장합니다. 지울 때까지 이야기 채팅의 프롬프트에 매 턴 남아 있습니다. |
+| `<influence>` | Conversation에서 연결된 이야기 채팅으로, 또는 비공개 채팅에서 그 채팅을 연 Roleplay로 보내는 일회성 방향 지시입니다. 다음 이야기 답변이 이를 사용합니다. Roleplay는 그 답변의 기록에 이를 남기므로 이후 턴에서도 알고 있습니다. 그 답변을 다시 생성하면 다시 사용되고, 답변이 실패하면 다음 답변이 받습니다. Game은 다음 답변이 시작될 때 한 번만 사용합니다. |
+| `<note>` | Conversation이나 비공개 채팅의 지속되는 사실 하나를 이야기 채팅에 저장합니다. 지울 때까지 이야기 채팅의 프롬프트에 매 턴 남아 있습니다. |
 | `<ooc>` | Roleplay 캐릭터가 이야기 밖으로 나와 연결된 Conversation에 답하게 합니다. Marinara가 그 내용을 그곳에 올립니다. |
+
+<a id="seeing-what-crossed-the-link"></a>
+
+### 연결을 통해 오간 내용 확인하기
+
+카드는 한 채팅에서 다른 채팅으로 무엇이 넘어갔는지 보여 줍니다. 각 카드에는 상대 채팅으로 가는 **Open chat** 버튼이 있고, 긴 텍스트에는 **Show all**이 있습니다. 상대 채팅이 삭제되면 카드는 버튼 없이 기록으로 남습니다.
+
+- Roleplay 답변의 **Text from Raven**: 내레이터가 보낸 DM입니다. Raven의 사진이 붙고, 이야기에서 쓰인 위치에 표시됩니다.
+- Conversation의 DM 위에 있는 **From**과 Roleplay 이름: 그 DM이 답하는 Roleplay 메시지입니다.
+- Conversation 답변 아래의 **Passed to**와 Roleplay 이름: 그 답변이 `<influence>`로 전달한 내용입니다.
+- 문자를 보낸 Roleplay의 **You texted Raven**: 이야기에서 **Text a character**나 `/dm`으로 보낸 문자입니다. 비공개 채팅이면 **privately**라고 표시되고, 아니면 문자가 간 채팅의 이름이 표시됩니다.
+- 내 문자 다음에 Roleplay에 나타나는 **Text from Raven**: 그 문자에 대한 Raven의 첫 답변입니다. 그 답변을 다시 생성하면 카드가 갱신됩니다.
+- Conversation에서 그 문자 위에 있는 **Texted from**과 Roleplay 이름: 문자를 보낸 곳입니다. **Open chat**으로 돌아갈 수 있습니다.
+- 내레이터의 마지막 답변 바로 뒤 Roleplay에 나타나는 **From your texts with Raven**: Conversation이 전달한 내용입니다. Merged 그룹 채팅은 답변한 캐릭터 대신 채팅 이름으로 표시됩니다. 전달되는 즉시 나타납니다. 다음 Roleplay 답변이 이를 사용하며, 거기에 이르기까지의 마지막 문자 몇 개도 함께 봅니다. DM에 답하는 경우에는 Raven의 DM까지 거슬러 올라갑니다.
+
+<a id="text-a-character-from-the-story"></a>
+
+### 이야기에서 캐릭터에게 문자 보내기
+
+Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 상자 옆의 더하기 메뉴를 열어 **Text a character**를 고르거나 `/dm`을 입력하세요. 문자를 받을 사람을 고르고 내용을 쓰세요. Conversation이 연결되어 있으면 목록 맨 앞에 **Everyone in the linked chat**도 있습니다. 이를 고르면 문자가 일반 메시지처럼 들어가고 그룹이 평소처럼 답변합니다. 연결된 채팅에 캐릭터가 여럿인데 한 명을 고르면 문자가 `@Name`으로 시작해서, 그 캐릭터가 답변합니다. Conversation이 연결되어 있으면 **Send to**에서 **Linked chat**과 **Private chat** 중 고를 수 있습니다. 연결이 없거나 그 캐릭터가 연결된 채팅에 없으면 문자는 그 캐릭터와의 비공개 채팅으로 가며, 처음에는 Marinara가 이 채팅을 만듭니다.
+
+- 문자는 그 채팅에 내 메시지로 도착하며, 위에는 Roleplay 이름과 이야기의 현재 상황이 담긴 **From** 카드가 붙습니다.
+- 캐릭터는 스케줄상 바쁘거나 오프라인이어도 곧바로 답변합니다. 이야기는 자체 시간으로 흐르므로, 답변에는 캐릭터의 실시간 스케줄과 그로 인한 상태가 반영되지 않습니다. `/status`로 **Offline**으로 해 두어도 휴대폰을 확인한 것처럼 답변합니다. 그룹 Conversation에서는 내가 고른 캐릭터가 답변합니다. `@Name`이 그룹이 그 캐릭터를 향하게 합니다. **Everyone in the linked chat**으로 보낸 문자에는 평소의 화자들이 답변합니다.
+- Roleplay는 답변하지 않습니다. **You texted** 카드가 표시되고, 내레이터는 다음 턴에 그 문자를 읽습니다.
+- 캐릭터의 첫 답변은 **Text from** 카드로 Roleplay에 돌아옵니다. 돌아오기 전까지는 내레이터가 다음 두 번의 답변 동안, 그 캐릭터가 아직 답하지 않았다는 안내를 받아 직접 답을 쓰지 않습니다.
+- 비공개 채팅은 연결된 Conversation처럼 Roleplay의 최근 메시지와 장면을 읽습니다. 그 캐릭터들은 `<influence>`와 `<note>`로 그 Roleplay에만 내용을 돌려보낼 수 있으며, 연결된 채팅과 같은 카드가 쓰입니다.
+- **You texted** 카드를 삭제하면 채팅의 문자도 삭제되고, 문자를 삭제하면 카드도 삭제됩니다. 캐릭터의 답변과 **From** 카드는 남지만, 그 답변의 **Text from** 카드는 사라집니다. 답변을 삭제하면 그 **Text from** 카드도 삭제되고, 그 카드를 삭제해도 답변은 남습니다.
+
+```text
+/dm Raven "Running late, save me the window seat."
+/dm private Raven Just between us.
+/dm group Who wants to come hang out?
+```
+
+`group`을 쓰면 캐릭터를 고르지 않고 연결된 채팅의 모두에게 문자가 갑니다.
 
 ### Conversation Notes
 
@@ -60,4 +128,6 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 - **Discord webhook URL**: 라벨 없이 `https://discord.com/api/webhooks/`로 시작하는 플레이스홀더만 있는 입력란입니다. 웹훅 URL을 붙여 넣으면 채팅의 메시지가 Discord 채널로 미러링됩니다. 이 기능에는 별도의 가이드가 있습니다.
 - **Allow Noodle references**(Noodle 참조 허용): Noodle 타임라인이 이 채팅의 최근 메시지를 가져올 수 있게 합니다. 기본값은 꺼짐이며 Noodle이 설치되어 있을 때만 나타납니다.
-- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다.
+- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다. Roleplay가 Conversation에 연결되어 있으면 메시지는 그곳에 도착합니다. 메시지 위에는 Roleplay 이름이 적힌 **From** 카드가 있어, 그 메시지가 답하는 Roleplay 메시지를 보여 줍니다. 캐릭터는 그 카드를 이야기에서 온 맥락으로 읽으며, DM에 내가 쓴 내용으로는 읽지 않습니다. Roleplay 답변에는 DM이 전송된 위치에 **Text from** 카드가 나타나고, 내레이터는 이후 턴에서도 이를 기억합니다. 내레이터는 연결된 채팅 대신 그 캐릭터와의 비공개 채팅으로 DM을 보낼 수도 있습니다.
+
+캐릭터의 DM에 답하는 동안 Conversation은 이것이 문자 대화이며, 그 캐릭터를 직접 만나는 일은 Roleplay에서 이어진다는 안내를 받습니다. `<influence>`가 켜져 있으면 `[scene]`으로 장면을 시작하는 대신 이를 통해 전달합니다. 같은 채팅의 다른 캐릭터와 한 약속은 여전히 장면을 시작할 수 있습니다.
