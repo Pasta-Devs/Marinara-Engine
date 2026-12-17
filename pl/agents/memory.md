@@ -29,6 +29,8 @@ Ustawienie działa osobno dla każdego czatu. Jest domyślnie włączone w czata
 
 Jeśli to nie zadziałało: Memory Recall potrzebuje źródła embeddingów (następna sekcja). Jeśli żadnego nie ustawisz, Marinara używa swojego wbudowanego modelu, więc większość osób może pominąć tę sekcję. Sprawdź, czy sekcja **Memory Recall** w ogóle się pojawia. Niektóre kontenerowe wersje aplikacji Marinara Engine, znane jako Marinara Lite, całkowicie ją wyłączają.
 
+<a id="set-the-embedding-source-optional"></a>
+
 ### Ustawianie źródła embeddingów (opcjonalnie)
 
 Memory Recall potrzebuje modelu, który tworzy odciski palca. Jeśli nic nie ustawisz, Marinara używa wbudowanego modelu embeddingów (zobacz niżej), co dla większości osób jest najprostszym rozwiązaniem. Żeby zamiast tego korzystać z usługi, ustaw ją w koncie, a nie w ustawieniach czatu.
@@ -105,7 +107,7 @@ Otwórz **Chat Settings** i rozwiń sekcję **Chat Summary** pod **Lorebooks**. 
 1. W sekcji **Summary Scope** (zakres podsumowania) wybierz **Last** (ostatnie), żeby objąć najnowsze wiadomości, albo **Range** (zakres), żeby wskazać zakres wiadomości.
 2. Kliknij **Generate** (generuj), żeby AI napisało wpis, albo **Write** (napisz), żeby wpisać go samodzielnie.
 
-Każdy wpis pokazuje tytuł, zakres źródłowy lub liczbę wiadomości, ramy czasowe, jeśli je ma, oraz szacowaną liczbę tokenów. Ramy czasowe określają, kiedy w fabule rozgrywają się wydarzenia z wpisu, na przykład "Dzień 3, wieczór". AI uzupełnia je, gdy prompt podsumowania o to prosi, a wbudowany prompt zawiera taką prośbę. Możesz je też ustawić przyciskiem **Edytuj**. Możesz go włączyć lub wyłączyć, rozwinąć, zmienić przyciskiem **Edit** (edytuj) albo usunąć przyciskiem **Delete** (usuń). **Show Inactive** (pokaż nieaktywne) i **Hide Inactive** (ukryj nieaktywne) zmieniają to, co pokazuje lista. **Activate All** (aktywuj wszystkie) i **Deactivate All** (dezaktywuj wszystkie) przełączają naraz wszystkie wpisy.
+Każdy wpis pokazuje tytuł, zakres źródłowy lub liczbę wiadomości, ramy czasowe, jeśli je ma, oraz szacowaną liczbę tokenów. Ramy czasowe określają, kiedy w fabule rozgrywają się wydarzenia z wpisu, na przykład "Dzień 3, wieczór". AI uzupełnia je, gdy prompt podsumowania o to prosi, a wbudowany prompt zawiera taką prośbę. Możesz je też ustawić przyciskiem **Edit**. Możesz go włączyć lub wyłączyć, rozwinąć, zmienić przyciskiem **Edit** (edytuj) albo usunąć przyciskiem **Delete** (usuń). **Show Inactive** (pokaż nieaktywne) i **Hide Inactive** (ukryj nieaktywne) zmieniają to, co pokazuje lista. **Activate All** (aktywuj wszystkie) i **Deactivate All** (dezaktywuj wszystkie) przełączają naraz wszystkie wpisy.
 
 Żeby zmienić kilka wpisów, zaznacz je (na komputerze kliknij z wciśniętym klawiszem Shift, żeby zaznaczyć zakres), a potem użyj **Enable selected** (włącz zaznaczone) lub **Disable selected** (wyłącz zaznaczone).
 
@@ -116,11 +118,11 @@ Jeśli włączone jest **Review Agent Outputs** (przeglądanie wyników agentów
 Panel **Automatic Summaries** (automatyczne podsumowania) dba o aktualność podsumowań w trakcie rozmowy.
 
 1. Włącz **Enabled** (włączone).
-2. W polu **Co** ustaw, ile wiadomości, twoich i AI, mija między podsumowaniami. Domyślnie jest to 5, a zakres wynosi od 1 do 200.
-3. Ustaw **Czytaj wstecz**, aby określić, na ile najnowszych odpowiedzi AI czeka podsumowanie. Domyślna wartość to 1: najnowsza odpowiedź jest podsumowywana dopiero po nadejściu kolejnej, więc zmiana jej wariantu nigdy nie zmienia odpowiedzi już objętej podsumowaniem. Wartość 0 obejmuje najnowszą odpowiedź. Zakres wynosi od 0 do 20.
+2. W polu **Every** ustaw, ile wiadomości, twoich i AI, mija między podsumowaniami. Domyślnie jest to 5, a zakres wynosi od 1 do 200.
+3. Ustaw **Read behind**, aby określić, na ile najnowszych odpowiedzi AI czeka podsumowanie. Domyślna wartość to 1: najnowsza odpowiedź jest podsumowywana dopiero po nadejściu kolejnej, więc zmiana jej wariantu nigdy nie zmienia odpowiedzi już objętej podsumowaniem. Wartość 0 obejmuje najnowszą odpowiedź. Zakres wynosi od 0 do 20.
 4. Opcjonalnie: kliknij **Backfill Summary** (uzupełnienie podsumowania), żeby podsumować starszy czat, który nigdy nie miał podsumowań. Pojawi się pasek postępu. Kliknij **Stop** (zatrzymaj), żeby przerwać wcześniej.
 
-Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmuje jeszcze żadne podsumowanie. Liczenie zaczyna się po najnowszej wiadomości objętej dowolnym podsumowaniem, więc po użyciu **Uzupełnij** lub samodzielnym utworzeniu podsumowania następne automatyczne podsumowanie czeka na liczbę nowych wiadomości ustawioną w **Co**. W czacie bez podsumowań pierwsze automatyczne podsumowanie obejmuje tylko najnowsze wiadomości. Użyj **Uzupełnij podsumowanie**, aby podsumować pozostałe.
+Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmuje jeszcze żadne podsumowanie. Liczenie zaczyna się po najnowszej wiadomości objętej dowolnym podsumowaniem, więc po użyciu **Backfill** lub samodzielnym utworzeniu podsumowania następne automatyczne podsumowanie czeka na liczbę nowych wiadomości ustawioną w **Every**. W czacie bez podsumowań pierwsze automatyczne podsumowanie obejmuje tylko najnowsze wiadomości. Użyj **Backfill Summary**, aby podsumować pozostałe.
 
 ### Prompt podsumowania, dostawca i rozmiar wyniku
 
@@ -128,9 +130,22 @@ Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmu
 - **Summary Provider** (dostawca podsumowań): konto, które pisze podsumowania. W pierwszej kolejności używa domyślnego konta agentów, a w drugiej własnego konta czatu.
 - **Maximum output size** (maksymalny rozmiar wyniku): jak długie może być podsumowanie. Domyślnie jest to 4096 tokenów, a zakres wynosi od 1 do 32768.
 
+### Źródła kontekstu
+
+To, co model podsumowań dostaje poza promptem i wiadomościami, które podsumowuje; wybierasz to tak jak źródła kontekstu agenta. Każde żądanie podsumowania wymienia też z imienia wszystkie postacie czatu, także te, których nie ma w bieżącej scenie, żeby podsumowanie używało właściwych imion. Dotyczy to **Generate**, **Range**, **Backfill** i Automatic Summaries; **Combine** nic z tego nie dostaje.
+
+- **Characters** (postacie): karty wszystkich postaci czatu. **Public Face** (publiczny wizerunek) wysyła tylko imię i Public Face każdej z nich. Domyślnie włączone, na Public Face.
+- **Persona**: karta twojej persony, na **Public Face** albo **Full card** (pełna karta). Domyślnie włączone, na Public Face.
+- **Tracker data**: tracker w stanie z ostatniej podsumowywanej wiadomości albo tylko wybrane przez ciebie sekcje, plus data, godzina i miejsce wszędzie tam, gdzie zmieniły się w tych wiadomościach. Domyślnie wyłączone.
+- **Lorebook entries**: wpisy zawsze aktywne oraz wpisy, których słowa kluczowe pojawiają się gdziekolwiek w podsumowywanych wiadomościach, niezależnie od głębokości skanowania lorebooka. Domyślnie wyłączone.
+- **Author notes** (notatki autora): bieżące notatki autora czatu. Domyślnie wyłączone.
+
+Tak jak opcje wyświetlania poniżej, te ustawienia dotyczą każdego czatu Roleplay, dopóki nie zmienisz ich w jednym czacie. Wtedy **Save as default** (zapisanie jako domyślne) ustawia wybór z tego czatu jako domyślny, a **Reset** go przywraca.
+
 ### Opcje wyświetlania
 
-- **Nagłówki podsumowań i bieżący zakres**: oznacza każdy wpis w prompcie odpowiedzi zakresem wiadomości, ramami czasowymi i tytułem, na przykład `Messages #40–#55 · Day 3 — The harbor`, oraz wskazuje, które wiadomości prompt wysyła w całości. Domyślnie wyłączone. Dotyczy każdego czatu w trybie Roleplay, chyba że zmienisz tę opcję w jednym czacie. Wtedy **Zapisz jako domyślne** ustawia wybór z tego czatu jako domyślny, a **Resetuj** go przywraca.
+- **Summary headers & present range**: oznacza każdy wpis w prompcie odpowiedzi zakresem wiadomości, ramami czasowymi i tytułem, na przykład `Messages #40–#55 · Day 3 — The harbor`, oraz wskazuje, które wiadomości prompt wysyła w całości. Domyślnie wyłączone. Dotyczy każdego czatu w trybie Roleplay, chyba że zmienisz tę opcję w jednym czacie. Wtedy **Save as default** ustawia wybór z tego czatu jako domyślny, a **Reset** go przywraca.
+- **Private notes**: pozwala podsumowaniom zachować fakty, które znają tylko niektóre postacie. Domyślnie wyłączone, z **Save as default** i **Reset** jak wyżej. Zobacz [Prywatne notatki](#private-notes).
 - **Hide summarised messages** (ukrywanie podsumowanych wiadomości): ukrywa surowe wiadomości, gdy obejmie je podsumowanie. Domyślnie wyłączone.
 - **Recent message tail** (końcówka najnowszych wiadomości): określa, ile najnowszych wiadomości pozostaje widocznych nawet przy włączonym ukrywaniu. Domyślnie jest to 10. Działa każda liczba całkowita od 0 w górę. Wartość 0 ukrywa całą podsumowaną porcję. Wyższe wartości zwiększają rozmiar i koszt promptów.
 - **Collapse hidden messages** (zwijanie ukrytych wiadomości): zmienia wygląd ukrytych wiadomości w zapisie czatu.
@@ -138,6 +153,35 @@ Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmu
 Końcówka ogranicza podsumowane wiadomości. Podsumowana wiadomość starsza niż końcówka od razu przestaje trafiać do promptu, jeszcze zanim ukryje ją następne podsumowanie. Starsza wiadomość, której nie obejmuje jeszcze żadne podsumowanie, nadal jest wysyłana, bo jej pominięcie oznaczałoby jej utratę. Gdy są takie wiadomości, Chat Summary pokazuje ich liczbę pod **Recent message tail**. Kliknij **Backfill Summary**, żeby je podsumować.
 
 Przy włączonej opcji **Usuwaj stare wiadomości partiami** (Ustawienia czatu → Parametry zaawansowane) końcówka jest liczona wstecz od najnowszej wiadomości objętej podsumowaniem, a nie od najnowszej wiadomości. Podsumowane wiadomości opuszczają wtedy prompt tylko w turze, w której zapisuje się nowe podsumowanie, więc początek historii czatu pozostaje taki sam między podsumowaniami, a pamięć podręczna promptów nadal go wykorzystuje. Zobacz [Usuwanie starych wiadomości partiami](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+<a id="private-notes"></a>
+
+### Prywatne notatki
+
+Niektóre fakty należą tylko do niektórych postaci: sekret, kłamstwo znane tylko kłamcy, scena, której inna postać nie widziała. Gdy **Private notes** jest włączone, model podsumowań może dodać takie fakty do wpisu jako prywatne notatki, każdą z postaciami, które ją znają. Notatka wskazuje postacie z imienia; imię, które nie pasuje do żadnej postaci czatu, jest pomijane, a notatka bez znanego imienia jest pomijana razem z nim.
+
+W prompcie odpowiedzi każda postać widzi tylko notatki, które ją wskazują, po wspólnym tekście podsumowania, jako jeden blok na grupę postaci, na przykład `[Known only to Kaito: Kaito took the key from the desk.]`. W scalonym czacie grupowym postacie odpowiadające razem współdzielą jeden prompt: każdy blok pojawia się raz, z oznaczeniem postaci, które wskazuje, a model dostaje informację, kto go zna, zamiast widzieć go tylko u nich. Notatki działają według imienia postaci, więc dwie postacie o tym samym imieniu dzielą je. Agenci, którym wysyła się podsumowanie czatu, Advanced Memory i embeddingi podsumowania nigdy nie widzą prywatnych notatek. Agent, który edytuje prompt odpowiedzi, czyta ten prompt takim, jaki jest, razem z notatkami.
+
+Dopóki **Private notes** jest włączone, karta **Summary Prompt** ma zakładkę **Private notes**. Jej prompt mówi modelowi podsumowań, co jest prywatne i jak pisać każdą notatkę. Wbudowany prompt prosi o fakty w trzeciej osobie, z krótką linijką, którą postać naprawdę powiedziała, gdy pokazuje, jak mówi, żeby później można było dopasować jej głos. Wybierz **Edit**, żeby zmienić prompt na miejscu, na przykład żeby każda postać zachowała wspomnienie w pierwszej osobie; działa to też w czacie z jedną postacią. **Reset to default** przywraca wbudowany prompt. Aplikacja dodaje format odpowiedzi po twoim prompcie, więc edycja nie może zepsuć sposobu odczytu notatek. Prompt obowiązuje we wszystkich czatach, a prompt importu Long-Term Memory nigdy go nie dostaje.
+
+Rozwiń wpis, żeby przeczytać jego notatki. W **Edit** zmień tekst notatki, wybierz, kto ją zna, dodaj notatkę przyciskiem **Add private note** albo usuń którąś. Wpis może zawierać notatki i nie mieć tekstu podsumowania.
+
+Gdy wpisy są łączone, skracany jest tylko tekst podsumowania. Ich notatki przechodzą bez zmian, każda z etykietą wpisu, z którego pochodzi, na przykład `Messages #12–#20 — The harbor`. Wpisów, które razem mają ponad 50 notatek, nie da się połączyć; najpierw usuń część notatek.
+
+Wyłączenie **Private notes** zatrzymuje nowe notatki. Zapisane już notatki zostają w swoich wpisach i nadal trafiają do swoich postaci; usuń je w **Edit**, żeby się ich pozbyć. Przy włączonym Advanced Memory wpisy Chat Summary nie trafiają do odpowiedzi, więc prywatne notatki nie docierają do nikogo.
+
+### Semantic retrieval
+
+Długie czaty zbierają wiele podsumowań. Gdy **Semantic retrieval** jest włączone, odpowiedź zachowuje najnowsze podsumowania i przywołuje spośród starszych tylko te, które pasują do tego, co dzieje się teraz, zamiast wysyłać wszystkie. Wymaga źródła embeddingów, tego samego, którego używa Memory Recall (zobacz [Ustawianie źródła embeddingów](#set-the-embedding-source-optional)). Przy włączonym Advanced Memory podsumowania przywołuje Advanced Memory i to ustawienie nie jest używane.
+
+- **Recent summaries** są zawsze zachowywane.
+- **Older summaries** określa, ile starszych podsumowań odpowiedź może przywołać.
+- **Relevance threshold** odrzuca przywołane podsumowania, które pasują zbyt słabo.
+
+Żeby porównywać podsumowania z rozmową, Marinara zamienia każde w wektor (embedding) i zapisuje go razem z czatem. Dopóki Semantic retrieval jest włączone, każde podsumowanie dostaje swój wektor wkrótce po zapisaniu lub edycji, niezależnie od tego, czy napisano je ręcznie, utworzyło je Automatic Summaries, czy backfill albo combine. Pod suwakami Chat Summary pokazuje, ile podsumowań ma wektor, na przykład `12/15 summaries vectorized`, i który model embeddingów je tworzy:
+
+- **Vectorize N missing** tworzy teraz brakujące wektory. Użyj tego po włączeniu Semantic retrieval w czacie, który ma już podsumowania.
+- **Re-vectorize all** tworzy wszystkie wektory od nowa. Użyj tego po zmianie modelu embeddingów.
 
 <a id="deleting-messages"></a>
 
