@@ -91,12 +91,16 @@ No computador, as configurações de um modelo abrem em uma janela flutuante, se
 
 ## Pastas
 
-As pastas agrupam os seus modelos, por exemplo **RP** e **Work**. Escolha **Group by folder** em **More actions** para mostrá-las. Um modelo fica em uma pasta só.
+As pastas agrupam as suas contas e modelos, por exemplo **RP** e **Work**. Escolha **Group by folder** em **More actions** para mostrá-las.
+
+Para colocar uma conta inteira em uma pasta, arraste o cartão dela para a pasta, ou clique em **⋯** na conta e escolha **Folder**. Os modelos dela vão junto, e os modelos que você adicionar a ela depois ficam na mesma pasta. Uma conta que ainda não tem modelos também pode ir para uma pasta.
+
+Um modelo também pode ficar em uma pasta própria, separado da conta dele. Essa pasta passa a mostrar um segundo cartão da conta, só com esse modelo, e o seletor de modelos do chat também o lista ali. Mover a conta depois o deixa onde está. Para devolvê-lo ao cartão principal, escolha a pasta da conta para ele, ou arraste o cartão dele para essa pasta.
 
 1. Clique em **⋯** em um modelo e escolha **Folder**.
 2. Escolha uma pasta, ou clique em **New folder…** (nova pasta), digite um nome e clique em **Create** (criar).
 
-Uma pasta pode ter um ícone e uma cor. Para renomear ou excluir uma pasta, abra o menu **⋯** dela. O mesmo menu tem **New subfolder** (nova subpasta) e **Move folder** (mover pasta): as pastas podem conter pastas, veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders). Excluir uma pasta mantém os modelos dela: eles vão para a pasta onde ela estava, ou para **Not in a folder** (fora de pasta).
+Uma pasta pode ter um ícone e uma cor. Para renomear ou excluir uma pasta, abra o menu **⋯** dela. O mesmo menu tem **New subfolder** (nova subpasta) e **Move folder** (mover pasta): as pastas podem conter pastas, veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders). Excluir uma pasta mantém as contas e os modelos dela: eles vão para a pasta onde ela estava, ou para **Not in a folder** (fora de pasta).
 
 ## Shuffle
 
