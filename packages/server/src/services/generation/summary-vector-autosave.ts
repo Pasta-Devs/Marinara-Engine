@@ -1,3 +1,4 @@
+import { AsyncResource } from "node:async_hooks";
 import { normalizeAdvancedMemorySettings, normalizeChatSummaryEntries } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -48,6 +49,7 @@ export async function summaryVectorContext(db: DB, chat: SummaryVectorChat) {
 }
 
 const SAVE_DELAY_MS = 1500;
+const EMBED_TIMEOUT_MS = 5 * 60_000;
 const jobs = new Map<
   string,
   { timer: ReturnType<typeof setTimeout> | null; running: Promise<void> | null; dirty: boolean }
@@ -59,8 +61,12 @@ async function vectorizeChat(db: DB, chatId: string): Promise<void> {
   const chat = await createChatsStorage(db).getById(chatId);
   if (!chat || !summaryVectorsEligible(chat)) return;
   const { texts, options, spaceId } = await summaryVectorContext(db, chat);
-  if (!spaceId || texts.length === 0) return;
-  if ((await embedSummaryDocuments(texts, options, undefined, { db, chatId })).length !== texts.length) return;
+  if (!spaceId) return;
+  if (texts.length > 0) {
+    // A hung provider must not leave the count pending forever.
+    const timed = { ...options, signal: AbortSignal.timeout(EMBED_TIMEOUT_MS) };
+    if ((await embedSummaryDocuments(texts, timed, undefined, { db, chatId })).length !== texts.length) return;
+  }
   // Prune only from a snapshot no newer save has overtaken.
   if (!jobs.get(chatId)?.dirty) await pruneSummaryEmbeddings(db, chatId, spaceId, texts.map(summaryEmbeddingTextHash));
 }
@@ -101,7 +107,7 @@ export function isSummaryVectorAutosavePending(chatId: string): boolean {
   return jobs.has(chatId);
 }
 
-/** Resolves once nothing is queued or running for these chats (or any chat). For tests and shutdown. */
+/** Resolves once nothing is queued or running for these chats (or any chat). For tests. */
 export async function summaryVectorAutosaveSettled(chatId?: string): Promise<void> {
   while (true) {
     const pending = [...jobs.entries()].filter(([id]) => chatId === undefined || id === chatId);
@@ -123,7 +129,9 @@ export async function summaryVectorAutosaveSettled(chatId?: string): Promise<voi
  */
 export function startSummaryVectorAutosave(db: DB): () => Promise<void> {
   activeDb = db;
-  const unsubscribe = onSummaryEntriesChanged(schedule);
+  // Bound here, outside any transaction: a save notifies from its writer's async context, and a timer started there
+  // would make the job's own transactions look nested in the file-backed store.
+  const unsubscribe = onSummaryEntriesChanged(AsyncResource.bind(schedule));
   return async () => {
     unsubscribe();
     for (const job of jobs.values()) if (job.timer) clearTimeout(job.timer);

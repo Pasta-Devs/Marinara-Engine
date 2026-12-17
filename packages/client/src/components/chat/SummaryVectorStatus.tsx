@@ -78,7 +78,8 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
 
   const missing = data.total - data.vectorized;
   const allVectorized = data.total > 0 && missing === 0;
-  const runningMode = vectorize.isPending ? (vectorize.variables ? "missing" : "all") : data.pending ? "missing" : null;
+  const runningMode = vectorize.isPending ? (vectorize.variables ? "missing" : "all") : null;
+  const busy = runningMode !== null || data.pending;
   return (
     <div className="space-y-1.5 px-1.5" data-summary-vectors>
       <div className="flex flex-wrap items-center gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -88,7 +89,13 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
             allVectorized && "text-[var(--primary)]",
           )}
         >
-          {allVectorized ? <Check size="0.625rem" /> : <AlertTriangle size="0.625rem" />}
+          {data.pending ? (
+            <Spinner size="sm" />
+          ) : allVectorized ? (
+            <Check size="0.625rem" />
+          ) : (
+            <AlertTriangle size="0.625rem" />
+          )}
           {localizeUi("ui.chat.summarypopover.summaryVectorsCount", { value1: data.vectorized, value2: data.total })}
         </span>
         <span>
@@ -103,7 +110,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
             <button
               type="button"
               onClick={() => vectorize.mutate(true)}
-              disabled={runningMode !== null}
+              disabled={busy}
               className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.98] disabled:opacity-50"
             >
               {runningMode === "missing" ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
@@ -115,7 +122,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
           <button
             type="button"
             onClick={() => vectorize.mutate(false)}
-            disabled={runningMode !== null}
+            disabled={busy}
             className="flex items-center gap-1.5 rounded-xl bg-[var(--secondary)]/70 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--secondary)] active:scale-[0.98] disabled:opacity-50"
           >
             {runningMode === "all" ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}

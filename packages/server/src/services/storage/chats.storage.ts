@@ -121,6 +121,10 @@ export function onSummaryEntriesChanged(listener: (chatId: string) => void): () 
   summaryEntriesListeners.add(listener);
   return () => summaryEntriesListeners.delete(listener);
 }
+/** Call once the transaction that changed a chat's summary entries has committed. */
+export function notifySummaryEntriesChanged(chatId: string): void {
+  for (const listener of summaryEntriesListeners) listener(chatId);
+}
 
 /**
  * Remove `summaryEntries` from a metadata object (mutates it). Returns the entries it carried, `null` to clear them,
@@ -1943,15 +1947,18 @@ export function createChatsStorage(db: DB) {
       return Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored;
     },
 
-    /** Replace a chat's summary entries (#10629). Writes nothing when they are unchanged. */
-    async replaceSummaryEntries(chatId: string, entries: readonly unknown[], conn: DB = db) {
+    /**
+     * Replace a chat's summary entries (#10629). Writes nothing when they are unchanged. Resolves to whether it wrote;
+     * the caller notifies listeners once its transaction has committed (`notifySummaryEntriesChanged`).
+     */
+    async replaceSummaryEntries(chatId: string, entries: readonly unknown[], conn: DB = db): Promise<boolean> {
       const next = entries.filter((entry) => entry !== undefined).map((entry) => JSON.stringify(entry));
       const rows = await conn
         .select({ position: chatSummaryEntries.position, entry: chatSummaryEntries.entry })
         .from(chatSummaryEntries)
         .where(eq(chatSummaryEntries.chatId, chatId));
       rows.sort((a, b) => a.position - b.position);
-      if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return;
+      if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return false;
       // One transaction: a failed insert puts the old rows back, and two replacements never leave two lists.
       await conn.transaction(async () => {
         await conn.delete(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId));
@@ -1961,7 +1968,7 @@ export function createChatsStorage(db: DB) {
             .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
         }
       });
-      for (const listener of summaryEntriesListeners) listener(chatId);
+      return true;
     },
 
     /**
@@ -1973,10 +1980,11 @@ export function createChatsStorage(db: DB) {
       chatId: string,
       incoming: unknown[] | null | undefined,
       left: unknown[] | null | undefined,
-    ) {
+    ): Promise<boolean> {
       if (incoming !== undefined) return this.replaceSummaryEntries(chatId, incoming ?? []);
       if (left?.length)
         return this.replaceSummaryEntries(chatId, mergeSummaryEntryLists(await this.getSummaryEntries(chatId), left));
+      return false;
     },
 
     /**
@@ -1994,11 +2002,14 @@ export function createChatsStorage(db: DB) {
       writeRow: () => PromiseLike<T>,
     ): Promise<T> {
       if (incoming === undefined && !rowHeldEntries) return writeRow();
-      return db.transaction(async () => {
+      let changed = false;
+      const result = await db.transaction(async () => {
         const [row] = await db.select({ metadata: chats.metadata }).from(chats).where(eq(chats.id, chatId));
-        await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
+        changed = await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
         return writeRow();
       });
+      if (changed) notifySummaryEntriesChanged(chatId);
+      return result;
     },
 
     async create(

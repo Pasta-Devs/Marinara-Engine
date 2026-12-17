@@ -15,7 +15,7 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
-const { startSummaryVectorAutosave, summaryVectorAutosaveSettled } =
+const { isSummaryVectorAutosavePending, startSummaryVectorAutosave, summaryVectorAutosaveSettled } =
   await import("../../../packages/server/src/services/generation/summary-vector-autosave.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -216,6 +216,16 @@ try {
     await summaryVectorAutosaveSettled(routed.id);
     assert.equal(providerInputs.splice(0).length, 1, "an edit embeds only the edited one");
     assert.equal(await rowsFor(routed.id), 2, "and drops the vectors of texts that are gone");
+    await assert.rejects(
+      chats.writeRowWithSummaryEntries(routed.id, [entry("e9", "Never saved.")], false, async () => {
+        throw new Error("row write failed");
+      }),
+    );
+    assert.equal(isSummaryVectorAutosavePending(routed.id), false, "a rolled-back save queues nothing");
+    await setEntries([entry("e1", "Ayla left town.", false)]);
+    await summaryVectorAutosaveSettled(routed.id);
+    assert.equal(await rowsFor(routed.id), 0, "with no enabled summaries left, their vectors go too");
+    assert.equal(providerInputs.length, 0);
     await chats.patchMetadata(routed.id, { semanticSummaryRetrievalEnabled: false });
     await setEntries([entry("e1", "Ayla left town."), entry("e6", "Dax waited.")]);
     await summaryVectorAutosaveSettled(routed.id);
