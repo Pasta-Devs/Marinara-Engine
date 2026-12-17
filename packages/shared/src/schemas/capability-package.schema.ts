@@ -1744,7 +1744,10 @@ const capabilityPackageManifestBaseSchema = z
 //        random), and `combat.threat.wildLevels` (the party levels the land spans, from where a game starts
 //        to its harshest reaches). Not a soft seam: an Engine that cannot read them refuses the whole
 //        ruleset file, so a ruleset that uses them declares 1.863. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 863 } as const);
+// 1.864: walking may cost an action (#10599): `combat.economy.movementCosts` names a per-turn budget that each
+//        purchase of up to a speed's worth of cells is paid from. Not a soft seam: an Engine that cannot read
+//        the key refuses the whole ruleset file, so a ruleset that uses it declares 1.864. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 864 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
