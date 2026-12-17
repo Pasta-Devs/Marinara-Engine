@@ -200,6 +200,7 @@ import {
   musicProviderForPlayerSource,
   normalizeMusicPlayerSource,
   type MusicPlayerSource,
+  trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
 import {
   createAgentFolderPackageFilename,
@@ -287,10 +288,6 @@ function normalizeLorebookBackfillChunkSize(value: unknown): number {
   const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(numeric)) return DEFAULT_LOREBOOK_BACKFILL_CHUNK_SIZE;
   return Math.max(1, Math.min(MAX_LOREBOOK_BACKFILL_CHUNK_SIZE, Math.trunc(numeric)));
-}
-
-function normalizeExternalMusicFolderInput(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 // Mirrors the server's buildSpotifyRedirectUri rule: Spotify only accepts
@@ -1398,7 +1395,7 @@ export function AgentEditor() {
         ),
       );
       setLocalCustomMusicExternalFolder(
-        normalizeExternalMusicFolderInput(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder),
+        trimmedStringOrEmpty(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder),
       );
       setLocalSpotifyClientId(typeof settings.spotifyClientId === "string" ? settings.spotifyClientId : "");
       setLocalSourceLorebookIds(normalizeStringArray(settings.sourceLorebookIds));
@@ -1565,9 +1562,7 @@ export function AgentEditor() {
         ),
       );
       setLocalCustomMusicExternalFolder(
-        normalizeExternalMusicFolderInput(
-          defaultSettings.customMusicExternalFolder ?? defaultSettings.localMusicExternalFolder,
-        ),
+        trimmedStringOrEmpty(defaultSettings.customMusicExternalFolder ?? defaultSettings.localMusicExternalFolder),
       );
       setLocalPrompt("");
     } else {
@@ -5789,9 +5784,7 @@ export function AgentEditor() {
                             setLocalCustomMusicExternalFolder(event.target.value);
                             markDirty();
                           }}
-                          onBlur={() =>
-                            setLocalCustomMusicExternalFolder((current) => normalizeExternalMusicFolderInput(current))
-                          }
+                          onBlur={() => setLocalCustomMusicExternalFolder((current) => trimmedStringOrEmpty(current))}
                           placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30"
                         />

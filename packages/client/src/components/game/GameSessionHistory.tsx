@@ -22,6 +22,7 @@ import { toastError } from "../../lib/error-text";
 import { AnimatedText } from "./AnimatedText";
 import { GameSetupSummary } from "./GameSetupSummary";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { recordOrEmpty } from "@marinara-engine/shared";
 
 function normalizeText(value: unknown, fallback = ""): string {
   if (typeof value === "string") {
@@ -43,10 +44,6 @@ function normalizeTextList(value: unknown): string[] {
     return trimmed ? [trimmed] : [];
   }
   return [];
-}
-
-function normalizeStatsSnapshot(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function deriveResumePointFallback(summary: string): string {
@@ -261,7 +258,7 @@ export function GameSessionHistory({
         characterMoments: normalizeTextList(raw.characterMoments),
         littleDetails: normalizeTextList(raw.littleDetails),
         npcUpdates: normalizeTextList(raw.npcUpdates),
-        statsSnapshot: normalizeStatsSnapshot(raw.statsSnapshot),
+        statsSnapshot: recordOrEmpty(raw.statsSnapshot),
         timestamp: normalizeText(raw.timestamp, new Date().toISOString()),
         nextSessionRequest: normalizeText(raw.nextSessionRequest) || null,
       } satisfies SessionSummary;
