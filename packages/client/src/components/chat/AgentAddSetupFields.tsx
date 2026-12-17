@@ -21,6 +21,7 @@ import {
   type MusicDjFolderResolution,
   type MusicDjFolderSource,
   type SpotifySourceType,
+  trimmedStringOrEmpty as normalizeCustomMusicExternalFolder,
 } from "@marinara-engine/shared";
 import {
   useKnowledgePageStatus,
@@ -173,9 +174,7 @@ export function normalizeCustomMusicSource(settings: Record<string, unknown>): C
   return source === "folder" ? "folder" : "game-assets";
 }
 
-export function normalizeCustomMusicExternalFolder(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
+export { normalizeCustomMusicExternalFolder };
 
 function normalizeHapticSensitivity(value: unknown): HapticFeedbackSensitivity {
   return value === "subtle" || value === "intense" ? value : "standard";

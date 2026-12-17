@@ -1,7 +1,13 @@
 import { useCallback, useRef } from "react";
 import { audioManager } from "../lib/game-audio";
 import { normalizeEchoChamberMessages } from "../lib/echo-chamber-queue";
-import { characterDataSchema, findChatPlayerCard, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import {
+  characterDataSchema,
+  findChatPlayerCard,
+  normalizeAvatarCrop,
+  type AvatarCrop,
+  trimmedStringOrNull,
+} from "@marinara-engine/shared";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { toast, type ExternalToast } from "sonner";
 import { api, ApiError, isPassiveStreamDisconnect, requestTimeoutSignal } from "../lib/api-client";
@@ -223,17 +229,13 @@ type AgentWarningToastData = {
   model?: unknown;
 };
 
-function readAgentWarningString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 function getAgentWarningToastKey(data: AgentWarningToastData | null, chatId: string, message: string): string {
-  const code = readAgentWarningString(data?.code) ?? "agent_warning";
+  const code = trimmedStringOrNull(data?.code) ?? "agent_warning";
 
   if (code === "default_agent_connection_active") {
     const connectionSignature =
-      readAgentWarningString(data?.connectionId) ?? readAgentWarningString(data?.connectionName) ?? "unknown";
-    const modelSignature = readAgentWarningString(data?.model) ?? "unknown";
+      trimmedStringOrNull(data?.connectionId) ?? trimmedStringOrNull(data?.connectionName) ?? "unknown";
+    const modelSignature = trimmedStringOrNull(data?.model) ?? "unknown";
     return `${chatId}:${code}:${connectionSignature}:${modelSignature}`;
   }
 

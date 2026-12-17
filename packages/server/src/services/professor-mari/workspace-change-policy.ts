@@ -3,7 +3,7 @@
 // and versions, the diff a review card shows, and what of a pending review the client sees. Nothing here reads a path
 // from the disk; workspace-change-review.service.ts does that and re-exports these.
 import type { MariDependencyInstallApproval, MariSensitiveFileApproval } from "@marinara-engine/shared";
-import { utf8ByteLength } from "@marinara-engine/shared";
+import { escapeRegExp, utf8ByteLength } from "@marinara-engine/shared";
 
 const MAX_REVIEW_DIFF_BYTES = 64_000;
 
@@ -116,7 +116,7 @@ export const fileSystemName = (segment = "") =>
     .replace(/:.*$/su, "")
     .replace(/[. ]+$/u, "");
 
-export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+export { escapeRegExp };
 const PACKAGE_CONTROL_NAME_PATTERN = [...PACKAGE_CONTROL_FILES].map(escapeRegExp).join("|");
 const ROOT_LAUNCHER_NAME_PATTERN = [...ROOT_LAUNCHER_FILES].map(escapeRegExp).join("|");
 // Mirrors workspacePathAccessPolicy's scoping: package-control names are

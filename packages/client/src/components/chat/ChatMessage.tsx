@@ -21,6 +21,7 @@ import {
   getRoleplayArtifacts,
   getRoleplayCommandContentOffset,
   type AvatarCrop,
+  trimmedStringOrNull,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { SystemMessage } from "./SystemMessage";
@@ -246,10 +247,6 @@ interface ChatMessageImageLightboxState {
   regenerate?: { messageId?: string };
 }
 
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function readPositiveNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -307,19 +304,19 @@ function buildAttachmentChatImage(
   index: number,
   message: Pick<Message, "chatId" | "createdAt" | "id">,
 ): ChatImage | null {
-  const url = readString(attachment.url) ?? readString(attachment.data);
+  const url = trimmedStringOrNull(attachment.url) ?? trimmedStringOrNull(attachment.data);
   if (!url) return null;
 
-  const id = readString(attachment.galleryId) ?? `${message.id}:attachment:${index}`;
-  const filename = readString(attachment.filename) ?? readString(attachment.name);
+  const id = trimmedStringOrNull(attachment.galleryId) ?? `${message.id}:attachment:${index}`;
+  const filename = trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name);
   return buildChatMessageImage({
     id,
     chatId: message.chatId,
     url,
-    prompt: readString(attachment.prompt),
-    filePath: readString(attachment.filePath) ?? filename,
-    provider: readString(attachment.provider),
-    model: readString(attachment.model),
+    prompt: trimmedStringOrNull(attachment.prompt),
+    filePath: trimmedStringOrNull(attachment.filePath) ?? filename,
+    provider: trimmedStringOrNull(attachment.provider),
+    model: trimmedStringOrNull(attachment.model),
     width: readPositiveNumber(attachment.width),
     height: readPositiveNumber(attachment.height),
     createdAt: message.createdAt,
@@ -2155,7 +2152,7 @@ export const ChatMessage = memo(function ChatMessage({
           id: `${message.id}:image:${url}`,
           chatId: message.chatId,
           url,
-          prompt: readString(prompt),
+          prompt: trimmedStringOrNull(prompt),
           createdAt: message.createdAt,
         }),
         alt: "Image",
@@ -2169,14 +2166,16 @@ export const ChatMessage = memo(function ChatMessage({
     (attachment: MessageImageAttachmentLike, index: number) => {
       const image = buildAttachmentChatImage(attachment, index, message);
       if (!image) return;
-      const alt = (readString(attachment.filename) ?? readString(attachment.name) ?? image.prompt) || "Gallery image";
+      const alt =
+        (trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name) ?? image.prompt) ||
+        "Gallery image";
       setImageLightbox({
         image,
         alt,
         pinEnabled: true,
         downloadEnabled: true,
         // Only generated images saved to the chat gallery can be regenerated (#7767).
-        ...(readString(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
+        ...(trimmedStringOrNull(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
       });
     },
     [message],

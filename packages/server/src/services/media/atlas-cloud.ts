@@ -1,6 +1,6 @@
 import { publicHttpsFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrNull as readString } from "../../utils/large-json.js";
 import { requestedImageTier } from "../image/image-sizing.js";
 import { readPositiveIntervalEnv } from "../../config/runtime-config.js";
 
@@ -28,10 +28,6 @@ const ATLAS_IMAGE_ASPECT_RATIOS = [
   ["3:2", 3 / 2],
   ["2:3", 2 / 3],
 ] as const;
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function unwrapPrediction(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) return {};

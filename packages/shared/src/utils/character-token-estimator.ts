@@ -1,5 +1,7 @@
 import type { CharacterBook, CharacterBookEntry, CharacterData, DepthPrompt } from "../types/character.js";
 import { estimateTextTokens } from "./token-estimator.js";
+import { recordOrEmpty } from "./json-record.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 type CharacterTokenData = Partial<Omit<CharacterData, "alternate_greetings" | "character_book" | "extensions">> & {
   alternate_greetings?: unknown;
@@ -19,16 +21,8 @@ const CARD_TEXT_FIELDS: Array<keyof CharacterData> = [
   "post_history_instructions",
 ];
 
-function asString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function collectString(value: unknown, output: string[]) {
-  const text = asString(value);
+  const text = trimmedStringOrEmpty(value);
   if (text) output.push(text);
 }
 
@@ -38,7 +32,7 @@ function collectStringArray(value: unknown, output: string[]) {
 }
 
 function collectDepthPrompt(value: unknown, output: string[]) {
-  const depthPrompt = asRecord(value) as Partial<DepthPrompt>;
+  const depthPrompt = recordOrEmpty(value) as Partial<DepthPrompt>;
   collectString(depthPrompt.prompt, output);
 }
 
@@ -51,13 +45,13 @@ function collectCharacterBookEntry(entry: Partial<CharacterBookEntry>, output: s
 }
 
 function collectCharacterBook(value: unknown, output: string[]) {
-  const book = asRecord(value) as Partial<CharacterBook>;
+  const book = recordOrEmpty(value) as Partial<CharacterBook>;
   collectString(book.name, output);
   collectString(book.description, output);
 
   if (!Array.isArray(book.entries)) return;
   for (const entry of book.entries) {
-    collectCharacterBookEntry(asRecord(entry) as Partial<CharacterBookEntry>, output);
+    collectCharacterBookEntry(recordOrEmpty(entry) as Partial<CharacterBookEntry>, output);
   }
 }
 
@@ -71,7 +65,7 @@ export function estimateCharacterCardTokens(data: CharacterTokenData): number {
 
   collectStringArray(data.alternate_greetings, textParts);
 
-  const extensions = asRecord(data.extensions);
+  const extensions = recordOrEmpty(data.extensions);
   collectString(extensions.backstory, textParts);
   collectString(extensions.appearance, textParts);
   collectString(extensions.world, textParts);

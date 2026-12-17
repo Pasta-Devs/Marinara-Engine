@@ -28,10 +28,7 @@ import { ResultTypeIcon } from "../command-center/ResultTypeIcon";
 import { isMariEditorOpen, openEditorAtField } from "../../hooks/use-mari-editor-fields";
 import { hasMariField, mariEditorKindForTable, mariFieldPath } from "../../lib/mari-editor-fields";
 import { useUIStore } from "../../stores/ui.store";
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
+import { recordOrNull } from "@marinara-engine/shared";
 
 function stringField(row: Record<string, unknown> | null, key: string): string {
   const value = row?.[key];
@@ -148,7 +145,7 @@ const VECTOR_KEYS = {
 /** A lorebook entry's kind at a glance (activation, vector state), changed or not. */
 function LorebookStatus({ change }: { change: MariDbRowChange }) {
   const { t: localizeUi } = useUiTranslation();
-  const row = asRecord(change.after) ?? asRecord(change.before);
+  const row = recordOrNull(change.after) ?? recordOrNull(change.before);
   const on = (value: unknown) => value === true || value === 1 || value === "true" || value === "1";
   const activation = on(row?.constant) ? "constant" : on(row?.selective) ? "selective" : "normal";
   return (
@@ -166,7 +163,9 @@ export function RecordFace({ change }: { change: MariDbRowChange }) {
   const character = change.table === "characters" ? buildCharacterPreviewModel(change.after ?? change.before) : null;
   // An agent shows its own artwork, as its omnibar row does.
   const agentImage =
-    change.table === "agent_configs" ? stringField(asRecord(change.after) ?? asRecord(change.before), "imagePath") : "";
+    change.table === "agent_configs"
+      ? stringField(recordOrNull(change.after) ?? recordOrNull(change.before), "imagePath")
+      : "";
   return (
     <ResultTypeIcon
       type={recordFaceResultType(change.table)}

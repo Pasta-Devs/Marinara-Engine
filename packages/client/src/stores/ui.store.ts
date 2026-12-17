@@ -33,6 +33,8 @@ import {
   type ScenePackageOrigin,
   normalizeMusicPlayerSource,
   type MusicPlayerSource as SharedMusicPlayerSource,
+  trimmedStringOrEmpty,
+  trimmedStringOrEmpty as normalizeChatWidgetColor,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -167,9 +169,7 @@ export function normalizeChatWidgetButtonSize(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(32, Math.min(96, Math.round(value))) : null;
 }
 
-export function normalizeChatWidgetColor(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
+export { normalizeChatWidgetColor };
 export type ConversationMessageStyle = "classic" | "bubble";
 export type ConversationAvatarShape = "circle" | "square";
 export type TrackerPanelSide = "left" | "right";
@@ -597,10 +597,6 @@ function normalizeAppAccentColor(value: unknown) {
 export function normalizeAppBackgroundColor(value: unknown) {
   const normalized = typeof value === "string" ? value.trim() : "";
   return DEFAULT_APP_BACKGROUNDS.has(normalized.toLowerCase()) ? "" : normalized;
-}
-
-function normalizeChatChromeTextColor(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 function clampImageDimension(value: number) {
@@ -4465,7 +4461,7 @@ export const useUIStore = create<UIState>()(
         setSceneOriginFocus: (origin) => set({ sceneOriginFocus: origin }),
         setChatFontColor: (v) => set({ chatFontColor: v }),
         setDefaultDialogueColor: (v) => set({ defaultDialogueColor: v }),
-        setChatChromeTextColor: (v) => set({ chatChromeTextColor: normalizeChatChromeTextColor(v) }),
+        setChatChromeTextColor: (v) => set({ chatChromeTextColor: trimmedStringOrEmpty(v) }),
         setChatFontOpacity: (v) => set({ chatFontOpacity: Math.max(0, Math.min(100, v)) }),
         setRoleplayReducedPaintEffects: (v) => set({ roleplayReducedPaintEffects: v }),
         setShowRoleplayThinkingInMessages: (v) =>
@@ -5457,7 +5453,7 @@ export const useUIStore = create<UIState>()(
         persisted.gameTextEffectsEnabled = persisted.gameTextEffectsEnabled !== false;
         persisted.defaultDialogueColor =
           typeof persisted.defaultDialogueColor === "string" ? persisted.defaultDialogueColor : "";
-        persisted.chatChromeTextColor = normalizeChatChromeTextColor(persisted.chatChromeTextColor);
+        persisted.chatChromeTextColor = trimmedStringOrEmpty(persisted.chatChromeTextColor);
         persisted.defaultRoleplayBackground = normalizeDefaultRoleplayBackground(persisted.defaultRoleplayBackground);
         delete persisted.trackerPanelWidth;
         // v103 -> v104: the three feature Model picks moved to the server; stage them for useMigrateFeatureModels.
