@@ -15,9 +15,7 @@
  *     line and the 1.139 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -26,22 +24,19 @@ import {
   parseSkillCheckTagBody,
   rollAgainstCheck,
   serializeResolvedSkillCheckTag,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-roll-against-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-roll-against");
 
 try {
   const [
     { buildSkillCheckRulesetContext, resolveSkillCheckWithContext, readRulesetDifficulty },
     { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
   ] = await Promise.all([
     import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
     import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   ]);
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
@@ -105,11 +100,6 @@ try {
         { label: "Hard", dc: -2 },
       ];
     });
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const refuses = (document: unknown, pattern: RegExp, why: string) => {
     const result = parseRulesetDefinition(document);
     assert.ok(!result.ok, `${why}: should have been refused`);
@@ -322,7 +312,5 @@ try {
     assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(139) as any, doc()) ?? "", gate);
   }
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

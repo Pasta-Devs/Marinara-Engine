@@ -16,9 +16,7 @@
  *   - Every import refusal, the published words the log prints, and the 1.43 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -45,24 +43,17 @@ import {
   type TacticalGrid,
   type TacticalTerrain,
 } from "../../../../packages/shared/src/index.js";
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-contests-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-contests");
 
 try {
-  const [
-    { getCapabilityPackageInstallIssue },
-    { rulesetCombatEventLine, rulesetCombatNames },
-    { rulesetOptionForecastText, RULESET_MENU_KINDS },
-  ] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
-    import("../../../../packages/client/src/lib/ruleset-combat-menu.js"),
-  ]);
+  const [{ rulesetCombatEventLine, rulesetCombatNames }, { rulesetOptionForecastText, RULESET_MENU_KINDS }] =
+    await Promise.all([
+      import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
+      import("../../../../packages/client/src/lib/ruleset-combat-menu.js"),
+    ]);
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
@@ -2268,9 +2259,5 @@ try {
 
   console.info("game ruleset combat contest regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }
