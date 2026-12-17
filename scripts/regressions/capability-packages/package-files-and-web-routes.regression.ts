@@ -1,0 +1,362 @@
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
+
+// #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
+// Response, instead of reaching for node:fs on DATA_DIR and Fastify.
+process.env.ADMIN_SECRET = "package-web-route-secret";
+process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
+
+const { capabilityPackageManifestSchema } =
+  await import("../../../packages/shared/src/schemas/capability-package.schema.js");
+const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.js");
+const { createCapabilityPackageFiles } =
+  await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
+const { registerCapabilityWebRoutes } =
+  await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
+const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireFromServer("fastify") as typeof import("fastify").default;
+
+const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
+const outside = join(scratch, "outside");
+mkdirSync(outside);
+writeFileSync(join(outside, "secret.txt"), "secret");
+let dataDirs = 0;
+const newDataDir = () => {
+  const dir = join(scratch, `data-${(dataDirs += 1)}`);
+  mkdirSync(dir);
+  return dir;
+};
+
+type Installed = Parameters<typeof createCapabilityPackageFiles>[0];
+function installed(id: string, options: { legacyDataFolders?: string[]; permissions?: string[] } = {}): Installed {
+  return {
+    id,
+    manifest: {
+      id,
+      name: id,
+      permissions: options.permissions ?? ["storage", "routes"],
+      legacyDataFolders: options.legacyDataFolders,
+    },
+  } as unknown as Installed;
+}
+
+function filesFor(dataDir: string, pkg: Installed, others: Installed[] = []) {
+  return createCapabilityPackageFiles(pkg, dataDir, async () => [pkg, ...others]);
+}
+
+const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null);
+// Folder links work without admin rights on Windows as junctions; elsewhere the type is ignored.
+const linkFolder = (target: string, path: string) => symlinkSync(target, path, "junction");
+
+try {
+  await runNamedCases([
+    {
+      name: "a package writes, reads, lists, moves and removes files in its own folder",
+      async run() {
+        const dataDir = newDataDir();
+        const files = filesFor(dataDir, installed("memory-pack"));
+        assert.equal(await files.read("missing.json"), null);
+        await files.write("notes/a.json", '{"a":1}');
+        await files.write("notes/b.bin", new Uint8Array([1, 2, 3]));
+        await files.append("log.jsonl", "one\n");
+        await files.append("log.jsonl", "two\n");
+        assert.equal(await files.readText("notes/a.json"), '{"a":1}');
+        assert.deepEqual([...((await files.read("notes/b.bin")) ?? [])], [1, 2, 3]);
+        assert.equal(await files.readText("log.jsonl"), "one\ntwo\n");
+        assert.equal(
+          readFileSync(join(dataDir, "package-data", "memory-pack", "notes", "a.json"), "utf8"),
+          '{"a":1}',
+          "the files live in data-folder/package-data/<package id>",
+        );
+        assert.deepEqual(
+          (await files.list()).map(({ path, kind, size }) => ({ path, kind, size })),
+          [
+            { path: "log.jsonl", kind: "file", size: 8 },
+            { path: "notes/a.json", kind: "file", size: 7 },
+            { path: "notes/b.bin", kind: "file", size: 3 },
+          ],
+        );
+        assert.deepEqual(
+          (await files.list("notes/a")).map((file) => file.path),
+          ["notes/a.json"],
+        );
+        const stat = await files.stat("notes/a.json");
+        assert.equal(stat?.kind, "file");
+        assert.ok(Number.isInteger(stat?.lastModified) && stat.lastModified > 0);
+        assert.equal((await files.stat("notes"))?.kind, "folder");
+        await files.move("notes/a.json", "archive/a.json");
+        assert.equal(await files.readText("archive/a.json"), '{"a":1}');
+        assert.equal(await files.stat("notes/a.json"), null);
+        assert.equal(await files.remove("notes"), true);
+        assert.equal(await files.remove("notes"), false);
+        assert.deepEqual(
+          (await files.list()).map((file) => file.path),
+          ["archive/a.json", "log.jsonl"],
+        );
+      },
+    },
+    {
+      name: "paths that leave the folder, name the Engine's records or pass through a link are refused",
+      async run() {
+        const dataDir = newDataDir();
+        const files = filesFor(dataDir, installed("memory-pack"));
+        for (const path of ["../escape.json", "/etc/passwd", "a/../../b", "a\\b", "C:/x", "", "a//b", ".marinara/x"]) {
+          await assert.rejects(() => files.write(path, "x"), /Package file path/u, `refuses ${JSON.stringify(path)}`);
+          await assert.rejects(() => files.read(path), /Package file path/u, `refuses reading ${JSON.stringify(path)}`);
+        }
+        await files.write("keep.txt", "kept");
+        linkFolder(outside, join(dataDir, "package-data", "memory-pack", "linked"));
+        await assert.rejects(() => files.read("linked/secret.txt"), /passes through a link/u);
+        await assert.rejects(() => files.write("linked/new.txt", "x"), /passes through a link/u);
+        await assert.rejects(() => files.remove("linked"), /passes through a link/u);
+        assert.equal(existsSync(join(outside, "new.txt")), false, "nothing is written through the link");
+        assert.deepEqual(
+          (await files.list()).map((file) => file.path),
+          ["keep.txt"],
+          "a listing never follows the link",
+        );
+      },
+    },
+    {
+      name: "serve answers with the file, a range, HEAD and 304, and 404 for a missing file",
+      async run() {
+        const files = filesFor(newDataDir(), installed("banner-pack"));
+        await files.write("clips/loop.mp4", "0123456789");
+        const url = "http://localhost/api/banner-pack/clips/loop.mp4";
+        const whole = await files.serve("clips/loop.mp4", new Request(url), { contentType: "video/mp4" });
+        assert.equal(whole.status, 200);
+        assert.equal(whole.headers.get("content-type"), "video/mp4");
+        assert.equal(whole.headers.get("x-content-type-options"), "nosniff");
+        assert.equal(await whole.text(), "0123456789");
+        const part = await files.serve("clips/loop.mp4", new Request(url, { headers: { range: "bytes=2-4" } }));
+        assert.equal(part.status, 206);
+        assert.equal(part.headers.get("content-range"), "bytes 2-4/10");
+        assert.equal(await part.text(), "234");
+        const head = await files.serve("clips/loop.mp4", new Request(url, { method: "HEAD" }));
+        assert.equal(head.headers.get("content-length"), "10");
+        assert.equal(head.body, null);
+        const etag = whole.headers.get("etag") ?? "";
+        const cached = await files.serve("clips/loop.mp4", new Request(url, { headers: { "if-none-match": etag } }));
+        assert.equal(cached.status, 304);
+        assert.equal((await files.serve("clips/none.mp4", new Request(url))).status, 404);
+      },
+    },
+    {
+      name: "api.files needs the storage permission",
+      async run() {
+        const files = filesFor(newDataDir(), installed("no-storage", { permissions: ["routes"] }));
+        await assert.rejects(() => files.write("a.txt", "x"), /"storage" permission/u);
+        await assert.rejects(() => files.list(), /"storage" permission/u);
+      },
+    },
+    {
+      name: "adoptLegacyFolder copies and checks every file once and keeps the old folder",
+      async run() {
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "long-term-memory");
+        mkdirSync(join(legacy, "vault", "characters"), { recursive: true });
+        mkdirSync(join(legacy, "empty"));
+        writeFileSync(join(legacy, "vault", "characters", "mira.json"), '{"name":"Mira"}');
+        writeFileSync(join(legacy, "events.jsonl"), "a\nb\n");
+        const old = new Date("2025-01-02T03:04:05.000Z");
+        utimesSync(join(legacy, "events.jsonl"), old, old);
+        linkFolder(outside, join(legacy, "link"));
+        const pkg = installed("long-term-memory", { legacyDataFolders: ["long-term-memory"] });
+        const files = filesFor(dataDir, pkg);
+
+        const first = await files.adoptLegacyFolder("long-term-memory");
+        assert.deepEqual(first, { status: "copied", files: 2, bytes: 19, skipped: ["link"] });
+        assert.equal(await files.readText("vault/characters/mira.json"), '{"name":"Mira"}');
+        assert.equal(await files.readText("events.jsonl"), "a\nb\n");
+        assert.equal((await files.stat("events.jsonl"))?.lastModified, old.getTime(), "the copy keeps its date");
+        assert.deepEqual(
+          (await files.list()).map((file) => file.path),
+          ["events.jsonl", "vault/characters/mira.json"],
+          "the record of the copy is not one of the package's files",
+        );
+        assert.equal(readFileSync(join(legacy, "events.jsonl"), "utf8"), "a\nb\n", "the old folder stays");
+
+        writeFileSync(join(legacy, "events.jsonl"), "changed later");
+        const second = await files.adoptLegacyFolder("long-term-memory");
+        assert.equal(second.status, "already-done");
+        assert.equal(second.files, 2);
+        assert.equal(await files.readText("events.jsonl"), "a\nb\n", "it runs once");
+
+        // A package that already keeps files and never had the old folder: nothing to copy, decided once.
+        const calls = filesFor(newDataDir(), installed("calls", { legacyDataFolders: ["call-sounds"] }));
+        await calls.write("sounds/ring.ogg", "ring");
+        assert.deepEqual(await calls.adoptLegacyFolder("call-sounds", { into: "sounds" }), {
+          status: "nothing-to-copy",
+          files: 0,
+          bytes: 0,
+          skipped: [],
+        });
+        assert.equal((await calls.adoptLegacyFolder("call-sounds", { into: "sounds" })).status, "already-done");
+        assert.equal(await calls.readText("sounds/ring.ogg"), "ring");
+      },
+    },
+    {
+      name: "adoptLegacyFolder refuses folders the package did not own",
+      async run() {
+        const dataDir = newDataDir();
+        mkdirSync(join(dataDir, "gallery", "quartermaster"), { recursive: true });
+        const pkg = installed("gacha-forge", {
+          legacyDataFolders: [
+            "capability-package-data/gacha-forge",
+            "capability-package-data/other-pack",
+            "gallery/quartermaster",
+            "long-term-memory",
+            "shared-checkpoints",
+          ],
+        });
+        const other = installed("other-pack", { legacyDataFolders: ["shared-checkpoints/old"] });
+        const files = filesFor(dataDir, pkg, [other]);
+        await assert.rejects(() => files.adoptLegacyFolder("not-declared"), /does not list it/u);
+        await assert.rejects(() => files.adoptLegacyFolder("long-term-memory"), /Engine data folder/u);
+        await assert.rejects(() => files.adoptLegacyFolder("gallery/quartermaster"), /Engine data folder/u);
+        await assert.rejects(
+          () => files.adoptLegacyFolder("capability-package-data/other-pack"),
+          /another package's folder/u,
+        );
+        await assert.rejects(() => files.adoptLegacyFolder("shared-checkpoints"), /other-pack lists it too/u);
+        assert.equal((await files.adoptLegacyFolder("capability-package-data/gacha-forge")).status, "nothing-to-copy");
+        const manifest = {
+          schemaVersion: 2,
+          id: "old-pack",
+          name: "Old",
+          version: "1.0.0",
+          engine: { min: "2.3.0", maxExclusive: "3.0.0" },
+          kind: ["agent"],
+          entrypoints: { server: "server.mjs" },
+          files: [{ path: "server.mjs", sha256: "0".repeat(64), bytes: 1 }],
+          permissions: ["storage"],
+          capabilityApi: { major: 1, minor: 865 },
+          builtAgainst: { engineVersion: "2.3.0", engineCommit: "a".repeat(40) },
+          legacyDataFolders: ["old-pack-data", "capability-package-data/old-pack"],
+        };
+        assert.deepEqual(capabilityPackageManifestSchema.parse(manifest).legacyDataFolders, manifest.legacyDataFolders);
+        assert.throws(
+          () => capabilityPackageManifestSchema.parse({ ...manifest, capabilityApi: { major: 1, minor: 864 } }),
+          /capabilityApi 1\.865/u,
+        );
+        for (const folder of ["../outside", ".hidden", "/abs", "a//b", "a\\b"]) {
+          assert.throws(
+            () => capabilityPackageManifestSchema.parse({ ...manifest, legacyDataFolders: [folder] }),
+            /path inside the data folder/u,
+            `the manifest refuses ${folder}`,
+          );
+        }
+      },
+    },
+    {
+      name: "a failed copy leaves no copy and no record, and a later call copies again",
+      async run() {
+        if (process.platform === "win32" || process.getuid?.() === 0) {
+          console.log("skip - an unreadable file needs POSIX permissions and a user other than root");
+          return;
+        }
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "slurp-checkpoints");
+        mkdirSync(legacy);
+        writeFileSync(join(legacy, "a.json"), "a");
+        writeFileSync(join(legacy, "b.json"), "b");
+        chmodSync(join(legacy, "b.json"), 0o000);
+        const files = filesFor(dataDir, installed("slurp2", { legacyDataFolders: ["slurp-checkpoints"] }));
+        try {
+          await assert.rejects(() => files.adoptLegacyFolder("slurp-checkpoints"));
+          const store = join(dataDir, "package-data", "slurp2");
+          assert.deepEqual(readdirSync(store), [".marinara"], "the partial copy is gone");
+          assert.equal(readFileSync(join(store, ".marinara", "legacy-folders.json"), "utf8"), "{}");
+          assert.equal(statSync(join(legacy, "a.json")).size, 1, "the old folder is untouched");
+        } finally {
+          chmodSync(join(legacy, "b.json"), 0o600);
+        }
+        assert.equal((await files.adoptLegacyFolder("slurp-checkpoints")).files, 2);
+      },
+    },
+    {
+      name: "a route on Request and Response answers through the Engine with its permission and sign-in checks",
+      async run() {
+        assert.ok(BACKUP_FOLDERS.includes("package-data"), "backups carry the packages' folders");
+        const app = Fastify();
+        try {
+          const pkg = installed("web-pack");
+          await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [
+              {
+                method: "POST",
+                path: "/echo/:name",
+                handler: async (request, { params }) =>
+                  Response.json({ name: params.name, body: await request.json(), query: new URL(request.url).search }),
+              },
+              {
+                method: "GET",
+                path: "/stream",
+                handler: () =>
+                  new Response(
+                    new ReadableStream({
+                      start(controller) {
+                        controller.enqueue(new TextEncoder().encode("part one, "));
+                        controller.enqueue(new TextEncoder().encode("part two"));
+                        controller.close();
+                      },
+                    }),
+                    { headers: { "content-type": "text/plain" } },
+                  ),
+              },
+            ],
+            { prefix: "/api/web-pack" },
+          );
+          await assert.rejects(
+            () =>
+              registerCapabilityWebRoutes(app, installed("no-routes", { permissions: ["storage"] }), [], {
+                prefix: "/api/no-routes",
+              }),
+            /routes permission/u,
+          );
+          await assert.rejects(
+            () => registerCapabilityWebRoutes(app, pkg, [], { prefix: "/api/elsewhere" }),
+            /must be under \/api\/web-pack/u,
+          );
+          await app.ready();
+          const headers = { "x-admin-secret": "package-web-route-secret" };
+          const unsigned = await app.inject({ method: "POST", url: "/api/web-pack/echo/mira", payload: { a: 1 } });
+          assert.equal(unsigned.statusCode, 403, "the Engine's sign-in check runs before the package");
+          const echo = await app.inject({
+            method: "POST",
+            url: "/api/web-pack/echo/mira?x=1",
+            headers,
+            payload: { a: 1 },
+          });
+          assert.equal(echo.statusCode, 200);
+          assert.deepEqual(echo.json(), { name: "mira", body: { a: 1 }, query: "?x=1" });
+          const streamed = await app.inject({ method: "GET", url: "/api/web-pack/stream", headers });
+          assert.equal(streamed.statusCode, 200);
+          assert.equal(streamed.body, "part one, part two");
+        } finally {
+          await app.close();
+        }
+      },
+    },
+  ]);
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

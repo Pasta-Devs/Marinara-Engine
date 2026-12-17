@@ -35,6 +35,7 @@ packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/http-client.ts
 packages/server/src/platform/local-music-folder.ts
 packages/server/src/platform/open-folder-in-file-manager.ts
+packages/server/src/platform/package-file-store.ts
 packages/server/src/platform/parameter-refusals-file.ts
 packages/server/src/platform/process.ts
 packages/server/src/platform/profile-import-staging.ts

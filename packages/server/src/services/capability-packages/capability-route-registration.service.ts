@@ -242,6 +242,127 @@ export async function registerCapabilityPrivilegedRoutes(
   };
 }
 
+/** A package route on standard Request and Response (Capability API 1.865). `path` takes `:name` parameters. */
+export type CapabilityWebRoute = {
+  method: RouteMethod;
+  path: string;
+  /** The largest request body in bytes; the Engine's own limit when left out. */
+  bodyLimit?: number;
+  handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
+};
+
+const ROUTE_METHODS: readonly RouteMethod[] = ["DELETE", "GET", "PATCH", "POST", "PUT"];
+
+function requestTooLarge() {
+  return Object.assign(new Error("Request body is too large"), {
+    statusCode: 413,
+    code: "FST_ERR_CTP_BODY_TOO_LARGE",
+  });
+}
+
+/** The body Fastify already read, or for multipart (whose parser reads nothing) the raw stream within `limit`. */
+function webRequestBody(request: FastifyRequest, limit: number): string | Uint8Array | ReadableStream | null {
+  if (request.method === "GET" || request.method === "HEAD") return null;
+  const body: unknown = request.body;
+  if (body === undefined) {
+    if (!(request as { isMultipart?: () => boolean }).isMultipart?.()) return null;
+    let received = 0;
+    return ReadableStream.from(request.raw).pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          if (received > limit) controller.error(requestTooLarge());
+          else controller.enqueue(chunk);
+        },
+      }),
+    );
+  }
+  if (typeof body === "string" || body instanceof Uint8Array) return body;
+  if (body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function") {
+    return ReadableStream.from(body as AsyncIterable<Uint8Array>);
+  }
+  return JSON.stringify(body);
+}
+
+function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    // The internal route token stays with the Engine; HTTP/2 pseudo-headers are not headers.
+    if (value === undefined || name.startsWith(":") || name === INTERNAL_ROUTE_HEADER) continue;
+    for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item);
+  }
+  const body = webRequestBody(request, request.routeOptions.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0);
+  // A parsed JSON body is sent on as new text, whose length may differ.
+  if (typeof body === "string" && typeof request.body !== "string") headers.delete("content-length");
+  let base = "http://localhost";
+  try {
+    base = new URL(`${request.protocol}://${request.host}`).origin;
+  } catch {
+    // An unusable Host header leaves the request its path and query.
+  }
+  // The handler's signal aborts when the client goes away before the answer is sent.
+  const abort = new AbortController();
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) abort.abort();
+  });
+  return new Request(new URL(request.url, base), {
+    method: request.method,
+    headers,
+    body,
+    signal: abort.signal,
+    duplex: "half",
+  } as RequestInit);
+}
+
+/**
+ * Registers routes written on standard Request and Response through registerCapabilityPrivilegedRoutes, so they get
+ * the same `routes` permission, /api/<package id> prefix, sign-in and admin checks, CSRF check, body limits and error
+ * handling. A JSON answer is sent as bytes so the Engine compresses it; any other body streams.
+ */
+export function registerCapabilityWebRoutes(
+  app: FastifyInstance,
+  installed: InstalledCapabilityPackage,
+  routes: readonly CapabilityWebRoute[],
+  options: { prefix: string },
+): Promise<Cleanup> {
+  return registerCapabilityPrivilegedRoutes(
+    app,
+    installed,
+    async (collector) => {
+      for (const route of routes) {
+        if (!ROUTE_METHODS.includes(route.method) || typeof route.handler !== "function") {
+          throw new Error(`Capability package ${installed.id} route ${route.method} ${route.path} is not a route`);
+        }
+        const register = collector[route.method.toLowerCase() as Lowercase<RouteMethod>] as unknown as (
+          path: string,
+          options: Record<string, unknown>,
+          handler: RouteHandlerMethod,
+        ) => void;
+        register(
+          route.path,
+          route.bodyLimit === undefined ? {} : { bodyLimit: route.bodyLimit },
+          async (request, reply) => {
+            const params = { ...(request.params as Record<string, string>) };
+            const response = await route.handler(toWebRequest(request, reply), { params });
+            if (!(response instanceof Response)) {
+              throw new Error(
+                `Capability package ${installed.id} route ${route.method} ${route.path} must return a Response`,
+              );
+            }
+            if (!response.body || !/^application\/json\b/iu.test(response.headers.get("content-type") ?? "")) {
+              return response;
+            }
+            reply.code(response.status);
+            for (const [name, value] of response.headers) reply.header(name, value);
+            return reply.send(new Uint8Array(await response.arrayBuffer()));
+          },
+        );
+      }
+    },
+    options,
+  );
+}
+
 export async function runCapabilityInternalRoute(
   app: FastifyInstance,
   packageId: string,
