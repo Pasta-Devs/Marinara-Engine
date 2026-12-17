@@ -135,6 +135,8 @@ async function ensureRoleplayContextCard(
     roleplayChat: ChatRow;
     sourceMessageId: string;
     sourceText: string;
+    /** Who wrote the source row: the model is told the player wrote it only when the player did. */
+    sourceRole: "user" | "assistant";
     /** Null for a text to everyone in the linked chat. */
     targetCharId: string | null;
     dedupePerTarget: boolean;
@@ -169,6 +171,7 @@ async function ensureRoleplayContextCard(
         sourceChatId: args.roleplayChat.id,
         sourceChatName: args.roleplayChat.name ?? null,
         sourceUserMessageId: args.sourceMessageId,
+        sourceRole: args.sourceRole,
       },
       ...(args.hiddenFromAICharacterIds?.length ? { hiddenFromAICharacterIds: args.hiddenFromAICharacterIds } : {}),
     },
@@ -314,6 +317,7 @@ export async function sendPersonaRoleplayDm(args: {
         roleplayChat,
         sourceMessageId: storySoFar!.id as string,
         sourceText: storyText,
+        sourceRole: "assistant",
         targetCharId: characterId,
         dedupePerTarget: isPrivate,
         hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(storySoFar!),
@@ -456,6 +460,7 @@ async function runRoleplayDmCommand(
       roleplayChat: { ...args.sourceChat, id: args.chatId },
       sourceMessageId: sourceUserMessage.id,
       sourceText: sourceUserText,
+      sourceRole: "user",
       targetCharId,
       dedupePerTarget,
       hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(sourceUserMessage),

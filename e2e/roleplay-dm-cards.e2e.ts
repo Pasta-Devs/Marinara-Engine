@@ -214,18 +214,22 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await expect(form).toHaveCount(0);
 
     const card = page.locator('[data-linked-chat-card="you-texted"]');
-    await expect(card).toContainText("You texted Raven");
+    await expect(card).toContainText("You texted Raven in Texts with Raven");
     await expect(card).toContainText("Running late, save me the window seat.");
     await expect(card).not.toContainText("[Text message from");
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("you-texted-dark.png"), animations: "disabled" });
     await openChat(page, roleplay.id, "light");
-    await expect(card).toContainText("You texted Raven");
+    await expect(card).toContainText("You texted Raven in Texts with Raven");
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("you-texted-light.png"), animations: "disabled" });
 
     await card.getByRole("button", { name: "Open chat" }).click();
     await expect(page.locator('[data-linked-chat-card="from-roleplay"]')).toContainText("From Night Market");
+    // The text itself carries a way back to the story, even when no story card is new (#10937).
+    await expect(page.locator('[data-linked-chat-card="texted-from-roleplay"]')).toContainText(
+      "Texted from Night Market",
+    );
     await expect(page.getByText("Running late, save me the window seat.").first()).toBeVisible();
     await page.screenshot({ path: info.outputPath("you-texted-conversation.png"), animations: "disabled" });
   } finally {

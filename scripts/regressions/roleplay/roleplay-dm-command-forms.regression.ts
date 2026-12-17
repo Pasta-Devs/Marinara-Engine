@@ -225,6 +225,7 @@ console.log("roleplay-dm-command-forms: ok");
     sourceChatId: "rp",
     sourceChatName: "Story clock test RP",
     sourceUserMessageId: "u1",
+    sourceRole: "user",
   });
   assert.equal(actions.at(-1)?.contextMessageId, rows[0]!.id);
   // A swipe of the same reply posts the DM again but not a second context row.

@@ -126,6 +126,7 @@ try {
     ],
   );
   assert.equal(extraOf(rows[0]!).roleplayDmContext.sourceChatName, "Café RP");
+  assert.equal(extraOf(rows[0]!).roleplayDmContext.sourceRole, "assistant", "the story reply is not the player's");
   assert.deepEqual(extraOf(rows[1]!).roleplayDmOrigin, {
     sourceChatId: roleplay.id,
     sourceMessageId: narration.id,
@@ -161,6 +162,25 @@ try {
     conversationPrompt,
   );
   assert.ok(!conversationPrompt.includes("[Text message from User to Raven]"), conversationPrompt);
+  // The story card names its author: the story, not the player (a narrator's dm quotes the player's own message).
+  assert.ok(conversationPrompt.includes("The story there: *The café is quiet."), conversationPrompt);
+  assert.ok(!conversationPrompt.includes("wrote there"), conversationPrompt);
+  const { roleplayDmContextPromptLine } =
+    await import("../../../packages/server/src/routes/generate/conversation-history-runtime.js");
+  const narratorCard = (sourceRole?: string) =>
+    roleplayDmContextPromptLine(
+      {
+        id: "card",
+        role: "system",
+        characterId: null,
+        content: "*I wave.*",
+        extra: { roleplayDmContext: { sourceChatName: "Café RP", ...(sourceRole ? { sourceRole } : {}) } },
+      } as never,
+      "Ylli",
+    );
+  assert.ok(narratorCard("user")?.includes("Ylli wrote there: *I wave.*"));
+  assert.ok(narratorCard()?.includes("Ylli wrote there: *I wave.*"), "rows from before sourceRole keep the wording");
+  assert.ok(narratorCard("assistant")?.includes("The story there: *I wave.*"));
 
   // The narrator reads the text in history on the next turn.
   const turn = await app.inject({
@@ -198,6 +218,19 @@ try {
     1,
     "the linked Conversation got nothing from the private texts",
   );
+
+  // A private thread reads its Roleplay like a linked chat does, read-only: recent story messages, no way to steer it.
+  const privateReply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: privateChat.id, forCharacterId: raven.id },
+  });
+  assert.equal(privateReply.statusCode, 200, privateReply.body);
+  const privatePrompt = prompts.at(-1)!;
+  assert.ok(privatePrompt.includes("Connected roleplay: Café RP"), privatePrompt);
+  assert.ok(privatePrompt.includes("Raven left an hour ago"), privatePrompt);
+  assert.ok(!privatePrompt.includes("<influence>"), "no influence instructions in a private thread");
+  assert.ok(!privatePrompt.includes("<note>"), "no note instructions in a private thread");
 
   // A story character who isn't in the linked Conversation couldn't answer there: their text goes to a private chat.
   const ylli = await characters.createPersona({ persona: { name: "Ylli", description: "The player." } });

@@ -123,7 +123,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { chatKeys, rememberRecentMessageContentEdit } from "../../hooks/use-chats";
+import { chatKeys, rememberRecentMessageContentEdit, useChats } from "../../hooks/use-chats";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -2335,6 +2335,8 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [characterMap],
   );
+  // Where a /dm text went is named from the chat list (#10937).
+  const { data: chatList } = useChats();
 
   const extra = useMemo(() => {
     if (!message.extra) return {};
@@ -4658,11 +4660,19 @@ export const ChatMessage = memo(function ChatMessage({
   // A text you sent from the story with /dm (#10937).
   const personaDm = isSystem && isRoleplay ? getRoleplayPersonaDm(extra) : null;
   if (personaDm) {
+    const targetChatName = chatList?.find((chat) => chat.id === personaDm.chatId)?.name?.trim();
+    const personaDmTitle = personaDm.private
+      ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
+      : personaDm.characterId === null
+        ? localizeUi("roleplay.linkedChat.youTexted", { name: targetChatName || personaDm.characterName })
+        : targetChatName
+          ? localizeUi("roleplay.linkedChat.youTextedIn", { name: personaDm.characterName, chat: targetChatName })
+          : localizeUi("roleplay.linkedChat.youTextedInLinked", { name: personaDm.characterName });
     return (
       <RoleplayDmContextCard
         kind="you-texted"
         sourceChatName={null}
-        title={localizeUi("roleplay.linkedChat.youTexted", { name: personaDm.characterName })}
+        title={personaDmTitle}
         icon={linkedChatAvatar(personaDm.characterId, personaDm.characterName, "mt-0.5 h-6 w-6")}
         openChatId={personaDm.chatId}
         text={readRoleplayPersonaDmText(message.content)}

@@ -4915,11 +4915,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
           }
 
+          // A private Roleplay DM thread has no link, but reads its Roleplay like a linked chat does, read-only: no
+          // influence or note instructions, so a private thread can't steer the story.
+          const dmOriginRoleplayId =
+            !chat.connectedChatId && typeof chatMeta.dmOriginChatId === "string" ? chatMeta.dmOriginChatId : null;
           const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
-              connectedChatId: roomPolicy ? null : chat.connectedChatId,
-              conversationCommandsEnabled,
+              connectedChatId: roomPolicy ? null : chat.connectedChatId || dmOriginRoleplayId,
+              conversationCommandsEnabled: conversationCommandsEnabled && !dmOriginRoleplayId,
               chatMeta,
               personaName,
               chats,
