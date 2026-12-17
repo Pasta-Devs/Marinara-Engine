@@ -41,8 +41,14 @@ import {
   readRulesetInventedItems,
   rowsFromCatalogEntry,
   rulesetCombatant,
+  refreshRulesetMovement,
+  rulesetCanWalk,
   rulesetCombatOptions,
   rulesetContestChance,
+  rulesetMovementCostBudget,
+  rulesetMovementPurchase,
+  rulesetMovementPurchasesAffordable,
+  rulesetWithPurchasedMovement,
   rulesetHitChance,
   rulesetHitChances,
   rulesetItemAttackSchema,
@@ -59,6 +65,7 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { rulesetSyncSpeeds } from "../../../../packages/shared/src/features/ruleset-combat/encounter.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-action-costs-"));
 const previousDataDir = process.env.DATA_DIR;
@@ -3346,6 +3353,8 @@ try {
           grants: { budget: "quick", standard: ["dash"] },
         });
         document.sheet.live.conditions.push({ id: "hastened", label: "Hastened" });
+        document.combat.conditions.push({ condition: "winged", effects: [], speeds: { fly: 50 } });
+        document.sheet.live.conditions.push({ id: "winged", label: "Winged" });
       });
     const costs = (edit: (document: Record<string, any>) => void) => {
       const document = walkingDocument();
@@ -3387,6 +3396,127 @@ try {
     assert.equal(gate(863, walkingDocument()), walkingIssue);
     assert.doesNotMatch(gate(864, walkingDocument()) ?? "", /1\.864/);
     assert.doesNotMatch(gate(863, walkingDocument({ movementCosts: false })) ?? "", /1\.864/);
+
+    // Pricing, turn start and speed changes.
+    {
+      const priced = accepted(walkingDocument());
+      const free = accepted(walkingDocument({ movementCosts: false }));
+      const fightOf = (rule: RulesetDefinition, speed = 25) => {
+        const state = createRulesetEncounter({
+          definition: rule,
+          seed: 1,
+          roller: () => 10,
+          combatants: [
+            { id: "hero", name: "Hero", side: "party", block: stats([swing("sword")], { speed }) },
+            { id: "dummy", name: "Dummy", side: "enemy", block: stats([swing("claw")]) },
+          ],
+          board: { grid: grid(20, 10), placements: { hero: { x: 2, y: 5 }, dummy: { x: 9, y: 5 } } },
+        });
+        state.order = ["hero", "dummy"];
+        state.turn = 0;
+        return state;
+      };
+      const walker = (rule: RulesetDefinition, speed?: number) => who(fightOf(rule, speed), "hero");
+
+      // A turn starts with the allowance known and none of it walkable; a second refresh changes nothing.
+      {
+        const state = fightOf(priced);
+        const hero = who(state, "hero");
+        assert.equal(hero.movement, 5);
+        assert.equal(hero.movementLeft, 0);
+        const refresh = () => refreshRulesetMovement(priced, priced.combat!, hero, state);
+        refresh();
+        refresh();
+        assert.equal(hero.movement, 5);
+        assert.equal(hero.movementLeft, 0);
+        assert.deepEqual(hero.modeLeft ?? {}, {});
+        const open = fightOf(free);
+        assert.equal(who(open, "hero").movementLeft, 5, "free walking is granted as before");
+        refreshRulesetMovement(free, free.combat!, who(open, "hero"), open);
+        assert.equal(who(open, "hero").movementLeft, 5);
+      }
+
+      // The price of a distance, in actions.
+      {
+        const hero = walker(priced);
+        const price = (cost: number, left?: number) => rulesetMovementPurchase(priced.combat!, hero, cost, left);
+        assert.equal(rulesetMovementCostBudget(priced.combat!), "action");
+        assert.equal(rulesetMovementCostBudget(free.combat!), undefined);
+        assert.deepEqual([price(4), price(8), price(15), price(16)], [1, 2, 3, undefined]);
+        assert.equal(price(3, 3), 0);
+        assert.equal(price(4, 3), 1);
+        assert.equal(rulesetMovementPurchasesAffordable(priced.combat!, hero), 3);
+        assert.equal(rulesetCanWalk(priced.combat!, hero), true);
+        hero.budgets.action = 0;
+        assert.equal(rulesetCanWalk(priced.combat!, hero), false);
+        assert.equal(price(1), undefined);
+        hero.movementLeft = 1;
+        assert.equal(rulesetCanWalk(priced.combat!, hero), true);
+
+        const still = walker(priced, 0);
+        assert.equal(rulesetMovementPurchase(priced.combat!, still, 1), undefined);
+        assert.equal(rulesetMovementPurchasesAffordable(priced.combat!, still), 0);
+        assert.equal(rulesetCanWalk(priced.combat!, still), false);
+
+        const easy = walker(free);
+        assert.equal(rulesetMovementPurchase(free.combat!, easy, 99), 0);
+        assert.equal(rulesetMovementPurchasesAffordable(free.combat!, easy), 0);
+      }
+
+      // Buying everything affordable for a look ahead, then putting it all back.
+      {
+        const state = fightOf(priced);
+        const hero = who(state, "hero");
+        hero.modeLeft = { fly: 1 } as never;
+        const seen = rulesetWithPurchasedMovement(priced, priced.combat!, hero, state, () => hero.movementLeft);
+        assert.equal(seen, 15);
+        assert.equal(hero.movementLeft, 0);
+        assert.deepEqual(hero.modeLeft, { fly: 1 });
+        assert.throws(() =>
+          rulesetWithPurchasedMovement(priced, priced.combat!, hero, state, () => {
+            throw new Error("stop");
+          }),
+        );
+        assert.equal(hero.movementLeft, 0);
+        assert.equal(hero.budgets.action, 3);
+        delete hero.modeLeft;
+        rulesetWithPurchasedMovement(priced, priced.combat!, hero, state, () => undefined);
+        assert.equal("modeLeft" in hero, false);
+        const open = fightOf(free);
+        assert.equal(
+          rulesetWithPurchasedMovement(
+            free,
+            free.combat!,
+            who(open, "hero"),
+            open,
+            () => who(open, "hero").movementLeft,
+          ),
+          5,
+        );
+      }
+
+      // A speed change mid-turn: nothing to add to before walking is bought; the difference after.
+      {
+        const state = fightOf(priced);
+        const hero = who(state, "hero");
+        hero.tracked.push({ condition: "winged", rounds: null } as never);
+        assert.deepEqual(rulesetSyncSpeeds(priced, state), ["hero"]);
+        assert.equal(hero.movement, 10);
+        assert.equal(hero.movementLeft, 0, "nothing to add to before walking is bought");
+
+        const midway = fightOf(priced);
+        who(midway, "hero").movementLeft = 2;
+        who(midway, "hero").tracked.push({ condition: "winged", rounds: null } as never);
+        rulesetSyncSpeeds(priced, midway);
+        assert.equal(who(midway, "hero").movement, 10);
+        assert.equal(who(midway, "hero").movementLeft, 7, "what is left grows by what the faster way adds");
+
+        const open = fightOf(free);
+        who(open, "hero").tracked.push({ condition: "winged", rounds: null } as never);
+        rulesetSyncSpeeds(free, open);
+        assert.equal(who(open, "hero").movementLeft, 10, "free walking grows by the same difference as before");
+      }
+    }
   }
 
   console.log("combat action costs: parse checks, the 1.856 gate, the attack penalty and action prices passed");
