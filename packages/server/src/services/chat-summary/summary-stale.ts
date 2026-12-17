@@ -205,9 +205,9 @@ export async function resummarizeSummaryEntry(
           hiddenMessageIds: current.hiddenMessageIds?.filter((id) => surviving.has(id)),
           sourceFingerprint: fingerprintSummaryMessages(selectedMessages),
           // Anything kept from before (notes with Private notes off, a title or timeframe the reply left out)
-          // may hold a hand edit, so the mark stays with it.
+          // may hold a hand edit, so the mark stays with it. An entry no check has stamped counts as marked.
           editedByHand:
-            current.editedByHand &&
+            (current.editedByHand || !current.sourceFingerprint) &&
             ((!privateNotesOn && current.privateNotes?.length) ||
               (!parsedSummary.title && current.title) ||
               (!parsedSummary.timeframe && current.timeframe))

@@ -406,17 +406,19 @@ try {
     "an entry from before tracking: Re-summarize asks first",
   );
   // One no check has stamped yet is the same: Re-summarize asks before the check, and Keep marks it like the check.
-  await chats.patchMetadata(
-    story.id,
-    (meta) => ({
-      summaryEntries: (meta.summaryEntries as StoredEntry[]).map((candidate) => {
-        if (candidate.id !== ending.id) return candidate;
-        const { sourceFingerprint: _print, editedByHand: _hand, ...unchecked } = candidate;
-        return unchecked;
+  const forgetTracking = (entryId: string) =>
+    chats.patchMetadata(
+      story.id,
+      (meta) => ({
+        summaryEntries: (meta.summaryEntries as StoredEntry[]).map((candidate) => {
+          if (candidate.id !== entryId) return candidate;
+          const { sourceFingerprint: _print, editedByHand: _hand, ...unchecked } = candidate;
+          return unchecked;
+        }),
       }),
-    }),
-    { withSummaryEntries: true },
-  );
+      { withSummaryEntries: true },
+    );
+  await forgetTracking(ending.id);
   const uncheckedRedo = await resummarize(ending.id);
   assert.deepEqual(
     [uncheckedRedo.statusCode, (uncheckedRedo.json() as { code?: string }).code],
@@ -425,6 +427,17 @@ try {
   );
   assert.equal((await storyPatch({ operation: "keep", entryId: ending.id })).statusCode, 200);
   assert.deepEqual(await storyEntry(ending.id), afterKeep, "Keep on a never-checked entry marks it as the check does");
+  // Rewritten after the user said yes, with a reply that leaves the title out: the old title stays, so does the mark.
+  await forgetTracking(ending.id);
+  reply = JSON.stringify({ summary: "Ending, written again." });
+  const uncheckedConfirmed = await resummarize(ending.id, true);
+  assert.equal(uncheckedConfirmed.statusCode, 200, uncheckedConfirmed.body);
+  const rewrittenEnding = await storyEntry(ending.id);
+  assert.deepEqual(
+    [rewrittenEnding?.content, rewrittenEnding?.title, rewrittenEnding?.editedByHand],
+    ["Ending, written again.", ending.title, true],
+    "a title kept from an unchecked entry may be a hand edit",
+  );
 
   // Re-summarize writes the entry again from its own messages, hidden ones included, in its place.
   await chats.updateMessageContent(lines[5]!, "Line 6, rewritten.");
