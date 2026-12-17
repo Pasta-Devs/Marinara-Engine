@@ -58,7 +58,7 @@ export type RoleplayDmThreadPrompt = {
   /** The player sent the first text, from the Roleplay (/dm). */
   fromUser?: boolean;
   roleplayName: string;
-  /** The thread can pass things on with <influence>: the Roleplay is the Conversation's linked chat. */
+  /** The thread can pass things on with <influence>: the Roleplay is its linked chat, or the one a private chat came from. */
   linked: boolean;
 };
 
@@ -87,7 +87,8 @@ export async function describeRoleplayDmThread(args: {
   return {
     characterName: thread.characterId ? await args.characterName(thread.characterId) : null,
     roleplayName: roleplay.name?.trim() || "the roleplay",
-    linked: roleplay === linked,
+    // A private DM chat passes things on to the Roleplay that opened it too (#10961).
+    linked: roleplay === linked || !linkedId,
     ...(thread.fromUser ? { fromUser: true } : {}),
   };
 }

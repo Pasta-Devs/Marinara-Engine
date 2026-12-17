@@ -6,6 +6,7 @@ import {
 } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
+import { storyChatIdOf } from "./story-link.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 type StoredMessage = {
@@ -27,6 +28,7 @@ export interface InfluenceLifecycleStore {
     id: string;
     mode?: string | null;
     connectedChatId?: string | null;
+    metadata?: unknown;
   } | null>;
   getMessage(id: string): Promise<StoredMessage | null>;
   getSwipes(messageId: string): Promise<Array<{ id: string; index: number; extra?: unknown }>>;
@@ -259,7 +261,8 @@ export async function removeInfluenceEverywhere(
 
   if (!localOnly && !targetChatId && sourceChatId) {
     const sourceChat = await chats.getById(sourceChatId);
-    if (typeof sourceChat?.connectedChatId === "string") targetChatId = sourceChat.connectedChatId;
+    // Its link, or for a private DM chat the Roleplay that opened it (#10961).
+    targetChatId = storyChatIdOf(sourceChat) ?? targetChatId;
   }
   if (!localOnly && !sourceChatId && targetChatId) {
     const targetChat = await chats.getById(targetChatId);
@@ -384,8 +387,8 @@ export async function deleteInfluenceForChat(
     let matchedMessageId: string | null = null;
     let matchedTargetChatId: string | null = null;
 
-    const connectedRow =
-      typeof chat.connectedChatId === "string" ? await chats.getInfluenceById(influenceId, chat.connectedChatId) : null;
+    const storyChatId = storyChatIdOf(chat);
+    const connectedRow = storyChatId ? await chats.getInfluenceById(influenceId, storyChatId) : null;
     const ownedConnectedRow = connectedRow && connectedRow.sourceChatId === chatId ? connectedRow : null;
 
     const hintMessageId = requestedSourceMessageId ?? ownedConnectedRow?.anchorMessageId ?? null;
@@ -436,7 +439,7 @@ export async function deleteInfluenceForChat(
       ownedRow !== null ||
       (!foreignRow &&
         matchedTargetChatId !== null &&
-        (chat.connectedChatId === matchedTargetChatId ||
+        (storyChatId === matchedTargetChatId ||
           (await targetCardBelongsToSource(chats, matchedTargetChatId, influenceId, chatId, matchedMessageId))));
 
     const result = await removeInfluenceEverywhere(chats, {
@@ -597,7 +600,8 @@ export async function cleanupDeletedMessagesInfluences(
 
     if (chat?.mode === "conversation" && message.role === "assistant") {
       const targetChatIds = new Set<string>(message.sentTargetChatIds ?? []);
-      if (typeof chat.connectedChatId === "string") targetChatIds.add(chat.connectedChatId);
+      const storyChatId = storyChatIdOf(chat);
+      if (storyChatId) targetChatIds.add(storyChatId);
       for (const sent of getConversationSentInfluences(extra)) {
         targetChatIds.add(sent.targetChatId);
       }
@@ -637,7 +641,8 @@ export async function cancelPendingInfluencesForRegeneratedMessage(
 ): Promise<{ cancelledCount: number; affectedChatIds: string[] }> {
   const sourceChat = await chats.getById(sourceChatId);
   const targetChatIds = new Set<string>();
-  if (typeof sourceChat?.connectedChatId === "string") targetChatIds.add(sourceChat.connectedChatId);
+  const storyChatId = storyChatIdOf(sourceChat);
+  if (storyChatId) targetChatIds.add(storyChatId);
 
   const message = await chats.getMessage(messageId);
   if (message) {

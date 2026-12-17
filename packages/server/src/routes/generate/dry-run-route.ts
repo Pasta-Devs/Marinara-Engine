@@ -2239,7 +2239,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
         chatId,
         connectedChatId: storyLink?.storyChatId ?? null,
-        conversationCommandsEnabled: conversationCommandsEnabled && storyLink?.kind !== "private",
+        storyKind: storyLink?.kind,
+        conversationCommandsEnabled,
         chatMeta,
         personaName,
         chats,

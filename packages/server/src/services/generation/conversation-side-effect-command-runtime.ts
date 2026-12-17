@@ -1,5 +1,6 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-import { getConversationSentInfluences, normalizeTextForMatch } from "@marinara-engine/shared";
+import { storyLinkOf } from "../conversation/story-link.js";
+import { getConversationSentInfluences, normalizeGroupChatMode, normalizeTextForMatch } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
 import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
@@ -20,9 +21,13 @@ type CharactersStore = {
 };
 
 type ChatsStore = {
-  getById(
-    id: string,
-  ): Promise<{ connectedChatId?: unknown; characterIds?: unknown; name?: unknown; mode?: unknown } | null>;
+  getById(id: string): Promise<{
+    connectedChatId?: unknown;
+    characterIds?: unknown;
+    name?: unknown;
+    mode?: unknown;
+    metadata?: unknown;
+  } | null>;
   /** Puts the influence's card in the Roleplay story. Optional for test stores. */
   createMessage?(input: {
     chatId: string;
@@ -206,16 +211,33 @@ async function handleMemoryCommand(
   );
 }
 
+/**
+ * Where a Conversation's `<influence>` and `<note>` go (#10961): its linked chat, or for a private "DM with X" chat the
+ * Roleplay that opened it. Null when it has neither, or when a private chat's Roleplay is gone.
+ */
+async function storyTargetOf(
+  args: Parameters<typeof handleConversationSideEffectCommand>[0],
+): Promise<{ chat: Awaited<ReturnType<ChatsStore["getById"]>>; targetId: string } | null> {
+  const freshChat = await args.chats.getById(args.chatId);
+  const link = storyLinkOf(freshChat ? { ...freshChat, mode: "conversation" } : null);
+  if (!link) return null;
+  if (link.kind === "private") {
+    const roleplay = await args.chats.getById(link.storyChatId);
+    if (roleplay?.mode !== "roleplay") return null;
+  }
+  return { chat: freshChat, targetId: link.storyChatId };
+}
+
 async function handleInfluenceCommand(
   command: InfluenceCommand,
   args: Parameters<typeof handleConversationSideEffectCommand>[0],
 ): Promise<void> {
-  const freshChat = await args.chats.getById(args.chatId);
-  const connectedId = typeof freshChat?.connectedChatId === "string" ? freshChat.connectedChatId : null;
-  if (!connectedId) {
+  const story = await storyTargetOf(args);
+  if (!story) {
     logger.warn("[commands] Influence command used but no connected chat");
     return;
   }
+  const { chat: freshChat, targetId: connectedId } = story;
 
   const influenceContent = stripConversationPromptTimestamps(command.content);
   if (!influenceContent) return;
@@ -231,7 +253,11 @@ async function handleInfluenceCommand(
     // Its card stands in the story from now on, under the reply it follows (#10825). The model gets the influence
     // from the reply that uses it, so the row stays out of the prompt.
     try {
-      const sender = args.characterId ? await args.chars.getById(args.characterId) : null;
+      // A Merged group chat's texts are the whole chat's: its card names the chat, not the one who replied (#10961).
+      const merged =
+        parseIdList(freshChat?.characterIds).length > 1 &&
+        normalizeGroupChatMode(parseRecord(freshChat?.metadata)?.groupChatMode) !== "individual";
+      const sender = args.characterId && !merged ? await args.chars.getById(args.characterId) : null;
       const senderName = sender ? parseRecord(sender.data)?.name : null;
       await args.chats.createMessage({
         chatId: connectedId,
@@ -283,12 +309,12 @@ async function handleNoteCommand(
   command: NoteCommand,
   args: Parameters<typeof handleConversationSideEffectCommand>[0],
 ): Promise<void> {
-  const freshChat = await args.chats.getById(args.chatId);
-  const connectedId = typeof freshChat?.connectedChatId === "string" ? freshChat.connectedChatId : null;
-  if (!connectedId) {
+  const story = await storyTargetOf(args);
+  if (!story) {
     logger.warn("[commands] Note command used but no connected chat");
     return;
   }
+  const connectedId = story.targetId;
 
   const noteContent = stripConversationPromptTimestamps(command.content);
   if (!noteContent) return;

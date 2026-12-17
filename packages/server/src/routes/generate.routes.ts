@@ -4935,8 +4935,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
               connectedChatId: storyLink?.storyChatId ?? null,
-              // A private thread reads its Roleplay read-only: no influence or note instructions.
-              conversationCommandsEnabled: conversationCommandsEnabled && storyLink?.kind !== "private",
+              storyKind: storyLink?.kind,
+              conversationCommandsEnabled,
               chatMeta,
               personaName,
               chats,

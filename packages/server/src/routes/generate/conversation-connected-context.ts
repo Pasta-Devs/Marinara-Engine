@@ -83,6 +83,8 @@ export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
   connectedChatId: unknown;
+  /** `private`: a "DM with X" chat reading the Roleplay that opened it (#10961). Its texts are always in the story. */
+  storyKind?: "linked" | "private";
   conversationCommandsEnabled: boolean;
   chatMeta: Record<string, unknown>;
   personaName: string;
@@ -163,13 +165,14 @@ export async function resolveConversationConnectedChatContext(args: {
         `Recent messages from that roleplay are provided so you can naturally reference or discuss events happening there.`,
       ];
       const inWorld =
-        !!args.chatId &&
-        roleplayLinkIsInWorld(connectedChat, {
-          id: args.chatId,
-          mode: "conversation",
-          connectedChatId: args.connectedChatId as string,
-          metadata: args.chatMeta,
-        });
+        args.storyKind === "private" ||
+        (!!args.chatId &&
+          roleplayLinkIsInWorld(connectedChat, {
+            id: args.chatId,
+            mode: "conversation",
+            connectedChatId: args.connectedChatId as string,
+            metadata: args.chatMeta,
+          }));
       if (connectedInfluenceCommandEnabled && inWorld) {
         // In-world (#10825): these texts are part of the story, so an influence passes on what the characters there
         // should know or do because of them, not out-of-character steering.

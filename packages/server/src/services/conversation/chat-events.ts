@@ -22,6 +22,7 @@ import {
   parseExtra,
 } from "../../routes/generate/generate-route-utils.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { parseChatCharacterIdsForDm } from "../generation/roleplay-dm-utils.js";
 
 /** One line of another chat's history. `speaker` null: an event sentence, not something someone said. */
 export type ChatEvent = { messageId: string | null; speaker: string | null; text: string };
@@ -54,15 +55,6 @@ function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-function idList(value: unknown): string[] {
-  try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 /** A cached `ChatInfo` lookup over a chats store. */
 export function chatInfoLookup(getChat: (id: string) => Promise<{ name?: unknown; characterIds?: unknown } | null>) {
   const cache = new Map<string, Promise<ChatInfo | null>>();
@@ -73,7 +65,7 @@ export function chatInfoLookup(getChat: (id: string) => Promise<{ name?: unknown
         chat
           ? {
               name: typeof chat.name === "string" && chat.name.trim() ? chat.name : null,
-              characterIds: idList(chat.characterIds),
+              characterIds: parseChatCharacterIdsForDm(chat.characterIds),
             }
           : null,
       );
@@ -185,7 +177,7 @@ export async function chatEventReaderOf(
   chat: { id: string; characterIds?: unknown },
   characterName: (characterId: string) => string | null | Promise<string | null>,
 ): Promise<ChatEventReader> {
-  const ids = idList(chat.characterIds);
+  const ids = parseChatCharacterIdsForDm(chat.characterIds);
   const names = new Set<string>();
   for (const id of ids) {
     const name = await characterName(id);
