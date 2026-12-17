@@ -475,8 +475,16 @@ export async function syncPersonaDmReplyCard(
     const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
     return card?.chatId === args.chatId && card.personaDmMessageId === text.id;
   });
-  const characterId = typeof next.characterId === "string" && next.characterId ? next.characterId : null;
-  const characterName = (characterId ? await args.characterName(characterId) : null) ?? textCard.characterName;
+  // A Merged group chat answers in one row that holds every speaker, so its card names the chat, like its influence
+  // card (#10961).
+  const conversation = await chats.getById(args.chatId);
+  const merged =
+    parseChatCharacterIdsForDm(conversation?.characterIds).length > 1 &&
+    normalizeGroupChatMode(parseExtra(conversation?.metadata).groupChatMode) !== "individual";
+  const characterId = !merged && typeof next.characterId === "string" && next.characterId ? next.characterId : null;
+  const characterName = merged
+    ? conversation?.name?.trim() || textCard.characterName
+    : ((characterId ? await args.characterName(characterId) : null) ?? textCard.characterName);
   const content = formatRoleplayDmReplyText(characterName, args.personaName, reply);
   const card = {
     roleplayDmReply: {

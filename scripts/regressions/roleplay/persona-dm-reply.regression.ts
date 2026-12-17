@@ -12,12 +12,13 @@ const { roleplayRowEvent, chatInfoLookup } =
   await import("../../../packages/server/src/services/conversation/chat-events.js");
 
 type Row = { id: string; role: string; characterId?: string | null; content: string; extra?: Record<string, unknown> };
-const chatRows: Record<string, { id: string; name: string; mode: string; characterIds: string[] }> = {
-  rp: { id: "rp", name: "Story", mode: "roleplay", characterIds: [] },
-  "raven-dm": { id: "raven-dm", name: "DM with Raven", mode: "conversation", characterIds: ["raven"] },
-  galchat: { id: "galchat", name: "GalChat", mode: "conversation", characterIds: ["jessica", "raven"] },
-  other: { id: "other", name: "Other", mode: "conversation", characterIds: ["jessica"] },
-};
+const chatRows: Record<string, { id: string; name: string; mode: string; characterIds: string[]; metadata?: unknown }> =
+  {
+    rp: { id: "rp", name: "Story", mode: "roleplay", characterIds: [] },
+    "raven-dm": { id: "raven-dm", name: "DM with Raven", mode: "conversation", characterIds: ["raven"] },
+    galchat: { id: "galchat", name: "GalChat", mode: "conversation", characterIds: ["jessica", "raven"] },
+    other: { id: "other", name: "Other", mode: "conversation", characterIds: ["jessica"] },
+  };
 const messages: Record<string, Row[]> = {
   rp: [
     { id: "n1", role: "assistant", content: "Rain on the window." },
@@ -157,6 +158,41 @@ assert.deepEqual(await roleplayRowEvent(card, context("galchat")), {
   speaker: null,
   text: 'Raven texted back Ylli privately: "give me ten minutes."',
 });
+
+// A Merged group chat answers in one row with every speaker, so the card names the chat and no single sender.
+Object.assign(chatRows.galchat!, { metadata: { groupChatMode: "merged" } });
+messages.galchat = [
+  {
+    id: "g-text",
+    role: "user",
+    content: "@Raven you up?",
+    extra: { roleplayDmOrigin: { sourceChatId: "rp", fromPersona: true } },
+  },
+  { id: "g-reply", role: "assistant", characterId: "jessica", content: "Raven: yeah\nJessica: we're all up" },
+];
+messages.rp!.push({
+  id: "you-texted-galchat",
+  role: "system",
+  content: "[Text message from Ylli to Raven]\nyou up?\n[End of text message]",
+  extra: {
+    roleplayPersonaDm: { chatId: "galchat", messageId: "g-text", characterId: "raven", characterName: "Raven" },
+  },
+});
+assert.deepEqual(
+  await syncPersonaDmReplyCard(chats, {
+    chatId: "galchat",
+    replyMessageId: "g-reply",
+    personaName: "Ylli",
+    characterName: async () => "Jessica",
+  }),
+  { roleplayChatId: "rp" },
+);
+const groupCard = messages.rp!.find(
+  (row) => (row.extra?.roleplayDmReply as { chatId?: string })?.chatId === "galchat",
+)!;
+assert.equal((groupCard.extra!.roleplayDmReply as { characterName: string }).characterName, "GalChat");
+assert.equal((groupCard.extra!.roleplayDmReply as { characterId: unknown }).characterId, null);
+assert.match(groupCard.content, /^\[Text message from GalChat to Ylli\]/);
 
 // Two characters called Raven: the one with another id never sees this Raven's texts by name.
 const twin = {
