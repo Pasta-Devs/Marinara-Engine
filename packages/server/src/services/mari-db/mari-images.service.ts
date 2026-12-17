@@ -14,6 +14,7 @@ import {
   type ImageStyleProfileSettings,
   type NovelAiEditMode,
   type SceneIllustrationCharacterPrompt,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { flushDB } from "../../db/connection.js";
@@ -484,10 +485,6 @@ const NEGATION_PREFIX = /^(?:avoid|no|without|exclude|do not include|don't inclu
 // Commas, semicolons, line breaks and sentence ends. Wider than the compiler, which breaks a sentence only before
 // a negation ("garden. avoid hat"); a finer split only makes each tag easier to find in the final prompt.
 const PROMPT_TAG_SEPARATOR = /[,;\n]+|(?<=[.!?])\s+/;
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * The tags Mari wrote that the style left out of the final prompt (#9338). A tag counts as kept when it appears in the

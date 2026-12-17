@@ -4,6 +4,7 @@ import {
   stripMacroComments,
   type AgentContext,
   type SceneIllustrationCharacterPrompt,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import { normalizeAvatarLookupName } from "../game/npc-avatar-utils.js";
 import { normalizeIllustratorAppearance, type IllustratorReferenceResolution } from "./illustrator-references.js";
@@ -20,10 +21,6 @@ export const NOVELAI_V5_MAX_CHARACTER_PROMPTS = 22;
 const NOVELAI_CHARACTER_PROMPT_MODEL =
   /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i;
 const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i;
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 function promptText(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
@@ -92,14 +89,14 @@ export function sanitizeCharacterPrompts(
 
   for (const rawEntry of value) {
     if (candidates.length >= limit) break;
-    const entry = asRecord(rawEntry);
+    const entry = recordOrEmpty(rawEntry);
     const name = matchCharacterPromptName(entry.name, characters);
     const prompt = promptText(entry.prompt);
     if (!name || !prompt) continue;
     if (seen.has(name)) continue;
     seen.add(name);
 
-    const rawPosition = asRecord(entry.position);
+    const rawPosition = recordOrEmpty(entry.position);
     const hasPosition = rawPosition.x != null || rawPosition.y != null;
     candidates.push({
       name,

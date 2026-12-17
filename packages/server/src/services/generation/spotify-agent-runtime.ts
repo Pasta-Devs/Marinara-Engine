@@ -1,6 +1,7 @@
 import type { AgentContext, AgentResult } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../agents/agent-pipeline.js";
 import { normalizeAgentContextSize } from "../agents/agent-executor.js";
+import { recordOrNull } from "@marinara-engine/shared";
 
 export type SpotifyRuntimeAgent = ResolvedAgent & {
   __spotifyToolCalls?: Set<string>;
@@ -58,10 +59,6 @@ function readSpotifyTrackNames(data: unknown): string[] {
     (typeof record.trackName === "string" ? [record.trackName] : null) ||
     [];
   return raw.filter((name): name is string => typeof name === "string" && name.trim().length > 0);
-}
-
-function readSpotifyRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function readSpotifyCandidateTracks(data: unknown): SpotifyRuntimeTrack[] {
@@ -206,7 +203,7 @@ function getSpotifyConstraintRecord(context: AgentContext): Record<string, unkno
 }
 
 function getSpotifyCurrentPlaybackRecord(context: AgentContext): Record<string, unknown> | null {
-  return readSpotifyRecord(context.memory._spotifyDjCurrentPlayback);
+  return recordOrNull(context.memory._spotifyDjCurrentPlayback);
 }
 
 function spotifyComparableText(value: string): string {
@@ -235,14 +232,14 @@ function spotifyCurrentPlaybackMatchesConfiguredSource(context: AgentContext): b
   if (sourceType === "playlist") {
     const playlistId = readSpotifyStringField(constraints, "playlistId");
     if (!playlistId || playlistId === "liked") return false;
-    const playbackContext = readSpotifyRecord(playback.context);
+    const playbackContext = recordOrNull(playback.context);
     const contextUri = readSpotifyStringField(playbackContext, "uri");
     return contextUri === `spotify:playlist:${playlistId}`;
   }
 
   const artist = readSpotifyStringField(constraints, "artist");
   if (!artist) return false;
-  const track = readSpotifyRecord(playback.track);
+  const track = recordOrNull(playback.track);
   const currentArtist = readSpotifyStringField(track, "artist");
   return currentArtist
     .split(",")

@@ -48,6 +48,7 @@ import {
   chatPlayerCardId,
   withoutScheduleRunState,
   base64ByteLength,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -587,10 +588,6 @@ function parseConversationCallClipKind(value: string): ConversationCallCharacter
   return CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.includes(value as ConversationCallCharacterVideoClipKind)
     ? (value as ConversationCallCharacterVideoClipKind)
     : null;
-}
-
-function parseRouteRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function isRouteTrimSecondValue(value: unknown): value is number | null | undefined {
@@ -2950,7 +2947,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         if (!card) return notFound(reply, door.notFound);
 
         const cardName = readCharacterDisplayName(card.data, label);
-        const body = parseRouteRecord(req.body);
+        const body = recordOrEmpty(req.body);
         const { trimStartSeconds, trimEndSeconds } = body;
         if (!isRouteTrimSecondValue(trimStartSeconds) || !isRouteTrimSecondValue(trimEndSeconds)) {
           return reply.status(400).send({ error: "Clip trim values must be numbers, null, or omitted" });

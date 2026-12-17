@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import type { GameState, PlayerStats } from "@marinara-engine/shared";
 import { ApiError, api } from "../lib/api-client";
+import { readStoredJson, removeStoredValue, writeStoredJson } from "../lib/stored-settings";
 import { useGameStateStore } from "../stores/game-state.store";
 import { isJsonRecord } from "@marinara-engine/shared";
 
@@ -143,31 +144,17 @@ function validateStoredPatchEntry(value: unknown): [string, QueuedGameStatePatch
 
 function persistPendingPatches() {
   if (typeof window === "undefined") return;
-  try {
-    const entries = Array.from(durablePatches.entries()).filter(([, queued]) => Object.keys(queued.fields).length > 0);
-    if (entries.length === 0) {
-      window.localStorage.removeItem(PATCH_QUEUE_STORAGE_KEY);
-      return;
-    }
-    window.localStorage.setItem(PATCH_QUEUE_STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-    // Best effort only. The active in-memory queue remains authoritative.
-  }
+  // Best effort only. The active in-memory queue remains authoritative.
+  const entries = Array.from(durablePatches.entries()).filter(([, queued]) => Object.keys(queued.fields).length > 0);
+  if (entries.length === 0) removeStoredValue(PATCH_QUEUE_STORAGE_KEY);
+  else writeStoredJson(PATCH_QUEUE_STORAGE_KEY, entries);
 }
 
 function restorePendingPatchesFromStorage() {
   if (restoredStoredPatches || typeof window === "undefined") return;
   restoredStoredPatches = true;
 
-  let parsed: unknown;
-  try {
-    const raw = window.localStorage.getItem(PATCH_QUEUE_STORAGE_KEY);
-    if (!raw) return;
-    parsed = JSON.parse(raw);
-  } catch {
-    return;
-  }
-
+  const parsed = readStoredJson(PATCH_QUEUE_STORAGE_KEY);
   if (!Array.isArray(parsed)) return;
   for (const rawEntry of parsed) {
     const entry = validateStoredPatchEntry(rawEntry);

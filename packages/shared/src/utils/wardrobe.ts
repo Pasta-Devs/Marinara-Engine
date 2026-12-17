@@ -12,6 +12,7 @@ import { testKeyword } from "./lorebook-keyword-matching.js";
 import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "../schemas/lorebook.schema.js";
 import type { LorebookEntryImage } from "../types/lorebook.js";
 import type { AvatarCrop } from "../types/avatar-crop.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 /** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
 export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
@@ -27,10 +28,6 @@ function record(value: unknown): Record<string, unknown> {
     }
   }
   return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 /** Joins tag lists or prose pieces with a comma, skipping empty ones. */
@@ -183,7 +180,7 @@ export interface ActiveWardrobe {
  * Appearance and its default stay, plus the Form's line.
  */
 export function wardrobeFormReplacesAppearance(form: Pick<WardrobeItem, "prose"> | null | undefined): boolean {
-  return !!form && text(form.prose).length > 0;
+  return !!form && trimmedStringOrEmpty(form.prose).length > 0;
 }
 
 export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | null | undefined): ActiveWardrobe {
@@ -208,7 +205,11 @@ export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | nu
 export function wardrobeItemFullText(
   item: Pick<WardrobeItem, "prose" | "description" | "imageTags" | "imageTagsEnabled">,
 ): string {
-  return text(item.prose) || text(item.description) || (item.imageTagsEnabled === true ? text(item.imageTags) : "");
+  return (
+    trimmedStringOrEmpty(item.prose) ||
+    trimmedStringOrEmpty(item.description) ||
+    (item.imageTagsEnabled === true ? trimmedStringOrEmpty(item.imageTags) : "")
+  );
 }
 
 /**
@@ -219,7 +220,9 @@ export function wardrobeItemShortText(
   item: Pick<WardrobeItem, "prose" | "description" | "imageTags" | "imageTagsEnabled">,
 ): string {
   const full =
-    text(item.description) || text(item.prose) || (item.imageTagsEnabled === true ? text(item.imageTags) : "");
+    trimmedStringOrEmpty(item.description) ||
+    trimmedStringOrEmpty(item.prose) ||
+    (item.imageTagsEnabled === true ? trimmedStringOrEmpty(item.imageTags) : "");
   return full.length > WARDROBE_ITEM_DESCRIPTION_MAX
     ? `${cutWardrobeText(full, WARDROBE_ITEM_DESCRIPTION_MAX).trimEnd()}…`
     : full;
@@ -231,8 +234,8 @@ export function wardrobeItemShortText(
  * Nothing at all without both.
  */
 function wardrobeItemLine(label: "Outfit" | "Form", item: Pick<WardrobeItem, "name" | "prose">): string {
-  const prose = text(item.prose);
-  const name = text(item.name);
+  const prose = trimmedStringOrEmpty(item.prose);
+  const name = trimmedStringOrEmpty(item.name);
   if (!prose) return name ? `Current ${label.toLowerCase()}: ${name}` : "";
   return name ? `${label} (${name}): ${prose}` : `${label}: ${prose}`;
 }
@@ -283,19 +286,19 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   if (!form && !outfit) return data;
   const spriteLink = wardrobeSpriteLink({ form, outfit });
 
-  let appearance = text(extensions.appearance) || text(data.appearance);
+  let appearance = trimmedStringOrEmpty(extensions.appearance) || trimmedStringOrEmpty(data.appearance);
   let tagsOn = extensions.imageAppearanceEnabled === true;
-  let tags = text(extensions.imageAppearance);
-  let negative = text(extensions.imageNegativeTags);
+  let tags = trimmedStringOrEmpty(extensions.imageAppearance);
+  let negative = trimmedStringOrEmpty(extensions.imageNegativeTags);
 
   if (form) {
     const formLine = wardrobeFormLine({ name: form.name, prose: wardrobeItemFullText(form) });
     // A Form with no prose is the card's look plus its line (its description or tags, else its name), never no look.
     appearance = wardrobeFormReplacesAppearance(form) ? formLine : [appearance, formLine].filter(Boolean).join("\n\n");
-    if (text(form.prose) || itemTagsOn(form)) {
+    if (trimmedStringOrEmpty(form.prose) || itemTagsOn(form)) {
       tagsOn = itemTagsOn(form);
-      tags = tagsOn ? text(form.imageTags) : "";
-      negative = tagsOn ? text(form.imageNegativeTags) : "";
+      tags = tagsOn ? trimmedStringOrEmpty(form.imageTags) : "";
+      negative = tagsOn ? trimmedStringOrEmpty(form.imageNegativeTags) : "";
     }
   }
 
@@ -310,10 +313,12 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
       .join("\n\n");
     const outfitOn = itemTagsOn(outfit);
     if (tagsOn && tags) {
-      outfitTags = trimTagSeparators((outfitOn && text(outfit.imageTags)) || text(outfit.prose));
+      outfitTags = trimTagSeparators(
+        (outfitOn && trimmedStringOrEmpty(outfit.imageTags)) || trimmedStringOrEmpty(outfit.prose),
+      );
       tags = joinTags(tags, outfitTags);
     }
-    const outfitNegative = outfitOn ? text(outfit.imageNegativeTags) : "";
+    const outfitNegative = outfitOn ? trimmedStringOrEmpty(outfit.imageNegativeTags) : "";
     if (outfitNegative) {
       negative = joinTags(tagsOn ? negative : "", outfitNegative);
       // Negatives only count under the checkmark. Ticking it with empty tags keeps the prose fallback.
@@ -385,21 +390,23 @@ export function wardrobeOutfitChoices(
   wornFormId: string | null;
 } {
   const extensions = record(record(data).extensions);
-  const items = normalizeWardrobeItems(extensions.wardrobe).filter((item) => text(item.name));
+  const items = normalizeWardrobeItems(extensions.wardrobe).filter((item) => trimmedStringOrEmpty(item.name));
   const choices = (mode: WardrobeItem["mode"]) =>
     items
       .filter((item) => item.mode === mode)
       .map((item) => {
         const description =
-          text(item.description) || text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+          trimmedStringOrEmpty(item.description) ||
+          trimmedStringOrEmpty(item.prose) ||
+          (itemTagsOn(item) ? trimmedStringOrEmpty(item.imageTags) : "");
         return {
           id: item.id,
-          name: text(item.name),
+          name: trimmedStringOrEmpty(item.name),
           description: description.length > maxLength ? `${description.slice(0, maxLength).trimEnd()}…` : description,
         };
       });
   const worn = (slot: "outfit" | "form", list: WardrobeOutfitChoice[]) => {
-    const id = text(record(record(extensions.wardrobeActive)[slot]).id);
+    const id = trimmedStringOrEmpty(record(record(extensions.wardrobeActive)[slot]).id);
     return id && list.some((choice) => choice.id === id) ? id : null;
   };
   const outfits = choices("outfit");
@@ -430,7 +437,7 @@ export function wardrobePictureMarks(data: unknown): { formPaths: string[]; outf
 export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
-  return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+  return wardrobeOutfitLine({ name: trimmedStringOrEmpty(outfit.name), prose: trimmedStringOrEmpty(outfit.prose) });
 }
 
 /** One worn item's reference pictures, as `activeWardrobeReferenceImages` returns them. */
@@ -464,7 +471,7 @@ export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceI
   for (const mode of ["transformation", "outfit"] as const) {
     const item = record(mode === "transformation" ? active.form : active.outfit);
     const images = readActiveImages(item);
-    if (images.length) result.push({ mode, name: text(item.name), images });
+    if (images.length) result.push({ mode, name: trimmedStringOrEmpty(item.name), images });
   }
   return result;
 }
@@ -479,22 +486,24 @@ export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceI
  */
 export function currentWardrobeLines(name: string, data: unknown): string[] {
   const active = record(record(record(data).extensions).wardrobeActive);
-  const who = text(name) || "The character";
+  const who = trimmedStringOrEmpty(name) || "The character";
   const lines: string[] = [];
   const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
   // A sentence, the name quoted, not an `Outfit (Name)` label.
   const line = (verb: string, kind: "form" | "outfit", item: Record<string, unknown>) => {
-    const itemName = text(item.name);
+    const itemName = trimmedStringOrEmpty(item.name);
     // `description` is the projection's short text; a hand-made `wardrobeActive` may carry prose only.
-    const short = text(item.description) || wardrobeItemShortText({ prose: text(item.prose) });
+    const short =
+      trimmedStringOrEmpty(item.description) || wardrobeItemShortText({ prose: trimmedStringOrEmpty(item.prose) });
     const label = itemName ? `the "${itemName}" ${kind}` : kind === "form" ? "a form" : "an outfit";
     return `${who} ${verb} ${short ? `${label}: ${sentence(short)}` : `${label}.`}`;
   };
   const form = record(active.form);
-  if (text(form.name) || text(form.description)) lines.push(line("has taken", "form", form));
+  if (trimmedStringOrEmpty(form.name) || trimmedStringOrEmpty(form.description))
+    lines.push(line("has taken", "form", form));
   const outfit = record(active.outfit);
   // The soft default (#10170) is the usual look, already in Appearance: no reminder to keep wearing it.
-  if (outfit.default !== true && (text(outfit.name) || text(outfit.description))) {
+  if (outfit.default !== true && (trimmedStringOrEmpty(outfit.name) || trimmedStringOrEmpty(outfit.description))) {
     lines.push(line("is wearing", "outfit", outfit));
   }
   return lines;
@@ -520,9 +529,11 @@ export const WARDROBE_TRIGGER_MAX = 3;
 export function wardrobeTriggerCandidates(data: unknown): WardrobeTriggerCandidate[] {
   const extensions = record(record(data).extensions);
   const active = record(extensions.wardrobeActive);
-  const worn = new Set([text(record(active.outfit).id), text(record(active.form).id)].filter(Boolean));
+  const worn = new Set(
+    [trimmedStringOrEmpty(record(active.outfit).id), trimmedStringOrEmpty(record(active.form).id)].filter(Boolean),
+  );
   return normalizeWardrobeItems(extensions.wardrobe).flatMap((item) => {
-    const name = text(item.name);
+    const name = trimmedStringOrEmpty(item.name);
     if (!name || worn.has(item.id) || !item.triggerTags?.length) return [];
     const kind = item.mode === "transformation" ? ("form" as const) : ("outfit" as const);
     return [{ kind, name, description: wardrobeItemShortText(item), keys: item.triggerTags }];
@@ -553,7 +564,7 @@ export function matchWardrobeTriggers(
  * matched. Outfits first, then Forms, each under its own line.
  */
 export function wardrobeHintBlock(name: string, matched: readonly WardrobeTriggerCandidate[]): string {
-  const who = text(name) || "The character";
+  const who = trimmedStringOrEmpty(name) || "The character";
   const item = ({ name: itemName, description }: WardrobeTriggerCandidate) =>
     description ? `- ${itemName}: ${description}` : `- ${itemName}`;
   const outfits = matched.filter((candidate) => candidate.kind !== "form");
@@ -591,7 +602,7 @@ export function wardrobeLinkedSpriteFolderIds(data: unknown): string[] {
 /** The sprite link of a card projected by `applyCardWardrobe`, or null. Resolve it against the sprite catalog. */
 export function activeWardrobeSpriteLink(data: unknown): WardrobeSpriteLink | null {
   const active = record(record(record(data).extensions).wardrobeActive);
-  const folderId = text(active.spriteFolderId);
+  const folderId = trimmedStringOrEmpty(active.spriteFolderId);
   return folderId ? { folderId, locked: active.spriteFolderLocked === true } : null;
 }
 
@@ -648,8 +659,8 @@ export function chatWardrobeAvatar(
 /** The worn outfit's name and the tag segment it appended to the card's image tags, or null. */
 export function activeWardrobeOutfitTags(data: unknown): { name: string; tags: string } | null {
   const outfit = record(record(record(record(data).extensions).wardrobeActive).outfit);
-  const tags = text(outfit.tags);
-  return tags ? { name: text(outfit.name), tags } : null;
+  const tags = trimmedStringOrEmpty(outfit.tags);
+  return tags ? { name: trimmedStringOrEmpty(outfit.name), tags } : null;
 }
 
 /**
@@ -675,10 +686,14 @@ export function splitWardrobeOutfit(
   };
   // The image override reaches the writer with whitespace runs collapsed; compare tags the same way.
   const collapse = (value: string) => value.trim().replace(/\s+/g, " ");
-  const tags = collapse(text(outfit?.tags));
+  const tags = collapse(trimmedStringOrEmpty(outfit?.tags));
   const tagBase = cut(collapse(appearance), tags);
-  if (tagBase) return { appearance: tagBase, outfit: wardrobeOutfitLine({ name: text(outfit?.name), prose: tags }) };
-  const line = text(outfitLine);
+  if (tagBase)
+    return {
+      appearance: tagBase,
+      outfit: wardrobeOutfitLine({ name: trimmedStringOrEmpty(outfit?.name), prose: tags }),
+    };
+  const line = trimmedStringOrEmpty(outfitLine);
   const proseBase = cut(appearance.trim(), line);
   if (proseBase) return { appearance: proseBase, outfit: line };
   return { appearance, outfit: "" };

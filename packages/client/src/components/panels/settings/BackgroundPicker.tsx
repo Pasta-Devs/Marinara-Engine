@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
+import { readStoredText, writeStoredText } from "../../../lib/stored-settings";
 import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
@@ -92,11 +93,7 @@ type BackgroundLibraryItem = {
 const SHOW_VERSIONS_KEY = "marinara.backgrounds.showVersions";
 
 function readShowVersions(): boolean {
-  try {
-    return localStorage.getItem(SHOW_VERSIONS_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText(SHOW_VERSIONS_KEY) === "1";
 }
 
 type BackgroundLibraryFolder = {
@@ -349,11 +346,7 @@ export function BackgroundPicker({
   const [showVersions, setShowVersionsState] = useState(readShowVersions);
   const setShowVersions = useCallback((on: boolean) => {
     setShowVersionsState(on);
-    try {
-      localStorage.setItem(SHOW_VERSIONS_KEY, on ? "1" : "0");
-    } catch {
-      /* only a convenience */
-    }
+    writeStoredText(SHOW_VERSIONS_KEY, on ? "1" : "0");
   }, []);
   const [sort, setSort] = useState<BackgroundLibrarySort>("name-asc");
   const [sourceFilter, setSourceFilter] = useState<"all" | "user" | "game_asset" | "characters">("all");

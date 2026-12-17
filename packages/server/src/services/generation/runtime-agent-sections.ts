@@ -4,6 +4,7 @@ import {
   isAgentAvailableInChatMode,
   nameToXmlTag,
   type ChatMode,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import { COMMITTED_TRACKER_AGENT_TYPES } from "./committed-tracker-context.js";
 import type { AgentInjection } from "../agents/agent-pipeline.js";
@@ -239,8 +240,4 @@ function isEmptyPromptWrapper(content: string): boolean {
       .slice(1)
       .every((line) => !line.trim())
   );
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
