@@ -523,7 +523,10 @@ async function runRoleplayDmCommand(
     parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
     (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
   // `to` is new with #10937, so it refuses a stranger with or without a (possibly stale) link: no legacy to keep.
-  if (command.to === "private" && !inStoryCast) {
+  // A stale link (the Conversation was relinked elsewhere) is no licence for a stranger's private thread either.
+  const staleLink =
+    !linkedRow && typeof args.sourceChat.connectedChatId === "string" && !!args.sourceChat.connectedChatId;
+  if ((command.to === "private" || staleLink) && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");
   }
   if (linkedConversationId && command.to !== "private") {
