@@ -81,13 +81,22 @@ export function packageFilePathSegments(path: string): string[] {
       throw invalidPath(path, 'must use "/" between names and contain no empty, ".", "..", "\\" or ":" parts');
     }
   }
-  if (segments[0] === ENGINE_FOLDER) throw invalidPath(path, "names the Engine's own folder");
+  // Windows and macOS take ".MARINARA" for the same folder.
+  if (segments[0]?.toLowerCase() === ENGINE_FOLDER) throw invalidPath(path, "names the Engine's own folder");
   return segments;
 }
 
 function isMissing(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | null)?.code;
   return code === "ENOENT" || code === "ENOTDIR";
+}
+
+/** The names in `folder`, none when it does not exist. */
+function namesIn(folder: string): Promise<string[]> {
+  return readdir(folder).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return [];
+    throw error;
+  });
 }
 
 async function lstatOrNull(path: string): Promise<Stats | null> {
@@ -178,16 +187,12 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
 
   /** Whether `destination` holds anything, the Engine's own folder aside. */
   async function holdsFiles(destination: string): Promise<boolean> {
-    const entries = await readdir(destination).catch((error: unknown) => {
-      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return [];
-      throw error;
-    });
-    return entries.some((name) => destination !== root || name !== ENGINE_FOLDER);
+    return (await namesIn(destination)).some((name) => destination !== root || name !== ENGINE_FOLDER);
   }
 
   async function clear(destination: string): Promise<void> {
     if (destination !== root) return rm(destination, { recursive: true, force: true });
-    for (const name of await readdir(root).catch(() => [] as string[])) {
+    for (const name of await namesIn(root)) {
       if (name !== ENGINE_FOLDER) await rm(join(root, name), { recursive: true, force: true });
     }
   }
@@ -231,6 +236,8 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     try {
       const skipped: string[] = [];
       const sources = await walkFiles(join(dataDir, ...sourceSegments), "", skipped);
+      // Refuse, before copying, a file api.files could not reach afterwards, such as "a:b" or a top ".marinara".
+      for (const source of sources) packageFilePathSegments(into ? `${into}/${source.path}` : source.path);
       let bytes = 0;
       for (const source of sources) {
         const data = await readNoFollow(source.absolute);
@@ -314,41 +321,56 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       return stats ? info(path, stats) : null;
     },
     async serve(path, request, options = {}) {
-      const { absolute, stats } = await locate(path);
-      if (!stats?.isFile()) return new Response(null, { status: 404 });
-      const plan = planFileAnswer(
-        {
-          ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
-          ifModifiedSince: request.headers.get("if-modified-since") ?? undefined,
-          ifRange: request.headers.get("if-range") ?? undefined,
-          range: request.headers.get("range") ?? undefined,
-        },
-        stats.size,
-        stats.mtimeMs,
-      );
-      const headers = new Headers({
-        "Cache-Control": options.cacheControl ?? "private, max-age=0",
-        ETag: plan.etag,
-        "Last-Modified": plan.lastModified,
-        // A stored file opened on its own must not run as a page of the Engine's origin.
-        "Content-Security-Policy": "sandbox; default-src 'none'",
-        "X-Content-Type-Options": "nosniff",
+      const { absolute, stats: found } = await locate(path);
+      if (!found?.isFile()) return new Response(null, { status: 404 });
+      // The headers come from the file this handle sends, so a write that replaces it meanwhile cannot mix two files.
+      const handle = await open(absolute, constants.O_RDONLY | NO_FOLLOW).catch((error: unknown) => {
+        if (isMissing(error)) return null;
+        throw error;
       });
-      if (plan.notModified) return new Response(null, { status: 304, headers });
-      headers.set("Content-Type", options.contentType ?? "application/octet-stream");
-      headers.set("Accept-Ranges", "bytes");
-      if (plan.range === "unsatisfiable") {
-        headers.set("Content-Range", `bytes */${stats.size}`);
-        return new Response(null, { status: 416, headers });
+      if (!handle) return new Response(null, { status: 404 });
+      let streaming = false;
+      try {
+        const stats = await handle.stat();
+        if (!stats.isFile()) return new Response(null, { status: 404 });
+        const plan = planFileAnswer(
+          {
+            ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
+            ifModifiedSince: request.headers.get("if-modified-since") ?? undefined,
+            ifRange: request.headers.get("if-range") ?? undefined,
+            range: request.headers.get("range") ?? undefined,
+          },
+          stats.size,
+          stats.mtimeMs,
+        );
+        const headers = new Headers({
+          "Cache-Control": options.cacheControl ?? "private, max-age=0",
+          ETag: plan.etag,
+          "Last-Modified": plan.lastModified,
+          // A stored file opened on its own must not run as a page of the Engine's origin.
+          "Content-Security-Policy": "sandbox; default-src 'none'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        if (plan.notModified) return new Response(null, { status: 304, headers });
+        headers.set("Content-Type", options.contentType ?? "application/octet-stream");
+        headers.set("Accept-Ranges", "bytes");
+        if (plan.range === "unsatisfiable") {
+          headers.set("Content-Range", `bytes */${stats.size}`);
+          return new Response(null, { status: 416, headers });
+        }
+        const start = plan.range?.start ?? 0;
+        const end = plan.range?.end ?? stats.size - 1;
+        headers.set("Content-Length", String(stats.size === 0 ? 0 : end - start + 1));
+        const status = plan.range ? 206 : 200;
+        if (plan.range) headers.set("Content-Range", `bytes ${start}-${end}/${stats.size}`);
+        if (request.method === "HEAD" || stats.size === 0) return new Response(null, { status, headers });
+        // The stream closes the handle when it ends or fails.
+        const body = ReadableStream.from(handle.createReadStream({ start, end }));
+        streaming = true;
+        return new Response(body, { status, headers });
+      } finally {
+        if (!streaming) await handle.close();
       }
-      const start = plan.range?.start ?? 0;
-      const end = plan.range?.end ?? stats.size - 1;
-      headers.set("Content-Length", String(stats.size === 0 ? 0 : end - start + 1));
-      const status = plan.range ? 206 : 200;
-      if (plan.range) headers.set("Content-Range", `bytes ${start}-${end}/${stats.size}`);
-      if (request.method === "HEAD" || stats.size === 0) return new Response(null, { status, headers });
-      const handle = await open(absolute, constants.O_RDONLY | NO_FOLLOW);
-      return new Response(ReadableStream.from(handle.createReadStream({ start, end })), { status, headers });
     },
     adoptLegacyFolder(folder, into = "") {
       const previous = adoptionQueues.get(root) ?? Promise.resolve();

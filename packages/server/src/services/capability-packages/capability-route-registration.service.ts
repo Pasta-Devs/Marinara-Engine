@@ -282,7 +282,11 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
       }),
     );
   }
-  if (typeof body === "string" || body instanceof Uint8Array) return body;
+  if (body instanceof Uint8Array) return body;
+  // Fastify's JSON parser turns the JSON text "\"hi\"" into the string hi, which goes on as JSON again.
+  if (typeof body === "string" && !/^\s*application\/json\s*(?:;|$)/iu.test(request.headers["content-type"] ?? "")) {
+    return body;
+  }
   if (body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function") {
     return streamFrom(body as AsyncIterable<Uint8Array>);
   }
@@ -298,7 +302,7 @@ function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
   }
   const body = webRequestBody(request, request.routeOptions.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0);
   // A parsed JSON body is sent on as new text, whose length may differ.
-  if (typeof body === "string" && typeof request.body !== "string") headers.delete("content-length");
+  if (typeof body === "string" && body !== request.body) headers.delete("content-length");
   let base = "http://localhost";
   try {
     base = new URL(`${request.protocol}://${request.host}`).origin;

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -23,6 +24,10 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 // Response, instead of reaching for node:fs on DATA_DIR and Fastify.
 process.env.ADMIN_SECRET = "package-web-route-secret";
 process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
+const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
+// The package runtime reads installed packages from the Engine's data folder.
+process.env.DATA_DIR = join(scratch, "engine");
+process.env.LOG_LEVEL = "silent";
 
 const { capabilityPackageManifestSchema } =
   await import("../../../packages/shared/src/schemas/capability-package.schema.js");
@@ -31,10 +36,11 @@ const { createCapabilityPackageFiles } =
   await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
 const { registerCapabilityWebRoutes } =
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
+const { capabilityModuleRuntime } =
+  await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireFromServer("fastify") as typeof import("fastify").default;
 
-const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
 const outside = join(scratch, "outside");
 mkdirSync(outside);
 writeFileSync(join(outside, "secret.txt"), "secret");
@@ -65,6 +71,24 @@ function filesFor(dataDir: string, pkg: Installed, others: Installed[] = []) {
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null);
 // Folder links work without admin rights on Windows as junctions; elsewhere the type is ignored.
 const linkFolder = (target: string, path: string) => symlinkSync(target, path, "junction");
+/** Runs `run` while the node:fs/promises function `name` is replaced, as the store's own imports see it. */
+async function withFsReplaced<Name extends "open" | "readdir" | "utimes">(
+  name: Name,
+  replacement: (original: (typeof fsPromises)[Name], ...args: unknown[]) => unknown,
+  run: () => Promise<void>,
+) {
+  const original = fsPromises[name];
+  // Async, so a failure arrives as a rejected promise, as the real function's does.
+  const replaced = mock.method(fsPromises, name, (async (...args: unknown[]) =>
+    replacement(original, ...args)) as never);
+  syncBuiltinESMExports();
+  try {
+    await run();
+  } finally {
+    replaced.mock.restore();
+    syncBuiltinESMExports();
+  }
+}
 
 try {
   await runNamedCases([
@@ -118,7 +142,17 @@ try {
       async run() {
         const dataDir = newDataDir();
         const files = filesFor(dataDir, installed("memory-pack"));
-        for (const path of ["../escape.json", "/etc/passwd", "a/../../b", "a\\b", "C:/x", "", "a//b", ".marinara/x"]) {
+        for (const path of [
+          "../escape.json",
+          "/etc/passwd",
+          "a/../../b",
+          "a\\b",
+          "C:/x",
+          "",
+          "a//b",
+          ".marinara/x",
+          ".MARINARA/x",
+        ]) {
           await assert.rejects(() => files.write(path, "x"), /Package file path/u, `refuses ${JSON.stringify(path)}`);
           await assert.rejects(() => files.read(path), /Package file path/u, `refuses reading ${JSON.stringify(path)}`);
         }
@@ -138,7 +172,8 @@ try {
     {
       name: "serve answers with the file, a range, HEAD and 304, and 404 for a missing file",
       async run() {
-        const files = filesFor(newDataDir(), installed("banner-pack"));
+        const dataDir = newDataDir();
+        const files = filesFor(dataDir, installed("banner-pack"));
         await files.write("clips/loop.mp4", "0123456789");
         const url = "http://localhost/api/banner-pack/clips/loop.mp4";
         const whole = await files.serve("clips/loop.mp4", new Request(url), { contentType: "video/mp4" });
@@ -157,6 +192,19 @@ try {
         const cached = await files.serve("clips/loop.mp4", new Request(url, { headers: { "if-none-match": etag } }));
         assert.equal(cached.status, 304);
         assert.equal((await files.serve("clips/none.mp4", new Request(url))).status, 404);
+        // A write that replaces the file after the path checks: the headers describe the bytes that are sent.
+        await withFsReplaced(
+          "open",
+          (original, ...args) => {
+            writeFileSync(join(dataDir, "package-data", "banner-pack", "clips", "loop.mp4"), "abc");
+            return Reflect.apply(original, fsPromises, args);
+          },
+          async () => {
+            const replaced = await files.serve("clips/loop.mp4", new Request(url));
+            assert.equal(replaced.headers.get("content-length"), "3");
+            assert.equal(await replaced.text(), "abc");
+          },
+        );
       },
     },
     {
@@ -225,6 +273,9 @@ try {
             "gallery/quartermaster",
             "long-term-memory",
             "shared-checkpoints",
+            "Gallery/quartermaster",
+            "Capability-Package-Data/other-pack",
+            "Shared-Checkpoints",
           ],
         });
         const other = installed("other-pack", { legacyDataFolders: ["shared-checkpoints/old"] });
@@ -237,6 +288,13 @@ try {
           /another package's folder/u,
         );
         await assert.rejects(() => files.adoptLegacyFolder("shared-checkpoints"), /other-pack lists it too/u);
+        // Windows and macOS take these for the folders above.
+        await assert.rejects(() => files.adoptLegacyFolder("Gallery/quartermaster"), /Engine data folder/u);
+        await assert.rejects(
+          () => files.adoptLegacyFolder("Capability-Package-Data/other-pack"),
+          /another package's folder/u,
+        );
+        await assert.rejects(() => files.adoptLegacyFolder("Shared-Checkpoints"), /other-pack lists it too/u);
         assert.equal((await files.adoptLegacyFolder("capability-package-data/gacha-forge")).status, "nothing-to-copy");
         const manifest = {
           schemaVersion: 2,
@@ -351,6 +409,69 @@ try {
       },
     },
     {
+      name: "when the package's folder cannot be listed to remove a failed copy, the record stays for the next call",
+      async run() {
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "slurp-checkpoints");
+        mkdirSync(legacy);
+        writeFileSync(join(legacy, "a.json"), "a");
+        writeFileSync(join(legacy, "b.json"), "b");
+        const files = filesFor(dataDir, installed("slurp2", { legacyDataFolders: ["slurp-checkpoints"] }));
+        const store = join(dataDir, "package-data", "slurp2");
+        // The copy into the top of the folder fails after its first file, then listing the folder fails once.
+        let copyFailed = false;
+        await withFsReplaced(
+          "readdir",
+          (original, ...args) => {
+            if (copyFailed && args[0] === store) {
+              throw Object.assign(new Error("Fixture listing failure"), { code: "EMFILE" });
+            }
+            return Reflect.apply(original, fsPromises, args);
+          },
+          () =>
+            withFsReplaced(
+              "utimes",
+              () => {
+                copyFailed = true;
+                throw Object.assign(new Error("Fixture copy failure"), { code: "EIO" });
+              },
+              () => assert.rejects(() => files.adoptLegacyFolder("slurp-checkpoints"), /copy failure/u),
+            ),
+        );
+        assert.deepEqual(JSON.parse(readFileSync(join(store, ".marinara", "legacy-folders.json"), "utf8")), {
+          "slurp-checkpoints": { state: "copying", into: "" },
+        });
+        const adopted = await files.adoptLegacyFolder("slurp-checkpoints");
+        assert.equal(adopted.status, "copied");
+        assert.deepEqual(
+          (await files.list()).map((file) => file.path),
+          ["a.json", "b.json"],
+        );
+      },
+    },
+    {
+      name: "adoption refuses, before copying, a file api.files could not reach afterwards",
+      async run() {
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "old-pack-data");
+        mkdirSync(join(legacy, ".marinara"), { recursive: true });
+        writeFileSync(join(legacy, "keep.json"), "k");
+        writeFileSync(join(legacy, ".marinara", "state.json"), "s");
+        const files = filesFor(dataDir, installed("old-pack", { legacyDataFolders: ["old-pack-data"] }));
+        await assert.rejects(() => files.adoptLegacyFolder("old-pack-data"), /names the Engine's own folder/u);
+        const store = join(dataDir, "package-data", "old-pack");
+        assert.deepEqual(readdirSync(store), [".marinara"], "nothing is copied");
+        assert.deepEqual(
+          readdirSync(join(store, ".marinara")),
+          ["legacy-folders.json"],
+          "nor into the Engine's folder",
+        );
+        // Inside a folder of the package's the same name is an ordinary path.
+        assert.equal((await files.adoptLegacyFolder("old-pack-data", { into: "old" })).files, 2);
+        assert.equal(await files.readText("old/.marinara/state.json"), "s");
+      },
+    },
+    {
       name: "a route on Request and Response answers through the Engine with its permission and sign-in checks",
       async run() {
         assert.ok(BACKUP_FOLDERS.includes("package-data"), "backups carry the packages' folders");
@@ -367,6 +488,7 @@ try {
                 handler: async (request, { params }) =>
                   Response.json({ name: params.name, body: await request.json(), query: new URL(request.url).search }),
               },
+              { method: "POST", path: "/text", handler: async (request) => new Response(await request.text()) },
               {
                 method: "GET",
                 path: "/stream",
@@ -408,10 +530,123 @@ try {
           });
           assert.equal(echo.statusCode, 200);
           assert.deepEqual(echo.json(), { name: "mira", body: { a: 1 }, query: "?x=1" });
+          // A JSON string stays JSON; plain text stays as it came.
+          for (const payload of ['"hello"', '"true"']) {
+            const json = await app.inject({
+              method: "POST",
+              url: "/api/web-pack/echo/mira",
+              headers: { ...headers, "content-type": "application/json" },
+              payload,
+            });
+            assert.equal(json.statusCode, 200, json.body);
+            assert.equal(json.json().body, JSON.parse(payload));
+          }
+          const plain = await app.inject({
+            method: "POST",
+            url: "/api/web-pack/text",
+            headers: { ...headers, "content-type": "text/plain" },
+            payload: '"hello"',
+          });
+          assert.equal(plain.body, '"hello"');
           const streamed = await app.inject({ method: "GET", url: "/api/web-pack/stream", headers });
           assert.equal(streamed.statusCode, 200);
           assert.equal(streamed.body, "part one, part two");
         } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "a package that kept its activation context cannot turn its routes back on after it stopped",
+      async run() {
+        const id = "stopped-routes";
+        const source = `export async function activate(context) {
+  globalThis.__stoppedRoutesApi = context.api;
+  await context.api.registerRoutes([{ method: "GET", path: "/hello", handler: () => new Response("live") }], {
+    prefix: "/api/${id}",
+  });
+}
+`;
+        const manifest = {
+          schemaVersion: 1,
+          id,
+          name: id,
+          version: "1.0.0",
+          description: "Retained activation context proof",
+          engine: { min: "2.3.0", maxExclusive: "3.0.0" },
+          kind: ["agent"],
+          entrypoints: { server: "server.mjs" },
+          permissions: ["routes"],
+          restartRequired: false,
+          files: [
+            {
+              path: "server.mjs",
+              bytes: Buffer.byteLength(source),
+              sha256: createHash("sha256").update(source).digest("hex"),
+            },
+          ],
+        };
+        const engineDir = join(scratch, "engine");
+        const version = join(engineDir, "capability-packages", "versions", id, "1.0.0");
+        mkdirSync(version, { recursive: true });
+        writeFileSync(join(version, "server.mjs"), source);
+        writeFileSync(join(version, "manifest.json"), JSON.stringify(manifest));
+        writeFileSync(
+          join(engineDir, "capability-packages", "installed.json"),
+          JSON.stringify({
+            schemaVersion: 1,
+            packages: [
+              {
+                id,
+                version: "1.0.0",
+                manifest,
+                installedAt: new Date().toISOString(),
+                status: "active",
+                readiness: "ready",
+                error: null,
+                legacy: false,
+              },
+            ],
+          }),
+        );
+        const app = Fastify();
+        try {
+          await capabilityModuleRuntime.activatePackage(app, id);
+          await app.ready();
+          const hello = () =>
+            app.inject({ url: `/api/${id}/hello`, headers: { "x-admin-secret": "package-web-route-secret" } });
+          assert.equal((await hello()).body, "live");
+          await capabilityModuleRuntime.deactivatePackage(id);
+          assert.equal((await hello()).statusCode, 404);
+          const api = (
+            globalThis as {
+              __stoppedRoutesApi?: {
+                registerRoutes(routes: unknown[], options: { prefix: string }): Promise<unknown>;
+                registerPrivilegedRoutes(
+                  routes: (app: { get(path: string, handler: () => string): void }) => Promise<void>,
+                  options: { prefix: string },
+                ): Promise<unknown>;
+              };
+            }
+          ).__stoppedRoutesApi;
+          assert.ok(api);
+          await assert.rejects(
+            () =>
+              api.registerRoutes([{ method: "GET", path: "/hello", handler: () => new Response("stale") }], {
+                prefix: `/api/${id}`,
+              }),
+            /activation ended/u,
+          );
+          await assert.rejects(
+            () =>
+              api.registerPrivilegedRoutes(async (routes) => routes.get("/hello", () => "stale"), {
+                prefix: `/api/${id}`,
+              }),
+            /activation ended/u,
+          );
+          assert.equal((await hello()).statusCode, 404, "the route stays off");
+        } finally {
+          await capabilityModuleRuntime.stop();
           await app.close();
         }
       },

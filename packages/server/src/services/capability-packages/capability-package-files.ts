@@ -23,7 +23,12 @@ const ENGINE_FOLDERS_PACKAGES_USED: Readonly<Record<string, readonly string[]>> 
 /** Packages kept files in capability-package-data/<their id>: a package may adopt only its own. */
 const SHARED_PACKAGE_FOLDER = "capability-package-data";
 
-const within = (folder: string, parent: string) => folder === parent || folder.startsWith(`${parent}/`);
+/** Windows and macOS take "Gallery" and "gallery" for one folder, so folders compare by this key. */
+const folderKey = (folder: string) => folder.normalize("NFC").toLowerCase();
+const within = (folder: string, parent: string) => {
+  const [inner, outer] = [folderKey(folder), folderKey(parent)];
+  return inner === outer || inner.startsWith(`${outer}/`);
+};
 const overlaps = (left: string, right: string) => within(left, right) || within(right, left);
 
 /**
@@ -47,8 +52,8 @@ export function legacyDataFolderRefusal(
   if (!granted && Object.values(DATA_FOLDERS).some((engineFolder) => overlaps(folder, engineFolder))) {
     return "it is an Engine data folder";
   }
-  const [first, second] = folder.split("/");
-  if (first === SHARED_PACKAGE_FOLDER && second !== packageId) return "it is another package's folder";
+  const [first, second] = folderKey(folder).split("/");
+  if (first === SHARED_PACKAGE_FOLDER && second !== folderKey(packageId)) return "it is another package's folder";
   const owner = others.find(
     (other) => other.id !== packageId && (other.legacyDataFolders ?? []).some((theirs) => overlaps(folder, theirs)),
   );

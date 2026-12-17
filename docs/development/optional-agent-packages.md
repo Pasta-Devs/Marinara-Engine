@@ -907,7 +907,7 @@ export async function activate({ api }) {
 | `stat(path)`                    | The same fields for one file or folder, or `null`.                                                                                                                                                                                                                                                                                |
 | `serve(path, request, options)` | A `Response` that sends the file, with byte ranges, `HEAD` and `304` answers, or `404` when there is no file. `options.contentType` defaults to `application/octet-stream` and `options.cacheControl` to `private, max-age=0`. The answer forbids scripts, so a stored file opened on its own cannot run as a page of the Engine. |
 
-A method throws for a path that is absolute, has an empty, `.` or `..` part, contains `\` or `:`, or starts with `.marinara/`, where the Engine keeps its own records. It also throws for a path that passes through a link, and a listing skips links. Backups copy `package-data`, and uninstalling a package keeps its folder.
+A method throws for a path that is absolute, has an empty, `.` or `..` part, contains `\` or `:`, or starts with `.marinara/` in any letter case, where the Engine keeps its own records. It also throws for a path that passes through a link, and a listing skips links. Backups copy `package-data`, and uninstalling a package keeps its folder.
 
 #### Move files from an old folder
 
@@ -922,7 +922,7 @@ The call returns `{ status, files, bytes, skipped }`:
 - `nothing-to-copy`: the folder does not exist.
 - `already-done`: an earlier call copied the folder or found nothing to copy. The Engine records the outcome inside the package's folder, so the copy runs once and a backup carries the record.
 
-The old folder stays where it is. Deleting it is the package's decision, once it trusts the copy. `into` must be empty, apart from the Engine's records: the copy never merges with files the package already keeps. When a copy fails its check or a file cannot be read, the call removes what it copied and its record, leaves the old folder as it was, and throws. A later call starts again. If the Engine stops during a copy, the next call removes the partial copy first.
+The old folder stays where it is. Deleting it is the package's decision, once it trusts the copy. `into` must be empty, apart from the Engine's records: the copy never merges with files the package already keeps. When a copy fails its check or a file cannot be read, the call removes what it copied and its record, leaves the old folder as it was, and throws. It also throws, before it copies anything, when a file would land on a path `api.files` refuses: a name with `\` or `:`, or a `.marinara` folder at the top of the package's folder. Adopting with `into` avoids the last one. A later call starts again. If the Engine stops during a copy, the next call removes the partial copy first.
 
 A package may adopt a folder only when all of these hold:
 
@@ -930,6 +930,8 @@ A package may adopt a folder only when all of these hold:
 - The folder is not an Engine data folder, inside one, or around one, unless the Engine records that this package kept its files there: `long-term-memory` for Long-Term Memory, `conversation-call-character-videos` for Conversation Calls, `gallery/quartermaster` for Quartermaster and `gallery/slurp2-media` for Slurp. The package may also adopt a folder inside the one it kept.
 - Under `capability-package-data`, the folder is the package's own `capability-package-data/<package id>`.
 - No other installed package lists the folder, a folder inside it or a folder around it.
+
+These checks ignore letter case, as Windows and macOS do, so `Gallery/quartermaster` counts as `gallery/quartermaster`.
 
 Package servers run as trusted code, so this rule catches mistakes. It is not a sandbox.
 

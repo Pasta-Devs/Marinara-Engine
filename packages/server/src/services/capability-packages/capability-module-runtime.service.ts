@@ -428,6 +428,18 @@ class CapabilityModuleRuntime {
         registeredCleanups.push(guardedCleanup);
         return guardedCleanup;
       };
+      // A route registered after teardown would turn its slot back on with nothing left to turn it off.
+      const trackRoutes = async (register: () => Promise<() => void>) => {
+        const ended = () =>
+          new Error(`Capability package ${installed.id} cannot register routes after its activation ended`);
+        if (!activationLive) throw ended();
+        const release = await register();
+        if (!activationLive) {
+          release();
+          throw ended();
+        }
+        return trackCleanup(release);
+      };
       const context: CapabilityActivationContext = {
         app,
         dataDir: DATA_DIR,
@@ -435,8 +447,8 @@ class CapabilityModuleRuntime {
         api: {
           runtime: await createCapabilityRuntimeHost(app, installed.id, installed.manifest.permissions ?? []),
           files: createCapabilityPackageFiles(installed, DATA_DIR, () => capabilityPackageManager.installed()),
-          registerRoutes: async (routes, options) =>
-            trackCleanup(await registerCapabilityWebRoutes(app, installed, routes, options)),
+          registerRoutes: (routes, options) =>
+            trackRoutes(() => registerCapabilityWebRoutes(app, installed, routes, options)),
           registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),
           registerConversationCommand: (registration) => {
             if (registration.handler && !installed.manifest.permissions?.includes("conversation-actions")) {
@@ -557,8 +569,8 @@ class CapabilityModuleRuntime {
             achievementCleanups.push(release);
             return trackCleanup(release);
           },
-          registerPrivilegedRoutes: async (routes, options) =>
-            trackCleanup(await registerCapabilityPrivilegedRoutes(app, installed, routes, options)),
+          registerPrivilegedRoutes: (routes, options) =>
+            trackRoutes(() => registerCapabilityPrivilegedRoutes(app, installed, routes, options)),
           runInternalRoute: (options) => runCapabilityInternalRoute(app, installed.id, options),
         },
       };
