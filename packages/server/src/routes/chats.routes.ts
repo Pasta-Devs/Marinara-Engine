@@ -86,7 +86,6 @@ import {
   readGameInventoryTurn,
   rulesetLiveStatesSchema,
   applyContextMessageLimitWithPins,
-  normalizeHistoryDropStep,
   steppedLimitFloor,
   isMessagePinnedToContext,
   normalizeMessageMarkPatch,
@@ -4448,7 +4447,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               filteredMessages,
               contextLimit,
               undefined,
-              normalizeHistoryDropStep(chatMeta.historyDropStep),
+              chatHistoryDropStep(chatMeta, chatMode),
             );
           }
 
@@ -4986,7 +4985,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaPoolsLive,
             liveCharacterPoolKeys,
             chatMessages: mappedMessages,
-            historyDropStep: normalizeHistoryDropStep(chatMeta.historyDropStep),
+            historyDropStep: chatHistoryDropStep(chatMeta, chatMode),
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
             chatSummaryReaders: activeChatSummaryReaders,

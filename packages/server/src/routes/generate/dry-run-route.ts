@@ -41,7 +41,6 @@ import {
   isBuiltInAgentRuntimeDisabled,
   normalizeAdvancedMemorySettings,
   applyContextMessageLimitWithPins,
-  normalizeHistoryDropStep,
   advancedMemoryDecisionDiagnosticsSchema,
   type DecisionDebugReport,
   type AdvancedMemoryDecisionDiagnostics,
@@ -217,6 +216,7 @@ import {
   resolveBaseUrl,
   shouldEnableAgentsForGeneration,
   type PromptAttachment,
+  chatHistoryDropStep,
 } from "../generate/generate-route-utils.js";
 import { buildGenerationPromptPresetCandidates, type PromptPresetCandidateSource } from "./prompt-preset-selection.js";
 import {
@@ -851,7 +851,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
     // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
-    const historyDropStep = advancedMemoryEnabled ? 1 : normalizeHistoryDropStep(chatMeta.historyDropStep);
+    // Game chats run Advanced Memory too, so the step follows generation there even though this preview's other
+    // Advanced Memory handling is roleplay-only.
+    const historyDropStep = advancedMemoryEnabled ? 1 : chatHistoryDropStep(chatMeta, chatMode);
 
     // Ephemeral user line (normal dry run only): mirrors an unsaved "what if I said this" turn.
     // Impersonate mode does NOT add userMessage to history — same as POST /generate; direction is injected later.

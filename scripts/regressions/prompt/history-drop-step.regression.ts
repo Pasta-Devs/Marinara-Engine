@@ -408,6 +408,7 @@ const cases: RegressionCase[] = [
     async run() {
       const am = { historyDropStep: 10, advancedMemory: { enabled: true } };
       assert.equal(chatHistoryDropStep(am), 1, "summaries (roleplay) ignore the step");
+      assert.equal(chatHistoryDropStep(am, "game"), 1, "Game chats run Advanced Memory too");
       assert.equal(chatHistoryDropStep(am, "conversation"), 10, "Advanced Memory never runs in a conversation");
       assert.equal(chatHistoryDropStep({ historyDropStep: 10 }), 10, "without Advanced Memory the step counts");
       // A summary covers m1-m20 while m21 exists; tail 10: without a step the newest ten (m12-m21) stay.
