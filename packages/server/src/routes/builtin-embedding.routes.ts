@@ -21,7 +21,7 @@ import {
   resetMemoryRecallVectorizerCache,
 } from "../services/memory-recall-embedding.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { builtinEmbeddingService } from "../services/sidecar/builtin-embedding.service.js";
+import { builtinEmbeddingService } from "../platform/local-models/builtin-embedding.service.js";
 
 const modelIdSchema = z.enum(BUILTIN_EMBEDDING_MODELS.map((model) => model.id) as [BuiltinEmbeddingModelId]);
 const modelBody = z.object({ modelId: modelIdSchema });

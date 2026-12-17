@@ -4,15 +4,13 @@
 // readable file, and attaching one does not change Advanced Memory's history fingerprint.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-inline-chat-videos-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("inline-chat-videos");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -20,7 +18,7 @@ process.env.SEEDANCE_VIDEO_POLL_INTERVAL_MS = "1";
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { gameRoutes } = await import("../../packages/server/src/routes/game.routes.js");
 const { getSharp } = await import("../../packages/server/src/services/image/sharp-runtime.js");
@@ -44,12 +42,10 @@ const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), 
 const comfyPrompts: string[] = [];
 // Runs when a video job starts, to change the chat while the clip is being made.
 let duringGeneration: (() => Promise<void>) | null = null;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const provider = await startFakeProvider(async (request, response, rawBody) => {
   const url = request.url ?? "";
   if (url.endsWith("/prompt")) {
-    comfyPrompts.push(Buffer.concat(chunks).toString());
+    comfyPrompts.push(rawBody);
     await duringGeneration?.();
     response.setHeader("content-type", "application/json");
     response.end(JSON.stringify({ prompt_id: "job-1" }));
@@ -93,10 +89,7 @@ await app.register(galleryRoutes, { prefix: "/api/gallery" });
 await app.register(gameRoutes, { prefix: "/api/game" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text fixture",
@@ -121,8 +114,8 @@ try {
   const roleplay = await chats.create({ name: "Roleplay", mode: "roleplay", characterIds: [], connectionId: text.id });
   assert.ok(roleplay);
   await chats.patchMetadata(roleplay.id, { sceneVideoConnectionId: video.id });
-  mkdirSync(join(fixtureDir, "gallery", roleplay.id), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", roleplay.id, "lantern.png"), png);
+  mkdirSync(join(store.dir, "gallery", roleplay.id), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", roleplay.id, "lantern.png"), png);
   const image = await gallery.create({
     chatId: roleplay.id,
     filePath: `${roleplay.id}/lantern.png`,
@@ -196,7 +189,7 @@ try {
   assert.match(comfyPrompts[0] ?? "", /Aster lifts the lantern/u);
 
   // An image no message shows also goes to the newest reply.
-  writeFileSync(join(fixtureDir, "gallery", roleplay.id, "loose.png"), png);
+  writeFileSync(join(store.dir, "gallery", roleplay.id, "loose.png"), png);
   const loose = await gallery.create({ chatId: roleplay.id, filePath: `${roleplay.id}/loose.png`, prompt: "Loose" });
   assert.ok(loose);
   const second = await generate({ galleryImageId: loose.id });
@@ -223,8 +216,8 @@ try {
   const game = await chats.create({ name: "Game", mode: "game", characterIds: [], connectionId: text.id });
   assert.ok(game);
   await chats.patchMetadata(game.id, { sceneVideoConnectionId: video.id });
-  mkdirSync(join(fixtureDir, "gallery", game.id), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", game.id, "map.png"), png);
+  mkdirSync(join(store.dir, "gallery", game.id), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", game.id, "map.png"), png);
   const gameImage = await gallery.create({ chatId: game.id, filePath: `${game.id}/map.png`, prompt: "A map" });
   const gameTurn = await chats.createMessage({
     chatId: game.id,
@@ -261,7 +254,7 @@ try {
     ["webp", webpScene],
   ] as const) {
     const filePath = `${game.id}/scene.${ext}`;
-    writeFileSync(join(fixtureDir, "gallery", filePath), bytes);
+    writeFileSync(join(store.dir, "gallery", filePath), bytes);
     const picture = await gallery.create({ chatId: game.id, filePath, prompt: "A lantern" });
     assert.ok(picture);
     gamePictures.set(ext, picture.id);
@@ -272,9 +265,9 @@ try {
     } else {
       assert.deepEqual(reference, bytes, "existing PNG/JPEG references retain their original bytes");
     }
-    assert.deepEqual(readFileSync(join(fixtureDir, "gallery", filePath)), bytes, "the saved image is unchanged");
+    assert.deepEqual(readFileSync(join(store.dir, "gallery", filePath)), bytes, "the saved image is unchanged");
   }
-  const illustrationDir = join(fixtureDir, "game-assets", "backgrounds", "illustrations");
+  const illustrationDir = join(store.dir, "game-assets", "backgrounds", "illustrations");
   mkdirSync(illustrationDir, { recursive: true });
   writeFileSync(join(illustrationDir, "webp-scene.webp"), webpScene);
   const currentReference = await generateGameClip({ illustrationTag: "backgrounds:illustrations:webp-scene" });
@@ -387,11 +380,11 @@ try {
     assert.deepEqual(await sharp(uploaded[2]!).raw().toBuffer(), await sharp(lastWebp).raw().toBuffer());
     const inlineReferences = [
       await toVideoReferenceImage(
-        readFileSync(join(fixtureDir, "gallery", game.id, "scene.png")).toString("base64"),
+        readFileSync(join(store.dir, "gallery", game.id, "scene.png")).toString("base64"),
         "/scene.png",
       ),
       await toVideoReferenceImage(
-        readFileSync(join(fixtureDir, "gallery", game.id, "scene.jpg")).toString("base64"),
+        readFileSync(join(store.dir, "gallery", game.id, "scene.jpg")).toString("base64"),
         "/scene.jpg",
       ),
       first,
@@ -459,7 +452,6 @@ try {
   console.log("inline-chat-videos regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

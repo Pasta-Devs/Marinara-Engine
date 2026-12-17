@@ -5,17 +5,15 @@
 // swaps it into the message attachment that showed the old one.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock } from "node:test";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-chat-image-generation-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
-process.env.MARINARA_ENV_FILE = join(fixtureDir, ".env");
+const store = makeTempStore("chat-image-generation");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 writeFileSync(process.env.MARINARA_ENV_FILE, "");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -61,10 +59,8 @@ const promptModelRequests: Array<{
 }> = [];
 let promptModelOutput = "";
 let promptModelFinish = "stop";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+const provider = await startFakeProvider((request, response, rawBody) => {
+  const body = JSON.parse(rawBody);
   response.writeHead(200, { "content-type": "application/json" });
   if (request.url?.endsWith("/chat/completions")) {
     promptModelRequests.push(body);
@@ -188,8 +184,8 @@ try {
   assert.equal(parseChatImageGenerationRecord(storedLegacy?.generation), null);
 
   // Recorded reference sources are re-read from their current pictures; unknown ids are skipped.
-  mkdirSync(join(fixtureDir, "avatars"), { recursive: true });
-  writeFileSync(join(fixtureDir, "avatars", "arceana.png"), Buffer.from(png, "base64"));
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "arceana.png"), Buffer.from(png, "base64"));
   const references = await readRecordedReferenceImages({
     characterIds: ["arceana", "deleted-character"],
     personaId: "fel",
@@ -224,8 +220,8 @@ try {
   // A recorded avatar is sent again even if a character sheet was turned on since. The sheet has
   // different bytes, so the old sheet-first order would return it instead.
   const sheetPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
-  mkdirSync(join(fixtureDir, "gallery", "personas", "fel"), { recursive: true });
-  writeFileSync(join(fixtureDir, "gallery", "personas", "fel", "sheet.png"), Buffer.from(sheetPng, "base64"));
+  mkdirSync(join(store.dir, "gallery", "personas", "fel"), { recursive: true });
+  writeFileSync(join(store.dir, "gallery", "personas", "fel", "sheet.png"), Buffer.from(sheetPng, "base64"));
   const personaSheetGallery = {
     getById: async (id: string) => (id === "sheet-1" ? { personaId: "fel", filePath: "personas/fel/sheet.png" } : null),
   };
@@ -266,13 +262,10 @@ try {
   );
 
   // ── Regenerate route ──
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "dall-e-3",
     imageService: "openai",
     imageGenerationSource: "openai",
@@ -303,7 +296,7 @@ try {
     name: "Chat canvas inheritance fixture",
     provider: "image_generation",
     imageService: "drawthings",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
   });
   assert.ok(inheritedCanvas?.id);
@@ -347,7 +340,7 @@ try {
   assert.ok(novelAi?.id);
   const textFixture = {
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "fixture",
   } as const;
   const promptModel = await connections.create({
@@ -528,7 +521,7 @@ try {
   const qwen = await connections.create({
     name: "Qwen image fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "qwen-image",
     imageService: "openai",
     apiKey: "fixture",
@@ -994,7 +987,7 @@ try {
   const xai = await connections.create({
     name: "xAI regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "grok-imagine-image",
     imageService: "xai",
     imageGenerationSource: "xai",
@@ -1035,7 +1028,7 @@ try {
   const sdWebUi = await connections.create({
     name: "SD Web UI regenerate fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
     imageService: "automatic1111",
     imageGenerationSource: "automatic1111",
@@ -1093,7 +1086,7 @@ try {
   })
     .png()
     .toBuffer();
-  const naiGalleryDir = join(fixtureDir, "gallery", chat.id);
+  const naiGalleryDir = join(store.dir, "gallery", chat.id);
   mkdirSync(naiGalleryDir, { recursive: true });
   writeFileSync(join(naiGalleryDir, "nai-source.png"), naiCanvas);
 
@@ -1325,7 +1318,7 @@ try {
     assert.equal(typeof infillSavedRecord?.seed, "number");
 
     // 3) Fallback to PNG iTXt seed when legacy record has no stored seed field.
-    const savedFileBuffer = readFileSync(join(fixtureDir, "gallery", infillSavedRow.filePath));
+    const savedFileBuffer = readFileSync(join(store.dir, "gallery", infillSavedRow.filePath));
     assert.equal(readNovelAiPngSeed(savedFileBuffer), infillSavedRecord?.seed);
     const pngSeedSource = await gallery.create({
       chatId: chat.id,
@@ -1398,7 +1391,7 @@ try {
         model: "fixture",
         imageService: service,
         imageGenerationSource: service,
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${provider.origin}/v1`,
         apiKey: "fixture",
       });
       assert.ok(canvasConnection);
@@ -1662,7 +1655,7 @@ try {
   );
 
   // Opening the current avatar for editing saves only a gallery source. It never applies an edit.
-  const avatarDirectory = join(fixtureDir, "avatars");
+  const avatarDirectory = join(store.dir, "avatars");
   mkdirSync(avatarDirectory, { recursive: true });
   const avatarBytes = await sharp({ create: { width: 64, height: 64, channels: 4, background: "#bb4488" } })
     .png()
@@ -1704,7 +1697,7 @@ try {
   assert.equal(bootstrap.statusCode, 200, bootstrap.body);
   const bootstrapImage = bootstrap.json();
   assert.equal(bootstrapImage.width, 64);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", bootstrapImage.filePath)), avatarBytes);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", bootstrapImage.filePath)), avatarBytes);
   assert.equal((await entityCharacters.getPersona(avatarOwner.id))?.avatarPath, "/api/avatars/file/edit-source.png");
   const repeatBootstraps = await Promise.all(
     [1, 2].map(() =>
@@ -1750,9 +1743,9 @@ try {
   });
   assert.equal(changedBootstrap.statusCode, 200, changedBootstrap.body);
   assert.notEqual(changedBootstrap.json().id, bootstrapImage.id, "changed pixels get a separate source");
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", changedBootstrap.json().filePath)), changedAvatarBytes);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", changedBootstrap.json().filePath)), changedAvatarBytes);
   assert.deepEqual(
-    readFileSync(join(fixtureDir, "gallery", bootstrapImage.filePath)),
+    readFileSync(join(store.dir, "gallery", bootstrapImage.filePath)),
     avatarBytes,
     "the previous source remains unchanged",
   );
@@ -1778,7 +1771,7 @@ try {
     }),
   });
   assert.ok(versionSource);
-  writeFileSync(join(fixtureDir, "gallery", versionSource.filePath), naiCanvas);
+  writeFileSync(join(store.dir, "gallery", versionSource.filePath), naiCanvas);
   await characterImages.create({
     characterId: entityCharacter.id,
     sourceChatImageId: versionSource.id,
@@ -1859,7 +1852,7 @@ try {
   assert.equal((await attachmentIds())[0].galleryId, v3.id, "editing an older version selects its result in chat");
   assert.equal((await attachmentIds())[0].caption, "keep caption");
   const dataUrlOf = (row: { filePath: string }) =>
-    `data:image/png;base64,${readFileSync(join(fixtureDir, "gallery", row.filePath)).toString("base64")}`;
+    `data:image/png;base64,${readFileSync(join(store.dir, "gallery", row.filePath)).toString("base64")}`;
   const sentAfterV3 = (await sentPictureAttachments())[0];
   assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
   assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
@@ -1967,7 +1960,7 @@ try {
     "repair never resurrects a deleted entity version",
   );
   assert.ok(
-    readFileSync(join(fixtureDir, "gallery", v2.filePath)).length,
+    readFileSync(join(store.dir, "gallery", v2.filePath)).length,
     "deleting one membership retains shared bytes",
   );
 
@@ -2021,7 +2014,7 @@ try {
     "back on A (A to B to A) its typed description is back",
   );
   // A version that can't be read drops the bytes but keeps the picture's type, so a later readable one restores them.
-  const v2File = join(fixtureDir, "gallery", v2.filePath);
+  const v2File = join(store.dir, "gallery", v2.filePath);
   renameSync(v2File, `${v2File}.moved`);
   const chooseUnreadable = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
   assert.equal(chooseUnreadable.statusCode, 200, chooseUnreadable.body);
@@ -2069,7 +2062,7 @@ try {
     const { eq: eqColumn } = await import("../../packages/server/src/db/file-query.js");
     const avifPath = v2.filePath.replace(/\.png$/u, ".avif");
     writeFileSync(
-      join(fixtureDir, "gallery", avifPath),
+      join(store.dir, "gallery", avifPath),
       await sharpForBig({ create: { width: 32, height: 32, channels: 3, background: "#44aa88" } })
         .avif()
         .toBuffer(),
@@ -2184,7 +2177,7 @@ try {
   await deleteChatImageVersions(db, otherVersionChat!.id, branchV2.id, "stack");
   assert.ok(await gallery.getById(v2.id, chat.id), "deleting the branch stack retains source metadata");
   assert.ok(
-    readFileSync(join(fixtureDir, "gallery", v2.filePath)).length,
+    readFileSync(join(store.dir, "gallery", v2.filePath)).length,
     "deleting a branch cannot unlink the source file",
   );
   await selectChatImageVersion(db, chat.id, versionSource.id);
@@ -2228,8 +2221,8 @@ try {
     "a multi-version delete cannot partially commit",
   );
   assert.deepEqual(await attachmentIds(), beforeDeleteAttachments);
-  assert.ok(readFileSync(join(fixtureDir, "gallery", v2.filePath)).length);
-  assert.ok(readFileSync(join(fixtureDir, "gallery", v3.filePath)).length);
+  assert.ok(readFileSync(join(store.dir, "gallery", v2.filePath)).length);
+  assert.ok(readFileSync(join(store.dir, "gallery", v3.filePath)).length);
   const { sanitizeProfileTableRows } = await import("../../packages/server/src/routes/backup.routes.js");
   const exportedVersions = JSON.parse(
     JSON.stringify(sanitizeProfileTableRows("chat_images", await gallery.listByChatId(chat.id))),
@@ -2289,7 +2282,7 @@ try {
     "native profile export/import restores the saved selection",
   );
   assert.equal(restoredStack?.versions.find((row) => row.id === v2.id)?.generation, v2.generation);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", versionSource.filePath)), naiCanvas);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", versionSource.filePath)), naiCanvas);
   await deleteChatImageVersions(db, chat.id, versionSource.id, "stack");
   const boundary = "chat-image-version-profile";
   const zipImport = await app.inject({
@@ -2311,7 +2304,7 @@ try {
   assert.equal(zipStack?.versions.length, 3, "native profile ZIP restores every version");
   assert.equal(zipStack?.selected.id, versionSource.id);
   assert.equal(zipStack?.versions.find((row) => row.id === v2.id)?.generation, v2.generation);
-  assert.deepEqual(readFileSync(join(fixtureDir, "gallery", versionSource.filePath)), naiCanvas);
+  assert.deepEqual(readFileSync(join(store.dir, "gallery", versionSource.filePath)), naiCanvas);
   const legacyGroups = groupChatImageVariants([
     { id: "one", chatId: "a", createdAt: "1" },
     { id: "two", chatId: "a", createdAt: "2" },
@@ -2344,8 +2337,7 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await closeDB?.().catch(() => {});
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

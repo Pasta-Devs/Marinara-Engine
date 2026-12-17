@@ -12,6 +12,7 @@ import {
 import { Contrast, Eraser, Paintbrush, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { Slider } from "./Slider";
 
 export type MaskTool = "brush" | "eraser";
 
@@ -786,20 +787,15 @@ export function ImageMaskCanvas({
               className="flex min-h-11 items-center gap-2 px-1 text-xs text-[var(--muted-foreground)] sm:border-l sm:border-[var(--border)] sm:pl-2.5"
             >
               <span className="shrink-0">{t("ui.imagemaskcanvas.brushSize")}</span>
-              <input
+              <Slider
                 id={sizeSliderId}
-                type="range"
                 min={MIN_MASK_BRUSH_PX}
                 max={MAX_MASK_BRUSH_PX}
                 step={2}
                 value={activeBrushSizePx}
                 disabled={disabled}
-                onChange={(event) =>
-                  onBrushSizeChange
-                    ? onBrushSizeChange(Number(event.target.value))
-                    : setInternalBrushSizePx(Number(event.target.value))
-                }
-                className="w-24 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+                onChange={(value) => (onBrushSizeChange ? onBrushSizeChange(value) : setInternalBrushSizePx(value))}
+                className="w-24 cursor-pointer disabled:cursor-not-allowed"
               />
               <span className="w-11 text-right tabular-nums text-[var(--foreground)]">
                 {t("ui.imagemaskcanvas.brushSizeValue", { size: activeBrushSizePx })}

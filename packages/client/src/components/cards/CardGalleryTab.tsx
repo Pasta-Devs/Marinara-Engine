@@ -55,6 +55,7 @@ import { CallClipGenerationModal } from "../ui/CallClipGenerationModal";
 import { CustomEmojiTagButton } from "../ui/CustomEmojiTagButton";
 import { EntityImageLightbox } from "../ui/EntityImageLightbox";
 import { GalleryCleanUpButton } from "../ui/GalleryCleanUpButton";
+import { Slider } from "../ui/Slider";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { Modal } from "../ui/Modal";
@@ -1183,14 +1184,12 @@ function CardClipTrimModal({
   const durationKnown = Boolean(duration && duration > 0);
   const canSave = durationKnown && safeEnd > safeStart + 0.01;
 
-  const handleStartChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const value = Number(event.target.value);
+  const handleStartChange = (value: number) => {
     if (!Number.isFinite(value)) return;
     setStart(Math.min(roundClipTrimSecond(value), Math.max(0, safeEnd - minGap)));
   };
 
-  const handleEndChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const value = Number(event.target.value);
+  const handleEndChange = (value: number) => {
     if (!Number.isFinite(value)) return;
     setEnd(Math.max(roundClipTrimSecond(value), safeStart + minGap));
     setEndIsNatural(false);
@@ -1276,28 +1275,26 @@ function CardClipTrimModal({
           <div className="mt-3 grid gap-3">
             <label className="grid gap-1 text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.characters.charactercliptrimmodal.start")}
-              <input
-                type="range"
+              <Slider
                 min={0}
                 max={Math.max(0, safeEnd - minGap)}
                 step={0.05}
                 value={safeStart}
                 disabled={!durationKnown}
                 onChange={handleStartChange}
-                className="w-full accent-[var(--primary)]"
+                className="w-full"
               />
             </label>
             <label className="grid gap-1 text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.characters.charactercliptrimmodal.end")}
-              <input
-                type="range"
+              <Slider
                 min={Math.min(resolvedDuration, safeStart + minGap)}
                 max={resolvedDuration}
                 step={0.05}
                 value={Math.min(safeEnd, resolvedDuration)}
                 disabled={!durationKnown}
                 onChange={handleEndChange}
-                className="w-full accent-[var(--primary)]"
+                className="w-full"
               />
             </label>
           </div>

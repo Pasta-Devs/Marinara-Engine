@@ -14,7 +14,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { GpuProbe } from "@marinara-engine/shared";
-import { parseNvidiaSmi, parseNvidiaSmiApps } from "./sidecar-footprint-verdict.js";
+import { parseNvidiaSmi, parseNvidiaSmiApps } from "../../services/sidecar/sidecar-footprint-verdict.js";
 
 export {
   assessSidecarLoad,
@@ -25,7 +25,7 @@ export {
   parseNvidiaSmi,
   parseNvidiaSmiApps,
   resolveSharedDevice,
-} from "./sidecar-footprint-verdict.js";
+} from "../../services/sidecar/sidecar-footprint-verdict.js";
 
 const execFileAsync = promisify(execFile);
 

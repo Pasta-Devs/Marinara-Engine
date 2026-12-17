@@ -164,7 +164,6 @@ Forcing TypeScript unused checks produced **57 server diagnostics** and **3 clie
 - `services/prompt/assembler.ts`: unused `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder`, and `chatHistoryEndIdx`.
 - `services/sidecar/scene-analyzer.ts`: dead `widgetUpdateHint` and `widgetStateSummary` helpers.
 - `services/sidecar/scene-postprocess.ts`: dead `normalizeExpression` helper.
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt` is assigned but never read.
 - `services/storage/noodle.storage.ts`: unused `NoodlerStageProfile`.
 - `services/storage/prompts.storage.ts`: unused `presetId` parameter in `reorderVariables`; verify callers and storage ordering semantics before changing the signature.
 

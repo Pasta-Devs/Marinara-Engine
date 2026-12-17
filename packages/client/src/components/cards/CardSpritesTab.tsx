@@ -36,6 +36,7 @@ import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { Modal } from "../ui/Modal";
+import { Slider } from "../ui/Slider";
 import { SHEET_BUTTON_DESTRUCTIVE, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
 import { SpriteWandCleanupEditor } from "../ui/SpriteWandCleanupEditor";
@@ -737,16 +738,15 @@ export function CardSpritesTab({
             </label>
             <div className="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
               <span>{localizeUi("ui.characters.spritestab.soft")}</span>
-              <input
+              <Slider
                 id={cleanupPanelId + "-strength"}
-                type="range"
                 min={0}
                 max={100}
                 step={1}
                 value={savedCleanupStrength}
                 disabled={cleaningSprites}
-                onChange={(event) => setSavedCleanupStrength(Number(event.target.value))}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
+                onChange={setSavedCleanupStrength}
+                className="min-w-0 flex-1"
               />
               <span>{localizeUi("ui.characters.spritestab.aggressive")}</span>
               <output htmlFor={cleanupPanelId + "-strength"} className="tabular-nums">

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const originalDebugAgents = process.env.DEBUG_AGENTS;
 process.env.DEBUG_AGENTS = "false";
@@ -31,10 +31,8 @@ async function exercise(
   const requests: Array<{ messages: WireMessage[] }> = [];
   const saved = JSON.stringify(history);
   warnings.length = 0;
-  const server = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    requests.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+  const server = await startFakeProvider((_request, response, raw) => {
+    requests.push(JSON.parse(raw));
     if (requests.length === 1 && options.reject !== false && !options.model?.includes("claude")) {
       response.writeHead(400, { "content-type": "application/json" });
       response.end(
@@ -68,18 +66,8 @@ async function exercise(
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ choices: [{ message: { content: "Scene." }, finish_reason: "stop" }] }));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
-    const address = server.address();
-    assert.ok(address && typeof address === "object");
-    const provider = new OpenAIProvider(
-      `http://127.0.0.1:${address.port}/v1`,
-      "FAKE_API_KEY",
-      undefined,
-      null,
-      null,
-      "custom",
-    );
+    const provider = new OpenAIProvider(`${server.origin}/v1`, "FAKE_API_KEY", undefined, null, null, "custom");
     const request = provider.chatComplete(history, {
       model: options.model ?? "house-model",
       stream: false,
@@ -116,7 +104,7 @@ async function exercise(
     failures.push(`${name}: ${String(error)}`);
     console.error(`FAIL ${name}: ${String(error)}`);
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
   }
 }
 

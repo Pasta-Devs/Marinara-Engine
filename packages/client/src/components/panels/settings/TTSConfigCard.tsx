@@ -59,6 +59,7 @@ import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Button } from "../../ui/Button";
 
 // Sub-components
 
@@ -1441,16 +1442,16 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       >
         <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
           <div className="flex justify-end">
-            <button
-              type="button"
+            <Button
               onClick={() => void handleRefreshVoices()}
               disabled={fetchingVoices || !canRefreshVoices}
-              className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
+              size="small"
+              className="shrink-0 text-xs"
               title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
             >
               <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
               <span>{localizeUi("ui.panels.ttsconfigcard.refresh")}</span>
-            </button>
+            </Button>
           </div>
           {voiceAssignments.map((assignment, index) => (
             <div
@@ -1489,28 +1490,27 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                     compact
                   />
                 )}
-                <button
-                  type="button"
+                <Button
                   onClick={() => handleRemoveVoiceAssignment(index)}
-                  className="mari-chrome-control mari-chrome-control--small h-9 min-h-0 w-9 shrink-0 p-0"
+                  size="small"
+                  className="h-9 min-h-0 w-9 shrink-0 p-0"
                   title={localizeUi("ui.panels.ttsconfigcard.removeCharacterVoice")}
                 >
                   <X size="0.75rem" />
-                </button>
+                </Button>
               </div>
             </div>
           ))}
-          <button
-            type="button"
+          <Button
             onClick={characterOptions.length === 0 ? () => openModal("create-character") : handleAddVoiceAssignment}
             disabled={allCharactersAssigned}
-            className="mari-chrome-control w-full text-xs"
+            className="w-full text-xs"
           >
             <Plus size="0.75rem" />
             {characterOptions.length === 0
               ? localizeUi("ui.modals.createcharactermodal.createCharacter")
               : localizeUi("ui.panels.ttsconfigcard.addCharacterVoice")}
-          </button>
+          </Button>
         </div>
       </FieldRow>
 
@@ -1589,15 +1589,15 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                 />
               )}
-              <button
-                type="button"
+              <Button
                 onClick={() => void (narratorSourceKind ? refetchNarratorSourceVoices() : handleRefreshVoices())}
                 disabled={fetchingNarratorVoices || (!narratorSourceKind && !canRefreshVoices)}
-                className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
+                size="small"
+                className="shrink-0 text-xs"
                 title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
               >
                 <RefreshCw size="0.75rem" className={cn(fetchingNarratorVoices && "animate-spin")} />
-              </button>
+              </Button>
             </div>
           )}
           {narratorVoiceEnabled && narratorVoiceSource === "elevenlabs" && !narratorVoiceValue && (
@@ -1917,15 +1917,15 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             {formatCacheBytes(ttsCacheSummary.bytes)}
           </div>
         </div>
-        <button
-          type="button"
+        <Button
           onClick={() => void handleExportCachedClips()}
           disabled={exportingTtsCache || ttsCacheSummary.count === 0}
-          className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
+          size="small"
+          className="shrink-0 text-xs"
           title={localizeUi("ui.panels.ttsconfigcard.exportCachedTtsClips")}
         >
           {exportingTtsCache ? <Spinner size="sm" /> : <Download size="0.75rem" />}
-        </button>
+        </Button>
       </div>
 
       {/* Actions */}

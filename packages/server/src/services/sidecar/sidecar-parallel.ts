@@ -9,8 +9,8 @@
  * model lands on, and one otherwise. The pick uses total memory, not what is free right
  * now, so it does not change from one launch to the next with whatever else is open.
  */
-import { totalmem } from "node:os";
-import { KV_CACHE_BYTES_PER_TOKEN } from "./sidecar-footprint.js";
+import { systemTotalBytes } from "../../platform/local-models/local-model-memory.js";
+import { KV_CACHE_BYTES_PER_TOKEN } from "./sidecar-footprint-verdict.js";
 
 export type ParallelPlacement = "gpu" | "cpu" | "unknown";
 
@@ -48,7 +48,7 @@ export interface AutoParallelInput {
 export function pickAutoParallel(input: AutoParallelInput): { jobs: number; reason: string } {
   if (input.phone ?? isPhoneRuntime()) return { jobs: 1, reason: "One at a time on a phone or tablet" };
   if (!input.modelBytes || input.modelBytes <= 0) return { jobs: 2, reason: "Two at a time: no model picked yet" };
-  const systemTotal = input.systemTotalBytes ?? totalmem();
+  const systemTotal = input.systemTotalBytes ?? systemTotalBytes();
   const platform = input.platform ?? process.platform;
   const arch = input.arch ?? process.arch;
   let capacity: number | null;

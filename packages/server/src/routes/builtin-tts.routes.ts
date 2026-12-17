@@ -13,7 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { STATUS_POLL_RATE_LIMIT, UTILITY_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
+import { builtinTtsService } from "../platform/local-models/builtin-tts.service.js";
 
 const rateLimit = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
 const modelBody = z.object({

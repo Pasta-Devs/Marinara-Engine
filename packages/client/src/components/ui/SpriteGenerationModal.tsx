@@ -8,6 +8,7 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { cn } from "../../lib/utils";
+import { Slider } from "./Slider";
 import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
@@ -2953,14 +2954,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className="min-w-0 flex-1"
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -2973,14 +2973,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className="min-w-0 flex-1"
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -2996,14 +2995,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.rowCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("rowCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("rowCuts", index, next)}
+                          className="min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3016,14 +3014,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.columnCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("colCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("colCuts", index, next)}
+                          className="min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3067,14 +3064,13 @@ export function SpriteGenerationModal({
                           <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.soft")}
                           </span>
-                          <input
-                            type="range"
+                          <Slider
                             min={0}
                             max={100}
                             step={1}
                             value={cleanupStrength}
-                            onChange={(e) => setCleanupStrength(Number(e.target.value))}
-                            className="w-full accent-[var(--primary)]"
+                            onChange={setCleanupStrength}
+                            className="w-full"
                           />
                           <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.aggressive")}
@@ -3152,14 +3148,13 @@ export function SpriteGenerationModal({
                         {SPRITE_FRAME_CONTROLS.map(({ key, label }) => (
                           <label key={key} className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px]">
                             <span className="w-12 shrink-0 text-[var(--foreground)]">{label}</span>
-                            <input
-                              type="range"
+                            <Slider
                               min={0}
                               max={80}
                               step={0.5}
                               value={frameAdjustments[key]}
-                              onChange={(e) => handleFrameAdjustmentChange(key, Number(e.target.value))}
-                              className="min-w-0 flex-1 accent-[var(--primary)]"
+                              onChange={(value) => handleFrameAdjustmentChange(key, value)}
+                              className="min-w-0 flex-1"
                             />
                             <span className="w-12 text-right tabular-nums text-[var(--muted-foreground)]">
                               {frameAdjustments[key].toFixed(1)}%

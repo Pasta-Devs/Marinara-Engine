@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { test } from "node:test";
 import {
   ANTHROPIC_MODELS,
@@ -17,6 +16,7 @@ import {
   applyAnthropicToolChoice,
 } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const models = ["claude-fable-5-2", "claude-mythos-5-2"] as const;
 const tool = {
@@ -71,10 +71,8 @@ await test("5.2 forced tools fall back to automatic choice without changing Fabl
 
 // Exercise the actual request builders without provider credentials or paid calls.
 const requests: Array<Record<string, unknown>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+const server = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw) as Record<string, unknown>;
   requests.push(body);
   if (body.stream) {
     response.writeHead(200, { "content-type": "text/event-stream" });
@@ -107,10 +105,7 @@ const server = createServer(async (request, response) => {
     );
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const provider = new AnthropicProvider(`http://127.0.0.1:${address.port}`, "fixture");
+const provider = new AnthropicProvider(server.origin, "fixture");
 const messages: ChatMessage[] = [{ role: "user", content: "Hello" }];
 
 try {
@@ -190,5 +185,5 @@ try {
     });
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

@@ -11,14 +11,19 @@ import {
   type SidecarSpeechStatus,
   type SidecarSpeechStatusResponse,
 } from "@marinara-engine/shared";
-import { audioStats, decodePcmWav, isLikelySilenceHallucination, resampleLinear } from "./sidecar-speech-audio.js";
+import {
+  audioStats,
+  decodePcmWav,
+  isLikelySilenceHallucination,
+  resampleLinear,
+} from "../../services/sidecar/sidecar-speech-audio.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
-import { getHostCapabilities } from "../../platform/host.js";
-import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
+import { getHostCapabilities } from "../host.js";
+import { resolveOnnxRuntimeBindingPath } from "../../services/local-embedder.js";
 
 const MODELS_DIR = dataPath(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { copyToClipboard } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
 
 export function ErrorDetailsDialog({
   open,
@@ -62,18 +63,13 @@ export function ErrorDetailsDialog({
       restoreFocusRef={restoreFocusRef}
       footer={
         <>
-          <button
-            type="button"
-            data-error-copy
-            onClick={() => void copy()}
-            className="mari-chrome-control mari-chrome-control--primary justify-center px-3"
-          >
+          <Button data-error-copy onClick={() => void copy()} variant="primary" className="justify-center px-3">
             {copied ? <Check size="0.75rem" aria-hidden /> : <Copy size="0.75rem" aria-hidden />}
             {copied ? t("connections.error.copied") : t("connections.error.copy")}
-          </button>
-          <button type="button" onClick={onClose} className="mari-chrome-control justify-center px-3">
+          </Button>
+          <Button onClick={onClose} className="justify-center px-3">
             {t("common.close")}
-          </button>
+          </Button>
         </>
       }
     >

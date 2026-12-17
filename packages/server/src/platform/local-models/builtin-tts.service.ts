@@ -26,15 +26,15 @@ import {
   modelFiles,
   modelInfo,
   normalizeBuiltinTtsVoice,
-} from "./builtin-tts-voices.js";
+} from "../../services/sidecar/builtin-tts-voices.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
+import { resolveOnnxRuntimeBindingPath } from "../../services/local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { getHostCapabilities } from "../../platform/host.js";
+import { getHostCapabilities } from "../host.js";
 
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 /** A long reply can take a while on a slow processor; a worker that says nothing for this long is stuck. */
@@ -44,7 +44,7 @@ const ROOT_DIR = join(MODELS_DIR, "builtin-tts");
 const SETTINGS_PATH = join(ROOT_DIR, "settings.json");
 const MAX_BLENDS = 50;
 
-export { builtinTtsVoiceModel, normalizeBuiltinTtsVoice } from "./builtin-tts-voices.js";
+export { builtinTtsVoiceModel, normalizeBuiltinTtsVoice } from "../../services/sidecar/builtin-tts-voices.js";
 
 /** Where a model's files live: its own folder per pinned revision. */
 function modelDir(id: BuiltinTtsModelId): string {

@@ -34,7 +34,7 @@ import {
   decisionRuntimeService,
   isDecisionRuntimeSupported,
 } from "./decision-runtime.service.js";
-import { readSidecarSlots } from "./sidecar-slot-report.js";
+import { readSidecarSlots } from "../../services/sidecar/sidecar-slot-report.js";
 import { decisionProcessService } from "./decision-process.service.js";
 import {
   decisionServerDownloadBytes,
@@ -43,7 +43,7 @@ import {
 } from "./decision-server-runtimes.js";
 
 const execFileAsync = promisify(execFile);
-import { decisionSidecarSettings } from "../decision/decision-slots.js";
+import { decisionSidecarSettings } from "../../services/decision/decision-slots.js";
 import { getDecisionCudaDeviceSetting } from "../../config/runtime-config.js";
 
 export interface DecisionPreflight {
