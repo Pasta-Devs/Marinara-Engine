@@ -186,7 +186,16 @@ assert.equal(
   );
   assert.equal(handedTo.length, 1, "the later answer gets the card");
   assert.equal(replyRow.extra!.roleplayPersonaDmTextId, "gone");
-  for (const row of handedTo) messages.rp!.splice(messages.rp!.indexOf(row), 1);
+  // Hide it, then pick the swipe that answered this text: the hidden answer holds the text's place, so the card the
+  // hand-over gave the later reply goes, and no card shows it.
+  Object.assign(replyRow, { extra: { ...kept, hiddenFromAI: true }, content: keptContent });
+  await sync("reply");
+  assert.deepEqual(
+    replyCards().map((row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId),
+    [],
+    "no card while the first answer is hidden",
+  );
+  for (const row of handedTo) if (messages.rp!.includes(row)) messages.rp!.splice(messages.rp!.indexOf(row), 1);
   laterRow.extra = keptLater;
   messages.rp!.splice(cardAt, 0, card);
   Object.assign(replyRow, { extra: kept, content: keptContent });

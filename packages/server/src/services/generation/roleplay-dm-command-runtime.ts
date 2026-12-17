@@ -522,6 +522,8 @@ export async function syncPersonaDmReplyCard(
       // one with text is still an answer, even after a blank swipe.
       answered: !ownsAnswer ? null : !blankReply ? true : answeredLater ? null : false,
       textId: text.id,
+      // A hidden answer holds the text's place, so a card an earlier hand-over gave to a later reply goes too.
+      wholeText: ownsAnswer && !blankReply,
     });
     // A hidden answer is still the answer and keeps the card's place; a blank one hands it on.
     return blankReply ? handOver(removed) : removed;
@@ -706,16 +708,27 @@ function savedReplyAudience(extra: unknown): ReplyAudience | null {
 
 /**
  * Removes the "Text from" card of one reply and sets whether the text counts as answered (null leaves it), also when
- * the player had already deleted the card by hand (that alone leaves it answered).
+ * the player had already deleted the card by hand (that alone leaves it answered). With `wholeText` it removes every
+ * card of the text, also one an earlier hand-over gave to a later reply.
  */
 async function removeReplyCardOf(
   chats: ChatsStore,
-  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string; answered: boolean | null },
+  args: {
+    roleplayChatId: string;
+    chatId: string;
+    replyMessageId: string;
+    textId: string;
+    answered: boolean | null;
+    wholeText?: boolean;
+  },
 ): Promise<{ roleplayChatId: string } | null> {
   const story = await chats.listMessages(args.roleplayChatId);
   const cards = story.filter((row) => {
     const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
-    return card?.chatId === args.chatId && card.messageId === args.replyMessageId;
+    return (
+      card?.chatId === args.chatId &&
+      (card.messageId === args.replyMessageId || (args.wholeText === true && card.personaDmMessageId === args.textId))
+    );
   });
   for (const card of cards) if (typeof card.id === "string") await chats.removeMessage(card.id);
   const textCard =
