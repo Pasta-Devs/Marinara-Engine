@@ -87,7 +87,8 @@ API на Fastify, файловое хранилище и интеграции с
 - `services/prompt`: общая сборка промпта для генерации вне Game Mode.
 - `services/conversation`: расписания, автономные сообщения, осведомленность, профили Conversation, обработка команд Conversation.
 - `services/game`: промпты GM, кубики, бой, конечный автомат, промпты отряда, карты, погода, время, сессии, контрольные точки, репутация, ресурсы.
-- `services/sidecar`: локальная среда выполнения, управление моделями, анализ сцены, постобработка сцены.
+- `services/sidecar`: управление моделями, анализ сцены, постобработка сцены.
+- `platform/local-models`: локальная среда выполнения: загрузка моделей, установка сред выполнения, процессы моделей и рабочие потоки.
 - `services/agents`: выполнение агентов и маршрутизация знаний.
 - Основы функций: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (хранение моделей аватаров, генерация и классификатор эмоций для агентов аватаров), `speech-to-text.service.ts` и `discord-webhook.ts`.
 - `bin/mari.ts`: утилита командной строки `mari` (единственная запись `bin` пакета), которая обращается к запущенному локальному серверу.

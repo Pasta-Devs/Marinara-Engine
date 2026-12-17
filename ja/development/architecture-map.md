@@ -87,7 +87,8 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 - `services/prompt`: Game Mode以外の生成で共通に使うプロンプト組み立て。
 - `services/conversation`: スケジュール、自動メッセージ、awareness、conversationのプロファイル、conversationのコマンド処理。
 - `services/game`: GMプロンプト、ダイス、戦闘、ステートマシン、パーティーのプロンプト、マップ、天候、時間、セッション、チェックポイント、評判、アセット。
-- `services/sidecar`: ローカルランタイム、モデル管理、シーン解析、シーンの後処理。
+- `services/sidecar`: モデル管理、シーン解析、シーンの後処理。
+- `platform/local-models`: ローカルランタイム（モデルのダウンロード、ランタイムのインストール、モデルのプロセス、ワーカースレッド）。
 - `services/agents`: エージェントの実行と知識のルーティング。
 - 機能の土台: `services/import`、`services/lorebook`、`services/image`、`services/haptic`、`services/tools`、`services/regex`、`services/professor-mari`、`services/mari-db`、`services/turn-games`、`services/spotify`、`services/video`、`services/generation`、`services/chat-summary`、`services/achievements`、`services/prompt-overrides`、`services/setup`、`services/noodle`、`services/memory-recall`、`services/avatars`(アバターエージェント向けのアバターモデルの保存、生成、感情分類)、`speech-to-text.service.ts`、`discord-webhook.ts`。
 - `bin/mari.ts`: ローカルで実行中のサーバーと通信する`mari`コマンドラインツールです。パッケージで唯一の`bin`エントリーです。

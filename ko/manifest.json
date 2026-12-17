@@ -324,8 +324,8 @@
     },
     {
       "path": "development/architecture-map.md",
-      "sha256": "4fb81fc30dac91d33305faa2ea0d9a0af9a9134c604db17dc99d234acd30c108",
-      "bytes": 22885
+      "sha256": "e1f9f39680521f438582dc679fb22ccde9c1bd11e4a5fb182ba891df02c3ffa3",
+      "bytes": 22990
     },
     {
       "path": "development/chat-resource-drag-drop-plan.md",
@@ -334,8 +334,8 @@
     },
     {
       "path": "development/code-cleanup-audit.md",
-      "sha256": "392358570adec76d57d43f200ae9acee28eb0dc96444b3f8e8d2658f7db23da5",
-      "bytes": 29531
+      "sha256": "4318e219fb6111045333bd27f395c10ab5cadce5c10449790ec26ca67d8aaac5",
+      "bytes": 29420
     },
     {
       "path": "development/file-storage.md",

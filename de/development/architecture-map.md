@@ -87,7 +87,8 @@ Aktueller Aufbau der obersten Ebene:
 - `services/prompt`: gemeinsame Prompt-Zusammenstellung für die Generierung außerhalb des Game Mode.
 - `services/conversation`: Zeitpläne, autonome Nachrichten, Awareness, Conversation-Profile, Verarbeitung von Conversation-Befehlen.
 - `services/game`: GM-Prompts, Würfel, Kampf, Zustandsautomat, Party-Prompts, Karten, Wetter, Zeit, Sitzungen, Checkpoints, Reputation, Assets.
-- `services/sidecar`: lokale Laufzeit, Modellverwaltung, Szenenanalyse, Nachbearbeitung von Szenen.
+- `services/sidecar`: Modellverwaltung, Szenenanalyse, Nachbearbeitung von Szenen.
+- `platform/local-models`: lokale Laufzeit mit Modell-Downloads, Installation der Laufzeiten, Modellprozessen und Worker-Threads.
 - `services/agents`: Ausführung von Agenten und Wissens-Routing.
 - Feature-Grundlagen: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (Speicherung und Generierung der Avatar-Modelle sowie der Emotionsklassifikator für die Avatar-Agenten), `speech-to-text.service.ts` und `discord-webhook.ts`.
 - `bin/mari.ts`: das Kommandozeilenwerkzeug `mari` (einziger `bin`-Eintrag des Pakets), das mit einem laufenden lokalen Server kommuniziert.

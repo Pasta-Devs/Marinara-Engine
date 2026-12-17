@@ -87,7 +87,8 @@ Forma actual de nivel superior:
 - `services/prompt`: ensamblaje de prompt compartido para la generación fuera del juego.
 - `services/conversation`: horarios, mensajes autónomos, conciencia, perfiles de conversación, manejo de comandos de conversación.
 - `services/game`: prompts del GM, dados, combate, máquina de estados, prompts de grupo, mapas, clima, tiempo, sesiones, puntos de control, reputación, assets.
-- `services/sidecar`: tiempo de ejecución local, gestión de modelos, análisis de escena, posprocesamiento de escena.
+- `services/sidecar`: gestión de modelos, análisis de escena, posprocesamiento de escena.
+- `platform/local-models`: tiempo de ejecución local, con descargas de modelos, instalación de entornos de ejecución, procesos de los modelos e hilos de trabajo.
 - `services/agents`: ejecución de agentes y enrutamiento de conocimiento.
 - Bases de funciones: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (almacenamiento de modelos de avatar, generación y el clasificador de emociones para los agentes de avatar), `speech-to-text.service.ts` y `discord-webhook.ts`.
 - `bin/mari.ts`: la herramienta de línea de comandos `mari` (la única entrada `bin` del paquete), que se comunica con un servidor local en ejecución.
