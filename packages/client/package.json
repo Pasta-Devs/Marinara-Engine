@@ -42,7 +42,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@rolldown/binding-wasm32-wasi": "1.3.4",
-    "@rollup/wasm-node": "4.68.8",
+    "@rollup/wasm-node": "4.71.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
