@@ -22,6 +22,11 @@ export function summarySourceFingerprint(messageIds: readonly string[], textById
   return `v1:${sha256Hex(JSON.stringify(messageIds.map((id) => textById.get(id) ?? null)))}`;
 }
 
+/** A fingerprint as this file makes it: what a proposal may carry back to the approval commit. */
+export function isSummarySourceFingerprint(value: unknown): value is string {
+  return typeof value === "string" && /^v1:[0-9a-f]{64}$/u.test(value);
+}
+
 /** Each message's text by id, for `summarySourceFingerprint`. */
 export function summarySourceTexts(messages: readonly SummarySourceMessage[]): Map<string, string> {
   return new Map(messages.map((message) => [message.id, message.content]));

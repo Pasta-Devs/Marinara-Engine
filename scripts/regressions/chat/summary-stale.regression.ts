@@ -245,7 +245,8 @@ try {
   assert.equal((await entry(first.id))?.editedByHand, true, "only Re-summarize clears the mark");
 
   // An approved proposal stores the fingerprint taken when it was written, and an edited proposal is a hand edit.
-  const approve = (text: string, proposedText: string) =>
+  const proposalPrint = `v1:${"a".repeat(64)}`;
+  const approve = (text: string, proposedText: string, sourceFingerprint = proposalPrint) =>
     app.inject({
       method: "POST",
       url: `/api/chats/${chat.id}/agent-write-approval/commit`,
@@ -255,7 +256,7 @@ try {
         payload: {
           messageIds: ids.slice(8, 10),
           messageCount: 2,
-          sourceFingerprint: "v1:at-proposal",
+          sourceFingerprint,
           proposedText,
           rangeStartIndex: 9,
           rangeEndIndex: 10,
@@ -265,7 +266,14 @@ try {
   const accepted = await approve("Nine to ten.", "Nine to ten.");
   assert.equal(accepted.statusCode, 200, accepted.body);
   const acceptedEntry = (accepted.json() as { entry: StoredEntry }).entry;
-  assert.deepEqual([acceptedEntry.sourceFingerprint, acceptedEntry.editedByHand], ["v1:at-proposal", undefined]);
+  assert.deepEqual([acceptedEntry.sourceFingerprint, acceptedEntry.editedByHand], [proposalPrint, undefined]);
+  const forged = await approve("Nine to ten, again.", "Nine to ten, again.", "stale");
+  assert.equal(forged.statusCode, 200, forged.body);
+  assert.equal(
+    (forged.json() as { entry: StoredEntry }).entry.sourceFingerprint,
+    undefined,
+    "only a well-formed fingerprint is stored",
+  );
   const changed = await approve("Nine to ten, my words.", "Nine to ten.");
   assert.equal(changed.statusCode, 200, changed.body);
   assert.equal((changed.json() as { entry: StoredEntry }).entry.editedByHand, true);
@@ -455,6 +463,18 @@ try {
     "notes on: the new notes replace the old",
   );
   await chats.patchMetadata(story.id, { summaryPrivateNotes: false });
+
+  // Advanced Memory turned on while the model writes: the entry is left as it is.
+  const beforeMemory = JSON.stringify(await storyEntry(opening.id));
+  reply = JSON.stringify({ summary: "Lost to Advanced Memory.", title: "Lost" });
+  beforeReply = async () => {
+    await chats.patchMetadata(story.id, { advancedMemory: { enabled: true } });
+  };
+  const memoryRace = await resummarize(opening.id);
+  beforeReply = null;
+  assert.deepEqual([memoryRace.statusCode, (memoryRace.json() as { code?: string }).code], [409, "unsupported"]);
+  assert.equal(JSON.stringify(await storyEntry(opening.id)), beforeMemory);
+  await chats.patchMetadata(story.id, { advancedMemory: { enabled: false } });
 
   // A deleted message makes the entry stale; Re-summarize then covers the messages that are left.
   await chats.removeMessage(lines[0]!);

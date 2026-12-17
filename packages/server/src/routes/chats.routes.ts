@@ -375,6 +375,7 @@ import {
   STALE_SUMMARY_SOURCE_FINGERPRINT,
   summaryEntryTextChanged,
   summaryStalenessTracked,
+  isSummarySourceFingerprint,
   summarySourceFingerprint,
   summarySourceTexts,
 } from "../services/generation/summary-source-fingerprint.js";
@@ -2624,9 +2625,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     // Keep as is: the entry takes a fingerprint of its messages as they read now (#10996).
     let keepTexts: Map<string, string> | null = null;
+    let keepChatMode: string | null = null;
     if (body.operation === "keep") {
       const chat = await storage.getById(req.params.id);
       if (!chat) return notFound(reply, "Chat not found");
+      keepChatMode = chat.mode;
       // Advanced Memory owns its summaries: nothing is marked there, so Keep must not write to them either.
       if (!summaryStalenessTracked(chat.mode, parseExtra(chat.metadata) as Record<string, unknown>)) {
         return reply
@@ -2639,6 +2642,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     const updated = await storage.patchMetadata(
       req.params.id,
       async (freshMeta) => {
+        // Advanced Memory turned on since the check above: its entries stay as they are.
+        if (body.operation === "keep" && !summaryStalenessTracked(keepChatMode, freshMeta)) return {};
         const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
           legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
         });
@@ -2753,7 +2758,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
       // Taken when the proposal was written, so an edit made before Accept still shows (#10996).
       const sourceFingerprint =
-        messageIds.length > 0 && typeof payload.sourceFingerprint === "string" ? payload.sourceFingerprint : "";
+        messageIds.length > 0 && isSummarySourceFingerprint(payload.sourceFingerprint) ? payload.sourceFingerprint : "";
       const rangeStartIndex =
         typeof payload.rangeStartIndex === "number" &&
         Number.isInteger(payload.rangeStartIndex) &&
@@ -7837,6 +7842,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       const updated = await storage.patchMetadata(
         req.params.id,
         (freshMeta) => {
+          if (!summaryStalenessTracked(chat.mode, freshMeta)) return {};
           let stamped = false;
           const next = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
             legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
@@ -7917,11 +7923,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       if ("error" in summarized) return reply.status(500).send({ error: summarized.error });
       const { parsedSummary, summaryText, privateNotes, privateNotesOn } = summarized;
 
-      let outcome = "saved" as "saved" | "missing" | "changed";
+      let outcome = "saved" as "saved" | "missing" | "changed" | "unsupported";
       const updated = await storage.patchMetadata(
         req.params.id,
         (freshMeta) => {
           throwIfChatSummaryAborted(signal);
+          // Advanced Memory turned on while the model wrote: its entries stay as they are.
+          if (!summaryStalenessTracked(chat.mode, freshMeta)) {
+            outcome = "unsupported";
+            return {};
+          }
           const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
             legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
           });
@@ -7967,6 +7978,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       );
       if (!updated) return notFound(reply, "Chat not found");
       if (outcome === "missing") return notFound(reply, "Summary entry not found");
+      if (outcome === "unsupported") {
+        return reply.status(409).send({
+          error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
+          code: "unsupported",
+        });
+      }
       if (outcome === "changed") {
         return reply
           .status(409)
