@@ -20,6 +20,7 @@ import {
   type ImageGenerationQuality,
   createConnectionAccountSchema,
   type CreateConnectionAccountInput,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
 import { FLAG_JOBS, matchesKind } from "./connection-jobs";
@@ -299,9 +300,9 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
   if (!isJsonRecord(value)) return null;
 
   const provider = asProvider(value.provider);
-  const name = asString(value.name).trim();
+  const name = stringOrEmpty(value.name).trim();
   if (!provider || !name) return null;
-  const model = asString(value.model).trim();
+  const model = stringOrEmpty(value.model).trim();
   if (isChatProvider(provider) && !model) return null;
 
   const decisionSource =
@@ -319,7 +320,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       name,
       provider,
       apiKey: "",
-      baseUrl: asString(value.baseUrl),
+      baseUrl: stringOrEmpty(value.baseUrl),
       model,
       pinnedModels: parsePinnedModels(value.pinnedModels),
       maxContext: asPositiveInteger(value.maxContext, 128000),
@@ -333,8 +334,8 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       enableCaching: asBoolean(value.enableCaching),
       anthropicExtendedCacheTtl: asBoolean(value.anthropicExtendedCacheTtl),
       cachingAtDepth: asNonNegativeInteger(value.cachingAtDepth, 5),
-      embeddingModel: asString(value.embeddingModel),
-      embeddingBaseUrl: asString(value.embeddingBaseUrl),
+      embeddingModel: stringOrEmpty(value.embeddingModel),
+      embeddingBaseUrl: stringOrEmpty(value.embeddingBaseUrl),
       embeddingConnectionId: null,
       openrouterProvider: asNullableString(value.openrouterProvider),
       imageGenerationSource: asNullableString(value.imageGenerationSource),
@@ -342,7 +343,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       imageService,
       imageEndpointId: asNullableString(value.imageEndpointId),
       imagePromptInstructions: normalizeImagePromptInstructions(value.imagePromptInstructions),
-      imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, asString(value.model)),
+      imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, stringOrEmpty(value.model)),
       imageTransparency: asImageTransparency(value.imageTransparency),
       videoGenerationSource: provider === "video_generation" ? asNullableString(value.videoGenerationSource) : null,
       videoService,
@@ -402,10 +403,10 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
   const isAudioProvider = provider === "audio";
   const isGenerativeAudioProvider = provider === "audio_generation";
   return {
-    name: asString(connection.name) || "Unnamed Connection",
+    name: stringOrEmpty(connection.name) || "Unnamed Connection",
     provider,
-    baseUrl: asString(connection.baseUrl),
-    model: asString(connection.model),
+    baseUrl: stringOrEmpty(connection.baseUrl),
+    model: stringOrEmpty(connection.model),
     pinnedModels: parsePinnedModels(connection.pinnedModels),
     maxContext: asPositiveInteger(connection.maxContext, 128000),
     maxContextSource: asMaxContextSource(connection.maxContextSource),
@@ -423,8 +424,8 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
     randomWeight: shuffleWeightOf(connection.randomWeight),
     defaultForAgents: asBoolean(connection.defaultForAgents),
     fallbackForAgents: asBoolean(connection.fallbackForAgents),
-    embeddingModel: asString(connection.embeddingModel),
-    embeddingBaseUrl: asString(connection.embeddingBaseUrl),
+    embeddingModel: stringOrEmpty(connection.embeddingModel),
+    embeddingBaseUrl: stringOrEmpty(connection.embeddingBaseUrl),
     embeddingConnectionId: asNullableString(connection.embeddingConnectionId),
     openrouterProvider: asNullableString(connection.openrouterProvider),
     imageGenerationSource: asNullableString(connection.imageGenerationSource),
@@ -465,7 +466,10 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
         : "binary",
     imageEndpointId: asNullableString(connection.imageEndpointId),
     imagePromptInstructions: normalizeImagePromptInstructions(connection.imagePromptInstructions),
-    imageGenerationQuality: resolveOpenAIImageQuality(connection.imageGenerationQuality, asString(connection.model)),
+    imageGenerationQuality: resolveOpenAIImageQuality(
+      connection.imageGenerationQuality,
+      stringOrEmpty(connection.model),
+    ),
     imageTransparency: asImageTransparency(connection.imageTransparency),
     comfyuiWorkflow: asNullableString(connection.comfyuiWorkflow),
     treatAsLocalEndpoint: asBoolean(connection.treatAsLocalEndpoint),
@@ -539,12 +543,8 @@ function asProvider(value: unknown): APIProvider | null {
   return value in PROVIDERS ? (value as APIProvider) : null;
 }
 
-function asString(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
 function asNullableString(value: unknown) {
-  const text = asString(value).trim();
+  const text = stringOrEmpty(value).trim();
   return text || null;
 }
 

@@ -20,6 +20,7 @@ import {
   SETTINGS_FIELD_LABEL_CLASS,
   SETTINGS_HINT_CLASS,
   ToggleSetting,
+  SettingsButton,
 } from "./SettingControls";
 
 /** Server push through ntfy (#9752): reaches a phone while Marinara is closed. Owner only. */
@@ -156,23 +157,18 @@ export function PushNotificationSettings() {
               {settings.topic}
             </code>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => void handleCopy()} className={SETTINGS_BUTTON_CLASS}>
+              <SettingsButton onClick={() => void handleCopy()}>
                 <Copy size="0.75rem" />
                 {t("settings.notifications.push.topic.copy")}
-              </button>
+              </SettingsButton>
               <a href={subscribeUrl} target="_blank" rel="noreferrer noopener" className={SETTINGS_BUTTON_CLASS}>
                 <ExternalLink size="0.75rem" />
                 {t("settings.notifications.push.topic.subscribe")}
               </a>
-              <button
-                type="button"
-                onClick={() => void handleRotate()}
-                disabled={busy}
-                className={SETTINGS_BUTTON_CLASS}
-              >
+              <SettingsButton onClick={() => void handleRotate()} disabled={busy}>
                 {rotate.isPending ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
                 {t("settings.notifications.push.newTopic")}
-              </button>
+              </SettingsButton>
             </div>
             <span className={`${SETTINGS_HINT_CLASS} font-normal`}>{t("settings.notifications.push.topic.hint")}</span>
           </div>
@@ -217,15 +213,10 @@ export function PushNotificationSettings() {
               onChange={(previews) => save({ previews })}
             />
           </div>
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={busy || test.isPending}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton onClick={handleTest} disabled={busy || test.isPending}>
             {test.isPending ? <Spinner size="sm" /> : <Send size="0.75rem" />}
             {t("settings.notifications.push.test")}
-          </button>
+          </SettingsButton>
           <p className={SETTINGS_HINT_CLASS}>{t("settings.notifications.push.privacy")}</p>
         </div>
       )}

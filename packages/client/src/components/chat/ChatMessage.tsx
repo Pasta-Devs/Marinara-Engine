@@ -22,6 +22,7 @@ import {
   getRoleplayCommandContentOffset,
   type AvatarCrop,
   trimmedStringOrNull,
+  escapeXmlAttribute,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { SystemMessage } from "./SystemMessage";
@@ -1326,10 +1327,6 @@ function highlightDialogue(
 
 const MD_IMAGE_HTML_RE = /!\[([^\]]*)\]\(((?:https?:\/\/[^)\s]+|card:\/\/[^)\s]+|\/api\/[^)\s]+))\)/g;
 
-function escapeHtmlAttr(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 /**
  * Extract the brightest solid color from a gradient string.
  * Handles formats like: gradient(linear-gradient(90deg, #ff6b6b, #4ecdc4))
@@ -1760,8 +1757,8 @@ function renderContent(
   // to avoid the dialogue-bolding regex mangling attribute quotes.
   const withImages = resolveCardAssetImageSources(
     normalizeCardAssetImageSyntax(withBreaks).replace(MD_IMAGE_HTML_RE, (_m, alt: string, url: string) => {
-      const src = escapeHtmlAttr(resolveCardAssetUrl(url));
-      const safeAlt = escapeHtmlAttr(alt || "image");
+      const src = escapeXmlAttribute(resolveCardAssetUrl(url));
+      const safeAlt = escapeXmlAttribute(alt || "image");
       return `<img src="${src}" alt="${safeAlt}" loading="lazy" decoding="async">`;
     }),
   );

@@ -28,6 +28,7 @@ import {
   type PullTarget,
 } from "../lib/pull-to-open";
 import { isMobileShellViewport, useUIStore } from "../stores/ui.store";
+import { clamp } from "@marinara-engine/shared";
 
 // Springs as [stiffness, damping], mass 1, ported from the approved prototype.
 // Viscous and calm: the sheet never overshoots.
@@ -130,7 +131,6 @@ function pullBlocked() {
   return ui.omnibarOpen || document.documentElement.hasAttribute("data-mari-software-keyboard-open");
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const clamp01 = (value: number) => clamp(value, 0, 1);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const px = (value: number) => Math.round(value * 10) / 10;

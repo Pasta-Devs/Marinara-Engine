@@ -19,7 +19,7 @@ import {
 } from "../../lib/tracker-card-colors";
 import { ColorPicker } from "./ColorPicker";
 import { Slider } from "./Slider";
-import { SETTINGS_BUTTON_CLASS } from "../panels/settings/SettingControls";
+import { SettingsButton } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export type TrackerCardColorEntityLabel = "Character" | "Persona";
@@ -320,17 +320,16 @@ export function TrackerCardColorControls({
                   const Icon = option.icon;
                   const selected = option.mode === mode;
                   return (
-                    <button
+                    <SettingsButton
                       key={option.mode}
-                      type="button"
                       onClick={() => updateMode(option.mode)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
                       <span className="truncate">{option.label}</span>
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>
@@ -346,18 +345,17 @@ export function TrackerCardColorControls({
                   const selected = option.value === portraitStageBackground;
 
                   return (
-                    <button
+                    <SettingsButton
                       key={option.value}
-                      type="button"
                       title={option.title}
                       onClick={() => updatePortraitStageBackground(option.value)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
                       <span className="truncate">{option.label}</span>
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>
@@ -377,17 +375,16 @@ export function TrackerCardColorControls({
                     finish.contrastIntensity === preset.finish.contrastIntensity;
 
                   return (
-                    <button
+                    <SettingsButton
                       key={preset.label}
-                      type="button"
                       title={preset.title}
                       onClick={() => updateFinishPreset(preset.finish)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                      className="flex-auto"
                     >
                       {preset.label}
-                    </button>
+                    </SettingsButton>
                   );
                 })}
               </div>

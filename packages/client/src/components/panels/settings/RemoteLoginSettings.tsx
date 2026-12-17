@@ -15,11 +15,11 @@ import { ApiError } from "../../../lib/api-client";
 import { formatRelativeContact } from "../../../lib/relative-time";
 import type { AccessStatus } from "../../diagnostics/use-access-warning-banner";
 import {
-  SETTINGS_BUTTON_CLASS,
   SETTINGS_FIELD_INPUT_CLASS,
   SETTINGS_FIELD_LABEL_CLASS,
   SETTINGS_HINT_CLASS,
-  SETTINGS_PRIMARY_BUTTON_CLASS,
+  SettingsButton,
+  SettingsPrimaryButton,
 } from "./SettingControls";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 
@@ -219,18 +219,16 @@ function LoginForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={!valid || save.isPending} className={SETTINGS_PRIMARY_BUTTON_CLASS}>
+        <SettingsPrimaryButton type="submit" disabled={!valid || save.isPending}>
           {t(hasLogin ? "settings.accessStatus.login.change" : "settings.accessStatus.login.set")}
-        </button>
+        </SettingsPrimaryButton>
         {hasLogin && (
-          <button
-            type="button"
+          <SettingsButton
             onClick={removeLogin}
             disabled={remove.isPending || (needsCurrentPassword && currentPassword === "")}
-            className={SETTINGS_BUTTON_CLASS}
           >
             {t("settings.accessStatus.login.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
     </form>
@@ -287,8 +285,7 @@ function SignedInDevices() {
                 </p>
                 <p className={SETTINGS_HINT_CLASS}>{sessionDetails(session, t, i18n.language)}</p>
               </div>
-              <button
-                type="button"
+              <SettingsButton
                 onClick={(event) => {
                   // On a fast server the list updates between the two clicks of a double click, so
                   // the second one would land on the next row's button and sign that device out too.
@@ -302,10 +299,9 @@ function SignedInDevices() {
                 }}
                 disabled={end.isPending}
                 aria-label={t("settings.accessStatus.devices.signOutNamed", { device: session.label })}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {t("settings.accessStatus.devices.signOut")}
-              </button>
+              </SettingsButton>
             </li>
           ))}
         </ul>
@@ -316,14 +312,9 @@ function SignedInDevices() {
         </p>
       )}
       {hasOthers && (
-        <button
-          type="button"
-          onClick={endAllOthers}
-          disabled={endOthers.isPending}
-          className={`${SETTINGS_BUTTON_CLASS} self-start`}
-        >
+        <SettingsButton onClick={endAllOthers} disabled={endOthers.isPending} className="self-start">
           {t("settings.accessStatus.devices.signOutOthers")}
-        </button>
+        </SettingsButton>
       )}
     </div>
   );
@@ -364,19 +355,12 @@ function AddDevice() {
             {code}
           </p>
           <p className={SETTINGS_HINT_CLASS}>{t("settings.accessStatus.pairing.validity")}</p>
-          <button type="button" onClick={() => setCode(null)} className={SETTINGS_BUTTON_CLASS}>
-            {t("settings.accessStatus.pairing.done")}
-          </button>
+          <SettingsButton onClick={() => setCode(null)}>{t("settings.accessStatus.pairing.done")}</SettingsButton>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={add}
-          disabled={create.isPending}
-          className={`${SETTINGS_PRIMARY_BUTTON_CLASS} self-start`}
-        >
+        <SettingsPrimaryButton onClick={add} disabled={create.isPending} className="self-start">
           {t("settings.accessStatus.pairing.add")}
-        </button>
+        </SettingsPrimaryButton>
       )}
       {create.isError && !code && (
         <p role="alert" className={ERROR_CLASS}>

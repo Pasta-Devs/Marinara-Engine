@@ -21,6 +21,7 @@ import {
   readImageNegativeTags,
   chatPlayerCardId,
   withoutUnreadableOnboarding,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import { cardPromptText } from "./prompt/card-text.js";
 import type { createCharactersStorage } from "./storage/characters.storage.js";
@@ -121,10 +122,6 @@ export function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
   };
 }
 
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
 type PersonaCardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getPersona"]>>>;
 type CardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getById"]>>>;
 
@@ -169,17 +166,17 @@ function characterIdentity(row: CardRow): ChatUserIdentity | null {
     source: "character",
     id: row.id,
     name: data.name,
-    phoneticName: stringValue(extensions.phoneticName),
+    phoneticName: stringOrEmpty(extensions.phoneticName),
     description: data.description,
     mesExample: data.mes_example,
     personality: data.personality,
     scenario: data.scenario,
-    backstory: stringValue(extensions.backstory),
-    appearance: stringValue(extensions.appearance),
+    backstory: stringOrEmpty(extensions.backstory),
+    appearance: stringOrEmpty(extensions.appearance),
     outfit: activeWardrobeOutfitText(data),
     currentWardrobe: currentWardrobeLines(data.name, data),
     wardrobeTriggers: wardrobeTriggerCandidates(data),
-    publicFace: stringValue(extensions.publicFace),
+    publicFace: stringOrEmpty(extensions.publicFace),
     imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
     wardrobeOutfitTags: activeWardrobeOutfitTags(data),
     wardrobeSpriteLink: activeWardrobeSpriteLink(data),
@@ -190,14 +187,14 @@ function characterIdentity(row: CardRow): ChatUserIdentity | null {
     imageNegativeTags: readImageNegativeTags(extensions) ?? "",
     avatarPath: row.avatarPath ?? null,
     avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
-    nameColor: stringValue(extensions.nameColor) || null,
-    dialogueColor: stringValue(extensions.dialogueColor) || null,
-    boxColor: stringValue(extensions.boxColor) || null,
+    nameColor: stringOrEmpty(extensions.nameColor) || null,
+    dialogueColor: stringOrEmpty(extensions.dialogueColor) || null,
+    boxColor: stringOrEmpty(extensions.boxColor) || null,
     personaStats: extensions.rpgStats ? { enabled: true, bars: [], rpgStats: extensions.rpgStats } : undefined,
     tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [],
-    aboutMe: stringValue(extensions.aboutMe),
-    convoDisplayName: stringValue(extensions.convoDisplayName),
-    characterSheetImageId: stringValue(extensions.characterSheetImageId) || null,
+    aboutMe: stringOrEmpty(extensions.aboutMe),
+    convoDisplayName: stringOrEmpty(extensions.convoDisplayName),
+    characterSheetImageId: stringOrEmpty(extensions.characterSheetImageId) || null,
     useCharacterSheetAsReference:
       extensions.useCharacterSheetAsReference === true || extensions.useCharacterSheetAsReference === "true",
   };
