@@ -94,7 +94,7 @@ Current top-level shape:
 - `assets/`: bundled data the server ships, such as default backgrounds, default game assets, board packs, overworld tiles, Mari skills, the Claude Code plugin, runtime requirement lockfiles, and the personal-extension runner script.
 - `db/schema`: file-table definitions for data stored under `DATA_DIR/storage`.
 - `db/file-schema.ts`, `db/file-query.ts`: native table metadata and query expressions.
-- `db/file-backed-store.ts`: in-memory table store, transaction boundary, crash recovery, and JSON snapshot persistence. See [File-Native Storage (Developers)](file-storage.md).
+- `db/file-backed-store.ts`: opens the file-native store and declares `STORAGE_VERSION`. `db/file-table-store.ts` is the in-memory table store and transaction boundary, and `platform/file-table-disk.ts` does the crash recovery and JSON snapshot persistence. See [File-Native Storage (Developers)](file-storage.md).
 
 Important current crossovers:
 

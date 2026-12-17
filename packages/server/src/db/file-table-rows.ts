@@ -1,6 +1,7 @@
 // The file-native store without the disk: the table lists, cascades and table metadata, and the row work its queries
 // do (normalizing and serializing rows, unique checks, ordering, conditions, joins and projection). Nothing here imports
-// a Node module; file-backed-store.ts keeps the rows in memory, reads and writes the files, and re-exports these.
+// a Node module; db/file-table-store.ts keeps the rows in memory, platform/file-table-disk.ts reads and writes the files,
+// and file-backed-store.ts re-exports these.
 import { matchesAllCardSearchTags } from "@marinara-engine/shared";
 import * as schema from "./schema/index.js";
 import { isFileCondition, isFileOrdering, type FileCondition, type FileOrdering } from "./file-query.js";
@@ -271,6 +272,14 @@ export const WINDOWS_RESERVED_BASENAMES = new Set([
   "LPT9",
 ]);
 
+/**
+ * Shard for child rows whose parent is unknown (orphans in corrupt installs).
+ * Chosen to encode to itself for a readable filename; a real owner key equal
+ * to this string would merely share the file — rows carry their own keys, so
+ * grouping and loading stay unambiguous.
+ */
+export const UNASSIGNED_SHARD_KEY = "orphaned-rows";
+
 const FILE_BACKED_TABLE_SET = new Set<string>(FILE_BACKED_TABLES);
 
 // Parent→child delete graph. Exported as the single source of truth: the Mari
@@ -498,7 +507,7 @@ export function tableNameOf(table: Table): string {
 
 /**
  * Table names become filesystem paths (`tables/<name>.json`, `tables/<name>/`)
- * with no further escaping anywhere in file-backed-store.ts, so this is the ONLY thing
+ * with no further escaping anywhere in platform/file-table-disk.ts, so this is the ONLY thing
  * standing between a package-declared name and an arbitrary write outside the
  * data directory. Allow exactly what the Engine's own names already look like:
  * lowercase snake_case, no dots, no separators, no traversal, and short enough
