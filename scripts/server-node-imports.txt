@@ -54,6 +54,7 @@ packages/server/src/platform/session-postmortem.ts
 packages/server/src/platform/storage-blocked-server.ts
 packages/server/src/platform/taskbar-shortcut-migration.ts
 packages/server/src/platform/toapis-task-receipts.ts
+packages/server/src/platform/workspace-change-files.ts
 packages/server/src/platform/workspace-paths.ts
 packages/server/src/platform/workspace-shell-sandbox.ts
 packages/server/src/platform/writer-boot-id-cache.ts
@@ -186,7 +187,6 @@ packages/server/src/services/multiplayer/generation-policy.ts
 packages/server/src/services/multiplayer/peer-client.ts
 packages/server/src/services/multiplayer/peer-server.ts
 packages/server/src/services/multiplayer/service.ts
-packages/server/src/services/professor-mari/workspace-change-review.service.ts
 packages/server/src/services/professor-mari/workspace-commands.ts
 packages/server/src/services/push-notifications.ts
 packages/server/src/services/sidecar/builtin-embedding.service.ts
