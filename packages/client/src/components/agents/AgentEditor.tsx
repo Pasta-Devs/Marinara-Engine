@@ -212,6 +212,7 @@ import { useSidecarStore } from "../../stores/sidecar.store";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
+import { IS_DEV_BUILD, IS_LITE_BUILD } from "../../lib/build-flags";
 
 // The 2D and 3D Avatars setup loads only on those agents' pages.
 const AvatarAgentSetup = lazy(() =>
@@ -469,7 +470,7 @@ const CUSTOM_AGENT_CONTEXT_SOURCE_META: Array<{
   },
 ];
 
-if (import.meta.env.DEV) {
+if (IS_DEV_BUILD) {
   const sourceIds = CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => source.id);
   const uniqueSourceIds = new Set(sourceIds);
   // The Public Face and After chat keys belong to the Characters, Persona and lorebook rows' three-way choices.
@@ -983,7 +984,7 @@ export function AgentEditor() {
   const normalizeTextConnectionOverride = useCallback((connectionId: unknown): string => {
     if (typeof connectionId !== "string" || !connectionId.trim()) return "";
     if (connectionId === LOCAL_SIDECAR_CONNECTION_ID || connectionId === UTILITY_SIDECAR_CONNECTION_ID) {
-      return import.meta.env.VITE_MARINARA_LITE === "true" ? "" : connectionId;
+      return IS_LITE_BUILD ? "" : connectionId;
     }
     const index = connectionIndexRef.current;
     if (!index.loaded) return connectionId;
@@ -1850,7 +1851,7 @@ export function AgentEditor() {
   const [utilitySlotServesThisAgent, setUtilitySlotServesThisAgent] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    if (!utilityAgentType || import.meta.env.VITE_MARINARA_LITE === "true") {
+    if (!utilityAgentType || IS_LITE_BUILD) {
       setUtilitySlotServesThisAgent(false);
       return;
     }
@@ -4831,9 +4832,9 @@ export function AgentEditor() {
                         ? localizeUi("ui.agents.agenteditor.agentDefaultValue1", { value1: defaultAgentConn.name })
                         : localizeUi("ui.agents.agenteditor.useChatConnection")
                   }
-                  includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+                  includeLocalSidecar={!IS_LITE_BUILD}
                   extraOptions={
-                    import.meta.env.VITE_MARINARA_LITE !== "true" &&
+                    !IS_LITE_BUILD &&
                     (utilitySlotServesThisAgent || localConnectionId === UTILITY_SIDECAR_CONNECTION_ID)
                       ? [
                           {
