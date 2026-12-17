@@ -15,7 +15,7 @@ import {
   buildPreparedBackupDownloadUrl,
   isPreparedBackupDownloadTokenValid,
 } from "../../../packages/server/src/routes/backup.routes.js";
-import { writeFullBackupArchive } from "../../../packages/server/src/services/backup/profile-archive.js";
+import { writeFullBackupArchive } from "../../../packages/server/src/platform/backup/profile-archive.js";
 import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");

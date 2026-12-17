@@ -4,7 +4,7 @@ import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { getBubblewrapRuntimeStatus } from "../../platform/bubblewrap-runtime.js";
+import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 
@@ -24,7 +24,7 @@ export type SandboxedPersonalExtensionProcess = {
 };
 
 const MACOS_SANDBOX_EXEC = "/usr/bin/sandbox-exec";
-const RUNNER_SOURCE = fileURLToPath(new URL("../../assets/personal-extension-runner.mjs", import.meta.url));
+const RUNNER_SOURCE = fileURLToPath(new URL("../assets/personal-extension-runner.mjs", import.meta.url));
 
 export function getPersonalExtensionSandboxStatus(): PersonalExtensionSandboxStatus {
   if (process.platform === "darwin" && existsSync(MACOS_SANDBOX_EXEC)) {

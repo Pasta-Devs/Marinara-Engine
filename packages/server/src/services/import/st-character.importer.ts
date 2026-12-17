@@ -30,11 +30,9 @@ import type {
   CreateRegexScriptInput,
   RegexPlacement,
 } from "@marinara-engine/shared";
-import { existsSync, mkdirSync } from "node:fs";
-import { unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { createFolder, pathExists, removeFile, writeFileBytes } from "../../platform/import-files.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
@@ -62,9 +60,9 @@ export function takeEmbeddedMarinaraSprites(
   return sprites;
 }
 
-function ensureAvatarDir() {
-  if (!existsSync(AVATAR_DIR)) {
-    mkdirSync(AVATAR_DIR, { recursive: true });
+async function ensureAvatarDir() {
+  if (!pathExists(AVATAR_DIR)) {
+    await createFolder(AVATAR_DIR);
   }
 }
 
@@ -77,7 +75,7 @@ async function removeImportedAvatarFile(avatarPath: string | undefined) {
   const filename = avatarPath.split("/").pop();
   if (!filename) return;
   try {
-    await unlink(join(AVATAR_DIR, filename));
+    await removeFile(dataPath(DATA_DIR, "avatars", filename));
   } catch (err) {
     logger.warn(err, "Failed to roll back imported character avatar");
   }
@@ -422,10 +420,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
         const filename = `${crypto.randomUUID()}.${imageInfo.ext}`;
-        const filePath = join(AVATAR_DIR, filename);
+        const filePath = dataPath(DATA_DIR, "avatars", filename);
         await beforeCardWrite(async () => {
-          ensureAvatarDir();
-          await writeFile(filePath, avatarBuffer);
+          await ensureAvatarDir();
+          await writeFileBytes(filePath, avatarBuffer);
         });
         avatarPath = `/api/avatars/file/${filename}`;
       }

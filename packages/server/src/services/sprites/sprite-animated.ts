@@ -25,7 +25,7 @@ import { parseJsonRecord } from "../../utils/large-json.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { resolveVideoConnectionFallback } from "../generation/media-connection-fallback.js";
-import { findExecutableOnPath } from "../image/background-remover.service.js";
+import { findExecutableOnPath } from "../../platform/background-remover.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";

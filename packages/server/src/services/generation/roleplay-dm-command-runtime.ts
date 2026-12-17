@@ -8,11 +8,8 @@ import {
   type RoleplayCommandActivity,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import {
-  getMessageHiddenFromAICharacterIds,
-  isMessageHiddenFromAI,
-  parseExtra,
-} from "../../routes/generate/generate-route-utils.js";
+import { getMessageHiddenFromAICharacterIds, isMessageHiddenFromAI } from "./message-history.js";
+import { parseExtra } from "./prompt-attachments.js";
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";

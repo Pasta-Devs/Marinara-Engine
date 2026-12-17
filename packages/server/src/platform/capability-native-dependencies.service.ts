@@ -1,7 +1,7 @@
 import { createRequire, findPackageJSON } from "node:module";
 import { lstat, mkdir, readFile, realpath, symlink, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../lib/logger.js";
 
 /** Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. */
 export async function linkCapabilityNativeDependencies(

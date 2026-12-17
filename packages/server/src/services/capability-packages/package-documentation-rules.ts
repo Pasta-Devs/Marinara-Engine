@@ -1,6 +1,6 @@
 // Package guides without the disk: which links count as a package's user guides, which catalogs are the official ones,
-// the heading anchors and what a saved copy must hold. package-documentation.service.ts fetches the guides and keeps
-// the copies on disk.
+// the heading anchors and what a saved copy must hold. package-documentation.service.ts fetches the guides and
+// platform/package-documentation-cache.ts keeps the copies on disk.
 import { z } from "zod";
 import { MAX_PACKAGE_DOCUMENTATION_BYTES } from "@marinara-engine/shared";
 

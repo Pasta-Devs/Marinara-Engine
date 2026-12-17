@@ -2,10 +2,8 @@
 // and their limits, gallery references on update, validating card data on save and on native import, and card JSON
 // stored in compressed zTXt PNG chunks.
 import assert from "node:assert/strict";
-import {
-  buildCompatibleCharacterExport,
-  validateCharacterGalleryReferences,
-} from "../../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../../packages/server/src/services/characters/card-export.js";
+import { validateCharacterGalleryReferences } from "../../../packages/server/src/services/characters/card-extensions.js";
 import {
   embeddedSpriteSizesAreWithinLimits,
   MAX_EMBEDDED_SPRITE_COUNT,

@@ -16,7 +16,7 @@ import {
   getPersonalExtensionPolicy,
   setExternalExtensionsEnabled,
 } from "../../../packages/server/src/services/extensions/personal-extension-policy.service.js";
-import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/services/extensions/personal-extension-sandbox.js";
+import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
 import { createPersonalExtensionSettingsStorage } from "../../../packages/server/src/services/extensions/personal-extension-settings.service.js";
 import { createPersonalExtensionsStorage } from "../../../packages/server/src/services/extensions/personal-extension-storage.service.js";
 import { PersonalServerExtensionRuntime } from "../../../packages/server/src/services/extensions/personal-server-extension-runtime.js";
@@ -58,7 +58,7 @@ const routeSource = readSource("../../../packages/server/src/routes/personal-ext
 const runtimeSource = readSource(
   "../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts",
 );
-const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
+const sandboxSource = readSource("../../../packages/server/src/platform/personal-extension-sandbox.ts");
 const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
 const professorMariSource = readSource(
   "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",

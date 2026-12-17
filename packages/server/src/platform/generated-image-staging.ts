@@ -62,6 +62,36 @@ async function readImageBytes(file: FileHandle, length: number, position: number
   return buffer.subarray(0, offset);
 }
 
+/** Whether a staged PNG has no animation chunk before its first image data. */
+async function isStillPng(path: string): Promise<boolean> {
+  const file = await open(path, "r");
+  try {
+    const header = Buffer.alloc(8);
+    for (let index = 0, offset = 8; index < 8192; index++) {
+      const { bytesRead } = await file.read(header, 0, header.length, offset);
+      if (bytesRead !== header.length) break;
+      const type = header.toString("ascii", 4);
+      if (type === "IDAT") return true;
+      if (type === "acTL") break;
+      offset += 12 + header.readUInt32BE(0);
+    }
+    return false;
+  } finally {
+    await file.close();
+  }
+}
+
+/** A new staged file a provider's image streams into. Refused when the name is taken. */
+export type StagedImageFile = { write(data: Uint8Array): Promise<void>; close(): Promise<void> };
+
+export async function createStagedImageFile(path: string): Promise<StagedImageFile> {
+  const handle = await open(path, "wx");
+  return {
+    write: (data) => handle.writeFile(data),
+    close: () => handle.close(),
+  };
+}
+
 async function inspectImageFile(path: string) {
   const file = await open(path, "r");
   let checked: Awaited<ReturnType<typeof checkGeneratedImageBytes>>;
@@ -120,6 +150,7 @@ export async function withGeneratedImageFiles<T>(
             stagePath,
             image.mimeType,
             MAX_FILE_IMAGE_PIXELS,
+            isStillPng,
           );
           if (format) {
             try {

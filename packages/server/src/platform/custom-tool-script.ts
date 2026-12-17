@@ -1,8 +1,8 @@
 // Runs a custom tool's script in custom-tool-script.worker.ts: a worker thread with its own memory limits, ended at the
-// deadline. tool-executor.ts decides when a script tool runs and what its result tells the model.
+// deadline. services/tools/tool-executor.ts decides when a script tool runs and what its result tells the model.
 import { Worker } from "node:worker_threads";
 import { isJsonRecord } from "@marinara-engine/shared";
-import type { CustomToolHiddenContext } from "./tool-executor.js";
+import type { CustomToolHiddenContext } from "../services/tools/tool-executor.js";
 
 export function executeCustomToolScript(
   scriptBody: string,

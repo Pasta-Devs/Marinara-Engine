@@ -1,10 +1,10 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
@@ -46,8 +46,9 @@ export type ChatGalleryCascadeDeletionResult = {
   filesRemoved: number;
 };
 
+/** The stored path as the gallery's media store takes it, or null when it leads out of the gallery. */
 function resolveSafeGalleryPath(galleryRoot: string, relativePath: string): string | null {
-  return resolveStoredGalleryFile(relativePath, galleryRoot)?.absolutePath ?? null;
+  return resolveStoredGalleryFile(relativePath, galleryRoot)?.path ?? null;
 }
 
 function legacyCandidateWindow(source: ChatGalleryImage) {
@@ -87,14 +88,15 @@ function matchingLegacyMetadata(source: ChatGalleryImage, candidate: EntityGalle
   );
 }
 
-function fileDigest(filePath: string): string {
-  return sha256Hex(readFileSync(filePath));
+function fileDigest(gallery: MediaStore, filePath: string): string {
+  return sha256Hex(gallery.readSync(filePath));
 }
 
-function exactFileCopy(sourcePath: string, candidatePath: string, sourceDigest: string): boolean {
+function exactFileCopy(gallery: MediaStore, sourcePath: string, candidatePath: string, sourceDigest: string): boolean {
   try {
-    if (!existsSync(candidatePath) || statSync(candidatePath).size !== statSync(sourcePath).size) return false;
-    return fileDigest(candidatePath) === sourceDigest;
+    const candidate = gallery.statSync(candidatePath);
+    if (!candidate || candidate.size !== gallery.statSync(sourcePath)?.size) return false;
+    return fileDigest(gallery, candidatePath) === sourceDigest;
   } catch {
     return false;
   }
@@ -107,12 +109,13 @@ function uniqueRows<T extends { id: string }>(rows: readonly T[]): T[] {
 function existingChatGalleryFiles(
   galleryRoot: string,
   image: ChatGalleryImage,
-): Array<{ relativePath: string; absolutePath: string }> {
+): Array<{ relativePath: string; storePath: string }> {
+  const gallery = openMediaStore("gallery", galleryRoot);
   const filename = basename(image.filePath.replace(/\\/g, "/"));
   const candidates = new Set([image.filePath, `${image.chatId}/${filename}`]);
   return Array.from(candidates).flatMap((candidate) => {
     const resolved = resolveSafeGalleryPath(galleryRoot, candidate);
-    return resolved && existsSync(resolved) ? [{ relativePath: candidate, absolutePath: resolved }] : [];
+    return resolved !== null && gallery.existsSync(resolved) ? [{ relativePath: candidate, storePath: resolved }] : [];
   });
 }
 
@@ -122,10 +125,11 @@ function legacyExactCopies(
   sourcePath: string | undefined,
   candidates: readonly EntityGalleryImage[],
 ): EntityGalleryImage[] {
-  if (!sourcePath) return [];
+  if (sourcePath === undefined) return [];
+  const gallery = openMediaStore("gallery", galleryRoot);
   let sourceDigest: string;
   try {
-    sourceDigest = fileDigest(sourcePath);
+    sourceDigest = fileDigest(gallery, sourcePath);
   } catch (error) {
     logger.warn(error, "[gallery/delete] Could not fingerprint legacy source image %s", source.id);
     return [];
@@ -133,7 +137,7 @@ function legacyExactCopies(
   return candidates.filter((candidate) => {
     if (!matchingLegacyMetadata(source, candidate)) return false;
     const candidatePath = resolveSafeGalleryPath(galleryRoot, candidate.filePath);
-    return candidatePath ? exactFileCopy(sourcePath, candidatePath, sourceDigest) : false;
+    return candidatePath !== null ? exactFileCopy(gallery, sourcePath, candidatePath, sourceDigest) : false;
   });
 }
 
@@ -165,7 +169,7 @@ export async function prepareChatGalleryImageDeletion(input: {
   ]);
 
   const chatFiles = existingChatGalleryFiles(galleryRoot, input.image);
-  const sourcePath = chatFiles[0]?.absolutePath;
+  const sourcePath = chatFiles[0]?.storePath;
   const characterCopies = uniqueRows([
     ...linkedCharacterCopies,
     ...legacyExactCopies(galleryRoot, input.image, sourcePath, legacyCharacterImages),
@@ -178,8 +182,8 @@ export async function prepareChatGalleryImageDeletion(input: {
   const filePaths = new Set(chatFiles.map((file) => file.relativePath));
   for (const copy of [...characterCopies, ...personaCopies]) {
     const filePath = resolveSafeGalleryPath(galleryRoot, copy.filePath);
-    if (filePath) filePaths.add(copy.filePath);
-    else if (!filePath)
+    if (filePath !== null) filePaths.add(copy.filePath);
+    else
       logger.warn(
         "[gallery/delete] Skipped unsafe linked gallery path for image %s while deleting chat image %s",
         copy.id,

@@ -6,7 +6,7 @@ import { open, stat } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
-import { ProfileImportRequestError } from "../import/profile-import-errors.js";
+import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
 
 const ZIP16_MAX_VALUE = 0xffff;
 const ZIP32_MAX_VALUE = 0xffffffff;

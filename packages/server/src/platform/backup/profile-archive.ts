@@ -1,5 +1,6 @@
-// Profile and full-backup archives: the profile tables and the data folder's files written into a stored ZIP, and a
-// profile or full backup read back out of one, with the checks on its contents. stored-zip.ts writes and reads the ZIP.
+// Profile and full-backup archives on disk: the profile tables and the data folder's files written into a stored ZIP,
+// and a profile or full backup read back out of one, with the checks on its contents. stored-zip.ts writes and reads
+// the ZIP; services/backup/profile-archive-rules.ts holds the types, asset paths and limits that need no files.
 import { extname, join, relative } from "node:path";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import type { Dirent } from "node:fs";
@@ -8,27 +9,45 @@ import { tmpdir } from "node:os";
 import { StringDecoder } from "node:string_decoder";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
-import { isProfileCardTable } from "./profile-card-tables.js";
+import { isProfileCardTable } from "../../services/backup/profile-card-tables.js";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
-import { BACKUP_FOLDERS, DATA_FOLDERS } from "../../platform/data-layout.js";
+import { BACKUP_FOLDERS, DATA_FOLDERS } from "../data-layout.js";
 import { getFileStorageDir } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
-import { ProfileImportAssetValidationError } from "../import/profile-import-assets.js";
-import type { ProfileImportAssetStream } from "../../platform/profile-import-staging.js";
-import { ProfileImportRequestError } from "../import/profile-import-errors.js";
-import type { ProfileNoodleImportWarning } from "../import/profile-import-noodle.js";
-import { getCapabilityService } from "../capability-packages/capability-service-registry.service.js";
+import { ProfileImportAssetValidationError } from "../../services/import/profile-import-assets.js";
+import type { ProfileImportAssetStream } from "../profile-import-staging.js";
+import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
+import { getCapabilityService } from "../../services/capability-packages/capability-service-registry.service.js";
 import {
   buildProfileTableSnapshot,
   profileTableObjects,
   sanitizeProfileTableRows,
   selectProfileCardTables,
   type ProfileTableSnapshots,
-} from "./profile-rows.js";
+} from "../../services/backup/profile-rows.js";
+import {
+  addProfileImportWarning,
+  buildBackupRestoreNotes,
+  estimateBase64Length,
+  getProfileAssetManifestSize,
+  isProfileArchiveStorageSnapshot,
+  isProfileStorageSnapshot,
+  normalizeProfileAssetPath,
+  PROFILE_ASSET_DIRS,
+  PROFILE_IMPORT_BODY_LIMIT_BYTES,
+  reserveInlineJsonBudget,
+  type ProfileArchiveStorageSnapshot,
+  type ProfileArchiveTableFile,
+  type ProfileFileAsset,
+  type ProfileImportInput,
+  type ProfileImportWarning,
+  type ProfileInlineJsonBudget,
+  type ProfileStorageSnapshot,
+} from "../../services/backup/profile-archive-rules.js";
 import {
   finishZipStream,
   getProfileZipEntry,
@@ -55,9 +74,6 @@ import {
 /** Directories inside DATA_DIR that should be included in every backup. */
 export const BACKUP_DIRS = BACKUP_FOLDERS;
 const ENCRYPTION_KEY_FILENAME = ".encryption-key";
-const PROFILE_ASSET_DIRS = BACKUP_DIRS.filter((dirName) => dirName !== DATA_FOLDERS.storage);
-
-export const PROFILE_IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
 
 const LARGE_STORED_IMAGE_EXTENSIONS = new Set([".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const LARGE_STORED_VIDEO_EXTENSIONS = new Set([".mov", ".mp4", ".webm"]);
@@ -87,61 +103,13 @@ function withOptionalNoodleAutoPostPaused<T>(operation: () => Promise<T>): Promi
 }
 const PROFILE_IMPORT_MEMORY_WARNING_BYTES = 512 * 1024 * 1024;
 
-type ProfileFileAsset = { path: string; data?: string; size: number };
-export type ProfileStorageSnapshot = {
-  version: 1;
-  tables: ProfileTableSnapshots;
-  files: ProfileFileAsset[];
-};
-
-type ProfileArchiveTableFile = { path: string; count: number; size: number };
-type ProfileArchiveStorageSnapshot = {
-  version: 2;
-  tables: Record<string, ProfileArchiveTableFile>;
-  files: ProfileFileAsset[];
-};
-
 type ProfileStorageSnapshotOptions = {
   inlineFileData?: boolean;
   inlineJsonBudget?: ProfileInlineJsonBudget;
   skipUnreadableFiles?: boolean;
   onSkippedFile?: (path: string) => void;
 };
-export type ProfileInlineJsonBudget = {
-  limitBytes: number;
-  estimatedBytes: number;
-};
-export type ProfileAssetReader<TContents = Buffer | ProfileImportAssetStream> = (
-  safePath: string,
-) => TContents | null | Promise<TContents | null>;
 type ProfileArchiveAssetIndex = Map<string, { entryName: string; expectedSize: number }>;
-export type ProfileImportWarning =
-  | ProfileNoodleImportWarning
-  | { type: "missing_asset"; path: string; message: string }
-  | { type: "skipped_asset"; path: string; message: string }
-  | {
-      type:
-        | "connection_credentials_quarantined"
-        | "custom_tools_quarantined"
-        | "mari_instructions_quarantined"
-        | "personal_extensions_quarantined"
-        | "custom_themes_quarantined"
-        | "persona_rows_skipped";
-      message: string;
-    };
-
-export type ProfileImportInput = {
-  envelope: ExportEnvelope;
-  readAsset?: ProfileAssetReader;
-  warnings?: ProfileImportWarning[];
-  cleanup?: () => Promise<void>;
-};
-
-export class ProfileJsonTooLargeError extends Error {
-  constructor(public estimatedBytes: number) {
-    super("Profile export is too large for JSON");
-  }
-}
 
 export function resolveBackupDir(dataDir: string, dirName: string) {
   return dirName === DATA_FOLDERS.storage ? getFileStorageDir() : join(dataDir, dirName);
@@ -151,38 +119,9 @@ function resolvePersistedEncryptionKeyPath(dataDir: string) {
   return resolveInside(dataDir, ENCRYPTION_KEY_FILENAME);
 }
 
-export function normalizeProfileAssetPath(pathValue: unknown) {
-  if (typeof pathValue !== "string" || !pathValue.trim()) return null;
-  if (pathValue.includes("\0")) return null;
-  const parts = pathValue.replace(/\\/g, "/").split("/").filter(Boolean);
-  if (parts.length < 2) return null;
-  if (parts.some((part) => part === "." || part === ".." || part.includes(":"))) return null;
-  const normalized = parts.join("/");
-  const isAllowedAssetPath = PROFILE_ASSET_DIRS.some(
-    (dirName) => normalized === dirName || normalized.startsWith(`${dirName}/`),
-  );
-  if (!isAllowedAssetPath) return null;
-  return normalized;
-}
-
-export function getProfileAssetManifestSize(file: unknown, safePath: string) {
-  const size = (file as { size?: unknown } | null)?.size;
-  if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 0) {
-    throw new ProfileImportRequestError(`Profile archive asset ${safePath} has an invalid size manifest.`);
-  }
-  return size;
-}
-
-function estimateBase64Length(byteLength: number) {
-  return Math.ceil(byteLength / 3) * 4;
-}
-
-function reserveInlineJsonBudget(budget: ProfileInlineJsonBudget | undefined, bytes: number) {
-  if (!budget) return;
-  budget.estimatedBytes += bytes;
-  if (budget.estimatedBytes > budget.limitBytes) {
-    throw new ProfileJsonTooLargeError(budget.estimatedBytes);
-  }
+/** Whether a file the profile JSON would inline is on disk. */
+export function inlineFileExists(filePath: string): boolean {
+  return existsSync(filePath);
 }
 
 export async function readInlineBase64File(filePath: string, budget?: ProfileInlineJsonBudget) {
@@ -261,30 +200,6 @@ export async function buildProfileStorageSnapshot(
     tables: await buildProfileTableSnapshot(db),
     files: await collectProfileAssetFiles(getDataDir(), options),
   }));
-}
-
-export function isProfileStorageSnapshot(value: unknown): value is ProfileStorageSnapshot {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<ProfileStorageSnapshot>;
-  return candidate.version === 1 && !!candidate.tables && typeof candidate.tables === "object";
-}
-
-function isProfileArchiveStorageSnapshot(value: unknown): value is ProfileArchiveStorageSnapshot {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<ProfileArchiveStorageSnapshot>;
-  return candidate.version === 2 && !!candidate.tables && typeof candidate.tables === "object";
-}
-
-export function addProfileImportWarning(warnings: ProfileImportWarning[], warning: ProfileImportWarning) {
-  const warningPath = "path" in warning ? warning.path : undefined;
-  if (
-    warnings.some(
-      (existing) => existing.type === warning.type && ("path" in existing ? existing.path : undefined) === warningPath,
-    )
-  ) {
-    return;
-  }
-  warnings.push(warning);
 }
 
 function profileArchiveEntryPath(basePath: string, safePath: string) {
@@ -963,32 +878,6 @@ export async function readStoredBackupImportForRegression(filePath: string, safe
     warnings,
     asset: await readProfileArchiveAsset(zip, archiveAssets, safePath),
   };
-}
-
-export function buildBackupRestoreNotes(omittedEntries: readonly string[] = []) {
-  const lines = [
-    "Marinara Engine backup",
-    "",
-    "This archive contains a raw filesystem backup for manual recovery.",
-    "Treat it as sensitive: full backups include local secret material such as .encryption-key when that file exists.",
-    "Restore .encryption-key together with the storage files to keep saved API keys decryptable.",
-    "If this install used an ENCRYPTION_KEY environment variable instead of a persisted key file, restore that environment variable separately.",
-    "",
-    "For one-click import inside Marinara:",
-    "1. Open Settings -> Import.",
-    "2. Use Import Profile and select the downloaded backup zip archive.",
-    "3. Keep the ZIP intact so its streamed table shards and assets remain available to the importer.",
-    "",
-    "The .marinara.json importer is for individual characters, personas, lorebooks, and presets.",
-  ];
-  if (omittedEntries.length > 0) {
-    lines.push(
-      "",
-      "Warning: this backup completed without the following files because they could not be archived:",
-      ...omittedEntries.map((entryName) => `- ${JSON.stringify(entryName)}`),
-    );
-  }
-  return lines.join("\n");
 }
 
 export async function copyPersistedEncryptionKey(dataDir: string, backupDir: string) {

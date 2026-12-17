@@ -1,11 +1,11 @@
-import { timingSafeEqual } from "node:crypto";
 import { sha256Base64Url } from "./sha256.js";
 import { join, relative, resolve, sep, win32 } from "node:path";
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 
 export { CSRF_HEADER, CSRF_HEADER_VALUE };
-// The outbound fetch lives in platform/http-client.ts and image sniffing in image-sniffing.ts. Their names are
-// exported here as well, for the server files that import them from this path.
+// The outbound fetch lives in platform/http-client.ts, image sniffing in image-sniffing.ts and the timing-safe string
+// compare in platform/safe-compare.ts. Their names are exported here as well, for the server files that import them
+// from this path.
 export {
   PUBLIC_HTTPS_ONLY,
   createDispatcher,
@@ -26,6 +26,7 @@ export {
   parseImageDataUrl,
   resolveValidatedImage,
 } from "./image-sniffing.js";
+export { safeCompareString } from "../platform/safe-compare.js";
 
 export function assertInsideDir(rootDir: string, candidatePath: string): string {
   const pathApi = /^[A-Za-z]:[\\/]|^\\\\/.test(rootDir) || /^[A-Za-z]:[\\/]|^\\\\/.test(candidatePath) ? win32 : null;
@@ -59,10 +60,4 @@ export function toSafeExportName(name: string, fallback: string): string {
 
 export function tokenForPath(pathValue: string): string {
   return sha256Base64Url(resolve(pathValue)).slice(0, 32);
-}
-
-export function safeCompareString(left: string, right: string): boolean {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
 }
