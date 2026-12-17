@@ -67,7 +67,7 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 4. `pnpm ruleset:schema`를 실행하여 `docs/extending/ruleset.schema.json`을 재생성하세요.
 5. 작성자 가이드의 해당 페이지(`docs/extending/ruleset-*.md`)에 문서화하고, 플레이어에게 보이는 기능이라면 플레이어 문서에도 기록하세요.
 6. 거부되는 입력을 포함하여 순수 함수 코드로 해당 기능을 실행하는 `scripts/regressions/*.regression.ts`를 추가하세요.
-7. 열려 있는 `[docs-i18n]` 이슈에 변경한 영어 페이지를 나열하세요.
+7. 변경한 영어 페이지를 번역하는 풀 리퀘스트를 바로 `docs-i18n`에 여세요. 번역할 수 없다면 대신 `[docs-i18n]` 이슈에 나열하고 이유를 적으세요.
 
 `docs/development/ruleset-5e-2014.example.json`은 수백 개의 회귀 테스트와 종단 간 테스트가 픽스처로 읽는 축약된 5e 초안입니다. 배포되는 SRD 패키지는 Marinara-Agents의 `packages/ruleset-5e-2014/`에 있으며, 이 파일과는 다릅니다.
 

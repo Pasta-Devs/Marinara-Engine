@@ -67,7 +67,7 @@ Game Masterは`[sheet: who="Name" op="…"]`でシートを変更します。タ
 4. `pnpm ruleset:schema`を実行し、`docs/extending/ruleset.schema.json`を再生成してください。
 5. 作者向けガイドの該当ページ(`docs/extending/ruleset-*.md`)に記載し、プレイヤーの目に触れる場合はプレイヤー向けドキュメントにも記載してください。
 6. 拒否される入力も含めて純粋なコードを通じて動かす`scripts/regressions/*.regression.ts`を追加してください。
-7. 変更した英語ページを、オープン中の`[docs-i18n]`のIssueに列挙してください。
+7. 変更した英語ページを翻訳するプルリクエストを、すぐに`docs-i18n`に対して作成してください。翻訳できない場合は、代わりに`[docs-i18n]`のIssueに列挙し、その理由を書いてください。
 
 `docs/development/ruleset-5e-2014.example.json`は、5eのドラフトを簡略化したもので、何百もの回帰テストとエンドツーエンドテストがフィクスチャーとして読み取ります。出荷されるSRDパッケージではありません。そのパッケージはMarinara-Agentsの`packages/ruleset-5e-2014/`にあります。
 

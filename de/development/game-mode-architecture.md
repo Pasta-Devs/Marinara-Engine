@@ -67,7 +67,7 @@ Alle drei nutzen das Kampfprotokoll des Directors: einen Speicherdatensatz je Ch
 4. Führe `pnpm ruleset:schema` aus, um `docs/extending/ruleset.schema.json` neu zu erzeugen.
 5. Dokumentiere ihn auf der passenden Seite der Autorenanleitung (`docs/extending/ruleset-*.md`) und in der Dokumentation für Spieler, falls er für sie sichtbar ist.
 6. Ergänze eine Datei `scripts/regressions/*.regression.ts`, die ihn im reinen Code durchläuft und auch eine abgelehnte Eingabe abdeckt.
-7. Liste die geänderten englischen Seiten im offenen Issue `[docs-i18n]` auf.
+7. Öffne sofort einen Pull Request gegen `docs-i18n`, der die geänderten englischen Seiten übersetzt. Wenn du nicht übersetzen kannst, liste sie stattdessen in einem Issue `[docs-i18n]` auf und nenne den Grund.
 
 `docs/development/ruleset-5e-2014.example.json` ist ein gekürzter 5e-Entwurf, den Hunderte von Regressionstests und Ende-zu-Ende-Tests als Testvorlage lesen. Es ist nicht das ausgelieferte SRD-Paket; dieses liegt in Marinara-Agents unter `packages/ruleset-5e-2014/`.
 
