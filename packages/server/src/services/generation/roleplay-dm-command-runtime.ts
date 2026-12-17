@@ -352,6 +352,8 @@ export async function sendPersonaRoleplayDm(args: {
         ...(args.personaSnapshot ? { personaSnapshot: args.personaSnapshot } : {}),
       },
     });
+    // An empty write fails here, inside the cleanup, like a thrown one.
+    if (typeof sent?.id !== "string") throw new Error("Failed to save the DM");
   } catch (error) {
     // Nothing reaches the chat without the text: drop a story card this send added to an existing chat too.
     if (created) await args.chats.remove(targetChat.id).catch(() => undefined);
