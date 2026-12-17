@@ -1351,6 +1351,8 @@ export function useGenerate() {
       forCharacterId?: string;
       smartResponse?: boolean;
       skipPresenceDelay?: boolean;
+      /** Conversation: answer even when the schedule says Offline (#10980). See `generateRequestSchema`. */
+      presenceBypass?: "reply-now" | "story";
       narrativeDirectorMode?: "natural" | "random";
       generationGuide?: string;
       generationGuideSource?: "narrator" | "guide" | "game_start";
