@@ -101,7 +101,10 @@ const spriteEffectSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/generation/agent-result-effects/sprite-expressions.ts"),
   "utf8",
 );
-const chatsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/chats.routes.ts"), "utf8");
+const peekPromptSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/prompt/peek-prompt.ts"),
+  "utf8",
+);
 
 assert.match(
   generateSource,
@@ -223,7 +226,7 @@ assert.match(
   "Retry expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
-  chatsRouteSource,
+  peekPromptSource,
   /personaDescription && !alreadyInPrompt\(personaDescription\)/u,
   "A preset that already contains only the identity description must still receive its other missing fields",
 );
