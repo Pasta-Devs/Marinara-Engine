@@ -220,7 +220,17 @@ import {
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
-import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
+import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
+import {
+  embedSummaryDocuments,
+  summaryEmbeddingSpaceId,
+  summaryEmbeddingTextHash,
+} from "../services/generation/summary-document-embeddings.js";
+import {
+  loadSummaryEmbeddings,
+  pruneSummaryEmbeddings,
+  saveSummaryEmbeddings,
+} from "../services/storage/summary-embeddings.storage.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -3127,6 +3137,79 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
     return { ownSearch: !source && isLocalEmbedderAvailable(), model: source?.model ?? null };
   });
+
+  /**
+   * Saved Chat Summary vectors (#10957): the texts semantic retrieval embeds (each enabled entry's content, as
+   * written) and the embedding source a reply of this chat would use, resolved the same way.
+   */
+  async function summaryVectorContext(chat: { id: string; metadata: unknown; connectionId: string | null }) {
+    const texts = [
+      ...new Set(
+        normalizeChatSummaryEntries((await metaWithSummaryEntries(chat)).summaryEntries)
+          .filter((entry) => entry.enabled && entry.content.trim())
+          .map((entry) => entry.content),
+      ),
+    ];
+    const target = { chatMetadata: chat.metadata, connectionId: chat.connectionId };
+    const source = await resolveMemoryRecallEmbeddingSource(app.db, target);
+    const available = source !== null || (await isMemoryRecallVectorizerAvailable(app.db, target));
+    const options = { embeddingSource: source };
+    return { texts, source, options, spaceId: available ? summaryEmbeddingSpaceId(options) : null };
+  }
+
+  app.get<{ Params: { id: string } }>("/:id/summaries/vector-status", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    const { texts, source, spaceId } = await summaryVectorContext(chat);
+    const saved = spaceId ? await loadSummaryEmbeddings(app.db, chat.id, spaceId) : new Map();
+    return {
+      total: texts.length,
+      vectorized: texts.filter((text) => saved.has(summaryEmbeddingTextHash(text))).length,
+      available: spaceId !== null,
+      model: source?.model ?? null,
+      ownSearch: spaceId !== null && !source,
+    };
+  });
+
+  app.post<{ Params: { id: string }; Body: { onlyMissing?: boolean } }>(
+    "/:id/summaries/vectorize",
+    async (req, reply) => {
+      const chat = await storage.getById(req.params.id);
+      if (!chat) return notFound(reply, "Chat not found");
+      const { texts, options, spaceId } = await summaryVectorContext(chat);
+      if (!spaceId) return reply.status(409).send({ error: "No embedding model is set up for this chat" });
+      const store = { db: app.db, chatId: chat.id };
+      try {
+        if (req.body?.onlyMissing === false) {
+          // Re-vectorize all: embed every text afresh, past both the saved vectors and the in-memory cache.
+          const fresh =
+            texts.length > 0 ? await embedMemoryRecallTexts(texts, { ...options, inputType: "document" }) : [];
+          const dimension = fresh[0]?.length ?? 0;
+          if (
+            fresh.length !== texts.length ||
+            (texts.length > 0 && dimension === 0) ||
+            fresh.some((vector) => vector.length !== dimension || vector.some((value) => !Number.isFinite(value)))
+          ) {
+            return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+          }
+          await saveSummaryEmbeddings(
+            app.db,
+            chat.id,
+            spaceId,
+            new Map(texts.map((text, index) => [summaryEmbeddingTextHash(text), fresh[index]!])),
+          );
+        } else if ((await embedSummaryDocuments(texts, options, undefined, store)).length !== texts.length) {
+          return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+        }
+      } catch (err) {
+        logger.warn(err, "[chat-summary] Vectorizing summaries failed for chat %s", chat.id);
+        return reply.status(502).send({ error: err instanceof Error ? err.message : "Vectorizing summaries failed" });
+      }
+      // Vectors of edited-away texts or another embedding model would never be read again.
+      await pruneSummaryEmbeddings(app.db, chat.id, spaceId, texts.map(summaryEmbeddingTextHash));
+      return { vectorized: texts.length, total: texts.length };
+    },
+  );
 
   app.get<{ Params: { id: string } }>("/:id/memories", async (req, reply) => {
     const chat = await storage.getById(req.params.id);

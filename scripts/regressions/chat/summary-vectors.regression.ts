@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-summary-vectors-"));
 process.env.DATA_DIR = dataDir;
@@ -11,7 +12,11 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
+const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { loadSummaryEmbeddings, pruneSummaryEmbeddings, saveSummaryEmbeddings } =
   await import("../../../packages/server/src/services/storage/summary-embeddings.storage.js");
@@ -37,6 +42,22 @@ function source(spaceId: string, cacheIdentity: string, dimension = 2) {
 
 const db = await getDB();
 const chats = createChatsStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+await app.register(chatsRoutes, { prefix: "/api/chats" });
+
+/** Texts the fake embedding connection was asked to embed. */
+const providerInputs: string[] = [];
+const provider = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw);
+  providerInputs.push(...body.input);
+  response.setHeader("content-type", "application/json");
+  response.end(
+    JSON.stringify({
+      data: body.input.map((text: string, index: number) => ({ index, embedding: [text.length, 1] })),
+    }),
+  );
+});
 
 try {
   const chat = await chats.create({ name: "Vectors", mode: "roleplay", characterIds: [] });
@@ -108,6 +129,59 @@ try {
   await embedSummaryDocuments(["delta"], { embeddingSource: source("space-x", "boot-4") });
   assert.equal(await rowsFor(story.id), before, "without a store nothing is saved (dry runs)");
 
+  // --- Routes: the panel's status and its Vectorize buttons ---
+  const connection = await createConnectionsStorage(db).create({
+    name: "Embeddings fixture",
+    provider: "custom",
+    model: "fixture",
+    baseUrl: `${provider.origin}/v1`,
+    apiKey: "fixture",
+    embeddingModel: "fixture-embed",
+  });
+  const routed = await chats.create({
+    name: "Routed",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: connection.id,
+  });
+  assert(routed);
+  const setEntries = (entries: object[]) => chats.patchMetadata(routed.id, { summaryEntries: entries });
+  const entry = (id: string, content: string, enabled = true) => ({ id, title: id, content, enabled });
+  await setEntries([
+    entry("e1", "Ayla left town."),
+    entry("e2", "Bram came back."),
+    entry("e3", "Off for now.", false),
+    entry("e4", "   "),
+  ]);
+  const status = async () =>
+    (await app.inject({ method: "GET", url: `/api/chats/${routed.id}/summaries/vector-status` })).json();
+  const vectorize = async (onlyMissing: boolean) => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/chats/${routed.id}/summaries/vectorize`,
+      payload: { onlyMissing },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json();
+  };
+  assert.deepEqual(
+    await status(),
+    { total: 2, vectorized: 0, available: true, model: "fixture-embed", ownSearch: false },
+    "enabled summaries with text count, through the chat's own embedding connection",
+  );
+  assert.deepEqual(await vectorize(true), { vectorized: 2, total: 2 });
+  assert.equal(providerInputs.splice(0).length, 2);
+  assert.equal((await status()).vectorized, 2);
+
+  await setEntries([entry("e1", "Ayla left town."), entry("e2", "Bram came back, limping.")]);
+  assert.equal((await status()).vectorized, 1, "an edited summary needs a new vector");
+  await vectorize(true);
+  assert.equal(providerInputs.splice(0).length, 1, "Vectorize missing embeds only the edited one");
+  assert.equal(await rowsFor(routed.id), 2, "the edited-away text's vector is dropped");
+  await vectorize(false);
+  assert.equal(providerInputs.splice(0).length, 2, "Re-vectorize all embeds everything again");
+  assert.deepEqual((await status()).vectorized, 2);
+
   // --- Deleting the chat takes its vectors along ---
   await chats.remove(chat.id);
   assert.equal(await rowsFor(chat.id), 0, "vectors go with their chat");
@@ -115,6 +189,8 @@ try {
 
   console.log("summary-vectors regression passed");
 } finally {
+  await app.close();
+  await provider.close();
   await closeDB();
   rmSync(dataDir, { recursive: true, force: true });
 }
