@@ -1404,6 +1404,8 @@ export function useGenerate() {
       useChatStore.getState().setAbortController(params.chatId, abortController);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
+      // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
+      setRegenerateMessageId(params.regenerateMessageId ?? null, params.chatId);
 
       // Helper: returns true when this generation's chat is the one the user is viewing.
       // Used to guard global UI state updates (typing indicator, delayed info, stream
@@ -1436,7 +1438,6 @@ export function useGenerate() {
         if (agentState.mariChipsChatId === params.chatId) clearMariChips();
         if (agentState.mariPlanChatId === params.chatId) clearMariPlan();
         clearFailedAgentTypes(params.chatId);
-        setRegenerateMessageId(params.regenerateMessageId ?? null);
         const swipeSpeaker = getIndividualGroupSwipeSpeaker(qc, params.chatId, params.regenerateMessageId);
         if (swipeSpeaker) setStreamingCharacterId(swipeSpeaker);
       }
@@ -2994,8 +2995,8 @@ export function useGenerate() {
                 clearStreamBuffer(params.chatId);
                 setStreamedMessageId(params.chatId, null);
                 useChatStore.getState().setAbortController(params.chatId, null);
+                setRegenerateMessageId(null, params.chatId);
                 if (isActiveChat()) {
-                  setRegenerateMessageId(null);
                   setStreamingCharacterId(null);
                   setTypingCharacterName(null);
                   setDelayedCharacterInfo(null);
@@ -3934,8 +3935,8 @@ export function useGenerate() {
           if (useChatStore.getState().streamingChatId === params.chatId) setStreaming(false);
           clearStreamBuffer(params.chatId);
           setStreamedMessageId(params.chatId, null);
+          setRegenerateMessageId(null, params.chatId);
           if (isActiveChat()) {
-            setRegenerateMessageId(null);
             setStreamingCharacterId(null);
             setTypingCharacterName(null);
             setDelayedCharacterInfo(null);

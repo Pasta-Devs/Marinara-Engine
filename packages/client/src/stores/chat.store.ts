@@ -264,8 +264,13 @@ interface ChatState {
    * writing" apart from "the model is done and the turn is being assembled".
    */
   narrationSavedChatIds: Set<string>;
-  /** When regenerating, the ID of the message being regenerated (so streaming shows in-place). */
+  /** When the open chat is regenerating, the ID of the message being regenerated (so streaming shows in-place). */
   regenerateMessageId: string | null;
+  /**
+   * Per-chat message being regenerated, so a swipe in one chat does not hide another chat's live reply
+   * (a chat without a regenerate target shows its stream as a new row) and switching back restores it.
+   */
+  regenerateMessageIds: Map<string, string>;
   /** During group chat individual mode, the character currently streaming. */
   streamingCharacterId: string | null;
   /** Smart response queues keyed by chatId. */
@@ -335,7 +340,7 @@ interface ChatState {
   appendThinkingBuffer: (text: string, chatId?: string) => void;
   setThinkingBuffer: (text: string, chatId?: string) => void;
   clearThinkingBuffer: (chatId?: string) => void;
-  setRegenerateMessageId: (id: string | null) => void;
+  setRegenerateMessageId: (id: string | null, chatId: string) => void;
   setStreamingCharacterId: (id: string | null) => void;
   setResponseQueue: (chatId: string, characterIds: string[]) => void;
   removeFromResponseQueue: (chatId: string, characterId: string) => void;
@@ -432,6 +437,7 @@ export const useChatStore = create<ChatState>()(
     backgroundIllustrationChatIds: new Set(),
     narrationSavedChatIds: new Set(),
     regenerateMessageId: null,
+    regenerateMessageIds: new Map(),
     streamingCharacterId: null,
     responseQueues: new Map(),
     typingCharacterName: null,
@@ -510,7 +516,14 @@ export const useChatStore = create<ChatState>()(
         // Clearing it would cause a black flash and wipe the background for new chats.
         // Restore per-chat typing/delayed indicators for the newly active chat
         if (id) {
-          const { perChatTyping, perChatDelayed, abortControllers, streamBuffers, thinkingBuffers } = get();
+          const {
+            perChatTyping,
+            perChatDelayed,
+            abortControllers,
+            streamBuffers,
+            thinkingBuffers,
+            regenerateMessageIds,
+          } = get();
           const typing = perChatTyping.get(id) ?? null;
           const delayed = perChatDelayed.get(id) ?? null;
           // If this chat has an active generation, restore streaming state so the
@@ -523,6 +536,7 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: hasActiveGeneration ? id : null,
             streamBuffer: hasActiveGeneration ? (streamBuffers.get(id) ?? "") : "",
             thinkingBuffer: hasActiveGeneration ? (thinkingBuffers.get(id) ?? "") : "",
+            regenerateMessageId: hasActiveGeneration ? (regenerateMessageIds.get(id) ?? null) : null,
           });
         } else {
           set({
@@ -532,6 +546,7 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: null,
             streamBuffer: "",
             thinkingBuffer: "",
+            regenerateMessageId: null,
           });
         }
       }
@@ -605,7 +620,16 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds.delete(chatId);
         const narrationSavedChatIds = new Set(state.narrationSavedChatIds);
         narrationSavedChatIds.delete(chatId);
-        return { abortControllers, backgroundIllustrationChatIds, narrationSavedChatIds };
+        // A new run owns the chat from here: an earlier swipe's target must not outlive it. A swipe sets its own next.
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        regenerateMessageIds.delete(chatId);
+        return {
+          abortControllers,
+          backgroundIllustrationChatIds,
+          narrationSavedChatIds,
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
+        };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
@@ -708,7 +732,16 @@ export const useChatStore = create<ChatState>()(
         };
       }),
 
-    setRegenerateMessageId: (id) => set({ regenerateMessageId: id }),
+    setRegenerateMessageId: (id, chatId) =>
+      set((state) => {
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        if (id) regenerateMessageIds.set(chatId, id);
+        else regenerateMessageIds.delete(chatId);
+        return {
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: id } : {}),
+        };
+      }),
 
     setStreamingCharacterId: (id) => set({ streamingCharacterId: id }),
 
@@ -1129,6 +1162,7 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds: new Set(),
         narrationSavedChatIds: new Set(),
         regenerateMessageId: null,
+        regenerateMessageIds: new Map(),
         streamingCharacterId: null,
         responseQueues: new Map(),
         typingCharacterName: null,
