@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { z } from "zod";
 import { collectDecisionQuestions } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
@@ -21,7 +21,7 @@ type RecordInput = z.infer<typeof recordSchema>;
 type DecisionRecord = RecordInput & { userMessageId: string };
 type DecisionState = Partial<Record<z.infer<typeof categorySchema>, DecisionRecord>>;
 type AuthoringContext = { db: DB; chatId: string; userMessageId: string };
-const contextStorage = new AsyncLocalStorage<AuthoringContext>();
+const contextStorage = createAsyncContext<AuthoringContext>();
 
 /** Keep each command's chat identity across awaits and superseded workspace runs. */
 export function withMariDecisionContext<T>(context: AuthoringContext, run: () => Promise<T>): Promise<T> {

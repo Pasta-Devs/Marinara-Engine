@@ -1,5 +1,6 @@
 // Professor Mari's documentation tools without the file reads: which docs count, Markdown sections and headings,
-// search ranking, and the text the tools return. documentation-tools.ts finds and reads the files and re-exports these.
+// search ranking, and the text the tools return. platform/mari-documentation-files.ts finds and reads the files, and
+// documentation-tools.ts re-exports these.
 
 // docs/contrib maps contributor PR series; quick answers cited its headings ("A4c. Shutdown") to users.
 export const EXCLUDED_DOC_DIRS = new Set(["evidence", "pr-evidence", "screenshots", "examples", "i18n", "contrib"]);

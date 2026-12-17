@@ -47,7 +47,7 @@ import {
   restoreReplacedStoreLinks,
   snapshotSensitiveWorkspaceFiles,
   workspacePolicyPaths,
-} from "../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.js";
+} from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 
 const workspaceAgentSource =
   readFileSync(
@@ -596,7 +596,7 @@ assert.match(
   "attribution-neutral wording - a concurrent legitimate writer can land in the same window",
 );
 const sandboxSource = readFileSync(
-  new URL("../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.ts", import.meta.url),
+  new URL("../../../packages/server/src/platform/workspace-shell-sandbox.ts", import.meta.url),
   "utf8",
 ).replace(/\s+/gu, " ");
 // The approval cap counts actual staged cards, not loop positions.

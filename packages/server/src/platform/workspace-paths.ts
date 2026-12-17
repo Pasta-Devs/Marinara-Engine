@@ -3,14 +3,14 @@
 // shell check. These read the disk or process.platform, so they live apart from her service, which re-exports them.
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
-import { getDataDir, getFileStorageDir } from "../../config/runtime-config.js";
+import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   DATA_DIR_WRITE_REFUSAL,
   isBuildOutputPath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
-} from "./workspace-change-review.service.js";
+} from "../services/professor-mari/workspace-change-review.service.js";
 
 function getPathEnvKey(env: NodeJS.ProcessEnv) {
   return Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "PATH";

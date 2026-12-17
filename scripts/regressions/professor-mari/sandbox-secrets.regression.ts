@@ -70,7 +70,7 @@ const {
   snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
   workspacePolicyPaths,
-} = await import("../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.js");
+} = await import("../../../packages/server/src/platform/workspace-shell-sandbox.js");
 const { DATA_DIR_WRITE_REFUSAL, workspacePathAccessPolicy } =
   await import("../../../packages/server/src/services/professor-mari/workspace-change-review.service.js");
 const { ProfessorMariWorkspaceService, workspaceMutationTargetForPath } =
