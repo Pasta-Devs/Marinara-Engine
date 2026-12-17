@@ -2434,6 +2434,13 @@ function GameSurfaceComponent({
   const submitRoomTurn = useContext(HostGameTurn);
   const roomTurnBlocked = hostedRoom && !submitRoomTurn;
   const room = chat.metadata?.multiplayer;
+  const sheetBase = useMemo(
+    () =>
+      hostedRoom && room?.role === "host"
+        ? { multiplayerSheetBase: { roomId: room.roomId, revision: room.revision } }
+        : {},
+    [hostedRoom, room],
+  );
   const roomRoundId = hostedRoom && room?.role === "host" ? room.round?.id : undefined;
   // List each player's room persona on their own card, including the host.
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
@@ -11448,14 +11455,14 @@ function GameSurfaceComponent({
       }
 
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
+        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards, ...sheetBase });
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1SheetUpdated", { value1: normalizedTitle }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToSaveCharacterSheet"));
         throw error;
       }
     },
-    [activeChatId, chatMeta.gameCharacterCards, updateChatMetadata, localizeUi],
+    [activeChatId, chatMeta.gameCharacterCards, updateChatMetadata, localizeUi, sheetBase],
   );
 
   // Ruleset sheets
@@ -11501,14 +11508,14 @@ function GameSurfaceComponent({
         entryIndex === index ? { ...entry, rulesetSheet: envelope } : entry,
       );
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
+        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards, ...sheetBase });
         toast.success(localizeUi("game.ruleset.sheet.saved", { name: cardTitle }));
       } catch (error) {
         toastError(error, localizeUi("game.ruleset.sheet.saveFailed", { name: cardTitle }));
         throw error;
       }
     },
-    [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata],
+    [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata, sheetBase],
   );
 
   const handleRulesetLiveChange = useCallback(
@@ -11863,6 +11870,7 @@ function GameSurfaceComponent({
           activeGameMapId: nextActiveMapId,
           gameNpcs: nextSecrets.npcs,
           gameCharacterCards: nextSecrets.characterCards,
+          ...sheetBase,
         });
         useGameModeStore.getState().setNpcs(nextSecrets.npcs);
         useGameModeStore.getState().setMaps(nextSecrets.maps, nextActiveMapId);
@@ -11875,7 +11883,7 @@ function GameSurfaceComponent({
         setSavingCurrentSessionSecrets(false);
       }
     },
-    [activeChatId, activeMapId, updateChatMetadata, localizeUi],
+    [activeChatId, activeMapId, updateChatMetadata, localizeUi, sheetBase],
   );
 
   const handleRegenerateSessionConclusion = useCallback(

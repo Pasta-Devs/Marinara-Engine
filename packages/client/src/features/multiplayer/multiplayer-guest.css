@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @source "./MultiplayerGuestView.tsx";
+@source "./MultiplayerGuestCharacter.tsx";
 @source "./MultiplayerGuestFight.tsx";
 @source "../../components/chat/chat-input-styles.ts";
 

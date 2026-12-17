@@ -180,7 +180,11 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
           const snapshot = "state" in response && response.state?.snapshot;
           if (snapshot && request.headers["x-marinara-adventure"] !== "1") {
             delete snapshot.suggestions;
-            if (snapshot.game) delete snapshot.game.adventure;
+            if (snapshot.round?.ownSubmission) delete snapshot.round.ownSubmission.itemUsed;
+            if (snapshot.game) {
+              delete snapshot.game.adventure;
+              for (const item of snapshot.game.bag) delete item.control;
+            }
           }
           const json = JSON.stringify(response);
           if (Buffer.byteLength(json) > MULTIPLAYER_LIMITS.snapshotBytes) return error(reply, "snapshot-too-large");

@@ -162,6 +162,23 @@ try {
     });
   }
 
+  check("a host with an older party roster cannot overwrite a guest sheet", async () => {
+    const cards = [{ name: "Juno", class: "Scout", multiplayerParticipantId: "guest_01" }];
+    const multiplayer = { version: 1, role: "host", status: "active", roomId: "room_001", revision: 3 };
+    const id = await create({ gameCharacterCards: cards });
+    await storage.patchMetadata(id, { multiplayer }, { allowRoomKeys: ["multiplayer"] });
+    const save = (revision: number) =>
+      patch(id, {
+        multiplayerSheetBase: { roomId: multiplayer.roomId, revision },
+        gameCharacterCards: [{ ...cards[0], class: "Mage" }],
+      });
+    assert.equal((await save(2)).statusCode, 409);
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, cards);
+    assert.equal((await save(3)).statusCode, 200);
+    const saved = (await read(id)).metadata;
+    assert.deepEqual(saved.gameCharacterCards, [{ ...cards[0], class: "Mage" }]);
+    assert.ok(!Object.hasOwn(saved, "multiplayerSheetBase"));
+  });
   const failures: string[] = [];
   for (const { name, run } of cases) {
     try {

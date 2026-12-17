@@ -35,6 +35,7 @@ import {
   stripGmTags,
   useRulesetItemOutsideFight,
   type GameInventoryStack,
+  type MultiplayerStoredRoom,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -621,6 +622,94 @@ try {
     const noRuleset = await post({ chatId: plain, stackId: "st-rope" });
     assert.equal(noRuleset.statusCode, 409);
     assert.equal(noRuleset.json().reason, "no-ruleset");
+  }
+
+  // In a room, the same use belongs to one guest. Its sheet, bag, turn and receipt commit together.
+  {
+    const { createMultiplayerRoomStore, createRoomParticipant, nextRound } =
+      await import("../../../packages/server/src/services/multiplayer/room-store.js");
+    const { roomItemControl } = await import("../../../packages/server/src/services/multiplayer/game-items.js");
+    const { roomUserText } = await import("../../../packages/server/src/services/multiplayer/room-projection.js");
+    const host = createRoomParticipant("Host", { name: "Dawn", description: "" }, true);
+    const guest = createRoomParticipant("Guest", { name: "Juno", description: "" });
+    const potion = { id: "st-poultice", name: "Poultice", item: "outfitter/poultice", quantity: 2, holder: "Juno" };
+    const other = { ...potion, id: "st-host", holder: undefined };
+    const chatId = await newGame([potion, other]);
+    const room: MultiplayerStoredRoom = {
+      version: 1,
+      role: "host",
+      roomId: "test_room",
+      epoch: "test_epoch",
+      status: "active",
+      revision: 1,
+      generation: "idle",
+      generationOperationId: null,
+      pendingResponse: false,
+      automaticReplies: true,
+      generations: 0,
+      maxGenerations: 10,
+      participants: [host, guest],
+      characters: [],
+      round: null,
+      receipts: [],
+      lastActivityAt: new Date().toISOString(),
+    };
+    room.round = nextRound(room);
+    await chats.patchMetadata(chatId, {
+      multiplayer: room,
+      gameSessionStatus: "active",
+      gameCharacterCards: [
+        { name: "Dawn", multiplayerParticipantId: host.id },
+        { name: "Juno", multiplayerParticipantId: guest.id, rulesetSheet: { v: 1, build: juno } },
+      ],
+    });
+    const store = createMultiplayerRoomStore(db, chatId, room.roomId, room.epoch);
+    const request = {
+      type: "game-item",
+      roundId: room.round.id,
+      sequence: 0,
+      operationId: "use_poultice",
+      version: roomItemControl(potion).version,
+      command: { op: "use" },
+    } as const;
+    await assert.rejects(store.action(guest.id, { ...request, version: roomItemControl(other).version }), {
+      code: "stale-action",
+    });
+    assert.equal((await store.action(guest.id, request)).claim, null);
+    assert.ok((await store.action(guest.id, request)).duplicate);
+    const saved = await store.read();
+    assert.deepEqual(
+      (saved.metadata.gameInventory as GameInventoryStack[]).map((stack) => stack.quantity),
+      [1, 2],
+    );
+    const live = JSON.parse((await states.getLatest(chatId))!.rulesetLive as string);
+    assert.ok(live.juno.pools.grit.value > 0 && !live.dawn);
+    assert.match(saved.room.round!.submissions[guest.id]!.itemResult!, /Juno uses Poultice/);
+    await assert.rejects(
+      store.action(guest.id, {
+        type: "pass",
+        roundId: room.round.id,
+        sequence: 1,
+        submissionRevision: 1,
+        operationId: "skip_item",
+      }),
+      { code: "stale-action" },
+    );
+    const { claim } = await store.action(host.id, {
+      type: "pass",
+      roundId: room.round.id,
+      sequence: 0,
+      submissionRevision: 0,
+      operationId: "host_pass",
+    });
+    assert.ok(claim);
+    const played = (await chats.listMessages(chatId)).find((m) => m.content.startsWith("I use my Poultice."))!;
+    assert.match(played.content, /\[item_used\]\nJuno uses Poultice/);
+    assert.equal(
+      roomUserText(played.content),
+      "I use my Poultice.",
+      "the GM sees the result, other guests do not see private pool values",
+    );
   }
 
   // ── The Game Master's tag ──

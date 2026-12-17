@@ -7,6 +7,8 @@ import {
   createChatSchema,
   multiplayerInviteSchema,
   normalizeCharacterLookupName,
+  normalizeGameInventoryStacks,
+  gameInventoryBagKey,
   parseMultiplayerJson,
   MULTIPLAYER_LIMITS,
   type MultiplayerAction,
@@ -42,6 +44,8 @@ import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from ".
 import { requestMultiplayerPeer } from "./peer-client.js";
 import { startMultiplayerPeerServer } from "./peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
+import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
+import { roomItemControl, roomItemBook } from "./game-items.js";
 import { projectMultiplayerGame } from "./game-projection.js";
 import { projectMultiplayerFight } from "./fight-projection.js";
 import type { RoomFightBridge } from "../../routes/combat-director.routes.js";
@@ -505,7 +509,7 @@ export class MultiplayerService {
   }
   private async snapshot(host: Host, participantId: string, forLocalHost = false) {
     this.live(host);
-    const { chat, room } = await host.store.read();
+    const { chat, room, metadata } = await host.store.read();
     const connected = this.connectedIds(host);
     if (host.lastHostSeen > Date.now() - 45_000) connected.add(room.participants.find((p) => p.isHost)!.id);
     const messages = await createChatsStorage(this.options.db).listMessagePreviews(
@@ -513,6 +517,15 @@ export class MultiplayerService {
       MULTIPLAYER_LIMITS.messages,
     );
     this.live(host);
+    const guest = chat.mode === "game" && !forLocalHost ? roomGameCard(room, metadata, participantId) : null;
+    const bag = guest && gameInventoryBagKey(guest.participant.persona.name);
+    const book =
+      bag &&
+      normalizeGameInventoryStacks(metadata.gameInventory).some(
+        (stack) => stack.item && gameInventoryBagKey(stack.holder) === bag,
+      )
+        ? await roomItemBook(this.options.db, room, metadata)
+        : undefined;
     const game =
       chat.mode === "game"
         ? projectMultiplayerGame({
@@ -521,9 +534,14 @@ export class MultiplayerService {
             state: await createGameStateStorage(this.options.db).getLatest(host.chatId),
             messages,
             viewerId: participantId,
+            itemControl: guest ? (stack) => roomItemControl(stack, book, !!metadata.gameRuleset) : undefined,
           })
         : null;
     this.live(host);
+    if (guest && game?.adventure) {
+      const character = projectRoomGameSheet(metadata, participantId);
+      if (character) game.adventure.character = character;
+    }
     // A guest is shown the room's fight as theirs to play; the host plays it on their own
     // screen, which this tells a fight is on. Read from the fight itself, not only the game's state, which
     // may not say combat yet while the party is set down.
@@ -742,10 +760,10 @@ export class MultiplayerService {
     return this.commitParticipantAction(host, participantId, action, signal, isActive);
   }
   // The fight result closes this round. A player with an older room view cannot end it early.
-  private async playingFight(host: Host) {
+  private async playingFight(host: Host, anyStyle = false) {
     const current = await this.fights?.view(host.chatId, { host: true });
     const view = current?.view;
-    return !!view?.ruleset && !view.outcome && !view.ruleset.summary;
+    return !!view && (anyStyle || !!view.ruleset) && !view.outcome && !view.ruleset?.summary;
   }
   private async commitParticipantAction(
     host: Host,
@@ -755,8 +773,10 @@ export class MultiplayerService {
     isActive?: () => boolean,
   ) {
     this.live(host);
+    const editing = action.type === "edit-sheet" || action.type === "game-item";
     if (
       (action.type === "propose-character" && host.proposals.length >= 8) ||
+      (editing && (await this.playingFight(host, true))) ||
       ((action.type === "submit-action" || action.type === "pass") && (await this.playingFight(host)))
     ) {
       const { room } = await host.store.read();

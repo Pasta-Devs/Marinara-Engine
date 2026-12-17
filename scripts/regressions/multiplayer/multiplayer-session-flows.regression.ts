@@ -286,11 +286,53 @@ try {
     const lastPrompt = prompts.at(-1)!;
     if (mode === "game") {
       assert.deepEqual(
-        finalGuest!.state.snapshot!.game?.bag,
+        finalGuest!.state.snapshot!.game?.bag.map(({ name, quantity, equipped }) => ({ name, quantity, equipped })),
         [{ name: "Brass key", quantity: 2, equipped: false }],
         "the GM can add items to a guest's empty bag, once per turn",
       );
       assert.deepEqual(finalHost.snapshot.game?.bag, [], "the guest's inventory stays out of the host's bag");
+      const guestGame = finalGuest!.state.snapshot!.game!;
+      const card = guestGame.adventure?.character;
+      assert.ok(card && guestGame.bag[0]?.control);
+      const roundId = finalHost.snapshot.round!.id;
+      const edit = action(1, {
+        type: "edit-sheet",
+        roundId,
+        version: card.version,
+        sheet: { ...card.sheet, class: "Scout", abilities: ["Navigation"] },
+      });
+      const edited = (await guest.guestAction(edit)).state.snapshot!;
+      assert.equal(edited.game?.adventure?.character?.sheet.class, "Scout");
+      assert.deepEqual(edited.game?.adventure?.sheet?.abilities, ["Navigation"]);
+      assert.deepEqual(edited.round?.submittedParticipantIds, [], "changing gear or a sheet is not a turn");
+      const give = action(2, {
+        type: "game-item",
+        roundId,
+        version: guestGame.bag[0].control.version,
+        command: { op: "give", recipientId: hostId, count: 1 },
+      });
+      await guest.guestAction(give);
+      const given = (await guest.guestAction(give)).state.snapshot!;
+      assert.equal(given.game?.bag[0]?.quantity, 1, "a retried handoff cannot spend the second key");
+      assert.deepEqual((await host.hostState())!.snapshot.game?.bag, [
+        { name: "Brass key", quantity: 1, equipped: false },
+      ]);
+      await assert.rejects(guest.guestAction(action(3, { ...give, operationId: newId(), sequence: 3 })), {
+        code: "stale-action",
+      });
+      await guest.guestAction(action(3, { type: "pass", roundId, submissionRevision: 0 }));
+      await assert.rejects(
+        guest.guestAction(
+          action(4, {
+            type: "game-item",
+            roundId,
+            version: given.game!.bag[0]!.control!.version,
+            command: { op: "rename", name: "Key to the keep" },
+          }),
+        ),
+        { code: "stale-action" },
+      );
+      assert.equal(prompts.length, beforeGeneration + 3, "guest edits never call a model or resolve a round");
     }
     assert.ok(
       lastPrompt.includes("Luna: I inspect the letter.") && lastPrompt.includes("Rowan: I guard the doorway."),

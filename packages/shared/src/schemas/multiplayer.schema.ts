@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MARINARA_ARCHETYPES, MARINARA_STATS } from "../features/marinara-classes.js";
+import { utf8ByteLength } from "../utils/bytes.js";
 
 export const MULTIPLAYER_PROTOCOL_VERSION = 1 as const;
 export const MULTIPLAYER_LIMITS = {
@@ -83,11 +84,29 @@ export const multiplayerRoundSchema = z
     phase: z.enum(["collecting", "resolving", "interrupted"]),
     requiredParticipantIds: z.array(id),
     submittedParticipantIds: z.array(id),
-    ownSubmission: z.object({ revision, text, pass: z.boolean() }).strict().nullable(),
+    ownSubmission: z
+      .object({ revision, text, pass: z.boolean(), itemUsed: z.literal(true).optional() })
+      .strict()
+      .nullable(),
   })
   .strict();
 
-/** Public Game presentation only; no cards, raw trackers, widgets, debug output or assets. */
+const editVersion = z.string().regex(/^[A-Za-z0-9_-]{43}$/u);
+const sheetEntries = z.array(z.string().trim().min(1).max(140)).max(16);
+/** The player's editable text. Identity, computed stats and progression stay on the host. */
+export const multiplayerGameSheetSchema = z
+  .object({
+    shortDescription: z.string().max(1600),
+    class: z.string().max(100),
+    abilities: sheetEntries,
+    strengths: sheetEntries,
+    weaknesses: sheetEntries,
+  })
+  .strict()
+  .refine((sheet) => utf8ByteLength(JSON.stringify(sheet)) <= 12_000);
+export type MultiplayerGameSheet = z.infer<typeof multiplayerGameSheetSchema>;
+
+/** Projected Game state only; no raw cards, trackers, widgets, debug output or assets. */
 export const multiplayerGameStateSchema = z
   .object({
     state: z.enum(["exploration", "dialogue", "combat", "travel_rest"]),
@@ -95,11 +114,12 @@ export const multiplayerGameStateSchema = z
     weather: z.string().max(200).nullable(),
     time: z.string().max(200).nullable(),
     choices: z.array(z.string().min(1).max(300)).max(8),
-    /** Only discovered places, visible quest rows and the viewing player's class and abilities. */
+    /** Only discovered places, visible quest rows and the viewing player's own sheet. */
     adventure: z
       .object({
         date: z.string().max(200).nullable(),
         temperature: z.string().max(200).nullable(),
+        character: z.object({ version: editVersion, sheet: multiplayerGameSheetSchema }).strict().optional(),
         places: z.array(z.string().min(1).max(120)).max(32),
         quests: z
           .array(
@@ -155,7 +175,7 @@ export const multiplayerGameStateSchema = z
       )
       .max(8)
       .default([]),
-    /** What the viewer's own bag holds (guests see their bag), by name only. */
+    /** Guest controls identify a particular revision of an item in the viewer's own bag. */
     bag: z
       .array(
         z
@@ -163,6 +183,16 @@ export const multiplayerGameStateSchema = z
             name: z.string().min(1).max(120),
             quantity: z.number().int().min(1).max(1_000_000),
             equipped: z.boolean(),
+            control: z
+              .object({
+                version: editVersion,
+                bound: z.boolean(),
+                on: z.boolean(),
+                gear: z.boolean(),
+                actions: z.array(z.enum(["wear", "bind", "switch", "use"])).max(4),
+              })
+              .strict()
+              .optional(),
           })
           .strict(),
       )
@@ -305,6 +335,8 @@ export const multiplayerSnapshotSchema = z
   .strict();
 
 const operation = { operationId: id, sequence: revision };
+const gameEdit = { ...operation, roundId: id, version: editVersion };
+const itemCount = z.number().int().min(1).max(1_000_000);
 export const multiplayerActionSchema = z.discriminatedUnion("type", [
   z.object({ ...operation, type: z.literal("message"), text: text.trim().min(1) }).strict(),
   z
@@ -317,6 +349,21 @@ export const multiplayerActionSchema = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ ...operation, type: z.literal("pass"), roundId: id, submissionRevision: revision }).strict(),
+  z.object({ ...gameEdit, type: z.literal("edit-sheet"), sheet: multiplayerGameSheetSchema }).strict(),
+  z
+    .object({
+      ...gameEdit,
+      type: z.literal("game-item"),
+      command: z.discriminatedUnion("op", [
+        z.object({ op: z.enum(["equip", "unequip", "bind", "unbind"]) }).strict(),
+        z.object({ op: z.literal("use") }).strict(),
+        z.object({ op: z.literal("switch"), on: z.boolean() }).strict(),
+        z.object({ op: z.literal("split"), size: itemCount }).strict(),
+        z.object({ op: z.literal("rename"), name: z.string().trim().min(1).max(120) }).strict(),
+        z.object({ op: z.literal("give"), recipientId: id, count: itemCount }).strict(),
+      ]),
+    })
+    .strict(),
   z.object({ ...operation, type: z.literal("request-response") }).strict(),
   z.object({ ...operation, type: z.literal("set-persona"), persona: multiplayerPersonaSchema }).strict(),
   z

@@ -6,12 +6,16 @@ import type {
   MultiplayerStoredRoom,
   MultiplayerStoredRound,
 } from "@marinara-engine/shared";
-import { normalizeCharacterLookupName } from "@marinara-engine/shared";
+import { normalizeCharacterLookupName, normalizeGameInventoryStacks } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { ItemUseRefused, useGameRulesetItemHeld } from "../game/game-item-use.service.js";
+import { loadGameRulesetSheetContext } from "../game/ruleset-sheet-turn.service.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { record } from "./room-projection.js";
 import { roomPlayerCommand } from "./player-commands.js";
+import { applyRoomGameItemHeld, roomItemBook, roomItemStack } from "./game-items.js";
+import { editRoomGameSheet } from "./game-sheet.js";
 import {
   applyRoomPersonaChanges,
   ensureRoomHumanGameCards,
@@ -197,7 +201,11 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         await appendUser(
           chats,
           participant,
-          submission.pass ? `[Passes this round]` : submission.text,
+          submission.pass
+            ? `[Passes this round]`
+            : submission.itemResult
+              ? `${submission.text}\n\n[item_used]\n${submission.itemResult}\n[/item_used]`
+              : submission.text,
           submission.operationId,
         );
     }
@@ -221,6 +229,14 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       });
     },
     async action(participantId: string, action: MultiplayerAction, signal?: AbortSignal, isActive?: () => boolean) {
+      // Read the same catalogs as the solo bag before taking the chat lock. Verify the turn,
+      // item and owner again in the transaction that records the operation.
+      const source = action.type === "game-item" ? await read() : null;
+      const rules = source?.chat.mode === "game" ? await roomItemBook(db, source.room, source.metadata) : undefined;
+      const useContext =
+        rules && action.type === "game-item" && action.command.op === "use"
+          ? await loadGameRulesetSheetContext(db, chatId)
+          : null;
       return change(async (room, chats, chat, transaction) => {
         const requireActive = () => {
           if (signal?.aborted || (isActive && !isActive())) throw new MultiplayerError("disconnected");
@@ -259,7 +275,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           )
             throw new MultiplayerError("stale-action");
           const previous = round.submissions[participantId];
-          if (action.submissionRevision !== (previous ? previous.revision + 1 : 0))
+          if (previous?.itemResult || action.submissionRevision !== (previous ? previous.revision + 1 : 0))
             throw new MultiplayerError("stale-action");
           const command = action.type === "submit-action" ? roomPlayerCommand(action.text) : null;
           if (command?.response === "request") throw new MultiplayerError("restricted-command");
@@ -270,6 +286,68 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
             pass: action.type === "pass",
           };
           claimed = await closeRound(room, chats);
+        } else if (action.type === "edit-sheet" || action.type === "game-item") {
+          const meta = record(chat.metadata);
+          if (chat.mode !== "game" || participant.isHost) throw new MultiplayerError("restricted-command");
+          if (
+            room.status !== "active" ||
+            room.generation !== "idle" ||
+            meta.gameSessionStatus !== "active" ||
+            meta.gameActiveState === "combat" ||
+            participant.joinsNextRound ||
+            room.round?.phase !== "collecting" ||
+            room.round.id !== action.roundId ||
+            !room.round.requiredParticipantIds.includes(participantId) ||
+            room.round.submissions[participantId]
+          )
+            throw new MultiplayerError("stale-action");
+          if (action.type === "edit-sheet") {
+            await editRoomGameSheet(transaction, chatId, participantId, action.version, action.sheet);
+          } else {
+            if (
+              !source ||
+              ["gameRuleset", "gameCharacterCards", "gameInventedItems", "gameWorldKit"].some(
+                (key) => JSON.stringify(meta[key]) !== JSON.stringify(source.metadata[key]),
+              )
+            )
+              throw new MultiplayerError("stale-action");
+            if (action.command.op === "use") {
+              const stack = roomItemStack(
+                normalizeGameInventoryStacks(meta.gameInventory),
+                room,
+                meta,
+                participantId,
+                action.version,
+              );
+              if (
+                !rules ||
+                !useContext ||
+                !stack.item ||
+                !rules.itemOf(stack.item)?.entry.item?.use ||
+                (stack.truly && !rules.itemOf(stack.truly))
+              )
+                throw new MultiplayerError("restricted-command");
+              try {
+                const used = await useGameRulesetItemHeld(transaction, chatId, stack.id, useContext, rules, {
+                  guestHolder: participant.persona.name,
+                });
+                // The same move as the solo Use button. Once spent, its result belongs to this turn.
+                room.round.submissions[participantId] = {
+                  operationId: action.operationId,
+                  revision: 0,
+                  text: `I use my ${stack.nickname || stack.name}.`,
+                  pass: false,
+                  itemResult: used.line,
+                };
+                claimed = await closeRound(room, chats);
+              } catch (error) {
+                if (error instanceof ItemUseRefused) throw new MultiplayerError("restricted-command");
+                throw error;
+              }
+            } else {
+              await applyRoomGameItemHeld(transaction, chatId, room, participantId, action, rules);
+            }
+          }
         } else if (action.type === "fight-command") {
           // The fight itself checks the command once its receipt is kept; a room that is not
           // playing a Game has no fight to send it to.
@@ -314,7 +392,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           !round.requiredParticipantIds.includes(participantId)
         )
           throw new MultiplayerError("stale-action");
-        if (round.submissions[participantId]?.pass) return null;
+        if (round.submissions[participantId]?.pass || round.submissions[participantId]?.itemResult) return null;
         round.submissions[participantId] = {
           operationId: newId(),
           revision: (round.submissions[participantId]?.revision ?? -1) + 1,

@@ -69,7 +69,10 @@ export interface MultiplayerStoredRound {
   number: number;
   phase: "collecting" | "resolving" | "interrupted";
   requiredParticipantIds: string[];
-  submissions: Record<string, { operationId: string; revision: number; text: string; pass: boolean }>;
+  submissions: Record<
+    string,
+    { operationId: string; revision: number; text: string; pass: boolean; itemResult?: string }
+  >;
   resolutionId: string | null;
 }
 

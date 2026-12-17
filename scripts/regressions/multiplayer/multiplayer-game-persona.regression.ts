@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   characterStatTrackerLockKey,
+  multiplayerActionSchema,
   characterTrackerLockPrefix,
   parseRulesetDefinition,
   defaultRulesetSheetBuild,
@@ -248,10 +249,13 @@ try {
   assert.equal(lateCards[2].name, "Sorrel", "admission reserves the passed roster's own card before the next round");
   assert.equal(lateRoom.participants[2]!.joinsNextRound, true, "reserving a sheet never activates a readiness slot");
   const ruleset = parseRulesetDefinition(
-    JSON.parse(readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8")),
+    JSON.parse(
+      readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
+    ),
   );
   assert.ok(ruleset.ok);
-  const { sheetCommandCards } = await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
+  const { sheetCommandCards } =
+    await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
   const sheets = sheetCommandCards(ruleset.definition, lateCards);
   assert.deepEqual(
     sheets.find((sheet) => sheet.name === "Sorrel")?.build,
@@ -308,6 +312,97 @@ try {
   await assert.rejects(validateNewRoomHumanGameName(db, fresh.id, "Former"), RoomPersonaConflictError);
   await validateNewRoomHumanGameName(db, fresh.id, "New traveler");
 
+  // Only the guest's own descriptive sheet is editable. The host can still change
+  // equipment or progress while the guest is editing without losing those changes.
+  {
+    const { createMultiplayerRoomStore, nextRound } =
+      await import("../../../packages/server/src/services/multiplayer/room-store.js");
+    const { projectRoomGameSheet } = await import("../../../packages/server/src/services/multiplayer/game-sheet.js");
+    const active: MultiplayerStoredRoom = {
+      ...initialRoom,
+      roomId: "room_fixture",
+      epoch: "game_epoch",
+      revision: 1,
+      generation: "idle",
+      receipts: [],
+      characters: [],
+      participants: initialRoom.participants.map((player, index) => ({
+        ...player,
+        isHost: index === 0,
+        lastSequence: -1,
+      })),
+    };
+    active.round = nextRound(active);
+    const original = {
+      shortDescription: "A traveller.",
+      class: "",
+      abilities: [],
+      strengths: [],
+      weaknesses: [],
+    };
+    const own = {
+      ...initialCards[1],
+      ...original,
+      extra: { secret: "Never projected" },
+      rpgStats: cards[0]!.rpgStats,
+      rulesetSheet: cards[0]!.rulesetSheet,
+      marinara: { level: 4, equipment: { head: "Cap" } },
+      temperament: "cautious",
+    };
+    const other = { ...initialCards[0], shortDescription: "Private host card" };
+    await chats.patchMetadata(fresh.id, {
+      multiplayer: active,
+      gameSessionStatus: "active",
+      gameCharacterCards: [other, own, cards[1]],
+    });
+    const store = createMultiplayerRoomStore(db, fresh.id, active.roomId, active.epoch);
+    const { metadata: meta } = await store.read();
+    const projected = projectRoomGameSheet(meta, participant.id);
+    assert.ok(projected);
+    assert.deepEqual(projected.sheet, original);
+    assert.equal(projectRoomGameSheet(meta, host.id), undefined);
+    for (const invalid of [
+      [{ ...own, multiplayerParticipantId: undefined }],
+      [{ ...own, multiplayerParticipantId: host.id }],
+      [own, { name: "Rówan" }],
+      [{ ...own, name: "Host" }],
+      [{ ...own, abilities: ["Ready", {}] }],
+      [{ ...own, strengths: Array(17).fill("Too many") }],
+      [{ ...own, shortDescription: "x".repeat(1601) }],
+    ])
+      assert.equal(projectRoomGameSheet({ ...meta, gameCharacterCards: invalid }, participant.id), undefined);
+    const update = {
+      type: "edit-sheet" as const,
+      operationId: "sheet_operation",
+      sequence: 0,
+      roundId: active.round.id,
+      version: projected.version,
+      sheet: {
+        shortDescription: "A sailor.",
+        class: "Scout",
+        abilities: ["Sailing"],
+        strengths: ["Patience"],
+        weaknesses: ["Cold"],
+      },
+    };
+    const forged = { ...update, sheet: { ...update.sheet, name: "Host", marinara: { level: 99 } } };
+    assert.equal(multiplayerActionSchema.safeParse(forged).success, false);
+    await assert.rejects(store.action(participant.id, forged), { code: "invalid-message" });
+    await assert.rejects(store.action(host.id, update), { code: "restricted-command" });
+    const advanced = { ...own, marinara: { ...own.marinara, level: 5 } };
+    await chats.patchMetadata(fresh.id, { gameCharacterCards: [other, advanced, cards[1]] });
+    await store.action(participant.id, multiplayerActionSchema.parse(update));
+    const saved = await store.read();
+    assert.deepEqual(saved.metadata.gameCharacterCards, [other, { ...advanced, ...update.sheet }, cards[1]]);
+    assert.deepEqual(projectRoomGameSheet(saved.metadata, participant.id)?.sheet, update.sheet);
+    assert.deepEqual(saved.room.round, active.round, "editing a sheet does not spend the player's turn");
+    assert.equal((await store.action(participant.id, update)).duplicate, true);
+    await assert.rejects(store.action(participant.id, { ...update, operationId: "sheet_stale", sequence: 1 }), {
+      code: "stale-action",
+    });
+    assert.equal((await store.read()).room.receipts.length, 1, "failed edits consume no receipts");
+  }
+
   // Invisible characters cannot make a second player's name pass for the host's or an AI's.
   const { assertRoomPersonaName } = await import("../../../packages/server/src/services/multiplayer/room-store.js");
   const named = {
@@ -331,7 +426,10 @@ try {
   // to the host's entry, gets its own fight id, so the fight still opens.
   const source = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
   const service = source("packages/server/src/services/multiplayer/service.ts");
-  assert.match(service, /session\.status = "declined";\s+session\.declinedFor = "identity-conflict";\s+this\.wake\(host\);/u);
+  assert.match(
+    service,
+    /session\.status = "declined";\s+session\.declinedFor = "identity-conflict";\s+this\.wake\(host\);/u,
+  );
   assert.match(service, /error: session\.declinedFor \?\? "declined"/u);
   assert.match(
     source("packages/client/src/features/multiplayer/MultiplayerHostControls.tsx"),
@@ -347,9 +445,8 @@ try {
   assert.match(gameSurface, /\.sort\(\(a, b\) => Number\(!isExact\(a\.member\)\) - Number\(!isExact\(b\.member\)\)\)/u);
   assert.match(gameSurface, /combatAvatarCandidates\.filter\(\(candidate\) => !takenIds\.has\(candidate\.id\)\)/u);
   assert.match(gameSurface, /partyCombatants\[index\] = combatant;/u);
-  const { findNamedEntry, hasExactNamedEntry } = await import(
-    "../../../packages/client/src/lib/game-character-name-match.js"
-  );
+  const { findNamedEntry, hasExactNamedEntry } =
+    await import("../../../packages/client/src/lib/game-character-name-match.js");
   const units = [{ id: "persona:active", name: "Lyra Dawnblade" }];
   const byName = (unit: { name: string }) => unit.name;
   assert.equal(hasExactNamedEntry(units, "Lyra Dawnblade", byName), true);

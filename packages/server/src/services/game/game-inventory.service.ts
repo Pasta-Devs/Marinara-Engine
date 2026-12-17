@@ -13,10 +13,12 @@ import {
   gameFightItems,
   revealGameInventoryFake,
   rulesetCardItems,
+  rulesetSheetItems,
   rulesetFakesTheSheetShows,
   rulesetItemSources,
   readRulesetLive,
   gameFightUseEffect,
+  gameInventoryBagKey,
   gameInventoryChargeStack,
   gameInventoryFightSpendStack,
   gameInventoryItemsOwnNamed,
@@ -63,6 +65,8 @@ import { parseJsonRecord } from "../../utils/large-json.js";
  *  everything as it was. */
 export interface GameInventoryChange<T> {
   stacks: GameInventoryStack[];
+  /** An authorized room guest's bag. Only that player's sheet and equipment may be re-evaluated. */
+  guestHolder?: string;
   journal: readonly GameInventoryJournalEntry[];
   /** Journal events beside the inventory entries (starting gear taken), saved in the same write. */
   events?: ReadonlyArray<{ title: string; content: string }>;
@@ -358,12 +362,22 @@ export async function applyGameInventoryChangeHeld<T>(
   const metadata = parseJsonRecord(chat.metadata);
   const before = normalizeGameInventoryStacks(metadata.gameInventory);
   const changed = change(before, metadata);
+  const guestKey = changed.guestHolder === undefined ? undefined : gameInventoryBagKey(changed.guestHolder);
+  if (guestKey === "") throw new Error("A guest inventory change requires a named bag");
+  if (guestKey && changed.stacks !== before) {
+    // Both drawing an item for use and changing equipment release unmet bindings across
+    // the whole party in solo play. Leave every other player's bindings as they were.
+    const otherBindings = new Map(
+      before.filter((s) => s.bound && gameInventoryBagKey(s.holder) !== guestKey).map((s) => [s.id, s]),
+    );
+    if (otherBindings.size) changed.stacks = changed.stacks.map((s) => otherBindings.get(s.id) ?? s);
+  }
   // A worn or carried fake that the sheet shows for what it is, is found out with the change that
   // made it so (1.79, the user's ruling). Never at the cost of the change itself.
   let found: Awaited<ReturnType<typeof revealFakesTheSheetShows>> = null;
   if (changed.stacks !== before) {
     try {
-      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks);
+      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks, guestKey);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not tell whether a fake shows on a sheet in chat %s", chatId);
     }
@@ -377,7 +391,7 @@ export async function applyGameInventoryChangeHeld<T>(
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
-      touched = await harmWhoTouched(db, chatId, metadata, before, outcome.stacks);
+      touched = await harmWhoTouched(db, chatId, metadata, before, outcome.stacks, guestKey);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
     }
@@ -412,7 +426,7 @@ export async function applyGameInventoryChangeHeld<T>(
   // the cost of the change itself.
   if (outcome.stacks !== before) {
     try {
-      await endWhatWornItemsKept(db, chatId, metadata, outcome.stacks);
+      await endWhatWornItemsKept(db, chatId, metadata, outcome.stacks, guestKey);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not end what a worn item kept on in chat %s", chatId);
     }
@@ -434,6 +448,7 @@ async function endWhatWornItemsKept(
   chatId: string,
   metadata: Record<string, unknown>,
   stacks: readonly GameInventoryStack[],
+  guestKey?: string,
 ): Promise<void> {
   if (metadata.gameRuleset == null) return;
   const states = createGameStateStorage(db);
@@ -451,6 +466,7 @@ async function endWhatWornItemsKept(
   if (!book) return;
   const worn = new Set(
     stacks.flatMap((stack) => {
+      if (guestKey && gameInventoryBagKey(stack.holder) !== guestKey) return [];
       // Read off the catalog item, so one drawn as it is used (1.808) counts only while it is on.
       const item = stack.item ? book.itemOf(stack.item)?.entry.item : undefined;
       return item && gameInventoryWearMet(stack, gameInventoryWearNeeds(item)) ? [stack.id] : [];
@@ -459,6 +475,7 @@ async function endWhatWornItemsKept(
   let changed = false;
   const next = Object.fromEntries(
     Object.entries(stored).map(([name, live]) => {
+      if (guestKey && name !== guestKey) return [name, live];
       const before = Object.keys((live as { wornFrom?: object } | null)?.wornFrom ?? {}).length;
       const after = rulesetLiveWornOff(live, worn);
       if (Object.keys(after.live.wornFrom ?? {}).length === before) return [name, live];
@@ -480,10 +497,12 @@ async function harmWhoTouched(
   metadata: Record<string, unknown>,
   before: readonly GameInventoryStack[],
   after: readonly GameInventoryStack[],
+  guestKey?: string,
 ): Promise<{ events: Array<{ title: string; content: string }>; write: () => Promise<void> } | null> {
   if (metadata.gameRuleset == null) return null;
   const was = new Map(before.map((stack) => [stack.id, stack]));
   const taken = after.filter((stack) => {
+    if (guestKey && gameInventoryBagKey(stack.holder) !== guestKey) return false;
     const had = was.get(stack.id);
     return !had || (had.holder ?? "") !== (stack.holder ?? "") || stack.quantity > had.quantity;
   });
@@ -579,6 +598,7 @@ async function revealFakesTheSheetShows(
   chatId: string,
   metadata: Record<string, unknown>,
   stacks: GameInventoryStack[],
+  guestKey?: string,
 ): Promise<{ stacks: GameInventoryStack[]; events: Array<{ title: string; content: string }> } | null> {
   if (!stacks.some((stack) => stack.truly) || metadata.gameRuleset == null) return null;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
@@ -608,10 +628,13 @@ async function revealFakesTheSheetShows(
   let next = stacks;
   const events: Array<{ title: string; content: string }> = [];
   for (const card of context.cards) {
-    if (!sheeted.has(normalizeCharacterLookupName(card.name))) continue;
-    const held = itemsOf(card.name);
+    const key = normalizeCharacterLookupName(card.name);
+    if ((guestKey && key !== guestKey) || !sheeted.has(key)) continue;
+    // The solo player's first card can stand in for the host and see both bags.
+    // Read a guest's actual stacks directly, regardless of that card's position.
+    const held = guestKey ? rulesetSheetItems(book, stacks, guestKey) : itemsOf(card.name);
     if (!held.some((each) => each.truly)) continue;
-    const live = readRulesetLive(definition, card.build, liveByName[normalizeCharacterLookupName(card.name)] as never);
+    const live = readRulesetLive(definition, card.build, liveByName[key] as never);
     for (const index of rulesetFakesTheSheetShows(
       definition,
       card.build,
@@ -633,7 +656,7 @@ async function revealFakesTheSheetShows(
       live,
     )) {
       const fake = held[index]!;
-      if (!fake.stack || !fake.truly) continue;
+      if (!fake.stack || !fake.truly || (guestKey && gameInventoryBagKey(fake.stack.holder) !== guestKey)) continue;
       next = revealGameInventoryFake(next, fake.stack.id, book);
       const shown = fake.name ?? fake.stack.ref;
       // The player's own bag is theirs, whoever's card reads it.

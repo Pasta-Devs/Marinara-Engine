@@ -275,7 +275,8 @@ If the invitation fails, check the [room address and certificate](TROUBLESHOOTIN
 
 1. As host, review the party in **Players** and select **Start game**. AI companions are optional.
 2. As a guest, open **Game status** to check your character, bag, party quests and discovered places. Select an item, ability, destination or suggested action to add it to your draft. **Roll dice** starts an editable roll in an empty draft.
-3. Choose **Submit action** or **Pass**. The host can also play from **Game screen**. Use **Edit action** to change your move while the party is still deciding.
+3. Before you submit, open **Character** to edit your **Character sheet** or manage **Your bag**. See [Manage your character](#manage-your-character).
+4. Choose **Submit action** or **Pass**. The host can also play from **Game screen**. Use **Edit action** to change your move while the party is still deciding.
 
 The Game Master resolves the round when everyone is ready. New players and persona changes take effect next round. If someone disconnects, the host can wait, choose **Record pass** for that player or choose **Remove player**.
 
@@ -284,6 +285,15 @@ The host controls automatic replies, **Pause session** and **Resume session**. T
 Choose **Leave** to disconnect as a guest or **Stop hosting** to end the room for everyone. Turning off multiplayer or restarting your Engine ends its live connection. Marinara never reconnects automatically after a restart.
 
 Rooms share text only. The host runs Conversation schedules. Some commands, tools and game controls stay local. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility) for the full list.
+
+#### Manage your character
+
+As a guest, you can make changes between turns while the party decides what to do. After you submit or pass, wait for the next round. During a fight, use the combat controls.
+
+- In **Character sheet**, change your description, class, abilities, strengths or weaknesses. Select **Save sheet**. This changes the character in this game. The host still manages ruleset builds and progression.
+- In **Your bag**, choose an item. You can rename it or split a stack. To share a plain item, set **Quantity**, choose a player and select **Give**. Some equipment can harm whoever takes it, so guests can only give plain items.
+- The game's rules decide which items you can equip, bind or switch on. These changes leave your turn open.
+- **Use and submit turn** spends the item or a charge immediately and tells the Game Master what happened. You cannot edit this move afterward. To describe a move first, choose the item in **Game status** instead.
 
 ## Agents and extensions
 

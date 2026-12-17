@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { BookOpen, Bot, Check, Circle, Dices, LogOut, MapPin, Send, Users, X } from "lucide-react";
+import { BookOpen, Bot, Check, Circle, Dices, LogOut, MapPin, Send, UserRound, Users, X } from "lucide-react";
 import { MULTIPLAYER_LIMITS, type MultiplayerAction, type MultiplayerGuestState } from "@marinara-engine/shared";
 import { ChatModeIcon } from "../../components/chat/ChatModeIcon";
 import { getChatInputShellClass } from "../../components/chat/chat-input-styles";
 import { cn, generateClientId } from "../../lib/utils";
 import type { MultiplayerGuestLabels } from "./multiplayer-guest-labels";
+import { MultiplayerGuestCharacter } from "./MultiplayerGuestCharacter";
 import { MultiplayerGuestFight } from "./MultiplayerGuestFight";
 
 interface MultiplayerGuestViewProps {
@@ -26,7 +27,9 @@ function formatLabel(template: string, values: Record<string, string | number>) 
 export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }: MultiplayerGuestViewProps) {
   const [draft, setDraft] = useState("");
   const [diceOpen, setDiceOpen] = useState(false);
+  const [characterOpen, setCharacterOpen] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
+  const [usedItemRoundId, setUsedItemRoundId] = useState<string | null>(null);
   const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
@@ -46,15 +49,28 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   const connected = state.phase === "connected" && snapshot?.status !== "ended";
   const canAct = connected && snapshot?.status === "active";
   const ownSubmission = round?.ownSubmission;
-  const editing = round?.id === editingRoundId;
+  // The host can acknowledge a use before its updated snapshot reaches the guest.
+  const itemUsed = ownSubmission?.itemUsed || round?.id === usedItemRoundId;
+  const editing = !itemUsed && round?.id === editingRoundId;
   const canSubmitRound =
     canAct &&
+    !itemUsed &&
     !fighting &&
     round?.phase === "collecting" &&
     round.requiredParticipantIds.includes(snapshot.selfId) &&
     (!ownSubmission || editing);
   const canSend = isGame ? canSubmitRound : canAct && snapshot?.generation !== "running";
   const ownPlayer = snapshot?.players.find((player) => player.id === snapshot.selfId);
+  const hasCharacter = isGame && !!(adventure?.character || game?.bag.some((item) => item.control));
+  const showingCharacter = characterOpen && hasCharacter && !playersOpen && !fighting;
+  const canManage =
+    canSubmitRound &&
+    !ownSubmission &&
+    !round.submittedParticipantIds.includes(snapshot.selfId) &&
+    snapshot.generation === "idle" &&
+    game?.state !== "combat" &&
+    !!ownPlayer?.connected &&
+    !ownPlayer.joinsNextRound;
   const eventLabels = {
     "host-pass": labels.eventHostPass,
     kick: labels.eventKick,
@@ -80,7 +96,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   useEffect(() => {
     const transcript = transcriptRef.current;
     if (transcript && followingLatestRef.current) transcript.scrollTop = transcript.scrollHeight;
-  }, [playersOpen, snapshot?.revision]);
+  }, [playersOpen, showingCharacter, snapshot?.revision]);
   useEffect(() => {
     if (state.error === "stale-action") sendAttemptRef.current = null;
   }, [state.error]);
@@ -179,6 +195,21 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
             {snapshot ? labels.modes[snapshot.mode] : phaseText}
           </p>
         </div>
+        {hasCharacter && !fighting && (
+          <button
+            type="button"
+            className={BUTTON_CLASS}
+            aria-expanded={showingCharacter}
+            aria-label={labels.character}
+            onClick={() => {
+              setPlayersOpen(false);
+              setCharacterOpen(!showingCharacter);
+            }}
+          >
+            {showingCharacter ? <X size={16} /> : <UserRound size={16} />}
+            <span className="hidden sm:inline">{labels.character}</span>
+          </button>
+        )}
         {snapshot && (
           <button
             type="button"
@@ -223,7 +254,20 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           ))}
       </div>
 
-      {isGame && game && !playersOpen && (
+      <MultiplayerGuestCharacter
+        visible={showingCharacter}
+        snapshot={snapshot}
+        labels={labels}
+        canManage={canManage}
+        pending={pending}
+        dispatch={dispatch}
+        onItemUsed={(roundId) => {
+          setUsedItemRoundId(roundId);
+          setCharacterOpen(false);
+        }}
+      />
+
+      {isGame && game && !playersOpen && !showingCharacter && (
         <details className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 text-xs">
           <summary className="cursor-pointer truncate py-3 font-semibold focus-visible:outline-[var(--ring)]">
             <BookOpen size={15} className="mr-2 inline" aria-hidden="true" />
@@ -433,7 +477,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           </ul>
           <p className="mt-5 text-xs leading-relaxed text-[var(--muted-foreground)]">{labels.textOnly}</p>
         </section>
-      ) : (
+      ) : showingCharacter ? null : (
         <section
           ref={transcriptRef}
           aria-label={labels.modes[snapshot?.mode ?? "conversation"]}
@@ -526,7 +570,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
         </section>
       )}
 
-      {snapshot && (
+      {snapshot && !showingCharacter && (
         <div className="shrink-0 border-t border-[var(--border)] p-2 pb-[calc(0.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-3">
           {isGame && round && (
             <div role="status" aria-live="polite" className="mb-2 space-y-1 text-xs">
@@ -586,17 +630,19 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                       </>
                     )}
                   </span>
-                  <button
-                    type="button"
-                    className={BUTTON_CLASS}
-                    disabled={!canAct || !!fighting || round.phase !== "collecting" || pending}
-                    onClick={() => {
-                      setDraft(ownSubmission.pass ? "" : ownSubmission.text);
-                      setEditingRoundId(round.id);
-                    }}
-                  >
-                    {labels.editAction}
-                  </button>
+                  {!itemUsed && (
+                    <button
+                      type="button"
+                      className={BUTTON_CLASS}
+                      disabled={!canAct || !!fighting || round.phase !== "collecting" || pending}
+                      onClick={() => {
+                        setDraft(ownSubmission.pass ? "" : ownSubmission.text);
+                        setEditingRoundId(round.id);
+                      }}
+                    >
+                      {labels.editAction}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

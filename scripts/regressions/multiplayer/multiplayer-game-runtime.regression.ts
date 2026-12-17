@@ -6,6 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
+import type {
+  GameInventoryItemRules,
+  GameInventoryStack,
+  MultiplayerAction,
+} from "../../../packages/shared/src/index.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-multiplayer-game-"));
 process.env.DATA_DIR = dir;
@@ -229,6 +234,119 @@ try {
     "the existing generation commit binds Game whisper audiences to participant IDs",
   );
   assert.deepEqual(introExtra.multiplayerActor, { id: null, name: "GM", role: "gm" });
+  {
+    const { applyRoomGameItemHeld, roomItemControl } =
+      await import("../../../packages/server/src/services/multiplayer/game-items.js");
+    const { createMultiplayerRoomStore } =
+      await import("../../../packages/server/src/services/multiplayer/room-store.js");
+    const bagChat = await chats.create({ name: "Bags", mode: "game", characterIds: [] });
+    assert.ok(bagChat);
+    const second = { id: "guest_second", displayName: "Jo", persona: { name: "Sage", description: "" }, isHost: false };
+    const store = createMultiplayerRoomStore(db, bagChat.id, room.roomId, room.epoch);
+    const readStacks = async () => (await store.read()).metadata.gameInventory as GameInventoryStack[];
+    const ring = { id: "ring", item: "gear/ring", name: "Ring", quantity: 1, holder: "Rówan", charges: 2 };
+    const rope = { id: "rope", name: "Rope", quantity: 6, holder: "Rowan" };
+    const hostStack = { id: "maps", name: "Map", quantity: 2 };
+    const sword = { ...ring, id: "sword", name: "Sword", item: "gear/sword" };
+    const curse = { ...ring, id: "curse", name: "Bracelet", item: "gear/curse", bound: true as const };
+    const fake = { ...ring, id: "fake", item: "gear/ordinary", truly: "gear/curse" };
+    const missing = { ...rope, id: "missing", item: "gear/unknown" };
+    const hostChain = { id: "chain", name: "Chain", item: "gear/chain", quantity: 1, bound: true as const };
+    const initial = [ring, sword, curse, rope, hostStack, fake, missing, hostChain];
+    await chats.patchMetadata(bagChat.id, {
+      multiplayer: {
+        ...room,
+        revision: 1,
+        participants: [...room.participants, second].map((p) => ({ ...p, joinsNextRound: false, lastSequence: -1 })),
+      },
+      gameCharacterCards: [...openingCards, { name: second.persona.name, multiplayerParticipantId: second.id }],
+      gameInventory: initial,
+    });
+    const book: GameInventoryItemRules = {
+      actor: "player",
+      slots: [{ id: "hand", label: "Hand", count: 1 }],
+      itemNamed: () => undefined,
+      offers: () => true,
+      itemOf: (item) => {
+        if (item === "gear/unknown") return undefined;
+        if (item === "gear/ordinary") return { item, name: "Ordinary ring" };
+        return {
+          item,
+          name: "Gear",
+          slots: { hand: 1 },
+          binds: item === "gear/chain" ? { needsWorn: [{ anyOf: ["gear/belt"] }] } : { cursed: item === "gear/curse" },
+          toggle: { label: "Hover", freesSlots: true },
+        };
+      },
+    };
+    type ItemAction = Extract<MultiplayerAction, { type: "game-item" }>;
+    const apply = (stack: GameInventoryStack, command: ItemAction["command"], id = "guest_fixture") =>
+      store.change((current, _chats, _chat, tx) =>
+        applyRoomGameItemHeld(
+          tx,
+          bagChat.id,
+          current,
+          id,
+          {
+            type: "game-item",
+            roundId: "round_fixture",
+            operationId: "op_fixture",
+            sequence: 0,
+            version: roomItemControl(stack).version,
+            command,
+          },
+          book,
+        ),
+      );
+    const current = async (id: string) => (await readStacks()).find((stack) => stack.id === id)!;
+    const give = { op: "give", recipientId: "host_fixture", count: 1 } as const;
+    assert.equal(roomItemControl(fake).gear, true);
+    assert.doesNotMatch(JSON.stringify(roomItemControl(fake)), /curse/);
+    await assert.rejects(apply(hostStack, { op: "split", size: 1 }), /stale-action/);
+    await assert.rejects(apply(ring, { op: "equip" }, second.id), /stale-action/);
+    await assert.rejects(apply({ ...ring, charges: 1 }, { op: "equip" }), /stale-action/);
+    await assert.rejects(apply(curse, { op: "unbind" }), /invalid-message/);
+    await assert.rejects(apply(missing, { op: "split", size: 1 }), /invalid-message/);
+    await assert.rejects(apply(rope, { ...give, recipientId: "not_here" }), /stale-action/);
+    await assert.rejects(apply(rope, { ...give, count: 7 }), /invalid-message/);
+    await assert.rejects(apply(fake, give), /invalid-message/);
+    await assert.rejects(apply(fake, { op: "bind" }), /invalid-message/);
+    await assert.rejects(apply(ring, give), /invalid-message/);
+    assert.deepEqual(await readStacks(), initial, "rejected requests do not rewrite any bag");
+    await apply(ring, { op: "equip" });
+    assert.equal((await current("ring")).equipped, true);
+    await assert.rejects(apply(ring, { op: "bind" }), /stale-action/);
+    await assert.rejects(apply(sword, { op: "equip" }), /invalid-message/);
+    await apply(await current("ring"), { op: "bind" });
+    assert.equal((await current("ring")).bound, true);
+    await apply(await current("ring"), { op: "unbind" });
+    await apply(await current("ring"), { op: "switch", on: true });
+    await apply(sword, { op: "equip" });
+    await assert.rejects(apply(await current("ring"), { op: "switch", on: false }), /invalid-message/);
+    await apply(await current("sword"), { op: "unequip" });
+    await apply(await current("ring"), { op: "switch", on: false });
+    await apply(await current("ring"), { op: "unequip" });
+    assert.deepEqual(await current("ring"), ring);
+    await apply(rope, { op: "split", size: 2 });
+    const half = (await readStacks()).find((s) => s.name === "Rope" && s.quantity === 2)!;
+    await apply(half, { op: "rename", name: "Climbing rope" });
+    await apply(await current(half.id), { ...give, recipientId: second.id, count: 2 });
+    assert.equal((await current(half.id)).holder, "Sage");
+    assert.equal((await current(half.id)).nickname, "Climbing rope");
+    await assert.rejects(apply(await current(half.id), give), /stale-action/);
+    await apply(await current("rope"), give);
+    const ropes = (await readStacks()).filter((s) => s.name === "Rope" && !s.item);
+    assert.deepEqual(
+      ropes.map((s) => [s.holder, s.quantity]),
+      [
+        ["Rowan", 3],
+        ["Sage", 2],
+        [undefined, 1],
+      ],
+    );
+    assert.deepEqual(await current("maps"), hostStack);
+    assert.deepEqual(await current("chain"), hostChain, "guest edits never release another player's bindings");
+  }
   // A room game made before MRPG plays Legacy sheets: each check reads its own participant's card.
   const legacySetup = { ...((await meta()).gameSetupConfig as Record<string, unknown>), marinaraClasses: false };
   await chats.patchMetadata(chat.id, {

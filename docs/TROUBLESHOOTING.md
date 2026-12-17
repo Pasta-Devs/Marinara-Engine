@@ -514,6 +514,8 @@ After you disable a full page extension, reload Marinara if a toolbar item, over
 | Interrupted round                   | Check the saved narration and game state first. **Resume session** starts the next round. It skips any uncertain reply to avoid repeating changes.                                                                                                                  |
 | Restricted command or missing media | Rooms carry text only. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility). Never install a file or extension from a peer.                                                                                                |
 
+If your sheet changed while you were editing, copy the changes you want to keep. Choose **Discard edits** to load the latest sheet, then reapply your changes. If **Character** is missing, check that both players have updated Marinara and the host has started the game.
+
 When you report a connection error, include the mode, platform, visible error and whether approval worked. Do not post invitations, room passwords, session tokens, private transcripts or API keys.
 
 ## Installing as a PWA on Android Chrome fails behind a login

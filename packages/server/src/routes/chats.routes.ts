@@ -2326,6 +2326,26 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
     return withChatMetadataPatchQueue(req.params.id, async () => {
+      // The host sheet editors save the whole roster. A guest may have changed their
+      // own card while the host was editing another. Compare under the same queue as guest edits.
+      if (Object.hasOwn(incoming, "multiplayerSheetBase")) {
+        const base = incoming.multiplayerSheetBase;
+        delete incoming.multiplayerSheetBase;
+        const freshChat = await storage.getById(req.params.id);
+        if (!freshChat) return notFound(reply, "Chat not found");
+        const room = parseChatMetadata(freshChat.metadata).multiplayer;
+        if (
+          !isRecord(room) ||
+          !isRecord(base) ||
+          room.role !== "host" ||
+          room.status === "ended" ||
+          room.roomId !== base.roomId ||
+          room.revision !== base.revision
+        )
+          return reply
+            .status(409)
+            .send({ code: "stale_room_sheet", error: "The party changed. Reopen the sheet before saving." });
+      }
       // Check the pair this patch will actually save, after earlier queued changes have landed.
       // A ruleset-only change must also agree with the saved style (classic when unspecified).
       if (Object.hasOwn(incoming, "gameRuleset") || Object.hasOwn(incoming, "gameCombatStyle")) {

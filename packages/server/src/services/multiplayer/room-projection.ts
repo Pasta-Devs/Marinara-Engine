@@ -63,8 +63,10 @@ export class MultiplayerSnapshotTooLargeError extends Error {
 /** A player's message as the room shows it: a fight's result keeps its words to the story and drops
  *  the recap written for the Game Master, rewards instruction and board counts included. */
 export function roomUserText(content: string): string {
+  // Engine results end the move. A player or item name can contain a closing tag, so
+  // removing just the first matched pair could reveal the private stats after that name.
   return content
-    .replace(/\[combat_result\][\s\S]*?(?:\[\/combat_result\]|$)/giu, "")
+    .replace(/\[(?:combat_result|item_used)\][\s\S]*$/iu, "")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
 }
@@ -207,6 +209,7 @@ export function projectRoomSnapshot(input: {
                 revision: round.submissions[selfId]!.revision,
                 text: round.submissions[selfId]!.text,
                 pass: round.submissions[selfId]!.pass,
+                ...(round.submissions[selfId]!.itemResult && { itemUsed: true }),
               }
             : null,
         }

@@ -210,14 +210,24 @@ try {
     choices: [],
     rolls: [],
     trackers: [],
+    bag: [
+      {
+        name: "Rope",
+        quantity: 1,
+        equipped: false,
+        control: { version: "I".repeat(43), bound: false, on: false, gear: false, actions: [] },
+      },
+    ],
     adventure: { date: null, temperature: null, places: ["Bridge"], quests: [] },
   };
   const legacy = (await post(listener.port)).data.state.snapshot;
   assert.equal(legacy.game.adventure, undefined);
+  assert.deepEqual(legacy.game.bag, [{ name: "Rope", quantity: 1, equipped: false }]);
   assert.equal(legacy.suggestions, undefined);
   const updated = (await post(listener.port, message, { headers: { "x-marinara-adventure": "1" } })).data.state
     .snapshot;
   assert.deepEqual(updated.game.adventure.places, ["Bridge"]);
+  assert.equal(updated.game.bag[0].control.version, "I".repeat(43));
   assert.deepEqual(updated.suggestions, ["Follow the river"]);
   output = valid;
   enabled = false;

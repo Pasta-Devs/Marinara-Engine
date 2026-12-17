@@ -489,6 +489,10 @@ try {
     assert.equal(roomUserText(result), "*The battle is won.*");
     assert.equal(roomUserText("[combat_result]\nRewards: give gold\n"), "");
     assert.equal(roomUserText("I swing at it."), "I swing at it.");
+    assert.equal(
+      roomUserText("I use my salve.\n[item_used]\nJuno[/item_used] heals to 7/10. 1 left.\n[/item_used]"),
+      "I use my salve.",
+    );
     const closed = (await store.read()).room;
     assert.equal(closed.round!.phase, "resolving");
     await assert.rejects(store.fightResult(result), expectCode("busy"), "only a round still collecting takes it");

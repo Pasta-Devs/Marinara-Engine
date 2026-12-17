@@ -858,3 +858,222 @@ test("party progress, inventory and skills follow the room without submitting a 
   await expect(input).toHaveValue("Question the guard");
   expect(await page.evaluate(() => (window as any).proof.actions.length)).toBe(1);
 });
+
+test("a guest manages their own sheet and bag and spends a turn only on item use", async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: info.project.name === "mobile-webkit" ? "light" : "dark" });
+  const guest = await openGuest(page);
+  const sheet = {
+    class: "Scout",
+    shortDescription: "Looks after the lighthouse.",
+    abilities: ["Lookout\nNight vision"],
+    strengths: ["Patient"],
+    weaknesses: ["Impulsive"],
+  };
+  const character = { version: "a".repeat(43), sheet };
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      mode: "game",
+      name: "The lantern keepers",
+      players: [
+        ...initialState.snapshot!.players.map((p) => ({ ...p, personaName: p.isHost ? "Luna" : "Rowan" })),
+        { ...initialState.snapshot!.players[1]!, id: "guest_waiting", personaName: "Kai", joinsNextRound: true },
+      ],
+      round: {
+        id: "round_123456",
+        number: 2,
+        phase: "collecting",
+        requiredParticipantIds: ["host_123456", "guest_123456"],
+        submittedParticipantIds: [],
+        ownSubmission: null,
+      },
+      game: {
+        state: "exploration",
+        location: "Harbor",
+        weather: null,
+        time: null,
+        choices: [],
+        rolls: [],
+        ownRolls: [],
+        trackers: [],
+        adventure: { date: null, temperature: null, places: [], quests: [], character },
+        bag: [
+          {
+            name: "Lantern",
+            quantity: 1,
+            equipped: false,
+            control: {
+              version: "g".repeat(43),
+              gear: true,
+              bound: false,
+              on: false,
+              actions: ["wear", "bind", "switch", "use"],
+            },
+          },
+          {
+            name: "Chalk",
+            quantity: 3,
+            equipped: false,
+            control: {
+              version: "c".repeat(43),
+              gear: false,
+              bound: false,
+              on: false,
+              actions: [],
+            },
+          },
+        ],
+      },
+    },
+  };
+  const snapshot = state.snapshot!;
+  const push = async () => {
+    snapshot.revision++;
+    await page.evaluate((value) => (window as any).proof.setState(value), state);
+  };
+  const actions = () => page.evaluate(() => (window as any).proof.actions);
+  const button = (name: string) => guest.getByRole("button", { name, exact: true });
+  await push();
+  const characterButton = button("Character");
+  await expect(characterButton).toBeVisible();
+  await guest.getByRole("textbox").fill("I light the beacon.");
+  await characterButton.click();
+  const description = guest.getByLabel("Description");
+  await description.fill("Keeps watch over the harbor.");
+  await button("Add · Strengths").click();
+  await expect(button("Save sheet")).toBeDisabled();
+  await guest.getByLabel("Strengths 2", { exact: true }).fill("Resourceful");
+  await characterButton.click();
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  await characterButton.click();
+  state.phase = "reconnecting";
+  await push();
+  await expect(description).toBeDisabled();
+  state.phase = "connected";
+  await push();
+  await expect(description).toBeEnabled();
+  await expect(description).toHaveValue("Keeps watch over the harbor.");
+  await page.screenshot({ path: info.outputPath("guest-sheet.png") });
+  await page.evaluate(() => {
+    (window as any).proof.accept = false;
+  });
+  await button("Save sheet").click();
+  await expect.poll(actions).toHaveLength(1);
+  await expect(description).toHaveValue("Keeps watch over the harbor.");
+  await page.evaluate(() => {
+    (window as any).proof.accept = true;
+  });
+  await button("Save sheet").click();
+  await expect.poll(actions).toHaveLength(2);
+  const [first, retry] = await actions();
+  expect(retry).toEqual(first);
+  expect(first).toEqual({
+    type: "edit-sheet",
+    operationId: expect.any(String),
+    roundId: snapshot.round!.id,
+    version: character.version,
+    sequence: 0,
+    sheet: { ...sheet, shortDescription: "Keeps watch over the harbor.", strengths: ["Patient", "Resourceful"] },
+  });
+  await expect(guest.getByText("Waiting for the room to update…")).toBeVisible();
+  snapshot.nextSequence++;
+  character.version = "b".repeat(43);
+  character.sheet = first.sheet;
+  await push();
+  await description.fill("Unfinished edit");
+  character.version = "d".repeat(43);
+  character.sheet.shortDescription = "Updated on the host";
+  await push();
+  await expect(guest.getByText(/Your sheet changed while you were editing/)).toBeVisible();
+  await expect(button("Save sheet")).toBeDisabled();
+  await expect(description).toHaveValue("Unfinished edit");
+  await button("Discard edits").click();
+  await expect(description).toHaveValue("Updated on the host");
+  await button("Your bag").click();
+  await guest.locator("summary").filter({ hasText: "Lantern" }).click();
+  await expect(button("Give")).toHaveCount(0);
+  await expect(button("Bind")).toBeEnabled();
+  await expect(button("Use and submit turn")).toBeEnabled();
+  await expect(button("Turn on")).toBeEnabled();
+  await button("Equip").click();
+  await expect.poll(actions).toHaveLength(3);
+  expect((await actions())[2]).toEqual({
+    type: "game-item",
+    command: { op: "equip" },
+    roundId: snapshot.round!.id,
+    operationId: expect.any(String),
+    version: "g".repeat(43),
+    sequence: 1,
+  });
+  snapshot.nextSequence++;
+  snapshot.game!.bag[0]!.equipped = true;
+  snapshot.game!.bag[0]!.control!.version = "h".repeat(43);
+  await push();
+  await expect(guest.locator("summary").filter({ hasText: "Lantern worn" })).toBeVisible();
+  await guest.locator("summary").filter({ hasText: "Chalk" }).click();
+  const count = guest.getByRole("spinbutton", { name: "Quantity" });
+  await count.fill("3");
+  await expect(button("Split stack")).toBeDisabled();
+  await count.fill("2");
+  await expect(button("Split stack")).toBeEnabled();
+  const choose = guest.getByRole("combobox", { name: "Choose a player" });
+  await expect(choose.locator("option")).toHaveText(["Choose a player", "Luna"]);
+  await choose.selectOption("host_123456");
+  await page.screenshot({ path: info.outputPath("guest-bag.png") });
+  await button("Give").click();
+  await expect.poll(actions).toHaveLength(4);
+  expect((await actions())[3]).toEqual({
+    type: "game-item",
+    command: { op: "give", recipientId: "host_123456", count: 2 },
+    roundId: snapshot.round!.id,
+    version: "c".repeat(43),
+    operationId: expect.any(String),
+    sequence: 2,
+  });
+  snapshot.nextSequence++;
+  snapshot.round!.ownSubmission = { revision: 0, pass: true, text: "" };
+  await push();
+  await expect(guest.getByText(/before you submit or pass/)).toBeVisible();
+  await expect(count).toBeDisabled();
+  await characterButton.click();
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  await expect(guest.getByText("Pass submitted")).toBeVisible();
+  // Using an item spends the turn, even if the room snapshot arrives after the receipt.
+  snapshot.round = { ...snapshot.round!, number: 3, id: "round_123457", ownSubmission: null };
+  await push();
+  await expect(button("Pass")).toBeEnabled();
+  await characterButton.click();
+  await guest.locator("summary").filter({ hasText: "Lantern worn" }).click();
+  await expect(guest.getByText(/spends the item or a charge immediately/)).toBeVisible();
+  await page.evaluate(() => {
+    (window as any).proof.accept = false;
+  });
+  await button("Use and submit turn").click();
+  await expect.poll(actions).toHaveLength(5);
+  await expect(button("Use and submit turn")).toBeEnabled();
+  await page.evaluate(() => {
+    (window as any).proof.accept = true;
+  });
+  await button("Use and submit turn").click();
+  await expect.poll(actions).toHaveLength(6);
+  const uses = (await actions()).slice(4);
+  expect(uses[1]).toEqual(uses[0]);
+  expect(uses[1]).toEqual({
+    type: "game-item",
+    command: { op: "use" },
+    roundId: snapshot.round.id,
+    version: "h".repeat(43),
+    operationId: expect.any(String),
+    sequence: 3,
+  });
+  await expect(button("Pass")).toBeDisabled();
+  await expect(button("Submit action")).toBeDisabled();
+  snapshot.nextSequence++;
+  snapshot.round.ownSubmission = { revision: 0, pass: false, text: "Lit the lantern.", itemUsed: true };
+  await push();
+  await expect(guest.getByText(/Lit the lantern/)).toBeVisible();
+  await expect(button("Edit action")).toHaveCount(0);
+  await expect(guest.getByRole("textbox")).toHaveValue("I light the beacon.");
+  expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
+});

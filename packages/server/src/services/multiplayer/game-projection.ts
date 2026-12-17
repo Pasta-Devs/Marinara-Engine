@@ -19,6 +19,7 @@ import {
   gameInventoryBagKey,
   gameInventoryStackLabel,
   type MultiplayerGameState,
+  type GameInventoryStack,
   type MultiplayerStoredRoom,
 } from "@marinara-engine/shared";
 
@@ -135,6 +136,7 @@ export function projectMultiplayerGame(input: {
   messages: readonly { role: string; content: string; extra: unknown }[];
   /** Who the snapshot is for: their own rolls and bag are shown to them alone. */
   viewerId?: string | null;
+  itemControl?: (stack: GameInventoryStack) => MultiplayerGameState["bag"][number]["control"];
 }): MultiplayerGameState {
   const meta = record(input.metadata);
   const state = record(input.state);
@@ -307,6 +309,7 @@ export function projectMultiplayerGame(input: {
         name: label,
         quantity: Math.min(1_000_000, Math.floor(stack.quantity)),
         equipped: stack.equipped === true,
+        ...(input.itemControl && { control: input.itemControl(stack) }),
       });
     }
   }
