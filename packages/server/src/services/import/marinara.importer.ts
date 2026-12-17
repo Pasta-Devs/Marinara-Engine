@@ -58,6 +58,7 @@ import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { createFolder, pathExists, writeFileBytes } from "../../platform/import-files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
@@ -145,17 +146,11 @@ async function saveAvatarFromDataUrl(dataUrl: unknown, prefix: string, id: strin
     logger.warn("Skipped invalid %s avatar data for %s", prefix, id);
     return null;
   }
-  const avatarsDir = dataPath(DATA_DIR, "avatars");
-  await createFolder(avatarsDir);
+  const avatars = openMediaStore("avatars");
   const filename = `${prefix}-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${decoded.ext}`;
-  const filepath = resolveInside(avatarsDir, filename);
-  try {
-    await writeFileBytes(filepath, decoded.buffer);
-  } catch (error) {
-    await removeUnattachedAvatarFile({ filePath: filepath });
-    throw error;
-  }
-  return { avatarPath: `/api/avatars/file/${filename}`, filePath: filepath };
+  // Atomic: a write that fails leaves nothing at the name to clean up.
+  await avatars.write(filename, decoded.buffer);
+  return { avatarPath: `/api/avatars/file/${filename}`, filePath: avatars.pathOf(filename) };
 }
 
 function readLinkIds(ids: unknown, legacyId: unknown): string[] {

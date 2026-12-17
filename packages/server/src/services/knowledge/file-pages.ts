@@ -8,23 +8,14 @@
 //
 // Vectors come from the app-wide Embeddings default (Connections > Embeddings), else the built-in small embedder,
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
-// by embedding space and file version, so they are made again only when either changes.
-import { extname, join } from "node:path";
+// by embedding space and file version, so they are made again only when either changes. The files and their pages
+// are reached through media stores (platform/media-store.ts); sharp draws a page picture straight to its path.
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import {
-  findFileInfoSync,
-  makeFolderSync,
-  pathExists,
-  readFileBytes,
-  readTextFile,
-  readTextFileSync,
-  removeFolderSync,
-} from "../../platform/files.js";
-import { resolveInside } from "../../utils/security.js";
+import { findFileInfoSync, makeFolderSync } from "../../platform/files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
@@ -38,7 +29,10 @@ import {
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 
-const PAGES_DIR = dataPath(DATA_DIR, "knowledgeSources", ".pages");
+/** The uploaded files, by their names in knowledge-sources. */
+const sources = openMediaStore("knowledgeSources");
+/** Pages and vectors, a folder per file id: a store at .pages, so a file id names a folder in it only. */
+const pageFiles = openMediaStore("knowledgeSources", dataPath(DATA_DIR, "knowledgeSources", ".pages"));
 const INDEX_VERSION = 1;
 /** A text file is cut into sections about this long, at paragraph breaks where it can. */
 const SECTION_CHARS = 1_800;
@@ -56,7 +50,8 @@ const THIN_PAGE_CHARS = 400;
 export interface FilePageSource {
   id: string;
   name: string;
-  filePath: string;
+  /** The file's name in the knowledge-sources folder. */
+  filename: string;
   size: number;
   uploadedAt: string;
 }
@@ -91,7 +86,7 @@ export interface FoundFilePage {
   /** "page" for a PDF page, "section" for part of a text file. */
   kind: "page" | "section";
   text: string;
-  /** The rendered page picture, when it has one. */
+  /** The rendered page picture's path in the pages folder (knowledge-sources/.pages), when it has one. */
   picturePath: string | null;
 }
 
@@ -124,27 +119,30 @@ export async function resolveFilePageEmbedder(
   };
 }
 
-function fileDir(fileId: string): string {
-  return resolveInside(PAGES_DIR, fileId);
-}
-
 function indexPath(fileId: string): string {
-  return join(fileDir(fileId), "index.json");
+  return `${fileId}/index.json`;
 }
 
 function picturePath(fileId: string, page: number): string {
-  return join(fileDir(fileId), `${page}.jpg`);
+  return `${fileId}/${page}.jpg`;
 }
 
-function isPdf(filePath: string): boolean {
-  return extname(filePath).toLowerCase() === ".pdf";
+function isPdf(filename: string): boolean {
+  return filename.toLowerCase().endsWith(".pdf");
+}
+
+/** The file as UTF-8 text, a leading byte-order mark kept as Node's reading kept it. Throws when it is missing. */
+async function readSourceText(filename: string): Promise<string> {
+  const bytes = await sources.read(filename);
+  if (!bytes) throw new Error(`Knowledge source ${filename} is missing`);
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
 }
 
 /** Drop a file's pages and vectors (the file was deleted or replaced). */
-export function removeFilePages(fileId: string): void {
+export async function removeFilePages(fileId: string): Promise<void> {
   parsedIndexes.delete(fileId);
   try {
-    removeFolderSync(fileDir(fileId));
+    await pageFiles.remove(fileId);
   } catch (error) {
     logger.warn(error, "[knowledge-pages] Could not remove the pages of %s", fileId);
   }
@@ -156,12 +154,15 @@ const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }
 function readIndex(fileId: string): PageIndex | null {
   try {
     const path = indexPath(fileId);
-    const info = findFileInfoSync(path);
+    // Followed through a link and refused unless a plain file: a FIFO there would block the server.
+    const info = findFileInfoSync(pageFiles.pathOf(path));
     if (!info?.isFile) return null;
     const stamp = `${info.size}:${info.mtimeMs}`;
     const cached = parsedIndexes.get(fileId);
     if (cached?.stamp === stamp) return cached.index;
-    const parsed = JSON.parse(readTextFileSync(path)) as PageIndex;
+    const parsed = JSON.parse(
+      new TextDecoder("utf-8", { ignoreBOM: true }).decode(pageFiles.readSync(path)),
+    ) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
     parsedIndexes.set(fileId, { stamp, index });
     return index;
@@ -176,7 +177,7 @@ function currentIndex(file: FilePageSource, embedder: FilePageEmbedder): PageInd
   if (!index) return null;
   if (index.space !== embedder.space || index.size !== file.size || index.uploadedAt !== file.uploadedAt) return null;
   // A model that reads pictures arrived after the file was indexed: index its pages again with their pictures.
-  if (!index.pictures && isPdf(file.filePath) && embedder.source?.embedPictures) return null;
+  if (!index.pictures && isPdf(file.filename) && embedder.source?.embedPictures) return null;
   return index;
 }
 
@@ -236,12 +237,14 @@ type PdfDocument = {
   destroy: () => Promise<void> | void;
 };
 
-async function openPdf(filePath: string): Promise<PdfDocument> {
+async function openPdf(filename: string): Promise<PdfDocument> {
   const { PDFParse } = await import("pdf-parse");
-  return new PDFParse({ data: new Uint8Array(await readFileBytes(filePath)) }) as unknown as PdfDocument;
+  const bytes = await sources.read(filename);
+  if (!bytes) throw new Error(`Knowledge source ${filename} is missing`);
+  return new PDFParse({ data: bytes }) as unknown as PdfDocument;
 }
 
-/** Render one PDF page to a JPEG inside PAGE_PICTURE_SIDE; null when it cannot be drawn. */
+/** Render one PDF page to a JPEG inside PAGE_PICTURE_SIDE at `target` in the pages folder; false if it fails. */
 async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Promise<boolean> {
   try {
     const shot = await pdf.getScreenshot({
@@ -258,7 +261,7 @@ async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Pr
       .resize({ width: PAGE_PICTURE_SIDE, height: PAGE_PICTURE_SIDE, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 82 })
-      .toFile(target);
+      .toFile(pageFiles.pathOf(target));
     return true;
   } catch (error) {
     logger.warn(error, "[knowledge-pages] Could not draw page %d", page);
@@ -268,7 +271,8 @@ async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Pr
 
 async function pictureDataUrl(path: string): Promise<string | null> {
   try {
-    return `data:image/jpeg;base64,${bytesToBase64(await readFileBytes(path))}`;
+    const bytes = await pageFiles.read(path);
+    return bytes ? `data:image/jpeg;base64,${bytesToBase64(bytes)}` : null;
   } catch {
     return null;
   }
@@ -305,23 +309,23 @@ function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
 async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Promise<PageIndex | null> {
   const kept = currentIndex(file, embedder);
   if (kept && !pictureRetryDue(kept, embedder)) return kept;
-  const dir = fileDir(file.id);
   // Page pictures depend only on the file version: kept for the same version, so a search still using the old
   // index keeps them and a failed rebuild leaves that index working.
   const previous = readIndex(file.id);
   if (!previous || previous.size !== file.size || previous.uploadedAt !== file.uploadedAt) {
-    removeFolderSync(dir);
+    await pageFiles.remove(file.id);
   }
-  makeFolderSync(dir);
-  const withPictures = isPdf(file.filePath) && !!embedder.source?.embedPictures;
+  // sharp draws the page pictures into it.
+  makeFolderSync(pageFiles.pathOf(file.id));
+  const withPictures = isPdf(file.filename) && !!embedder.source?.embedPictures;
   let pages: Array<{ page: number; text: string }>;
   let pdf: PdfDocument | null = null;
   try {
-    if (isPdf(file.filePath)) {
-      pdf = await openPdf(file.filePath);
+    if (isPdf(file.filename)) {
+      pdf = await openPdf(file.filename);
       pages = (await pdf.getText()).pages.map((entry) => ({ page: entry.num, text: entry.text.trim() }));
     } else {
-      pages = splitTextIntoSections(await readTextFile(file.filePath)).map((text, index) => ({
+      pages = splitTextIntoSections(await readSourceText(file.filename)).map((text, index) => ({
         page: index + 1,
         text,
       }));
@@ -339,7 +343,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       if (pdf && picturesTaken && !drawn) picturesPartial = true;
       if (drawn) {
         // The kept page picture is larger, for the agent to read; the embedding model gets a smaller copy.
-        const dataUrl = await embeddingPictureFromFile(picturePath(file.id, entry.page));
+        const dataUrl = await embeddingPictureFromFile(pageFiles.pathOf(picturePath(file.id, entry.page)));
         const vectors = dataUrl
           ? await embedder.source!.embedPictures!([{ picture: dataUrl, text: entry.text }])
           : null;
@@ -361,15 +365,15 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
         vector = (await embed([entry.text], embedder, "document"))[0] ?? null;
         // A failed embedding must not leave a "ready" index with pages missing: the file would be left out
         // of the prompt instead of sent whole. Throwing keeps no index, so the next turn tries again.
-        if (!vector) throw new Error(`Could not embed ${isPdf(file.filePath) ? "page" : "section"} ${entry.page}`);
+        if (!vector) throw new Error(`Could not embed ${isPdf(file.filename) ? "page" : "section"} ${entry.page}`);
       }
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
       else if (withPictures) missingPages.push(entry.page);
       progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
     }
     // Deleted while it was being read: leave nothing behind.
-    if (!pathExists(file.filePath)) {
-      removeFolderSync(dir);
+    if (!sources.existsSync(file.filename)) {
+      await pageFiles.remove(file.id);
       return null;
     }
     const index: PageIndex = {
@@ -383,10 +387,10 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       uploadedAt: file.uploadedAt,
       pages: stored,
     };
-    await writeFileAtomic(indexPath(file.id), JSON.stringify(index));
+    await pageFiles.write(indexPath(file.id), JSON.stringify(index));
     // Deleted during that write: the delete removes the file before its pages, so this leaves nothing either.
-    if (!pathExists(file.filePath)) {
-      removeFolderSync(dir);
+    if (!sources.existsSync(file.filename)) {
+      await pageFiles.remove(file.id);
       return null;
     }
     logger.info(
@@ -487,9 +491,9 @@ export async function searchFilePages(args: {
         fileId: file.id,
         name: file.name,
         page: page.page,
-        kind: isPdf(file.filePath) ? ("page" as const) : ("section" as const),
+        kind: isPdf(file.filename) ? ("page" as const) : ("section" as const),
         text: page.text,
-        picturePath: picture && pathExists(picture) ? picture : null,
+        picturePath: picture && pageFiles.existsSync(picture) ? picture : null,
       };
     });
   return { pages, notReady };

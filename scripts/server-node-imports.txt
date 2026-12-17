@@ -52,6 +52,7 @@ packages/server/src/platform/durable-file.ts
 packages/server/src/platform/encryption-key-file.ts
 packages/server/src/platform/env-file-watcher.ts
 packages/server/src/platform/env.ts
+packages/server/src/platform/ffmpeg-gif.ts
 packages/server/src/platform/file-table-disk.ts
 packages/server/src/platform/files.ts
 packages/server/src/platform/folder-file-store.ts
@@ -179,7 +180,6 @@ packages/server/src/services/image/image-generation-queue.ts
 packages/server/src/services/image/image-generation.ts
 packages/server/src/services/image/image-thumbnail.ts
 packages/server/src/services/import/st-bulk.importer.ts
-packages/server/src/services/knowledge/file-pages.ts
 packages/server/src/services/llm/providers/claude-subscription.provider.ts
 packages/server/src/services/llm/providers/claude-subscription/installed-cli.ts
 packages/server/src/services/llm/providers/claude-subscription/session-store.ts
@@ -194,7 +194,6 @@ packages/server/src/services/multiplayer/service.ts
 packages/server/src/services/professor-mari/workspace-commands.ts
 packages/server/src/services/push-notifications.ts
 packages/server/src/services/spotify/game-spotify-music.service.ts
-packages/server/src/services/sprites/sprite-animated.ts
 packages/server/src/services/sprites/sprite-catalog.ts
 packages/server/src/services/sprites/sprite-files.ts
 packages/server/src/services/sprites/sprite-reuse.ts
