@@ -1,9 +1,7 @@
 /** Named symbol dice (#8489): a symbol-pool ruleset's dice thrown by name, as the composer dice route
  *  and the roll_dice tool read them, counted and cancelled the way the ruleset's own checks are. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   isDiceRollSymbols,
@@ -14,10 +12,9 @@ import {
   SYMBOL_DICE_MAX_DICE,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-symbol-dice-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("symbol-dice");
 try {
   const [{ parseRollDiceToolResult }, { executeToolCalls, symbolDiceToolResult }, { isDiceRollResult }] =
     await Promise.all([
@@ -168,9 +165,7 @@ try {
   );
   assert.equal(JSON.parse(plain!.result).rolls.length, 2, "NdM rolls as before in any game");
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 process.stdout.write("Ruleset symbol dice notation regression passed.\n");

@@ -174,6 +174,7 @@ import { useOmnibarLocalResults } from "./omnibar/use-omnibar-local-results";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { COARSE_POINTER_QUERY, SM_UP_QUERY } from "../../hooks/use-match-media";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 // Each pane only renders once the user opens it, so they stay out of the
 // initial AppShell chunk.
 const OmnibarDetailPane = lazy(() =>
@@ -2504,7 +2505,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               setRanking((current) => ({ ...current, recent: [] }));
             }}
             onSetUpLocalModel={
-              import.meta.env.VITE_MARINARA_LITE === "true"
+              IS_LITE_BUILD
                 ? undefined
                 : () => {
                     onClose();

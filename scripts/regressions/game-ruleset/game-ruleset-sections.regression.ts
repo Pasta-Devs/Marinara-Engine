@@ -15,9 +15,7 @@
  *   - Every import refusal, the reminder's untrained line, and the 1.41 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -34,13 +32,10 @@ import {
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-sections-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-sections");
 
 try {
   const [
@@ -51,13 +46,11 @@ try {
       SkillCheckUntrainedError,
     },
     { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
     { createGameTurnChanceSession, resolveGameTurnBranches },
     { resolveGameDiceRequests },
   ] = await Promise.all([
     import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
     import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
     import("../../../packages/server/src/services/game/one-request-dice.js"),
     import("../../../packages/server/src/services/game/dice.service.js"),
   ]);
@@ -488,9 +481,5 @@ try {
 
   console.info("game ruleset section regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

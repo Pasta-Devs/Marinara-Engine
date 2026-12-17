@@ -20,6 +20,7 @@ import { ConnectionSelect } from "../../../components/connections/ConnectionSele
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
+import { IS_LITE_BUILD } from "../../../lib/build-flags";
 
 interface AutomaticSummarizationSectionProps {
   chat: Chat;
@@ -70,7 +71,7 @@ export function AutomaticSummarizationSection({
           <Pencil size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
         </button>
 
-        {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+        {!IS_LITE_BUILD && (
           <SettingsSwitch
             label={localizeUi("ui.chat.chatsettingsdrawer.semanticSummaryRetrieval")}
             description={localizeUi(
@@ -90,7 +91,7 @@ export function AutomaticSummarizationSection({
             labelClassName="text-xs font-medium"
           />
         )}
-        {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+        {!IS_LITE_BUILD && (
           <SemanticSummaryRetrievalControls
             enabled={metadata.semanticSummaryRetrievalEnabled === true}
             recentCount={summaryRetrievalSettings.semanticSummaryRecentCount}

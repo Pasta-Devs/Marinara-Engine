@@ -173,6 +173,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 
@@ -2708,7 +2709,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               defaultLabel={localizeUi("ui.connections.connectioneditor.sameAsThisConnection")}
-              includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+              includeLocalSidecar={!IS_LITE_BUILD}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
               className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}

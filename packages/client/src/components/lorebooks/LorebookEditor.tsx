@@ -151,6 +151,7 @@ import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Spinner } from "../ui/Spinner";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
@@ -3748,7 +3749,7 @@ function VectorizeSection({
     [rawConnections],
   );
   const sidecarEmbeddingConnections = useMemo(() => {
-    if (import.meta.env.VITE_MARINARA_LITE === "true" || !sidecarModelDownloaded) return [];
+    if (IS_LITE_BUILD || !sidecarModelDownloaded) return [];
     return [
       {
         id: LOCAL_SIDECAR_CONNECTION_ID,
@@ -3801,7 +3802,7 @@ function VectorizeSection({
   const showRevectorizeAllAction = missingCount > 0 && storedVectorCount > 0;
 
   useEffect(() => {
-    if (import.meta.env.VITE_MARINARA_LITE !== "true") {
+    if (!IS_LITE_BUILD) {
       void fetchSidecarStatus();
     }
   }, [fetchSidecarStatus]);

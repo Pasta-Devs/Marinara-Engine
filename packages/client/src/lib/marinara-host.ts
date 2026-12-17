@@ -62,6 +62,7 @@ import {
 import { chatKeys } from "../hooks/use-chats";
 import { queryClient } from "./query-client";
 import * as tts from "./tts-service";
+import { IS_DEV_BUILD } from "./build-flags";
 
 function assertKeys(member: string, actual: object, expected: readonly string[]) {
   const keys = Object.keys(actual);
@@ -120,7 +121,7 @@ function defineMarinaraHost(): MarinaraHostV1 {
     "tailwind-merge": tailwindMerge,
     clsx,
   });
-  if (import.meta.env.DEV) {
+  if (IS_DEV_BUILD) {
     assertKeys("stores", stores, MARINARA_HOST_STORE_NAMES);
     assertKeys("modules", modules, MARINARA_HOST_MODULE_SPECIFIERS);
   }

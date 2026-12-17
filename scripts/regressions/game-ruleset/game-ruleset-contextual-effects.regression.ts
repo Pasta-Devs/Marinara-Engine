@@ -1,8 +1,6 @@
 /** Capability API 1.156: worked-out ability scores, and rows or entries applied to one roll by name. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   defaultRulesetSheetBuild,
   evaluateRulesetSheet,
@@ -17,10 +15,10 @@ import {
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-contextual-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-contextual");
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const parse = (doc: unknown): RulesetDefinition => {
@@ -37,8 +35,6 @@ try {
   const { buildSkillCheckRulesetContext, resolveSkillCheckWithContext } =
     await import("../../../packages/server/src/services/game/skill-check-resolution.service.js");
   const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
   // ── A summed ruleset: a worked-out score, authored stunts and an entry that costs to apply ──
   const fiveE = () => {
@@ -294,7 +290,5 @@ try {
   assert.equal(issue(155, entryOnly), null);
   console.log("game-ruleset-contextual-effects: passed");
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

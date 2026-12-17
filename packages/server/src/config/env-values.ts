@@ -1,5 +1,6 @@
-// Plain parsing of environment values, shared by config/runtime-config.ts and platform/env.ts (#10605). It imports no
-// Node built-in, so it stays when a native build supplies its own platform/env.ts.
+// Plain parsing of environment values, shared by config/runtime-config.ts and platform/env.ts (#10605). It also reads the
+// settings of files that cannot import runtime-config.ts because runtime-config.ts imports them, such as the logger's
+// redaction. It imports nothing, so it stays when a native build supplies its own platform/env.ts.
 
 /**
  * Node interprets an explicitly empty TZ as Etc/Unknown (UTC), which is not
@@ -31,4 +32,9 @@ export function isDockerRuntime() {
     normalizeEnvValue(process.env.MARINARA_DOCKER_USER) !== null ||
     normalizeEnvValue(process.env.MARINARA_DOCKER_GROUP) !== null
   );
+}
+
+/** Whether the log keeps inline media whole (`LOG_INLINE_MEDIA=full`). Read per line, so a .env reload applies. */
+export function isFullInlineMediaLogging() {
+  return process.env.LOG_INLINE_MEDIA?.trim().toLowerCase() === "full";
 }
