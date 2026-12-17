@@ -132,7 +132,7 @@ Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A 
 
 ### Fontes de contexto
 
-O que o modelo de resumo recebe além do prompt e das mensagens que ele resume, escolhido como as fontes de contexto de um agente. Toda solicitação de resumo também lista pelo nome todos os personagens do chat, inclusive os que não estão na cena atual, para que o resumo use os nomes certos. Isso vale para **Generate**, **Range**, **Backfill** e Automatic Summaries; **Combine** não recebe nada disso.
+O que o modelo de resumo recebe além do prompt e das mensagens que ele resume, escolhido como as fontes de contexto de um agente. Toda requisição de resumo também lista pelo nome todos os personagens do chat, inclusive os que não estão na cena atual, para que o resumo use os nomes certos. Isso vale para **Generate**, **Range**, **Backfill** e Automatic Summaries; **Combine** não recebe nada disso.
 
 - **Characters** (personagens): os cards de todos os personagens do chat. **Public Face** (face pública) envia só o nome e o Public Face de cada um. Ativado por padrão, em Public Face.
 - **Persona**: o card da sua persona, em **Public Face** ou **Full card** (card completo). Ativado por padrão, em Public Face.
@@ -162,7 +162,7 @@ Alguns fatos pertencem só a alguns personagens: um segredo, uma mentira que só
 
 No prompt da resposta, cada personagem vê apenas as notas que o citam, depois do texto de resumo compartilhado, em um bloco por grupo de personagens, por exemplo `[Known only to Kaito: Kaito took the key from the desk.]`. Em um chat em grupo mesclado, os personagens que respondem juntos compartilham um só prompt: cada bloco aparece uma vez, marcado com os personagens que ele cita, e o modelo é informado de quem o conhece, em vez de o bloco ser mostrado só a esses personagens. As notas seguem o nome do personagem, então dois personagens com o mesmo nome as compartilham. Os agentes que recebem o resumo do chat, o Advanced Memory e os embeddings do resumo nunca veem notas privadas. Um agente que edita o prompt da resposta lê esse prompt como está, notas incluídas.
 
-Enquanto **Private notes** está ativado, o cartão **Summary Prompt** ganha uma aba **Private notes**. O prompt dela diz ao modelo de resumo o que conta como privado e como escrever cada nota. O prompt integrado pede fatos na terceira pessoa, com uma frase curta que o personagem realmente disse quando ela mostra como ele fala, para que a voz dele possa ser imitada depois. Selecione **Edit** para mudar o prompt no lugar, por exemplo para que cada personagem guarde uma lembrança em primeira pessoa; isso também funciona em um chat com um só personagem. **Reset to default** (voltar ao padrão) restaura o prompt integrado. O aplicativo acrescenta o formato da resposta depois do seu prompt, então editá-lo não pode quebrar a leitura das notas. O prompt vale para todos os chats, e o prompt de importação do Long-Term Memory nunca o recebe.
+Enquanto **Private notes** está ativado, o cartão **Summary Prompt** ganha uma aba **Private notes**. O prompt dela diz ao modelo de resumo o que conta como privado e como escrever cada nota. O prompt integrado pede fatos na terceira pessoa, com uma frase curta que o personagem realmente disse quando ela mostra como ele fala, para que a voz dele possa ser imitada depois. Selecione **Edit** para mudar o prompt ali mesmo, por exemplo para que cada personagem guarde uma lembrança em primeira pessoa; isso também funciona em um chat com um só personagem. **Reset to default** (voltar ao padrão) restaura o prompt integrado. O aplicativo acrescenta o formato da resposta depois do seu prompt, então editá-lo não pode quebrar a leitura das notas. O prompt vale para todos os chats, e o prompt de importação do Long-Term Memory nunca o recebe.
 
 Expanda uma entrada para ler as notas dela. Em **Edit**, altere o texto de uma nota, escolha quem a conhece, adicione uma nota com **Add private note** ou exclua uma. Uma entrada pode ter notas e nenhum texto de resumo.
 
@@ -176,7 +176,7 @@ Chats longos acumulam muitos resumos. Com **Semantic retrieval** ativado, uma re
 
 - **Recent summaries** são sempre mantidos.
 - **Older summaries** define quantos dos mais antigos uma resposta pode recuperar.
-- **Relevance threshold** exclui os resumos recuperados que combinam pouco.
+- **Relevance threshold** deixa de fora os resumos recuperados que combinam pouco.
 
 Para comparar os resumos com a conversa, Marinara transforma cada um em um vetor (um embedding) e o salva com o chat. Enquanto o Semantic retrieval está ativado, cada resumo ganha o seu vetor logo depois de ser salvo ou editado, seja você quem o escreveu, o Automatic Summaries quem o criou ou um backfill ou combine quem o gerou. Abaixo dos controles deslizantes, o Chat Summary mostra quantos resumos têm um vetor, por exemplo `12/15 summaries vectorized`, e qual modelo de embeddings os cria:
 
