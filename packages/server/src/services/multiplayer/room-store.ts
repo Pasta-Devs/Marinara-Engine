@@ -367,7 +367,8 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
             } else if (action.type === "game-build") {
               const build = roomGameBuild(chatId, room, meta, participantId, buildRules);
               if (!build || build.projection.version !== action.version) throw new MultiplayerError("stale-action");
-              await chats.patchMetadata(chatId, build.apply(action.field, action.value), { metadataQueueHeld: true });
+              const { gameCharacterCards } = build.apply(action.field, action.value);
+              await chats.patchMetadata(chatId, { gameCharacterCards }, { metadataQueueHeld: true });
             } else if (action.command.op === "use") {
               if (room.generations >= room.maxGenerations) throw new MultiplayerError("busy");
               const stack = roomItemStack(

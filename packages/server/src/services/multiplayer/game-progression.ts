@@ -51,6 +51,7 @@ import { roomGameCard } from "./game-sheet.js";
 import { record } from "./room-projection.js";
 import { MultiplayerError } from "./room-store.js";
 
+type CardPatch = { gameCharacterCards: Record<string, unknown>[] };
 type Field = MultiplayerGameProgression["fields"][number];
 type Owner = NonNullable<ReturnType<typeof roomGameCard>>;
 type Rules = Awaited<ReturnType<typeof roomBuildRules>>;
@@ -92,7 +93,7 @@ function invalid(): never {
  * and a value from a bounded view, never a character, a patch or a catalog reference. */
 interface Control {
   field: Field;
-  apply: (value: string | number) => Record<string, unknown>;
+  apply: (value: string | number) => CardPatch;
 }
 
 function pick<T>(
@@ -100,7 +101,7 @@ function pick<T>(
   choices: readonly T[],
   current: T | undefined,
   describe: (value: T) => string,
-  apply: (choice: T) => Record<string, unknown>,
+  apply: (choice: T) => CardPatch,
   label?: string,
 ): Control {
   return {
@@ -322,7 +323,7 @@ function rulesetControls(metadata: Record<string, unknown>, owner: Owner, rules:
     min: number,
     max: number,
     integer: boolean,
-    save: (n: number) => Record<string, unknown>,
+    save: (n: number) => CardPatch,
   ) => {
     controls.push({
       field: { kind: "ruleset", label, value, min, max },
