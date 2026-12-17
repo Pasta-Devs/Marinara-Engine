@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
-import { useChatStore } from "./chat.store";
+import { abortGenerationForChat, generationStopId, useChatStore } from "./chat.store";
 import { useUIStore } from "./ui.store";
 
 /**
@@ -79,6 +79,7 @@ export async function startImpersonateDraft(input: {
   const controller = new AbortController();
   controllers.set(chatId, controller);
   let text = "";
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
   const before = input.before;
   setDraft(chatId, { status: "writing", text, direction, before });
 
@@ -113,6 +114,7 @@ export async function startImpersonateDraft(input: {
         debugMode,
         trimIncompleteModelOutput,
         streaming: true,
+        stopId: generationStopId(controller),
       },
       controller.signal,
     )) {
@@ -132,13 +134,19 @@ export async function startImpersonateDraft(input: {
       } else {
         continue;
       }
-      if (getImpersonateDraft(chatId)?.status === "writing")
-        setDraft(chatId, { status: "writing", text, direction, before });
+      // One store write per task, not per token: a chunk of many tokens is read in one go of microtasks.
+      if (!flushTimer)
+        flushTimer = setTimeout(() => {
+          flushTimer = null;
+          if (getImpersonateDraft(chatId)?.status === "writing")
+            setDraft(chatId, { status: "writing", text, direction, before });
+        }, 0);
     }
   } catch (error) {
     if (!controller.signal.aborted)
       failure = error instanceof Error ? error.message : translate("ui.chat.impersonateDraft.failed");
   } finally {
+    if (flushTimer) clearTimeout(flushTimer);
     controllers.delete(chatId);
   }
   // A Stop keeps what was written so far; a failure keeps it too, and says why.
@@ -152,8 +160,7 @@ export async function startImpersonateDraft(input: {
 export function stopImpersonateDraft(chatId: string) {
   const controller = controllers.get(chatId);
   if (!controller) return;
-  controller.abort();
-  void api.post("/generate/abort", { chatId }).catch(() => undefined);
+  void abortGenerationForChat(chatId, controller).catch(() => undefined);
 }
 
 /** Writes the draft again with the same direction, replacing the one in the box. */

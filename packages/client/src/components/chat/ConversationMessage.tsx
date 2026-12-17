@@ -39,7 +39,7 @@ import { toastError } from "../../lib/error-text";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { TurnGameResultCard } from "./TurnGameResultCard";
-import { ConversationPassedToCards } from "./LinkedChatCard";
+import { ConversationPassedToCards, TextedFromRoleplayCard } from "./LinkedChatCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1509,6 +1509,13 @@ export const ConversationMessage = memo(function ConversationMessage({
         extra={extra as Record<string, unknown>}
       />
     ) : null;
+  // A text sent from the Roleplay with /dm links back to it, whether or not a story card came with it.
+  const textedFromRoleplay =
+    isUser &&
+    extra.roleplayDmOrigin?.fromPersona === true &&
+    typeof extra.roleplayDmOrigin.sourceChatId === "string" ? (
+      <TextedFromRoleplayCard sourceChatId={extra.roleplayDmOrigin.sourceChatId} />
+    ) : null;
 
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).
   const fallback = isUser ? null : extra.generationInfo?.fallback;
@@ -1528,6 +1535,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   if (groupedLayoutActive) {
     return (
       <>
+        {textedFromRoleplay}
         <ConversationMessageGrouped
           ctx={ctx}
           msgRef={msgRef}
@@ -1547,6 +1555,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Main layout (bubble or line)
   return (
     <>
+      {textedFromRoleplay}
       <div
         ref={msgRef}
         className={cn("min-w-0", !noHoverGroup && "group")}

@@ -102,6 +102,9 @@ import {
   rulesetCombatIsPool,
   rulesetPoolChance,
   rulesetDamageAverage,
+  rulesetAverageHarm,
+  rulesetSoakOf,
+  rulesetTargetDamageKind,
   planRulesetCombatCost,
   rulesetActionUses,
   rulesetInnateSlot,
@@ -113,6 +116,7 @@ import {
   rulesetStandardName,
   rulesetStandardBudget,
   rulesetContestChance,
+  rulesetContestResults,
   rulesetProposedCreatureSchema,
   rulesetEncounterOutcome,
   rulesetEncounterSummary,
@@ -220,6 +224,8 @@ import {
   type RulesetBoardLight,
   type RulesetCatalogEntriesById,
   type RulesetCombatAction,
+  type RulesetCombatContest,
+  type RulesetCombatContestResult,
   type RulesetCombatCondition,
   type RulesetCombatApplies,
   type RulesetCombatChoice,
@@ -4632,13 +4638,16 @@ function weighRulesetTeam(
     if (home) {
       if (defensive === "disengage") {
         const away = rulesetRetreatCell(definition, encounter, actor.id);
-        candidate.risk = away ? danger(away, false) : danger(home, false);
+        candidate.risk = (candidate.risk ?? 0) + (away ? danger(away, false) : danger(home, false));
         if (away) candidate.action.to = away;
       } else {
         const cell = candidate.action.to ?? home;
-        // Hiding is worth something only out of an opponent's reach: next to one, it is seen.
+        // Hiding is worth something only out of an opponent's reach: next to one, it is seen. Added to
+        // what the action itself risks: a contest's critical failure.
         const seen = foes.some((foe) => near(actor, foe));
-        candidate.risk = danger(cell) * (defensive === "dodge" ? 0.7 : defensive === "hide" && !seen ? 0.6 : 1);
+        candidate.risk =
+          (candidate.risk ?? 0) +
+          danger(cell) * (defensive === "dodge" ? 0.7 : defensive === "hide" && !seen ? 0.6 : 1);
         // Walking in among its own side under a blast it kept clear of, to strike or cast, is as bad
         // as taking a full blow (Elara walked to 3 from Pip to cast a Fire Bolt
         // with the mage's Fireball unspent). Standing where it already is costs nothing more.
@@ -5388,51 +5397,105 @@ function rulesetCandidatesFrom(
         if (!target) continue;
         // Treating somebody (1.193): steadying a friend who is dying, or ending what holds a friend.
         const ally = target.side === actor.side;
-        const steadies = ally && !!contest.stabilizes && target.dying && !target.stable && !target.defeated;
+        const steadiesBy = (result: RulesetCombatContestResult) =>
+          ally && !!result.stabilizes && target.dying && !target.stable && !target.defeated;
+        const steadies = steadiesBy(contest) || (!!contest.onCriticalWin && steadiesBy(contest.onCriticalWin));
         if (target.down && !steadies) continue;
         const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter, own) ?? 0.5;
         const held = new Set(rulesetCombatConditions(definition, actor));
         const theirs = new Set(rulesetCombatConditions(definition, target));
-        const frees = (contest.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
-        const treats =
-          ally && (contest.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
-        const holds = !ally && (contest.applies ?? []).some((entry) => !theirs.has(entry.condition));
-        // A shove with nowhere to send them (cornered, or held in place) does nothing (re-test 16).
-        const shoves =
-          !ally &&
-          contest.push !== undefined &&
-          !!encounter.board &&
-          rulesetPushPath(encounter, actorId, targetId, Math.max(1, contest.push)).length > 0;
-        // What it puts on them, read as any condition is and never more than a modest setup: a shove
-        // down is worth little to a lone shover, whose target stands up before it could use it.
-        const read = holds
-          ? rulesetEffectWorth(
-              definition,
-              combat,
-              encounter,
-              actor,
-              // What a won contest puts on lasts until it is ended (escaping a grapple, standing up).
-              {
-                applies: (contest.applies ?? []).map((entry) => ({ duration: "until-dispelled", ...entry })),
-              } as RulesetCombatAction,
-              target,
-            )
-          : undefined;
+        // Whether a result ends what holds the actor: each won result is read for its own.
+        const releases = (result: RulesetCombatContestResult) =>
+          (result.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
+        const treats = (result: RulesetCombatContestResult) =>
+          ally && (result.ends ?? []).some((entry) => entry.on === "target" && theirs.has(entry.condition));
+        // What a result puts on them that they do not hold yet, or hold at a lower number.
+        const adds = (entry: { condition: string; value?: number }) =>
+          !theirs.has(entry.condition) ||
+          (entry.value !== undefined &&
+            entry.value > (rulesetConditionPoints(definition, target, entry.condition) ?? 0));
+        // What a result puts on them, read as any condition is: a shove with nowhere to send them
+        // (cornered, or held in place) does nothing (re-test 16).
+        const resultWorth = (result: RulesetCombatContestResult) => {
+          if (ally) return 0;
+          if ((result.applies ?? []).some(adds))
+            return (
+              rulesetEffectWorth(
+                definition,
+                combat,
+                encounter,
+                actor,
+                { applies: (result.applies ?? []).map(rulesetContestApplied) } as RulesetCombatAction,
+                target,
+              ) ?? 0.3
+            );
+          const shoves =
+            result.push !== undefined &&
+            !!encounter.board &&
+            rulesetPushPath(encounter, actorId, targetId, Math.max(1, result.push)).length > 0;
+          return shoves ? 0.15 : 0;
+        };
         // Somebody it holds already is set up as much as wrestling them will: its blows are what is
         // left (re-test 16, a crocodile shoving the cleric in its jaws a hundred times).
         const mine = !ally && rulesetDragging(definition, encounter, actor).ids.includes(targetId);
-        const worth = frees ? 1 : mine ? 0 : holds ? Math.min(0.3, read ?? 0.3) : shoves ? 0.15 : 0;
-        // A treatment is weighed as the heal it stands in for.
-        const care = steadies ? 1 : treats ? 0.5 : 0;
-        if (worth <= 0 && care <= 0) continue;
+        // Never more than a modest setup: a shove down is worth little to a lone shover, whose target
+        // stands up before it could use it.
+        const worthOf = (result: RulesetCombatContestResult) =>
+          releases(result) ? 1 : mine ? 0 : Math.min(0.3, resultWorth(result));
+        const worth = worthOf(contest);
+        // Read off four results (1.862): each weighed by its own chance, a critical failure's cost to
+        // itself taken off, and what a success deals counted as damage. A result that frees the actor is
+        // worth a release; what that cost leaves over past the setup is weighed as risk.
+        const results = rulesetContestResults(definition, combat, actor, target, contest, encounter, own);
+        const banded = !!results;
+        const share = (success: boolean, critical: boolean) =>
+          (results ?? []).reduce(
+            (sum, one) => (one.success === success && one.critical === critical ? sum + one.chance : sum),
+            0,
+          );
+        const weighed = banded
+          ? weighContestResults(definition, combat, encounter, actor, contest, share, worthOf)
+          : { setup: worth * chance, risk: 0 };
+        const setup = weighed.setup;
+        // A treatment is weighed as the heal it stands in for, by the chance of the result that gives it.
+        const careOf = (result: RulesetCombatContestResult) => (steadiesBy(result) ? 1 : treats(result) ? 0.5 : 0);
+        const care = results
+          ? share(true, true) * careOf(contest.onCriticalWin ?? contest) + share(true, false) * careOf(contest)
+          : chance * careOf(contest);
+        // What a won result deals, by its own chance: a critical success's, else winning's.
+        const harm = ally
+          ? undefined
+          : weighContestHarm(
+              definition,
+              combat,
+              encounter,
+              target,
+              results
+                ? [
+                    [share(true, true), contest.onCriticalWin ?? contest],
+                    [share(true, false), contest],
+                  ]
+                : [[chance, contest]],
+            );
+        const damage = harm?.damage ?? 0;
+        if ((banded ? setup <= 0 : worth <= 0) && damage <= 0 && care <= 0) continue;
         candidates.push({
           action: {
             choice: { actorId, optionId: option.id, targetIds: [targetId], ...paying(way) },
             option,
             targetId,
+            ...(harm?.drops ? { drops: [targetId] } : {}),
           },
           targetId,
-          ...(care > 0 ? { healing: care * chance } : { setup: worth * chance }),
+          ...(care > 0
+            ? { healing: care }
+            : {
+                setup,
+                ...(damage > 0 ? { damage } : {}),
+                ...(harm?.finish ? { finish: harm.finish } : {}),
+              }),
+          // A critical failure costs the one trying, whether it treats a friend or works on a foe.
+          ...(weighed.risk > 0 ? { risk: weighed.risk } : {}),
           cost: price,
         });
       }
@@ -6112,7 +6175,8 @@ type RulesetBlowEdge = { way: "vulnerable" | "stops" | "suits"; damageType: stri
  * which reads only its first target, does not. And where one of the blow's types, or of the harm a
  * condition it puts on deals (alchemist's fire), stops it regenerating, what it would have regained
  * besides, whatever the ruleset calls them. The menu's forecast leaves a target's hide out (it
- * cannot promise what the player has not found out); the Engine's own side reads it.
+ * cannot promise what the player has not found out); the Engine's own side reads it. `dealt` is the
+ * harm alone, without what a stopped regeneration is worth, for whether it drops them.
  */
 function rulesetAverageAgainst(
   definition: RulesetDefinition,
@@ -6121,9 +6185,9 @@ function rulesetAverageAgainst(
   target: RulesetCombatant,
   action: RulesetCombatAction,
   average: number,
-): { worth: number; edge?: RulesetBlowEdge } {
+): { worth: number; dealt: number; edge?: RulesetBlowEdge } {
   const damage = action.damage;
-  if (!damage || rulesetCombatIsPool(combat)) return { worth: average };
+  if (!damage || rulesetCombatIsPool(combat)) return { worth: average, dealt: average };
   const hide = rulesetCombatHide(definition, target, encounter);
   const listed = (list: ReadonlyArray<string | { type: string; except: string[] }>, type: string) =>
     list.some((entry) => (typeof entry === "string" ? entry : entry.type).trim().toLowerCase() === type);
@@ -6172,7 +6236,8 @@ function rulesetAverageAgainst(
     const type = combat.conditions?.find((entry) => entry.condition === applied.condition)?.harms?.type;
     if (type?.trim()) harmTypes.add(type.trim().toLowerCase());
   }
-  if (worth <= 0 && harmTypes.size === 0) return { worth, ...(edge ? { edge } : {}) };
+  const dealt = worth;
+  if (worth <= 0 && harmTypes.size === 0) return { worth, dealt, ...(edge ? { edge } : {}) };
   for (const regenerates of rulesetRegenerations(definition, combat, target, encounter)) {
     const stopper = regenerates.stoppedBy
       ?.map((type) => type.trim().toLowerCase())
@@ -6185,7 +6250,7 @@ function rulesetAverageAgainst(
     edge = { way: "stops", damageType: stopper };
     break;
   }
-  return { worth, ...(edge ? { edge } : {}) };
+  return { worth, dealt, ...(edge ? { edge } : {}) };
 }
 
 /** An amount's average, nothing for one that has none or is written loosely. */
@@ -6476,6 +6541,101 @@ function rulesetByResult(
       } as RulesetCombatAction,
     };
   });
+}
+
+/** A condition a contest's result puts on, as an action's: for the rounds it names, else until it is ended
+ *  (escaping a grapple, standing up). */
+function rulesetContestApplied(entry: { condition: string; rounds?: number; value?: number }): RulesetCombatApplies {
+  return {
+    condition: entry.condition,
+    duration: entry.rounds !== undefined ? { rounds: entry.rounds } : "until-dispelled",
+    ...(entry.value !== undefined ? { value: entry.value } : {}),
+  };
+}
+
+/**
+ * A contest read off four results (1.862), weighed result by result: what a critical success and a
+ * success are each worth by their chances, less what a critical failure puts on the actor itself. What
+ * that cost leaves over once the setup is nothing is the risk the try takes.
+ */
+function weighContestResults(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  actor: RulesetCombatant,
+  contest: RulesetCombatContest,
+  share: (success: boolean, critical: boolean) => number,
+  worth: (result: RulesetCombatContestResult) => number,
+): { setup: number; risk: number } {
+  const fall = contest.onCriticalLoss?.appliesToActor.length
+    ? (rulesetEffectWorth(
+        definition,
+        combat,
+        encounter,
+        actor,
+        { applies: contest.onCriticalLoss.appliesToActor.map(rulesetContestApplied) } as RulesetCombatAction,
+        actor,
+        true,
+      ) ?? 0)
+    : 0;
+  const net =
+    share(true, true) * worth(contest.onCriticalWin ?? contest) +
+    share(true, false) * worth(contest) -
+    share(false, true) * fall;
+  return { setup: Math.max(0, net), risk: Math.max(0, -net) };
+}
+
+/**
+ * What a contest's won results deal the target, weighed as a blow's damage is: each by its chance, as the
+ * target's own hide takes it, as a share of what its side stands up with. And, as a blow's, the chance it
+ * likely takes them out, and whether the most its dice can roll could.
+ */
+function weighContestHarm(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  target: RulesetCombatant,
+  results: Array<[number, RulesetCombatContestResult]>,
+): { damage: number; finish: number; drops: boolean } {
+  const health = rulesetCombatHealth(definition, combat, target);
+  const left = Math.max(1, health.value + health.temp);
+  let expected = 0;
+  let finish = 0;
+  let drops = false;
+  for (const [chance, { damage }] of results) {
+    if (!damage || chance <= 0) continue;
+    const dice = damage.dice ? parseRulesetCombatDice(damage.dice) : null;
+    const amount = {
+      count: dice?.count ?? 0,
+      sides: dice?.sides ?? 0,
+      flat: (dice?.flat ?? 0) + (damage.flat ?? 0),
+      ...(damage.type ? { type: damage.type } : {}),
+    };
+    // Worth what a regeneration it stops would regain, but drops them only by what it deals. In a dice
+    // pool its dice count successes, its flat part as the automatic successes it is.
+    const pool = rulesetCombatIsPool(combat);
+    const { worth, dealt } = rulesetAverageAgainst(
+      definition,
+      combat,
+      encounter,
+      target,
+      { damage: amount } as RulesetCombatAction,
+      pool ? rulesetAverageHarm(definition, combat, amount, target) : rulesetAverageDamage(amount),
+    );
+    expected += chance * worth;
+    if (dealt >= left) finish += chance;
+    // Soak taken off the dice before they are thrown leaves fewer to succeed; soak thrown may come up empty.
+    const kind = pool ? rulesetTargetDamageKind(definition, combat, target, damage.type).kind : undefined;
+    const taken = pool && combat.pool?.soak && !combat.pool.soak.roll ? rulesetSoakOf(target, kind) : 0;
+    const most = pool
+      ? Math.max(dealt, rulesetPoolDamageMost({ ...amount, count: Math.max(0, amount.count - taken) }))
+      : dealt * rulesetDamageCeiling(amount);
+    // In a pool, harm that averages nothing after rolled soak may still get through.
+    if ((pool || dealt > 0) && most >= left) drops = true;
+  }
+  const damage =
+    expected > 0 ? Math.min(2, expected / rulesetSideHealthMean(definition, combat, encounter, target.side)) : 0;
+  return { damage, finish, drops };
 }
 
 /**
@@ -9082,8 +9242,10 @@ function weighRulesetOrders(
         !!target && target.side !== actor.side && ((candidate.damage ?? 0) > 0 || (candidate.setup ?? 0) > 0);
       if (!(harms && (candidate.finish ?? 0) > 0) && !candidate.action.drops?.length) return false;
       const action = actor.actions.find((one) => one.id === candidate.action.option.id);
+      // A contest knocks out only where it takes the place of a strike.
       const knocksOut =
         !!actor.knocksOut &&
+        (!action?.contest || !!action.contest.strike) &&
         !action?.range &&
         !action?.area &&
         !action?.around &&
@@ -9152,12 +9314,13 @@ function rulesetFairOdds(
  *  as the automatic successes it is, and its clauses dealt to anyone the same way. */
 function rulesetPoolDamageMost(damage: RulesetCombatAction["damage"] | undefined): number {
   if (!damage || !("sides" in damage)) return 0;
+  // Automatic successes are never fewer than none, as the fight counts them.
   return (
     damage.count +
-    damage.flat +
+    Math.max(0, damage.flat) +
     (damage.plus ?? [])
       .filter((one) => !one.targetIs && !one.onCritical && one.whileOn === undefined)
-      .reduce((sum, one) => sum + one.count + one.flat, 0)
+      .reduce((sum, one) => sum + one.count + Math.max(0, one.flat), 0)
   );
 }
 

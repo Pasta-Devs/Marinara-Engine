@@ -172,8 +172,12 @@ FIRST_CALL_TIMEOUT = 180
 # Limits time without thinking, text or tool-input progress; pings do not keep an attempt alive. An attempt stopped
 # for that is a failed call, not resent: its silence has already spent the role's time box.
 MODEL_STREAM_LIMIT = 900
-# Reasoning efforts from least to most. A role offered no tools whose reply hits its output cap is retried once at the
-# next lower effort: the cap is a symptom of thinking, and effort is the lever that reduces it.
+# Reasoning efforts from least to most. A role offered no tools whose reply hits its output cap is retried at the next
+# lower effort, then at the lowest: the cap is a symptom of thinking, and effort is the only lever on it that Claude 4.7
+# and later accept, since they reject a thinking budget (budget_tokens). The OpenAI formats offer only effort too.
+# ponytail: effort is guidance, not a limit, so a reply can still think to its cap at low. Claude's task budget
+# (output_config.task_budget, beta task-budgets-2026-03-13) shows the model its budget; add it once the gateway is
+# shown to pass it.
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 MODEL_MAX_RETRIES = 1
 # Waits before resending a call that hit a transient gateway error (unavailable, overloaded, cut stream).
@@ -1915,8 +1919,9 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     items, and the first turn that makes no read, or the turn after a limit, ends it with every item kept. No final
     call restates them, and a limit loses only the reads not yet kept.
 
-    A reply cut off at its output cap without a tool call is sent once more at the next lower effort. A cap that
-    cannot be retried, or a call that fails, raises, or ends a keep run that has kept items with them.
+    A reply cut off at its output cap without a tool call is sent again at the next lower effort, and a second one at
+    the lowest. A cap that cannot be retried, or a call that fails, raises, or ends a keep run that has kept items
+    with them.
     """
     settings = ctx.models[role]
     budget = settings["reads"] if budget is None else budget
@@ -1934,7 +1939,10 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     deadline = deadline or ctx.deadline
     box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
     lowered = False
-    for turn in range(budget + MAX_SUBMIT_ATTEMPTS):
+    # A capped reply's resend takes no turn: the effort ladder ends it within two, and a malformed submission before
+    # them would otherwise leave no turn for the resend at low that the log announces.
+    turn = 0
+    while turn < budget + MAX_SUBMIT_ATTEMPTS:
         limits = [
             name
             for name, hit in (
@@ -1973,21 +1981,25 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
         calls = list(message.tool_calls or [])
         # Ahead of the keep return, which would take a capped reply's missing call for an empty submission.
         if not calls and getattr(message, "capped", False):
-            lower = lower_effort(settings["effort"])
-            if lowered or not lower or time.monotonic() > min(deadline, box):
+            # One level down was enough for most capped Sonnet 5.5 finders. Where it was not, medium thought to the
+            # cap as high had (#10876), so a second cap goes straight to low.
+            lower = EFFORT_LEVELS[0] if lowered else lower_effort(settings["effort"])
+            if lower in ("", settings["effort"]) or time.monotonic() > min(deadline, box):
                 if kept:
                     # Like any other limit, the cap ends a keep run with the items already kept.
                     with ctx.lock:
                         ctx.stats["roles"][role]["stop_cap"] += 1
                     return {keep: kept}
-                raise RuntimeError(f"the {role} reply reached its {settings['max_tokens']}-token output cap")
-            # The cap was spent on thinking, so the same call is sent once more at the next lower effort, with a
-            # time box of its own: the capped call has usually spent most of the first one.
-            print(f"Dottore {role} reached its {settings['max_tokens']}-token output cap at effort {settings['effort']}; retrying once at {lower}", flush=True)
+                effort = f" at effort {settings['effort']}" if settings["effort"] else ""
+                raise RuntimeError(f"the {role} reply reached its {settings['max_tokens']}-token output cap{effort}")
+            # The cap was spent on thinking, so the same call is sent again at a lower effort, with a time box of its
+            # own: the capped call has usually spent most of the first one.
+            print(f"Dottore {role} reached its {settings['max_tokens']}-token output cap at effort {settings['effort']}; retrying at {lower}", flush=True)
             settings = {**settings, "effort": lower}
             box = time.monotonic() + settings["minutes"] * 60 if settings.get("minutes") else deadline
             lowered = True
             continue
+        turn += 1
         if keep and (forced or all(call.function.name == submit for call in calls)):
             kept += [item for call in calls if call.function.name == submit for item in as_list((call_arguments(call) or {}).get(keep))]
             with ctx.lock:

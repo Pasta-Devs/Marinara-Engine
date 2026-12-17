@@ -78,6 +78,8 @@ export interface SlashCommandContext {
    * offered; the command then posts.
    */
   impersonateDraft?: (direction: string) => Promise<boolean> | boolean;
+  /** Roleplay: texts a character from the story (/dm, #10937) and asks for their reply. Absent elsewhere. */
+  sendPersonaDm?: (input: { characterId?: string; message: string; private: boolean }) => Promise<unknown>;
   /** Insert a message directly into the chat (no LLM) */
   createMessage: (data: {
     role: string;
@@ -910,6 +912,53 @@ const COMMANDS: SlashCommand[] = [
       if (!args.trim()) return { handled: true, feedback: "Usage: /sys <message text>" };
       await ctx.createMessage({ role: "system", content: args.trim() });
       return { handled: true };
+    },
+  },
+  {
+    name: "dm",
+    aliases: ["text"],
+    description: "Text a character from the story, in the linked chat or with private in a 1:1 chat",
+    usage: "/dm [private|group] [name] [message]",
+    modes: ["roleplay"],
+    local: true,
+    async execute(args, ctx) {
+      const usage = async () => ({ handled: true, feedback: await translateSlash("chat.slash.dm.usage") });
+      if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
+      let rest = args.trim();
+      let isPrivate = false;
+      // `group` (what the form writes for everyone) skips the name lookup, so a text that starts with a name stays a text.
+      let everyone = false;
+      const keyword = /^(private|group)(?=\s|$)/iu.exec(rest);
+      if (keyword) {
+        isPrivate = keyword[1]!.toLowerCase() === "private";
+        everyone = !isPrivate;
+        rest = rest.slice(keyword[0].length).trim();
+      }
+      if (!rest) return usage();
+      const send = async (input: { characterId?: string; message: string }) => {
+        try {
+          await ctx.sendPersonaDm!({ ...input, private: isPrivate });
+        } catch {
+          // Thrown, not returned: the composer then gives back what you typed, with the error.
+          throw new Error(await translateSlash("chat.slash.dm.failed"));
+        }
+        return { handled: true };
+      };
+      if (everyone) return send({ message: rest });
+      const {
+        target: who,
+        requestedName,
+        message,
+      } = resolveAsCommandTarget(
+        rest,
+        (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
+      );
+      if (!who?.id) {
+        // An unknown name stays an error: a typo must not post to the group.
+        return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
+      }
+      if (!message.trim()) return usage();
+      return send({ characterId: who.id, message: message.trim() });
     },
   },
   {

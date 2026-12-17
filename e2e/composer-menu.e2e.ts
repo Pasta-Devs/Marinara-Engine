@@ -99,7 +99,16 @@ const ROWS = {
   roleplay: {
     attach: ["Attach files or photos", "Generate a picture"],
     fun: ["Illustrate", "Video clip", "Roll dice", "Random event", "HTML panel"],
-    chat: ["Guide the reply", "Impersonate", "Speak as", "New scene", "Messages", "Peek prompt", "Help"],
+    chat: [
+      "Guide the reply",
+      "Impersonate",
+      "Speak as",
+      "Text a character",
+      "New scene",
+      "Messages",
+      "Peek prompt",
+      "Help",
+    ],
   },
 } as const;
 /** The rows that open a form, which say they open a dialog. Only a submenu row shows a chevron. */
@@ -113,6 +122,7 @@ const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
     "HTML panel",
     "Guide the reply",
     "Speak as",
+    "Text a character",
     "New scene",
   ],
 };
@@ -249,6 +259,9 @@ for (const mode of MODES) {
       await openChat(page, chatId);
       await plusButton(page).click();
       await row(page, "More").click();
+      // More focuses its first row a frame after it opens. A late frame would take focus from the reorder button during
+      // the key press below.
+      await expect(row(page, ROWS[mode].fun[0])).toBeFocused();
       const [first, second] = [ROWS[mode].fun[2], ROWS[mode].fun[3]];
       await menu(page)
         .getByRole("button", { name: `Reorder ${second}` })
@@ -554,6 +567,9 @@ for (const mode of MODES) {
         await row(page, "Remind me").click();
         const remind = form(page, "Remind me");
         await expect(remind).toBeVisible();
+        // The closing menu and the opening form move focus a frame later. A late frame would take focus from a field
+        // while it is being filled.
+        await focusInside(page, "Remind me").toBe(true);
         // A press on the heading stays in the form: the composer behind it doesn't take the focus.
         await remind.getByRole("heading", { name: "Remind me", exact: true }).click();
         await expect(composer(page)).not.toBeFocused();
@@ -568,6 +584,7 @@ for (const mode of MODES) {
         await expect(remind).toHaveCount(0);
         await plusButton(page).click();
         await row(page, "Remind me").click();
+        await focusInside(page, "Remind me").toBe(true);
         await expect(remind.getByLabel("What about")).toHaveValue("stretch");
         await expect(formLine(page, "Remind me")).toHaveText("/remind 5m stretch");
         // Enter in a number field only settles the number (as everywhere in the app); Enter in a text field runs the form.

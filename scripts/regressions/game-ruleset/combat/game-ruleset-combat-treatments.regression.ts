@@ -39,7 +39,8 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStage } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { rulesetCombatEventLine, rulesetCombatNames } =
@@ -458,14 +459,14 @@ try {
   {
     refused(
       document((doc) => doc.combat.contests.push({ ...treat, id: "both", defender: { checks: ["might"] } })),
-      /"defender" or a fixed "difficulty"/,
+      /"defender", a fixed "difficulty" or the target's own "defenderDc"/,
     );
     refused(
       document((doc) => {
         const { difficulty: _difficulty, ...none } = treat;
         doc.combat.contests.push({ ...none, id: "neither" });
       }),
-      /"defender" or a fixed "difficulty"/,
+      /"defender", a fixed "difficulty" or the target's own "defenderDc"/,
     );
     refused(
       document((doc) => doc.combat.contests.push({ ...treat, id: "odd", targetHolds: "bleeding" })),
@@ -481,7 +482,10 @@ try {
     );
     // A pool fight counts successes: a fixed number is no match for them.
     const gravewatch = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)), "utf8"),
+      readFileSync(
+        fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
+        "utf8",
+      ),
     );
     delete gravewatch.combat.initiative.each;
     gravewatch.combat.checks = [{ id: "might", label: "Might", value: { abilityMod: "sinew" } }];

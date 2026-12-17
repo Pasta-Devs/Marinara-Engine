@@ -65,13 +65,13 @@ Major editors and heavy components are lazy-loaded in `AppShell.tsx` using `Reac
 
 ### Zustand stores (client state)
 
-The client uses a set of Zustand stores in `packages/client/src/stores/` for UI and runtime state. `ui.store.ts` is the only persisted store. The others hold runtime state for chats, agents, games, the local model runtime, translation, dialogs, and backfill.
+The client uses a set of Zustand stores in `packages/client/src/stores/` for UI and runtime state. `ui.store.ts` is the persisted store; `modal-sizes.store.ts` keeps only resizable dialogs' sizes, under their own storage key so a resize never rewrites the UI snapshot. The others hold runtime state for chats, agents, games, the local model runtime, translation, dialogs, and backfill.
 
-The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open.
+The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open.
 
 #### `ui.store.ts`: settings and UI chrome
 
-The only persisted store (localStorage via the Zustand `persist` middleware). It holds:
+The persisted store (localStorage via the Zustand `persist` middleware); everything that persists goes here except dialog sizes (`modal-sizes.store.ts`). It holds:
 
 - Theme: `visualTheme` ("default" or "sillytavern"), the `data-theme` value (dark or light), and custom color overrides.
 - Appearance: `fontSize`, `chatFontSize`, `fontFamily`, custom fonts, and cursor style.
@@ -342,7 +342,7 @@ Panels keep their state through a `mountedPanels` Set held in a `useState` insid
 
 | Component          | Description                                                            |
 | ------------------ | --------------------------------------------------------------------- |
-| `Modal`            | Base modal with backdrop click, escape key, enter and exit animations |
+| `Modal`            | Base modal with backdrop click, escape key, enter and exit animations. `resizeKey` makes it resizable on a computer (edges and corners, stays centred) and remembers its size per key in its own store, `modal-sizes.store.ts` |
 | `ColorPicker`      | Solid color or gradient picker with preset swatches                   |
 | `ExpandedTextarea` | Full-screen portal overlay for editing large text blocks              |
 | `EmojiPicker`      | Searchable emoji popover (portal-rendered)                            |

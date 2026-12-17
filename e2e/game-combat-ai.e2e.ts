@@ -1,7 +1,7 @@
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -191,6 +191,9 @@ for (const directed of [false, true]) {
 }
 
 test("Combat AI generated spell kinds and finite MP survive hydration @desktop-only", async ({ page }) => {
+  // Nothing is seeded here, so the page would save the app's defaults, unfinished onboarding included, as the shared
+  // server's settings for the specs after it.
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   const data = await page.evaluate(async () => {
     const module = await import("/src/components/game/GameSurface.tsx" as string);

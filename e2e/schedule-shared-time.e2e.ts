@@ -248,7 +248,14 @@ test("the link picker lists the open chat's characters first", async ({ page, re
     });
     expect(chatResponse.ok(), await chatResponse.text()).toBeTruthy();
     chatId = ((await chatResponse.json()) as { id: string }).id;
-    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true, rightPanelOpen: false });
+    // When this is the server's only Conversation chat, its first-visit Help opens over the schedule editor
+    // unless the mode's Help counts as seen.
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: true,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation"],
+    });
     await page.addInitScript(
       ({ chatId, version }) => {
         localStorage.setItem("marinara-active-chat-id", chatId);

@@ -27,7 +27,8 @@ try {
   const chats = createChatsStorage(db);
 
   const chat = (await chats.create({ name: "Range fixture", mode: "roleplay", characterIds: [] }))!;
-  await chats.updateMetadata(chat.id, { summary: "Unrelated secret summary." });
+  // The branch name stands for one suggested from a message outside the range.
+  await chats.updateMetadata(chat.id, { summary: "Unrelated secret summary.", branchName: "msg 5 teaser" });
   const ids: string[] = [];
   for (let index = 0; index < 6; index++) {
     const role = index % 2 ? ("assistant" as const) : ("user" as const);
@@ -81,6 +82,7 @@ try {
   // One boundary on both ends exports that one message only.
   assertRange(await exportOk("text", range(ids[2]!, ids[2]!)), "text", [2]);
 
+  assert.ok((await exportOk("markdown")).includes("msg 5 teaser"), "a full export keeps the branch name");
   const [headerLine, ...messageLines] = (await exportOk("jsonl", range(ids[1]!, ids[3]!))).split("\n");
   const header = JSON.parse(headerLine!);
   assert.deepEqual(header.chat_metadata, { mode: "roleplay", branchName: "", marinara_metadata: { mode: "roleplay" } });

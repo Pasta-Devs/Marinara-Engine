@@ -90,9 +90,8 @@ function shouldConsiderChat(chat: RawChat): boolean {
   const meta = parseMetadata(chat.metadata);
   if (meta.internalAssistant === "professor-mari") return false;
   if (meta.multiplayerSetup === true && !meta.multiplayer) return false;
-  // Character Exchanges run on their own, also with check-ins off (#10835); shared rooms take one speaker at a time.
-  const exchangesOn = meta.characterExchanges === true && !meta.multiplayer;
-  return (meta.autonomousMessages === true || exchangesOn) && meta.sceneStatus !== "active";
+  // Character Exchanges only run on their own while check-ins are on (#10936), so they add no chats here.
+  return meta.autonomousMessages === true && meta.sceneStatus !== "active";
 }
 
 function parseSsePayload(payload: string): { done: boolean; discarded: boolean; saved: boolean; error: string | null } {

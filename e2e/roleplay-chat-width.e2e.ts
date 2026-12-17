@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const settingsPath = "/api/app-settings/ui";
@@ -118,6 +118,7 @@ for (const theme of ["dark", "light"] as const)
     page,
     request,
   }, testInfo) => {
+    await syncUISettingsWithServer(page);
     const desktop = testInfo.project.name.includes("desktop");
     if (desktop) await page.setViewportSize({ width: 1920, height: 1080 });
     const original = await (await request.get(settingsPath)).json();

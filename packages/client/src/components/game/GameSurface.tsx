@@ -154,6 +154,7 @@ import {
   chatKeys,
   claimChatMetadataFields,
   guardServerChatSnapshot,
+  syncCachedChat,
   useBranchChat,
   useCreateMessage,
   useUpdateChat,
@@ -194,6 +195,7 @@ import {
 } from "../../hooks/use-characters";
 import { createInputMacroResolverForChat, expandMessageIncludes, VARIABLE_WRITE_MACRO_RE } from "../../lib/chat-macros";
 import { parseChatMetadata } from "../../lib/chat-display";
+import { trackChatMetadataSave } from "../../lib/chat-metadata-save-barrier";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
 import { describeError, toastError, type DescribedError } from "../../lib/error-text";
@@ -246,7 +248,12 @@ import {
 } from "../../lib/game-tag-parser";
 import { assetMatchRequests, prefetchAssetMatches, resolveAssetTag } from "../../lib/asset-fuzzy-match";
 import { filterGameAssetMap, parseGameAssetExcludedFolders } from "../../lib/game-asset-selection";
-import { resolveCombatFullBodyPose, resolveDialogueFullBodyPose } from "../../lib/game-full-body-pose";
+import {
+  linkNpcsToCards,
+  resolveCombatFullBodyPose,
+  resolveDialogueFullBodyPose,
+  resolveFullBodySprite,
+} from "../../lib/game-full-body-pose";
 import { characterNamesMatch, findNamedEntry, hasExactNamedEntry } from "../../lib/game-character-name-match";
 import { normalizeGameSegmentEdit, serializeGameSegmentEdit, type GameSegmentEdit } from "../../lib/game-segment-edits";
 import { findReplayStoryboardKeyframe } from "../../lib/game-storyboard-keyframes";
@@ -406,7 +413,7 @@ import {
   SHEET_CHOICE_ROW_CLASS,
 } from "../ui/neutral-surface-styles";
 import type { ReadableTag } from "../../lib/game-tag-parser";
-import type { DirectionCommand, GameNpc, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
+import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
 
 type JournalReadable = ReadableTag & {
@@ -4095,9 +4102,25 @@ function GameSurfaceComponent({
     }
   }, [assetManifest, chatMeta.gameSceneBackground, scopedAssetMap, useMusicDjPlayerMusic]);
 
-  // Fetch sprites for active game characters only. The full library is deliberately
-  // not used here because a same-named character card can masquerade as the player.
+  // Fetch sprites for active game characters, and for the cards tracked NPCs are linked to by their exact name
+  // (#10909), so such an NPC shows its card's sprites without joining the party. No other library card is used: a
+  // same-named card could masquerade as the player, so a name the player, the party or the game's cards answer to
+  // links none (an NPC in the party was kept over a card).
   const characterIds = gameCharacterIds;
+  // Joined so that a metadata write that leaves these names alone keeps the same links downstream.
+  const npcNamesKey = useMemo(() => npcs.map((npc) => npc.name).join("\u0000"), [npcs]);
+  const takenNamesKey = useMemo(
+    () => [...sceneWrapCharacterNames, ...characterIds.map((id) => characterMap.get(id)?.name ?? "")].join("\u0000"),
+    [characterIds, characterMap, sceneWrapCharacterNames],
+  );
+  const linkedNpcCards = useMemo(
+    () => linkNpcsToCards(npcNamesKey.split("\u0000"), libraryCharacters, takenNamesKey.split("\u0000")),
+    [libraryCharacters, npcNamesKey, takenNamesKey],
+  );
+  const spriteCardIds = useMemo(
+    () => [...new Set([...characterIds, ...linkedNpcCards.map((card) => card.id)])],
+    [characterIds, linkedNpcCards],
+  );
 
   // Also resolve persona sprite ID for expression lookup
   const personaSpriteId = useMemo(() => {
@@ -4107,7 +4130,7 @@ function GameSurfaceComponent({
   }, [chatMeta.gameSetupConfig, personaInfo?.id]);
 
   const spriteQueries = useQueries({
-    queries: characterIds.map((id) => ({
+    queries: spriteCardIds.map((id) => ({
       queryKey: spriteKeys.list(id),
       queryFn: () => api.get<SpriteInfo[]>(`/sprites/${id}`),
       enabled: !!id,
@@ -4168,6 +4191,19 @@ function GameSurfaceComponent({
     }
     return map;
   }, [characterIds, characterMap, personaInfo, personaSpriteQuery.data, spriteQueries, mapPackQuery.data, npcs]);
+  // The cards tracked NPCs are linked to, under names nothing above answers to. Kept out of spriteMap, where a variant
+  // of a name matches too: a linked card answers to its exact name only, so a speaker called "Kael" gets no sprites
+  // from a linked "Kael Stormborn" card (#10909).
+  const linkedSpriteMap = useMemo(() => {
+    const map = new Map<string, SpriteInfo[]>();
+    for (const card of linkedNpcCards) {
+      const data = spriteQueries[spriteCardIds.indexOf(card.id)]?.data;
+      if (data?.length && !hasExactNamedEntry(spriteMap.keys(), card.name, (key) => key)) {
+        map.set(normalizeCharacterLookupName(card.name), data);
+      }
+    }
+    return map;
+  }, [linkedNpcCards, spriteCardIds, spriteMap, spriteQueries]);
 
   // Speaker-avatar seam: an experience whose cast has no engine character cards pushes a name→url map
   // here, so its speakers still get an avatar in the narration.
@@ -4276,32 +4312,23 @@ function GameSurfaceComponent({
           : resolveDialogueFullBodyPose(fullBodyTarget.token, personaSpriteQuery.data);
       return pose ? { characterId: personaSpriteId, pose: `full_${pose}` } : null;
     }
-    const activeCharacterEntries = characterIds.flatMap((id) => {
-      const character = characterMap.get(id);
-      return character ? ([[id, character]] as Array<[string, NonNullable<ReturnType<typeof characterMap.get>>]>) : [];
-    });
-    const entry = findNamedEntry(activeCharacterEntries, fullBodyTarget.name, ([, character]) => character.name);
-    const characterId = entry?.[0];
-    if (!characterId) return null;
-
-    const sprites = spriteQueries[characterIds.indexOf(characterId)]?.data;
-    const pose =
-      fullBodyTarget.mode === "combat"
-        ? resolveCombatFullBodyPose(fullBodyTarget.token, sprites)
-        : resolveDialogueFullBodyPose(fullBodyTarget.token, sprites);
-    if (!pose) return null;
-
-    return {
-      characterId,
-      pose: `full_${pose}`,
-    };
+    const cards = [
+      ...characterIds.flatMap((id) => {
+        const character = characterMap.get(id);
+        return character ? [{ id, name: character.name }] : [];
+      }),
+      ...linkedNpcCards.map(({ id, name }) => ({ id, name, linked: true })),
+    ].map((card) => ({ ...card, sprites: spriteQueries[spriteCardIds.indexOf(card.id)]?.data }));
+    return resolveFullBodySprite(fullBodyTarget, cards);
   }, [
     characterIds,
     characterMap,
     fullBodyTarget,
+    linkedNpcCards,
     personaInfo?.name,
     personaSpriteId,
     personaSpriteQuery.data,
+    spriteCardIds,
     spriteQueries,
   ]);
 
@@ -8079,60 +8106,84 @@ function GameSurfaceComponent({
     [activeChatId],
   );
 
+  /**
+   * One change to a game's NPC list, saved after the game's earlier metadata saves and made to the list as it is when
+   * it is sent, so it never sends a list from before one of them: two looks saved at once both stay, and an NPC
+   * removed while a look saves stays removed (#10910). The list on screen gets the same change, only while that game
+   * is still open.
+   */
+  const saveGameNpcsChange = useCallback(
+    (chatId: string, change: (npcs: GameNpc[]) => GameNpc[], changeJournal?: (journal: unknown) => unknown) =>
+      trackChatMetadataSave(chatId, async () => {
+        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
+        // Without the game's chat there is no list to change, and sending one would empty it.
+        if (!cached) throw new Error();
+        const metadata = parseChatMetadata(cached.metadata);
+        const gameStore = useGameModeStore.getState();
+        // The open game's list keeps portraits its cached chat may not have yet.
+        const npcs = gameStore.activeSessionChatId === chatId ? gameStore.npcs : metadata.gameNpcs;
+        if (!Array.isArray(npcs)) throw new Error();
+        await updateChatMetadata.mutateAsync({
+          id: chatId,
+          gameNpcs: change(npcs),
+          ...(changeJournal ? { gameJournal: changeJournal(metadata.gameJournal) } : {}),
+        });
+        const latest = useGameModeStore.getState();
+        if (latest.activeSessionChatId === chatId) latest.setNpcs(change(latest.npcs));
+      }),
+    [queryClient, updateChatMetadata],
+  );
+
   const handleNpcPortraitUpload = useCallback(
     async (npcName: string, file: File) => {
-      if (!activeChatId) return;
+      const chatId = activeChatId;
+      if (!chatId) return;
 
       const displayName = cleanGameNpcDisplayName(npcName).trim();
       const normalizedName = normalizeNpcAvatarName(displayName);
       if (!normalizedName) return;
 
-      const currentNpcs = useGameModeStore.getState().npcs;
-      const existingNpcIndex = currentNpcs.findIndex((npc) => normalizeNpcAvatarName(npc.name) === normalizedName);
+      const isTarget = (npc: GameNpc) => normalizeNpcAvatarName(npc.name) === normalizedName;
+      const existingNpc = useGameModeStore.getState().npcs.find(isTarget);
       const targetNpc =
-        existingNpcIndex >= 0
-          ? currentNpcs[existingNpcIndex]!
-          : ({
-              id: buildPartyNpcId(displayName),
-              name: displayName,
-              emoji: "👤",
-              description: "",
-              descriptionSource: "user",
-              gender: null,
-              pronouns: null,
-              location: "",
-              reputation: 0,
-              notes: [],
-            } satisfies GameNpc);
+        existingNpc ??
+        ({
+          id: buildPartyNpcId(displayName),
+          name: displayName,
+          emoji: "👤",
+          description: "",
+          descriptionSource: "user",
+          gender: null,
+          pronouns: null,
+          location: "",
+          reputation: 0,
+          notes: [],
+        } satisfies GameNpc);
 
       try {
         const avatar = await readBlobAsDataUrl(file).catch(() => {
           throw new Error("Failed to read the selected image.");
         });
-        const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+        const { avatarPath: avatarUrl } = await api.post<{ avatarPath: string }>(`/avatars/npc/${chatId}`, {
           name: targetNpc.name,
           avatar,
         });
 
-        const nextNpc = { ...targetNpc, avatarUrl: response.avatarPath };
-        const nextNpcs =
-          existingNpcIndex >= 0
-            ? currentNpcs.map((npc, index) => (index === existingNpcIndex ? nextNpc : npc))
-            : [...currentNpcs, nextNpc];
-
-        await updateChatMetadata.mutateAsync({
-          id: activeChatId,
-          gameNpcs: nextNpcs,
+        // Made to the game's list as it is when it saves, and shown only while that game is open (#10924). The path
+        // changes with every upload, so the new picture shows without a revision of its own.
+        await saveGameNpcsChange(chatId, (npcs) => {
+          if (npcs.some(isTarget)) return npcs.map((npc) => (isTarget(npc) ? { ...npc, avatarUrl } : npc));
+          // A party member without an NPC entry gets one; an NPC removed during the upload stays removed.
+          return existingNpc ? npcs : [...npcs, { ...targetNpc, avatarUrl }];
         });
 
-        useGameModeStore.getState().patchNpcAvatars([{ name: targetNpc.name, avatarUrl: response.avatarPath }]);
         clearFailedNpcAvatars([targetNpc.name]);
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1PortraitUpdated", { value1: targetNpc.name }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: npcName }));
       }
     },
-    [activeChatId, clearFailedNpcAvatars, updateChatMetadata, localizeUi],
+    [activeChatId, clearFailedNpcAvatars, saveGameNpcsChange, localizeUi],
   );
 
   const handlePartyPortraitUpload = useCallback(
@@ -8253,24 +8304,52 @@ function GameSurfaceComponent({
     ],
   );
 
-  const handleRemoveNpcFromJournal = useCallback(
-    async (npcName: string) => {
-      if (!activeChatId) return;
+  /** The player's own look for an NPC (#10908). Empty text clears it, so pictures use the description again. */
+  const handleNpcImageAppearanceSave = useCallback(
+    async (npcName: string, imageAppearance: string) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
 
       const target = normalizeGameNpcJournalName(npcName);
       if (!target) return;
 
-      const currentNpcs = useGameModeStore.getState().npcs;
-      const nextNpcs = currentNpcs.filter((npc) => normalizeGameNpcJournalName(npc.name) !== target);
-      const prunedJournal = pruneGameJournalNpc(chatMeta.gameJournal, npcName);
+      const look = imageAppearance.trim();
+      try {
+        await saveGameNpcsChange(chatId, (npcs) =>
+          npcs.map((npc) => {
+            if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+            const { imageAppearance: _previous, ...rest } = npc;
+            return look ? { ...rest, imageAppearance: look } : rest;
+          }),
+        );
+      } catch (error) {
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.npcImageAppearanceSaveFailed", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+        throw error;
+      }
+    },
+    [activeChatId, saveGameNpcsChange, localizeUi],
+  );
+
+  const handleRemoveNpcFromJournal = useCallback(
+    async (npcName: string) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
 
       try {
-        await updateChatMetadata.mutateAsync({
-          id: activeChatId,
-          gameNpcs: nextNpcs,
-          gameJournal: prunedJournal,
-        });
-        useGameModeStore.getState().setNpcs(nextNpcs);
+        // In the same queue as look saves, so a look saving meanwhile cannot bring the NPC back.
+        await saveGameNpcsChange(
+          chatId,
+          (npcs) => npcs.filter((npc) => normalizeGameNpcJournalName(npc.name) !== target),
+          (journal) => pruneGameJournalNpc(journal, npcName),
+        );
         toast.success(
           localizeUi("ui.game.gamesurfacecomponent.value1RemovedFromTheNpcJournal", {
             value1: cleanGameNpcDisplayName(npcName),
@@ -8284,7 +8363,71 @@ function GameSurfaceComponent({
         throw error;
       }
     },
-    [activeChatId, chatMeta.gameJournal, updateChatMetadata, localizeUi],
+    [activeChatId, saveGameNpcsChange, localizeUi],
+  );
+
+  // Each NPC's newest voice pick, by chat, and the voice last saved for it: only that pick's failed save may undo it,
+  // and it goes back to that voice, never to an earlier pick still saving or failed.
+  const npcVoiceSavesRef = useRef(new Map<string, { save: symbol; saved: GameNpcVoice | null | undefined }>());
+
+  const handleNpcVoiceChange = useCallback(
+    async (npcName: string, voice: GameNpcVoice | null) => {
+      const chatId = activeChatId;
+      if (!chatId) return;
+
+      const target = normalizeGameNpcJournalName(npcName);
+      if (!target) return;
+
+      // Only this NPC's voice changes: no voice is the automatic one, as in games from before #10907.
+      const withVoice = (npcs: GameNpc[], nextVoice: GameNpcVoice | null | undefined) =>
+        npcs.map((npc) => {
+          if (normalizeGameNpcJournalName(npc.name) !== target) return npc;
+          const { ttsVoice: _previous, ...rest } = npc;
+          return nextVoice ? { ...rest, ttsVoice: nextVoice } : rest;
+        });
+      // The list on screen follows the cached chat, so the pick, and its undo, show in both at once. Answers to saves
+      // sent before then leave it alone.
+      const showVoice = (shown: GameNpcVoice | null | undefined) => {
+        claimChatMetadataFields(chatId, ["gameNpcs"]);
+        const cached = queryClient.getQueryData<Chat>(chatKeys.detail(chatId));
+        const cachedNpcs = cached ? parseChatMetadata(cached.metadata).gameNpcs : null;
+        const patched = Array.isArray(cachedNpcs)
+          ? patchChatMetadata(cached, { gameNpcs: withVoice(cachedNpcs, shown) })
+          : null;
+        if (patched) syncCachedChat(queryClient, patched);
+        const gameStore = useGameModeStore.getState();
+        if (gameStore.activeSessionChatId === chatId) gameStore.setNpcs(withVoice(gameStore.npcs, shown));
+      };
+      const saveKey = `${chatId}\n${target}`;
+      const save = Symbol(saveKey);
+      const earlier = npcVoiceSavesRef.current.get(saveKey);
+      const saved = earlier
+        ? earlier.saved
+        : useGameModeStore.getState().npcs.find((npc) => normalizeGameNpcJournalName(npc.name) === target)?.ttsVoice;
+      npcVoiceSavesRef.current.set(saveKey, { save, saved });
+      showVoice(voice);
+
+      try {
+        // Saved in order after the game's other NPC saves and to its newest list, so a removal or look saving meanwhile
+        // stays (#10924).
+        await saveGameNpcsChange(chatId, (npcs) => withVoice(npcs, voice));
+        const pending = npcVoiceSavesRef.current.get(saveKey);
+        if (pending) pending.saved = voice;
+      } catch (error) {
+        // Undo the pick only while no newer pick for this NPC has replaced it, and on screen only in its own game.
+        const pending = npcVoiceSavesRef.current.get(saveKey);
+        if (pending?.save === save) showVoice(pending.saved);
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToSaveValue1Voice", {
+            value1: cleanGameNpcDisplayName(npcName),
+          }),
+        );
+      } finally {
+        if (npcVoiceSavesRef.current.get(saveKey)?.save === save) npcVoiceSavesRef.current.delete(saveKey);
+      }
+    },
+    [activeChatId, queryClient, saveGameNpcsChange, localizeUi],
   );
 
   /** The chat's cached metadata follows every saved inventory, so a sync from it reads the same stacks. */
@@ -13870,6 +14013,8 @@ function GameSurfaceComponent({
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <Suspense fallback={null}>
               <GameJournal
+                // Another game opens a fresh Journal, so nothing half-written follows the player there.
+                key={activeChatId}
                 chatId={activeChatId}
                 rulesetPin={chatMeta.gameRuleset}
                 hasWorld={Boolean(chatMeta.gameWorld)}
@@ -13883,7 +14028,9 @@ function GameSurfaceComponent({
                 onNpcPortraitGenerate={handleNpcPortraitGenerate}
                 npcPortraitGenerationEnabled={gameImageGenerationEnabled}
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
+                onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
+                onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
               />
             </Suspense>
@@ -14987,6 +15134,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             gameVoiceVolume={effectiveGameVoiceVolume}
                             directionsActive={directionsPlaying}
@@ -15177,6 +15325,7 @@ function GameSurfaceComponent({
                             activeCharacterIds={characterIds}
                             personaInfo={effectivePersonaInfo}
                             spriteMap={spriteMap}
+                            linkedSpriteMap={linkedSpriteMap}
                             speakerAvatarMap={librarySpeakerAvatars}
                             onActiveSpeakerChange={handleActiveSpeakerChange}
                             onSegmentEnter={handleSegmentEnter}
@@ -15281,6 +15430,7 @@ function GameSurfaceComponent({
                         activeCharacterIds={characterIds}
                         personaInfo={effectivePersonaInfo}
                         spriteMap={spriteMap}
+                        linkedSpriteMap={linkedSpriteMap}
                         speakerAvatarMap={librarySpeakerAvatars}
                         onActiveSpeakerChange={handleActiveSpeakerChange}
                         onSegmentEnter={handleSegmentEnter}

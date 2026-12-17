@@ -16,6 +16,7 @@ import {
   Swords,
 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../lib/api-client";
 import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { updateCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
@@ -76,7 +77,11 @@ import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
-import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
+import {
+  isGenerationSendBlocked,
+  isGenerationStartBlocked,
+  isIosWebKitBrowser,
+} from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
@@ -725,6 +730,47 @@ export const ChatInput = memo(function ChatInput({
         }),
       ...(mode === "roleplay"
         ? {
+            sendPersonaDm: async (input: { characterId?: string; message: string; private: boolean }) => {
+              const sent = await api.post<{ chatId: string; created: boolean; replyFor: string | null }>(
+                `/chats/${activeChatId}/persona-dm`,
+                input,
+              );
+              for (const chatId of [activeChatId, sent.chatId]) {
+                void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+                void qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
+              }
+              if (sent.created) void qc.invalidateQueries({ queryKey: chatKeys.list() });
+              // The reply comes in the background, as a DM does; the Roleplay itself does not reply (#10937). A chat
+              // still answering an earlier text would refuse this one, and its prompt was built before this text, so
+              // wait until it is free (as generate itself judges it), then ask once. Texts sent in a row queue up
+              // this way, and a reply you Stop stays stopped.
+              const busy = () => {
+                const state = useChatStore.getState();
+                return isGenerationStartBlocked({
+                  activeController: state.abortControllers.has(sent.chatId),
+                  backgroundIllustration: state.backgroundIllustrationChatIds.has(sent.chatId),
+                });
+              };
+              const reply = async () => {
+                while (busy()) {
+                  await new Promise<void>((resolve) => {
+                    const unsubscribe = useChatStore.subscribe(() => {
+                      if (busy()) return;
+                      unsubscribe();
+                      resolve();
+                    });
+                  });
+                }
+                await generate({
+                  chatId: sent.chatId,
+                  connectionId: null,
+                  skipPresenceDelay: true,
+                  ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
+                });
+              };
+              void reply().catch(() => undefined);
+              return sent;
+            },
             impersonateDraft: (direction: string) => {
               // A refused start (busy chat) writes no draft, so the typed command comes back like a failed run.
               const previous = getImpersonateDraft(activeChatId);
@@ -764,6 +810,7 @@ export const ChatInput = memo(function ChatInput({
     };
   }, [
     activeChatId,
+    generate,
     openPictureForm,
     mode,
     generateWithNarrativeDirector,
@@ -1147,8 +1194,9 @@ export const ChatInput = memo(function ChatInput({
         } catch (error) {
           if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
           toastError(error, fallbackError);
+          return false;
         }
-        return;
+        return true;
       }
 
       const previousDraft = textareaRef.current?.value ?? "";
@@ -1224,8 +1272,7 @@ export const ChatInput = memo(function ChatInput({
   );
   const closeCommandForm = useCallback(() => setCommandForm(null), []);
   const runCommandFormLine = useCallback(
-    (commandLine: string) =>
-      void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+    (commandLine: string) => runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
     [runQuickSlashCommand, t],
   );
 
@@ -2257,6 +2304,7 @@ export const ChatInput = memo(function ChatInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
+        hasLinkedChat={mode === "roleplay" && typeof activeChat?.connectedChatId === "string"}
         impersonatePrompt={
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }

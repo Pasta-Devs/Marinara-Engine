@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -30,7 +31,12 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useUIStore } from "../../stores/ui.store";
+import { useModalSizesStore, type ModalSize } from "../../stores/modal-sizes.store";
+import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
+import { resizeCenteredModal, resizedModalSize, type PanelSize } from "../../lib/modal-resize";
+import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import { WindowTitle } from "../../lib/theme-slots";
 
@@ -49,6 +55,11 @@ interface ModalProps {
   children: ReactNode;
   /** Width class, e.g. "max-w-md", "max-w-lg" */
   width?: string;
+  /**
+   * Resizable on a computer from its edges and corners, with the floating windows' grips, and its size remembered on
+   * this device under this key (#10903). It stays centred. Phones keep the sheet.
+   */
+  resizeKey?: string;
   contentRef?: Ref<HTMLDivElement>;
   initialFocusRef?: RefObject<HTMLElement | null>;
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -99,6 +110,7 @@ export function Modal({
   titleSlot,
   children,
   width = "max-w-md",
+  resizeKey,
   contentRef,
   initialFocusRef,
   restoreFocusRef,
@@ -144,6 +156,22 @@ export function Modal({
   const enterRafRef = useRef<number | null>(null);
   const backdropDismiss = useBackdropDismiss(onClose, closeDisabled);
   const overlayRegistrationRef = useRef<ModalOverlayRegistration | null>(null);
+  const savedSize = useModalSizesStore((s) => (resizeKey ? s.sizes[resizeKey] : undefined));
+  // The size while a grip is dragged; saved on release.
+  const [dragSize, setDragSize] = useState<ModalSize | null>(null);
+  // Followed, not read once: a window narrowed to phone width turns the dialog into a sheet, without resize handles.
+  const narrowPhone = useMatchMedia(NARROW_PHONE_QUERY);
+  // A close in the middle of a drag (Escape) must not bring its unsaved size back on the next opening.
+  // A drag still held when the dialog closes is dropped, so releasing it during the exit fade saves nothing.
+  const dropResizeRef = useRef<(() => void) | null>(null);
+  // The same whenever it stops being resizable mid-drag (a phone sheet, a caller dropping `resizeKey` when its
+  // questions go down to one): its handles go, so nothing else would end the drag. Kept above the early return.
+  const resizableNow = open && Boolean(resizeKey) && !mobileFullscreen && !(narrowPhone && !modeless && !dragThrough);
+  useEffect(() => {
+    if (resizableNow) return;
+    dropResizeRef.current?.();
+    setDragSize(null);
+  }, [resizableNow]);
   useDialogFocusScope(
     floating && mounted,
     panelRef,
@@ -267,7 +295,7 @@ export function Modal({
     const panel = panelRef.current;
     if (!floating || !mounted || !panel || !pullToClose || closeDisabled || mobileFullscreen || modeless || dragThrough)
       return;
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (!narrowPhone) return;
     let startX = 0;
     let startY = 0;
     let startT = 0;
@@ -332,8 +360,13 @@ export function Modal({
       panel.removeEventListener("touchmove", onMove);
       panel.removeEventListener("touchend", onEnd);
       panel.removeEventListener("touchcancel", onEnd);
+      // Torn down mid-pull (the window widened past phone width): put the sheet back without closing it.
+      if (dragging) {
+        panel.style.transition = prevTransition;
+        panel.style.transform = "";
+      }
     };
-  }, [floating, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough]);
+  }, [floating, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough, narrowPhone]);
 
   // An inline import strip shows its options first; the file picker opens only from its Browse button,
   // so tags and other choices can be set before any file is picked. Focus lands on Browse.
@@ -388,11 +421,71 @@ export function Modal({
   const backdropShown = isEntering || (instantBackdrop && animating !== "exit");
   // Below `sm` a plain dialog is a bottom sheet; full-screen, modeless and drag-through ones keep their shape.
   const sheet = !mobileFullscreen && !modeless && !dragThrough;
-  const phoneSheet = sheet && window.matchMedia("(max-width: 639px)").matches;
+  const phoneSheet = sheet && narrowPhone;
   // A full-screen dialog on a phone has a sheet's header: the title centred at 17 px and the same 44 px ×, so every
   // phone dialog reads alike (QC panel 7, p6-11: Background library's small left-aligned title).
   const sheetHeader = sheet || (mobileFullscreen && !modeless);
   const pullClose = phoneSheet && pullToClose && !closeDisabled;
+  const resizable = Boolean(resizeKey) && !phoneSheet && !mobileFullscreen;
+  const size = resizable ? (dragSize ?? savedSize) : undefined;
+
+  // The dialog stays centred: a drag grows it on both sides, within the backdrop's padding.
+  const startResize = (edge: ResizeEdge) => (event: ReactPointerEvent<HTMLElement>) => {
+    const panel = panelRef.current;
+    const overlay = overlayRef.current;
+    // One drag at a time: a second finger on a handle is ignored.
+    if (event.button !== 0 || !resizeKey || !panel || !overlay || dropResizeRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const padding = getComputedStyle(overlay);
+    const room = {
+      width: overlay.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight),
+      height: overlay.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom),
+    };
+    const start = { width: panel.offsetWidth, height: panel.offsetHeight };
+    const from = { x: event.clientX, y: event.clientY };
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    let last: ModalSize | null = null;
+    let next: PanelSize | null = null;
+    // A cancelled pointer (the browser took it over) or a closed dialog drops the drag for good: later moves and the
+    // release save nothing.
+    let dropped = false;
+    const pointerId = event.pointerId;
+    const onMove = (move: PointerEvent) => {
+      if (dropped || move.pointerId !== pointerId) return;
+      next = resizeCenteredModal(start, edge, move.clientX - from.x, move.clientY - from.y, room);
+      last = resizedModalSize(savedSize, edge, next);
+      setDragSize(last);
+    };
+    const drop = () => {
+      dropped = true;
+      last = null;
+      if (dropResizeRef.current === drop) dropResizeRef.current = null;
+    };
+    dropResizeRef.current = drop;
+    const onCancel = (cancel: PointerEvent) => {
+      if (cancel.pointerId === pointerId) drop();
+    };
+    const onEnd = (end: PointerEvent) => {
+      if (end.pointerId !== pointerId) return;
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointercancel", onCancel);
+      handle.removeEventListener("lostpointercapture", onEnd);
+      if (dropResizeRef.current === drop) dropResizeRef.current = null;
+      // Only the sides this drag changed, over the size saved now: a side another tab cleared meanwhile stays cleared.
+      if (last && next && !dropped) {
+        const { sizes, setModalSize } = useModalSizesStore.getState();
+        setModalSize(resizeKey, resizedModalSize(sizes[resizeKey], edge, next));
+      }
+      setDragSize(null);
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointercancel", onCancel);
+    // Fires once the capture ends, after a release or a cancel.
+    handle.addEventListener("lostpointercapture", onEnd);
+  };
+  const resizeLabel = localizeUi("ui.ui.modal.dragToResize", { value1: localizedTitle });
 
   // overflow-clip: a phone sheet starts below the screen. Unclipped, it makes the page scrollable, and
   // WebKit scrolls the whole app up to show a field that takes focus before the sheet has slid in.
@@ -454,8 +547,13 @@ export function Modal({
             ? " max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]"
             : ""
         } ${sheet ? PHONE_BOTTOM_SHEET_CLASS : ""} ${panelClassName ?? ""}`}
+        data-modal-resizable={resizable ? "" : undefined}
         style={{
           ...panelStyle,
+          // A resized dialog keeps its size, as far as the screen has room for it.
+          // A side it was never resized on follows its content, as before.
+          ...(size?.width ? { width: `min(${size.width}px, 100%)`, maxWidth: "none" } : {}),
+          ...(size?.height ? { height: `min(${size.height}px, 100%)`, maxHeight: "100%" } : {}),
           // The shell's unlayered message-in keyframe would override this inline slide on phones.
           animation: phoneSheet || fadeOnly ? "none" : undefined,
           opacity: isEntering ? 1 : 0,
@@ -474,6 +572,19 @@ export function Modal({
       >
         <WindowTitle title={localizedTitle} where="dialog" />
         {pullClose && <div aria-hidden="true" className={`${SHEET_GRABBER_CLASS} sm:hidden`} />}
+        {resizable &&
+          RESIZE_EDGES.map((edge) => (
+            <div
+              key={edge}
+              aria-hidden="true"
+              title={resizeLabel}
+              data-edge={edge}
+              className="mari-window__resize-handle"
+              onPointerDown={startResize(edge)}
+            >
+              {isWindowResizeCorner(edge) ? <WindowResizeGrip corner={edge} /> : null}
+            </div>
+          ))}
         {/* Header */}
         {!hideHeader && (
           <div

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -55,6 +55,7 @@ test("the Halloween preview greets, keeps or turns off the theme, and saves noth
 test("on October 31 Halloween greets once and the Settings toggle takes it off @desktop-only", async ({ page }) => {
   // Noon keeps the browser on October 31 in any CI time zone up to ±11 hours.
   await page.clock.setFixedTime(new Date(2026, 9, 31, 12, 0));
+  await syncUISettingsWithServer(page);
   await prepare(page, { seasonalThemesDisabled: false });
   await page.goto("/");
   const root = page.locator("html");

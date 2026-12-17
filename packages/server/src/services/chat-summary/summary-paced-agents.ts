@@ -7,12 +7,13 @@ import {
   CARD_EVOLUTION_RUN_WITH_SUMMARIES_KEY,
   LOREBOOK_KEEPER_RUN_WITH_SUMMARIES_KEY,
   normalizeAdvancedMemorySettings,
+  normalizeSummaryReadBehind,
   readHeldCardUpdates,
   type CharacterCardFieldUpdate,
   type HeldCardUpdate,
 } from "@marinara-engine/shared";
 import { effectiveAdvancedMemorySettings } from "../advanced-memory.js";
-import { countConversationMessagesAfterSummaryAnchor } from "../conversation/auto-summary.service.js";
+import { selectAutomaticRoleplaySummary } from "../../routes/generate/generate-route-utils.js";
 import {
   clampRoleplaySummaryInterval,
   isAutomaticRoleplaySummaryEnabled,
@@ -55,13 +56,23 @@ export function agentRunsWithSummaries(
  */
 export function automaticSummaryDueAfterReply(
   chatMetadata: Record<string, unknown>,
-  messages: ReadonlyArray<{ id?: string | null; role: string }>,
+  messages: ReadonlyArray<{ id?: string | null; role: string; extra?: unknown }>,
   addsReply: boolean,
 ): boolean {
-  const anchor =
-    typeof chatMetadata.lastAutomaticSummaryMessageId === "string" ? chatMetadata.lastAutomaticSummaryMessageId : null;
-  const since = countConversationMessagesAfterSummaryAnchor([...messages], anchor) + (addsReply ? 1 : 0);
-  return since >= clampRoleplaySummaryInterval(chatMetadata.summaryRunInterval);
+  const stored = messages.map((message, index) => ({ ...message, id: message.id || `__stored-${index}` }));
+  const plan = selectAutomaticRoleplaySummary({
+    messages: addsReply ? [...stored, { id: "__new-reply", role: "assistant" }] : stored,
+    summaryEntries: Array.isArray(chatMetadata.summaryEntries)
+      ? (chatMetadata.summaryEntries as Array<{ messageIds?: string[]; hiddenMessageIds?: string[] }>)
+      : undefined,
+    lastAutomaticSummaryMessageId:
+      typeof chatMetadata.lastAutomaticSummaryMessageId === "string"
+        ? chatMetadata.lastAutomaticSummaryMessageId
+        : null,
+    interval: clampRoleplaySummaryInterval(chatMetadata.summaryRunInterval),
+    readBehind: chatMetadata.summaryReadBehind,
+  });
+  return plan.due;
 }
 
 /**
@@ -81,7 +92,17 @@ export function summaryTurnIsNext(
   if (ignoreTrailingUser) {
     while (last >= 0 && conversation[last]!.role === "user") last -= 1;
   }
-  return last >= 0 && conversation[last]!.id === anchor;
+  if (last < 0) return false;
+  const anchorIndex = conversation.findIndex((message) => message.id === anchor);
+  if (anchorIndex < 0 || anchorIndex > last) return false;
+  // With Read behind, the summary stops that many replies short of the newest one (its anchor is the newest message
+  // it covered), so the turn it ran on ends with exactly that many replies after the anchor and nothing written since.
+  const readBehind = normalizeSummaryReadBehind(chatMetadata.summaryReadBehind);
+  if (readBehind === 0) return anchorIndex === last;
+  const after = conversation.slice(anchorIndex + 1, last + 1);
+  return (
+    after.at(-1)?.role === "assistant" && after.filter((message) => message.role === "assistant").length === readBehind
+  );
 }
 
 type ChatsStore = {

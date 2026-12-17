@@ -72,7 +72,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
 | **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** | **Link with @** | none |
-| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**, **Random event**, **Peek prompt** and **Help** run at once, as if you had typed `/games`, `/random`, `/prompt` or `/help`. Whatever you typed stays in the box. **Peek prompt** opens the [prompt preview](peek-prompt.md).
 - The other command rows open a form: a window on a computer, a sheet from the bottom of the screen on a phone. The form asks for the details and shows, under **Same as typing**, the command it will run. Its main button runs that command as if you had typed it, and whatever you typed stays in the box.
@@ -83,6 +83,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
   - **Remind me** asks how long to wait, in hours and minutes or with a button such as **15 min**, and what to remind you about.
   - **Impersonate** (Roleplay) is a submenu, see [Submenus](#submenus-and-more). **Write it as a draft** puts the reply in your message box to edit first. **Post it** writes it and sends it at once. Both take an optional direction. **Impersonate prompt** shows the instruction impersonating uses in this chat, to change or to put back with **Reset to default**. See [Guided Generation and Impersonate](guided-and-impersonate.md).
   - **Speak as** (Roleplay) asks who speaks, and a message. Files attached in the box go with that character's message, as with `/as`. Leave the message empty, with nothing attached, to have that character write their own reply.
+  - **Text a character** (Roleplay) asks who you text, the text, and, with a linked Conversation, whether it goes to the linked chat or a private chat. See [Text a character from the story](connected-chats.md#text-a-character-from-the-story).
   - **New scene** asks what happens, or nothing to follow on from the conversation so far. It branches a Roleplay scene off the chat, as `/scene` does.
   - **HTML panel** (Roleplay) asks what the panel should show, with four starters: **Map**, **Letter**, **Notice board** and **Character sheet**. The panel is drawn without scripts, so it is a picture, not a board you move pieces on.
   - **Messages** is a submenu with **Hide messages**, **Unhide messages** and **Go to message**. The first two ask for a message or a first and last, counted from the first message in the chat. In Roleplay, **Hide messages** can hide them from one character only. **Go to message** asks for one number and scrolls to it.

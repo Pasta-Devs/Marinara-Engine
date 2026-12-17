@@ -387,8 +387,10 @@ A role's `minutes` controls when it must submit and how long each call offered o
 progress, however late in the review it starts. A reply that keeps producing thinking, text or tool-input characters can finish past that time box;
 pings, empty deltas and block boundaries do not refresh the watchdog. Claude requests summarized thinking so that
 its progress is visible even on models that omit thinking text by default. A role offered no
-read tools whose reply runs into `max_tokens` is sent once more at the next lower effort (`max` → `xhigh` → `high` →
-`medium` → `low`) with a box of its own; at `low`, or with no effort set, the review fails instead. A reply that stops
+read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
+`medium` → `low`), and if that reply runs into it too, once more at `low`. Each resend gets a box of its own and starts
+only before the role's deadline. A reply capped at `low`, with no effort set, or once the deadline has passed fails the
+review, and the error names the effort of the last reply. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
@@ -401,6 +403,9 @@ came instead, with any error message they carry. When a review still fails, the 
 traceback, and the summary names an error that has no message by the file, line and function that raised it.
 On Claude, thinking counts inside `max_tokens`; the judging roles use 64000 so Opus 5.5 at extra-high effort has room
 for both thinking and its submission, following [Anthropic's migration guidance](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide).
+Effort is the only control on thinking, and it guides the model without limiting it: Claude 4.7 and later reject a
+thinking budget (`budget_tokens`), and the OpenAI formats take only an effort. A Sonnet 5.5 finder's submission has
+taken at most about 8,200 output tokens, so a capped reply has spent nearly all of its 64000 on thinking.
 
 Other limits in `dottore_review.py`: a 30-minute review (`REVIEW_DEADLINE_SECONDS`), the last 8 minutes of it
 reserved for the checker, at most 20 candidates checked per review (`MAX_VERIFIED_CANDIDATES`), 3 submit attempts,

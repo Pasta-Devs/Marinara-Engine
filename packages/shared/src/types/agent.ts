@@ -378,6 +378,10 @@ export interface AgentContext {
   chatMode: string;
   /** Prompt wrapper format selected for this generation. */
   wrapFormat?: WrapFormat;
+  /** Time since the last chat activity, as the main prompt reads it (for `{{idle_duration}}`). */
+  idleDuration?: string;
+  /** The main prompt's time zone: time macros and Conversation send times read it. */
+  timeZone?: string;
   /** Recent chat history (last N messages) */
   recentMessages: Array<{
     id?: string;
@@ -388,6 +392,8 @@ export interface AgentContext {
     speakerName?: string;
     /** Tracker state snapshot for this message (if any). */
     gameState?: import("./game-state.js").GameState | null;
+    /** When the message was sent; Conversation history shows it as the main prompt's `[DD.MM HH:MM]`. */
+    createdAt?: string;
   }>;
   /** The main response text (available for post-processing agents) */
   mainResponse: string | null;

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { closeChatSettings, drawerToggle, openChatSettings, openChatTool } from "./chat-settings-tools.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -686,6 +686,8 @@ test("widget font, shape and color choices survive reload and a fresh browser, a
   const original = (await (await request.get(UI_SETTINGS_PATH)).json()) as { value: string | null };
   const chat = await createChat(request);
   const freshContext = await browser.newContext({ viewport: page.viewportSize()! });
+  await syncUISettingsWithServer(page);
+  await syncUISettingsWithServer(freshContext);
   const readSaved = async () => {
     const saved = (await (await request.get(UI_SETTINGS_PATH)).json()) as { value: string | null };
     return JSON.parse(saved.value || "{}") as Record<string, unknown>;
@@ -1295,6 +1297,8 @@ test("movable button pixel size is independent, stays reachable and restores the
   const fixture = await createStyleScopes(request);
   const game = fixture.chats.find((chat) => chat.mode === "game")!;
   const freshContext = await browser.newContext({ viewport: page.viewportSize()! });
+  await syncUISettingsWithServer(page);
+  await syncUISettingsWithServer(freshContext);
   const settingsButton = page.locator("[data-chat-settings-button]");
   const readSize = async () => {
     const saved = (await (await request.get(UI_SETTINGS_PATH)).json()) as { value: string | null };

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
@@ -26,6 +26,8 @@ test("profile editor keeps library navigation accessible and saves native select
   const personaResponse = await request.post("/api/characters/personas", { data: { name: personaName } });
   expect(personaResponse.ok()).toBeTruthy();
   const persona = (await personaResponse.json()) as { id: string };
+  // An open chat list synced to the shared server by an earlier spec would cover the chat on a phone.
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError, api, isJsonRepairApiError } from "../lib/api-client";
+import { ApiError, api, isJsonRepairApiError, postGameStream } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { lorebookKeys } from "./use-lorebooks";
 import { homeFeedKeys } from "./use-home-feed";
@@ -19,7 +19,7 @@ import { trackChatMetadataSave } from "../lib/chat-metadata-save-barrier";
 import { readSetupDismissed } from "../lib/game-setup-dismissed";
 import { useGameAssetStore } from "../stores/game-asset.store";
 import { useGameStateStore } from "../stores/game-state.store";
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import { isOverhaulLook } from "../stores/overhaul.store";
 import type {
@@ -273,14 +273,21 @@ export function useCreateGame() {
   });
 }
 
-/** Whether a request ended because it was cancelled on this side, not because it failed. */
+/**
+ * Whether a request ended because it was cancelled, not because it failed: aborted on this side, or world setup's 499
+ * when the setup stops before the Stop request's own answer arrives.
+ */
 export function isRequestCancelled(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof ApiError && error.status === 499)
+  );
 }
 
 /**
- * World setup. `cancel` stops a setup in flight: the request is dropped, and the server stops the model call when
- * it sees the connection close (a setup at maximum reasoning ran 33 minutes with no way out).
+ * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out) through
+ * the chat's generation Stop, as a closed request no longer does (#10939). The request is dropped only once the server
+ * has stopped the setup: a Stop that does not go through says so, and the setup's own answer still arrives.
  */
 /** The lists that leave a game out while it is still in its setup: the Games list and Home's Recent chats. */
 function refreshGameLists(qc: ReturnType<typeof useQueryClient>) {
@@ -292,7 +299,7 @@ export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean 
   const qc = useQueryClient();
   const store = useGameModeStore;
   const { t } = useTranslation();
-  const controllerRef = useRef<AbortController | null>(null);
+  const runningRef = useRef<{ chatId: string; controller: AbortController; stopping?: boolean } | null>(null);
 
   const mutation = useMutation({
     mutationFn: (data: {
@@ -302,24 +309,24 @@ export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean 
       preferences: string;
       keepSetupActive?: boolean;
     }) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      return api
-        .post<SetupResponse>(
-          "/game/setup",
-          {
-            chatId: data.chatId,
-            connectionId: data.connectionId,
-            promptPresetId: data.promptPresetId,
-            preferences: data.preferences,
-            streaming: useUIStore.getState().enableStreaming,
-            debugMode: useUIStore.getState().debugMode,
-          },
-          { signal: controller.signal },
-        )
-        .finally(() => {
-          if (controllerRef.current === controller) controllerRef.current = null;
-        });
+      const running = { chatId: data.chatId, controller: new AbortController() };
+      runningRef.current = running;
+      return postGameStream<SetupResponse>(
+        "/game/setup",
+        {
+          chatId: data.chatId,
+          connectionId: data.connectionId,
+          promptPresetId: data.promptPresetId,
+          preferences: data.preferences,
+          streaming: useUIStore.getState().enableStreaming,
+          debugMode: useUIStore.getState().debugMode,
+          stopId: generationStopId(running.controller),
+        },
+        t("game.request.connectionClosed"),
+        running.controller.signal,
+      ).finally(() => {
+        if (runningRef.current === running) runningRef.current = null;
+      });
     },
     onSuccess: (res, variables) => {
       if (!variables.keepSetupActive) store.getState().setSetupActive(false);
@@ -347,7 +354,22 @@ export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean 
       toast.error(err.message || "Game setup failed. Try again or use a different model.", { duration: 10000 });
     },
   });
-  const cancel = useCallback(() => controllerRef.current?.abort(), []);
+  const cancel = useCallback(() => {
+    const running = runningRef.current;
+    // One Stop at a time per setup: a second one still on its way could stop the next setup in this chat.
+    if (!running || running.stopping) return;
+    running.stopping = true;
+    const notStopped = () => {
+      running.stopping = false;
+      if (runningRef.current === running) toast.error(t("game.setup.stopFailed"));
+    };
+    void api
+      .post<{ aborted?: boolean }>("/generate/abort", {
+        chatId: running.chatId,
+        stopId: generationStopId(running.controller),
+      })
+      .then((stopped) => (stopped.aborted ? running.controller.abort() : notStopped()), notStopped);
+  }, [t]);
   return { ...mutation, cancel };
 }
 
@@ -381,10 +403,11 @@ export function useStartGame() {
 export function useStartSession() {
   const qc = useQueryClient();
   const store = useGameModeStore;
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { gameId: string; sourceChatId?: string; connectionId?: string }) =>
-      api.post<StartSessionResponse>("/game/session/start", data),
+      postGameStream<StartSessionResponse>("/game/session/start", data, t("game.request.connectionClosed")),
     onMutate: (variables) => {
       toast.loading("Starting the next session and generating recap...", {
         id: `game-session-start:${variables.gameId}`,
@@ -419,13 +442,15 @@ export function useStartSession() {
 
 export function useConcludeSession() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; connectionId?: string; nextSessionRequest?: string }) =>
-      api.post<ConcludeSessionResponse>("/game/session/conclude", {
-        ...data,
-        streaming: useUIStore.getState().enableStreaming,
-      }),
+      postGameStream<ConcludeSessionResponse>(
+        "/game/session/conclude",
+        { ...data, streaming: useUIStore.getState().enableStreaming },
+        t("game.session.conclude.connectionClosed"),
+      ),
     onMutate: (variables) => {
       console.info("[game/session/conclude] Starting conclude request", variables);
       toast.loading("Ending session and generating summary...", {
@@ -466,10 +491,15 @@ export function useConcludeSession() {
 
 export function useRegenerateSessionConclusion() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<RegenerateSessionConclusionResponse>("/game/session/regenerate-conclusion", data),
+      postGameStream<RegenerateSessionConclusionResponse>(
+        "/game/session/regenerate-conclusion",
+        data,
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Regenerating session ${variables.sessionNumber} conclusion...`, {
         id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
@@ -500,13 +530,15 @@ export function useRegenerateSessionConclusion() {
 
 export function useRegenerateSessionLorebook() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<RegenerateSessionLorebookResponse>("/game/session/regenerate-lorebook", {
-        ...data,
-        streaming: useUIStore.getState().enableStreaming,
-      }),
+      postGameStream<RegenerateSessionLorebookResponse>(
+        "/game/session/regenerate-lorebook",
+        { ...data, streaming: useUIStore.getState().enableStreaming },
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Regenerating session ${variables.sessionNumber} lorebook...`, {
         id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
@@ -540,10 +572,15 @@ export function useRegenerateSessionLorebook() {
 
 export function useUpdateCampaignProgression() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; sessionNumber: number; connectionId?: string }) =>
-      api.post<UpdateCampaignProgressionResponse>("/game/session/update-campaign-progression", data),
+      postGameStream<UpdateCampaignProgressionResponse>(
+        "/game/session/update-campaign-progression",
+        data,
+        t("game.request.connectionClosed"),
+      ),
     onMutate: (variables) => {
       toast.loading(`Updating plot arcs from session ${variables.sessionNumber}...`, {
         id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
@@ -730,10 +767,11 @@ export function useTransitionGameState() {
 export function useGenerateMap() {
   const qc = useQueryClient();
   const store = useGameModeStore;
+  const { t } = useTranslation();
 
   return useMutation({
     mutationFn: (data: { chatId: string; locationType: string; context: string; connectionId?: string }) =>
-      api.post<MapGenerateResponse>("/game/map/generate", data),
+      postGameStream<MapGenerateResponse>("/game/map/generate", data, t("game.request.connectionClosed")),
     onSuccess: (res, variables) => {
       if (res.maps?.length) {
         store.getState().setMaps(res.maps, res.activeGameMapId);

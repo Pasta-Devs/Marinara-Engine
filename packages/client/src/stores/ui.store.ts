@@ -12,6 +12,7 @@ import { create } from "zustand";
 import { openChatSettingsSubpage } from "../features/chat-settings/subpage";
 import { isOverhaulLook, useOverhaulStore } from "./overhaul.store";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
 import { SPLIT_PANE, SPLIT_PANE_PHONE_WIDTH } from "../lib/split-view-env";
 import {
@@ -4315,7 +4316,9 @@ export const useUIStore = create<UIState>()(
             },
           })),
         // Swipe-menu choices intentionally survive appearance resets; only their toggles change them.
-        resetAppearanceSettings: () =>
+        resetAppearanceSettings: () => {
+          // Dialog sizes live in their own store (#10904).
+          useModalSizesStore.getState().clearModalSizes();
           set({
             sidebarSide: "right" as SidebarSide,
             trackerPanelEnabled: true,
@@ -4432,7 +4435,8 @@ export const useUIStore = create<UIState>()(
               light: { from: "#f2eff7", to: "#eae6f0" },
             },
             weatherEffects: true,
-          }),
+          });
+        },
         setConvoNotificationSound: (v) => set({ convoNotificationSound: v }),
         setRpNotificationSound: (v) => set({ rpNotificationSound: v }),
         setGameNotificationSound: (v) => set({ gameNotificationSound: v }),

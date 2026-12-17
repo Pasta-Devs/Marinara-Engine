@@ -37,6 +37,7 @@ import {
   DEFAULT_IMAGE_CAPTIONING_PROMPT,
   HISTORY_DROP_STEP,
   normalizeHistoryDropStep,
+  normalizeSummaryReadBehind,
   normalizeSummaryTailMessages,
   parseConnectionImageCaptioningDefaults,
   summaryFriendlyMessageLimit,
@@ -159,6 +160,7 @@ export function AdvancedParametersSection({
       tail: normalizeSummaryTailMessages(metadata.summaryTailMessages),
       every,
       step: dropStep,
+      readBehind: normalizeSummaryReadBehind(metadata.summaryReadBehind),
     });
   }, [
     advancedMemoryManagesHistory,
@@ -168,6 +170,7 @@ export function AdvancedParametersSection({
     metadata.automaticSummaryEnabled,
     metadata.enableAgents,
     metadata.hideSummarisedMessages,
+    metadata.summaryReadBehind,
     metadata.summaryRunInterval,
     metadata.summaryTailMessages,
   ]);

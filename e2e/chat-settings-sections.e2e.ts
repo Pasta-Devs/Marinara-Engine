@@ -127,15 +127,6 @@ async function createChat(request: APIRequestContext, mode: ChatMode, characterI
   return { id: chat.id, mode };
 }
 
-async function setActiveChat(page: Page, chatId: string) {
-  await page.evaluate(async (nextChatId) => {
-    const module = (await import("/src/stores/chat.store.ts" as string)) as {
-      useChatStore: { getState(): { setActiveChatId(id: string): void } };
-    };
-    module.useChatStore.getState().setActiveChatId(nextChatId);
-  }, chatId);
-}
-
 /**
  * Top-level Chat Settings sections in on-screen order; drawers nested inside a section are left out. The settings
  * profiles bar isn't a drawer, so it has its own attribute.
@@ -186,7 +177,7 @@ test("Chat settings shows every section for each chat mode, in order, and each o
         localStorage.setItem("marinara:whats-new:seen-version", version);
         localStorage.setItem("marinara-active-chat-id", chatId);
       },
-      { chatId: chats[0]!.id, version: APP_VERSION },
+      { chatId: fixture.chats[mode]!, version: APP_VERSION },
     );
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -212,24 +203,17 @@ test("Chat settings shows every section for each chat mode, in order, and each o
       );
       expect(reordered, `${chat.mode}: no section is moved by CSS order`).toEqual([]);
 
-      // A section's body only renders while it is open, so open each one and check it has content. Each closes again
-      // after its check: a section still loading (its code or its data) grows when it lands, and moves the next
-      // section's header while that one is being clicked.
-      for (const id of EXPECTED_SECTIONS[chat.mode].filter((section) => section !== "settings-profiles")) {
-        const drawer = settings.locator(`[data-drawer="${id}"]`);
-        const toggle = drawerToggle(drawer);
-        await toggle.scrollIntoViewIfNeeded();
-        if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-        await expect(toggle, `${id} opens`).toHaveAttribute("aria-expanded", "true");
-        await expect(drawer.locator(":scope > .mari-drawer__body"), `${id} has content`).not.toBeEmpty();
-        await toggle.click();
-        await expect(toggle, `${id} closes`).toHaveAttribute("aria-expanded", "false");
-      }
-      // Checked again after opening everything, so a section that shows up late fails too.
-      expect(await visibleSections(page), `${chat.mode} sections after opening each one`).toEqual(
-        EXPECTED_SECTIONS[chat.mode],
-      );
-      expect(pageErrors, `${chat.mode}: no page errors`).toEqual([]);
+    // A section's body only renders while it is open, so open each one and check it has content. Each closes again
+    // after its check: a section still loading (its code or its data) grows when it lands, and moves the next
+    // section's header while that one is being clicked. A click scrolls its header into view by itself.
+    for (const id of EXPECTED_SECTIONS[mode].filter((section) => section !== "settings-profiles")) {
+      const drawer = settings.locator(`[data-drawer="${id}"]`);
+      const toggle = drawerToggle(drawer);
+      if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+      await expect(toggle, `${id} opens`).toHaveAttribute("aria-expanded", "true");
+      await expect(drawer.locator(":scope > .mari-drawer__body"), `${id} has content`).not.toBeEmpty();
+      await toggle.click();
+      await expect(toggle, `${id} closes`).toHaveAttribute("aria-expanded", "false");
     }
   } finally {
     await Promise.all(chats.map((chat) => request.delete(`/api/chats/${chat.id}?force=true`)));

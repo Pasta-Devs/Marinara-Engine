@@ -14,6 +14,11 @@ import {
 import { chooseOption } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+/** The world wizard's routes answer as a Game event stream (#10939): the result, or a refusal with its issues. */
+const gameStream = (event: Record<string, unknown>) => ({
+  contentType: "text/event-stream",
+  body: `data: ${JSON.stringify(event)}\n\n`,
+});
 
 // An Experience with an inline setup block: a seed, a generated config and a custom widget
 // requirement the wizard has to apply for as long as the Experience is switched on.
@@ -893,15 +898,18 @@ test("A setting kit is off by default, can be picked, written for the setting, e
     writes.push(route.request().postDataJSON());
     if (gate) await gate;
     if (refuse) {
-      await route.fulfill({
-        status: 422,
-        json: {
-          error: "The model could not write a setting kit that holds together.",
-          issues: ["layers: Exactly one layer holds the settlements"],
-        },
-      });
+      await route.fulfill(
+        gameStream({
+          type: "error",
+          status: 422,
+          data: {
+            error: "The model could not write a setting kit that holds together.",
+            issues: ["layers: Exactly one layer holds the settlements"],
+          },
+        }),
+      );
     } else {
-      await route.fulfill({ json: { kit: written } });
+      await route.fulfill(gameStream({ type: "done", data: { kit: written } }));
     }
   });
 
@@ -1227,13 +1235,18 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   const asked = { canon: [] as Array<Record<string, any>>, brief: [] as Array<Record<string, any>> };
   await page.route("**/api/game/world-canon", async (route) => {
     asked.canon.push(route.request().postDataJSON());
-    await route.fulfill({ json: { places: canon, events: canonEvents, repairs: [], entriesRead: 3, entriesLeft: 0 } });
+    await route.fulfill(
+      gameStream({
+        type: "done",
+        data: { places: canon, events: canonEvents, repairs: [], entriesRead: 3, entriesLeft: 0 },
+      }),
+    );
   });
   let gate: Promise<void> | null = null;
   await page.route("**/api/game/world-brief", async (route) => {
     asked.brief.push(route.request().postDataJSON());
     if (gate) await gate;
-    await route.fulfill({ json: { brief, repairs: [] } });
+    await route.fulfill(gameStream({ type: "done", data: { brief, repairs: [] } }));
   });
 
   const wizard = await mountWizard(page, testInfo, { isNewGame: true });

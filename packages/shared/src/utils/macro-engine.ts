@@ -474,6 +474,11 @@ export function hasDeferredCharacterMacros(template: string): boolean {
   );
 }
 
+/** True if a character condition is left for the responder, so the text may still resolve empty. */
+export function hasDeferredCharacterConditionals(template: string): boolean {
+  return template.includes(DEFERRED_CHARACTER_CONDITIONAL_TOKEN_PREFIX);
+}
+
 /** True if any deferred relocation conditional token is still unresolved. */
 export function hasDeferredRelocationConditionals(template: string): boolean {
   return template.includes(DEFERRED_RELOCATION_CONDITIONAL_TOKEN_PREFIX);

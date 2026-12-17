@@ -25,6 +25,7 @@ import {
   writerRejectsPictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
+import { formatConversationSendTimePrefix } from "../conversation/timezone.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
 import { runWithFallbackAgents } from "../generation/fallback-notification.js";
 import type {
@@ -405,6 +406,8 @@ export function buildAgentPromptMacroContext(
       : null,
     lastInput: latestUserMessage ? value(latestUserMessage.content) : "",
     chatId: value(context.chatId),
+    idleDuration: context.idleDuration,
+    timeZone: context.timeZone,
     characterProfiles: context.characters.map((character) => ({
       name: value(character.name),
       description: value(character.description),
@@ -2932,6 +2935,12 @@ export function appendAgentHistoryMessages(
         // Consecutive same-role turns merge below, so group speakers must be named here.
         if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
           content = `${msg.speakerName}: ${content}`;
+        }
+        // Conversation history carries the main prompt's send times, so an agent can tell yesterday from today.
+        // Story time is not send time, so other modes stay unstamped.
+        const sentAt = context.chatMode === "conversation" && msg.createdAt ? new Date(msg.createdAt) : null;
+        if (sentAt && Number.isFinite(sentAt.getTime())) {
+          content = `${formatConversationSendTimePrefix(sentAt, context.timeZone)} ${content}`;
         }
         if (options.includeMessageIds && msg.id) {
           content = `<message_id>${msg.id}</message_id>\n${content}`;

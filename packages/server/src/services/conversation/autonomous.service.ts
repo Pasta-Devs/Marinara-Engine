@@ -614,6 +614,8 @@ export function checkAutonomousMessaging(
  * For group chats: check if characters should chat with each other.
  * Asked after a check-in or an exchange turn saved a message, to see if another
  * character wants to respond to what was just said (at most EXCHANGE_MAX_REPLIES per exchange, #10835).
+ * Who answers is drawn weighted by Talkativeness; that character then rolls against it. The first reply after the
+ * user's own message skips the roll, so the chain doesn't depend on luck (#10936).
  */
 export function checkCharacterExchange(
   chatId: string,
@@ -622,6 +624,8 @@ export function checkCharacterExchange(
   statusOverrides: Record<string, ConversationStatusOverride> = {},
   now: Date = new Date(),
   scheduleNow: Date = now,
+  /** afterUserMessage: the chain after the user's own message (#10936), which needs no quiet time first. */
+  opts: { afterUserMessage?: boolean; random?: () => number } = {},
 ): AutonomousCheckResult {
   const noTrigger: AutonomousCheckResult = {
     shouldTrigger: false,
@@ -629,6 +633,7 @@ export function checkCharacterExchange(
     reason: "none",
     inactivityMs: 0,
   };
+  const random = opts.random ?? Math.random;
 
   const state = activityStates.get(chatId);
   if (!state) return noTrigger;
@@ -640,9 +645,10 @@ export function checkCharacterExchange(
     }
   }
 
-  // Only allow character exchanges if user has been inactive for at least 30 seconds
+  // After a check-in, only once the user has been inactive for at least 30 seconds. The chain after the user's own
+  // message starts right after the answers to it.
   const inactivityMs = Date.now() - state.lastUserMessageAt;
-  if (inactivityMs < 30_000) return noTrigger;
+  if (!opts.afterUserMessage && inactivityMs < 30_000) return noTrigger;
   if ((state.exchangeReplyCount ?? 0) >= EXCHANGE_MAX_REPLIES) return { ...noTrigger, reason: "exchange_cap" };
 
   const eligible: Array<{ id: string; weight: number }> = [];
@@ -654,26 +660,26 @@ export function checkCharacterExchange(
     if (status === "offline") continue;
     if (status === "dnd") continue; // Busy characters don't join casual exchanges
 
-    // Weight based on talkativeness — more talkative characters more likely to jump in
-    eligible.push({ id: charId, weight: schedule.talkativeness });
+    // Talkativeness 0 never jumps in.
+    if (schedule.talkativeness > 0) eligible.push({ id: charId, weight: schedule.talkativeness });
   }
 
   if (eligible.length === 0) return noTrigger;
 
-  // Probabilistic: roll dice weighted by talkativeness
-  // A character with talkativeness 80 has an 80% chance of responding
-  const shuffledEligible = [...eligible];
-  for (let index = shuffledEligible.length - 1; index > 0; index--) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [shuffledEligible[index], shuffledEligible[swapIndex]] = [shuffledEligible[swapIndex]!, shuffledEligible[index]!];
-  }
-  const candidate = shuffledEligible[0]!;
-  const roll = Math.random() * 100;
-  if (roll > candidate.weight) return noTrigger;
+  // Order by a draw weighted by Talkativeness (exponential keys, sampling without replacement), so a character with
+  // talkativeness 80 is picked first eight times as often as one with 10.
+  const ordered = eligible
+    .map((entry) => ({ ...entry, key: -Math.log(1 - random()) / entry.weight }))
+    .sort((a, b) => a.key - b.key);
+  const candidate = ordered[0]!;
+  // The picked character then rolls: talkativeness 80 answers 80% of the time. Not the first reply after the user's
+  // own message, which always comes.
+  const firstAfterUser = opts.afterUserMessage === true && (state.exchangeReplyCount ?? 0) === 0;
+  if (!firstAfterUser && random() * 100 > candidate.weight) return noTrigger;
 
   return {
     shouldTrigger: true,
-    characterIds: shuffledEligible.map((entry) => entry.id),
+    characterIds: ordered.map((entry) => entry.id),
     reason: "character_exchange",
     inactivityMs,
   };
@@ -681,7 +687,7 @@ export function checkCharacterExchange(
 
 /**
  * For group chats with Character Exchanges on (#10835): should a character start a conversation with the others?
- * Independent of check-ins. Due once the chat has been quiet (any message, or a turn in a followed Roleplay) for the
+ * Only asked while check-ins are on too (#10936), but not a check-in itself. Due once the chat has been quiet (any message, or a turn in a followed Roleplay) for the
  * character's check-in threshold, times one more for each exchange since the user last wrote, so openers slow down
  * while nobody answers them. Only characters who are due are weighed, by Talkativeness. The caller handles the
  * exchange caps, the daily limit and paused or scene-busy characters.

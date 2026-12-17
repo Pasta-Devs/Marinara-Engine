@@ -39,6 +39,15 @@ function trimString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Longest story timeframe a summary entry keeps. */
+export const CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH = 120;
+
+/** A summary's story timeframe on one line, at most 120 characters; empty when there is none. */
+export function normalizeChatSummaryTimeframe(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/gu, " ").trim().slice(0, CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH).trim();
+}
+
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
   const text = trimString(value);
   return text && !Number.isNaN(Date.parse(text)) ? text : fallback;
@@ -126,6 +135,8 @@ export function normalizeChatSummaryEntry(
     updatedAt: normalizeIsoTimestamp(value.updatedAt, now),
   };
 
+  const timeframe = normalizeChatSummaryTimeframe(value.timeframe);
+  if (timeframe) base.timeframe = timeframe;
   const messageCount = normalizePositiveInteger(value.messageCount);
   if (messageCount !== undefined) base.messageCount = messageCount;
   const rangeStartIndex = normalizePositiveInteger(value.rangeStartIndex);

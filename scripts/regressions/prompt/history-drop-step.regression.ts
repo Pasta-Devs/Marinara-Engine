@@ -17,7 +17,7 @@ import { exclusiveMemoryRecallPatch } from "../../../packages/server/src/service
 import {
   capSummarizedHistory,
   chatHistoryDropStep,
-  computeSummaryHideIds,
+  planSummaryEntryHiding,
   summaryHidingPatch,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
@@ -504,13 +504,13 @@ const cases: RegressionCase[] = [
       // A summary covers m1-m20 while m21 already exists; tail 10. The prompt keeps m11-m21, so the save must hide m1-m10.
       const messages = rows(21);
       const plan = (step?: number) =>
-        computeSummaryHideIds({
+        planSummaryEntryHiding({
           messages,
           entries: [],
           entryMessageIds: rows(20).map((row) => row.id),
           tail: 10,
           historyDropStep: step,
-        });
+        }).entryHideIds;
       assert.deepEqual(
         plan(10),
         rows(10).map((row) => row.id),

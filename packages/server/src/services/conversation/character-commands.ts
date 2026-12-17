@@ -164,6 +164,8 @@ export interface DirectMessageCommand {
   character: string;
   /** Text the character sends in the generated conversation DM */
   message: string;
+  /** `private`: a 1:1 chat with the character even when the Roleplay has a linked Conversation (#10937). */
+  to?: "private";
   /** Original command text, used to strip or visible-fallback individual commands. */
   raw?: string;
   /** Resolved by the generation route once the target is verified as a real character card. */
@@ -619,6 +621,15 @@ const QUOTE_PAIRS: Record<string, string> = {
 };
 
 export function parseQuotedParam(params: string, key: string, allowEmpty = false): string | undefined {
+  const range = quotedParamRange(params, key);
+  if (!range) return undefined;
+  const value = decodeQuotedParamValue(range.rawValue);
+  if (!allowEmpty && value.length === 0) return undefined;
+  return value;
+}
+
+/** Where a quoted `key="…"` sits: from the key to its closing quote, which is followed by the end, a comma or a key. */
+function quotedParamRange(params: string, key: string): { start: number; end: number; rawValue: string } | undefined {
   const match = params.match(new RegExp(`${key}\\s*=\\s*(["\u201c\u201d\u2018\u2019])`));
   if (!match || match.index === undefined) return undefined;
 
@@ -650,10 +661,7 @@ export function parseQuotedParam(params: string, key: string, allowEmpty = false
   }
 
   if (index >= params.length) return undefined;
-
-  const value = decodeQuotedParamValue(rawValue);
-  if (!allowEmpty && value.length === 0) return undefined;
-  return value;
+  return { start: match.index, end: index + 1, rawValue };
 }
 
 function parseCommandTextParam(params: string, keys: string[]): string {
@@ -1752,6 +1760,25 @@ export function directMessageSpans(
   return spans;
 }
 
+/**
+ * The dm command's `to` value. Reads the params pair by pair, so `to="private"` written inside the message text is
+ * part of that text, not the target.
+ */
+function parseDirectMessageTarget(rawParams: string): "private" | undefined {
+  // The message as parseQuotedParam reads it, quotes inside it included, is text: leave it out of the scan.
+  const message = quotedParamRange(rawParams, "message");
+  const params = message ? rawParams.slice(0, message.start) + " " + rawParams.slice(message.end) : rawParams;
+  // The quote marks parseQuotedParam reads ("…", “…”, ”…”, ‘…’, ’…’), plus '…' and bare values.
+  const pairs =
+    /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|[“”]([^”]*)”|[‘’]([^’]*)’|'((?:\\.|[^'\\])*)'|([^\s"'“”‘’>/\]]+))/giu;
+  for (const match of params.matchAll(pairs)) {
+    if (match[1]!.toLowerCase() !== "to") continue;
+    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "").trim().toLowerCase();
+    return value === "private" ? "private" : undefined;
+  }
+  return undefined;
+}
+
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
@@ -1768,7 +1795,8 @@ export function parseDirectMessageCommands(content: string): {
     const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
-      commands.push({ type: "dm", character, message: cleanMessage, raw });
+      const to = parseDirectMessageTarget(match.params);
+      commands.push({ type: "dm", character, message: cleanMessage, raw, ...(to ? { to } : {}) });
     } else ignored.push({ start: match.start, end: match.end });
     cleanContent += content.slice(cursor, match.start);
     cursor = match.end;

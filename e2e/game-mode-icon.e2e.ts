@@ -135,6 +135,7 @@ test("Gallery uploads refuse a file that is not the image it claims @desktop-onl
 });
 
 test("A party token draws the card's Game Mode Icon over its avatar", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   const sprites = await page.evaluate(async () => {
     const module = (await import("/src/components/game/GameSurface.tsx" as string)) as unknown as {
@@ -177,6 +178,7 @@ test("A party token draws the card's Game Mode Icon over its avatar", async ({ p
 });
 
 test("A token whose picture no longer loads shows its fallback instead of a broken image", async ({ page }) => {
+  await isolateSyncedUISettings(page);
   await page.goto("/");
   await prepareViteFixtureDependencies(page);
   await page.evaluate(async () => {

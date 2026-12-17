@@ -132,6 +132,8 @@ This gives spare voices to minor game characters that Game Mode tracks. It has n
 
 A tracked NPC without a personal voice gets a stable pick from the matching pool and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both pools. If the app cannot find labeled male or female voices, each pool uses the full list.
 
+To pick the voice of one NPC yourself, use the NPC's row in the Adventure Journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
+
 ## Audio format and speed
 
 **Audio format** is **MP3** (default) or **WAV**. Use WAV for local servers that cannot make MP3. The control is hidden for ElevenLabs, which always uses MP3. It shows for xAI Voice but has no effect, because xAI always returns MP3.

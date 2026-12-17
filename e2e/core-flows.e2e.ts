@@ -21,7 +21,7 @@ import { mockUILanguagePacks, selectUILanguage, uiLanguageRow } from "./ui-langu
 import { chooseConnection } from "./connection-picker.js";
 import { chooseOption } from "./select-field.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import {
   chatSettingsDrawer,
   chatSettingsWindow,
@@ -6767,6 +6767,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
     page,
     request,
   }, testInfo) => {
+    await syncUISettingsWithServer(page);
     const mobile = testInfo.project.name.includes("mobile");
     const preference =
       mode === "conversation" ? "alwaysDisplayConversationSwipeMenu" : "alwaysDisplayRoleplaySwipeMenu";
@@ -15526,6 +15527,131 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   // The Organizer opens on Home, whose shelf row offers the agent's own Update on every screen size.
   await expect(catalogView.getByRole("button", { name: "Update Prose Guardian", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the finished Agent updates sheet scrolls to the last agent's error and Retry at every size", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !testInfo.project.name.includes("mobile"),
+    "It taps a touchscreen; the sizes below include a desktop window.",
+  );
+  // The run from #10892: 21 updates, 20 of them needing a restart, and the last one failing with a long error.
+  const names = [
+    "Saucelings",
+    "8-Ball Pool",
+    "Chess",
+    "Poker Night",
+    "Uno",
+    "Illustrator",
+    "Music DJ",
+    "Lorebook Keeper",
+    "Story Writer",
+    "Expression Engine",
+    "World Maps",
+    "Prose Guardian",
+    "Continuity Checker",
+    "Combat Director",
+    "Weather and Seasons",
+    "Character Tracker",
+    "Secret Plot",
+    "Gacha Forge",
+    "Calls",
+    "Long-Term Memory",
+    "Otome Hearth",
+  ];
+  const updates = names.map((name, index) => ({
+    id: `phone-sheet-agent-${index}`,
+    name,
+    installedVersion: "0.76.4",
+    version: "0.76.8",
+    restartRequired: index < names.length - 1,
+  }));
+  const failedId = updates.at(-1)!.id;
+  const failure =
+    "The package could not be installed: its files did not match the checksum the catalog published for 0.76.8. " +
+    "Nothing was changed, and the installed 0.76.4 keeps working. Try again in a moment.";
+  const installs: string[] = [];
+  await page.route("**/api/capability-packages/updates/pending", (route) => route.fulfill({ json: updates }));
+  await page.route("**/api/capability-packages/catalog", (route) =>
+    route.fulfill({ json: { schemaVersion: 1, generatedAt: "2026-12-16T00:00:00.000Z", packages: [] } }),
+  );
+  await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/agents", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/capability-packages/*/install", async (route) => {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").at(-2)!);
+    installs.push(id);
+    if (id === failedId) return route.fulfill({ status: 422, json: { error: failure } });
+    return route.fulfill({ json: { id, version: "0.76.8", status: "restart-required", error: null } });
+  });
+  // The sheet then offers Restart now above Close, as on a server that can restart itself.
+  await page.route("**/api/health", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...((await response.json()) as object), canRestart: true } });
+  });
+
+  await page.goto("/");
+  await page
+    .getByRole("dialog", { name: "Agent updates available" })
+    .getByRole("button", { name: "Update all", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Agent updates finished" });
+  await expect(sheet.getByRole("status")).toContainText("20 updated · 1 failed · Saucelings, 8-Ball Pool");
+  const lastRow = sheet.locator("li").filter({ hasText: "Otome Hearth" });
+  const retry = lastRow.getByRole("button", { name: "Retry", exact: true });
+  const footer = sheet.getByRole("button", { name: "Restart now", exact: true }).locator("..");
+  await expect(lastRow).toContainText(failure);
+
+  // An iPhone SE, a large iPhone, an iPhone on its side (wider than the sm breakpoint) and a desktop window.
+  for (const [size, retries] of [
+    [{ width: 375, height: 667 }, 2],
+    [{ width: 430, height: 932 }, 3],
+    [{ width: 844, height: 390 }, 4],
+    [{ width: 1280, height: 800 }, 5],
+  ] as const) {
+    await page.setViewportSize(size);
+    await sheet.evaluate((dialog) => dialog.querySelectorAll("*").forEach((element) => (element.scrollTop = 0)));
+    // A swipe moves the scroller under the finger. When the list filled the sheet, every swipe landed on the list
+    // and the sheet never moved, so this swipes the middle of the sheet until nothing scrolls any further.
+    const top = (await sheet.getByRole("heading", { name: "Agent updates finished" }).boundingBox())!;
+    const bottom = (await footer.boundingBox())!;
+    const finger = { x: size.width / 2, y: (top.y + top.height + bottom.y) / 2 };
+    for (let swipe = 0; swipe < 10; swipe += 1) {
+      const moved = await page.evaluate(({ x, y }) => {
+        let scroller = document.elementFromPoint(x, y);
+        while (
+          scroller &&
+          !(/auto|scroll/u.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)
+        ) {
+          scroller = scroller.parentElement;
+        }
+        if (!scroller) return false;
+        const before = scroller.scrollTop;
+        scroller.scrollTop = scroller.scrollHeight;
+        return scroller.scrollTop !== before;
+      }, finger);
+      if (!moved) break;
+    }
+
+    // The sheet's buttons stay on screen, the whole failed row, its error included, sits above them, and its Retry
+    // is what a tap hits.
+    const footerBox = (await footer.boundingBox())!;
+    expect(footerBox.y + footerBox.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(size.height);
+    const row = (await lastRow.boundingBox())!;
+    expect(row.y + row.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(footerBox.y);
+    const center = await retry.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, onRetry: hit === button || button.contains(hit) };
+    });
+    expect(center.onRetry, `${size.width}x${size.height}`).toBe(true);
+    await page.touchscreen.tap(center.x, center.y);
+    await expect.poll(() => installs.filter((id) => id === failedId).length).toBe(retries);
+    await expect(lastRow.getByRole("button", { name: "Retry", exact: true })).toBeEnabled();
+  }
 });
 
 test("agent catalog reports API failures without diagnosing an internet outage @desktop-only", async ({ page }) => {

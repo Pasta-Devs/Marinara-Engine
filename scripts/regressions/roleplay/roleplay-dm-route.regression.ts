@@ -213,6 +213,22 @@ try {
     ),
     roleplayPrompt,
   );
+
+  // `to="private"` sends past the linked Conversation, into a 1:1 chat with Raven (#10937).
+  content = '*Her phone lights up.* [dm: character="Raven" to="private" message="Only for you."]';
+  const privateTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: roleplay.id, userMessage: "*I check my phone.*" },
+  });
+  assert.equal(privateTurn.statusCode, 200, privateTurn.body);
+  assert.ok(
+    !(await chats.listMessages(conversation.id)).some((message) => message.content === "Only for you."),
+    "the linked Conversation does not get the private DM",
+  );
+  const privateChat = (await chats.list()).find((chat) => chat.name === "DM with Raven");
+  assert.ok(privateChat, "a private DM chat was created");
+  assert.ok((await chats.listMessages(privateChat.id)).some((message) => message.content === "Only for you."));
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

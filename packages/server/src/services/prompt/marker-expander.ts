@@ -1,5 +1,6 @@
 // Marker Expander — Resolves special marker
 // sections into actual content at assembly time.
+import { renderChatSummaryLayout, type ChatSummaryPromptLayout } from "./chat-summary-layout.js";
 import type { DB } from "../../db/connection.js";
 import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
 import { logger } from "../../lib/logger.js";
@@ -82,6 +83,8 @@ export interface MarkerContext {
   chatSummary: string | null;
   /** Characters a merged group reply may voice; the Chat Summary marks who knows what (#7252). */
   chatSummaryReaders?: readonly CharacterMacroProfile[];
+  /** The summary as headed entries or older/recent buckets; null keeps the one compiled `chatSummary` text. */
+  chatSummaryLayout?: ChatSummaryPromptLayout | null;
   advancedMemory?: AdvancedMemoryPromptParts;
   wrapFormat: WrapFormat;
   /** When false, agent_data markers expand to empty strings */
@@ -746,6 +749,17 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
 // Chat Summary
 
 function expandChatSummary(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): ExpandedMarker {
+  if (ctx.chatSummaryLayout) {
+    return {
+      content: renderChatSummaryLayout(
+        ctx.chatSummaryLayout,
+        ctx.macroCtx,
+        macroOptions,
+        ctx.chatSummaryReaders,
+        ctx.wrapFormat,
+      ),
+    };
+  }
   const summary = resolveChatSummaryMacros(ctx.chatSummary ?? "", ctx.macroCtx, macroOptions, ctx.chatSummaryReaders);
   return { content: sanitizePromptLeaf(summary, ctx.wrapFormat) };
 }

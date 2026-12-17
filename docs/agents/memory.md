@@ -109,7 +109,7 @@ Open **Chat settings** and expand **Summaries**, under **Lorebooks**. On a compu
 1. Under **Summary Scope**, choose **Last** for the most recent messages, or **Range** for a message range.
 2. Click **Generate** to have the AI write an entry, or click **Write** to type one yourself.
 
-Each entry shows a title, its source range or message count, and a token estimate. You can turn it on or off, expand it, **Edit** it or **Delete** it. **Show Inactive** and **Hide Inactive** change what the list shows. **Activate All** and **Deactivate All** switch every entry at once.
+Each entry shows a title, its source range or message count, its timeframe if it has one, and a token estimate. The timeframe says when in the story the entry happens, such as "Day 3, evening". The AI fills it in when its summary prompt asks for one, and the built-in prompt does. You can also set it in **Edit**. You can turn it on or off, expand it, **Edit** it or **Delete** it. **Show Inactive** and **Hide Inactive** change what the list shows. **Activate All** and **Deactivate All** switch every entry at once.
 
 To change several entries, tick them (on a computer, Shift-click to select a range), then use **Enable selected** or **Disable selected**.
 
@@ -120,8 +120,11 @@ If **Review agent outputs** is on, AI summaries wait for your approval. See [Age
 The **Automatic Summaries** panel keeps summaries current as you chat.
 
 1. Turn on **Enabled**.
-2. Set **Every** to how many user messages pass between summaries. The default is 5. The range is 1 to 200.
-3. Optional: click **Summarize older messages** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
+2. Set **Every** to how many messages, yours and the AI's, pass between summaries. The default is 5. The range is 1 to 200.
+3. Set **Read behind** to how many of the newest AI replies a summary waits for. The default is 1: the newest reply is summarized once the next one arrives, so swiping it never changes a reply a summary already covers. 0 includes the newest reply. The range is 0 to 20.
+4. Optional: click **Summarize older messages** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
+
+Each automatic summary covers only messages no summary covers yet. The count starts after the newest message any summary covers, so after **Summarize older messages** or a summary you made yourself, the next automatic one waits for **Every** new messages. In a chat with no summaries, the first automatic one covers only the newest messages. Use **Summarize older messages** for the rest.
 
 **Combine older summaries automatically** is off by default. Turn it on and set **When there are more than** (it starts at 10, from 2 to 100). Once a new automatic summary takes the chat past that many turned-on summaries outside chapters, all of them except the newest become one **chapter**, using your **Combine prompt**. The chapter keeps the messages the old entries covered, in order, and shows a **Chapter** tag in the list. Chapters are kept as written: later combines leave them alone, so early events are not summarised over and over and lose detail. Only when the chapters themselves pass the same number are all but the newest chapter combined, which takes a long chat. It runs right after the new summary is saved, the moment the summary block changes anyway, so it does not break prompt caching an extra time. If combining fails, the entries stay as they are.
 
@@ -131,8 +134,21 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 - **Summary Provider**: the connection that writes summaries. It uses your default agent connection first and the chat's own second.
 - **Maximum output size**: how long a summary can be. The default is 4096 tokens. The range is 1 to 32768.
 
+### Context sources
+
+What the summary model gets besides the prompt and the messages it summarizes, chosen like an agent's context sources. Every summary request also lists all of the chat's characters by name, including characters who aren't in the current scene, so the summary uses the right names. This applies to **Generate**, **Range**, **Backfill** and Automatic Summaries; **Combine** gets none of it.
+
+- **Characters**: the cards of every character in the chat. **Public Face** sends only each name and Public Face. On at Public Face by default.
+- **Persona**: your persona's card, at **Public Face** or **Full card**. On at Public Face by default.
+- **Tracker data**: the tracker as of the last message being summarized, or only the sections you pick, plus the date, time and location wherever they changed inside those messages. Off by default.
+- **Lorebook entries**: always-on entries, and the entries whose keywords appear anywhere in the messages being summarized, whatever the lorebook's scan depth. Off by default.
+- **Author notes**: the chat's current author notes. Off by default.
+
+Like the display options below, these apply to every Roleplay chat until you change them in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
+
 ### Display options
 
+- **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
 - **Hide summarised messages**: hides raw messages once a summary covers them. Off by default.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
 - **Collapse hidden messages**: changes how hidden messages look in the transcript.
@@ -140,6 +156,21 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Summaries shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
 
 With **Drop old messages in steps** on (Chat settings → Advanced parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+With **Drop Old Messages in Steps** on (Chat Settings → Advanced Parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+### Semantic retrieval
+
+Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps the newest summaries and recalls only the older ones that match what is happening now, instead of sending them all. It needs an embedding source, the same one Memory Recall uses (see [Set the embedding source](#set-the-embedding-source-optional)). With Advanced Memory on, Advanced Memory handles summary recall and this setting is not used.
+
+- **Recent summaries** are always kept.
+- **Older summaries** sets how many of the older ones a reply may recall.
+- **Relevance threshold** drops recalled summaries that match too weakly.
+
+To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, Automatic Summary made it, or a backfill or combine did. Under the sliders, Chat Summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
+
+- **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
+- **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
 
 ### Deleting messages
 

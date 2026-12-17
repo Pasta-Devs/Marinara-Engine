@@ -1427,6 +1427,11 @@ async function scanLorebooks(
     entryTimingStates?: Record<string, LorebookEntryTimingState>;
     /** Preview/debug scan: read timing state but do not return mutable timing updates. */
     previewOnly?: boolean;
+    /**
+     * Match keywords against every message passed, ignoring scan depths: for a past range read as a whole,
+     * such as the messages a Chat Summary covers (#10946). Omitted keeps each entry's and lorebook's depth.
+     */
+    scanAllMessages?: boolean;
     /** Generation trigger labels used by per-entry include/exclude filters. */
     generationTriggers?: string[];
     /** Resolves prompt macros for final included lorebook entries. May apply macro side effects. */
@@ -1624,6 +1629,7 @@ async function scanLorebooks(
     Array.from(new Map([...normallyActiveEntries, ...forcedEntries].map((entry) => [entry.id, entry])).values()),
     relevantLorebooksById,
   );
+  if (options?.scanAllMessages) allEntries = allEntries.map((entry) => ({ ...entry, scanDepth: 0 }));
 
   // Lazy staleness for agent-authored entries (deleted-turn lore must not keep steering generations). The storage
   // cascade handles message DELETION; this covers the regenerate path, where a swipe switch changes the active content
@@ -1808,8 +1814,9 @@ async function scanLorebooks(
   // in keyword-scanner.ts.
   // Entries that matched but lost their chance roll, from every pass of this scan (the rolls are shared).
   const chanceSkipped = new Map<string, string[]>();
+  const defaultScanDepth = options?.scanAllMessages ? 0 : LIMITS.LOREBOOK_DEFAULT_SCAN_DEPTH;
   const scanOpts: ScanOptions = {
-    scanDepth: LIMITS.LOREBOOK_DEFAULT_SCAN_DEPTH,
+    scanDepth: defaultScanDepth,
     gameState: gameState ?? null,
     chatEmbedding: options?.chatEmbedding ?? null,
     semanticThreshold: options?.semanticThreshold,
@@ -1826,7 +1833,7 @@ async function scanLorebooks(
     activeCharacterTags: matchingContext.activeCharacterTags,
     generationTriggers: options?.generationTriggers ?? ["chat"],
     additionalMatchingSourceText: matchingContext.additionalMatchingSourceText,
-    pinnedScanMessages: resolveOpeningPinnedScanMessages(messages, LIMITS.LOREBOOK_DEFAULT_SCAN_DEPTH),
+    pinnedScanMessages: resolveOpeningPinnedScanMessages(messages, defaultScanDepth),
     timingStates,
     currentMessageIndex,
     ...(options?.random ? { random: options.random } : {}),

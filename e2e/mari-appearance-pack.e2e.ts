@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 async function openOmnibar(page: Page) {
   const shortcut = await page.evaluate(async () => {
@@ -14,6 +14,7 @@ async function openOmnibar(page: Page) {
 test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive reload", async ({ page }, testInfo) => {
   // The mobile projects share a server; clear its prior settings before this browser seeds an unlocked pack.
   expect((await page.request.put("/api/app-settings/ui", { data: { value: "" } })).ok()).toBeTruthy();
+  await syncUISettingsWithServer(page);
   const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
   await page.addInitScript((appVersion) => {
     localStorage.setItem("marinara:whats-new:seen-version", appVersion);

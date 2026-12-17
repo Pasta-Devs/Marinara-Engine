@@ -54,6 +54,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/roleplay/roleplay-video-command.regression.ts', 90_000],
   // Three hundred random sets of conditions rolled on the die's faces: about 16 s alone, 26 s in a busy batch.
   ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-condition-values.regression.ts', 120_000],
+  // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
+  ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

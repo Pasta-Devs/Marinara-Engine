@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dealShardFiles, listProjectFiles } from "../../e2e-shard.mjs";
+import { dealShardFiles, listProjectTests } from "../../e2e-shard.mjs";
 import { fileTimesFromLog, medianOf } from "../../update-e2e-timings.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
@@ -40,6 +40,46 @@ await runNamedCases([
     },
   },
   {
+    name: "a file longer than a shard's share runs in parts, each test line once and on its own shard",
+    run: () => {
+      // 140 s over 3 shards is a 46.7 s share, so the 100 s file needs three parts. Line 9 holds two tests (a loop).
+      const longWeights = { "long.e2e.ts": 100, "a.e2e.ts": 10, "b.e2e.ts": 10, "c.e2e.ts": 10, "d.e2e.ts": 10 };
+      const lines = { "long.e2e.ts": [40, 9, 5, 9, 31, 20, 12], "a.e2e.ts": [3, 8] };
+      const dealt = dealShardFiles(Object.keys(longWeights), longWeights, 3, lines);
+      assert.deepEqual(dealt, dealShardFiles(Object.keys(longWeights).reverse(), longWeights, 3, lines));
+      assert.deepEqual(
+        dealt.flat().sort(),
+        [
+          ...["5", "9", "12", "20", "31", "40"].map((line) => `long.e2e.ts:${line}`),
+          "a.e2e.ts",
+          "b.e2e.ts",
+          "c.e2e.ts",
+          "d.e2e.ts",
+        ].sort(),
+      );
+      const parts = dealt.map((shard) => shard.filter((entry) => entry.startsWith("long.e2e.ts:")));
+      assert.ok(
+        parts.every((part) => part.length === 2),
+        `each shard gets one run of two lines: ${JSON.stringify(parts)}`,
+      );
+      assert.deepEqual(parts.flat(), [
+        "long.e2e.ts:5",
+        "long.e2e.ts:9",
+        "long.e2e.ts:12",
+        "long.e2e.ts:20",
+        "long.e2e.ts:31",
+        "long.e2e.ts:40",
+      ]);
+    },
+  },
+  {
+    name: "a file within its share, or with no test lines known, stays whole",
+    run: () => {
+      assert.deepEqual(dealShardFiles(files, weights, 3, { "c.e2e.ts": [1, 2, 3] }), dealShardFiles(files, weights, 3));
+      assert.ok(dealShardFiles(files, weights, 3, { "a.e2e.ts": [] }).flat().includes("a.e2e.ts"));
+    },
+  },
+  {
     name: "the updater reads the list reporter's lines and takes the median of several runs",
     run: () => {
       const log = [
@@ -72,11 +112,17 @@ await runNamedCases([
       const dir = mkdtempSync(join(tmpdir(), "marinara-shard-listing-"));
       process.env.PLAYWRIGHT_JSON_OUTPUT_FILE = join(dir, "results.json");
       try {
-        const listed = listProjectFiles("desktop-chromium");
-        assert.ok(listed.length > 0, "the listing names the project's spec files");
+        const listed = listProjectTests("desktop-chromium");
+        assert.ok(listed.size > 0, "the listing names the project's spec files");
         assert.ok(
-          listed.every((file) => file.endsWith(".e2e.ts")),
-          listed.slice(0, 3).join(", "),
+          [...listed.keys()].every((file) => file.endsWith(".e2e.ts")),
+          [...listed.keys()].slice(0, 3).join(", "),
+        );
+        const lines = [...listed.values()].flat();
+        assert.ok(lines.length > 0, "the listing gives the lines its tests are declared on");
+        assert.ok(
+          lines.every((line) => Number.isInteger(line) && line > 0),
+          lines.slice(0, 3).join(", "),
         );
       } finally {
         if (previous === undefined) delete process.env.PLAYWRIGHT_JSON_OUTPUT_FILE;

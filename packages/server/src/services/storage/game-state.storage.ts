@@ -463,6 +463,35 @@ export function createGameStateStorage(db: DB) {
       return rows[0] ?? null;
     },
 
+    /**
+     * Find the latest snapshot matching the active swipe of any message in `anchors`,
+     * walking backward from the end of the prefix so newer inactive swipes or later
+     * messages are never returned.
+     */
+    async getLatestActiveSwipeForPrefix(
+      chatId: string,
+      anchors: ReadonlyArray<{ messageId: string; swipeIndex: number }>,
+    ) {
+      if (anchors.length === 0) return null;
+      const rows = await db
+        .select()
+        .from(gameStateSnapshots)
+        .where(eq(gameStateSnapshots.chatId, chatId))
+        .orderBy(desc(gameStateSnapshots.createdAt));
+      if (rows.length === 0) return null;
+      const byAnchor = new Map<string, (typeof rows)[number]>();
+      for (const row of rows) {
+        const key = `${row.messageId}:${row.swipeIndex}`;
+        if (!byAnchor.has(key)) byAnchor.set(key, row);
+      }
+      for (let index = anchors.length - 1; index >= 0; index -= 1) {
+        const anchor = anchors[index]!;
+        const match = byAnchor.get(`${anchor.messageId}:${anchor.swipeIndex}`);
+        if (match) return match;
+      }
+      return null;
+    },
+
     /** Chat-scoped message lookup (the chatId also keeps the lazy store from loading other chats' shards). */
     async getByChatAndMessage(chatId: string, messageId: string, swipeIndex: number = 0) {
       const rows = await db

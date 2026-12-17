@@ -1473,10 +1473,10 @@ export async function conversationRoutes(app: FastifyInstance) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const checkInsOn = meta.autonomousMessages === true;
-    // Character Exchanges start on their own, with or without check-ins (#10835). Not in shared rooms, which
-    // generate for one character at a time.
-    const exchangesOn = meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
-    if (!checkInsOn && !exchangesOn) {
+    // Character Exchanges start on their own only while check-ins are on too: both are autonomous messages (#10936).
+    // Not in shared rooms, which generate for one character at a time.
+    const exchangesOn = checkInsOn && meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
+    if (!checkInsOn) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
 
@@ -1791,9 +1791,11 @@ export async function conversationRoutes(app: FastifyInstance) {
 
   // POST /autonomous/exchange — Check if another character wants to reply in a group chat
   app.post<{
-    Body: { chatId: string; lastSpeakerCharId: string };
+    /** afterUserMessage: the chain after the user's own message in an Individual group (#10936). */
+    Body: { chatId: string; lastSpeakerCharId: string; afterUserMessage?: boolean };
   }>("/autonomous/exchange", async (req, reply) => {
     const { chatId, lastSpeakerCharId } = req.body;
+    const afterUserMessage = req.body.afterUserMessage === true;
     const chat = await chats.getById(chatId);
     if (!chat) return notFound(reply, "Chat not found");
 
@@ -1809,6 +1811,15 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Respect the characterExchanges toggle
     if (!meta.characterExchanges) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 });
+    }
+    if (afterUserMessage) {
+      // Grouped already lets the characters talk to each other inside the one reply to the user.
+      if (normalizeGroupChatMode(meta.groupChatMode) !== "individual") {
+        return reply.send({ shouldTrigger: false, characterIds: [], reason: "grouped", inactivityMs: 0 });
+      }
+    } else if (meta.autonomousMessages !== true) {
+      // Replies after a check-in or an opener are autonomous messages: none once check-ins are off (#10936).
+      return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
     if (meta.sceneStatus === "active") {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 });
@@ -1842,7 +1853,18 @@ export async function conversationRoutes(app: FastifyInstance) {
       statusOverrides,
       now,
       scheduleNow,
+      { afterUserMessage },
     );
+    if (result.shouldTrigger && afterUserMessage) {
+      // The user is in the chat, so this chain uses no daily limit; the reply cap bounds it.
+      const generationStartedAt = markGenerationInProgress(chatId);
+      return reply.send({
+        ...result,
+        characterIds: [result.characterIds[0]!],
+        generationStartedAt,
+        autonomousIntentKey: "exchange_after_user",
+      });
+    }
     if (result.shouldTrigger) {
       // With a shared limit, a reply never takes the day's last check-in, so a
       // check-in and its exchanges cannot spend the whole day at once (#7055).

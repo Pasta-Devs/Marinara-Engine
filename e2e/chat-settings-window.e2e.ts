@@ -2,7 +2,7 @@
 // FloatingWindow / Drawer components that custom themes can restyle.
 import { expect, test, type APIRequestContext, type Locator, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import { resetChatView } from "./chat-settings-tools.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
@@ -842,6 +842,7 @@ test.describe("Chat settings window on desktop", () => {
       expect(syncedDismissals.at(-1)).toBe(true);
 
       // The shared dismissal also wins when a fresh browser has newer, unrelated preferences.
+      await syncUISettingsWithServer(freshContext);
       await freshContext.route("**/api/app-settings/ui", serveSettings);
       await seedUIState(freshContext, {
         hasCompletedOnboarding: true,

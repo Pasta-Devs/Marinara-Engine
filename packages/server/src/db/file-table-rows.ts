@@ -59,6 +59,7 @@ const BUILT_IN_FILE_BACKED_TABLES = [
   // Saves write tables in this order. Summary entries go before chats: a chat row that no longer holds its
   // summaryEntries (#10629) must never reach disk before the rows that now hold them.
   "chat_summary_entries",
+  "chat_summary_embeddings",
   "chats",
   "messages",
   "message_swipes",
@@ -235,6 +236,7 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
   memory_chunks: "chatId",
   advanced_memory_records: "chatId",
   chat_summary_entries: "chatId",
+  chat_summary_embeddings: "chatId",
   mari_workspace_context: "chatId",
 };
 // Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
@@ -400,6 +402,7 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     { parent: "chats", child: "memory_chunks", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "advanced_memory_records", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "chat_summary_entries", parentKey: "id", childKey: "chatId" },
+    { parent: "chats", child: "chat_summary_embeddings", parentKey: "id", childKey: "chatId" },
     // #5073: a Mari workspace chat's attached context is scoped to it and must
     // not outlive it (a leaked shard + stale injection into a reused chat id).
     { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },
@@ -597,6 +600,7 @@ export const VECTOR_TEXT_COLUMNS: Record<string, ReadonlySet<string>> = {
   memory_chunks: new Set(["embedding"]),
   advanced_memory_records: new Set(["embedding"]),
   lorebook_entries: new Set(["embedding"]),
+  chat_summary_embeddings: new Set(["embedding"]),
 };
 
 function packVectorValue(value: unknown): unknown {

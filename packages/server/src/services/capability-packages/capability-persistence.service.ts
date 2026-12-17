@@ -44,6 +44,7 @@ import {
 import {
   createChatsStorage,
   metadataTextWithSummaryEntries,
+  notifySummaryEntriesChanged,
   takeSummaryEntries,
   withChatMetadataPatchQueue,
 } from "../storage/chats.storage.js";
@@ -180,7 +181,7 @@ async function writeCapabilityChatMetadata(
   const incoming = takeSummaryEntries(next);
   const left = previous === undefined ? undefined : takeSummaryEntries({ ...(parseMetadata(previous) ?? {}) });
   await withNewGlobalGalleryCapabilityReferences(transaction, previous, next, () => write(next));
-  await createChatsStorage(transaction).writeSummaryEntries(chatId, incoming, left);
+  return createChatsStorage(transaction).writeSummaryEntries(chatId, incoming, left);
 }
 
 function mapChat(row: typeof chats.$inferSelect, playerLibraries: ReadonlyMap<string, string>): CapabilityChatRecord {
@@ -832,6 +833,7 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
     // are reachable solely through the chat metadata PATCH path.
     async updateChatActivity(input: CapabilityChatActivityUpdate) {
       assertPermission("chat-write");
+      let summariesChanged = false;
       await db.transaction(async (transaction) => {
         const rows = input.metadata
           ? await transaction
@@ -850,28 +852,42 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
             })
             .where(eq(chats.id, input.chatId));
         if (input.metadata)
-          await writeCapabilityChatMetadata(transaction, input.chatId, rows[0]?.metadata, input.metadata, write);
+          summariesChanged = await writeCapabilityChatMetadata(
+            transaction,
+            input.chatId,
+            rows[0]?.metadata,
+            input.metadata,
+            write,
+          );
         else await write();
       });
+      if (summariesChanged) notifySummaryEntriesChanged(input.chatId);
     },
     async updateChatMetadata(input: CapabilityChatMetadataUpdate) {
       assertPermission("chat-write");
+      let summariesChanged = false;
       await db.transaction(async (transaction) => {
         const rows = await transaction
           .select({ metadata: chats.metadata })
           .from(chats)
           .where(eq(chats.id, input.chatId))
           .limit(1);
-        await writeCapabilityChatMetadata(transaction, input.chatId, rows[0]?.metadata, input.metadata, (metadata) =>
-          transaction
-            .update(chats)
-            .set({
-              metadata: JSON.stringify(metadata),
-              updatedAt: input.updatedAt,
-            })
-            .where(eq(chats.id, input.chatId)),
+        summariesChanged = await writeCapabilityChatMetadata(
+          transaction,
+          input.chatId,
+          rows[0]?.metadata,
+          input.metadata,
+          (metadata) =>
+            transaction
+              .update(chats)
+              .set({
+                metadata: JSON.stringify(metadata),
+                updatedAt: input.updatedAt,
+              })
+              .where(eq(chats.id, input.chatId)),
         );
       });
+      if (summariesChanged) notifySummaryEntriesChanged(input.chatId);
     },
     documents: createDocumentStore(db),
     spatialSnapshots: createSpatialSnapshotStore(db, assertPermission),

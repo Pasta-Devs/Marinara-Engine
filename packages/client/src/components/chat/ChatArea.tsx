@@ -93,7 +93,8 @@ import { usePresetVariablesResolver } from "../../hooks/use-message-preset-varia
 import { resolveSpriteExpression } from "../../lib/sprite-expression-match";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
-import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { showChoiceDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { branchNameSnippet } from "../../lib/chat-branch-name";
 import { confirmTouchRegenerate } from "./touch-regenerate-confirm";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { FAILED_REPLY_EXTRA_KEY, resolveFailedReply } from "../../lib/failed-reply";
@@ -3389,19 +3390,40 @@ const LocalChatArea = memo(function LocalChatArea({
       const chatId = activeChatId;
       if (!chatId || branchChat.isPending || branchPendingRef.current) return;
       branchPendingRef.current = true;
-      const confirmed = await showConfirmDialog({
+      // Suggest a name from the message the branch forks at, in the branch graph's wording.
+      const forkIndex = messages?.findIndex((message) => message.id === messageId) ?? -1;
+      // A system message is left out of story exports, so its text is not put in a name they show.
+      const forkMessage = forkIndex >= 0 && messages![forkIndex]!.role !== "system" ? messages![forkIndex]! : null;
+      const speaker = !forkMessage
+        ? ""
+        : forkMessage.role === "user"
+          ? localizeUi("chat.settings.branchGraphSpeakerYou")
+          : forkMessage.role === "narrator"
+            ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
+            : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
+              localizeUi("chat.settings.branchGraphSpeakerReply");
+      const suggestedName = forkMessage
+        ? localizeUi("chat.settings.branchGraphPoint", {
+            number: messageOffset + forkIndex + 1,
+            speaker,
+            snippet: branchNameSnippet(forkMessage.content),
+          })
+        : "";
+      const enteredName = await showPromptDialog({
         title: localizeUi("ui.chat.chatarea.createANewBranch"),
         message: localizeUi("ui.chat.chatarea.thisWillCopyTheChatThroughThisMessageAnd"),
+        defaultValue: suggestedName,
+        placeholder: localizeUi("chat.branches.namePlaceholder"),
         confirmLabel: localizeUi("ui.chat.chatarea.createBranch"),
         chatStyle: true,
       });
-      if (!confirmed || useChatStore.getState().activeChatId !== chatId) {
+      if (enteredName === null || useChatStore.getState().activeChatId !== chatId) {
         branchPendingRef.current = false;
         return;
       }
       const branchToastId = toast.loading("Creating branch...");
       branchChat.mutate(
-        { chatId, upToMessageId: messageId },
+        { chatId, upToMessageId: messageId, branchName: enteredName.trim() || suggestedName },
         {
           onSuccess: (newChat) => {
             if (newChat) useChatStore.getState().setActiveChatId(newChat.id);
@@ -3421,7 +3443,7 @@ const LocalChatArea = memo(function LocalChatArea({
         },
       );
     },
-    [activeChatId, branchChat, localizeUi],
+    [activeChatId, branchChat, characterMap, localizeUi, messageOffset, messages],
   );
   // Stable for the memoized message rows: branchChat is a new object every render.
   const handleBranch = useStableCallback(handleBranchLatest);

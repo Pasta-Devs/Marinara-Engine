@@ -300,6 +300,65 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Roleplay rows hidden from the AI or from this chat's character stay out of the block (#10937)",
+    async run() {
+      const result = await resolveConversationConnectedChatContext({
+        chatId: "dm-raven",
+        connectedChatId: "rp-chat",
+        conversationCommandsEnabled: false,
+        chatMeta: {},
+        personaName: "Mari",
+        chats: {
+          async getById(id: string) {
+            return id === "dm-raven"
+              ? { id: "dm-raven", mode: "conversation", characterIds: JSON.stringify(["char-raven"]) }
+              : { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-raven"]) };
+          },
+          async listMessages() {
+            return [
+              { id: "m1", role: "assistant", content: "Seen by all." },
+              { id: "m2", role: "assistant", content: "Hidden from the AI.", extra: { hiddenFromAI: true } },
+              {
+                id: "m3",
+                role: "assistant",
+                content: "Hidden from Raven.",
+                extra: { hiddenFromAICharacterIds: ["char-raven"] },
+              },
+              {
+                id: "m4",
+                role: "assistant",
+                content: "Hidden from someone else.",
+                extra: { hiddenFromAICharacterIds: ["char-kitty"] },
+              },
+            ];
+          },
+        },
+        chars: {
+          async getById() {
+            return { data: JSON.stringify({ name: "Raven" }) };
+          },
+        },
+        gameStateStore: {
+          async getLatestCommitted() {
+            return null;
+          },
+          async getLatest() {
+            return null;
+          },
+          async getForGeneration() {
+            return null;
+          },
+        },
+        wrapFormat: "xml",
+      });
+      assert.ok(result.connectedChatBlock);
+      assert.match(result.connectedChatBlock, /Seen by all./);
+      assert.match(result.connectedChatBlock, /Hidden from someone else./);
+      assert.equal(result.connectedChatBlock.includes("Hidden from the AI."), false);
+      assert.equal(result.connectedChatBlock.includes("Hidden from Raven."), false);
+    },
+  },
+  {
     name: "a linked Roleplay passes the World State of its visible swipe (#10811)",
     async run() {
       const reads: unknown[] = [];
@@ -682,6 +741,39 @@ const cases: RegressionCase[] = [
         /if \(individualConversationGroup\) \{\s+conversationInstructionParts\.push\("This is a group DM with other participants\."\);\s+\} else if \(isGroup\)/u,
       );
       assert.doesNotMatch(routeSource, /conversationInstructionParts[^;]+\.join\("\\n\\n"\)/su);
+    },
+  },
+  {
+    name: "Conversation Context states the weekday in the chat's time zone (#10887)",
+    run() {
+      const block = (nowIso: string, promptTimeZone: string, todaySchedule?: string) =>
+        buildConversationCurrentContextBlock({
+          nowInstant: new Date(nowIso),
+          promptTimeZone,
+          convoCharInfo: [{ name: "Dottore", status: "online", activity: "", todaySchedule }],
+          finalMessages: [{ role: "user" }],
+          personaName: "Mari",
+          userStatus: "active",
+          wrapFormat: "none",
+        });
+      assert.equal(
+        block("2026-07-21T13:58:00.000Z", "Europe/Warsaw"),
+        "Your current status: online.\nMari's status: online.\nThe current time and date: 15:58, Tuesday 21.07.2026.",
+      );
+      // Already Wednesday in Tokyo while it is still Tuesday in UTC: weekday and date follow the chat's zone.
+      assert.match(
+        block("2026-07-21T23:30:00.000Z", "Asia/Tokyo"),
+        /The current time and date: 08:30, Wednesday 22\.07\.2026\.$/u,
+      );
+      assert.equal(
+        block("2026-07-21T13:58:00.000Z", "Europe/Warsaw", "09:00: work, 18:00: gym"),
+        [
+          "Your current status: online.",
+          "Mari's status: online.",
+          "Your schedule today (Tuesday): 09:00: work, 18:00: gym",
+          "The current time and date: 15:58, Tuesday 21.07.2026.",
+        ].join("\n"),
+      );
     },
   },
   {

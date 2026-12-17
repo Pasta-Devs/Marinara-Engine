@@ -27,6 +27,7 @@ import {
   type RulesetCombatAbilitySource,
   type RulesetCombatAttackSource,
   type RulesetCombatCondition,
+  type RulesetCombatContestDeclaration,
   type RulesetConditionAura,
   type RulesetCombatDistanceSource,
   type RulesetCreatureHideEntry,
@@ -148,6 +149,7 @@ import type {
   RulesetCombatAction,
   RulesetCombatAmount,
   RulesetCombatant,
+  RulesetCombatContestResult,
   RulesetCombatSequenceStep,
   RulesetEngulf,
   RulesetCombatantInput,
@@ -6529,32 +6531,50 @@ function contestActions(
         attacker: [...contest.attacker.checks],
         defender: [...(contest.defender?.checks ?? [])],
         ...(contest.difficulty !== undefined ? { difficulty: contest.difficulty } : {}),
+        ...(contest.defenderDc ? { defenderDc: { ...contest.defenderDc } } : {}),
         ...(contest.targetHolds ? { targetHolds: contest.targetHolds } : {}),
         ...(contest.targetDying ? { targetDying: true as const } : {}),
         ...(contest.pulls ? { pulls: true as const } : {}),
-        ...(contest.onWin.stabilizes ? { stabilizes: true as const } : {}),
         ...(contest.targetHeldBySelf ? { targetHeldBySelf: true as const } : {}),
         ...(contest.actorHolds ? { actorHolds: [...contest.actorHolds] } : {}),
         ...(contest.advantageAtMostSize ? { advantageAtMostSize: contest.advantageAtMostSize } : {}),
-        ...(contest.onWin.pushRead !== undefined ? { pushRead: structuredClone(contest.onWin.pushRead) } : {}),
-        ...(contest.onWin.follows ? { follows: true as const } : {}),
-        ...(contest.onWin.both
-          ? {
-              both: { applies: [...contest.onWin.both.applies], whileTargetHolds: contest.onWin.both.whileTargetHolds },
-            }
-          : {}),
         ties: contest.ties,
         ...(contest.from ? { from: contest.from.holding } : {}),
         ...(contest.from?.escapable ? { escapable: true as const } : {}),
         ...(contest.maxSizeAbove !== undefined ? { maxSizeAbove: contest.maxSizeAbove } : {}),
-        ...(contest.onWin.applies ? { applies: contest.onWin.applies.map((entry) => ({ ...entry })) } : {}),
-        ...(contest.onWin.ends ? { ends: contest.onWin.ends.map((entry) => ({ ...entry })) } : {}),
-        ...(contest.onWin.push !== undefined && perCell !== undefined
-          ? { push: rulesetInCells(contest.onWin.push, perCell) }
+        ...contestResult(contest.onWin, perCell),
+        ...(contest.onCriticalWin ? { onCriticalWin: contestResult(contest.onCriticalWin, perCell) } : {}),
+        ...(contest.onCriticalLoss
+          ? { onCriticalLoss: { appliesToActor: contest.onCriticalLoss.appliesToActor.map((entry) => ({ ...entry })) } }
           : {}),
       },
     };
   });
+}
+
+/** What a contest's result does, as the fight reads it: a push in cells, and a pin's conditions each
+ *  with the number it goes on at, if any. */
+function contestResult(
+  result: RulesetCombatContestDeclaration["onWin"],
+  perCell: number | undefined,
+): RulesetCombatContestResult {
+  return {
+    ...(result.stabilizes ? { stabilizes: true as const } : {}),
+    ...(result.pushRead !== undefined ? { pushRead: structuredClone(result.pushRead) } : {}),
+    ...(result.follows ? { follows: true as const } : {}),
+    ...(result.both
+      ? {
+          both: {
+            applies: result.both.applies.map((entry) => (typeof entry === "string" ? entry : { ...entry })),
+            whileTargetHolds: result.both.whileTargetHolds,
+          },
+        }
+      : {}),
+    ...(result.applies ? { applies: result.applies.map((entry) => ({ ...entry })) } : {}),
+    ...(result.ends ? { ends: result.ends.map((entry) => ({ ...entry })) } : {}),
+    ...(result.push !== undefined && perCell !== undefined ? { push: rulesetInCells(result.push, perCell) } : {}),
+    ...(result.damage ? { damage: { ...result.damage } } : {}),
+  };
 }
 
 /** What an action still has left of itself, before anything is spent on it. */

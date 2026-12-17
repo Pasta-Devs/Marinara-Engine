@@ -42,6 +42,7 @@ import {
   type SpritePlacement,
   type SpriteSide,
   type WardrobeSpriteLink,
+  type ChatSummaryContextSources,
 } from "@marinara-engine/shared";
 import { BookOpen, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, User, Puzzle } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -1877,12 +1878,26 @@ export function ChatRoleplaySurface({
     typeof chatMeta.summaryRunInterval === "number" && Number.isFinite(chatMeta.summaryRunInterval)
       ? chatMeta.summaryRunInterval
       : undefined;
+  const summaryReadBehind =
+    typeof chatMeta.summaryReadBehind === "number" && Number.isFinite(chatMeta.summaryReadBehind)
+      ? chatMeta.summaryReadBehind
+      : undefined;
   const summaryMaxTokens =
     typeof chatMeta.summaryMaxTokens === "number" && Number.isFinite(chatMeta.summaryMaxTokens)
       ? chatMeta.summaryMaxTokens
       : undefined;
+  const summaryPreviousCount =
+    typeof chatMeta.summaryPreviousCount === "number" && Number.isFinite(chatMeta.summaryPreviousCount)
+      ? chatMeta.summaryPreviousCount
+      : null;
   const hideSummarisedMessages =
     typeof chatMeta.hideSummarisedMessages === "boolean" ? chatMeta.hideSummarisedMessages : undefined;
+  const summaryIncludeHeaders =
+    typeof chatMeta.summaryIncludeHeaders === "boolean" ? chatMeta.summaryIncludeHeaders : null;
+  const summaryContextSources =
+    chatMeta.summaryContextSources && typeof chatMeta.summaryContextSources === "object"
+      ? (chatMeta.summaryContextSources as ChatSummaryContextSources)
+      : null;
   const summaryTailMessages =
     typeof chatMeta.summaryTailMessages === "number" && Number.isFinite(chatMeta.summaryTailMessages)
       ? chatMeta.summaryTailMessages
@@ -2033,6 +2048,9 @@ export function ChatRoleplaySurface({
             longTermMemorySummaryPromptAvailable={longTermMemorySummaryPromptAvailable}
             summaryConnectionId={typeof chatMeta.summaryConnectionId === "string" ? chatMeta.summaryConnectionId : null}
             summaryMaxTokens={summaryMaxTokens}
+            summaryPreviousCount={summaryPreviousCount}
+            summaryIncludeHeaders={summaryIncludeHeaders}
+            summaryContextSources={summaryContextSources}
             automaticSummaryEnabled={automaticSummaryEnabled}
             advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}
@@ -2041,6 +2059,7 @@ export function ChatRoleplaySurface({
             semanticSummaryMinSimilarity={semanticSummaryRetrievalSettings.semanticSummaryMinSimilarity}
             activeAgentIds={summaryActiveAgentIds}
             summaryRunInterval={summaryRunInterval}
+            summaryReadBehind={summaryReadBehind}
             hideSummarisedMessages={hideSummarisedMessages}
             summaryTailMessages={summaryTailMessages}
             summaryAutoCombineAbove={summaryAutoCombineAbove}

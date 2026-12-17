@@ -1,14 +1,23 @@
-import { getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
+import { getRoleplayPersonaDm, getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
-import { parseExtra, parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+import {
+  getMessageHiddenFromAICharacterIds,
+  isMessageHiddenFromAI,
+  parseExtra,
+  parseGameStateRow,
+  resolveVisibleGameStateAnchor,
+} from "./generate-route-utils.js";
 
-const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) =>
-  getRoleplayStoryInfluence(parseExtra(message.extra)) !== null;
+/** Rows the Roleplay keeps for what crossed the link: the Conversation already has these as its own messages. */
+const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) => {
+  const extra = parseExtra(message.extra);
+  return getRoleplayStoryInfluence(extra) !== null || getRoleplayPersonaDm(extra) !== null;
+};
 
 type ConnectedChatRow = {
   id: string;
@@ -63,6 +72,15 @@ function sceneDetailsLine(state: ReturnType<typeof parseGameStateRow> | null, sa
   return details.length > 0 ? details.join(" | ") : null;
 }
 
+function parseCharacterIdList(value: unknown): string[] {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
@@ -90,7 +108,17 @@ export async function resolveConversationConnectedChatContext(args: {
   if (connectedChat && connectedChat.mode === "roleplay") {
     const rpMessages = await args.chats.listMessages(connectedChat.id);
     // The card for what this Conversation passed on is no Roleplay message; the Conversation already knows it.
-    const recentRp = rpMessages.filter((message) => !isRoleplayStoryInfluenceRow(message)).slice(-20);
+    // Rows hidden from the AI, or from any character in this Conversation (`/hide N Name`), stay out of its prompt.
+    const thisChat = args.chatId ? await args.chats.getById(args.chatId) : null;
+    const readers = new Set(parseCharacterIdList(thisChat?.characterIds));
+    const recentRp = rpMessages
+      .filter(
+        (message) =>
+          !isRoleplayStoryInfluenceRow(message) &&
+          !isMessageHiddenFromAI(message) &&
+          !getMessageHiddenFromAICharacterIds(message).some((id) => readers.has(id)),
+      )
+      .slice(-20);
 
     const rpCharIds: string[] =
       typeof connectedChat.characterIds === "string"

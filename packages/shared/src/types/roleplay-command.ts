@@ -50,7 +50,7 @@ export type RoleplayCommand =
       dc?: number;
     }
   | { type: "combat" }
-  | { type: "dm"; character: string; message: string }
+  | { type: "dm"; character: string; message: string; to?: "private" }
   | { type: "whisper"; character: string; text: string }
   | { type: "interrupt"; part: string };
 
@@ -189,6 +189,47 @@ export function getRoleplayStoryInfluence(extra: Record<string, unknown>): Rolep
     characterId: text(record.characterId),
     characterName: text(record.characterName),
   };
+}
+
+/**
+ * A Roleplay row for a text the player sent with /dm (#10937). Its content is the text in the narrator's bracket form,
+ * so the story's next turn reads it in history; the client shows it as a card that opens the chat it went to.
+ */
+export interface RoleplayPersonaDm {
+  chatId: string;
+  messageId: string;
+  characterId: string | null;
+  characterName: string;
+  /** Sent to a 1:1 "DM with <name>" chat rather than the linked Conversation. */
+  private: boolean;
+}
+
+export function getRoleplayPersonaDm(extra: Record<string, unknown>): RoleplayPersonaDm | null {
+  const item = extra.roleplayPersonaDm;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.chatId !== "string" || typeof record.messageId !== "string") return null;
+  if (typeof record.characterName !== "string" || !record.characterName.trim()) return null;
+  return {
+    chatId: record.chatId,
+    messageId: record.messageId,
+    characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
+    characterName: record.characterName,
+    private: record.private === true,
+  };
+}
+
+/** The narrator's history text for a player's /dm, the same bracket form the character DMs use. */
+export function formatRoleplayPersonaDmText(personaName: string, characterName: string, message: string): string {
+  return `[Text message from ${personaName} to ${characterName}]\n${message}\n[End of text message]`;
+}
+
+/** The text a /dm story row holds, without the bracket lines around it. */
+export function readRoleplayPersonaDmText(content: string): string {
+  const lines = content.split("\n");
+  return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"
+    ? lines.slice(1, -1).join("\n")
+    : content;
 }
 
 /** A pending row from `ooc_influences` queued for the linked chat's next reply. */

@@ -1060,8 +1060,9 @@ export function ConversationInput({
         } catch (error) {
           if (takenFiles?.length) restoreAttachmentsAfterFailedSend(submittingChatId, takenFiles);
           toastError(error, fallbackError);
+          return false;
         }
-        return;
+        return true;
       }
 
       const submittedInput: SubmittedConversationInput = {
@@ -1145,8 +1146,7 @@ export function ConversationInput({
   );
   const closeCommandForm = useCallback(() => setCommandForm(null), []);
   const runCommandFormLine = useCallback(
-    (commandLine: string) =>
-      void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+    (commandLine: string) => runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
     [runQuickSlashCommand, t],
   );
 

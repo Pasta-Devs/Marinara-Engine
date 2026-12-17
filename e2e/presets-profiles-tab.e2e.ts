@@ -3,9 +3,11 @@
 // shell page: sections, save state, and Where it applies in place of the old second dialog.
 // Failed follow-up requests (making the profile the default, the list refresh, a save on Back) keep the page and
 // what was saved.
+// Every test keeps its page off the UI settings synced to the shared server: settings an earlier spec left there
+// would replace the state seeded here, and unfinished onboarding opens the first-run tutorial over the editor.
 import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openEditorSection } from "./editor-sections.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseMoreAction } from "./library-toolbar.js";
@@ -39,6 +41,7 @@ test("the Profiles tab edits and creates settings profiles in the center editor"
   expect(response.ok()).toBeTruthy();
   const profile = (await response.json()) as Profile;
 
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -124,6 +127,7 @@ test("the profile editor shows its sections, save state and where the profile ap
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
 
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -242,6 +246,7 @@ test("a new profile page locks its mode while saving, then becomes the saved pro
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
 
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -329,6 +334,7 @@ test("a failed default request keeps the saved profile, and a failed save on Bac
   expect(response.ok()).toBeTruthy();
   const profile = (await response.json()) as Profile;
 
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -408,6 +414,7 @@ test("a new profile page keeps its mode and stays open when follow-up requests f
   const first = `Retry profile ${suffix}`;
   const second = `Retry profile renamed ${suffix}`;
 
+  await isolateSyncedUISettings(page);
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,

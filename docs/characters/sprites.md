@@ -85,6 +85,7 @@ In Game Mode a full-body sprite shows automatically for whoever is speaking or f
 ### Where sprites stand
 
 In a Roleplay chat (outside Visual Novel), sprites stand in a column of their own on their side of the chat, between the top bar and the box you type in. The messages leave that column free, so a sprite is never drawn over or behind message text. On a desktop the column is wide; on a tablet or phone it is narrower and the sprites are smaller. When characters are set to different sides, each side gets a column. In Visual Novel the sprites stand on the whole scene as before.
+An NPC named exactly like one of your character cards shows that card's sprites too, without joining your party. This works only when one card has that name. An NPC in your party as the game's own character shows none. See [Recruit and remove party members](../game/party-and-npcs.md#recruit-and-remove-party-members).
 
 ### Move and resize sprites
 
