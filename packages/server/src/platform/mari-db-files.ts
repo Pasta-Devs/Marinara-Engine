@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { getFileStorageDir, getMonorepoRoot } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
@@ -229,7 +229,13 @@ export function pendingSidecarPath(id: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(id)) {
     throw new Error(`Invalid pending review id: ${id}`);
   }
-  return join(pendingDir(), `${id}.json`);
+  // The id check already rules out a way out of the folder; this is the same rule in the shape scanners can follow.
+  const folder = resolve(pendingDir());
+  const path = resolve(folder, `${id}.json`);
+  if (!path.startsWith(`${folder}${sep}`)) {
+    throw new Error(`Invalid pending review id: ${id}`);
+  }
+  return path;
 }
 
 export async function writePendingSidecarFile(finalPath: string, text: string): Promise<void> {

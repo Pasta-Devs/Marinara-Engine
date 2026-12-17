@@ -5,7 +5,7 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { DEFAULT_DOCS_LANGUAGE, normalizeDocsLanguage } from "@marinara-engine/shared";
 import { getDataDir, getMonorepoRoot } from "../config/runtime-config.js";
@@ -104,6 +104,17 @@ async function collectDocs(dir: string, relativeDir: string): Promise<DocSummary
   return docs;
 }
 
+/**
+ * `root` joined with `segments`, refused when that leaves `root`. resolveInside already refuses a way out; the second
+ * test repeats its rule in the shape code scanners follow, so the path is contained whichever caller passes it.
+ */
+function pathInside(root: string, ...segments: string[]): string {
+  const folder = resolve(root);
+  const path = resolve(resolveInside(folder, ...segments));
+  if (!path.startsWith(`${folder}${sep}`)) throw new Error("Path escapes the allowed directory");
+  return path;
+}
+
 /** Root folder holding a language's translated tree. English is the docs root itself. */
 export function langRoot(code: string): string {
   return code === DEFAULT_DOCS_LANGUAGE ? DOCS_DIR : docsPackRoot(code);
@@ -119,11 +130,11 @@ export function langRoot(code: string): string {
 export function resolvePhysical(code: string, segments: string[]): { file: string; language: string; root: string } {
   if (code !== DEFAULT_DOCS_LANGUAGE) {
     const packDir = langRoot(code);
-    const candidate = resolveInside(packDir, ...segments);
+    const candidate = pathInside(packDir, ...segments);
     if (existsSync(candidate)) return { file: candidate, language: code, root: packDir };
   }
   return {
-    file: resolveInside(DOCS_DIR, ...segments),
+    file: pathInside(DOCS_DIR, ...segments),
     language: DEFAULT_DOCS_LANGUAGE,
     root: DOCS_DIR,
   };
@@ -187,8 +198,9 @@ export function docsPacksRoot(): string {
   return dataPath(getDataDir(), "docPacks");
 }
 
+/** A language's pack folder. Throws when the code would leave the packs' folder. */
 export function docsPackRoot(code: string): string {
-  return join(docsPacksRoot(), code);
+  return pathInside(docsPacksRoot(), code);
 }
 
 /** A language counts as installed only when its verified manifest landed (written last into the temp dir before the atomic swap). */
