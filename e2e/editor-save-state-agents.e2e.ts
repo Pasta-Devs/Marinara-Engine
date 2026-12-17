@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { chooseFiles } from "./file-chooser.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -916,7 +917,7 @@ test("a knowledge file upload that finishes after Revert leaves the agent clean"
       (response) => new URL(response.url()).pathname === "/api/knowledge-sources/upload",
     );
     const fileName = `e2e-upload-late-${stamp}.txt`;
-    await page.locator('input[type="file"][accept*=".txt"]').setInputFiles({
+    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
       name: fileName,
       mimeType: "text/plain",
       buffer: Buffer.from("Late notes."),

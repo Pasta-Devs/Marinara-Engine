@@ -105,6 +105,7 @@ import { DialogueTab } from "./CharacterDialogueTab";
 import { AdvancedTab } from "./CharacterAdvancedTab";
 import { VoiceTab } from "./CharacterVoiceTab";
 import { LorebookTab } from "./CharacterLorebookTab";
+import { pickFiles } from "../../lib/pick-files";
 
 // Tabs
 const TABS = [
@@ -331,7 +332,6 @@ export function useCharacterCardActions({
     characterSheetGeneratorOpen || galleryCreateOpen ? characterId : null,
   );
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const latestAvatarUploadRef = useRef<{ token: string; characterId: string } | null>(null);
   const avatarUploadInFlightRef = useRef(false);
 
@@ -706,9 +706,10 @@ export function useCharacterCardActions({
     return choice === "image" || choice === "card" ? choice : null;
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const openAvatarPicker = () => pickFiles({ accept: "image/*", onSelect: (files) => void handleAvatarUpload(files) });
+
+  const handleAvatarUpload = async (files: FileList) => {
+    const file = files[0];
     if (!file || !characterId) return;
     if (saving) {
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentSaveToFinishBeforeUploading"));
@@ -862,7 +863,6 @@ export function useCharacterCardActions({
       // The server cleared the crop with the avatar.
       mirrorAvatarCrop(undefined);
       setAvatarPreview(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
       toast.success(localizeUi("ui.characters.charactereditor.avatarRemoved"));
     } catch (error) {
       toastError(error, localizeUi("ui.characters.charactereditor.failedToRemoveAvatar"));
@@ -1291,8 +1291,7 @@ export function useCharacterCardActions({
             onGenerate={() => setAvatarGeneratorOpen(true)}
           />
         ),
-        fileInputRef,
-        onAvatarFileChange: handleAvatarUpload,
+        onAvatarUpload: openAvatarPicker,
         getSectionStatus,
         getSectionHead,
         previewText: formData.first_mes,
@@ -1316,7 +1315,7 @@ export function useCharacterCardActions({
               setNewTag={setNewTag}
               avatar={{
                 preview: avatarPreview,
-                onUpload: () => fileInputRef.current?.click(),
+                onUpload: openAvatarPicker,
                 onEdit: avatarPreview && characterId ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
                 onOpenGallery: characterId ? () => scrollToSection("gallery") : undefined,

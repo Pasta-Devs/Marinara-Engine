@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
+import { chooseFiles } from "./file-chooser.js";
 
 // The Game Mode Icon on the character and persona Stats tabs: what a card's fight token
 // shows. The avatar by default, a gallery picture, or the initials.
@@ -63,9 +64,11 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
         response.url().endsWith(`/api/characters/${character.id}/gallery/upload`) &&
         response.request().method() === "POST",
     );
-    await section
-      .locator('input[type="file"]')
-      .setInputFiles({ name: "token.png", mimeType: "image/png", buffer: pixel });
+    await chooseFiles(section.getByRole("button", { name: "Upload an image", exact: true }), {
+      name: "token.png",
+      mimeType: "image/png",
+      buffer: pixel,
+    });
     const image = (await (await upload).json()) as { id: string; url: string };
     await expect(section.getByRole("option", { name: "Use this picture" })).toHaveAttribute("aria-selected", "true");
     await expect(token.locator("img")).toHaveAttribute("src", image.url);

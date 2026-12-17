@@ -9,6 +9,7 @@ import {
   useHapticStatus,
 } from "../../../hooks/use-haptic";
 import { AgentSettingsActionButton } from "../../../components/chat/AgentSettingsControls";
+import { readStoredText, writeStoredText, removeStoredValue } from "../../../lib/stored-settings";
 
 interface HapticConnectionPanelProps {
   intifaceUrl?: string;
@@ -25,20 +26,20 @@ export function HapticConnectionPanel({
   const disconnect = useHapticDisconnect();
   const startScan = useHapticStartScan();
   const [intifaceUrl, setIntifaceUrl] = useState(
-    () => savedIntifaceUrl ?? localStorage.getItem(HAPTIC_INTIFACE_URL_STORAGE_KEY) ?? "",
+    () => savedIntifaceUrl ?? readStoredText(HAPTIC_INTIFACE_URL_STORAGE_KEY) ?? "",
   );
   const [autoConnectAttempted, setAutoConnectAttempted] = useState(false);
 
   useEffect(() => {
-    setIntifaceUrl(savedIntifaceUrl ?? localStorage.getItem(HAPTIC_INTIFACE_URL_STORAGE_KEY) ?? "");
+    setIntifaceUrl(savedIntifaceUrl ?? readStoredText(HAPTIC_INTIFACE_URL_STORAGE_KEY) ?? "");
   }, [savedIntifaceUrl]);
 
   const saveIntifaceUrl = useCallback(() => {
     const trimmed = intifaceUrl.trim();
     if (trimmed) {
-      localStorage.setItem(HAPTIC_INTIFACE_URL_STORAGE_KEY, trimmed);
+      writeStoredText(HAPTIC_INTIFACE_URL_STORAGE_KEY, trimmed);
     } else {
-      localStorage.removeItem(HAPTIC_INTIFACE_URL_STORAGE_KEY);
+      removeStoredValue(HAPTIC_INTIFACE_URL_STORAGE_KEY);
     }
     if ((savedIntifaceUrl ?? "") !== trimmed) {
       onIntifaceUrlChange(trimmed || null);

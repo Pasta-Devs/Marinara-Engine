@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Download, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatProfileBuilder } from "../../../components/chat/ChatProfileBuilder";
 import { ProfilePickerField } from "../../../components/chat/ProfilePickerField";
+import { pickFiles } from "../../../lib/pick-files";
 
 interface SettingsProfilesSectionProps {
   chat: Chat;
@@ -74,8 +75,6 @@ export function SettingsProfilesSection({
   }, [presetList, appliedChatPreset]);
   const [renamingPreset, setRenamingPreset] = useState(false);
   const [renamePresetVal, setRenamePresetVal] = useState("");
-  const presetFileInputRef = useRef<HTMLInputElement | null>(null);
-
   const snapshotCurrentPresetSettings = useCallback((): ChatPresetSettings => {
     return {
       connectionId: chat.connectionId ?? null,
@@ -220,12 +219,11 @@ export function SettingsProfilesSection({
   };
 
   const handleImportClick = () => {
-    presetFileInputRef.current?.click();
+    pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) });
   };
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-importing the same file
+  const handleImportFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     try {
       const text = await file.text();
@@ -247,13 +245,6 @@ export function SettingsProfilesSection({
 
   return (
     <div data-chat-settings-profiles className="flex shrink-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3">
-      <input
-        ref={presetFileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={handleImportFile}
-      />
       <ChatProfileBuilder
         open={profileBuilder !== null}
         onClose={() => setProfileBuilder(null)}

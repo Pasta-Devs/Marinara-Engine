@@ -75,6 +75,7 @@ import {
 } from "../../hooks/use-chat-presets";
 import { useUIStore } from "../../stores/ui.store";
 import { Checkbox } from "../ui/Checkbox";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
 
 type SlotKey = "conn" | "preset" | "agent" | "tool" | "persona" | "bg" | "lore" | "img" | "params" | "mem" | "lang";
 type Item = { id: string; name: string; image?: string | null };
@@ -259,7 +260,7 @@ function ChatProfileBuilderBody({
 }: ChatProfileBuilderProps) {
   const { t } = useTranslation();
   const fieldId = useId();
-  const canDrag = !window.matchMedia("(pointer: coarse), (max-width: 639px)").matches;
+  const canDrag = !matchesMediaQuery("(pointer: coarse), (max-width: 639px)");
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles.profiles);
   const { data: connections } = useConnections();
   const { data: presets } = usePresets();

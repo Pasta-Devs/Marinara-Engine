@@ -1,6 +1,7 @@
 // The backup routes' file work: the backup folders Create Backup writes into the backups folder, the temporary
 // archives that downloads, exports and uploads pass through, the size limit on a profile JSON upload, and the avatar
-// files the legacy importer restores. routes/backup.routes.ts decides what to write and answers the requests.
+// files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
+// requests.
 import { Transform } from "node:stream";
 import { join, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";

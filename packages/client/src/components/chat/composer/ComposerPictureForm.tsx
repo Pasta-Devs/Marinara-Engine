@@ -49,7 +49,7 @@ import {
 } from "./ComposerCommandForm";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
-import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
+import { NARROW_TOUCH_PHONE_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export type ComposerPictureShape = "wide" | "square" | "tall";
 const SHAPES: readonly ComposerPictureShape[] = ["square", "wide", "tall"];
@@ -187,7 +187,7 @@ function ComposerPictureDialog({
   // The picture made with the avatars as reference pictures; a version picked or made in the viewer isn't it.
   const [referencesFor, setReferencesFor] = useState<string | null>(null);
   const [attaching, setAttaching] = useState(false);
-  const [phone] = useState(() => window.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches);
+  const [phone] = useState(() => matchesMediaQuery(NARROW_TOUCH_PHONE_QUERY));
   // Every picture this opening made, so the ones not attached can be deleted; and whether the form is still open,
   // so a picture that arrives after closing is deleted too.
   const triesRef = useRef<string[]>([]);

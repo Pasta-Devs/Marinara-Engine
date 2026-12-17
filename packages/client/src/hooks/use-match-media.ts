@@ -14,6 +14,12 @@ export const FINE_POINTER_QUERY = "(pointer: fine)";
 export const TOUCH_ONLY_QUERY = "(hover: none) and (pointer: coarse)";
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
+/** Whether a CSS media query matches right now, for a one-off read such as in an event handler. False where there is
+ *  no window or no matchMedia. A component that renders from the answer uses `useMatchMedia`. */
+export function matchesMediaQuery(query: string): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+}
+
 /** Whether a CSS media query currently matches; re-renders when it changes. */
 export function useMatchMedia(query: string): boolean {
   const subscribe = useCallback(
@@ -25,7 +31,9 @@ export function useMatchMedia(query: string): boolean {
     },
     [query],
   );
-  const getSnapshot = () =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => matchesMediaQuery(query),
+    () => false,
+  );
 }

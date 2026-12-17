@@ -5,16 +5,7 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  type ChangeEvent,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
+import { useState, useMemo, useCallback, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
@@ -147,6 +138,7 @@ import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ProfilesSection } from "./ProfilesSection";
 import { Checkbox } from "../ui/Checkbox";
 import { Button, IconButton } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 type PresetRow = {
   id: string;
@@ -270,7 +262,6 @@ export function PresetsPanel() {
   const presetFolderIds = useMemo(() => presetFolders.map((folder) => folder.id), [presetFolders]);
   const presetFolderExpansion = useFolderExpansion(presetFolderIds);
   const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
-  const presetImageInputRef = useRef<HTMLInputElement>(null);
   const imageTargetPresetIdRef = useRef<string | null>(null);
   const suppressPresetClickRef = useRef(false);
 
@@ -437,17 +428,9 @@ export function PresetsPanel() {
     });
   }, []);
 
-  const handlePickPresetImage = useCallback((presetId: string) => {
-    imageTargetPresetIdRef.current = presetId;
-    if (presetImageInputRef.current) {
-      presetImageInputRef.current.value = "";
-      presetImageInputRef.current.click();
-    }
-  }, []);
-
   const handlePresetImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       const presetId = imageTargetPresetIdRef.current;
       if (!file || !presetId) return;
 
@@ -475,6 +458,14 @@ export function PresetsPanel() {
       );
     },
     [localizeUi, uploadPresetImage],
+  );
+
+  const handlePickPresetImage = useCallback(
+    (presetId: string) => {
+      imageTargetPresetIdRef.current = presetId;
+      pickFiles({ accept: "image/*", onSelect: handlePresetImageSelected });
+    },
+    [handlePresetImageSelected],
   );
 
   const exportPresetIds = async (ids: string[]) => {
@@ -1397,14 +1388,6 @@ export function PresetsPanel() {
 
   const presetLibrary = (
     <>
-      <input
-        ref={presetImageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handlePresetImageSelected}
-      />
-
       <LibraryToolbar
         tone="presets"
         create={{

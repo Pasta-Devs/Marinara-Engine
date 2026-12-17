@@ -499,10 +499,19 @@ for (const data of [
   );
 }
 
-const manualRoute = readFileSync(
-  new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
+// Retry Agents: its route and the services the route runs.
+const manualRoute = [
+  "routes/generate/retry-agents-route.ts",
+  ...[
+    "run-agent-retry",
+    "retry-agent-resolution",
+    "retry-agent-context",
+    "retry-agent-execution",
+    "retry-agent-effects",
+  ].map((name) => `services/generation/agent-retry/${name}.ts`),
+]
+  .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
+  .join("\n");
 assert.ok(manualRoute.includes("isManualIllustratorImageRequest"));
 assert.ok(!manualRoute.includes("shouldSkipAgentByMessageInterval"), "manual generation must bypass cadence");
 console.info("Illustrator manual-only cadence regressions passed");

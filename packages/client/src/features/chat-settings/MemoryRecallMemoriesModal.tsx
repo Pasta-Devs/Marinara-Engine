@@ -17,7 +17,7 @@ import {
   useChatMemoryEmbeddingSource,
 } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
-import { useRef, useMemo } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -25,6 +25,7 @@ import { Modal } from "../../components/ui/Modal";
 import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
+import { pickFiles } from "../../lib/pick-files";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
   if (!isJsonRecord(value) || value.type !== "marinara_memory_recall" || value.version !== 1) return false;
@@ -66,7 +67,6 @@ export function MemoryRecallMemoriesModal({
   const refreshMemories = useRefreshChatMemories(chatId);
   const exportMemories = useExportChatMemories(chatId);
   const importMemories = useImportChatMemories(chatId);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
   const memories = useMemo(() => memoriesQuery.data ?? [], [memoriesQuery.data]);
   const totalTokens = useMemo(() => estimateMemoryTokens(memories), [memories]);
   const embeddingSourceQuery = useChatMemoryEmbeddingSource(chatId, open && memories.length > 0);
@@ -101,8 +101,8 @@ export function MemoryRecallMemoriesModal({
     }
   };
 
-  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImportFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (file.size > MAX_MEMORY_RECALL_IMPORT_FILE_BYTES) {
       toast.error(
@@ -110,7 +110,6 @@ export function MemoryRecallMemoriesModal({
           value1: MAX_MEMORY_RECALL_IMPORT_FILE_LABEL,
         }),
       );
-      event.target.value = "";
       return;
     }
 
@@ -137,8 +136,6 @@ export function MemoryRecallMemoriesModal({
           ? localizeUi("ui.chat.memoryrecallmemoriesmodal.importFailedValue1", { value1: err.message })
           : localizeUi("chat.branches.importFailed"),
       );
-    } finally {
-      event.target.value = "";
     }
   };
 
@@ -216,13 +213,6 @@ export function MemoryRecallMemoriesModal({
             )}
           </div>
           <div className="flex items-center gap-1">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".json,.marinara"
-              className="hidden"
-              onChange={handleImportFile}
-            />
             <button
               type="button"
               onClick={() => void handleExport()}
@@ -235,7 +225,9 @@ export function MemoryRecallMemoriesModal({
             </button>
             <button
               type="button"
-              onClick={() => importInputRef.current?.click()}
+              onClick={() =>
+                pickFiles({ accept: ".json,.marinara", onSelect: (files) => void handleImportFile(files) })
+              }
               disabled={importMemories.isPending}
               className="max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
               title={localizeUi("ui.chat.memoryrecallmemoriesmodal.importMemories")}

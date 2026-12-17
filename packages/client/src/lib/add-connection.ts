@@ -4,7 +4,7 @@ import type { DeviceItem } from "../hooks/use-device-setup";
 import { useUIStore } from "../stores/ui.store";
 import { queryClient } from "./query-client";
 import type { JobKey } from "./connection-jobs";
-import { REDUCED_MOTION_QUERY } from "../hooks/use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 
 /** An engine on this device, or the built-in decision model: opens its This device page or its job. */
 export type SetupItem = DeviceItem | "decision-builtin";
@@ -81,6 +81,6 @@ export function flashConnectionCard(accountId: string, tries = 20) {
     if (tries > 0) window.setTimeout(() => flashConnectionCard(accountId, tries - 1), 100);
     return;
   }
-  const reduce = window.matchMedia?.(REDUCED_MOTION_QUERY).matches;
+  const reduce = matchesMediaQuery(REDUCED_MOTION_QUERY);
   card.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
 }

@@ -218,7 +218,7 @@ import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import { readChatHelpMode } from "../../lib/chat-help-events";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
-import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -2978,7 +2978,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // On touch devices, confirm to prevent accidental taps
       if (
         !options?.skipTouchConfirm &&
-        window.matchMedia(COARSE_POINTER_QUERY).matches &&
+        matchesMediaQuery(COARSE_POINTER_QUERY) &&
         !(await showConfirmDialog({
           title: localizeUi("ui.chat.chatarea.regenerateMessage"),
           message: localizeUi("ui.chat.chatarea.regenerateThisMessageAsANewSwipe"),

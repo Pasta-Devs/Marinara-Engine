@@ -1,7 +1,7 @@
 // PNGTuber setup on the 2D Avatars agent page (lane: 2D): reuse the owner's sprites, pick a face for each
 // feeling (the six, and under "More feelings" the 23 extra ones), tune the hop and blink, and import a
 // PNGTuber Plus `.save`.
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useState } from "react";
 import { ChevronRight, Trash2, Upload, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import { AVATAR_FEELING_LABEL_KEYS, buildPngtuberLayersFromSprites, pngtuberFace
 import { Spinner } from "../../../../components/ui/Spinner";
 import { Select } from "../../../../components/ui/Select";
 import { Slider } from "../../../../components/ui/Slider";
+import { pickFiles } from "../../../../lib/pick-files";
 
 /** Labels of the six feelings, shared with the mesh avatar panel. */
 export const AVATAR_EMOTION_LABEL_KEYS: Readonly<Record<AvatarEmotion, string>> = {
@@ -75,7 +76,6 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
   const { t } = useTranslation();
   const sprites = useCharacterSprites(owner.ownerId);
   const { save, importFile, remove } = useAvatarModelActions(owner, onChanged);
-  const fileInput = useRef<HTMLInputElement>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [motionDraft, setMotionDraft] = useState<PngtuberMotion | null>(null);
 
@@ -146,9 +146,8 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
     setMotionDraft(null);
   };
 
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const onFile = (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     setWarnings([]);
     importFile.mutate(
@@ -366,7 +365,7 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
             {stored ? t("avatars.pngtuber.updateFromSprites") : t("avatars.pngtuber.useSprites")}
           </SettingsButton>
         )}
-        <SettingsButton disabled={busy} onClick={() => fileInput.current?.click()}>
+        <SettingsButton disabled={busy} onClick={() => pickFiles({ accept: ".save", onSelect: onFile })}>
           {importFile.isPending ? (
             <Spinner size="sm" aria-hidden="true" />
           ) : (
@@ -374,15 +373,6 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
           )}
           {importFile.isPending ? t("avatars.pngtuber.importing") : t("avatars.pngtuber.importSave")}
         </SettingsButton>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".save"
-          className="hidden"
-          onChange={onFile}
-          data-avatar-import="pngtuber"
-          aria-label={t("avatars.pngtuber.importSave")}
-        />
         {stored && (
           <SettingsButton variant="danger" disabled={busy} onClick={() => void onRemove()}>
             <Trash2 size="0.75rem" aria-hidden="true" />

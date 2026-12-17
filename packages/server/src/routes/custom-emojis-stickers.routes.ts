@@ -2,15 +2,11 @@
 // emoji picker and the sticker selector). Both kinds share these routes.
 import type { FastifyInstance } from "fastify";
 import type { ZodType } from "zod";
-import { existsSync, mkdirSync, unlinkSync, createWriteStream } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
-import { join, extname } from "node:path";
-import { pipeline } from "node:stream/promises";
+import { extname } from "node:path";
 import { createCustomEmojisStorage } from "../services/storage/custom-emojis.storage.js";
 import { createCustomStickersStorage } from "../services/storage/custom-stickers.storage.js";
 import { newId } from "../utils/id-generator.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { assertInsideDir } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
 import {
   resolveFlatMediaFile,
   sendValidatedMediaFile,
@@ -61,7 +57,9 @@ type CustomImageRow = {
 type CustomImageKind = {
   /** "emoji" or "sticker": the word in messages and log lines. Plus "s", it keys the list in export and import bundles. */
   noun: string;
-  /** Folder under DATA_DIR. It is also the API path segment and the export bundle's kind. */
+  /** The data folder that holds the images. */
+  media: "customEmojis" | "customStickers";
+  /** That folder's name on disk. It is also the API path segment and the export bundle's kind. */
   folder: string;
   table: string;
   namePattern: RegExp;
@@ -79,15 +77,8 @@ function readDimension(raw: string | undefined): number | null {
 
 function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) {
   const { noun, storage } = kind;
-  const root = join(DATA_DIR, kind.folder);
+  const files = openMediaStore(kind.media);
   const tooLargeError = `Custom ${noun}s must be at most ${kind.maxDimension}x${kind.maxDimension}px.`;
-
-  function ensureDir() {
-    if (!existsSync(root)) {
-      mkdirSync(root, { recursive: true });
-    }
-    return root;
-  }
 
   function withUrl<T extends { filePath: string }>(row: T) {
     return { ...row, url: `/api/${kind.folder}/file/${encodeURIComponent(row.filePath)}` };
@@ -117,22 +108,21 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
       return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
     }
 
-    const dir = ensureDir();
     const filename = `${newId()}${ext}`;
     let filePath: string;
     try {
-      filePath = assertInsideDir(root, join(dir, filename));
+      filePath = files.pathOf(filename);
     } catch {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
     const cleanup = () => {
-      if (existsSync(filePath)) unlinkSync(filePath);
+      files.removeSync(filename);
     };
     // Write the bytes, then validate the fields (fields after the file part are only
     // available once the stream is consumed). Roll the file back on any rejection.
     try {
-      await pipeline(data.file, createWriteStream(filePath));
+      await files.write(filename, data.file);
     } catch (err) {
       cleanup();
       logger.warn(err, "Failed to receive custom %s upload %s", noun, filename);
@@ -190,8 +180,9 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       return reply.status(400).send({ error: "Invalid path" });
     }
-    const filePath = resolveFlatMediaFile(root, filename);
-    if (!filePath || !existsSync(filePath)) return notFound(reply, "Not found");
+    // A missing file fails validation with the same 404.
+    const filePath = resolveFlatMediaFile(files.root, filename);
+    if (!filePath) return notFound(reply, "Not found");
     const image = await validateImageAssetFile(filePath, filename);
     if (!image) return notFound(reply, "Not found");
     return sendValidatedMediaFile(reply, image, { method: req.method, rangeHeader: req.headers.range });
@@ -226,8 +217,7 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     if (!existing) return notFound(reply, `Custom ${noun} not found`);
     await storage.remove(req.params.id);
     try {
-      const fp = resolveFlatMediaFile(root, existing.filePath);
-      if (fp && existsSync(fp)) unlinkSync(fp);
+      if (resolveFlatMediaFile(files.root, existing.filePath)) files.removeSync(existing.filePath);
     } catch (err) {
       logger.warn(err, "Failed to remove custom %s file %s", noun, existing.filePath);
     }
@@ -248,11 +238,11 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
       dataUrl: string;
     }> = [];
     for (const row of selected) {
-      const filePath = resolveFlatMediaFile(root, row.filePath);
       const mime = MIME_BY_EXT[extname(row.filePath).toLowerCase()];
-      if (!mime || !filePath) continue;
+      if (!mime || !resolveFlatMediaFile(files.root, row.filePath)) continue;
       try {
-        const buf = await readFile(filePath);
+        const buf = await files.read(row.filePath);
+        if (!buf) throw new Error("The file is missing");
         if (!validateImageAssetBuffer(buf, row.filePath)) continue;
         items.push({
           name: row.name,
@@ -315,18 +305,16 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
         continue;
       }
 
-      const dir = ensureDir();
       const filename = `${newId()}${ext}`;
-      let filePath: string;
       try {
-        filePath = assertInsideDir(root, join(dir, filename));
+        files.pathOf(filename);
       } catch {
         skipped++;
         continue;
       }
 
       try {
-        await writeFile(filePath, buffer);
+        await files.write(filename, buffer);
         await storage.create({
           name,
           filePath: filename,
@@ -336,7 +324,7 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
         });
         imported++;
       } catch (err) {
-        if (existsSync(filePath)) unlinkSync(filePath);
+        files.removeSync(filename);
         logger.warn(err, "Skipping custom %s %s during import", noun, name);
         skipped++;
       }
@@ -349,6 +337,7 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
 export async function customEmojisRoutes(app: FastifyInstance) {
   registerCustomImageRoutes(app, {
     noun: "emoji",
+    media: "customEmojis",
     folder: "custom-emojis",
     table: "custom_emojis",
     namePattern: CUSTOM_EMOJI_NAME_PATTERN,
@@ -362,6 +351,7 @@ export async function customEmojisRoutes(app: FastifyInstance) {
 export async function customStickersRoutes(app: FastifyInstance) {
   registerCustomImageRoutes(app, {
     noun: "sticker",
+    media: "customStickers",
     folder: "custom-stickers",
     table: "custom_stickers",
     namePattern: CUSTOM_STICKER_NAME_PATTERN,

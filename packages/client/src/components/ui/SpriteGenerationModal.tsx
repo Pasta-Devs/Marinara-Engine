@@ -28,6 +28,7 @@ import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
+import { pickFiles } from "../../lib/pick-files";
 
 // Types
 
@@ -648,7 +649,6 @@ export function SpriteGenerationModal({
   /** The failed picture's prompt is loading or open for an edit before its retry. */
   const [failedBatchReview, setFailedBatchReview] = useState<"loading" | "open" | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const promptReviewResolveRef = useRef<((overrides: ImagePromptOverride[] | null) => void) | null>(null);
   /** The prompts reviewed for a run of faces, and a failed picture's edited ones, which a Retry sends again. */
   const facePromptOverridesRef = useRef<ImagePromptOverride[] | undefined>(undefined);
@@ -1022,8 +1022,8 @@ export function SpriteGenerationModal({
   // Handlers
 
   const handleReferenceUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
       // A file that can't be read adds no reference.
       void readBlobAsDataUrl(file).then(
@@ -1031,7 +1031,6 @@ export function SpriteGenerationModal({
           setReferenceImages((prev) => (prev.length < maxUploadedReferenceImages ? [...prev, dataUrl] : prev)),
         () => undefined,
       );
-      e.target.value = "";
     },
     [maxUploadedReferenceImages],
   );
@@ -2259,8 +2258,6 @@ export function SpriteGenerationModal({
           ) : undefined
         }
       >
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceUpload} />
-
         {/* Step 0: Configuration */}
         {step === 0 && (
           <div className="space-y-4">
@@ -2440,7 +2437,7 @@ export function SpriteGenerationModal({
                   ))}
                   {referenceImages.length < maxUploadedReferenceImages && (
                     <button
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => pickFiles({ accept: "image/*", onSelect: handleReferenceUpload })}
                       className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[var(--border)] text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
                     >
                       <ImagePlus size={18} />

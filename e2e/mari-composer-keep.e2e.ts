@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { chooseFiles } from "./file-chooser.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -85,6 +86,11 @@ const omnibar = (page: Page) => page.locator('[data-component="GlobalOmnibar"]')
 const mariPane = (page: Page) => page.locator('[data-component="GlobalOmnibar.Mari"]');
 const composer = (page: Page) => mariPane(page).locator("textarea.mari-workspace-composer__input");
 const chip = (page: Page, name: string) => mariPane(page).locator(".mari-composer-chip", { hasText: name });
+/** Picks files with her plus menu's Attach files or photos. */
+async function attachFiles(page: Page, files: Parameters<typeof chooseFiles>[1]) {
+  await mariPane(page).getByRole("button", { name: "Attach and more", exact: true }).click();
+  await chooseFiles(mariPane(page).getByRole("menuitem", { name: /^Attach files or photos/u }), files);
+}
 
 /** A fixture model for her sends, with her chat bound to it. `run` gets the request bodies it receives. */
 async function withFixtureProvider(request: APIRequestContext, run: (bodies: string[]) => Promise<void>) {
@@ -160,7 +166,7 @@ test("her typed text and files come back after her window closes", async ({ page
   await openMari(page);
   await expect(composer(page)).toBeVisible();
   await composer(page).fill("Keep this question for later");
-  await mariPane(page).locator('input[type="file"]').setInputFiles(FILES);
+  await attachFiles(page, FILES);
   await expect(chip(page, "picture.png")).toBeVisible();
   await expect(chip(page, "notes.txt")).toBeVisible();
 
@@ -181,7 +187,7 @@ for (const theme of ONE_THEME)
     await openMari(page);
     await expect(composer(page)).toBeVisible();
     await composer(page).fill("Look at this one");
-    await mariPane(page).locator('input[type="file"]').setInputFiles(FILES);
+    await attachFiles(page, FILES);
     await expect(chip(page, "picture.png").locator("img")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("chips.png") });
 
@@ -229,7 +235,7 @@ test("a file still reading when her window closes shows, and holds Send, when sh
   await openMari(page);
   await expect(composer(page)).toBeVisible();
   await composer(page).fill("Read this when it is ready");
-  await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
+  await attachFiles(page, SLOW_FILE);
   const reading = chip(page, "Reading file");
   await expect(reading).toBeVisible();
 
@@ -251,7 +257,7 @@ test("a new chat starts with an empty composer", async ({ page }, testInfo) => {
   await openMari(page);
   await expect(composer(page)).toBeVisible();
   await composer(page).fill("Start over without this");
-  await mariPane(page).locator('input[type="file"]').setInputFiles(FILES);
+  await attachFiles(page, FILES);
   await expect(chip(page, "notes.txt")).toBeVisible();
 
   await omnibar(page).getByRole("button", { name: "New chat", exact: true }).click();
@@ -268,10 +274,10 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     await openApp(page);
     await openMari(page);
     await expect(composer(page)).toBeVisible();
-    await mariPane(page).locator('input[type="file"]').setInputFiles(FILES[0]!);
+    await attachFiles(page, FILES[0]!);
     await expect(chip(page, "picture.png")).toBeVisible();
     // A second file is still reading when she closes, and when the door opens her again.
-    await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
+    await attachFiles(page, SLOW_FILE);
     await expect(chip(page, "Reading file")).toBeVisible();
     await closeMari(page);
 
@@ -311,7 +317,7 @@ test("a question waiting for her is not sent once a door changes her box", async
     await openApp(page);
     await openMari(page);
     await expect(composer(page)).toBeVisible();
-    await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
+    await attachFiles(page, SLOW_FILE);
     await expect(chip(page, "Reading file")).toBeVisible();
     await closeMari(page);
 

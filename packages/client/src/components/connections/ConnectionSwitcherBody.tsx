@@ -115,7 +115,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { moveInStarOrder, sortByStarOrder, starOrderKey } from "../../lib/starred-order";
 import { useVoiceRowId } from "../../hooks/use-tts";
-import { FINE_POINTER_QUERY, MD_UP_QUERY } from "../../hooks/use-match-media";
+import { FINE_POINTER_QUERY, MD_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { Button, IconButton } from "../ui/Button";
 
 type SwitcherRow = {
@@ -187,7 +187,7 @@ function EntryRows({
       count={entries.length}
       getItemKey={(index) => entries[index]!.key}
       renderRow={(index) => render(entries[index]!)}
-      estimateSize={window.matchMedia?.(MD_UP_QUERY).matches ? 64 : 47}
+      estimateSize={matchesMediaQuery(MD_UP_QUERY) ? 64 : 47}
       scrollToIndex={scrollToIndex}
     />
   );
@@ -803,7 +803,7 @@ export function ConnectionSwitcherBody({
 
   // The search box shows once both lists are in, so it is focused then, not on the first frame.
   useEffect(() => {
-    if (!listsReady || !autoFocusSearch || !window.matchMedia?.(FINE_POINTER_QUERY).matches) return;
+    if (!listsReady || !autoFocusSearch || !matchesMediaQuery(FINE_POINTER_QUERY)) return;
     const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, listsReady]);

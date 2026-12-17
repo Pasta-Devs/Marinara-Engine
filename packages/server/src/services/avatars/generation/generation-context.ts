@@ -3,8 +3,6 @@
 // the image request that edits a sprite; and the one-job-per-avatar guard. Card text is untrusted:
 // it reaches a prompt only as one capped line inside a template variable, never as instructions.
 import { sha256Hex } from "../../../utils/sha256.js";
-import { existsSync, readdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import {
   AVATAR_2D_AGENT_ID,
@@ -30,9 +28,8 @@ import {
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import type { DB } from "../../../db/connection.js";
 import { logDebugOverride } from "../../../lib/logger.js";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { dataPath } from "../../../platform/data-layout.js";
-import { isAllowedImageBuffer, resolveInside } from "../../../utils/security.js";
+import { openMediaStore } from "../../../platform/media-store.js";
+import { isAllowedImageBuffer } from "../../../utils/security.js";
 import { resolveImageConnectionFallback } from "../../generation/media-connection-fallback.js";
 import {
   resolveConnectionImageDefaults,
@@ -162,7 +159,7 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
 
 // Sprites
 
-const SPRITES_ROOT = dataPath(DATA_DIR, "sprites");
+const sprites = openMediaStore("sprites");
 /** Raster sprites only: an SVG sprite can't be sent to an image model as a picture. */
 const SPRITE_SOURCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"]);
 /** Every sprite the sprite editor lists (SPRITE_FILE_RE in services/sprites/sprite-files.ts). */
@@ -184,10 +181,10 @@ export interface AvatarSourceSprite {
 /** Sprite labels of an owner, sorted: the ones that can be edited (raster files), or with `all` every
  *  sprite, SVG ones too. */
 export function listAvatarSourceSprites(ownerId: string, { all = false } = {}): string[] {
-  const dir = resolveInside(SPRITES_ROOT, ownerId);
-  if (!existsSync(dir)) return [];
+  if (!sprites.existsSync(ownerId)) return [];
   const extensions = all ? SPRITE_EXTENSIONS : SPRITE_SOURCE_EXTENSIONS;
-  return readdirSync(dir)
+  return sprites
+    .listSync(ownerId)
     .filter((name) => extensions.has(extname(name).toLowerCase()))
     .map((name) => name.slice(0, -extname(name).length))
     .filter(Boolean)
@@ -196,15 +193,17 @@ export function listAvatarSourceSprites(ownerId: string, { all = false } = {}): 
 
 /** Reads one of the owner's sprites by its exact label and decodes it to PNG. */
 export async function readAvatarSourceSprite(ownerId: string, label: string): Promise<AvatarSourceSprite> {
-  const dir = resolveInside(SPRITES_ROOT, ownerId);
-  const filename = existsSync(dir)
-    ? readdirSync(dir).find(
-        (name) =>
-          SPRITE_SOURCE_EXTENSIONS.has(extname(name).toLowerCase()) && name.slice(0, -extname(name).length) === label,
-      )
+  const filename = sprites.existsSync(ownerId)
+    ? sprites
+        .listSync(ownerId)
+        .find(
+          (name) =>
+            SPRITE_SOURCE_EXTENSIONS.has(extname(name).toLowerCase()) && name.slice(0, -extname(name).length) === label,
+        )
     : undefined;
-  if (!filename) throw new AvatarGenerationError(404, `The sprite "${label}" was not found.`);
-  const bytes = await readFile(resolveInside(dir, filename));
+  const read = filename ? await sprites.read(`${ownerId}/${filename}`) : null;
+  if (!read) throw new AvatarGenerationError(404, `The sprite "${label}" was not found.`);
+  const bytes = Buffer.from(read.buffer, read.byteOffset, read.byteLength);
   if (!isAllowedImageBuffer(bytes)) {
     throw new AvatarGenerationError(422, `The sprite "${label}" is not a picture the image model can read.`);
   }

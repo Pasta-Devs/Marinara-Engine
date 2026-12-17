@@ -5,7 +5,7 @@
 // pinned, locked, popped-out drawers) belongs to the open chat, which loads it
 // with `hydrate` and saves `selectWindowLayoutSnapshot` (use-chat-window-layout).
 import { create } from "zustand";
-import { PHONE_LAYOUT_QUERY } from "../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 import {
   isHostDrawerWindowId,
   mergePhoneMenuOrder,
@@ -272,7 +272,7 @@ export function selectWindowRestored(
 export { PHONE_LAYOUT_QUERY };
 
 export function isPhoneWindowLayout() {
-  return typeof window !== "undefined" && window.matchMedia?.(PHONE_LAYOUT_QUERY).matches === true;
+  return matchesMediaQuery(PHONE_LAYOUT_QUERY);
 }
 
 /** Pinned windows ignore outside presses and other panels. Phones show windows as sheets, which never pin. */

@@ -13,7 +13,7 @@
 //    background host. Hidden pages and remote clients remain quiet.
 
 import { api } from "./api-client";
-import { TOUCH_ONLY_QUERY } from "../hooks/use-match-media";
+import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 
 export const ANDROID_HOST_HEARTBEAT_INTERVAL_MS = 10_000;
 const IPV4_LOOPBACK_HOSTNAME_RE = /^127(?:\.(?:0|[1-9]\d?|1\d{2}|2[0-4]\d|25[0-5])){3}$/u;
@@ -88,7 +88,7 @@ export function startKeepAlive() {
 
   // Mobile browsers need to suspend idle pages to protect battery and thermal
   // headroom. Only the loopback Android host path above gets a heartbeat.
-  if (window.matchMedia(TOUCH_ONLY_QUERY).matches) {
+  if (matchesMediaQuery(TOUCH_ONLY_QUERY)) {
     return;
   }
   // Web Lock (primary defense)

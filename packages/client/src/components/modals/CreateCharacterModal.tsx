@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -9,6 +9,7 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { Sparkles, User, Camera } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { pickFiles } from "../../lib/pick-files";
 
 interface Props {
   open: boolean;
@@ -28,7 +29,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
 
   const [name, setName] = useState(defaultName);
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setName("");
@@ -53,8 +53,8 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
     reset();
   };
 
-  const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleAvatarPick = (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     // A file that can't be read leaves the avatar as it was.
     void readBlobAsDataUrl(file).then(setAvatarDataUrl, () => undefined);
@@ -136,7 +136,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
         {/* Avatar picker */}
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => pickFiles({ accept: "image/*", onSelect: handleAvatarPick })}
           className="mari-chrome-accent-tile mari-accent-animated group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full transition-transform hover:scale-105"
         >
           {avatarDataUrl ? (
@@ -148,7 +148,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
             <Camera size="1.25rem" className="text-white" />
           </div>
         </button>
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
 
         {/* Name */}
         <div className="w-full">

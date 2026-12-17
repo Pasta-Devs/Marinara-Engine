@@ -2,6 +2,8 @@ import { open, realpath, type FileHandle } from "node:fs/promises";
 import { basename, extname, posix, resolve, win32 } from "node:path";
 import type { FastifyReply } from "fastify";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
+import type { MediaStore } from "../platform/media-store.js";
+import { notFound } from "./not-found.js";
 import { isAllowedImageBuffer, resolveInside } from "./security.js";
 
 const RASTER_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -476,4 +478,30 @@ export function resolveFlatMediaFile(rootDir: string, storedFilePath: unknown): 
   } catch {
     return null;
   }
+}
+
+/** A picture name as the preset, Agent, Connection and Lorebook picture routes take it: no "..", slash or NUL. */
+export function isPlainPictureName(filename: string): boolean {
+  return (
+    !!filename &&
+    !filename.includes("..") &&
+    !filename.includes("/") &&
+    !filename.includes("\\") &&
+    !filename.includes("\0")
+  );
+}
+
+/**
+ * Sends the picture of a preset, Agent, Connection or Lorebook, a file directly in `store`'s folder, as the image type
+ * its bytes show. Each upload gets a new name, so the answer is cached for a year. 404 "Image not found" for a name
+ * isPlainPictureName refuses, no file, or bytes that are no picture.
+ */
+export async function sendStoredPicture(reply: FastifyReply, store: MediaStore, filename: string) {
+  const bytes = isPlainPictureName(filename) ? await store.read(filename) : null;
+  const image = bytes ? isAllowedImageBuffer(bytes) : null;
+  if (!image) return notFound(reply, "Image not found");
+  return reply
+    .header("Content-Type", image.mimeType)
+    .header("Cache-Control", "public, max-age=31536000, immutable")
+    .send(bytes);
 }

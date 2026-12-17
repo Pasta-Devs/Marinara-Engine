@@ -23,7 +23,7 @@ import { useInsideModal } from "./modal-context";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_SURFACE_VARIABLES } from "./neutral-surface-styles";
 import { scrollPickedRow } from "./PickerParts";
-import { FINE_POINTER_QUERY, NARROW_PHONE_QUERY } from "../../hooks/use-match-media";
+import { FINE_POINTER_QUERY, NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 // Where Modal turns into a bottom sheet, so a picker and the dialogs around it switch at the same width.
 
@@ -102,9 +102,7 @@ export function PickerWindow({
   children: ReactNode;
 }) {
   const insideModal = useInsideModal();
-  const [phone] = useState(
-    () => !insideModal && typeof window !== "undefined" && !!window.matchMedia?.(NARROW_PHONE_QUERY).matches,
-  );
+  const [phone] = useState(() => !insideModal && matchesMediaQuery(NARROW_PHONE_QUERY));
   // Back closes the popover first (on a phone inside a Modal it sits over that sheet); the sheet path is a Modal and registers itself.
   useBackDismiss(!phone, onClose);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -237,7 +235,7 @@ export function PickerWindow({
   useEffect(() => {
     const panel = panelRef.current;
     if (!placed || !panel || panel.contains(document.activeElement)) return;
-    const search = window.matchMedia?.(FINE_POINTER_QUERY).matches ? panel.querySelector("input") : null;
+    const search = matchesMediaQuery(FINE_POINTER_QUERY) ? panel.querySelector("input") : null;
     // A list without a search box takes the keys itself.
     const keys = panel.querySelector<HTMLElement>("[data-picker-keys]");
     (search ?? keys ?? panel).focus();

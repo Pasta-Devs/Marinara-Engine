@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { EXPERIENCE_FILE_CONTENT_TYPE, experienceFileParts } from "@marinara-engine/shared";
 import { seedUIState } from "./ui-state-fixture.js";
+import { chooseFiles } from "./file-chooser.js";
 
 // Experience files (Capability API 1.373): the Game wizard reads a file's manifest from its start, shows
 // how big the import is and what it is made of, and sends the file only when the player chooses Import.
@@ -134,10 +135,10 @@ test("an Experience file is reviewed before import: its size, what it is made of
   });
   const wizard = await mountWizard(page, testInfo);
   await wizard.getByRole("button", { name: "Show", exact: true }).first().click();
-  const input = page.getByTestId("experience-file-input");
+  const openFile = wizard.getByRole("button", { name: "Import an Experience file", exact: true });
 
   // Not an Experience file: said so, and nothing is sent.
-  await input.setInputFiles({
+  await chooseFiles(openFile, {
     name: "held.zip",
     mimeType: "application/zip",
     buffer: Buffer.from("PK\u0003\u0004zip"),
@@ -147,7 +148,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
   ).toBeVisible();
 
   // The review: read from the file's start, before anything is sent.
-  await input.setInputFiles({
+  await chooseFiles(openFile, {
     name: "the-held-autumn.experience.json",
     mimeType: "application/json",
     buffer: experienceFile,
@@ -171,7 +172,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
   expect(uploads).toEqual([]);
 
   // Import: the file goes up as it is, and the Experience is switched on for this game.
-  await input.setInputFiles({
+  await chooseFiles(openFile, {
     name: "the-held-autumn.experience.json",
     mimeType: "application/json",
     buffer: experienceFile,
@@ -200,7 +201,7 @@ test("a refused import says why in the review and keeps it open", async ({ page 
   );
   const wizard = await mountWizard(page, testInfo);
   await wizard.getByRole("button", { name: "Show", exact: true }).first().click();
-  await page.getByTestId("experience-file-input").setInputFiles({
+  await chooseFiles(wizard.getByRole("button", { name: "Import an Experience file", exact: true }), {
     name: "the-held-autumn.experience.json",
     mimeType: "application/json",
     buffer: experienceFile,

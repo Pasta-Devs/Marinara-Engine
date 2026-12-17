@@ -2,12 +2,13 @@
 // use (folder-file-store.ts). Paths are relative to the folder, and one that leads out of it is refused, as
 // resolveInside refused it before. A link at a name is followed where the image code followed it before; the members
 // that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
+// lstatSync looks at a link itself, for the callers that refuse one (the preview cache, the sprite folders).
 // The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
-import { readdir, stat, unlink } from "node:fs/promises";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
+import { mkdir, readdir, stat, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
-import { renameWithRetrySync, writeFileAtomicSync } from "../utils/atomic-write.js";
+import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "../utils/atomic-write.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { dataPath, type DataFolder } from "./data-layout.js";
@@ -45,6 +46,9 @@ export const MEDIA_FOLDERS = [
 
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
+/** What is at a path itself, a link there not followed: "other" is neither a file, a folder nor a link. */
+export type MediaEntryInfo = { kind: "file" | "folder" | "link" | "other"; lastModified: number };
+
 /** A path whose folder's real place is outside the store's real folder (a link, or a link above it). */
 export class MediaFolderEscapeError extends Error {}
 
@@ -53,10 +57,22 @@ export interface MediaStore extends FolderFileStore {
   readonly root: string;
   /** The absolute path of `path`. Throws when it leads out of the folder; reads nothing. */
   pathOf(path: string): string;
+  /**
+   * Replaces the whole file at once, creating its folders: a reader sees the old or the new content. `data` may be a
+   * stream (an upload), written to a temporary name as it arrives. A link at the name is replaced, its target not read.
+   */
+  write(path: string, data: Uint8Array | string | AsyncIterable<Uint8Array>): Promise<void>;
   /** Whether anything is at `path`, following a link. */
   existsSync(path: string): boolean;
   /** The file or folder at `path`, following a link; null when there is none. */
   statSync(path: string): FolderFileInfo | null;
+  /** What is at `path` itself, a link there not followed; null when nothing is (a missing folder above it throws). */
+  lstatSync(path: string): MediaEntryInfo | null;
+  /**
+   * When the file at `path` was made, following a link: its birth time, or its last change on a disk that keeps none.
+   * Throws when there is none.
+   */
+  createdSync(path: string): Date;
   /** The file's bytes. Throws when there is none. */
   readSync(path: string): Uint8Array;
   /** Replaces the whole file at once, creating its folders. */
@@ -112,6 +128,11 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
     ...core,
     root,
     pathOf,
+    async write(path, data) {
+      const absolute = pathOf(path);
+      await mkdir(dirname(absolute), { recursive: true });
+      await writeFileAtomic(absolute, data);
+    },
     existsSync: (path) => existsSync(pathOf(path)),
     statSync(path) {
       try {
@@ -120,6 +141,16 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
         if (isMissing(error)) return null;
         throw error;
       }
+    },
+    lstatSync(path) {
+      const stats = lstatSync(pathOf(path), { throwIfNoEntry: false });
+      if (!stats) return null;
+      const kind = stats.isSymbolicLink() ? "link" : stats.isFile() ? "file" : stats.isDirectory() ? "folder" : "other";
+      return { kind, lastModified: Math.trunc(stats.mtimeMs) };
+    },
+    createdSync(path) {
+      const stats = statSync(pathOf(path));
+      return stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime;
     },
     readSync: (path) => readFileSync(pathOf(path)),
     writeSync(path, data) {

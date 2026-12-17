@@ -173,7 +173,7 @@ import { createOmnibarResultActions } from "./omnibar/omnibar-result-actions";
 import { useOmnibarLocalResults } from "./omnibar/use-omnibar-local-results";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
-import { COARSE_POINTER_QUERY, SM_UP_QUERY } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, SM_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 // Each pane only renders once the user opens it, so they stay out of the
 // initial AppShell chunk.
@@ -1095,7 +1095,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (mariSurface) return;
     const dialog = dialogRef.current;
     const input = inputRef.current;
-    if (!dialog || !input || reduceMotion || !window.matchMedia(SM_UP_QUERY).matches) {
+    if (!dialog || !input || reduceMotion || !matchesMediaQuery(SM_UP_QUERY)) {
       setInputTravel(0);
       return;
     }
@@ -1568,7 +1568,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       !resultOpensDirectlyOnTap(result) &&
       expandedPreviewId !== result.id &&
       isRichResult(result) &&
-      window.matchMedia(COARSE_POINTER_QUERY).matches
+      matchesMediaQuery(COARSE_POINTER_QUERY)
     ) {
       showResultDetail(result);
       return;
@@ -2307,12 +2307,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                     placeholder={
                       idle
                         ? // The greeting is cut off at 390 px ("Type to search,"), so a phone gets the short form.
-                          window.matchMedia(SM_UP_QUERY).matches
+                          matchesMediaQuery(SM_UP_QUERY)
                           ? idleGreeting
                           : t("commandCenter.placeholderIdleShort", "Search or ask Prof. Mari")
                         : // ponytail: read once per open (the dialog remounts each time); a resize
-                          // while open keeps the old text. Use a shared media hook if one lands.
-                          window.matchMedia(SM_UP_QUERY).matches
+                          // while open keeps the old text. useMatchMedia would follow it.
+                          matchesMediaQuery(SM_UP_QUERY)
                           ? t("commandCenter.placeholder", "Search everything, or narrow with faq:, docs:, msg:, char:")
                           : t("commandCenter.placeholderShort", "Search everything")
                     }
