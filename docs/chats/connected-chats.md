@@ -70,7 +70,8 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 - **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story.
 - **From** and the Roleplay's name, above a DM in the Conversation: the Roleplay message the DM answers.
 - **Passed to** and the Roleplay's name, under a Conversation reply: what that reply passed on with `<influence>`.
-- **You texted Raven**, in the Roleplay where you sent it: a text you sent from the story with **Text a character** or `/dm`.
+- **You texted Raven**, in the Roleplay where you sent it: a text you sent from the story with **Text a character** or `/dm`. It says **privately** for a private chat, or names the chat it went to.
+- **Texted from** and the Roleplay's name, above that text in the Conversation: where you sent it from, with **Open chat** to go back.
 - **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. It appears as soon as it is sent. Your next Roleplay reply uses it and sees the last few texts that led to it, back to Raven's DM when it answers one.
 
 ### Text a character from the story
@@ -80,6 +81,7 @@ To text a character without leaving the Roleplay, open the plus menu next to the
 - The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
 - The character answers right away, even if their schedule says they are busy. In a group Conversation, the character you picked answers: the `@Name` points the group at them. A text to **Everyone in the linked chat** gets the usual speakers.
 - The Roleplay does not reply. It shows a **You texted** card, and the narrator reads the text on its next turn.
+- A private chat reads the Roleplay's recent messages and scene the way a linked Conversation does, but nothing said there is passed back into the story.
 - Deleting the **You texted** card deletes the text in the chat, and deleting the text deletes the card. The character's reply and the **From** card stay.
 
 ```text
