@@ -83,7 +83,7 @@ Three things to know:
 1. Start a new Roleplay or Conversation chat. In the **Persona & Characters** step, cards with Player Setup show a small person-with-plus icon in the character list.
 2. Add the character. To get a new persona, select **Create your persona** at the top of **Your Persona**. It names the card it belongs to. Any other choice, including **None**, skips the persona.
 3. Click **Next**. The questions window opens whenever a card in the chat has character questions, whether or not you are creating a persona.
-4. Answer the questions. Character questions come first, one section per card, then **About you** when a persona is being made. Follow-up questions appear as your answers make them relevant.
+4. Answer the questions. Character questions come first, one section per card, then **About you** when a persona is being made. Follow-up questions appear as your answers make them relevant. On a computer the window opens wide enough for two columns of questions. Drag an edge or corner to resize it; it keeps that size next time.
 5. Click **Review persona** to see the name and fields your answers produce. The parts your answers filled in are highlighted. The preview saves nothing.
 6. Click **Create persona**, or **Save answers** when you are not making one. The character answers are saved on the chat, and the wizard continues.
 

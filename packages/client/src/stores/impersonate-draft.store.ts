@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
-import { useChatStore } from "./chat.store";
+import { abortGenerationForChat, generationStopId, useChatStore } from "./chat.store";
 import { useUIStore } from "./ui.store";
 
 /**
@@ -114,6 +114,7 @@ export async function startImpersonateDraft(input: {
         debugMode,
         trimIncompleteModelOutput,
         streaming: true,
+        stopId: generationStopId(controller),
       },
       controller.signal,
     )) {
@@ -159,8 +160,7 @@ export async function startImpersonateDraft(input: {
 export function stopImpersonateDraft(chatId: string) {
   const controller = controllers.get(chatId);
   if (!controller) return;
-  controller.abort();
-  void api.post("/generate/abort", { chatId }).catch(() => undefined);
+  void abortGenerationForChat(chatId, controller).catch(() => undefined);
 }
 
 /** Writes the draft again with the same direction, replacing the one in the box. */

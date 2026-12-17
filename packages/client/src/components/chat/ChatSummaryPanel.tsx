@@ -55,7 +55,9 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
+import { AgentSourceChoiceRow, EditorSwitchRow, TrackerDataSourceRow } from "../agents/AgentContextSourceRows";
 import {
+  CHAT_SUMMARY_PREVIOUS_COUNT,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   CHAT_SUMMARY_OUTPUT_TOKENS,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
@@ -63,13 +65,21 @@ import {
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   SUMMARY_TAIL_MESSAGES,
+  clampChatSummaryPreviousCount,
   estimateChatSummaryTokens,
   estimateTextTokens,
   normalizeChatSummaryEntries,
   sortChatSummaryEntryIdsByRange,
+  DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES,
+  normalizeChatSummaryContextSources,
+  type AgentCardContextMode,
+  type ChatSummaryContextSources,
   type ChatSummaryEntry,
   type ChatSummaryPromptSettings,
   type ChatSummaryPromptTemplate,
+  CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH,
+  SUMMARY_READ_BEHIND,
+  normalizeSummaryReadBehind,
 } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -94,9 +104,13 @@ import {
   type ChatSummaryBatchEntryRange,
 } from "../../lib/chat-summary-batch";
 import { Spinner } from "../ui/Spinner";
+import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
+
+/** Stable empty list, so the vector count's key doesn't change on every render. */
+const EMPTY_SUMMARY_ENTRIES: ChatSummaryEntry[] = [];
 
 /** The Select value for the built-in default prompt, which the settings store as no template. */
 const DEFAULT_SUMMARY_TEMPLATE = "__builtin-default__";
@@ -111,6 +125,11 @@ interface ChatSummaryPanelProps {
   longTermMemorySummaryPromptAvailable?: boolean;
   summaryConnectionId?: string | null;
   summaryMaxTokens?: number;
+  summaryPreviousCount?: number | null;
+  /** Per-chat override for summary headers in the reply prompt; null follows the global default. */
+  summaryIncludeHeaders?: boolean | null;
+  /** Per-chat override for what summary requests carry (#10946); null follows the global default. */
+  summaryContextSources?: ChatSummaryContextSources | null;
   automaticSummaryEnabled?: boolean;
   advancedMemoryEnabled?: boolean;
   semanticSummaryRetrievalEnabled?: boolean;
@@ -119,6 +138,8 @@ interface ChatSummaryPanelProps {
   semanticSummaryMinSimilarity?: number;
   activeAgentIds?: string[];
   summaryRunInterval?: number;
+  /** Newest assistant replies the automatic summary waits behind. Undefined means the default (1). */
+  summaryReadBehind?: number;
   /** Per-chat persisted "Hide summarised messages" preference (metadata-backed). Undefined/false means off (opt-in default). */
   hideSummarisedMessages?: boolean;
   /** How many recent messages stay visible when summarised messages are auto-hidden (roleplay tail). Default 10. */
@@ -293,6 +314,7 @@ function getSummaryEntrySourceLabel(entry: ChatSummaryEntry, t: TFunction): stri
 function getSummaryEntryMetaLine(entry: ChatSummaryEntry, t: TFunction): string {
   return [
     getSummaryEntrySourceLabel(entry, t),
+    entry.timeframe?.trim(),
     t("chat.summary.tokenEstimate", { tokens: formatTokenCount(entry.tokenEstimate) }),
   ]
     .filter(Boolean)
@@ -326,6 +348,9 @@ export function ChatSummaryPanel({
   longTermMemorySummaryPromptAvailable = false,
   summaryConnectionId = null,
   summaryMaxTokens,
+  summaryPreviousCount = null,
+  summaryIncludeHeaders = null,
+  summaryContextSources = null,
   automaticSummaryEnabled = false,
   advancedMemoryEnabled = false,
   semanticSummaryRetrievalEnabled = false,
@@ -334,6 +359,7 @@ export function ChatSummaryPanel({
   semanticSummaryMinSimilarity = 0.15,
   activeAgentIds = [],
   summaryRunInterval,
+  summaryReadBehind,
   hideSummarisedMessages,
   summaryTailMessages,
   automaticSummariesAvailable = true,
@@ -370,6 +396,8 @@ export function ChatSummaryPanel({
   const normalizedAutomaticSummaryInterval = clampAutomaticSummaryInterval(summaryRunInterval);
   const normalizedSummaryMaxTokens = clampSummaryMaxTokens(summaryMaxTokens);
   const [automaticIntervalDraft, setAutomaticIntervalDraft] = useState(String(normalizedAutomaticSummaryInterval));
+  const normalizedSummaryReadBehind = normalizeSummaryReadBehind(summaryReadBehind);
+  const [readBehindDraft, setReadBehindDraft] = useState(String(normalizedSummaryReadBehind));
   const [summaryMaxTokensDraft, setSummaryMaxTokensDraft] = useState(String(normalizedSummaryMaxTokens));
   const sourceMode = summaryPopoverSettings.sourceMode;
   // The remembered range is shared by every chat; one picked in a longer chat would open here as an error.
@@ -398,6 +426,7 @@ export function ChatSummaryPanel({
   const [rangeInputBlurs, setRangeInputBlurs] = useState(0);
   const rangeTouched = useRef(false);
   const automaticIntervalFocused = useRef(false);
+  const readBehindFocused = useRef(false);
   const summaryMaxTokensFocused = useRef(false);
   const combinePromptFocused = useRef(false);
   const combinePromptDraftRef = useRef(DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT);
@@ -411,6 +440,26 @@ export function ChatSummaryPanel({
   const generateSummary = useGenerateSummary();
   const updateMeta = useUpdateChatMetadata({ serialize: true });
   const pendingTailSaveRef = useRef<{ chatId: string; promise: Promise<unknown> } | null>(null);
+  const latestPreviousSummaryOverrideRef = useRef<{ chatId: string; value: number | null }>({
+    chatId,
+    value:
+      typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount) ? summaryPreviousCount : null,
+  });
+  latestPreviousSummaryOverrideRef.current = {
+    chatId,
+    value:
+      typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount) ? summaryPreviousCount : null,
+  };
+  const latestIncludeHeadersOverrideRef = useRef<{ chatId: string; value: boolean | null }>({
+    chatId,
+    value: summaryIncludeHeaders,
+  });
+  latestIncludeHeadersOverrideRef.current = { chatId, value: summaryIncludeHeaders };
+  const latestContextSourcesOverrideRef = useRef<{ chatId: string; value: ChatSummaryContextSources | null }>({
+    chatId,
+    value: summaryContextSources,
+  });
+  latestContextSourcesOverrideRef.current = { chatId, value: summaryContextSources };
   const globalPromptSettings = useChatSummaryPromptSettings();
   const updateGlobalPromptSettings = useUpdateChatSummaryPromptSettings();
   const queryClient = useQueryClient();
@@ -563,6 +612,23 @@ export function ChatSummaryPanel({
   const globalTemplates = globalPromptSettings.data?.templates ?? [];
   const globalActivePromptTemplateId = globalPromptSettings.data?.activeTemplateId ?? null;
   const globalCombinePrompt = globalPromptSettings.data?.combinePrompt ?? DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT;
+  const globalPreviousSummaryCount = clampChatSummaryPreviousCount(globalPromptSettings.data?.previousSummaryCount);
+  const globalIncludeSummaryHeaders = globalPromptSettings.data?.includeSummaryHeaders === true;
+  const hasChatIncludeHeadersOverride = typeof summaryIncludeHeaders === "boolean";
+  const effectiveIncludeSummaryHeaders = hasChatIncludeHeadersOverride
+    ? summaryIncludeHeaders === true
+    : globalIncludeSummaryHeaders;
+  const globalContextSources = globalPromptSettings.data?.contextSources ?? DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES;
+  const hasChatContextSourcesOverride =
+    !!summaryContextSources && typeof summaryContextSources === "object" && !Array.isArray(summaryContextSources);
+  const effectiveContextSources = hasChatContextSourcesOverride
+    ? normalizeChatSummaryContextSources(summaryContextSources)
+    : globalContextSources;
+  const hasChatPreviousSummaryOverride =
+    typeof summaryPreviousCount === "number" && Number.isFinite(summaryPreviousCount);
+  const effectivePreviousSummaryCount = hasChatPreviousSummaryOverride
+    ? clampChatSummaryPreviousCount(summaryPreviousCount)
+    : globalPreviousSummaryCount;
   const hasGlobalPromptSettings = globalPromptSettings.data?.hasPersistedSettings === true;
   const sourcePromptTemplates = !globalPromptSettingsReady
     ? []
@@ -604,13 +670,26 @@ export function ChatSummaryPanel({
       return {
         templates: cached.templates,
         activeTemplateId: cached.activeTemplateId?.trim() || null,
+        previousSummaryCount: clampChatSummaryPreviousCount(cached.previousSummaryCount),
+        includeSummaryHeaders: cached.includeSummaryHeaders === true,
+        contextSources: normalizeChatSummaryContextSources(cached.contextSources),
       };
     }
     return {
       templates: cleanedPromptTemplates,
       activeTemplateId: normalizedActivePromptTemplateId,
+      previousSummaryCount: globalPreviousSummaryCount,
+      includeSummaryHeaders: globalIncludeSummaryHeaders,
+      contextSources: globalContextSources,
     };
-  }, [cleanedPromptTemplates, normalizedActivePromptTemplateId, queryClient]);
+  }, [
+    cleanedPromptTemplates,
+    globalContextSources,
+    globalIncludeSummaryHeaders,
+    globalPreviousSummaryCount,
+    normalizedActivePromptTemplateId,
+    queryClient,
+  ]);
 
   useEffect(() => {
     if (!combinePromptFocused.current) {
@@ -693,6 +772,12 @@ export function ChatSummaryPanel({
   }, [normalizedAutomaticSummaryInterval]);
 
   useEffect(() => {
+    if (!readBehindFocused.current) {
+      setReadBehindDraft(String(normalizedSummaryReadBehind));
+    }
+  }, [normalizedSummaryReadBehind]);
+
+  useEffect(() => {
     if (!summaryMaxTokensFocused.current) {
       setSummaryMaxTokensDraft(String(normalizedSummaryMaxTokens));
     }
@@ -705,6 +790,17 @@ export function ChatSummaryPanel({
       updateMeta.mutate({ id: chatId, summaryRunInterval: clamped });
     },
     [chatId, updateMeta],
+  );
+
+  const persistSummaryReadBehind = useCallback(
+    (value: string) => {
+      const clamped = normalizeSummaryReadBehind(value);
+      setReadBehindDraft(String(clamped));
+      if (clamped !== normalizedSummaryReadBehind) {
+        updateMeta.mutate({ id: chatId, summaryReadBehind: clamped });
+      }
+    },
+    [chatId, normalizedSummaryReadBehind, updateMeta],
   );
 
   const handleAutomaticSummaryToggle = useCallback(
@@ -1306,6 +1402,8 @@ export function ChatSummaryPanel({
         ? {
             id: entry.id,
             title,
+            // "" clears a timeframe: the server keeps fields a replace leaves out.
+            timeframe: entry.timeframe?.trim() ?? "",
             content,
             tokenEstimate: estimateChatSummaryTokens(content),
           }
@@ -1453,18 +1551,30 @@ export function ChatSummaryPanel({
       templates: ChatSummaryPromptTemplate[],
       activeId: string | null,
       combinePrompt = combinePromptDraft,
+      previousSummaryCount?: number,
+      includeSummaryHeaders?: boolean,
+      contextSources?: ChatSummaryContextSources,
     ): Promise<boolean> => {
       if (!globalPromptSettingsReady || promptSettingsSaveLockedRef.current) return false;
       promptSettingsSaveLockedRef.current = true;
       setPromptSettingsSaveLocked(true);
       const normalizedCombinePrompt =
         combinePrompt.trim().slice(0, CHAT_SUMMARY_PROMPT_MAX_LENGTH) || DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT;
+      const resolvedPreviousCount = clampChatSummaryPreviousCount(
+        previousSummaryCount ?? readCurrentPromptSettings().previousSummaryCount,
+      );
+      // The settings are saved whole, so a template save must carry the headers default along.
+      const resolvedIncludeHeaders = includeSummaryHeaders ?? readCurrentPromptSettings().includeSummaryHeaders;
+      const resolvedContextSources = contextSources ?? readCurrentPromptSettings().contextSources;
       const queuedSave = promptSettingsSaveQueueRef.current.then(async () => {
         try {
           await updateGlobalPromptSettings.mutateAsync({
             templates,
             activeTemplateId: activeId,
             combinePrompt: normalizedCombinePrompt,
+            previousSummaryCount: resolvedPreviousCount,
+            includeSummaryHeaders: resolvedIncludeHeaders,
+            contextSources: resolvedContextSources,
           });
           return true;
         } catch {
@@ -1478,8 +1588,84 @@ export function ChatSummaryPanel({
       promptSettingsSaveQueueRef.current = queuedSave.then(() => undefined);
       return queuedSave;
     },
-    [combinePromptDraft, globalPromptSettingsReady, updateGlobalPromptSettings, localizeUi],
+    [combinePromptDraft, globalPromptSettingsReady, localizeUi, readCurrentPromptSettings, updateGlobalPromptSettings],
   );
+
+  const handleSavePreviousSummaryCountAsDefault = useCallback(
+    async (count: number) => {
+      const clamped = clampChatSummaryPreviousCount(count);
+      const currentSettings = readCurrentPromptSettings();
+      const saved = await persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        clamped,
+      );
+      if (
+        saved &&
+        latestPreviousSummaryOverrideRef.current.chatId === chatId &&
+        latestPreviousSummaryOverrideRef.current.value === clamped
+      ) {
+        updateMeta.mutate({ id: chatId, summaryPreviousCount: null });
+      }
+    },
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+  );
+
+  const handleSaveIncludeHeadersAsDefault = useCallback(
+    async (value: boolean) => {
+      const currentSettings = readCurrentPromptSettings();
+      const saved = await persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        currentSettings.previousSummaryCount,
+        value,
+      );
+      if (
+        saved &&
+        latestIncludeHeadersOverrideRef.current.chatId === chatId &&
+        latestIncludeHeadersOverrideRef.current.value === value
+      ) {
+        updateMeta.mutate({ id: chatId, summaryIncludeHeaders: null });
+      }
+    },
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+  );
+
+  const handleSaveContextSourcesAsDefault = useCallback(
+    async (sources: ChatSummaryContextSources) => {
+      const currentSettings = readCurrentPromptSettings();
+      const saved = await persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        currentSettings.previousSummaryCount,
+        currentSettings.includeSummaryHeaders,
+        sources,
+      );
+      const latest = latestContextSourcesOverrideRef.current;
+      if (
+        saved &&
+        latest.chatId === chatId &&
+        latest.value &&
+        JSON.stringify(normalizeChatSummaryContextSources(latest.value)) === JSON.stringify(sources)
+      ) {
+        updateMeta.mutate({ id: chatId, summaryContextSources: null });
+      }
+    },
+    [chatId, persistPromptTemplates, readCurrentPromptSettings, updateMeta],
+  );
+  const setChatContextSources = useCallback(
+    (patch: Partial<ChatSummaryContextSources>) =>
+      updateMeta.mutate({ id: chatId, summaryContextSources: { ...effectiveContextSources, ...patch } }),
+    [chatId, effectiveContextSources, updateMeta],
+  );
+  const cardSourceModeOptions: Array<{ value: AgentCardContextMode; label: string }> = [
+    { value: "off", label: localizeUi("ui.agents.agenteditor.cardSourceMode.off") },
+    { value: "full", label: localizeUi("ui.agents.agenteditor.cardSourceMode.full") },
+    { value: "publicFace", label: localizeUi("ui.agents.agenteditor.cardSourceMode.publicFace") },
+  ];
 
   const commitCombinePromptDraft = useCallback(async (): Promise<boolean> => {
     combinePromptFocused.current = false;
@@ -1727,6 +1913,51 @@ export function ChatSummaryPanel({
                 {localizeUi("ui.chat.summarypopover.display")}
               </p>
               <SummarySettingsToggle
+                label={localizeUi("ui.chat.summarypopover.includeSummaryHeaders")}
+                checked={effectiveIncludeSummaryHeaders}
+                onChange={(checked) => updateMeta.mutate({ id: chatId, summaryIncludeHeaders: checked })}
+              />
+              <div className="space-y-0.5 px-1 pb-1">
+                <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.includeSummaryHeadersHelp")}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {hasChatIncludeHeadersOverride ? (
+                    <>
+                      <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveIncludeHeadersAsDefault(effectiveIncludeSummaryHeaders)}
+                        disabled={promptSettingsSaveLocked || updateMeta.isPending || !globalPromptSettingsReady}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesSaveAsDefault")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeta.mutate({ id: chatId, summaryIncludeHeaders: null })}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi(
+                          globalIncludeSummaryHeaders
+                            ? "ui.chat.summarypopover.includeSummaryHeadersResetOn"
+                            : "ui.chat.summarypopover.includeSummaryHeadersResetOff",
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <span>
+                      {localizeUi(
+                        globalIncludeSummaryHeaders
+                          ? "ui.chat.summarypopover.includeSummaryHeadersUsingDefaultOn"
+                          : "ui.chat.summarypopover.includeSummaryHeadersUsingDefaultOff",
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <SummarySettingsToggle
                 label={localizeUi("ui.chat.summarypopover.hideSummarisedMessages")}
                 checked={hideSummarisedResolved}
                 // Writes per-chat metadata only — never the global ui.store.
@@ -1804,7 +2035,7 @@ export function ChatSummaryPanel({
                     </p>
                     <p className="mt-0.5 text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
                       {automaticSummariesOn
-                        ? localizeUi("chat.summary.automatic.updateInterval", {
+                        ? localizeUi("chat.summary.automatic.updateIntervalMessages", {
                             count: normalizedAutomaticSummaryInterval,
                           })
                         : localizeUi("ui.chat.summarypopover.offForThisRoleplayChat")}
@@ -1844,9 +2075,43 @@ export function ChatSummaryPanel({
                       }}
                       className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
                     />
-                    <span>{localizeUi("ui.chat.summarypopover.userMessages")}</span>
+                    <span>{localizeUi("ui.chat.summarypopover.intervalMessages")}</span>
                   </span>
                 </label>
+                <div className="rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+                  <label className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{localizeUi("ui.chat.summarypopover.readBehind")}</span>
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={SUMMARY_READ_BEHIND.MIN}
+                        max={SUMMARY_READ_BEHIND.MAX}
+                        value={readBehindDraft}
+                        disabled={!automaticSummariesOn}
+                        onFocus={() => {
+                          readBehindFocused.current = true;
+                        }}
+                        onChange={(event) => {
+                          setReadBehindDraft(event.target.value);
+                        }}
+                        onBlur={() => {
+                          readBehindFocused.current = false;
+                          persistSummaryReadBehind(readBehindDraft);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.currentTarget.blur();
+                          }
+                        }}
+                        className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                      <span>{localizeUi("ui.chat.summarypopover.readBehindReplies")}</span>
+                    </span>
+                  </label>
+                  <p className="mt-1 text-[0.625rem] leading-snug">
+                    {localizeUi("ui.chat.summarypopover.readBehindHelp")}
+                  </p>
+                </div>
 
                 {import.meta.env.VITE_MARINARA_LITE !== "true" && (
                   <div className="space-y-1.5 border-t border-[var(--border)]/70 pt-1">
@@ -1871,6 +2136,9 @@ export function ChatSummaryPanel({
                         }
                       />
                     </div>
+                    {semanticSummaryRetrievalEnabled && !advancedMemoryEnabled && (
+                      <SummaryVectorStatus chatId={chatId} entries={summaryEntries ?? EMPTY_SUMMARY_ENTRIES} />
+                    )}
                     {advancedMemoryEnabled && (
                       <div
                         role="status"
@@ -2178,36 +2446,161 @@ export function ChatSummaryPanel({
                 aria-label={localizeUi("ui.chat.summarypopover.summaryConnection_febe5c4")}
               />
             </fieldset>
-            <label className="space-y-1">
-              <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
-                {localizeUi("ui.chat.summarypopover.maximumOutputSize")}
-              </span>
-              <input
-                type="number"
-                min={CHAT_SUMMARY_OUTPUT_TOKENS.MIN}
-                max={CHAT_SUMMARY_OUTPUT_TOKENS.MAX}
-                step={1}
-                value={summaryMaxTokensDraft}
-                onFocus={() => {
-                  summaryMaxTokensFocused.current = true;
-                }}
-                onChange={(event) => {
-                  setSummaryMaxTokensDraft(event.target.value);
-                }}
-                onBlur={() => {
-                  summaryMaxTokensFocused.current = false;
-                  void persistSummaryMaxTokens(summaryMaxTokensDraft).catch(() => undefined);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.currentTarget.blur();
+            <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.maximumOutputSize")}
+                </span>
+                <input
+                  type="number"
+                  min={CHAT_SUMMARY_OUTPUT_TOKENS.MIN}
+                  max={CHAT_SUMMARY_OUTPUT_TOKENS.MAX}
+                  step={1}
+                  value={summaryMaxTokensDraft}
+                  onFocus={() => {
+                    summaryMaxTokensFocused.current = true;
+                  }}
+                  onChange={(event) => {
+                    setSummaryMaxTokensDraft(event.target.value);
+                  }}
+                  onBlur={() => {
+                    summaryMaxTokensFocused.current = false;
+                    void persistSummaryMaxTokens(summaryMaxTokensDraft).catch(() => undefined);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  disabled={updateMeta.isPending}
+                  className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
+                />
+              </label>
+
+              <div className="space-y-1">
+                <label className="block space-y-1">
+                  <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
+                    {localizeUi("ui.chat.summarypopover.previousSummaries")}
+                  </span>
+                  <DraftNumberInput
+                    value={effectivePreviousSummaryCount}
+                    min={CHAT_SUMMARY_PREVIOUS_COUNT.MIN}
+                    max={CHAT_SUMMARY_PREVIOUS_COUNT.MAX}
+                    disabled={updateMeta.isPending || promptSettingsSaveLocked || !globalPromptSettingsReady}
+                    onCommit={(next) => {
+                      if (next === effectivePreviousSummaryCount) return;
+                      updateMeta.mutate({ id: chatId, summaryPreviousCount: next });
+                    }}
+                    aria-label={localizeUi("ui.chat.summarypopover.previousSummaries")}
+                    className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </label>
+                <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.previousSummariesHelp")}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {hasChatPreviousSummaryOverride ? (
+                    <>
+                      <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleSavePreviousSummaryCountAsDefault(effectivePreviousSummaryCount)}
+                        disabled={promptSettingsSaveLocked || updateMeta.isPending || !globalPromptSettingsReady}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesSaveAsDefault")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeta.mutate({ id: chatId, summaryPreviousCount: null })}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesReset", {
+                          count: globalPreviousSummaryCount,
+                        })}
+                      </button>
+                    </>
+                  ) : (
+                    <span>
+                      {localizeUi("ui.chat.summarypopover.previousSummariesUsingDefault", {
+                        count: globalPreviousSummaryCount,
+                      })}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5" data-summary-context-sources>
+                <p className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.contextSources")}
+                </p>
+                <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.summarypopover.contextSourcesHelp")}
+                </p>
+                <AgentSourceChoiceRow<AgentCardContextMode>
+                  label={localizeUi("ui.agents.agenteditor.contextSource.characters.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesCharacters")}
+                  value={effectiveContextSources.characters}
+                  options={cardSourceModeOptions}
+                  onChange={(mode) => setChatContextSources({ characters: mode })}
+                />
+                <AgentSourceChoiceRow<AgentCardContextMode>
+                  label={localizeUi("ui.agents.agenteditor.contextSource.persona.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesPersona")}
+                  value={effectiveContextSources.persona}
+                  options={cardSourceModeOptions}
+                  onChange={(mode) => setChatContextSources({ persona: mode })}
+                />
+                <TrackerDataSourceRow
+                  label={localizeUi("ui.agents.agenteditor.contextSource.trackerData.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesTrackerData")}
+                  enabled={effectiveContextSources.trackerData}
+                  sections={effectiveContextSources.trackerDataSections}
+                  onChange={(enabled, sections) =>
+                    setChatContextSources({ trackerData: enabled, trackerDataSections: sections })
                   }
-                }}
-                disabled={updateMeta.isPending}
-                className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
-              />
-            </label>
+                />
+                <EditorSwitchRow
+                  label={localizeUi("ui.chat.summarypopover.contextSourcesLorebookEntriesLabel")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesLorebookEntries")}
+                  checked={effectiveContextSources.lorebookEntries}
+                  onChange={(checked) => setChatContextSources({ lorebookEntries: checked })}
+                />
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.contextSource.authorNotes.label")}
+                  description={localizeUi("ui.chat.summarypopover.contextSourcesAuthorNotes")}
+                  checked={effectiveContextSources.authorNotes}
+                  onChange={(checked) => setChatContextSources({ authorNotes: checked })}
+                />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {hasChatContextSourcesOverride ? (
+                    <>
+                      <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveContextSourcesAsDefault(effectiveContextSources)}
+                        disabled={promptSettingsSaveLocked || updateMeta.isPending || !globalPromptSettingsReady}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.previousSummariesSaveAsDefault")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeta.mutate({ id: chatId, summaryContextSources: null })}
+                        disabled={updateMeta.isPending || promptSettingsSaveLocked}
+                        className="min-h-11 rounded px-1 font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
+                      >
+                        {localizeUi("ui.chat.summarypopover.contextSourcesReset")}
+                      </button>
+                    </>
+                  ) : (
+                    <span>{localizeUi("ui.chat.summarypopover.contextSourcesUsingDefault")}</span>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3089,7 +3482,7 @@ interface SummaryEntryEditorProps {
 function SummaryEntryEditor({ entry, textareaRef, mutationPending, onCancel, onSave }: SummaryEntryEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [draft, setDraft] = useState(() => ({ ...entry }));
-  // Only the title and text are edited here; what the entry covers comes from the panel (a new one follows its scope).
+  // Only the title, timeframe and text are edited here; what the entry covers comes from the panel (a new one follows its scope).
   const metaLine = getSummaryEntryMetaLine(entry, localizeUi);
   return (
     <div className="space-y-2">
@@ -3107,6 +3500,14 @@ function SummaryEntryEditor({ entry, textareaRef, mutationPending, onCancel, onS
         maxLength={120}
         placeholder={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
         className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+      />
+      <input
+        value={draft.timeframe ?? ""}
+        onChange={(event) => setDraft((current) => ({ ...current, timeframe: event.target.value }))}
+        maxLength={CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH}
+        placeholder={localizeUi("ui.chat.summaryentryeditor.timeframePlaceholder")}
+        aria-label={localizeUi("ui.chat.summaryentryeditor.timeframe")}
+        className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
       />
       <MacroTextarea
         textareaRef={textareaRef}

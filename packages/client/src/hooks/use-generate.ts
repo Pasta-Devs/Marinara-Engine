@@ -714,7 +714,7 @@ function createGenerationSubmissionId(): string {
   }
   return `submission-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
@@ -1381,8 +1381,10 @@ export function useGenerate() {
         return false;
       }
 
-      // Create an AbortController so the stop button can cancel this generation.
+      // Create an AbortController so the stop button can cancel this generation. Its stopId exists before the controller
+      // is published, so a Stop pressed while the request is still being prepared names it too (#10955).
       const abortController = new AbortController();
+      const stopId = generationStopId(abortController);
       const agentProcessingRunId = `generation:${Date.now()}:${Math.random().toString(36).slice(2)}`;
       const pendingAttachments = params.attachments ?? [];
       const submittedUserTurn = hasVisibleUserMessagePayload(params.userMessage, pendingAttachments);
@@ -1402,6 +1404,8 @@ export function useGenerate() {
       useChatStore.getState().setAbortController(params.chatId, abortController);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
+      // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
+      setRegenerateMessageId(params.regenerateMessageId ?? null, params.chatId);
 
       // Helper: returns true when this generation's chat is the one the user is viewing.
       // Used to guard global UI state updates (typing indicator, delayed info, stream
@@ -1434,7 +1438,6 @@ export function useGenerate() {
         if (agentState.mariChipsChatId === params.chatId) clearMariChips();
         if (agentState.mariPlanChatId === params.chatId) clearMariPlan();
         clearFailedAgentTypes(params.chatId);
-        setRegenerateMessageId(params.regenerateMessageId ?? null);
         const swipeSpeaker = getIndividualGroupSwipeSpeaker(qc, params.chatId, params.regenerateMessageId);
         if (swipeSpeaker) setStreamingCharacterId(swipeSpeaker);
       }
@@ -2045,6 +2048,7 @@ export function useGenerate() {
           {
             ...params,
             submissionId,
+            stopId,
             ...(currentBackground !== undefined ? { currentBackground } : {}),
             userStatus,
             userActivity,
@@ -2991,8 +2995,8 @@ export function useGenerate() {
                 clearStreamBuffer(params.chatId);
                 setStreamedMessageId(params.chatId, null);
                 useChatStore.getState().setAbortController(params.chatId, null);
+                setRegenerateMessageId(null, params.chatId);
                 if (isActiveChat()) {
-                  setRegenerateMessageId(null);
                   setStreamingCharacterId(null);
                   setTypingCharacterName(null);
                   setDelayedCharacterInfo(null);
@@ -3362,7 +3366,11 @@ export function useGenerate() {
                     qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
                   }
                 }
-              } else if (actionData.action === "influence_sent" || actionData.action === "influence_removed") {
+              } else if (
+                actionData.action === "influence_sent" ||
+                actionData.action === "influence_removed" ||
+                actionData.action === "dm_reply_posted"
+              ) {
                 // Now if the stream allows it (a video can keep it open), and again when it closes.
                 linkedChatRecordsChanged = true;
                 invalidateCurrentMessagesIfSafe();
@@ -3931,8 +3939,8 @@ export function useGenerate() {
           if (useChatStore.getState().streamingChatId === params.chatId) setStreaming(false);
           clearStreamBuffer(params.chatId);
           setStreamedMessageId(params.chatId, null);
+          setRegenerateMessageId(null, params.chatId);
           if (isActiveChat()) {
-            setRegenerateMessageId(null);
             setStreamingCharacterId(null);
             setTypingCharacterName(null);
             setDelayedCharacterInfo(null);
@@ -3964,21 +3972,21 @@ export function useGenerate() {
               title: replyNotificationTitle(chat?.mode ?? chatModeForGeneration, characterName),
               tag: `marinara-chat-${params.chatId}`,
             };
+            // A reply in the chain after your own message is a reply to you, not a message sent on its own (#10936).
+            const sentOnItsOwn = params.autonomous && params.autonomousIntentKey !== "exchange_after_user";
             notifyWhenReady(() => {
               const uiState = useUIStore.getState();
               void showLocalMessageNotification({
                 ...notification,
                 allowWhenFocused: uiState.notificationsWhenFocused,
-                enabled: params.autonomous
+                enabled: sentOnItsOwn
                   ? uiState.conversationBrowserNotifications
                   : uiState.generationBrowserNotifications,
               });
               showNativeMessageNotification({
                 ...notification,
                 allowWhenFocused: uiState.notificationsWhenFocused,
-                enabled: params.autonomous
-                  ? uiState.conversationMobileNotifications
-                  : uiState.generationMobileNotifications,
+                enabled: sentOnItsOwn ? uiState.conversationMobileNotifications : uiState.generationMobileNotifications,
               });
             });
           }

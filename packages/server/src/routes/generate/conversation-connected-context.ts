@@ -1,14 +1,21 @@
-import { getRoleplayStoryInfluence, type WrapFormat } from "@marinara-engine/shared";
+import type { WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
-import { parseExtra, parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
+import {
+  chatEventReaderOf,
+  chatInfoLookup,
+  formatChatEventLine,
+  roleplayEvents,
+} from "../../services/conversation/chat-events.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
-const isRoleplayStoryInfluenceRow = (message: { extra?: unknown }) =>
-  getRoleplayStoryInfluence(parseExtra(message.extra)) !== null;
+/** How many of the Roleplay's latest events the Conversation reads. */
+const CONNECTED_ROLEPLAY_EVENTS = 20;
 
 type ConnectedChatRow = {
   id: string;
@@ -63,10 +70,21 @@ function sceneDetailsLine(state: ReturnType<typeof parseGameStateRow> | null, sa
   return details.length > 0 ? details.join(" | ") : null;
 }
 
+function parseCharacterIdList(value: unknown): string[] {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
   connectedChatId: unknown;
+  /** `private`: a "DM with X" chat reading the Roleplay that opened it (#10961). Its texts are always in the story. */
+  storyKind?: "linked" | "private";
   conversationCommandsEnabled: boolean;
   chatMeta: Record<string, unknown>;
   personaName: string;
@@ -89,32 +107,38 @@ export async function resolveConversationConnectedChatContext(args: {
 
   if (connectedChat && connectedChat.mode === "roleplay") {
     const rpMessages = await args.chats.listMessages(connectedChat.id);
-    // The card for what this Conversation passed on is no Roleplay message; the Conversation already knows it.
-    const recentRp = rpMessages.filter((message) => !isRoleplayStoryInfluenceRow(message)).slice(-20);
 
-    const rpCharIds: string[] =
-      typeof connectedChat.characterIds === "string"
-        ? JSON.parse(connectedChat.characterIds as string)
-        : (connectedChat.characterIds as string[]);
-    const rpCharNames = new Map<string, string>();
-    for (const cid of rpCharIds) {
-      const row = await args.chars.getById(cid);
-      if (row) {
-        const d = JSON.parse(row.data as string);
-        rpCharNames.set(cid, d.name ?? "Unknown");
+    const rpCharIds = parseCharacterIdList(connectedChat.characterIds);
+    const rpCharNames = new Map<string, string | null>();
+    const characterName = async (cid: string) => {
+      if (!rpCharNames.has(cid)) {
+        const row = await args.chars.getById(cid);
+        const name = row ? parseJsonRecord(row.data).name : null;
+        rpCharNames.set(cid, typeof name === "string" && name.trim() ? name : null);
       }
-    }
+      return rpCharNames.get(cid) ?? null;
+    };
+    for (const cid of rpCharIds) await characterName(cid);
 
-    const recentMessageLines: string[] = [];
-    for (const m of recentRp) {
-      const speaker =
-        m.role === "user"
-          ? args.personaName
-          : m.characterId
-            ? (rpCharNames.get(m.characterId) ?? "Character")
-            : "Narrator";
-      recentMessageLines.push(`[${safe(speaker)}]: ${safe(String(m.content ?? "").slice(0, 500))}`);
-    }
+    // What happened there, as this chat may know it (#10961): narration with the texts it embeds, and the cards for
+    // what crossed between chats, for this chat's characters only. Rows hidden from the AI, or from any character in
+    // this Conversation (`/hide N Name`), stay out of its prompt.
+    const thisChat = args.chatId ? await args.chats.getById(args.chatId) : null;
+    const reader = await chatEventReaderOf(
+      { id: args.chatId ?? "", characterIds: thisChat?.characterIds },
+      characterName,
+    );
+    const events = await roleplayEvents(
+      rpMessages,
+      {
+        reader,
+        personaName: args.personaName,
+        characterName,
+        chatInfo: chatInfoLookup((id) => args.chats.getById(id)),
+      },
+      CONNECTED_ROLEPLAY_EVENTS,
+    );
+    const recentMessageLines = events.map((event) => formatChatEventLine(event, safe));
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected roleplay");
     // The Roleplay's World State as its tracker shows it: the visible swipe, then committed, then latest (#10811).
     // A linked Game already passed its scene; a linked Roleplay passed only messages.
@@ -141,13 +165,14 @@ export async function resolveConversationConnectedChatContext(args: {
         `Recent messages from that roleplay are provided so you can naturally reference or discuss events happening there.`,
       ];
       const inWorld =
-        !!args.chatId &&
-        roleplayLinkIsInWorld(connectedChat, {
-          id: args.chatId,
-          mode: "conversation",
-          connectedChatId: args.connectedChatId as string,
-          metadata: args.chatMeta,
-        });
+        args.storyKind === "private" ||
+        (!!args.chatId &&
+          roleplayLinkIsInWorld(connectedChat, {
+            id: args.chatId,
+            mode: "conversation",
+            connectedChatId: args.connectedChatId as string,
+            metadata: args.chatMeta,
+          }));
       if (connectedInfluenceCommandEnabled && inWorld) {
         // In-world (#10825): these texts are part of the story, so an influence passes on what the characters there
         // should know or do because of them, not out-of-character steering.
@@ -167,7 +192,7 @@ export async function resolveConversationConnectedChatContext(args: {
           ``,
           `If something said in THIS conversation should affect or influence the roleplay, you can create an influence tag:`,
           `<influence>description of what should happen or change in the roleplay based on this conversation</influence>`,
-          `Example: if the user says "tell ${safe(rpCharNames.values().next().value ?? "them")} to meet us at the tavern", you could respond normally AND include:`,
+          `Example: if the user says "tell ${safe(rpCharIds.map((cid) => rpCharNames.get(cid)).find(Boolean) ?? "them")} to meet us at the tavern", you could respond normally AND include:`,
           `<influence>The group discussed meeting at the tavern. ${safe(args.personaName)} wants everyone to head there.</influence>`,
           ``,
           `Influences are injected into the roleplay's context before the next generation. Use them sparingly; only when conversation content genuinely should cross over into the roleplay.`,

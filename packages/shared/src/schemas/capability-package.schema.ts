@@ -1733,7 +1733,18 @@ const capabilityPackageManifestBaseSchema = z
 // 1.861: a package's client script may compile and run WebAssembly (#10847): the page policy allows
 //        'wasm-unsafe-eval', and eval() and new Function() stay refused. A package that needs it declares
 //        1.861 so an older Engine, which refuses WebAssembly, does not install it. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 861 } as const);
+// 1.862: a ruleset's contest may be rolled against the target's own DC (#10600): `defenderDc` on a
+//        `combat.contests` entry (`base` plus the target's bonus on a save or a combat check), `onCriticalWin`
+//        and `onCriticalLoss` (conditions on the actor) in a fight that reads four results, `damage` on a
+//        contest's result, and a whole-number `value` on a condition a contest puts on. Not a soft seam: an
+//        Engine that cannot read them refuses the whole ruleset file, so a package that ships any declares
+//        1.862. No permission.
+// 1.863: ruleset bestiary creatures for the world map's wild encounters (#10929): a creature's `habitats`
+//        (the lands it lives in, as the Engine's world map names them) and `wild: false` (never met at
+//        random), and `combat.threat.wildLevels` (the party levels the land spans, from where a game starts
+//        to its harshest reaches). Not a soft seam: an Engine that cannot read them refuses the whole
+//        ruleset file, so a ruleset that uses them declares 1.863. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 863 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

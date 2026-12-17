@@ -458,14 +458,14 @@ try {
   {
     refused(
       document((doc) => doc.combat.contests.push({ ...treat, id: "both", defender: { checks: ["might"] } })),
-      /"defender" or a fixed "difficulty"/,
+      /"defender", a fixed "difficulty" or the target's own "defenderDc"/,
     );
     refused(
       document((doc) => {
         const { difficulty: _difficulty, ...none } = treat;
         doc.combat.contests.push({ ...none, id: "neither" });
       }),
-      /"defender" or a fixed "difficulty"/,
+      /"defender", a fixed "difficulty" or the target's own "defenderDc"/,
     );
     refused(
       document((doc) => doc.combat.contests.push({ ...treat, id: "odd", targetHolds: "bleeding" })),

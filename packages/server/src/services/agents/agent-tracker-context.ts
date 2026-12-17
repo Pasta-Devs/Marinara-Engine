@@ -133,7 +133,11 @@ export interface TrackerContextAgent {
 export function resolveAgentTrackerSections(agent: TrackerContextAgent): TrackerContextSections {
   if (!getAgentContextSources(agent).trackerData) return new Set();
   if (isBuiltInTrackerAgentType(agent.type)) return new Set(TRACKER_CONTEXT_SECTIONS[agent.type]);
-  const picked = getAgentTrackerDataSections(agent.settings);
+  return trackerSectionsForPicked(getAgentTrackerDataSections(agent.settings));
+}
+
+/** The sections a Tracker Data section picker chose, or All sections when it chose none (null). */
+export function trackerSectionsForPicked(picked: readonly AgentTrackerDataSection[] | null): TrackerContextSections {
   return new Set(picked ?? ALL_SECTIONS_CONTEXT);
 }
 

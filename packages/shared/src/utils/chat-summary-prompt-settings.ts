@@ -1,4 +1,5 @@
-import type { ChatSummaryPromptSettings, ChatSummaryPromptTemplate } from "../types/chat.js";
+import type { ChatSummaryContextSources, ChatSummaryPromptSettings, ChatSummaryPromptTemplate } from "../types/chat.js";
+import { AGENT_TRACKER_DATA_SECTIONS, type AgentCardContextMode } from "../types/agent.js";
 import { SCENE_SUMMARY_MAX_WORDS, type SceneSummaryPromptSettings } from "../types/scene.js";
 import {
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
@@ -50,10 +51,79 @@ function normalizeActiveTemplateId(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+export const CHAT_SUMMARY_PREVIOUS_COUNT = {
+  MIN: 0,
+  MAX: 20,
+  DEFAULT: 3,
+} as const;
+
+export function clampChatSummaryPreviousCount(value: unknown): number {
+  if (typeof value !== "number" && typeof value !== "string") return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  if (typeof value === "string" && !value.trim()) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT;
+  return Math.max(CHAT_SUMMARY_PREVIOUS_COUNT.MIN, Math.min(CHAT_SUMMARY_PREVIOUS_COUNT.MAX, Math.trunc(parsed)));
+}
+
+/** Characters and Persona at Public Face; the rest stays off until chosen. */
+export const DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES: Readonly<ChatSummaryContextSources> = Object.freeze({
+  characters: "publicFace",
+  persona: "publicFace",
+  trackerData: false,
+  trackerDataSections: null,
+  lorebookEntries: false,
+  authorNotes: false,
+});
+
+const CARD_CONTEXT_MODES: readonly AgentCardContextMode[] = ["off", "full", "publicFace"];
+
+/** A saved Context Sources value, with defaults for anything missing or unknown. */
+export function normalizeChatSummaryContextSources(value: unknown): ChatSummaryContextSources {
+  const record = parseSettingsRecord(value) ?? {};
+  const defaults = DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES;
+  const cardMode = (raw: unknown, fallback: AgentCardContextMode) =>
+    CARD_CONTEXT_MODES.includes(raw as AgentCardContextMode) ? (raw as AgentCardContextMode) : fallback;
+  const flag = (raw: unknown, fallback: boolean) => (typeof raw === "boolean" ? raw : fallback);
+  const picked = Array.isArray(record.trackerDataSections)
+    ? AGENT_TRACKER_DATA_SECTIONS.filter((section) => (record.trackerDataSections as unknown[]).includes(section))
+    : [];
+  return {
+    characters: cardMode(record.characters, defaults.characters),
+    persona: cardMode(record.persona, defaults.persona),
+    trackerData: flag(record.trackerData, defaults.trackerData),
+    trackerDataSections: picked.length > 0 ? picked : null,
+    lorebookEntries: flag(record.lorebookEntries, defaults.lorebookEntries),
+    authorNotes: flag(record.authorNotes, defaults.authorNotes),
+  };
+}
+
+/** The Context Sources a summary request uses: a per-chat override (`summaryContextSources`) wins over the default. */
+export function resolveEffectiveChatSummaryContextSources(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): ChatSummaryContextSources {
+  const override = chatMetadata.summaryContextSources;
+  if (override && typeof override === "object" && !Array.isArray(override)) {
+    return normalizeChatSummaryContextSources(override);
+  }
+  return (
+    normalizeChatSummaryPromptSettings(globalSettingsValue).contextSources ?? {
+      ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES,
+    }
+  );
+}
+
 export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryPromptSettings {
   const record = parseSettingsRecord(value);
   if (!record) {
-    return { templates: [], activeTemplateId: null, combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT };
+    return {
+      templates: [],
+      activeTemplateId: null,
+      combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+      previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+      includeSummaryHeaders: false,
+      contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
+    };
   }
 
   const templates = normalizeTemplates(record.templates);
@@ -70,7 +140,38 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
         templates.some((template) => template.id === activeTemplateId))
         ? activeTemplateId
         : null,
+    previousSummaryCount: clampChatSummaryPreviousCount(record.previousSummaryCount),
+    includeSummaryHeaders: record.includeSummaryHeaders === true,
+    contextSources: normalizeChatSummaryContextSources(record.contextSources),
   };
+}
+
+/**
+ * Whether the reply prompt gives summaries headers and the present message range: a per-chat override
+ * (`chatMetadata.summaryIncludeHeaders`) wins over the global default.
+ */
+export function resolveEffectiveChatSummaryIncludeHeaders(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): boolean {
+  const override = chatMetadata.summaryIncludeHeaders;
+  if (typeof override === "boolean") return override;
+  return normalizeChatSummaryPromptSettings(globalSettingsValue).includeSummaryHeaders === true;
+}
+
+/**
+ * Effective number of preceding enabled summaries sent to the summary model:
+ * a finite per-chat override (`chatMetadata.summaryPreviousCount`) wins over the global default.
+ */
+export function resolveEffectiveChatSummaryPreviousCount(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): number {
+  const override = chatMetadata.summaryPreviousCount;
+  if (typeof override === "number" && Number.isFinite(override)) {
+    return clampChatSummaryPreviousCount(override);
+  }
+  return clampChatSummaryPreviousCount(normalizeChatSummaryPromptSettings(globalSettingsValue).previousSummaryCount);
 }
 
 export function normalizeSceneSummaryPromptSettings(value: unknown): SceneSummaryPromptSettings {

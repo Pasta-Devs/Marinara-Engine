@@ -720,6 +720,9 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     await expect(editPrompt).toHaveValue("Fifth stack version");
     await screenshot(page, info, "stack-regeneration-controls");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    // The deletes and the regeneration above leave their toasts up for a few seconds. On a phone they can sit over the
+    // viewer's Close, and Sonner holds a toast while the pointer is on it, so a click there retries until the timeout.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Close image", exact: true }).click();
     await expect(drawer.getByRole("button", { name: "Open gallery image", exact: true })).toHaveCount(2);
   } finally {

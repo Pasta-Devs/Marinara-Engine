@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
 import {
   DEFAULT_COMPOSER_MENU_PINS,
@@ -4512,6 +4513,8 @@ export const useUIStore = create<UIState>()(
           })),
         // Swipe-menu choices intentionally survive appearance resets; only their toggles change them.
         resetAppearanceSettings: () => {
+          // Dialog sizes live in their own store (#10904).
+          useModalSizesStore.getState().clearModalSizes();
           // #10004: like Mari, a floating panel goes back into the sidebar; an open one stays on screen there.
           const openFloats = FLOAT_PANEL_IDS.filter(
             (id) => selectPanelFloat(get(), id).presentation === "float" && selectPanelFloatOpen(get(), id),

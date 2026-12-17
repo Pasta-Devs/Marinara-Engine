@@ -984,3 +984,69 @@ test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval co
     await request.delete(`/api/chats/${id}?force=true`);
   }
 });
+
+test("previous summaries setting supports per-chat override, reset, and saving as global default", async ({
+  page,
+  request,
+}, info) => {
+  test.skip(info.project.name === "mobile-webkit", "Desktop and mobile Chromium cover the previous-summaries control.");
+  const priorGlobalResp = await request.get("/api/app-settings/chat-summary-prompts");
+  const priorGlobalValue = priorGlobalResp.ok() ? ((await priorGlobalResp.json()).value ?? "") : "";
+  const created = await request.post("/api/chats", { data: { name: "Previous summaries #10902", mode: "roleplay" } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    await request.put("/api/app-settings/chat-summary-prompts", {
+      data: { value: JSON.stringify({ templates: [], activeTemplateId: null, previousSummaryCount: 3 }) },
+    });
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id, version },
+    );
+    await page.goto("/");
+    const panel = await openChatSettingsTool(page, "chat-summary");
+
+    const prevInput = panel.getByRole("textbox", { name: "Previous summaries", exact: true });
+    await expect(prevInput).toBeVisible();
+    await expect(prevInput).toHaveValue("3");
+    await expect(panel.getByText("Using global default (3)", { exact: true })).toBeVisible();
+
+    // Editing sets a per-chat override.
+    await prevInput.fill("6");
+    await prevInput.blur();
+    await expect(panel.getByText("This chat only", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => (await (await request.get(`/api/chats/${id}`)).json()).metadata.summaryPreviousCount)
+      .toBe(6);
+
+    // Reset returns to the global default.
+    await panel.getByRole("button", { name: "Reset (3)", exact: true }).click();
+    await expect(prevInput).toHaveValue("3");
+    await expect(panel.getByText("Using global default (3)", { exact: true })).toBeVisible();
+
+    // Editing again and saving as default promotes the count globally and clears the chat override.
+    await prevInput.fill("5");
+    await prevInput.blur();
+    await panel.getByRole("button", { name: "Save as default", exact: true }).click();
+    await expect(panel.getByText("Using global default (5)", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const resp = await request.get("/api/app-settings/chat-summary-prompts");
+        return JSON.parse((await resp.json()).value).previousSummaryCount;
+      })
+      .toBe(5);
+  } finally {
+    await request.put("/api/app-settings/chat-summary-prompts", { data: { value: priorGlobalValue } });
+    await request.delete(`/api/chats/${id}?force=true`);
+  }
+});

@@ -317,6 +317,7 @@ export async function adminRoutes(app: FastifyInstance) {
       await runDelete("ooc_influences", () => db.delete(schema.oocInfluences).run());
       await runDelete("memory_chunks", () => db.delete(schema.memoryChunks).run());
       await runDelete("chat_summary_entries", () => db.delete(schema.chatSummaryEntries).run());
+      await runDelete("chat_summary_embeddings", () => db.delete(schema.chatSummaryEmbeddings).run());
       await runDelete("messages", () => db.delete(schema.messages).run());
       await runDelete("agent_runs", () => db.delete(schema.agentRuns).run());
       await runDelete("agent_memory", () => db.delete(schema.agentMemory).run());

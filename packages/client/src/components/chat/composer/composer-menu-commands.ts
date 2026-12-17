@@ -28,6 +28,7 @@ import {
   ScanSearch,
   Send,
   Shuffle,
+  Smartphone,
   Video,
   type LucideIcon,
 } from "lucide-react";
@@ -283,6 +284,15 @@ export const COMPOSER_MENU_ROWS: Record<ComposerMenuMode, readonly ComposerMenuC
       icon: MessageSquareQuote,
       labelKey: "chat.input.menu.commands.as.label",
       hintKey: "chat.input.menu.commands.as.hint",
+    },
+    {
+      id: "dm",
+      command: "dm",
+      section: "chat",
+      action: "form",
+      icon: Smartphone,
+      labelKey: "chat.input.menu.commands.dm.label",
+      hintKey: "chat.input.menu.commands.dm.hint",
     },
     SCENE_ROW,
     MESSAGES_ROW,

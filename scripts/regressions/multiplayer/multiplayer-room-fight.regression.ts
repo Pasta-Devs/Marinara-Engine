@@ -170,6 +170,64 @@ const view = (ruleset: Record<string, unknown>, extra: Record<string, unknown> =
             outcome: "hit",
           },
         },
+        {
+          seq: 5,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:trip",
+            label: "Trip",
+            attacker: { check: "might", rolls: [14], modifier: 7, total: 21 },
+            defender: { check: "", rolls: [], modifier: 15, total: 15 },
+            difficulty: 15,
+            against: { kind: "save", id: "dex_save" },
+            band: "success",
+            winner: "actor",
+          },
+        },
+        {
+          seq: 6,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:grab",
+            label: "Grab",
+            attacker: { check: "might", rolls: [14], modifier: 7, total: 21 },
+            defender: { check: "might", rolls: [3], modifier: 2, total: 5 },
+            winner: "actor",
+          },
+        },
+        {
+          seq: 7,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:heave",
+            label: "Heave",
+            attacker: { check: "might", rolls: [18], modifier: 7, total: 25 },
+            defender: { check: "", rolls: [], modifier: 15, total: 15 },
+            difficulty: 15,
+            band: "critical_success",
+            winner: "actor",
+          },
+        },
+        {
+          seq: 8,
+          event: {
+            type: "contest",
+            actorId: "corwin",
+            targetId: "hound",
+            optionId: "contest:brace",
+            label: "Brace",
+            attacker: { check: "might", rolls: [18], modifier: 7, total: 25 },
+            defender: { check: "", rolls: [], modifier: 30, total: 30 },
+            difficulty: 30,
+            winner: "target",
+          },
+        },
         { seq: 4, event: { type: "reasoning", actorId: "hound", reasons: [] } },
       ],
       adjustments: [],
@@ -231,7 +289,13 @@ try {
       'each Ready names what it readies and for when, never ten bare "ready" buttons',
     );
     assert.equal(fight.waitingOn, null);
-    assert.deepEqual(fight.log, ["Round 2", "Corwin's turn", "Cinder Hound uses Bite on Corwin: 16 against 14, hit"]);
+    assert.deepEqual(fight.log, [
+      "Round 2",
+      "Corwin's turn",
+      "Cinder Hound uses Bite on Corwin: 16 against 14, hit",
+      "Corwin tries Trip on Cinder Hound: 21 against dex_save DC 15, success",
+      "Corwin tries Heave on Cinder Hound: 25 against DC 15, critical_success",
+    ]);
 
     // A condition that holds a number is named with it, and one held as high already has not ended.
     const scared = (reason: string, points: number, under?: number) => ({

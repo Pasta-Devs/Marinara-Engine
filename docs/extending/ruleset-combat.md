@@ -693,6 +693,8 @@ An attack event names the band the result settled in, and the combat log prints 
 
 A save event names the band its roll landed in. When a Legendary Resistance turns a failed save into a success, the save event keeps its rolled band, and a Legendary Resistance line follows it in the log.
 
+Contests read the same bands. A contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads its margin over that number with these bands: a critical success can do more than a success, and a critical failure can put a condition on the one acting. See [Rolled against the target's own DC](#rolled-against-the-targets-own-dc).
+
 This is the 2e Remaster rules' degrees of success, with a natural 20 or a natural 1 moving the result one band:
 
 ```json
@@ -1456,6 +1458,32 @@ Then either is held to its tier:
 
 Your own bestiary is never clamped. It is data you wrote, so the Engine takes it as written.
 
+#### Creatures met in the wild
+
+Capability API 1.863 adds three keys for wild encounters on a game's world map, where the party meets
+the land's creatures at random on the roads and in the wild. The Engine checks these keys when it
+imports your ruleset. The wild encounters that read them are not in this version yet, so for now the
+keys only make your bestiary ready for them. A ruleset that uses any of them declares 1.863.
+
+The world map gives every stretch of land a danger level from 1 to 30: low where a game starts, higher
+towards its harsh, far reaches. `combat.threat.wildLevels` says which of your party levels that span
+covers, as `[lowest, highest]`. A 5e ruleset would write `[1, 20]`. Without it, the Engine will use the
+lowest and highest `byLevel` of your encounter budget, or 1 to 20 if you have no budget.
+
+Each creature may say where it lives:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+The lands are `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`,
+`underground` and `urban`. A creature with `habitats` will be met only on that land. A creature
+without them will be met wherever nothing that names the land lives.
+
+Write `"wild": false` on a creature that should never be met at random, such as a set-piece villain or
+a shape a spell turns someone into. A creature with `legendaryResistance`, `lairInitiative` or
+`signaturePoints` counts as a boss and is never met at random either.
+
 ### Positions: a fight on a board
 
 A fight is theatre of the mind until your block says what one cell of a board is worth. Declare
@@ -1808,7 +1836,8 @@ shape, so a ruleset says each of them as data:
     short of anything solid, anybody standing, the board's edge and a corner too tight to squeeze
     through. It is forced: it spends none of their movement and nobody strikes at it. A fight with
     no board moves nobody.
-    Losing does nothing, which is what a failed grab is.
+    Losing does nothing, which is what a failed grab is. A critical failure can do something in a
+    fight with four results: see Rolled against the target's own DC, below.
 - **`from: { "holding": "held" }`** makes a contest aim only at whoever put that condition on the
   actor, and puts it on the menu only while it holds: that is how breaking free is said.
 - **`reach`**, in your distance unit, is how far it reaches; the next cell when you leave it out.
@@ -1824,6 +1853,66 @@ shape, so a ruleset says each of them as data:
 - An opponent a Game Master invents has its checks held to its tier, as its chance to hit is.
 
 Contests are Capability API 1.43 for a packaged ruleset.
+
+#### Rolled against the target's own DC
+
+In some systems the target of a trip or a threat rolls nothing. The one acting makes a check against a number built from the target's own save or check, and the check has four possible results. Write `defenderDc` in place of `defender` or `difficulty`. In a fight that reads four results, say what a critical success does with `onCriticalWin` and what a critical failure does with `onCriticalLoss`. Every key in this part needs Capability API 1.862, `value` and `damage` included.
+
+This example is a trip and a threat in the 2e style. The sheet has the saves `reflex` and `will`, `combat.checks` has `athletics` and `intimidation`, `frightened` is a condition with a `value`, the fight reads four results as in [Four degrees of success](#four-degrees-of-success), and `combat.distance` is set, since Demoralize's `reach` needs it:
+
+```json
+"contests": [
+  {
+    "id": "trip",
+    "label": "Trip",
+    "budget": "action",
+    "strike": true,
+    "attacker": { "checks": ["athletics"] },
+    "defenderDc": { "save": "reflex" },
+    "onWin": { "applies": [{ "condition": "prone" }] },
+    "onCriticalWin": {
+      "applies": [{ "condition": "prone" }],
+      "damage": { "dice": "1d6", "type": "bludgeoning" }
+    },
+    "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+  },
+  {
+    "id": "demoralize",
+    "label": "Demoralize",
+    "budget": "action",
+    "reach": 30,
+    "attacker": { "checks": ["intimidation"] },
+    "defenderDc": { "save": "will" },
+    "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+    "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+  }
+]
+```
+
+The DC is 10 plus the target's bonus on that save. A fighter with Athletics +7 trips a target with Reflex +5, so the DC is 15:
+
+| Die | Total | Result           | What happens                                     |
+| --- | ----- | ---------------- | ------------------------------------------------ |
+| 18  | 25    | Critical success | The target falls prone and takes 1d6 bludgeoning |
+| 8   | 15    | Success          | The target falls prone                           |
+| 7   | 14    | Failure          | Nothing                                          |
+| 1   | 8     | Critical failure | The fighter falls prone                          |
+
+The total of 8 misses by 7, which is a failure, and the natural 1 moves it down one band. Trip is a `strike` contest, so a second attack in the same turn takes the -5 of `multipleAttack`: a die of 8 on the second attack totals 10, a failure. The log prints the roll and the band: "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
+
+- **`defenderDc`** is `{ "save": <save id> }` or `{ "check": <id in combat.checks> }`, with an optional `base` from 0 to 100 (10 when left out). The DC is `base` plus the target's number for that save or check at the moment of the contest. A target with no number for it counts 0.
+- **What the DC counts.** The target's condition modifiers to that save or check count, flat numbers and values read off its sheet with `add`, and modifiers of one kind count as in [Numbers of one kind](#numbers-of-one-kind). Nothing that belongs to a roll counts, because the target makes none: dice added to a roll, advantage or disadvantage, a bonus held back for after a roll, cover, and failing a save without rolling.
+- **One of three.** A contest names one of `defender`, `difficulty` and `defenderDc`. `defenderDc` is refused in a `dice-pool` or `symbol-pool` fight, which has no total to meet it with, and on a contest with `pulls` or `from`, which is rolled against its hold's escape DC.
+- **In a fight with two results**, the actor wins on a total that meets the DC, as with `difficulty`. `ties` does not apply.
+- **In a fight with four results** (`attackRoll.outcomes` set to `"resolution"`), a contest with `defenderDc`, `onCriticalWin` or `onCriticalLoss` reads the bands of `resolution.outcomes` by its margin over the DC, a natural 20 or 1 included. Both success bands win, and both failure bands lose. A `difficulty` contest with none of these keys is won or lost as before, with no band.
+- **`onCriticalWin`** takes the same keys as `onWin` and does them in place of `onWin` on a critical success. Without it, a critical success does what `onWin` says.
+- **`onCriticalLoss`** is `{ "appliesToActor": [...] }`: one to eight conditions, each `{ "condition", "rounds", "value" }` with only `condition` required, put on the one acting on a critical failure, with them as the source. A plain failure does nothing.
+- **Where the critical keys work.** `onCriticalWin` and `onCriticalLoss` need a fight with four results and a contest rolled against `defenderDc` or `difficulty`. They are refused in a fight with two results, on a contest with `defender`, where the target rolls, and on a contest with `pulls` or `from`.
+- **After the roll.** The band is read once every change after the roll is in, such as a held-back bonus added or a die taken off. A rescue that sets a failed result to a success gives a plain success, never a critical one. A held-back bonus and a die counted as a 20 move the total like any other change, so either can reach a critical success.
+- **`value`** on an `applies` entry of `onWin`, `onCriticalWin` or `appliesToActor` puts the condition on at that number, as an action's `applies` does (see [Conditions with a value](#conditions-with-a-value)). The condition must declare a `value`, and the number must not be above its `max`. A `both.applies` entry may be written `{ "condition": "frightened", "value": 2 }` as well, with no `rounds`. A bare id still works there.
+- **`damage`** on `onWin` or `onCriticalWin` is `{ "dice", "flat", "type" }`, with dice, a flat amount or both. When the block lists `combat.damageTypes`, `type` must be one of them. The target takes it as one plain amount, after the result's conditions and push. What the target resists, is weak to or is immune to counts. It is not a hit: it opens no `hit` moment, sets off no rider and is never doubled on a critical.
+- **On the menu** the contest shows one chance to win: a success and a critical success together. An opponent the Engine plays weighs all four results: the damage, what each success puts on, and what a critical failure would put on the opponent itself.
+- **The log** names the save or check the contest was rolled against and its DC. In a fight with four results it also names the band, with the label your ruleset gives it.
 
 ### Later attacks and actions that cost more
 

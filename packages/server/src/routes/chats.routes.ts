@@ -17,7 +17,8 @@ import {
 } from "../services/conversation/influence-lifecycle.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
-import { logger } from "../lib/logger.js";
+import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { sleep } from "../utils/sleep.js";
 import { prepareJsonResponse } from "../middleware/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -42,6 +43,7 @@ import {
   createMessageSchema,
   appendChatSummaryEntryToMetadata,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  clampChatSummaryPreviousCount,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
   createChatSummaryEntry,
@@ -54,7 +56,13 @@ import {
   reassignMessagePersonaSchema,
   nameToXmlTag,
   normalizeChatSummaryEntries,
+  normalizeSummaryReadBehind,
+  normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
+  resolveEffectiveChatSummaryIncludeHeaders,
+  normalizeChatSummaryContextSources,
+  resolveEffectiveChatSummaryContextSources,
+  resolveEffectiveChatSummaryPreviousCount,
   type AdvancedMemoryReceipt,
   resolveMacros,
   summariesPatchSchema,
@@ -80,6 +88,7 @@ import {
   readGameInventoryTurn,
   rulesetLiveStatesSchema,
   applyContextMessageLimitWithPins,
+  steppedLimitFloor,
   isMessagePinnedToContext,
   normalizeMessageMarkPatch,
   normalizeGroupChatMode,
@@ -132,6 +141,7 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createChatsStorage,
+  exclusiveMemoryRecallPatch,
   InvalidMessageCursorError,
   RoleplayInterruptionConflictError,
   readRoleplayInterruption,
@@ -198,6 +208,12 @@ import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party
 import type { Journal } from "../services/game/journal.service.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import { filterRelevantLorebooks, processLorebooks } from "../services/lorebook/index.js";
+import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  isOutletConditionOperand,
+} from "../services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../services/generation/conversation-context-macros.js";
 import { injectAtDepth } from "../services/lorebook/prompt-injector.js";
 import {
   resolveChatSummaryConnection,
@@ -206,7 +222,26 @@ import {
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
-import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
+import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
+import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
+import { hostsLiveRoom } from "../services/multiplayer/generation-policy.js";
+import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
+import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
+import {
+  embedSummaryDocuments,
+  rememberSummaryDocumentEmbeddings,
+  summaryEmbeddingTextHash,
+} from "../services/generation/summary-document-embeddings.js";
+import {
+  isSummaryVectorAutosavePending,
+  summaryVectorContext,
+  summaryVectorsEligible,
+} from "../services/generation/summary-vector-autosave.js";
+import {
+  loadSummaryEmbeddings,
+  pruneSummaryEmbeddings,
+  saveSummaryEmbeddings,
+} from "../services/storage/summary-embeddings.storage.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -217,6 +252,7 @@ import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../servic
 import { newId } from "../utils/id-generator.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
+import { resolveBranchName } from "../services/chat-branch-name.js";
 import {
   isStoryTranscriptMessage,
   renderTranscriptHtml,
@@ -235,14 +271,18 @@ import { normalizeTimestampOverrides } from "../services/import/import-timestamp
 import {
   appendNonLeadingSystemMessagesToLastUser,
   capSummarizedHistory,
-  computeSummaryHideIds,
+  claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
+  planSummaryEntryHiding,
+  releaseSummaryHideOwnership,
   selectSummaryRangeMessages,
   selectRollingSummaryMessages,
   findTrackerContextInsertIndex,
   isManualTrackerCharacterId,
   parseExtra,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
+  buildRoleplaySummaryHistoryContext,
   resolveRoleplaySummaryTail,
   summaryHidingPatch,
   isMessageHiddenFromAI,
@@ -258,6 +298,7 @@ import {
   parseGameStateRow,
   readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
+  chatHistoryDropStep,
 } from "./generate/generate-route-utils.js";
 import {
   filterGameInternalAgentIds,
@@ -295,11 +336,27 @@ import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generat
 import {
   clampRoleplaySummaryMaxTokens,
   formatRoleplaySummaryChatLog,
+  formatSummaryEntryForPrompt,
   normalizeChatSummaryTitle,
   parseChatSummaryResult,
   resolveChatSummaryPrompt,
   resolveChatSummaryCombinePrompt,
+  resolveSummaryPromptWithMacros,
+  selectCombineSurroundingEntries,
+  selectPreviousSummaryEntries,
 } from "../services/generation/roleplay-summary-runtime.js";
+import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
+import {
+  PersonaDmError,
+  findPersonaDmPartners,
+  PERSONA_DM_MAX_LENGTH,
+  answersPersonaDmText,
+  isPersonaDmPairRow,
+  sendPersonaRoleplayDm,
+  syncPersonaDmReplyCard,
+} from "../services/generation/roleplay-dm-command-runtime.js";
+import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
+import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -637,6 +694,19 @@ export function pageChatList<T extends { updatedAt: string }>(
   let end = limit;
   while (end < older.length && older[end]!.updatedAt === older[end - 1]!.updatedAt) end++;
   return older.slice(0, end);
+}
+
+/**
+ * A combined summary's timeframe: the model's, else the first and last combined entries' ("Day 1 – Day 3"),
+ * in the order they were combined.
+ */
+function combinedTimeframe(parsed: string, entries: readonly ChatSummaryEntry[]): string {
+  if (parsed) return parsed;
+  const known = entries.map((entry) => entry.timeframe?.trim() ?? "").filter(Boolean);
+  if (known.length === 0) return "";
+  const first = known[0]!;
+  const last = known.at(-1)!;
+  return normalizeChatSummaryTimeframe(first === last ? first : `${first} – ${last}`);
 }
 
 type SummaryEntriesPatchBody =
@@ -1120,7 +1190,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   /**
    * Append a summary entry and recompile the prompt-facing summary without replacing concurrent metadata
    * changes. When the chat hides summarized messages, the entry's messages (minus the protected tail) are
-   * hidden first. Hiding and the entry write share the per-chat queue with deletion, so neither can
+   * hidden first, along with older summarized messages that have aged out of the tail since (their entries
+   * own those). Hiding and the entry write share the per-chat queue with deletion, so neither can
    * interleave between them, and a failed write unhides again. `req` is the summarizing route's request, whose
    * chat id keys that queue.
    */
@@ -1150,17 +1221,32 @@ export async function chatsRoutes(app: FastifyInstance) {
           legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
         }).some((existing) => existing.id === entry.id);
       if (alreadySaved) return withSummaryEntries(latestChat);
-      const eligibleToHide =
+      const plannedEntries = normalizeChatSummaryEntries(latestMeta.summaryEntries, {
+        legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
+      });
+      const hidePlan =
         latestMeta.hideSummarisedMessages === true
-          ? computeSummaryHideIds({
+          ? planSummaryEntryHiding({
               messages: latestMessages,
+              entries: plannedEntries,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
+              historyDropStep: chatHistoryDropStep(latestMeta),
             })
-          : [];
+          : null;
       checkAborted();
       hideMessageIds =
-        eligibleToHide.length > 0 ? await storage.bulkSetHiddenFromAI(req.params.id, eligibleToHide, true) : [];
+        hidePlan && hidePlan.allIds.length > 0
+          ? await storage.bulkSetHiddenFromAI(
+              req.params.id,
+              hidePlan.allIds,
+              true,
+              {},
+              { respectManualIds: new Set(hidePlan.reclaimByEntry.flat()) },
+            )
+          : [];
+      const flipped = new Set(hideMessageIds);
+      const entryHiddenMessageIds = (hidePlan?.entryHideIds ?? []).filter((id) => flipped.has(id));
 
       try {
         const updated = await storage.patchMetadata(
@@ -1168,11 +1254,27 @@ export async function chatsRoutes(app: FastifyInstance) {
           (freshMeta) => {
             checkAborted();
             const now = new Date().toISOString();
+            // Older entries take the messages hidden for them before the append prunes old automated entries,
+            // so an entry that now owns a hidden message is kept.
+            const claimedMeta = hidePlan
+              ? {
+                  ...freshMeta,
+                  summaryEntries: claimReclaimedSummaryHiding(
+                    normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+                      legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+                    }),
+                    plannedEntries,
+                    hidePlan,
+                    hideMessageIds,
+                    now,
+                  ),
+                }
+              : freshMeta;
             appended = appendChatSummaryEntryToMetadata(
-              freshMeta,
+              claimedMeta,
               {
                 ...entry,
-                ...(hideMessageIds.length > 0 ? { hiddenMessageIds: hideMessageIds } : {}),
+                ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                 createdAt: entry.createdAt ?? now,
                 updatedAt: now,
               },
@@ -2175,6 +2277,28 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryMaxTokens")) {
       incoming.summaryMaxTokens = clampRoleplaySummaryMaxTokens(incoming.summaryMaxTokens);
     }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryIncludeHeaders")) {
+      incoming.summaryIncludeHeaders =
+        typeof incoming.summaryIncludeHeaders === "boolean" ? incoming.summaryIncludeHeaders : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryContextSources")) {
+      const sources = incoming.summaryContextSources;
+      incoming.summaryContextSources =
+        sources && typeof sources === "object" && !Array.isArray(sources)
+          ? normalizeChatSummaryContextSources(sources)
+          : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryReadBehind")) {
+      incoming.summaryReadBehind = normalizeSummaryReadBehind(incoming.summaryReadBehind);
+    }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryPreviousCount")) {
+      incoming.summaryPreviousCount =
+        incoming.summaryPreviousCount === null ||
+        incoming.summaryPreviousCount === undefined ||
+        incoming.summaryPreviousCount === ""
+          ? null
+          : clampChatSummaryPreviousCount(incoming.summaryPreviousCount);
+    }
     if (Object.prototype.hasOwnProperty.call(incoming, "illustratorRunInterval")) {
       // Numbers clamp to 0-100; anything else returns the chat to the agent's Run Interval.
       incoming.illustratorRunInterval = normalizeIllustratorRunInterval(incoming.illustratorRunInterval);
@@ -2240,16 +2364,20 @@ export async function chatsRoutes(app: FastifyInstance) {
           : {}),
       });
       if (
-        Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
-        typeof incoming.hideSummarisedMessages === "boolean"
+        (Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
+          typeof incoming.hideSummarisedMessages === "boolean") ||
+        Object.prototype.hasOwnProperty.call(incoming, "historyDropStep") ||
+        Object.prototype.hasOwnProperty.call(incoming, "advancedMemory") ||
+        Object.prototype.hasOwnProperty.call(incoming, "enableMemoryRecall")
       ) {
         const updated = await storage.patchMetadata(
           req.params.id,
           async (freshMeta) => ({
             ...mergeIncoming(freshMeta),
+            // Hide against the settings as storage saves them: turning on Memory Recall turns Advanced Memory off.
             ...(await summaryHidingPatch(storage, req.params.id, freshMeta, {
               ...freshMeta,
-              ...mergeIncoming(freshMeta),
+              ...exclusiveMemoryRecallPatch(freshMeta, mergeIncoming(freshMeta)),
             })),
           }),
           // Hiding and showing rewrite the entries' hidden ids, so the updater reads them and the reply carries them.
@@ -2557,6 +2685,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           ? payload.promptTemplateId.trim()
           : null;
       const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
+      const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
       const rangeStartIndex =
         typeof payload.rangeStartIndex === "number" &&
         Number.isInteger(payload.rangeStartIndex) &&
@@ -2583,6 +2712,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               origin: "automated",
               sourceMode: "agent",
               ...(summaryTitle ? { title: summaryTitle } : {}),
+              ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
               content: text,
               enabled: true,
               ...(messageCount ? { messageCount } : {}),
@@ -2814,6 +2944,87 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { connected: true, chatId: req.params.id, targetChatId };
   });
 
+  // The other half of a deleted persona DM goes through its own chat's delete path, so a Roleplay's summaries and
+  // memory are trimmed with it. After the first delete: a failure here leaves that one partner row behind (the
+  // user can delete it) and never undoes the delete that was asked for. Returns the chats that changed.
+  type PersonaDmPartner = { chatId: string; messageId: string };
+  const deletePersonaDmPartners = async (partners: PersonaDmPartner[]): Promise<string[]> => {
+    const changed: string[] = [];
+    for (const partner of partners) {
+      try {
+        await createAdvancedMemoryService(app.db).deleteMessages(partner.chatId, () =>
+          storage.removeMessage(partner.messageId),
+        );
+        changed.push(partner.chatId);
+      } catch (error) {
+        logger.warn(error, "[chats] Could not delete persona DM partner message %s", partner.messageId);
+      }
+    }
+    return changed;
+  };
+
+  // The player texts a character from a Roleplay (/dm, #10937). The client asks for the reply afterwards.
+  app.post<{ Params: { id: string } }>("/:id/persona-dm", async (req, reply) => {
+    const body = (req.body ?? {}) as { characterId?: unknown; message?: unknown; private?: unknown };
+    // No character texts everyone in the linked chat, which has no private form.
+    const characterId = typeof body.characterId === "string" && body.characterId ? body.characterId : null;
+    if (body.characterId != null && characterId === null) {
+      return reply.status(400).send({ error: "characterId must be a character id" });
+    }
+    if (characterId === null && body.private === true) {
+      return reply.status(400).send({ error: "A private text needs a character" });
+    }
+    if (typeof body.message !== "string" || !body.message.trim()) {
+      return reply.status(400).send({ error: "message is required" });
+    }
+    if (body.message.length > PERSONA_DM_MAX_LENGTH) {
+      return reply.status(400).send({ error: `message is longer than ${PERSONA_DM_MAX_LENGTH} characters` });
+    }
+    const chat = await storage.getById(req.params.id);
+    if (!chat || chat.mode !== "roleplay") return notFound(reply, "Roleplay chat not found");
+    // Anyone in the story or in its linked Conversation.
+    const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;
+    const reachable = new Set([
+      ...parseChatCharacterIdsForDm(chat.characterIds),
+      ...(linked?.mode === "conversation" ? parseChatCharacterIdsForDm(linked.characterIds) : []),
+    ]);
+    if (characterId !== null && !reachable.has(characterId)) {
+      return reply.status(400).send({ error: "That character is not in this Roleplay or its linked chat" });
+    }
+    const charactersStore = createCharactersStorage(app.db);
+    const character = characterId !== null ? await charactersStore.getById(characterId) : null;
+    // Everyone: the linked chat is the one named on the card.
+    const characterName =
+      characterId === null
+        ? linked?.mode === "conversation"
+          ? (linked.name?.trim() ?? "")
+          : ""
+        : character
+          ? readCharacterNameFromRow(character)
+          : "";
+    if (!characterName) {
+      return characterId === null
+        ? reply.status(400).send({ error: "This Roleplay has no linked chat" })
+        : notFound(reply, "Character not found");
+    }
+    const persona = await resolveChatUserIdentity(charactersStore, chat);
+    try {
+      return await sendPersonaRoleplayDm({
+        chats: storage,
+        roleplayChatId: chat.id,
+        characterId,
+        characterName,
+        personaName: persona?.name?.trim() || "User",
+        personaSnapshot: persona ? personaSnapshotFromIdentity(persona) : null,
+        message: body.message,
+        private: body.private === true,
+      });
+    } catch (error) {
+      if (error instanceof PersonaDmError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
+  });
+
   // Disconnect a chat from its partner
   app.post<{ Params: { id: string } }>("/:id/disconnect", async (req, reply) => {
     const chat = await storage.getById(req.params.id);
@@ -3035,6 +3246,73 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { ownSearch: !source && isLocalEmbedderAvailable(), model: source?.model ?? null };
   });
 
+  app.get<{ Params: { id: string } }>("/:id/summaries/vector-status", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    const { texts, source, spaceId } = await summaryVectorContext(app.db, chat);
+    const saved = spaceId ? await loadSummaryEmbeddings(app.db, chat.id, spaceId) : new Map();
+    return {
+      total: texts.length,
+      vectorized: texts.filter((text) => saved.has(summaryEmbeddingTextHash(text))).length,
+      available: spaceId !== null,
+      model: source?.model ?? null,
+      ownSearch: spaceId !== null && !source,
+      pending: isSummaryVectorAutosavePending(chat.id),
+    };
+  });
+
+  app.post<{ Params: { id: string }; Body: { onlyMissing?: boolean } }>(
+    "/:id/summaries/vectorize",
+    async (req, reply) => {
+      const chat = await storage.getById(req.params.id);
+      if (!chat) return notFound(reply, "Chat not found");
+      // Only what a reply would embed: a Roleplay chat with Semantic retrieval on and Advanced Memory off.
+      if (!summaryVectorsEligible(chat)) {
+        return reply.status(409).send({ error: "Semantic retrieval is off for this chat" });
+      }
+      const { texts, options, spaceId } = await summaryVectorContext(app.db, chat);
+      if (!spaceId) return reply.status(409).send({ error: "No embedding model is set up for this chat" });
+      const store = { db: app.db, chatId: chat.id };
+      try {
+        if (req.body?.onlyMissing === false) {
+          // Re-vectorize all: embed every text afresh, past both the saved vectors and the in-memory cache.
+          const fresh =
+            texts.length > 0 ? await embedMemoryRecallTexts(texts, { ...options, inputType: "document" }) : [];
+          const dimension = fresh[0]?.length ?? 0;
+          if (
+            fresh.length !== texts.length ||
+            (texts.length > 0 && dimension === 0) ||
+            fresh.some((vector) => vector.length !== dimension || vector.some((value) => !Number.isFinite(value)))
+          ) {
+            return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+          }
+          await saveSummaryEmbeddings(
+            app.db,
+            chat.id,
+            spaceId,
+            new Map(texts.map((text, index) => [summaryEmbeddingTextHash(text), fresh[index]!])),
+          );
+          rememberSummaryDocumentEmbeddings(texts, options, fresh);
+        } else {
+          if ((await embedSummaryDocuments(texts, options, undefined, store)).length !== texts.length) {
+            return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+          }
+          // Replies keep going on vectors they couldn't save; a click asked for saved ones, so check.
+          const saved = await loadSummaryEmbeddings(app.db, chat.id, spaceId, texts.map(summaryEmbeddingTextHash));
+          if (saved.size < texts.length) {
+            return reply.status(500).send({ error: "The vectors were made but could not be saved" });
+          }
+        }
+      } catch (err) {
+        logger.warn(err, "[chat-summary] Vectorizing summaries failed for chat %s", chat.id);
+        return reply.status(502).send({ error: err instanceof Error ? err.message : "Vectorizing summaries failed" });
+      }
+      // Vectors of edited-away texts or another embedding model would never be read again.
+      await pruneSummaryEmbeddings(app.db, chat.id, spaceId, texts.map(summaryEmbeddingTextHash));
+      return { vectorized: texts.length, total: texts.length };
+    },
+  );
+
   app.get<{ Params: { id: string } }>("/:id/memories", async (req, reply) => {
     const chat = await storage.getById(req.params.id);
     if (!chat) return notFound(reply, "Chat not found");
@@ -3255,8 +3533,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       { userName, characterNames },
       {
         embeddingSource,
-        readBehindMessageCount:
-          typeof contextMessageLimit === "number" && contextMessageLimit > 0 ? contextMessageLimit : undefined,
+        readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatHistoryDropStep(chatMeta, chat.mode)),
       },
     );
     return { rebuilt };
@@ -3325,12 +3602,15 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
     const chat = await storage.getById(req.params.chatId);
     // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
-    const isStoryInfluence = getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null;
+    // Persona DM halves go with their partner, so a restored one would be orphaned.
+    const isStoryInfluence =
+      getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null || isPersonaDmPairRow(message.extra);
     const sentTargetsByMessage = await collectMessagesSentInfluenceTargets(storage, chat?.mode, [message]);
     // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
     // Run influence cleanup inside the delete callback (after AM's pre-delete read succeeds, before row removal)
     // so an AM failure never mutates the linked chat and a cleanup failure leaves the message retryable.
     let affectedChatIds: string[] = [];
+    let personaDmPartners: PersonaDmPartner[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, [
         {
@@ -3340,6 +3620,9 @@ export async function chatsRoutes(app: FastifyInstance) {
           sentTargetChatIds: sentTargetsByMessage.get(message.id) ?? [],
         },
       ]);
+      personaDmPartners = await findPersonaDmPartners(storage, req.params.chatId, [
+        { id: message.id, extra: message.extra },
+      ]);
       const trashed =
         req.query.trash === "false" || isStoryInfluence || !(await chatUsesMessageTrash(req.params.chatId))
           ? []
@@ -3347,6 +3630,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
       return trashed;
     });
+    affectedChatIds = [...new Set([...affectedChatIds, ...(await deletePersonaDmPartners(personaDmPartners))])];
     return reply.send({
       trashed: trashed.length > 0,
       trashedCount: trashed.length,
@@ -3376,14 +3660,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       sentTargetChatIds: sentTargetsByMessage.get(row.id) ?? [],
     }));
     const storyInfluenceIds = existingRows
-      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null)
+      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null || isPersonaDmPairRow(row.extra))
       .map((row) => row.id);
     const storyInfluenceIdSet = new Set(storyInfluenceIds);
     const normalIds = ids.filter((id) => !storyInfluenceIdSet.has(id));
 
     let affectedChatIds: string[] = [];
+    let personaDmPartners: PersonaDmPartner[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, deletedSnapshots);
+      personaDmPartners = await findPersonaDmPartners(storage, req.params.chatId, deletedSnapshots);
       if (storyInfluenceIds.length > 0) {
         await storage.removeMessages(storyInfluenceIds, req.params.chatId);
       }
@@ -3394,6 +3680,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (trashed.length === 0) await storage.removeMessages(normalIds, req.params.chatId);
       return trashed;
     });
+    affectedChatIds = [...new Set([...affectedChatIds, ...(await deletePersonaDmPartners(personaDmPartners))])];
     return reply.send({
       trashed: trashed.length > 0,
       trashedCount: trashed.length,
@@ -3446,6 +3733,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
     const updated = await storage.updateMessageContent(req.params.messageId, content, { authored: true });
     if (!updated) return notFound(reply, "Message not found");
+    // An edited /dm reply edits its "Text from" card in the story too.
+    if (updated.role === "assistant") {
+      const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+      if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+    }
     return updated;
   });
 
@@ -3597,6 +3889,17 @@ export async function chatsRoutes(app: FastifyInstance) {
         const syncSharedExtraAtomically =
           contextFlagChanged ||
           MESSAGE_MARK_EXTRA_KEYS.some((key) => Object.prototype.hasOwnProperty.call(partial, key));
+        // Release the summary's claim first: if the flag write then fails, the message keeps its hide, which is
+        // what the user asked for, and no summary can show it again later.
+        if (partial.hiddenFromAI === true) {
+          // A swipe that is gone is refused below, so it must not take the hide from the summary first.
+          if (
+            swipeIndex !== undefined &&
+            !(await storage.getSwipes(req.params.messageId)).some((swipe) => swipe.index === swipeIndex)
+          )
+            return notFound(reply, "Message not found");
+          await releaseManualHides(req.params.chatId, [req.params.messageId]);
+        }
         const updated = syncSharedExtraAtomically
           ? await storage.updateMessageExtraWithContextStart(
               req.params.messageId,
@@ -3634,10 +3937,40 @@ export async function chatsRoutes(app: FastifyInstance) {
             await storage.updateSwipeExtra(req.params.messageId, swipe.index, syncAllSwipeExtra);
           }
         }
+        // A reply hidden from the AI takes its "Text from" card out of the story; shown again, it puts it back. A hide from
+        // some characters goes onto the card, so they don't read it in their other chats either.
+        if (
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAI") ||
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAICharacterIds")
+        ) {
+          const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+          if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+        }
 
         return updated;
       }),
   );
+
+  /**
+   * A by-hand "Hide from AI" (the global flag, not a per-character choice) makes the hide the user's, so no
+   * summary gives it back on delete or when hiding is turned off. The caller holds the chat's metadata queue.
+   */
+  const releaseManualHides = async (chatId: string, messageIds: readonly string[]) => {
+    await storage.patchMetadata(
+      chatId,
+      (freshMeta) => {
+        const released = releaseSummaryHideOwnership(
+          normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+            legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+          }),
+          messageIds,
+          new Date().toISOString(),
+        );
+        return released ? { summaryEntries: released } : {};
+      },
+      { metadataQueueHeld: true, withSummaryEntries: true },
+    );
+  };
 
   // Bulk-set hiddenFromAI on many messages (iterates per message through the storage layer)
   app.patch<{ Params: { chatId: string }; Body: { messageIds: string[]; hidden: boolean } }>(
@@ -3651,10 +3984,35 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "hidden must be a boolean" });
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
-      const updated = (
-        await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
-      ).length;
-      return { updated };
+      // Release the summary's claim before the flag write, as the single-message hide does.
+      const updated = await withChatMetadataPatchQueue(req.params.chatId, async () => {
+        if (hidden) await releaseManualHides(req.params.chatId, messageIds);
+        return (await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true }))
+          .length;
+      });
+      // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
+      // Only the first answer right after a player's /dm text can hold such a card; found in one pass, so a reply whose
+      // card link was never written is covered too, and each text syncs at most its own answer.
+      const chosen = new Set(messageIds);
+      const replies: Array<{ id: string }> = [];
+      let textId: string | null = null;
+      for (const row of await storage.listMessages(req.params.chatId)) {
+        if (row.role === "user")
+          textId = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true ? row.id : null;
+        // Only the first answer after the text holds its card. Rows holding only commands or nothing come before it and
+        // hold none (picking such a swipe already took its card back), and so does a reply saved as the answer to
+        // another (deleted) text, so they are skipped.
+        else if (textId && answersPersonaDmText(row, textId)) {
+          if (chosen.has(row.id)) replies.push(row);
+          textId = null;
+        }
+      }
+      const syncedStoryChatIds = new Set<string>();
+      for (const row of replies) {
+        const storyChatId = await syncReplyCardToShownSwipe(req.params.chatId, row.id);
+        if (storyChatId) syncedStoryChatIds.add(storyChatId);
+      }
+      return { updated, ...(syncedStoryChatIds.size ? { syncedStoryChatIds: [...syncedStoryChatIds] } : {}) };
     },
   );
 
@@ -4292,7 +4650,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           setLorebookEntryCounts,
           normalizeChatMacroVariables,
         } = await import("../services/prompt/index.js");
-        const { parsePresetParameters } = await import("../services/prompt/assembler.js");
+        const { parsePresetParameters, appendFallbackChatSummaryToSystemPrompt } =
+          await import("../services/prompt/assembler.js");
         const { resolveReasoningMacroValue } = await import("../services/generation/provider-generation-runtime.js");
         const presetStore = createPromptsStorage(app.db);
         const charStore = createCharactersStorage(app.db);
@@ -4318,10 +4677,22 @@ export async function chatsRoutes(app: FastifyInstance) {
           if (chatMode === "roleplay") filteredMessages = capSummarizedHistory(filteredMessages, chatMeta).messages;
           const promptIdleDuration = resolvePromptIdleDuration(filteredMessages);
 
+          // Peek shows only what is sent: trailing replies stand for a regenerate, which takes them out before the
+          // message limit, so the limit counts the same messages a live regenerate does.
+          let historyEnd = filteredMessages.length;
+          while (historyEnd > 0 && filteredMessages[historyEnd - 1]!.role === "assistant") historyEnd--;
+          const trailingReplies = filteredMessages.slice(historyEnd);
+          filteredMessages = filteredMessages.slice(0, historyEnd);
+
           // Apply context message limit
           const contextLimit = chatMeta.contextMessageLimit as number | null;
           if (contextLimit && contextLimit > 0 && filteredMessages.length > contextLimit) {
-            filteredMessages = applyContextMessageLimitWithPins(filteredMessages, contextLimit);
+            filteredMessages = applyContextMessageLimitWithPins(
+              filteredMessages,
+              contextLimit,
+              undefined,
+              chatHistoryDropStep(chatMeta, chatMode),
+            );
           }
 
           const mappedMessages = filteredMessages.map((m: any) => ({
@@ -4411,7 +4782,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               })
             : undefined;
           // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
-          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
+          const firstDroppedReplyId: unknown = trailingReplies[0]?.id ?? filteredMessages[mappedMessages.length]?.id;
           const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
           // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
           const peekLoreSwipeOverride = peekRegenerateMessageId
@@ -4626,21 +4997,122 @@ export async function chatsRoutes(app: FastifyInstance) {
             const conversationPromptTemplate =
               customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
             const charNameList = promptMacroContext.characters.join(", ") || "Character";
+            // As in the live route: Outlets fill after the lorebook scan, and unplaced ones join Lore (#10934).
+            const conversationOutlets = deferConversationOutlets(conversationPromptTemplate);
             const renderedConversationPrompt = resolveMacros(
               conversationPromptTemplate
                 .replace(/\{\{charName\}\}/g, charNameList)
                 .replace(/\{\{userName\}\}/g, personaName),
-              promptMacroContext,
+              conversationOutlets.macroContext(promptMacroContext),
+              { deferConditionalOperand: isOutletConditionOperand },
             );
             const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
-            const messages = [
+            const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
+              chatId: req.params.id,
+              characterIds: lorebookCharacterIds,
+              personaId,
+              activeLorebookIds,
+              forcedEntryIds: forcedLorebookEntryIds,
+              excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+              excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              // No lorebook provider here, as before: package context below still runs, read-only.
+              wrapFormat,
+              swipeOverride: peekLoreSwipeOverride,
+              tokenBudget: lorebookTokenBudget,
+              entryStateOverrides,
+              entryTimingStates,
+              generationTriggers,
+              previewOnly: true,
+              resolveContent: resolvePromptMacros,
+              resolveDecisions: lorebookDecisions,
+            });
+            const promptMessages: Parameters<typeof toPeekPromptMessages>[0] = [
               {
                 role: "system" as const,
                 content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
               },
-              ...mappedMessages,
+              // Tagged as history so a depth entry counts chat messages only, as in generation.
+              ...mappedMessages.map((message) => ({ ...message, contextKind: "history" as const })),
             ];
-            await withPackageContext(messages, null, wrapFormat);
+            conversationOutlets.settleVariables(promptMacroContext, lorebookResult.outlets);
+            decodeDeferredRelocationConditionals(
+              promptMessages,
+              {},
+              conversationOutlets.scannedContext(promptMacroContext, lorebookResult.outlets),
+            );
+            let messages = fillConversationOutletMessages(promptMessages, conversationOutlets, lorebookResult.outlets);
+            const loreContent = [
+              lorebookResult.worldInfoBefore,
+              lorebookResult.worldInfoAfter,
+              conversationOutlets.unplaced(lorebookResult.outlets),
+            ]
+              .filter(Boolean)
+              .join("\n");
+            if (loreContent) {
+              const firstHistoryIndex = messages.findIndex(
+                (message) => message.role === "user" || message.role === "assistant",
+              );
+              messages.splice(firstHistoryIndex >= 0 ? firstHistoryIndex : messages.length, 0, {
+                role: "system",
+                content: wrapContent(loreContent, "Lore", wrapFormat),
+              });
+            }
+            if (lorebookResult.depthEntries.length > 0) {
+              messages = injectAtDepth(messages, lorebookResult.depthEntries);
+            }
+            await withPackageContext(messages, lorebookResult, wrapFormat);
+            // The story this chat belongs to and what its characters did in other chats, as the reply gets them (#10961).
+            // A hosted room's replies get none of this, so neither does their preview.
+            const storyLink = hostsLiveRoom(chatMeta)
+              ? null
+              : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+            const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+              chatId: req.params.id,
+              connectedChatId: storyLink?.storyChatId ?? null,
+              storyKind: storyLink?.kind,
+              conversationCommandsEnabled: chatMeta.characterCommands !== false,
+              chatMeta,
+              personaName,
+              chats: storage,
+              chars: charStore,
+              gameStateStore: createGameStateStorage(app.db),
+              wrapFormat,
+            });
+            const characterNames = new Map<string, string>();
+            for (const id of assistantCharacterIds) {
+              const row = await charStore.getById(id);
+              const name = row ? readCharacterNameFromRow(row) : "";
+              if (name) characterNames.set(id, name);
+            }
+            const lastUserText = [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
+            // A regenerate gets no awareness, as in the live route.
+            const awarenessBlock =
+              chatMeta.crossChatAwareness !== false && !peekRegenerateMessageId && !hostsLiveRoom(chatMeta)
+                ? await buildAwarenessBlock(
+                    app.db,
+                    req.params.id,
+                    assistantCharacterIds,
+                    characterNames,
+                    personaName,
+                    typeof lastUserText === "string" ? lastUserText : "",
+                    1500,
+                    resolveConversationTimeZone(chatMeta),
+                    wrapFormat,
+                  )
+                : null;
+            if (awarenessBlock) {
+              const firstTurn = messages.findIndex(
+                (message) => message.role === "user" || message.role === "assistant",
+              );
+              messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, {
+                role: "system",
+                content: awarenessBlock,
+              });
+            }
+            if (systemPromptAppend && messages[0]?.role === "system") {
+              messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${systemPromptAppend}` };
+            }
+            if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
@@ -4722,6 +5194,33 @@ export async function chatsRoutes(app: FastifyInstance) {
               agentNote: livePreviewNote,
             };
           }
+          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
+          const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          );
+          const activeChatSummaryLayout =
+            activeChatSummary && includeSummaryHeaders
+              ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
+                  includeHeaders: true,
+                  historyContext: buildRoleplaySummaryHistoryContext({
+                    allMessages: chatMessages,
+                    visibleMessages: mappedMessages.flatMap((message) =>
+                      message.id ? [{ id: message.id, role: message.role }] : [],
+                    ),
+                    chatMetadata: chatMeta,
+                  }),
+                })
+              : null;
+          const activeChatSummaryReaders = activeChatSummary
+            ? mergedChatSummaryReaders({
+                characterIds: assistantCharacterIds,
+                individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+                impersonate: false,
+                narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
+                ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
+              })
+            : undefined;
           if (!preset && chatMode === "roleplay") {
             const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
               chatId: req.params.id,
@@ -4759,6 +5258,16 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
+            // Preset-less generation appends the summary to the system block; the preview shows it the same way.
+            messages = appendFallbackChatSummaryToSystemPrompt(
+              messages,
+              activeChatSummary,
+              normalizePromptWrapFormat(null),
+              promptMacroContext,
+              undefined,
+              activeChatSummaryReaders,
+              activeChatSummaryLayout,
+            );
             await withPackageContext(messages, lorebookResult);
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
@@ -4784,7 +5293,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             readSnapshot: readGameSnapshot,
           });
-          const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
           // counts active characters: a lone active one has nobody else to see, so no reply gets the block.
@@ -4822,17 +5330,11 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaPoolsLive,
             liveCharacterPoolKeys,
             chatMessages: mappedMessages,
+            historyDropStep: chatHistoryDropStep(chatMeta, chatMode),
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
-            chatSummaryReaders: activeChatSummary
-              ? mergedChatSummaryReaders({
-                  characterIds: assistantCharacterIds,
-                  individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
-                  impersonate: false,
-                  narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
-                  ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
-                })
-              : undefined,
+            chatSummaryReaders: activeChatSummaryReaders,
+            chatSummaryLayout: activeChatSummaryLayout,
             enableAgents: chatMeta.enableAgents === true,
             activeAgentIds: activePromptAgentIds,
             activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds)
@@ -5291,6 +5793,29 @@ export async function chatsRoutes(app: FastifyInstance) {
   const generationRunning = (reply: FastifyReply) =>
     reply.status(409).send({ error: "Wait for the current generation or agents to finish before deleting a swipe." });
 
+  /**
+   * The reply to a player's /dm is in its story as a "Text from" card, which shows the swipe shown here (#10961). Returns
+   * the story's id when the card changed, so the client can read that chat again; the card keeps its saved audience.
+   */
+  const syncReplyCardToShownSwipe = async (chatId: string, messageId: string): Promise<string | null> => {
+    try {
+      const synced = await syncPersonaDmReplyCard(storage, {
+        chatId,
+        replyMessageId: messageId,
+        keepAudience: true,
+        characterName: async (characterId) => {
+          const row = await createCharactersStorage(app.db).getById(characterId);
+          return row ? readCharacterNameFromRow(row) || null : null;
+        },
+      });
+      return synced?.roleplayChatId ?? null;
+    } catch (error) {
+      logger.warn(error, "[chats] Could not update the story's reply card for message %s", messageId);
+      // A write may have landed before the one that failed: the story is read again either way.
+      return storyChatIdOf(await storage.getById(chatId).catch(() => null));
+    }
+  };
+
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
@@ -5327,7 +5852,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!updated) {
           return notFound(reply, "Message not found");
         }
-        return updated;
+        const syncedStoryChatId =
+          previous.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );
@@ -5362,7 +5891,13 @@ export async function chatsRoutes(app: FastifyInstance) {
         for (const swipe of [...removedSwipes].sort((a: any, b: any) => b.index - a.index)) {
           await storage.removeSwipe(req.params.messageId, swipe.index);
         }
-        return storage.getMessage(req.params.messageId);
+        const kept = await storage.getMessage(req.params.messageId);
+        // Once, after every removal: the kept swipe is the one shown now.
+        const syncedStoryChatId =
+          kept && message.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId && kept ? { ...kept, syncedStoryChatId } : kept;
       });
     },
   );
@@ -5380,7 +5915,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
         // Storage switches what follows the shown swipe, the game's inventory included (#6774).
         const updated = await storage.setActiveSwipe(req.params.messageId, index);
-        return updated;
+        if (!updated || message.role !== "assistant") return updated;
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );
@@ -5644,7 +6181,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       )
       .sort((left, right) => left.messageIndex - right.messageIndex || left.swipeIndex - right.swipeIndex);
 
-    const branchName = typeof metadata.branchName === "string" ? metadata.branchName : "";
+    // An excerpt leaves the branch name out of its title and header: a name suggested from the fork
+    // message would carry text from outside the range.
+    const branchName = !range && typeof metadata.branchName === "string" ? metadata.branchName : "";
 
     // Build a characterId → name map for all characters in this chat
     const charNameMap = new Map<string, string>();
@@ -6084,12 +6623,6 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const sourceMeta =
       typeof sourceChat.metadata === "string" ? JSON.parse(sourceChat.metadata) : (sourceChat.metadata ?? {});
-    const sourceSummaryEntries = normalizeChatSummaryEntries(
-      await storage.getSummaryEntries(sourceChat.id, sourceChat.metadata),
-      {
-        legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
-      },
-    );
     const advancedMemoryTransfer =
       sourceChat.mode === "roleplay"
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(sourceChat.id)
@@ -6100,9 +6633,25 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Scene chats cannot be branched" });
     }
 
-    const { upToMessageId } = (req.body ?? {}) as { upToMessageId?: string };
+    const { upToMessageId, branchName: requestedBranchName } = (req.body ?? {}) as {
+      upToMessageId?: string;
+      branchName?: unknown;
+    };
 
-    const msgs = await storage.listMessages(req.params.id);
+    // Summary ownership, messages and swipes are read together under the queue the manual hides hold, so a hide
+    // that lands in between can't be undone in the copy by a stale ownership snapshot.
+    const { sourceSummaryEntries, msgs, swipesByMessageId } = await withChatMetadataPatchQueue(
+      sourceChat.id,
+      async () => {
+        const fresh = (await storage.getById(sourceChat.id)) ?? sourceChat;
+        const entries = normalizeChatSummaryEntries(await storage.getSummaryEntries(sourceChat.id, fresh.metadata), {
+          legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
+        });
+        const messages = await storage.listMessages(req.params.id);
+        const swipes = await storage.getSwipesByMessageId(messages.map((msg) => msg.id));
+        return { sourceSummaryEntries: entries, msgs: messages, swipesByMessageId: swipes };
+      },
+    );
     if (upToMessageId && !msgs.some((msg) => msg.id === upToMessageId)) {
       return notFound(reply, "Cutoff message not found in source chat");
     }
@@ -6181,7 +6730,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The branch starts from the chat variables at its cutoff (#8990): undo what the omitted
     // replies' shown swipes changed, newest first, as deleting them would.
     const omittedMessages = msgs.slice(sourceCutoffIndex + 1);
-    const swipesByMessageId = await storage.getSwipesByMessageId(msgs.map((msg) => msg.id));
     const omittedVariableChanges = omittedMessages
       .map((msg) => {
         const shown = swipesByMessageId.get(msg.id)?.find((swipe) => swipe.index === msg.activeSwipeIndex);
@@ -6386,17 +6934,35 @@ export async function chatsRoutes(app: FastifyInstance) {
     // be stale by the time the engine rows are copied further down, so the copy loop raises the
     // floor a second time against what it actually copied.
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
-    await storage.updateMetadata(newChat.id, {
-      ...settingsToKeep,
-      branchName: "New Branch",
-      branchParentChatId: sourceChat.id,
-      branchParentMessageId: forkSourceMessage?.id ?? null,
-      branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
-      summary: compileChatSummaryEntries(inheritedEntries),
-      summaryEntries: inheritedEntries,
-      ...(inheritedLastAutomaticSummaryMessageId
-        ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
-        : {}),
+    // One branch at a time per group reads the taken names and saves its own, so two branches
+    // made at once cannot both keep the same name. A rename at the same moment is not covered:
+    // names may repeat, and the number is a convenience. The key is not a chat id, so this never
+    // waits on a chat's own metadata writes.
+    await withChatMetadataPatchQueue(`branch-name:${groupId}`, async () => {
+      let takenNames: string[] = [];
+      try {
+        takenNames = (await storage.listByGroup(groupId))
+          .filter((chat) => chat.id !== newChat.id)
+          .map((chat) => {
+            const siblingName = parseChatMetadata(chat.metadata).branchName;
+            return typeof siblingName === "string" && siblingName.trim() ? siblingName : chat.name;
+          });
+      } catch (err) {
+        // The name is a label: a failed lookup must not fail the branch, it only skips the suffix.
+        logger.warn(err, "Failed to read sibling branch names while branching chat");
+      }
+      await storage.updateMetadata(newChat.id, {
+        ...settingsToKeep,
+        branchName: resolveBranchName(requestedBranchName, takenNames),
+        branchParentChatId: sourceChat.id,
+        branchParentMessageId: forkSourceMessage?.id ?? null,
+        branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,
+        summary: compileChatSummaryEntries(inheritedEntries),
+        summaryEntries: inheritedEntries,
+        ...(inheritedLastAutomaticSummaryMessageId
+          ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
+          : {}),
+      });
     });
     try {
       await createCharactersStorage(app.db).copyCardFieldAlternativePicks(sourceChat.id, newChat.id);
@@ -6693,6 +7259,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     const { provider, model } = resolvedSummaryConnection;
     const summaryTemperatureOptions = resolveChatSummaryTemperatureOptions(resolvedSummaryConnection);
 
+    const requestDebugMode = body.debugMode === true || isDebugAgentsEnabled();
+
     if (requestedSummaryEntryIds.length >= 2) {
       const currentEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
         legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
@@ -6709,15 +7277,57 @@ export async function chatsRoutes(app: FastifyInstance) {
           : typeof chatMeta.activeSummaryPromptTemplateId === "string" && chatMeta.activeSummaryPromptTemplateId.trim()
             ? chatMeta.activeSummaryPromptTemplateId.trim()
             : null;
-      const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-      const summaryPrompt = resolveChatSummaryPrompt({
+      const [globalSummaryPromptSettings, allMessages] = await Promise.all([
+        appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+        storage.listMessages(req.params.id),
+      ]);
+      const rawSummaryPrompt = resolveChatSummaryPrompt({
         requestedTemplateId: requestedPromptTemplateId,
         chatMetadata: chatMeta,
         globalSettingsValue: globalSummaryPromptSettings,
       });
-      const combinePrompt = resolveChatSummaryCombinePrompt(globalSummaryPromptSettings);
+      const rawCombinePrompt = resolveChatSummaryCombinePrompt(globalSummaryPromptSettings);
+      const messageOrder = new Map<string, number>();
+      for (let index = 0; index < allMessages.length; index += 1) {
+        messageOrder.set(allMessages[index]!.id, index + 1);
+      }
+      const selectedRangeEnds: number[] = [];
+      for (const entry of selectedEntries) {
+        let resolvedFromIds = false;
+        if (entry.messageIds?.length) {
+          for (const id of entry.messageIds) {
+            const pos = messageOrder.get(id);
+            if (pos !== undefined) {
+              selectedRangeEnds.push(pos);
+              resolvedFromIds = true;
+            }
+          }
+        }
+        if (!resolvedFromIds) {
+          if (entry.rangeEndIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeEndIndex);
+          } else if (entry.rangeStartIndex !== undefined) {
+            selectedRangeEnds.push(entry.rangeStartIndex);
+          }
+        }
+      }
+      const selectedRangeEndIndex = selectedRangeEnds.length > 0 ? Math.max(...selectedRangeEnds) : undefined;
+      const summaryContext = await buildRoleplaySummaryPromptContext({
+        db: app.db,
+        chat,
+        chatMeta,
+        allMessages,
+        rangeEndIndex: selectedRangeEndIndex,
+        macroSources: [rawSummaryPrompt, rawCombinePrompt],
+        model,
+      });
+      const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+      const combinePrompt = resolveSummaryPromptWithMacros(rawCombinePrompt, summaryContext.macroContext);
       const sourceText = selectedEntries
-        .map((entry, index) => `Summary ${index + 1} — ${entry.title}:\n${entry.content}`)
+        .map(
+          (entry, index) =>
+            `Summary ${index + 1} (${formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers).replace(":\n", "):\n")}`,
+        )
         .join("\n\n");
       const combinedSummaryInputBudget = Math.max(
         0,
@@ -6730,24 +7340,54 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (estimateChatSummaryTokens(sourceText) > combinedSummaryInputBudget) {
         return reply.status(400).send({ error: "Selected summaries are too large to combine at once" });
       }
+      const surrounding = selectCombineSurroundingEntries({
+        entries: currentEntries,
+        selectedIds: requestedIds,
+        messageOrder: summaryContext.messageNumbers,
+      });
+      const beforeBlock = surrounding.before
+        ? `Preceding summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.before, summaryContext.messageNumbers)}`
+        : "";
+      const afterBlock = surrounding.after
+        ? `Following summary (context only — do not include in the combined output):\n${formatSummaryEntryForPrompt(surrounding.after, summaryContext.messageNumbers)}`
+        : "";
+      const formatCombineBody = (before: string, after: string) =>
+        [before, `Summaries to combine:\n${sourceText}`, after].filter(Boolean).join("\n\n");
+      let combineBody = sourceText;
+      for (const [before, after] of [
+        [beforeBlock, afterBlock],
+        [beforeBlock, ""],
+        ["", afterBlock],
+      ] as const) {
+        if (!before && !after) continue;
+        const candidate = formatCombineBody(before, after);
+        if (estimateChatSummaryTokens(candidate) <= combinedSummaryInputBudget) {
+          combineBody = candidate;
+          break;
+        }
+      }
+      const combineMessages: Array<{ role: "system" | "user"; content: string }> = [
+        { role: "system", content: summaryPrompt },
+        {
+          role: "user",
+          content: `${combinePrompt}\n\n${combineBody}`,
+        },
+      ];
+      logDebugOverride(
+        requestDebugMode,
+        "[debug/chat-summary/combine] Final prompt messages:\n%s",
+        debugJson(combineMessages),
+      );
       throwIfChatSummaryAborted(signal);
       let result;
       try {
-        result = await provider.chatComplete(
-          [
-            { role: "system", content: summaryPrompt },
-            {
-              role: "user",
-              content: `${combinePrompt}\n\n${sourceText}`,
-            },
-          ],
-          {
-            model,
-            ...summaryTemperatureOptions,
-            maxTokens: effectiveSummaryMaxTokens,
-            signal,
-          },
-        );
+        result = await provider.chatComplete(combineMessages, {
+          model,
+          ...summaryTemperatureOptions,
+          maxTokens: effectiveSummaryMaxTokens,
+          debugMode: requestDebugMode,
+          signal,
+        });
       } catch (error) {
         if (signal.aborted) return reply;
         throw error;
@@ -6783,11 +7423,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           const starts = selected.flatMap((entry) => entry.rangeStartIndex ?? []);
           const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
           const now = new Date().toISOString();
+          const timeframe = combinedTimeframe(parsedSummary.timeframe, selected);
           combinedEntry = createChatSummaryEntry(
             {
               kind: "rolling",
               origin: "manual",
               title: parsedSummary.title || "Combined summary",
+              ...(timeframe ? { timeframe } : {}),
               content: summaryText,
               enabled: selected.some((entry) => entry.enabled),
               sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
@@ -6864,9 +7506,6 @@ export async function chatsRoutes(app: FastifyInstance) {
         selectedRangeEndIndex = selectedRange.endIndex;
       }
     }
-    const chatLog = formatRoleplaySummaryChatLog(selectedMessages, chat.mode);
-
-    const previousSummary = chatMeta.summary ?? null;
     const requestedPromptTemplateId =
       typeof body.promptTemplateId === "string" && body.promptTemplateId.trim()
         ? body.promptTemplateId.trim()
@@ -6874,20 +7513,56 @@ export async function chatsRoutes(app: FastifyInstance) {
           ? chatMeta.activeSummaryPromptTemplateId.trim()
           : null;
     const globalSummaryPromptSettings = await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY);
-    const summaryPrompt = resolveChatSummaryPrompt({
+    const rawSummaryPrompt = resolveChatSummaryPrompt({
       requestedTemplateId: requestedPromptTemplateId,
       chatMetadata: chatMeta,
       globalSettingsValue: globalSummaryPromptSettings,
     });
+    const summaryContext = await buildRoleplaySummaryPromptContext({
+      db: app.db,
+      chat,
+      chatMeta,
+      allMessages,
+      selectedMessages,
+      rangeEndIndex: selectedRangeEndIndex,
+      macroSources: [rawSummaryPrompt],
+      model,
+      contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
+    });
+    const chatLog = formatRoleplaySummaryChatLog(
+      summaryContext.resolveHistoryMessages(selectedMessages),
+      chat.mode,
+      summaryContext.chatLogOptions,
+    );
+    const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+
+    const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
+      legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
+    });
+    const previousSummaryCount = resolveEffectiveChatSummaryPreviousCount(chatMeta, globalSummaryPromptSettings);
+    const previousEntries = selectPreviousSummaryEntries({
+      entries: existingEntries,
+      count: previousSummaryCount,
+      targetRangeStartIndex: selectedRangeStartIndex,
+      messageOrder: summaryContext.messageNumbers,
+    });
+    const previousSummaryText = previousEntries
+      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+      .join("\n\n");
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [
       { role: "system", content: summaryPrompt },
       {
         role: "user",
-        content:
-          (previousSummary ? `Previous summary:\n${previousSummary}\n\n` : "") + `Recent conversation:\n${chatLog}`,
+        content: formatRoleplaySummaryRequestContent({
+          contextBlock: summaryContext.contextBlock,
+          previousSummaryText,
+          previousSummaryCount: previousEntries.length,
+          chatLog,
+        }),
       },
     ];
+    logDebugOverride(requestDebugMode, "[debug/chat-summary/generate] Final prompt messages:\n%s", debugJson(messages));
 
     throwIfChatSummaryAborted(signal);
     let result;
@@ -6896,6 +7571,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         model,
         ...summaryTemperatureOptions,
         maxTokens: summaryMaxTokens,
+        debugMode: requestDebugMode,
         signal,
       });
     } catch (error) {
@@ -6922,6 +7598,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         origin: "manual",
         sourceMode: hasRange ? "range" : "last",
         ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
+        ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
         content: summaryText,
         enabled: true,
         messageCount: selectedMessages.length,

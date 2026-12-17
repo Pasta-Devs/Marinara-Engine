@@ -27,8 +27,14 @@ test.beforeEach(async ({ request }) => {
   );
 });
 
-test.afterEach(() => {
-  releaseMariThreadLock();
+test.afterEach(async ({ request }) => {
+  // The live timer test ends while its model still holds the answer. Stop that run, or the next spec on this
+  // server finds Mari still working (a quick answer then won't continue with her).
+  try {
+    await expect(await request.post("/api/professor-mari/workspace/abort", { data: {} })).toBeOK();
+  } finally {
+    releaseMariThreadLock();
+  }
 });
 
 async function startFixtureProvider(rounds: FixtureRound[]) {

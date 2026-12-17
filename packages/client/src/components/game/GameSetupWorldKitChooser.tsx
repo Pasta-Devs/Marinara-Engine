@@ -31,7 +31,7 @@ import {
   type WorldFileWorld,
   type WorldSnapshot,
 } from "@marinara-engine/shared";
-import { ApiError, api } from "../../lib/api-client";
+import { ApiError, api, postGameStream } from "../../lib/api-client";
 import { downloadJsonFile } from "../../lib/download-json";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -296,11 +296,11 @@ export function GameSetupWorldKitChooser({
     try {
       const asked = kit;
       const start = kit ? parseWorldKit(kit) : null;
-      const { kit: written } = await api.post<{ kit: WorldKit }>("/game/world-kit", {
-        ...writeRequest,
-        ...(start?.ok ? { start: start.kit } : {}),
-        debugMode: useUIStore.getState().debugMode,
-      });
+      const { kit: written } = await postGameStream<{ kit: WorldKit }>(
+        "/game/world-kit",
+        { ...writeRequest, ...(start?.ok ? { start: start.kit } : {}), debugMode: useUIStore.getState().debugMode },
+        t("game.worldKit.setup.writeFailed"),
+      );
       if (latest.current === asked) onChange(written);
     } catch (error) {
       const reasons =

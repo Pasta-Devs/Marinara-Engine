@@ -4,6 +4,17 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 
 const queues = new Map<string, { run: ReturnType<typeof createAgentConcurrencyLimiter>; pending: number }>();
 const backgroundTasks = new WeakMap<FastifyRequest, Promise<unknown>[]>();
+/** #10955: the Stops of requests still waiting their turn in a chat's queue, by chat and the request's `stopId`. */
+const waitingStops = new Map<string, AbortController>();
+const waitingKey = (chatId: string, stopId: string) => `${chatId}\n${stopId}`;
+
+/**
+ * The Stop for a request that sent `stopId` and still waits its turn in the chat's queue (#10955). Aborting it makes the
+ * queue answer the request as stopped instead of running it.
+ */
+export function queuedGameTaskStop(chatId: string, stopId: string): AbortController | undefined {
+  return waitingStops.get(waitingKey(chatId, stopId));
+}
 
 /** Keep background model work in the same queue after its initial HTTP reply. */
 export function retainSequentialGameTask(request: FastifyRequest, task: Promise<unknown>) {
@@ -21,7 +32,7 @@ export function registerSequentialGameTasks(
     if (route.method !== "POST" || !paths.includes(route.url.slice(app.prefix.length))) return;
     const handler = route.handler;
     route.handler = async function runSequentialRequest(request, reply): Promise<unknown> {
-      const body = request.body as { chatId?: unknown } | null;
+      const body = request.body as { chatId?: unknown; stopId?: unknown } | null;
       const params = request.params as { chatId?: unknown };
       const chatId = resolveChatId ? await resolveChatId(request) : (params.chatId ?? body?.chatId);
       const chat = typeof chatId === "string" ? await chats.getById(chatId) : null;
@@ -40,11 +51,17 @@ export function registerSequentialGameTasks(
         queues.set(chat.id, queue);
       }
       queue.pending++;
+      // Its own Stop finds no running generation while it waits, so it stops the request here (#10955).
+      const waiting = typeof body?.stopId === "string" ? waitingKey(chat.id, body.stopId) : null;
+      const stop = new AbortController();
+      if (waiting) waitingStops.set(waiting, stop);
       let ownerChanged = false;
       let result: unknown;
       try {
         result = await queue.run(async () => {
+          if (waiting && waitingStops.get(waiting) === stop) waitingStops.delete(waiting);
           if (reply.raw.destroyed) return;
+          if (stop.signal.aborted) return reply.status(499).send({ error: "Stopped before it started." });
           if (resolveChatId && (await resolveChatId(request)) !== chat.id) {
             ownerChanged = true;
             return;

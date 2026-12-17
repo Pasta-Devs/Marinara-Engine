@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import { chooseMoreAction, openMoreActions } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -180,6 +180,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
 });
 
 test("gallery auto-save setting defaults on and persists off across reload", async ({ page, request }, info) => {
+  await syncUISettingsWithServer(page);
   const previous = await (await request.get("/api/app-settings/ui")).json();
   try {
     await request.put("/api/app-settings/ui", { data: { value: "{}" } });

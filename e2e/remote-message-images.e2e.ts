@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const REMOTE = "https://remote-image.invalid";
@@ -27,6 +27,7 @@ async function approvedInBrowser(page: Page): Promise<string[]> {
 
 test("Message HTML holds images from other websites until the user asks", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "Sanitizer output is the same on every browser.");
+  await isolateSyncedUISettings(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const result = await page.evaluate(async (remote) => {
     const { sanitizeChatHtml } = (await import("/src/lib/chat-html.ts" as string)) as {
@@ -93,6 +94,7 @@ test("Game text keeps its wave and drops styles that would load other websites",
     requested.push(route.request().url());
     await route.fulfill({ contentType: "image/png", body: PNG });
   });
+  await isolateSyncedUISettings(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const result = await page.evaluate(async (remote) => {
     const { animateTextHtml } = (await import("/src/components/game/AnimatedText.tsx" as string)) as {

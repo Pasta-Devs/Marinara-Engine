@@ -7830,6 +7830,44 @@ function carriesConditionValue860(value: unknown): boolean {
   return found;
 }
 
+/** A `combat.contests` entry with a key of 1.862: the target's own DC, a critical result, a result's
+ *  damage, or a number on a condition it puts on. Read by position under `combat.contests`, never by key
+ *  name alone, so an author's own ids called the same are not read. */
+function carriesContestDc862(document: unknown): boolean {
+  const contests = plainRecord(plainRecord(document)?.combat)?.contests;
+  if (!Array.isArray(contests)) return false;
+  const numbered = (entries: unknown) =>
+    Array.isArray(entries) && entries.some((entry) => plainRecord(entry)?.value !== undefined);
+  // Before 1.862 a pin's entries were bare ids only, so any entry written out is new.
+  const writtenOut = (entries: unknown) => Array.isArray(entries) && entries.some((entry) => typeof entry !== "string");
+  const resultCarries = (result: Record<string, unknown> | undefined) =>
+    !!result &&
+    (result.damage !== undefined || numbered(result.applies) || writtenOut(plainRecord(result.both)?.applies));
+  return contests.some((one) => {
+    const contest = plainRecord(one);
+    if (!contest) return false;
+    return (
+      contest.defenderDc !== undefined ||
+      contest.onCriticalWin !== undefined ||
+      contest.onCriticalLoss !== undefined ||
+      resultCarries(plainRecord(contest.onWin))
+    );
+  });
+}
+
+/** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
+ *  `$comment` is dropped before the ruleset is read, so what one holds is never a key. */
+function carriesCreatureWild863(value: unknown, depth = 0): boolean {
+  if (!value || depth > 40) return false;
+  if (Array.isArray(value)) return value.some((one) => carriesCreatureWild863(one, depth + 1));
+  const record = plainRecord(value);
+  if (!record) return false;
+  const creature = plainRecord(record.creature);
+  if (creature && (creature.habitats !== undefined || creature.wild !== undefined)) return true;
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesCreatureWild863(one, depth + 1));
+}
+
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
  *  the import check reads it. */
 function carriesBasicSave855(value: unknown): boolean {
@@ -8967,6 +9005,20 @@ function capabilityPackageInstallIssueFor(
   }
   if (!declaresApi(860) && inRulesetOrCatalogs(carriesConditionValue860)) {
     return 'A ruleset with conditions that hold a number ("value", "perValue"), modifiers of one kind ("kind") or conditions put on by result ("on") requires schemaVersion 2 and capabilityApi 1.860 or newer';
+  }
+  // Contests against the target's own DC, with critical results, 1.862: strict keys on `combat.contests`,
+  // which only the ruleset itself writes.
+  if (!declaresApi(862) && carriesContestDc862(ruleset)) {
+    return 'A ruleset with contests against the target\'s own DC ("defenderDc"), critical results ("onCriticalWin", "onCriticalLoss"), contest damage ("damage") or contest condition values ("value") requires schemaVersion 2 and capabilityApi 1.862 or newer';
+  }
+  // Bestiary creatures for the world map's wild encounters, 1.863: a creature's habitats or `wild`, and the
+  // threat scale's `wildLevels`.
+  if (
+    !declaresApi(863) &&
+    (inRulesetOrCatalogs(carriesCreatureWild863) ||
+      plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.threat)?.wildLevels !== undefined)
+  ) {
+    return 'A ruleset with bestiary creatures for wild encounters ("habitats", "wild") or a threat scale\'s "wildLevels" requires schemaVersion 2 and capabilityApi 1.863 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

@@ -1,4 +1,5 @@
 import { partialInput } from "@marinara-engine/shared";
+import { formatPresentMessageRangeSentence } from "./prompt/present-message-range.js";
 import { sha256Hex } from "../utils/sha256.js";
 import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
@@ -5846,8 +5847,11 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const recalledRecords: StoredRecord[] = [];
     const recallIntroduction =
       "Included below are recalled memories of scenes from the past chat history, together with small message excerpts from them. " +
-      `Present message range in the context is: ${live.length ? `#${indexes.get(live[0]!.id)! + 1}–#${indexes.get(live.at(-1)!.id)! + 1}` : "none"}, ` +
-      `with the last user message being ${lastUser ? `#${indexes.get(lastUser.id)! + 1}` : "none"}.`;
+      formatPresentMessageRangeSentence({
+        first: live.length ? indexes.get(live[0]!.id)! + 1 : null,
+        last: live.length ? indexes.get(live.at(-1)!.id)! + 1 : null,
+        lastUser: lastUser ? indexes.get(lastUser.id)! + 1 : null,
+      });
     const recallBudget = optionalMemoryBudget - tokenSize(recallIntroduction);
     let recalledTokens = 0;
     // A recalled scene: its heading and summary, then the recollections that fit, one per line.

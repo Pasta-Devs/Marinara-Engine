@@ -43,9 +43,10 @@ assert.equal(
   }
 
   // One example per resolution kind, so neither is left without a file an author can copy.
-  const kinds = ["../../../docs/examples/rulesets/ember-roads.json", "../../../docs/examples/rulesets/gravewatch.json"].map(
-    (path) => read(path).resolution.kind,
-  );
+  const kinds = [
+    "../../../docs/examples/rulesets/ember-roads.json",
+    "../../../docs/examples/rulesets/gravewatch.json",
+  ].map((path) => read(path).resolution.kind);
   assert.deepEqual(kinds, ["dice-sum", "dice-pool"]);
 
   // And the published schema offers a member for every kind the Engine knows, so an editor can
@@ -84,6 +85,8 @@ assert.equal(
   const wordsTableNodes: Array<{ properties: Record<string, any> }> = [];
   const setColumnNodes: Array<{ properties: Record<string, any> }> = [];
   const namedMaps: Array<Record<string, any>> = [];
+  // And what a contest's result does: at least one thing, of every kind the Engine accepts alone.
+  const contestResultNodes: Array<Record<string, any>> = [];
   let abilityLimits: Record<string, any> | undefined;
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
@@ -106,6 +109,8 @@ assert.equal(
     if (keys.includes("pool") && keys.includes("perCheck")) spendNodes.push(object);
     if (["field", "equals", "notEquals", "in"].every((key) => keys.includes(key))) hideWhenNodes.push(object);
     if (keys.includes("liveTrack")) liveTrackNodes.push(object);
+    if (["applies", "ends", "push", "pushRead", "both"].every((key) => keys.includes(key)))
+      contestResultNodes.push(map);
     if (["levels", "boxes", "kinds", "fill", "onFull"].every((key) => keys.includes(key))) woundTrackNodes.push(object);
     if ((object.properties?.op as { const?: string } | undefined)?.const === "enumTable") {
       enumTableNodes.push(object as { properties: Record<string, any> });
@@ -147,6 +152,17 @@ assert.equal(
       validNames({ $comment: { note: "The Engine drops annotations of any value." } }),
       JSON.stringify(validNames.errors),
     );
+  }
+  assert.ok(contestResultNodes.length >= 2, "the schema describes winning a contest and a critical success");
+  for (const node of contestResultNodes) {
+    const validResult = ajv.compile(node);
+    for (const alone of [
+      { pushRead: { const: 5 } },
+      { both: { applies: ["prone"], whileTargetHolds: "grappled" } },
+      { damage: { flat: 2 } },
+    ])
+      assert.ok(validResult(alone), `${JSON.stringify(alone)}: ${JSON.stringify(validResult.errors)}`);
+    assert.equal(validResult({ follows: true }), false, "a result that only follows does nothing");
   }
   assert.ok(abilityLimits, "the editor describes ability-limit maps");
   const validLimits = ajv.compile(abilityLimits);

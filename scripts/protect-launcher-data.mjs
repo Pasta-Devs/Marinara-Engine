@@ -142,6 +142,7 @@ export async function checkTargetStorageFormat({
 // (this script must run offline, so it cannot import server code).
 const SHARDED_TABLES = [
   "chat_summary_entries",
+  "chat_summary_embeddings",
   "chats",
   "messages",
   "message_swipes",
