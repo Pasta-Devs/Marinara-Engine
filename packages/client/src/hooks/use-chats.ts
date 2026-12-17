@@ -2015,7 +2015,7 @@ export function useUpdateMessageExtra(chatId: string | null) {
       extra: Record<string, unknown>;
       swipeIndex?: number;
     }) =>
-      api.patch<Message>(
+      api.patch<SwipeChangeResult>(
         `/chats/${chatId}/messages/${messageId}/extra${swipeIndex === undefined ? "" : `?swipeIndex=${swipeIndex}`}`,
         extra,
       ),
@@ -2051,7 +2051,9 @@ export function useUpdateMessageExtra(chatId: string | null) {
         qc.setQueryData(chatKeys.messages(chatId), context.previous);
       }
     },
-    onSuccess: (_data, { messageId, extra, swipeIndex }) => {
+    onSuccess: (data, { messageId, extra, swipeIndex }) => {
+      // Hiding a /dm reply from the AI takes its card out of the story, so that chat is read again.
+      refreshSyncedStory(qc, data);
       if (swipeIndex === undefined) return;
       // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
       qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>

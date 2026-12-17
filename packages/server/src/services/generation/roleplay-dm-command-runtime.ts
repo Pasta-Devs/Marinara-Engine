@@ -466,18 +466,24 @@ export async function syncPersonaDmReplyCard(
   const text = rows[textAt]!;
   const roleplayChatId = (parseExtra(parseExtra(text.extra).roleplayDmOrigin) as Record<string, unknown>)
     .sourceChatId as string;
-  // A swipe that holds no answer (only commands, or nothing) takes back the card an earlier swipe of it wrote.
+  // A swipe that holds no answer (only commands, or nothing) takes back the card an earlier swipe of it wrote, and so
+  // does a reply hidden from the AI: its text must not reach the story through the card. A hidden reply still came, so
+  // the text stays answered.
   const requested = rows[replyAt]!;
+  const requestedExtra = parseExtra(requested.extra);
+  const hiddenReply = requestedExtra.hiddenFromAI === true;
   if (
     requested.role === "assistant" &&
     typeof text.id === "string" &&
-    (parseExtra(requested.extra).commandOnly === true ||
+    (hiddenReply ||
+      requestedExtra.commandOnly === true ||
       !stripConversationPromptTimestamps(String(requested.content ?? "")).trim())
   ) {
     return removeReplyCardOf(chats, {
       roleplayChatId,
       chatId: args.chatId,
       replyMessageId: args.replyMessageId,
+      resetAnswered: !hiddenReply,
       textId: text.id,
     });
   }
@@ -511,9 +517,12 @@ export async function syncPersonaDmReplyCard(
   const merged =
     parseChatCharacterIdsForDm(conversation?.characterIds).length > 1 &&
     normalizeGroupChatMode(parseExtra(conversation?.metadata).groupChatMode) !== "individual";
-  // A saved swipe picked again keeps who its card says answered and who may read it, whatever the chat became since.
-  const saved =
-    args.keepAudience && existing ? getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>) : null;
+  // A saved swipe picked again keeps who answered it and who may read it, whatever the chat became since. Each swipe
+  // keeps its own copy next to its card link, which outlives the card when a blank swipe took it back.
+  const saved = args.keepAudience
+    ? (savedReplyAudience(next.extra) ??
+      (existing ? getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>) : null))
+    : null;
   const characterId = saved
     ? saved.characterId
     : !merged && typeof next.characterId === "string" && next.characterId
@@ -564,7 +573,7 @@ export async function syncPersonaDmReplyCard(
     await chats.updateMessageContent(existing.id, content);
     await chats.updateMessageExtra(existing.id, card);
     await chats.updateMessageExtra(args.replyMessageId, {
-      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: existing.id },
+      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: existing.id, ...audienceOf(card.roleplayDmReply) },
     });
     return { roleplayChatId };
   }
@@ -577,31 +586,58 @@ export async function syncPersonaDmReplyCard(
   });
   if (typeof created?.id === "string") {
     await chats.updateMessageExtra(args.replyMessageId, {
-      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: created.id },
+      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: created.id, ...audienceOf(card.roleplayDmReply) },
     });
   }
   return { roleplayChatId };
 }
 
-/** Removes the "Text from" card of one reply, and the text counts as unanswered again. */
+type ReplyAudience = { characterId: string | null; characterName: string; participantIds?: string[] };
+
+function audienceOf(card: ReplyAudience): ReplyAudience {
+  return {
+    characterId: card.characterId,
+    characterName: card.characterName,
+    ...(card.participantIds ? { participantIds: card.participantIds } : {}),
+  };
+}
+
+/** Who answered and who may read it, as the reply's swipe saved it next to its card link. */
+function savedReplyAudience(extra: unknown): ReplyAudience | null {
+  const link = parseExtra(parseExtra(extra).roleplayDmReplyCard) as Record<string, unknown>;
+  if (typeof link.characterName !== "string") return null;
+  return {
+    characterId: typeof link.characterId === "string" ? link.characterId : null,
+    characterName: link.characterName,
+    ...(Array.isArray(link.participantIds)
+      ? { participantIds: link.participantIds.filter((id): id is string => typeof id === "string") }
+      : {}),
+  };
+}
+
+/**
+ * Removes the "Text from" card of one reply. With resetAnswered the text counts as unanswered again, also when the
+ * player had already deleted the card by hand (that alone leaves it answered).
+ */
 async function removeReplyCardOf(
   chats: ChatsStore,
-  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string },
+  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string; resetAnswered: boolean },
 ): Promise<{ roleplayChatId: string } | null> {
   const story = await chats.listMessages(args.roleplayChatId);
   const cards = story.filter((row) => {
     const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
     return card?.chatId === args.chatId && card.messageId === args.replyMessageId;
   });
-  if (cards.length === 0) return null;
   for (const card of cards) if (typeof card.id === "string") await chats.removeMessage(card.id);
-  const textCard = story.find((row) => {
-    const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
-    return card?.chatId === args.chatId && card.messageId === args.textId;
-  });
-  if (typeof textCard?.id === "string")
-    await chats.updateMessageExtra(textCard.id, { roleplayPersonaDmAnswered: false });
-  return { roleplayChatId: args.roleplayChatId };
+  const textCard = args.resetAnswered
+    ? story.find((row) => {
+        const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
+        return card?.chatId === args.chatId && card.messageId === args.textId;
+      })
+    : undefined;
+  const reset = typeof textCard?.id === "string" && parseExtra(textCard.extra).roleplayPersonaDmAnswered === true;
+  if (reset) await chats.updateMessageExtra(textCard!.id as string, { roleplayPersonaDmAnswered: false });
+  return cards.length > 0 || reset ? { roleplayChatId: args.roleplayChatId } : null;
 }
 
 /**

@@ -38,6 +38,12 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+/** A chat that hosts a live room: its replies get no connected-chat context, so previews of them get none either. */
+export function hostsLiveRoom(metadata: Record<string, unknown>): boolean {
+  const room = record(metadata.multiplayer);
+  return room.role === "host" && room.status !== "ended";
+}
+
 export function resolveRoomGenerationPolicy(
   chatId: string,
   metadata: Record<string, unknown>,
@@ -46,7 +52,7 @@ export function resolveRoomGenerationPolicy(
 ): RoomGenerationPolicy | null {
   authority?.signal?.throwIfAborted();
   const room = record(metadata.multiplayer);
-  if (room.role !== "host" || room.status === "ended") {
+  if (!hostsLiveRoom(metadata)) {
     if (authority) throw new Error("The room generation authority is no longer active.");
     return null;
   }

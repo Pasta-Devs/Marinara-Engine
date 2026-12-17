@@ -224,6 +224,7 @@ import { clearChatActivity, recordUserReaction } from "../services/conversation/
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
 import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
 import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
+import { hostsLiveRoom } from "../services/multiplayer/generation-policy.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
@@ -3930,6 +3931,11 @@ export async function chatsRoutes(app: FastifyInstance) {
             await storage.updateSwipeExtra(req.params.messageId, swipe.index, syncAllSwipeExtra);
           }
         }
+        // A reply hidden from the AI takes its "Text from" card out of the story; shown again, it puts it back.
+        if (Object.prototype.hasOwnProperty.call(partial, "hiddenFromAI")) {
+          const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+          if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+        }
 
         return updated;
       }),
@@ -5025,7 +5031,10 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
             await withPackageContext(messages, lorebookResult, wrapFormat);
             // The story this chat belongs to and what its characters did in other chats, as the reply gets them (#10961).
-            const storyLink = storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+            // A hosted room's replies get none of this, so neither does their preview.
+            const storyLink = hostsLiveRoom(chatMeta)
+              ? null
+              : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
             const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
               chatId: req.params.id,
               connectedChatId: storyLink?.storyChatId ?? null,

@@ -190,6 +190,7 @@ import { resolveConversationConnectedChatContext } from "./conversation-connecte
 import { buildAwarenessBlock } from "../../services/conversation/awareness.service.js";
 import { resolveConversationTimeZone } from "../../services/conversation/timezone.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
+import { hostsLiveRoom } from "../../services/multiplayer/generation-policy.js";
 import { characterNameLookup } from "../../services/conversation/roleplay-dm-thread.js";
 import {
   keepsHistoryCacheBoundary,
@@ -2234,7 +2235,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       );
       // The story this chat belongs to and the other chats its characters are in, as the live route reads them, so
       // Peek shows the Connected Roleplay block and awareness the reply would get (#10961).
-      const storyLink = storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+      // A hosted room's replies get no connected-chat context (the live route's room policy), so Peek shows none.
+      const storyLink = hostsLiveRoom(chatMeta)
+        ? null
+        : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
       const conversationCommandsEnabled = chatMeta.characterCommands !== false;
       const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
         chatId,
@@ -2457,7 +2461,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // The linked chat's influences and notes, as the next reply would get them. Peek uses up none (#10825).
     await injectConnectedConversationPromptBlocks({
       chatMode: chatMode as ChatMode,
-      connectedChatId: chat.connectedChatId,
+      connectedChatId: hostsLiveRoom(chatMeta) ? null : chat.connectedChatId,
       isSceneChat: chatMeta.sceneStatus === "active",
       chatId,
       chats,

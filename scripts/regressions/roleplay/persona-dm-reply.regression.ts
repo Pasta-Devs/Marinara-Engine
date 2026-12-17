@@ -126,7 +126,12 @@ assert.deepEqual(card.extra?.roleplayDmReply, {
   characterName: "Raven",
   private: true,
 });
-assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, { chatId: "rp", messageId: card.id });
+assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
+  chatId: "rp",
+  messageId: card.id,
+  characterId: "raven",
+  characterName: "Raven",
+});
 assert.deepEqual(pendingPersonaTexts(messages.rp!), [], "an answered text is not pending");
 assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the text itself remembers it was answered");
 assert.deepEqual(
@@ -365,6 +370,38 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   );
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false);
   Object.assign(replyRow, kept);
+
+  const ravenCards = () =>
+    replyCards().filter((row) => (row.extra!.roleplayDmReply as { chatId: string }).chatId === "raven-dm");
+  const syncShown = () =>
+    syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "reply",
+      keepAudience: true,
+      characterName: async () => "Raven",
+    });
+  // Picked again after the blank swipe took its card, the answer keeps its own audience, saved on the swipe, even
+  // though the chat became a Merged group with Mia in between.
+  Object.assign(chatRows["raven-dm"]!, { characterIds: ["raven", "mia"], metadata: { groupChatMode: "merged" } });
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  const recreated = ravenCards()[0]!.extra!.roleplayDmReply as Record<string, unknown>;
+  assert.equal(recreated.characterId, before.characterId, "still Raven's answer");
+  assert.equal(recreated.participantIds, undefined, "Mia was not there for it");
+  Object.assign(chatRows["raven-dm"]!, { characterIds: ["raven"], metadata: undefined });
+
+  // A reply hidden from the AI takes its card out of the story; it still came, so the text stays answered.
+  replyRow.extra = { ...replyRow.extra, hiddenFromAI: true };
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.equal(ravenCards().length, 0);
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+
+  // A blank swipe makes the text pending again even when no card is left to remove.
+  Object.assign(replyRow, { content: "", extra: { ...kept.extra, commandOnly: true } });
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false);
+  assert.equal(await syncShown(), null, "nothing left to change");
+  Object.assign(replyRow, kept);
+  await syncShown();
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.
