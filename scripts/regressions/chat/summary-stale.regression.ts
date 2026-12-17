@@ -518,6 +518,36 @@ try {
   assert.match(lastPrompt, /Line 3\./u);
   assert.deepEqual((await storyEntry(opening.id))?.messageIds, lines.slice(2, 4));
 
+  // A rewrite that keeps a hand-written title (the reply had none) keeps the mark, so the next one still asks.
+  const retitled = await storyPatch({
+    operation: "replace",
+    // No notes, so only the kept title can hold the mark.
+    entry: { id: opening.id, title: "Opening, my title", content: "Opening, by hand.", privateNotes: [] },
+  });
+  assert.equal(retitled.statusCode, 200, retitled.body);
+  reply = JSON.stringify({ summary: "Opening, no title in the reply." });
+  assert.equal((await resummarize(opening.id, true)).statusCode, 200);
+  const keptTitle = await storyEntry(opening.id);
+  assert.deepEqual([keptTitle?.title, keptTitle?.editedByHand], ["Opening, my title", true]);
+
+  // An entry from before `hiddenMessageIds` hid its messages without saying so: they are still its own.
+  await chats.patchMetadata(
+    story.id,
+    (meta) => ({
+      summaryEntries: (meta.summaryEntries as StoredEntry[]).map((candidate) => {
+        if (candidate.id !== opening.id) return candidate;
+        const { hiddenMessageIds: _hidden, ...legacy } = candidate as StoredEntry & { hiddenMessageIds?: string[] };
+        return legacy;
+      }),
+    }),
+    { withSummaryEntries: true },
+  );
+  reply = JSON.stringify({ summary: "Opening, legacy.", title: "Opening" });
+  const legacyHidden = await resummarize(opening.id, true);
+  assert.equal(legacyHidden.statusCode, 200, legacyHidden.body);
+  assert.match(lastPrompt, /Line 3\./u, "a legacy entry's hidden messages are still in the prompt");
+  assert.deepEqual((await storyEntry(opening.id))?.messageIds, lines.slice(2, 4));
+
   // Refused: an entry none of whose messages are left, an entry over 500 messages, a missing entry.
   await chats.patchMetadata(
     story.id,

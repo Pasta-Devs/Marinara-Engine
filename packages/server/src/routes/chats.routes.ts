@@ -7900,9 +7900,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!entry) return notFound(reply, "Summary entry not found");
       const allMessages = await storage.listMessages(req.params.id);
       // The entry's own messages, the ones summaries hid included: it hid most of them itself. A message hidden by
-      // hand, which no summary claims, stays out, as Generate leaves it out.
+      // hand, which no summary claims, stays out, as Generate leaves it out. An entry without `hiddenMessageIds` may
+      // predate them and have hidden its messages unrecorded, so its whole coverage counts as its own, as retained
+      // entries do in `getChatSummaryMessageIdsToUnhideAfterDelete`.
       const covered = new Set(entry.messageIds ?? []);
-      const summaryHidden = new Set(storedEntries.flatMap((candidate) => candidate.hiddenMessageIds ?? []));
+      const summaryHidden = new Set(
+        storedEntries.flatMap((candidate) => candidate.hiddenMessageIds ?? candidate.messageIds ?? []),
+      );
       const selectedMessages = allMessages.filter(
         (message) => covered.has(message.id) && (!isMessageHiddenFromAI(message) || summaryHidden.has(message.id)),
       );
@@ -7992,8 +7996,15 @@ export async function chatsRoutes(app: FastifyInstance) {
               rangeEndIndex: range?.endIndex ?? current.rangeEndIndex,
               hiddenMessageIds: current.hiddenMessageIds?.filter((id) => surviving.has(id)),
               sourceFingerprint: fingerprintSummaryMessages(selectedMessages),
-              // Notes kept from before (Private notes off) may hold a hand edit, so the mark stays with them.
-              editedByHand: !privateNotesOn && current.editedByHand && current.privateNotes?.length ? true : undefined,
+              // Anything kept from before (notes with Private notes off, a title or timeframe the reply left out)
+              // may hold a hand edit, so the mark stays with it.
+              editedByHand:
+                current.editedByHand &&
+                ((!privateNotesOn && current.privateNotes?.length) ||
+                  (!parsedSummary.title && current.title) ||
+                  (!parsedSummary.timeframe && current.timeframe))
+                  ? true
+                  : undefined,
               promptTemplateId,
               tokenEstimate: estimateChatSummaryTokens(summaryText),
               updatedAt: now,
