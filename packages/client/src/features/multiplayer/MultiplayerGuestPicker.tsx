@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 // The app Select opens PickerWindow, which reads the persisted UI store. This opaque frame
@@ -36,14 +37,14 @@ export function MultiplayerGuestPicker<T extends string | number>({
       <button
         ref={trigger}
         type="button"
-        aria-label={selected ? `${label} · ${selected.label}` : label}
+        aria-label={[label, selected?.label].filter(Boolean).join(" · ")}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
         className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 text-start disabled:opacity-60"
       >
         <span className="min-w-0 break-words">{selected?.label ?? placeholder}</span>
-        <span aria-hidden="true">▾</span>
+        <ChevronDown aria-hidden="true" size={16} className="shrink-0" />
       </button>
       {open && (
         <div
