@@ -9,11 +9,9 @@
  *   - The screen, the import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, of, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -25,17 +23,11 @@ import {
   rulesetSheetBuildSchema,
   rulesetSignatureOptions,
   type RulesetCatalogEntry,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-surprise-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("surprise");
 const { directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -60,11 +52,6 @@ try {
     );
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(fiveE());
   const roll = (sides: number) => (sides === 20 ? 10 : 3);
@@ -113,8 +100,6 @@ try {
     return applyRulesetCombatChoice(definition, state, { actorId: id, optionId: option.id, targetIds: [id] }, roll);
   };
   const endTurn = (state: RulesetEncounterState, id: string) => choose(state, id, (_, kind) => kind === "end-turn");
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
 
   // ── Who is caught unaware, and who never is ──
   const opening = fight(["brute", "plain", "seer", "goblin"]);
@@ -219,19 +204,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with conditions that keep surprise off or uses that shake it off requires schemaVersion 2 and capabilityApi 1.237 or newer";
     const without = JSON.parse(fiveEText);
@@ -252,5 +224,5 @@ try {
     "Ruleset surprise: the caught-unaware lose their first turn and reactions, Foresight keeps it off, Feral Instinct's rage shakes it; gated at 1.237.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -11,9 +11,7 @@
  *     fight menu and the fight log say it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -41,19 +39,17 @@ import {
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-ammo-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-ammo");
 
 const [
-  { getCapabilityPackageInstallIssue },
   { rulesetCombatEventLine, rulesetCombatNames },
   { createCombatDirector },
   { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants },
 ] = await Promise.all([
-  import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   import("../../../packages/client/src/lib/ruleset-combat-log.js"),
   import("../../../packages/server/src/services/game/combat-director.service.js"),
   import("../../../packages/server/src/services/game/ruleset-combat-director.service.js"),
@@ -895,5 +891,5 @@ try {
     "Ruleset ammunition: import checks, the 1.57 gate, shooting from the bag, recovery after a won fight, a clip and its reload, the inventory write-back and item facts passed.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -8,9 +8,7 @@
  *   - A Dash spends the turn's action: an opponent with one attack has none left after it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -19,10 +17,9 @@ import {
   rulesetCombatOptions,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-returning-names-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("returning-names");
 
 try {
   const { buildInitPrompt, encounterRulesetBrief, encounterReturningNames } =
@@ -112,5 +109,5 @@ try {
     "Returning names: the foes a game keeps are named to the encounter's Game Master and come back as they left; a Dash leaves no attack.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

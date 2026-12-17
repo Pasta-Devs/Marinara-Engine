@@ -21,9 +21,6 @@
  *     of spaces, without which its bite of no reach reached nobody.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applySheetCommandTags,
@@ -40,9 +37,8 @@ import {
 import { rulesetLeaveShape, rulesetTakeShape } from "../../../packages/shared/src/features/ruleset-combat/shape.js";
 
 import { fiveEText } from "../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-kept-form-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../fixtures/temp-store.js";
+const store = makeTempStore("kept-form");
 const { createRulesetFight, rulesetFightLiveStates } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { rulesetTurnCalledCatalogs } =
@@ -344,5 +340,5 @@ try {
 
   console.log("game-ruleset-kept-form: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

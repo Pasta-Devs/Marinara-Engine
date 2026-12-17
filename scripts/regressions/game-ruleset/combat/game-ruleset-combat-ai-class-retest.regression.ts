@@ -24,9 +24,6 @@
  *     on its menu, and a bolt along a line is not thrown through a friend.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   RULESET_SHAPE_REVERT_ID,
@@ -48,9 +45,8 @@ import {
 import { rulesetTakeShape } from "../../../../packages/shared/src/features/ruleset-combat/shape.js";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-class-retest-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("ai-class-retest");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice, rankRulesetChoices, rulesetEffectWorth } =
@@ -1504,5 +1500,5 @@ try {
     "AI class re-test: turning by kind, chosen-use heals, granted dodges, twinned, exhaustion priced, no Slow as support, held summons kept, a one-blow potion kept, a called creature weighed, no bolt through a friend.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
