@@ -19,6 +19,8 @@ type ConversationContextCharacter = {
   displayName?: string;
   status: string;
   activity: string;
+  /** Set by hand rather than by the schedule: a text from a Roleplay keeps it (#10980). */
+  manualStatus?: boolean;
   todaySchedule?: string | null;
 };
 
@@ -39,6 +41,13 @@ export function buildConversationCurrentContextBlock(args: {
   autonomousIntentKey?: unknown;
   /** "Follow roleplay time" is on (#10811): autonomous turns don't call the user quiet or away. */
   followsStoryTime?: boolean;
+  /**
+   * Answering despite the schedule (#10980). `reply-now`: each offline character in `respondingCharacterIds` checked
+   * their phone anyway. `story`: a text from a Roleplay, answered on the story's time, so the real-time schedule and
+   * the status it sets stay out.
+   */
+  presenceBypass?: "reply-now" | "story" | null;
+  respondingCharacterIds?: readonly string[] | null;
   /** Character receiving this prompt in Individual group mode. */
   primaryCharacterId?: string | null;
   /** @deprecated Group behavior is derived from convoCharInfo. Kept for caller compatibility. */
@@ -51,18 +60,30 @@ export function buildConversationCurrentContextBlock(args: {
   const dateStr = formatZonedConversationDate(args.nowInstant, args.promptTimeZone);
   const dayName = getZonedWeekdayName(args.nowInstant, args.promptTimeZone);
 
+  const convoCharInfo =
+    args.presenceBypass === "story"
+      ? args.convoCharInfo.map((character) => ({
+          ...character,
+          todaySchedule: "",
+          ...(!character.manualStatus && { status: "online", activity: "" }),
+        }))
+      : args.convoCharInfo;
   const scheduleLines: string[] = [];
-  for (const character of args.convoCharInfo) {
+  for (const character of convoCharInfo) {
     if (character.todaySchedule) {
       const prefix =
-        args.convoCharInfo.length > 1
+        convoCharInfo.length > 1
           ? `${character.name}'s schedule today (${dayName}): `
           : `Your schedule today (${dayName}): `;
       scheduleLines.push(prefix + character.todaySchedule);
     }
   }
 
-  const statusLines = buildConversationStatusLines(args.convoCharInfo, args.primaryCharacterId);
+  const statusLines = buildConversationStatusLines(convoCharInfo, args.primaryCharacterId);
+  const checkedPhoneLines =
+    args.presenceBypass === "reply-now"
+      ? buildCheckedPhoneLines(convoCharInfo, args.respondingCharacterIds ?? [], args.primaryCharacterId)
+      : [];
 
   const userStatusLabels: Record<string, string> = {
     active: "online",
@@ -102,6 +123,7 @@ export function buildConversationCurrentContextBlock(args: {
 
   const contextLines = [
     ...statusLines,
+    ...checkedPhoneLines,
     ...(shouldIncludeUserStatus ? [`${args.personaName}'s status: ${userStatusLine}.`] : []),
     ...(proactiveTurnLine ? [proactiveTurnLine] : []),
     ...(mentionLine ? [mentionLine] : []),
@@ -146,6 +168,23 @@ function buildConversationStatusLines(
       .filter((character) => character !== primaryCharacter)
       .map((character) => `${promptName(character)}'s status: ${buildCharStatus(character)}.`),
   ];
+}
+
+/** Get reply now on an offline character (#10980): they answer, so the prompt says why. */
+function buildCheckedPhoneLines(
+  convoCharInfo: ConversationContextCharacter[],
+  respondingCharacterIds: readonly string[],
+  primaryCharacterId?: string | null,
+): string[] {
+  return convoCharInfo
+    .filter((character) => character.status === "offline" && respondingCharacterIds.includes(character.charId ?? ""))
+    .map((character) => {
+      const activity = character.activity ? ` (${character.activity})` : "";
+      const isYou = convoCharInfo.length === 1 || character.charId === primaryCharacterId;
+      return isYou
+        ? `You were offline${activity}, but you checked your phone anyway and are answering now.`
+        : `${character.displayName?.trim() || character.name} was offline${activity}, but checked their phone anyway and is answering now.`;
+    });
 }
 
 export function replaceConversationContextBlockForTarget(

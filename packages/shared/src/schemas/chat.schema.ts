@@ -108,6 +108,13 @@ export const generateRequestSchema = z.object({
   /** Select the next Roleplay group responder for this request without changing the saved order. */
   smartResponse: z.boolean().optional().default(false),
   skipPresenceDelay: z.boolean().optional().default(false),
+  /**
+   * Conversation: answer even when the schedule says Offline, without the wait (#10980). Characters inside a running
+   * Scene still can't answer. `reply-now` is Get reply now: the prompt says an offline character checked their phone
+   * anyway. `story` is a text from a Roleplay (`/dm`): the prompt leaves out the real-time schedule and the status it
+   * sets; a status set by hand stays.
+   */
+  presenceBypass: z.enum(["reply-now", "story"]).nullable().optional().default(null),
   narrativeDirectorMode: z.enum(["natural", "random"]).nullable().optional().default(null),
   generationGuide: z.string().nullable().optional().default(null),
   generationGuideSource: z.enum(["narrator", "guide", "game_start"]).nullable().optional().default(null),

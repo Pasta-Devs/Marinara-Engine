@@ -24,6 +24,8 @@ export type ConversationPromptCharacterInfo = {
   displayName: string;
   status: string;
   activity: string;
+  /** The status was set by hand (`/status`, the presence card), not by the schedule. */
+  manualStatus: boolean;
   todaySchedule: string;
   /** Conversation schedule talkativeness (0–100), used by Smart group response selection. */
   talkativeness: number;
@@ -85,6 +87,8 @@ export async function resolveConversationPresenceRuntime(args: {
   regenerateMessageId?: string | null;
   impersonate?: boolean;
   skipPresenceDelay?: boolean;
+  /** Get reply now and texts from a Roleplay: offline characters answer too, without the wait (#10980). */
+  presenceBypass?: "reply-now" | "story" | null;
   /** Reply now and Reply all end this generation's wait early (#10413). */
   presenceSkips?: ConversationPresenceSkips;
   deferPresenceDelayToResponders?: boolean;
@@ -193,8 +197,12 @@ export async function resolveConversationPresenceRuntime(args: {
         ? "online"
         : character.status;
 
+  // Get reply now and texts from a Roleplay answer despite the schedule; a character inside a Scene still can't (#10980).
+  const answersDespiteSchedule = !!args.presenceBypass;
   if (!args.regenerateMessageId && !args.impersonate) {
-    respondingConvoCharInfo = respondingConvoCharInfo.filter((character) => effectiveStatus(character) !== "offline");
+    respondingConvoCharInfo = respondingConvoCharInfo.filter((character) =>
+      answersDespiteSchedule ? !sceneBusyCharIds.has(character.charId) : effectiveStatus(character) !== "offline",
+    );
   }
   // A Grouped exchange opener (#10835): busy characters don't join a casual exchange, and the opener goes first.
   const groupExchangeOpenerId = args.groupExchangeOpenerId;
@@ -260,7 +268,7 @@ export async function resolveConversationPresenceRuntime(args: {
 
   let chatMessages = args.chatMessages;
   let finalMessages = args.finalMessages;
-  if (!args.regenerateMessageId && !args.impersonate && !args.skipPresenceDelay) {
+  if (!args.regenerateMessageId && !args.impersonate && !args.skipPresenceDelay && !answersDespiteSchedule) {
     const hasMentions = requestedMentionNames.size > 0 || !!manualTargetCharId;
     const rank: Record<string, number> = CONVERSATION_STATUS_AVAILABILITY_RANK;
     const worstStatus = respondingConvoCharInfo.reduce((worst, character) => {
@@ -421,6 +429,7 @@ async function resolveConversationPromptCharacters(args: {
     const fallback = getEffectiveCurrentStatus(undefined, override, args.actualNow, "", args.promptNow);
     let status = fallback.status;
     let activity = fallback.activity;
+    let manualStatus = !!fallback.override;
     let todaySchedule = "";
     let talkativeness = 50;
     const schedule = args.schedules[cid];
@@ -428,6 +437,7 @@ async function resolveConversationPromptCharacters(args: {
       const derived = getEffectiveCurrentStatus(schedule, override, args.actualNow, "free time", args.promptNow);
       status = derived.status;
       activity = derived.activity;
+      manualStatus = !!derived.override;
       todaySchedule = getTodaySchedule(schedule, args.promptNow);
       talkativeness = schedule.talkativeness;
     }
@@ -443,6 +453,7 @@ async function resolveConversationPromptCharacters(args: {
       displayName: convoDisplayName || name,
       status,
       activity,
+      manualStatus,
       todaySchedule,
       talkativeness,
     });

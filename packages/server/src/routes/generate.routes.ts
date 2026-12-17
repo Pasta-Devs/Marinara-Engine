@@ -4567,6 +4567,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
+            presenceBypass: input.presenceBypass,
             presenceSkips,
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,
@@ -4880,6 +4881,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
             followsStoryTime,
+            presenceBypass: input.presenceBypass,
+            respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4899,6 +4902,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
                   followsStoryTime,
+                  presenceBypass: input.presenceBypass,
+                  respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),
