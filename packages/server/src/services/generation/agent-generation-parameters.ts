@@ -6,10 +6,7 @@ import {
   type GenerationParameterSendMap,
   type ManagedGenerationParameterDefinition,
 } from "@marinara-engine/shared";
-import {
-  parseStoredGenerationParameters,
-  type StoredGenerationParameters,
-} from "../../routes/generate/generate-route-utils.js";
+import { parseStoredGenerationParameters, type StoredGenerationParameters } from "./generation-parameters.js";
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
 import { clampGenerationMaxOutputTokens, resolveThinkingHeadroom } from "./output-token-limits.js";
 import {

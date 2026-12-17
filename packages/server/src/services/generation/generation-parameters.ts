@@ -8,8 +8,13 @@ import {
   rejectsClaudeAssistantPrefill,
   isGeminiStrictRequestModel,
   resolveProviderReasoningEffort,
+  GENERATION_PARAMETER_SEND_KEYS,
+  normalizeThinkingTagPairs,
+  type GenerationParameterSendMap,
+  type GenerationParameters,
 } from "@marinara-engine/shared";
 import type { BaseLLMProvider, ChatOptions } from "../llm/base-provider.js";
+import { isRecord } from "../../utils/large-json.js";
 import { parseExtra } from "./prompt-attachments.js";
 
 export function normalizeMaxContext(value: unknown): number | undefined {
@@ -307,4 +312,120 @@ export function keepsCodexDefaultEffort(
   ...layers: Array<{ reasoningEffort?: unknown } | null | undefined>
 ): boolean {
   return provider?.toLowerCase() === "openai_chatgpt" && layers.every((layer) => layer?.reasoningEffort == null);
+}
+
+export type StoredGenerationParameters = Partial<GenerationParameters>;
+
+export function resolveProviderTopK(topK: number): number | undefined {
+  const normalized = Number.isFinite(topK) ? Math.max(0, Math.trunc(topK)) : 0;
+  return normalized > 0 ? normalized : undefined;
+}
+
+export function normalizeServiceTier(value: unknown): "flex" | "priority" | null {
+  return value === "flex" || value === "priority" ? value : null;
+}
+
+export function mergeCustomParameters(
+  base: Record<string, unknown> | null | undefined,
+  next: Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(base ?? {})) {
+    if (!isUnsafeCustomParameterKey(key)) merged[key] = value;
+  }
+  if (!next) return merged;
+  for (const [key, value] of Object.entries(next)) {
+    if (isUnsafeCustomParameterKey(key)) continue;
+    if (value === undefined) continue;
+    const current = merged[key];
+    if (isRecord(current) && isRecord(value)) {
+      merged[key] = mergeCustomParameters(current, value);
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function isUnsafeCustomParameterKey(key: string): boolean {
+  return key === "__proto__" || key === "constructor" || key === "prototype";
+}
+
+/** Parse connection/chat stored generation parameters without injecting schema defaults. */
+export function parseStoredGenerationParameters(raw: unknown): StoredGenerationParameters | null {
+  let parsed = raw;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+
+  const result = partialInput(generationParametersSchema).safeParse(parsed);
+  if (result.success) return result.data;
+
+  // Older installs or extension callers may leave one malformed field in an
+  // otherwise useful parameter blob. Salvage valid scalar fields instead of
+  // dropping the whole advanced-parameter fallback.
+  const source = parsed as Record<string, unknown>;
+  const out: StoredGenerationParameters = {};
+  // Each salvaged field is checked against its own schema, so a bad field drops only itself.
+  for (const key of [
+    "temperature",
+    "topP",
+    "topK",
+    "minP",
+    "maxTokens",
+    "maxContext",
+    "frequencyPenalty",
+    "presencePenalty",
+    "reasoningEffort",
+    "verbosity",
+    "serviceTier",
+    "customHeaders",
+  ] as const) {
+    if (source[key] === undefined) continue;
+    const field = generationParametersSchema.shape[key].safeParse(source[key]);
+    if (field.success) (out as Record<string, unknown>)[key] = field.data;
+  }
+  if (typeof source.assistantPrefill === "string") out.assistantPrefill = source.assistantPrefill;
+  if (typeof source.assistantReasoningPrefill === "string") {
+    out.assistantReasoningPrefill = source.assistantReasoningPrefill;
+  }
+  if (Array.isArray(source.customThinkingTags)) {
+    out.customThinkingTags = normalizeThinkingTagPairs(source.customThinkingTags);
+  }
+  if (isRecord(source.customParameters)) {
+    out.customParameters = mergeCustomParameters({}, source.customParameters);
+  }
+  if (isRecord(source.managedCustomParameters)) {
+    const managedCustomParameters = generationParametersSchema.shape.managedCustomParameters.safeParse(
+      source.managedCustomParameters,
+    );
+    if (managedCustomParameters.success) out.managedCustomParameters = managedCustomParameters.data;
+  }
+  if (isRecord(source.enabledParameters)) {
+    const enabledParameters: GenerationParameterSendMap = {};
+    for (const key of GENERATION_PARAMETER_SEND_KEYS) {
+      if (typeof source.enabledParameters[key] === "boolean") enabledParameters[key] = source.enabledParameters[key];
+    }
+    if (Object.keys(enabledParameters).length > 0) out.enabledParameters = enabledParameters;
+  }
+  for (const key of [
+    "squashSystemMessages",
+    "showThoughts",
+    "useMaxContext",
+    "strictRoleFormatting",
+    "singleUserMessage",
+  ] as const) {
+    const value = source[key];
+    if (typeof value === "boolean") out[key] = value;
+  }
+  if (Array.isArray(source.stopSequences) && source.stopSequences.every((item) => typeof item === "string")) {
+    out.stopSequences = source.stopSequences;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
