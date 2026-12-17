@@ -4,6 +4,7 @@ import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { isMemoryRecallVectorizerAvailable, resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import { createChatsStorage, onSummaryEntriesChanged } from "../storage/chats.storage.js";
+import { summaryEmbeddingText } from "./summary-private-notes.js";
 import { pruneSummaryEmbeddings } from "../storage/summary-embeddings.storage.js";
 import {
   embedSummaryDocuments,
@@ -29,15 +30,16 @@ export function summaryVectorsEligible(chat: Pick<SummaryVectorChat, "mode" | "m
 }
 
 /**
- * Saved Chat Summary vectors (#10957): the texts semantic retrieval embeds (each enabled entry's content, as
- * written) and the embedding source a reply of this chat would use, resolved the same way.
+ * Saved Chat Summary vectors (#10957): the texts semantic retrieval embeds (each enabled entry's shared text,
+ * `summaryEmbeddingText`) and the embedding source a reply of this chat would use, resolved the same way.
  */
 export async function summaryVectorContext(db: DB, chat: SummaryVectorChat) {
   const texts = [
     ...new Set(
       normalizeChatSummaryEntries(await createChatsStorage(db).getSummaryEntries(chat.id, chat.metadata))
-        .filter((entry) => entry.enabled && entry.content.trim())
-        .map((entry) => entry.content),
+        .filter((entry) => entry.enabled)
+        .map(summaryEmbeddingText)
+        .filter(Boolean),
     ),
   ];
   const target = { chatMetadata: chat.metadata, connectionId: chat.connectionId };

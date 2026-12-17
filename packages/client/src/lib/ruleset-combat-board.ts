@@ -45,8 +45,9 @@ export interface RulesetBoardCell {
   /** The cell their token is drawn from, the top-left one they fill (1.194). */
   anchor?: true;
   /** Set while a walk is being chosen: what ending here costs of the allowance, in cells, and the
-   *  ids of the standing enemies the path would be struck at by. */
-  reach?: { cost: number; provokes: string[] };
+   *  ids of the standing enemies the path would be struck at by. `actions` is how many actions
+   *  ending here buys beyond the free allowance; absent when it costs none. */
+  reach?: { cost: number; provokes: string[]; actions?: number };
   /** Set while a target is being chosen and a legal one stands here. */
   targetable?: boolean;
   /** Set while a shape is being aimed: the ids this aim would catch, which may be nobody. */
@@ -270,10 +271,14 @@ export function rulesetBoardCells(view: DirectedRulesetView, step: RulesetMenuSt
       }
     }
   }
-  const reach = new Map<string, { cost: number; provokes: string[] }>();
+  const reach = new Map<string, { cost: number; provokes: string[]; actions?: number }>();
   if (step?.stage === "move") {
     for (const cell of step.option.cells ?? []) {
-      reach.set(rulesetCellKey(cell), { cost: cell.cost, provokes: [...cell.provokes] });
+      reach.set(rulesetCellKey(cell), {
+        cost: cell.cost,
+        provokes: [...cell.provokes],
+        ...(cell.actions ? { actions: cell.actions } : {}),
+      });
     }
   }
   const aims = new Map<string, { targetIds: string[]; teleport?: true; carry?: true }>();
@@ -386,6 +391,19 @@ export function rulesetPathTo(step: RulesetMenuStep | null, cell: { x: number; y
 export function rulesetDistanceText(cells: number, distance: RulesetBoardDistance | undefined, t: TFunction): string {
   if (!distance) return String(cells);
   return t("game.combat.ruleset.board.distance", { amount: cells * distance.perCell, unit: distance.label });
+}
+
+/** What ending a walk on a square costs: its distance, and the actions it buys when it buys any,
+ *  as "25 ft · 1 action". */
+export function rulesetReachText(
+  reach: { cost: number; actions?: number },
+  distance: RulesetBoardDistance | undefined,
+  t: TFunction,
+): string {
+  const walked = rulesetDistanceText(reach.cost, distance, t);
+  return reach.actions
+    ? t("game.combat.ruleset.board.reachCostsActions", { distance: walked, count: reach.actions })
+    : walked;
 }
 
 /** Why somebody is not offered as a target now, in words: "Ogre: 61 ft away, reach 60
@@ -506,7 +524,7 @@ export function rulesetCellSentences(cell: RulesetBoardCell, view: DirectedRules
   if (cell.reach) {
     said.push(
       t("game.combat.ruleset.board.reachable", {
-        amount: rulesetDistanceText(cell.reach.cost, view.grid?.distance, t),
+        amount: rulesetReachText(cell.reach, view.grid?.distance, t),
       }),
     );
     if (cell.reach.provokes.length > 0) {

@@ -18,7 +18,10 @@ export type ChatSummaryPromptLayout = {
   entries: ReadonlyArray<{
     /** Literal text such as `Messages #1–#10 · Day 1 — Title`, or "" for no header. Never macro-resolved. */
     header: string;
+    /** The shared text. */
     content: string;
+    /** Private notes as `{{#if char == …}}` blocks (#10960), kept apart so they never decide the header. */
+    notes?: string;
     /** Set only when semantic retrieval recalled older summaries next to the recent ones. */
     bucket: "older" | "recent" | null;
   }>;
@@ -72,20 +75,22 @@ export function renderChatSummaryLayout(
 ): string {
   const buckets = { older: [] as string[], recent: [] as string[], none: [] as string[] };
   const inOrder: string[] = [];
+  const resolve = (text: string | undefined) =>
+    text ? sanitizePromptLeaf(resolveChatSummaryMacros(text, macroCtx, macroOptions, readers), wrapFormat).trim() : "";
   for (const entry of layout.entries) {
-    const body = sanitizePromptLeaf(
-      resolveChatSummaryMacros(entry.content, macroCtx, macroOptions, readers),
-      wrapFormat,
-    ).trim();
+    const shared = resolve(entry.content);
+    const body = [shared, resolve(entry.notes)].filter(Boolean).join("\n\n");
     if (!body) continue;
     let block = body;
+    // The shared text decides the header; notes follow it, so a condition in them can't take the header away.
+    const lead = shared || body;
     // A condition left for a later responder can still empty the body, so such an entry keeps no header.
     const header =
-      hasDeferredCharacterConditionals(body) || hasDeferredRelocationConditionals(body)
+      hasDeferredCharacterConditionals(lead) || hasDeferredRelocationConditionals(lead)
         ? ""
         : sanitizePromptLeaf(entry.header, wrapFormat).trim();
     if (header) {
-      const who = bodyReaders(body);
+      const who = bodyReaders(lead);
       if (who === "all") block = `${header}:\n${body}`;
       else if (who?.length) block = `${KNOWN_ONLY_PREFIX}${who.join(", ")}: ${header}]\n${body}`;
     }

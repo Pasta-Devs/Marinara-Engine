@@ -1230,14 +1230,23 @@ export function resolveChatSummaryMacros(
   const profiles = new Map(readers.map((profile) => [profile.name, profile]));
   const partOptions = { ...options, trimResult: false };
   // A top-level part with a condition is one scoping kept whole, such as a name mixed with a variable.
-  const resolved = scopeCharacterSummary(summary, [...profiles.keys()], 0, (part, known, depth) =>
-    depth === 0 && !/\{\{\s*#if\b/iu.test(part)
-      ? resolveMacros(part, macroCtx, partOptions)
-      : markReaderVersions(known, profiles.size, (name) =>
-          resolveMacros(part, scopePromptMacroContextToCharacter(macroCtx, profiles.get(name)!), partOptions),
-        ),
-  );
+  const resolved = scopeCharacterSummary(summary, [...profiles.keys()], 0, (part, known, depth) => {
+    if (depth === 0 && !/\{\{\s*#if\b/iu.test(part)) return resolveMacros(part, macroCtx, partOptions);
+    const render = (name: string) =>
+      resolveMacros(part, scopePromptMacroContextToCharacter(macroCtx, profiles.get(name)!), partOptions);
+    const versions = known.map(render);
+    // A part that already says who knows it, such as a private note's block (#10960), keeps that one label.
+    const labelled = versions.filter((version) => version.trim());
+    if (labelled.length > 0 && labelled.every(isKnownOnlyBlock)) return [...new Set(labelled)].join("");
+    return markReaderVersions(known, profiles.size, (name) => versions[known.indexOf(name)]!);
+  });
   return options?.trimResult === false ? resolved : resolved.trim();
+}
+
+/** Whether text is one `[Known only to …: …]` block and nothing else. */
+function isKnownOnlyBlock(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.startsWith("[Known only to ") && trimmed.endsWith("]");
 }
 
 function macroContextForMessage(

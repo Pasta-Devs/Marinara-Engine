@@ -232,6 +232,8 @@ same keys for a d20 system:
   budget you declare is the main one, and is what a standard action spends. `movement` is an
   optional value reference: how far one turn may walk, in your own distance unit. It is read by a
   fight on a board (see Positions).
+  `movementCosts` (Capability API 1.864) makes walking cost a budget, see **Walking that costs an
+  action** under [Positions](#positions-a-fight-on-a-board).
 - `attacks`: optional. Sheet lists whose rows are weapons. `name` is the text column the row is
   named by, `damage.dice` the dice column, and each of `toHit.ability`, `toHit.proficiency`,
   `toHit.bonus`, `damage.ability`, `damage.bonus` and `damage.type` names a column of the same list.
@@ -1554,10 +1556,46 @@ path, target and aim is sent by the server.
 **Movement.** A turn's allowance is `economy.movement` for a party member, or the creature's own
 `speed`, divided by `perCell` and rounded DOWN, and never less than one cell while it can move at
 all. It refills at the start of its holder's own turn and may be spent before, between and after
-actions: walk, strike, walk again. A cell costs one to step onto, or more for rough ground. Eight
-directions, all at the same cost, because that is how the tabletop grids this is for are played. A
-friend may be walked past and nobody may be stopped on; an opponent is a wall; nothing solid may be
-entered and no corner may be cut between two solid cells.
+actions: walk, strike, walk again. Under `economy.movementCosts` a turn starts with none, and
+walking is bought instead (see **Walking that costs an action** below). A cell costs one to step
+onto, or more for rough ground. Eight directions, all at the same cost, because that is how the
+tabletop grids this is for are played. A friend may be walked past and nobody may be stopped on; an
+opponent is a wall; nothing solid may be entered and no corner may be cut between two solid cells.
+
+**Walking that costs an action** (Capability API 1.864). Left alone, every turn starts with its whole walk and `dash` adds another. A system where moving spends one of the turn's actions writes `movementCosts` in `combat.economy`:
+
+```json
+"economy": {
+  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
+  "movement": { "field": "speed" },
+  "movementCosts": { "budget": "action" }
+}
+```
+
+`budget` is the budget a walk is paid from. It must be one of `budgets` and must be `per: "turn"`, so that what a walk bought cannot carry into the next turn. The key also needs `economy.movement` and `combat.distance.perCell`, since there is no Speed to buy and no board without them.
+
+- A turn, and a fight, starts with no movement to walk.
+- Picking a walk farther than what is left buys a full Speed for 1 of that budget, as many times as the walk needs, in one pick. There is no separate button. The price is paid when the walk starts, and a walk that a reaction pauses is not charged again when it carries on.
+- When the holder picks anything else that spends that budget (a strike, a spell, standing up), what is left of the walk is lost. Free options, reactions and anything paid from another budget do not end it. What the option itself grants, such as a `dash`, is kept.
+- Standing up, mounting and dismounting cost 1 of that budget and no movement.
+- Jumping, a careful walk, climbing out and flying up or down are moves too. Each is offered when what is left covers its cost, or when buying Speed would, and buys what it needs the same way.
+- A bought Speed adds every way of moving at once, fly and swim included. A walk that mixes them is priced on the fastest Speed.
+
+Take a Speed of 25 on a five-foot grid, in a turn of three actions on open ground:
+
+| The turn | Actions spent |
+| --- | --- |
+| Walk 20 ft | 1 |
+| Walk 40 ft | 2 |
+| Walk 75 ft | 3 |
+| Walk 80 ft | Not offered |
+| Walk 10 ft, strike, walk 10 ft | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
+| Strike three times | No walk is offered |
+| Walk 25 ft, then an option that costs 2 | 3 |
+
+`dash` works as before: it grants a full Speed for what it costs. A ruleset with walking costs usually leaves `dash` out of `standard`. A condition that grants `dash` on its own budget is how an extra action that may only be spent moving is written.
+
+On the board, every cell the remaining budget can reach is lit with its distance. A cell that costs actions adds "1 action" or "2 actions" and is drawn in a dimmer tint. The fight log adds "(spends 2 actions)" to a walk that bought movement.
 
 **Other ways of moving** (Capability API 1.113). A creature's `speeds` gives what it moves besides
 walking, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` in your unit, and `"hover": true`
@@ -1733,7 +1771,10 @@ own decision. See Windows below.
 **What an opponent does with a board.** An opponent nobody plays weighs every cell it can reach
 against every option it could take from there, subtracts for each strike the walk would be met by,
 and prefers not to move when it can already do its best from where it stands. With nothing in reach
-it closes the distance, and sprints first when your `standard` list has `dash`.
+it closes the distance, and sprints first when your `standard` list has `dash`. Under `movementCosts` it
+weighs a walk that costs an action against a strike, closes in from no movement at all, does not
+spend a last action on a Disengage that cannot walk away, does not teleport where an affordable walk
+would do, and does not sprint with a `dash` paid from the walking budget.
 
 **Refusals you may see.** `out-of-reach` (further off than this reaches), `no-line-of-sight`
 (something solid in the way), `unreachable` (a cell the walk cannot pay for or cannot end on) and
@@ -2449,7 +2490,6 @@ Said plainly, because a ruleset should not claim what the Engine does not do:
   obstacles. A creature is moved only by its own walk, a mount's walk, a teleport, what pushes it
   (a contest, an entry, a creature's action or a zone), and whoever drags it.
 - **A contest is plain.** Its roll opens no window, but a fall it causes may be answered.
-- **Walking is free.** A turn starts with its whole walk, and a Dash adds another. Moving costs no budget, so a system where every move spends an action cannot say so yet.
 - **An entry may wait for six moments only**, `used`, `aimed`, `hit`, `harmed`, `falls` and `turn-start` (see Windows, above).
   Those are the moments the Engine notices on an entry's behalf; the other two windows, somebody
   breaking away and the pause between two turns, are opened by the fight itself and are not moments

@@ -734,6 +734,8 @@ export const ChatInput = memo(function ChatInput({
                   chatId: sent.chatId,
                   connectionId: null,
                   skipPresenceDelay: true,
+                  // A text from the story is answered on the story's time, not the real-time schedule (#10980).
+                  presenceBypass: "story",
                   ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
                 });
               };

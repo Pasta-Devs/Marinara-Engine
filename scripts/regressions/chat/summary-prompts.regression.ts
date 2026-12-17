@@ -85,6 +85,8 @@ const cases: RegressionCase[] = [
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
+        privateNotes: false,
+        privateNotesPrompt: "",
         contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       };
       assert.deepEqual(normalizeChatSummaryPromptSettings("{not json"), emptySettings);
@@ -115,6 +117,8 @@ const cases: RegressionCase[] = [
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
+          privateNotes: false,
+          privateNotesPrompt: "",
           contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
@@ -124,6 +128,8 @@ const cases: RegressionCase[] = [
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
+        privateNotes: false,
+        privateNotesPrompt: "",
         contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       });
       assert.deepEqual(
@@ -134,6 +140,8 @@ const cases: RegressionCase[] = [
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
+          privateNotes: false,
+          privateNotesPrompt: "",
           contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
@@ -291,22 +299,22 @@ const cases: RegressionCase[] = [
 
       assert.deepEqual(
         parseChatSummaryResult('```json\n{"name":"  Moonlit   promise  ","summary":"They promised to return."}\n```'),
-        { title: "Moonlit promise", summary: "They promised to return.", timeframe: "" },
+        { title: "Moonlit promise", summary: "They promised to return.", timeframe: "", privateNotes: [] },
         "Summary JSON should preserve the summary and normalize its generated name",
       );
       assert.deepEqual(
         parseChatSummaryResult('{"title":"Legacy title field","summary":"Old clients remain compatible."}'),
-        { title: "Legacy title field", summary: "Old clients remain compatible.", timeframe: "" },
+        { title: "Legacy title field", summary: "Old clients remain compatible.", timeframe: "", privateNotes: [] },
         "The parser should accept title as an alias for name",
       );
       assert.deepEqual(
         parseChatSummaryResult("{name: 'Repaired title', summary: 'Recovered roleplay summary',}"),
-        { title: "Repaired title", summary: "Recovered roleplay summary", timeframe: "" },
+        { title: "Repaired title", summary: "Recovered roleplay summary", timeframe: "", privateNotes: [] },
         "Roleplay summaries should use the shared JSON repair waterfall",
       );
       assert.deepEqual(
         parseChatSummaryResult('{"name":"Lockout","timeframe":"  Day 1,\n 9 PM ","summary":"Locked out, let in."}'),
-        { title: "Lockout", summary: "Locked out, let in.", timeframe: "Day 1, 9 PM" },
+        { title: "Lockout", summary: "Locked out, let in.", timeframe: "Day 1, 9 PM", privateNotes: [] },
         "The parser keeps the story timeframe on one line",
       );
       assert.equal(
@@ -329,6 +337,7 @@ const cases: RegressionCase[] = [
         title: "",
         summary: "Plain-text summary",
         timeframe: "",
+        privateNotes: [],
       });
       assert.match(DEFAULT_CHAT_SUMMARY_PROMPT, /"name": "short one-line title/u);
       assert.equal(

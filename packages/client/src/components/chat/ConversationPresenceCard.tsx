@@ -8,7 +8,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, ChevronDown, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
@@ -19,12 +19,11 @@ import {
   type WeekSchedule,
 } from "@marinara-engine/shared";
 import type { Message } from "@marinara-engine/shared";
-import { chatKeys, conversationStatusKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
+import { chatKeys, useConversationStatuses, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { characterKeys, useUpdateCharacter } from "../../hooks/use-characters";
-import { useGenerate } from "../../hooks/use-generate";
+import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
-import { cancelDelayedReply, useChatStore, type DelayedCharacterInfo } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { isDesktopShellNavigationTarget } from "../../lib/chat-floating-ui-events";
 import { Popover } from "../ui/Popover";
@@ -47,19 +46,6 @@ import { formatRelativeContact } from "../../lib/relative-time";
 import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
-
-type StatusEntry = {
-  status: ConversationPresenceStatus;
-  activity: string;
-  schedule?: WeekSchedule;
-  override?: ConversationStatusOverride;
-  lastContact?: string;
-};
-
-type StatusResponse = {
-  statuses: Record<string, StatusEntry>;
-  needsRefresh?: boolean;
-};
 
 type OpenSettingsOptions = { initialSection?: "autonomous" | null };
 
@@ -136,8 +122,6 @@ export function ConversationPresenceCard({
   const [editingCharacterId, setEditingCharacterId] = useState<string | null>(null);
   const [statusMenuCharacterId, setStatusMenuCharacterId] = useState<string | null>(null);
   const [pendingStatuses, setPendingStatuses] = useState<Record<string, ConversationPresenceStatus>>({});
-  // The Reply now (a character) or Reply all (null) running for the wait it was pressed in.
-  const [replying, setReplying] = useState<{ characterId: string | null; delayed: DelayedCharacterInfo } | null>(null);
   const [draftActivity, setDraftActivity] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -154,9 +138,7 @@ export function ConversationPresenceCard({
   const qc = queryClient;
   const updateMeta = useUpdateChatMetadata();
   const updateCharacter = useUpdateCharacter();
-  const { generate } = useGenerate();
-  const activeAbortController = useChatStore((s) => s.abortControllers.get(chatId) ?? null);
-  const delayedInfo = useChatStore((s) => s.perChatDelayed.get(chatId) ?? null);
+  const { activeAbortController, delayedInfo, activeReply, replyNow } = useConversationReplyNow(chatId);
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
   const overrides = useMemo(
     () => parseOverrides(chatMeta.conversationStatusOverrides),
@@ -166,12 +148,7 @@ export function ConversationPresenceCard({
   const schedulesEnabled =
     chatMeta.conversationSchedulesEnabled === true ||
     (chatMeta.conversationSchedulesEnabled == null && Object.keys(schedules).length > 0);
-  const statusesQuery = useQuery({
-    queryKey: conversationStatusKeys.detail(chatId),
-    queryFn: async ({ signal }) => api.get<StatusResponse>(`/conversation/status/${chatId}`, { signal }),
-    enabled: !!chatId && chatCharIds.length > 0,
-    refetchInterval: () => (document.hidden ? false : 60_000),
-  });
+  const statusesQuery = useConversationStatuses(chatId, chatCharIds.length > 0);
   const statusInvalidationSignature = useMemo(() => {
     const statuses = statusesQuery.data?.statuses;
     if (!statuses) return null;
@@ -425,39 +402,6 @@ export function ConversationPresenceCard({
     }
   };
 
-  // It lasts until the wait it ended gives way to the reply, or to the next character's wait.
-  const activeReply = replying && replying.delayed === delayedInfo ? replying : null;
-  /**
-   * Reply now for `characterId`, or Reply all without one: the running reply stops waiting, and the characters still
-   * waiting keep their replies (#10413).
-   */
-  const replyNow = async (characterId: string | null) => {
-    if (activeReply || !delayedInfo?.characterIds?.length) return;
-    if (characterId && !delayedInfo.characterIds.includes(characterId)) return;
-    const delayed = delayedInfo;
-    const controller = activeAbortController;
-    setReplying({ characterId, delayed });
-    try {
-      const { skipped } = await api.post<{ skipped: boolean }>("/generate/skip-delay", { chatId, characterId });
-      if (skipped) return;
-      // The server has no reply running for this chat any more: ask for one now, unless that reply stopped and
-      // another one took its place while the request ran.
-      const now = useChatStore.getState();
-      if ((now.abortControllers.get(chatId) ?? null) === controller && now.perChatDelayed.get(chatId) === delayed) {
-        await cancelDelayedReply(chatId);
-        const produced = await generate({
-          chatId,
-          connectionId: null,
-          ...(characterId && { forCharacterId: characterId }),
-          skipPresenceDelay: true,
-        });
-        if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
-      }
-    } catch (error) {
-      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"));
-    }
-    setReplying(null);
-  };
   const canReplyAll = characters.length > 1 && !!activeAbortController && !!delayedInfo?.characterIds?.length;
 
   const beginEditing = (character: (typeof characters)[number]) => {

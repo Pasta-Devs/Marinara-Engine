@@ -6879,6 +6879,66 @@ export function spendRulesetMovement(combatant: RulesetCombatant, cells: number)
   }
 }
 
+/** The budget walking is paid from, when the ruleset prices walking in actions. */
+export function rulesetMovementCostBudget(combat: RulesetCombat): string | undefined {
+  return combat.economy?.movementCosts?.budget;
+}
+
+/**
+ * How many purchases of a full allowance it takes to cover `cost` cells, given what is `left` of the
+ * turn's walking and the `allowance` one purchase buys. 0 when what is left already covers it or
+ * walking is free; undefined when the holder cannot afford enough purchases.
+ */
+export function rulesetMovementPurchase(
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  cost: number,
+  left: number = actor.movementLeft ?? 0,
+  allowance: number = actor.movement ?? 0,
+): number | undefined {
+  const budget = rulesetMovementCostBudget(combat);
+  if (!budget || cost <= left) return 0;
+  if (allowance < 1) return undefined;
+  const purchases = Math.ceil((cost - left) / allowance);
+  return (actor.budgets[budget] ?? 0) >= purchases ? purchases : undefined;
+}
+
+/** The most full allowances the holder can buy now: none when walking is free or the speed is under a cell. */
+export function rulesetMovementPurchasesAffordable(combat: RulesetCombat, actor: RulesetCombatant): number {
+  const budget = rulesetMovementCostBudget(combat);
+  if (!budget || (actor.movement ?? 0) < 1) return 0;
+  return Math.floor(actor.budgets[budget] ?? 0);
+}
+
+/** Whether the holder can take a step: some walking is left, or a purchase would buy more. */
+export function rulesetCanWalk(combat: RulesetCombat, actor: RulesetCombatant): boolean {
+  return (actor.movementLeft ?? 0) >= 1 || rulesetMovementPurchasesAffordable(combat, actor) > 0;
+}
+
+/** Runs `run` as though `purchases` of walking had been made (every affordable one when not said),
+ *  then puts the allowance back as it was. */
+export function rulesetWithPurchasedMovement<T>(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  actor: RulesetCombatant,
+  state: RulesetEncounterState | undefined,
+  run: () => T,
+  purchases: number = rulesetMovementPurchasesAffordable(combat, actor),
+): T {
+  if (!purchases) return run();
+  const movementLeft = actor.movementLeft;
+  const hadModes = "modeLeft" in actor;
+  const modeLeft = actor.modeLeft && { ...actor.modeLeft };
+  try {
+    for (let n = 0; n < purchases; n++) grantRulesetMovement(definition, combat, actor, state);
+    return run();
+  } finally {
+    actor.movementLeft = movementLeft;
+    if (hadModes) actor.modeLeft = modeLeft;
+    else delete actor.modeLeft;
+  }
+}
+
 /** The allowance back to full at the start of the holder's own turn. */
 export function refreshRulesetMovement(
   definition: RulesetDefinition,
@@ -6891,7 +6951,8 @@ export function refreshRulesetMovement(
   combatant.movement = allowance;
   combatant.movementLeft = 0;
   if (combatant.modeLeft) combatant.modeLeft = {};
-  grantRulesetMovement(definition, combat, combatant, state);
+  // Walking priced in actions starts the turn with none: it is bought as it is used.
+  if (!rulesetMovementCostBudget(combat)) grantRulesetMovement(definition, combat, combatant, state);
 }
 
 // Starting the fight
@@ -8867,6 +8928,8 @@ export function rulesetSyncSpeeds(definition: RulesetDefinition, state: RulesetE
     const left = combatant.movementLeft ?? 0;
     const walked = Math.max(0, fastBefore - left);
     combatant.movement = fastAfter;
+    // Walking bought with actions has nothing left to add to before it is bought.
+    if (rulesetMovementCostBudget(combat) && left <= 0) continue;
     combatant.movementLeft = Math.max(0, left + fastAfter - fastBefore);
     const modesAfter = rulesetModeAllowances(definition, combat, combatant, state);
     if (!modesAfter) {
@@ -9016,7 +9079,7 @@ function placeRulesetCombatants(
     combatant.y = at.y;
     combatant.movement = rulesetMovementAllowance(definition, combat, combatant);
     combatant.movementLeft = 0;
-    grantRulesetMovement(definition, combat, combatant);
+    if (!rulesetMovementCostBudget(combat)) grantRulesetMovement(definition, combat, combatant);
   }
   const events = rulesetBoardEvents(grid, board.events);
   const words = (list: string[] | undefined, fallback: string[]) =>

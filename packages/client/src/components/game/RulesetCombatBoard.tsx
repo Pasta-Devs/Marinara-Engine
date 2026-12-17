@@ -788,7 +788,10 @@ export function RulesetCombatBoard({
                           "pointer-events-none absolute inset-0 ring-1 ring-inset",
                           provokes
                             ? "bg-amber-400/35 ring-amber-300/70"
-                            : cn(!art?.reach && "bg-sky-400/35", "ring-sky-300/70"),
+                            : cn(
+                                !art?.reach && (cell.reach.actions ? "bg-sky-400/15" : "bg-sky-400/35"),
+                                "ring-sky-300/70",
+                              ),
                         )}
                         style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
                       />
@@ -805,8 +808,15 @@ export function RulesetCombatBoard({
                         !
                       </span>
                     )}
+                    {/* The distance, and over it what the walk costs in actions, each on a line of its
+                      own so the narrowest square still shows both; the cell's label says it in full. */}
                     {cell.reach && (
-                      <span className="pointer-events-none absolute bottom-0 right-0 bg-black/60 px-[2px] text-[0.5rem] font-bold leading-tight tabular-nums text-white/90">
+                      <span className="pointer-events-none absolute bottom-0 right-0 flex flex-col items-end whitespace-nowrap bg-black/60 px-[2px] text-[0.5rem] font-bold leading-tight tabular-nums text-white/90">
+                        {cell.reach.actions ? (
+                          <span className="text-sky-200">
+                            {t("game.combat.ruleset.board.actionsPip", { count: cell.reach.actions })}
+                          </span>
+                        ) : null}
                         {rulesetDistanceText(cell.reach.cost, grid.distance, t)}
                       </span>
                     )}

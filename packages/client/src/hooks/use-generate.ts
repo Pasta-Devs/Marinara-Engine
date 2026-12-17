@@ -764,6 +764,39 @@ function withoutDeletedMessages(qc: QueryClient, chatId: string, messages: Messa
   return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
 }
 
+/**
+ * Put the server's Get reply now mark on a cached message (#10980). True only when that message is the newest one
+ * cached, the only message the row shows under; otherwise the toast stays the notice.
+ */
+function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId: string, characterIds: unknown) {
+  if (!Array.isArray(characterIds)) return false;
+  let found = false;
+  let newer = false;
+  let markedAt = Number.NaN;
+  qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) => {
+    if (!old?.pages) return old;
+    return {
+      ...old,
+      pages: old.pages.map((page) =>
+        page.map((message) => {
+          if (message.id !== messageId) return message;
+          found = true;
+          markedAt = Date.parse(message.createdAt);
+          const presenceUnanswered = characterIds.filter((id): id is string => typeof id === "string");
+          const extra = { ...parseMessageExtraRecord(message.extra), presenceUnanswered };
+          // Saved messages carry extra as JSON text; keep the shape the cache has.
+          const next = typeof message.extra === "string" ? JSON.stringify(extra) : extra;
+          return { ...message, extra: next as Message["extra"] };
+        }),
+      ),
+    };
+  });
+  if (!found) return false;
+  for (const page of qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))?.pages ?? [])
+    for (const message of page) if (message.id !== messageId && Date.parse(message.createdAt) > markedAt) newer = true;
+  return !newer;
+}
+
 export function upsertPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {
   const incoming = withoutDeletedMessages(qc, chatId, saved);
   if (incoming.length === 0) return;
@@ -1351,6 +1384,8 @@ export function useGenerate() {
       forCharacterId?: string;
       smartResponse?: boolean;
       skipPresenceDelay?: boolean;
+      /** Conversation: answer even when the schedule says Offline (#10980). See `generateRequestSchema`. */
+      presenceBypass?: "reply-now" | "story";
       narrativeDirectorMode?: "natural" | "random";
       generationGuide?: string;
       generationGuideSource?: "narrator" | "guide" | "game_start";
@@ -3478,6 +3513,23 @@ export function useGenerate() {
             case "offline": {
               const names = (event as any).characters as string[] | undefined;
               const sceneBusy = (event as any).reason === "scene_busy";
+              // The server marked the unanswered message: this chat shows Get reply now under it in place of the toast,
+              // once the messages are read again (#10980). The toast stays for a chat you are not looking at.
+              const unansweredMessageId = sceneBusy ? null : (event as any).unansweredMessageId;
+              if (typeof unansweredMessageId === "string") {
+                // The server saved the mark: put it on the cached message too, so the Get reply now row shows at
+                // once, without waiting on a refetch that may fail. In the active chat the row replaces the toast.
+                const marked = markMessageUnansweredInCache(
+                  qc,
+                  params.chatId,
+                  unansweredMessageId,
+                  (event as any).characterIds,
+                );
+                if (marked && isActiveChat()) {
+                  setProcessingRun(agentProcessingRunId, false, params.chatId);
+                  break;
+                }
+              }
               toast(
                 translate(sceneBusy ? "chat.presence.sceneBusyNotice" : "chat.presence.offlineNotice", {
                   names: names?.length ? names.join(", ") : translate("chat.presence.characters"),

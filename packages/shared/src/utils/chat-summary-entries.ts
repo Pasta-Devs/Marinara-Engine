@@ -3,6 +3,7 @@ import type {
   ChatSummaryEntryKind,
   ChatSummaryEntryOrigin,
   ChatSummaryEntrySource,
+  ChatSummaryPrivateNote,
 } from "../types/chat.js";
 import { estimateTextTokens } from "./token-estimator.js";
 
@@ -46,6 +47,40 @@ export const CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH = 120;
 export function normalizeChatSummaryTimeframe(value: unknown): string {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/gu, " ").trim().slice(0, CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH).trim();
+}
+
+/** Longest private note an entry keeps, and the most notes it keeps. */
+export const CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH = 2_000;
+export const CHAT_SUMMARY_PRIVATE_NOTES_MAX = 50;
+const CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH = 300;
+
+/**
+ * An entry's private notes (#10960): trimmed text, unique character ids, a one-line source label. Notes without
+ * text or characters are dropped, and so are exact repeats.
+ */
+export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPrivateNote[] {
+  if (!Array.isArray(value)) return [];
+  const notes: ChatSummaryPrivateNote[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const record = raw as Record<string, unknown>;
+    const text = trimString(record.text).slice(0, CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH).trim();
+    const characterIds = Array.isArray(record.characterIds)
+      ? Array.from(new Set(record.characterIds.map((id) => trimString(id)).filter(Boolean)))
+      : [];
+    if (!text || characterIds.length === 0) continue;
+    const source = trimString(record.source)
+      .replace(/\s+/gu, " ")
+      .slice(0, CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH)
+      .trim();
+    const key = JSON.stringify([[...characterIds].sort(), text]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    notes.push({ characterIds, text, ...(source ? { source } : {}) });
+    if (notes.length >= CHAT_SUMMARY_PRIVATE_NOTES_MAX) break;
+  }
+  return notes;
 }
 
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
@@ -110,7 +145,9 @@ export function normalizeChatSummaryEntry(
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
   const content = trimString(value.content);
-  if (!content) return null;
+  const privateNotes = normalizeChatSummaryPrivateNotes(value.privateNotes);
+  // An entry may be private notes alone: a scene no one but its witnesses knows about.
+  if (!content && privateNotes.length === 0) return null;
 
   const now = options.now ?? defaultNow();
   const origin = VALID_ORIGINS.has(value.origin as ChatSummaryEntryOrigin)
@@ -137,6 +174,7 @@ export function normalizeChatSummaryEntry(
 
   const timeframe = normalizeChatSummaryTimeframe(value.timeframe);
   if (timeframe) base.timeframe = timeframe;
+  if (privateNotes.length > 0) base.privateNotes = privateNotes;
   const messageCount = normalizePositiveInteger(value.messageCount);
   if (messageCount !== undefined) base.messageCount = messageCount;
   const rangeStartIndex = normalizePositiveInteger(value.rangeStartIndex);
