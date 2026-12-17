@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "4db70ba562ab2996085cbb2e12a175ccd7887b3e1584a47ef8b1fc07d21dfc69",
-      "bytes": 61309
+      "sha256": "8e5fbfdcbbce0d45a6fbf25275ede404b14c201d51e925611bfd0a2af099cde6",
+      "bytes": 61217
     },
     {
       "path": "development/game-combat-ai.md",

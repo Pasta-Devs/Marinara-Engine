@@ -206,7 +206,6 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 | `useCreateAgent()` | Mutation | 创建自定义智能体 |
 | `useUpdateAgent()` | Mutation | 更新智能体配置 |
 | `useDeleteAgent()` | Mutation | 删除智能体 |
-| `useUpdateAgentByType()` | Mutation | 按智能体类型更新配置 |
 
 ### 生成 hook(`use-generate.ts`)
 

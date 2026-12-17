@@ -206,7 +206,6 @@ Todos os hooks ficam em `src/hooks/` e seguem o padrão `use-{entity}.ts`. As ta
 | `useCreateAgent()`   | Mutation | Cria um agente personalizado             |
 | `useUpdateAgent()`   | Mutation | Atualiza a configuração de um agente               |
 | `useDeleteAgent()`   | Mutation | Exclui um agente                    |
-| `useUpdateAgentByType()` | Mutation | Atualiza a configuração de um agente pelo tipo |
 
 ### Hook de geração (`use-generate.ts`)
 
