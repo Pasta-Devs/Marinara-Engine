@@ -29,6 +29,8 @@ Die Einstellung gilt pro Chat. In Conversation-Chats ist sie anfangs an, ebenso 
 
 Wenn es nicht funktioniert hat: Memory Recall braucht eine Embedding-Quelle (nächster Abschnitt). Legst du keine fest, nutzt Marinara sein eingebautes Modell, die meisten können diesen Abschnitt also überspringen. Prüf, ob **Memory Recall** überhaupt erscheint. Einige Container-Builds, bekannt als Marinara Lite, schalten es vollständig ab.
 
+<a id="set-the-embedding-source-optional"></a>
+
 ### Die Embedding-Quelle festlegen (optional)
 
 Memory Recall braucht ein Modell, das die Fingerabdrücke erzeugt. Legst du nichts fest, nutzt Marinara das eingebaute Embedding-Modell (siehe unten). Für die meisten ist das die einfachste Lösung. Willst du stattdessen einen Dienst nutzen, legst du ihn an einem Konto fest, nicht in den Chat-Einstellungen.
@@ -105,7 +107,7 @@ Chat Summary presst ältere Nachrichten zu kurzen Rückblicken zusammen, den sog
 1. Wähl unter **Summary Scope** entweder **Last** für die neuesten Nachrichten oder **Range** für einen Nachrichtenbereich.
 2. Klick auf **Generate**, damit die KI einen Eintrag schreibt, oder auf **Write**, um selbst einen zu tippen.
 
-Jeder Eintrag zeigt einen Titel, seinen Quellbereich oder die Anzahl der Nachrichten, seinen Zeitraum, falls vorhanden, und eine Token-Schätzung. Der Zeitraum gibt an, wann in der Geschichte der Eintrag spielt, etwa „Tag 3, Abend“. Die KI trägt ihn ein, wenn ihr Zusammenfassungs-Prompt danach fragt; der eingebaute Prompt tut das. Du kannst ihn auch unter **Bearbeiten** festlegen. Du kannst ihn an- oder abschalten, ausklappen, mit **Edit** bearbeiten oder mit **Delete** (Löschen) entfernen. **Show Inactive** und **Hide Inactive** ändern, was die Liste zeigt. **Activate All** und **Deactivate All** schalten alle Einträge auf einmal um.
+Jeder Eintrag zeigt einen Titel, seinen Quellbereich oder die Anzahl der Nachrichten, seinen Zeitraum, falls vorhanden, und eine Token-Schätzung. Der Zeitraum gibt an, wann in der Geschichte der Eintrag spielt, etwa „Tag 3, Abend“. Die KI trägt ihn ein, wenn ihr Zusammenfassungs-Prompt danach fragt; der eingebaute Prompt tut das. Du kannst ihn auch unter **Edit** festlegen. Du kannst ihn an- oder abschalten, ausklappen, mit **Edit** bearbeiten oder mit **Delete** (Löschen) entfernen. **Show Inactive** und **Hide Inactive** ändern, was die Liste zeigt. **Activate All** und **Deactivate All** schalten alle Einträge auf einmal um.
 
 Um mehrere Einträge zu ändern, hak sie an (am Computer wählst du mit Shift-Klick einen Bereich aus) und nutze dann **Enable selected** oder **Disable selected**.
 
@@ -116,11 +118,11 @@ Ist **Review Agent Outputs** an, warten KI-Zusammenfassungen auf deine Freigabe.
 Das Panel **Automatic Summaries** hält die Zusammenfassungen aktuell, während du chattest.
 
 1. Schalte **Enabled** ein.
-2. Leg unter **Alle** fest, wie viele Nachrichten von dir und der KI zwischen zwei Zusammenfassungen liegen. Der Standard ist 5, möglich sind 1 bis 200.
-3. Leg unter **Rückblickend lesen** fest, wie viele der neuesten KI-Antworten eine Zusammenfassung abwartet. Der Standard ist 1: Die neueste Antwort wird erst zusammengefasst, sobald die nächste eintrifft. So ändert ein Swipe nie eine Antwort, die bereits von einer Zusammenfassung abgedeckt ist. 0 bezieht die neueste Antwort ein. Möglich sind 0 bis 20.
+2. Leg unter **Every** fest, wie viele Nachrichten von dir und der KI zwischen zwei Zusammenfassungen liegen. Der Standard ist 5, möglich sind 1 bis 200.
+3. Leg unter **Read behind** fest, wie viele der neuesten KI-Antworten eine Zusammenfassung abwartet. Der Standard ist 1: Die neueste Antwort wird erst zusammengefasst, sobald die nächste eintrifft. So ändert ein Swipe nie eine Antwort, die bereits von einer Zusammenfassung abgedeckt ist. 0 bezieht die neueste Antwort ein. Möglich sind 0 bis 20.
 4. Optional: Klick auf **Backfill Summary**, um einen älteren Chat zusammenzufassen, der nie Zusammenfassungen hatte. Ein Fortschrittsbalken erscheint. Mit **Stop** brichst du vorzeitig ab.
 
-Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusammenfassung abdeckt. Die Zählung beginnt nach der neuesten bereits abgedeckten Nachricht. Nach **Nachholen** oder einer selbst erstellten Zusammenfassung wartet die nächste automatische Zusammenfassung also auf die unter **Alle** festgelegte Anzahl neuer Nachrichten. In einem Chat ohne Zusammenfassungen deckt die erste automatische Zusammenfassung nur die neuesten Nachrichten ab. Nutze **Zusammenfassung nachholen** für den Rest.
+Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusammenfassung abdeckt. Die Zählung beginnt nach der neuesten bereits abgedeckten Nachricht. Nach **Backfill** oder einer selbst erstellten Zusammenfassung wartet die nächste automatische Zusammenfassung also auf die unter **Every** festgelegte Anzahl neuer Nachrichten. In einem Chat ohne Zusammenfassungen deckt die erste automatische Zusammenfassung nur die neuesten Nachrichten ab. Nutze **Backfill Summary** für den Rest.
 
 ### Summary Prompt, Summary Provider und Ausgabegröße
 
@@ -128,9 +130,22 @@ Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusam
 - **Summary Provider**: das Konto, das die Zusammenfassungen schreibt. Es nimmt zuerst dein Standard-Agent-Konto und danach das Konto des Chats selbst.
 - **Maximum output size**: wie lang eine Zusammenfassung sein darf. Der Standard sind 4096 Tokens, möglich sind 1 bis 32768.
 
+### Kontextquellen
+
+Was das Zusammenfassungsmodell außer dem Prompt und den Nachrichten bekommt, die es zusammenfasst. Du wählst es wie die Kontextquellen eines Agenten. Jede Zusammenfassungsanfrage listet außerdem alle Charaktere des Chats mit Namen auf, auch Charaktere, die nicht in der aktuellen Szene sind, damit die Zusammenfassung die richtigen Namen nutzt. Das gilt für **Generate**, **Range**, **Backfill** und Automatic Summaries; **Combine** bekommt nichts davon.
+
+- **Characters** (Charaktere): die Karten aller Charaktere im Chat. **Public Face** (Öffentliches Profil) sendet nur den Namen und das Public Face jedes Charakters. Standardmäßig an, bei Public Face.
+- **Persona**: die Karte deiner Persona, bei **Public Face** oder **Full card** (Ganze Karte). Standardmäßig an, bei Public Face.
+- **Tracker data**: der Tracker-Stand zur letzten zusammengefassten Nachricht oder nur die Abschnitte, die du auswählst, dazu Datum, Uhrzeit und Ort überall dort, wo sie sich innerhalb dieser Nachrichten geändert haben. Standardmäßig aus.
+- **Lorebook entries**: immer aktive Einträge und die Einträge, deren Schlüsselwörter irgendwo in den zusammengefassten Nachrichten vorkommen, unabhängig von der Scan-Tiefe des Lorebooks. Standardmäßig aus.
+- **Author notes** (Autorennotizen): die aktuellen Autorennotizen des Chats. Standardmäßig aus.
+
+Wie die Anzeigeoptionen unten gelten sie für jeden Roleplay-Chat, bis du sie in einem Chat änderst. Dann macht **Save as default** (als Standard speichern) die Auswahl dieses Chats zum Standard, und **Reset** (Zurücksetzen) kehrt zu diesem zurück.
+
 ### Anzeigeoptionen
 
-- **Summary headers & present range**: kennzeichnet jeden Eintrag im Antwort-Prompt mit seinen Nachrichten, seinem Zeitraum und seinem Titel, zum Beispiel `Messages #40–#55 · Day 3 — The harbor`, und gibt an, welche Nachrichten der Prompt vollständig sendet. Standardmäßig aus. Die Einstellung gilt für jeden Roleplay-Chat, sofern du sie nicht in einem Chat änderst. Dann macht **Als Standard speichern** die Auswahl dieses Chats zum Standard, und **Zurücksetzen** kehrt zu diesem zurück.
+- **Summary headers & present range**: kennzeichnet jeden Eintrag im Antwort-Prompt mit seinen Nachrichten, seinem Zeitraum und seinem Titel, zum Beispiel `Messages #40–#55 · Day 3 — The harbor`, und gibt an, welche Nachrichten der Prompt vollständig sendet. Standardmäßig aus. Die Einstellung gilt für jeden Roleplay-Chat, sofern du sie nicht in einem Chat änderst. Dann macht **Save as default** die Auswahl dieses Chats zum Standard, und **Reset** kehrt zu diesem zurück.
+- **Private notes**: lässt Zusammenfassungen Fakten behalten, die nur manche Charaktere kennen. Standardmäßig aus, mit **Save as default** und **Reset** wie oben. Siehe [Private Notizen](#private-notes).
 - **Hide summarised messages**: blendet die Originalnachrichten aus, sobald eine Zusammenfassung sie abdeckt. Standardmäßig aus.
 - **Recent message tail**: hält so viele der neuesten Nachrichten sichtbar, auch wenn das Ausblenden an ist. Der Standard ist 10. Jede ganze Zahl ab 0 ist möglich. Bei 0 wird der ganze zusammengefasste Block ausgeblendet. Höhere Werte machen Prompts größer und teurer.
 - **Collapse hidden messages**: ändert, wie ausgeblendete Nachrichten im Verlauf aussehen.
@@ -138,6 +153,35 @@ Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusam
 **Recent message tail** begrenzt zusammengefasste Nachrichten. Eine zusammengefasste Nachricht, die älter ist als diese neuesten Nachrichten, bleibt sofort aus dem Prompt heraus, noch bevor die nächste Zusammenfassung sie ausblendet. Eine ältere Nachricht, die noch keine Zusammenfassung abdeckt, wird weiterhin gesendet, weil sie sonst verloren ginge. Gibt es solche Nachrichten, zeigt Chat Summary unter dieser Einstellung an, wie viele es sind. Klick auf **Backfill Summary**, um sie zusammenzufassen.
 
 Ist **Alte Nachrichten schrittweise entfernen** an (Chat-Einstellungen → Erweiterte Parameter), zählt die Anzahl der neuesten Nachrichten von der letzten durch eine Zusammenfassung abgedeckten Nachricht zurück statt von der neuesten Nachricht. Zusammengefasste Nachrichten verlassen den Prompt dann nur in dem Zug, in dem eine neue Zusammenfassung gespeichert wird. So bleibt der Anfang des Chatverlaufs zwischen den Zusammenfassungen gleich, und das Prompt-Caching kann ihn weiter wiederverwenden. Siehe [Alte Nachrichten schrittweise entfernen](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+<a id="private-notes"></a>
+
+### Private Notizen
+
+Manche Fakten gehören nur manchen Charakteren: ein Geheimnis, eine Lüge, die nur der Lügner kennt, eine Szene, die ein anderer Charakter verpasst hat. Ist **Private notes** an, darf das Zusammenfassungsmodell solche Fakten als private Notizen zu einem Eintrag hinzufügen, jeweils mit den Charakteren, die sie kennen. Eine Notiz nennt Charaktere beim Namen; ein Name, der zu keinem Charakter im Chat passt, wird verworfen, und eine Notiz ohne bekannten Namen wird mit ihm verworfen.
+
+Im Antwort-Prompt sieht jeder Charakter nur die Notizen, die ihn nennen, nach dem gemeinsamen Zusammenfassungstext, als ein Block pro Charaktergruppe, zum Beispiel `[Known only to Kaito: Kaito took the key from the desk.]`. In einem Gruppenchat mit zusammengeführten Antworten teilen sich die gemeinsam antwortenden Charaktere einen Prompt: Jeder Block erscheint einmal, gekennzeichnet mit den Charakteren, die er nennt, und das Modell erfährt, wer ihn kennt, statt ihn nur dem jeweiligen Charakter zu zeigen. Notizen gehen nach Charaktername, deshalb teilen sich zwei Charaktere mit demselben Namen ihre Notizen. Agenten, die die Chat-Zusammenfassung erhalten, Advanced Memory und die Embeddings der Zusammenfassung sehen private Notizen nie. Ein Agent, der den Antwort-Prompt bearbeitet, liest diesen Prompt so, wie er ist, Notizen eingeschlossen.
+
+Solange **Private notes** an ist, bekommt die Karte **Summary Prompt** einen Tab **Private notes**. Sein Prompt sagt dem Zusammenfassungsmodell, was als privat gilt und wie es jede Notiz schreibt. Der eingebaute Prompt verlangt Fakten in der dritten Person, mit einer kurzen Zeile, die der Charakter tatsächlich gesagt hat, wenn sie zeigt, wie er spricht, damit sich seine Stimme später treffen lässt. Wähl **Edit**, um den Prompt an Ort und Stelle zu ändern, etwa damit jeder Charakter eine Erinnerung in der Ich-Form behält; das funktioniert auch in einem Chat mit nur einem Charakter. **Reset to default** (auf Standard zurücksetzen) stellt den eingebauten Prompt wieder her. Die App hängt das Antwortformat hinter deinen Prompt, deshalb kann eine Bearbeitung nicht kaputt machen, wie Notizen gelesen werden. Der Prompt gilt für jeden Chat, und der Import-Prompt von Long-Term Memory bekommt ihn nie.
+
+Klapp einen Eintrag auf, um seine Notizen zu lesen. Unter **Edit** änderst du den Text einer Notiz, wählst, wer sie kennt, fügst mit **Add private note** eine Notiz hinzu oder löschst eine. Ein Eintrag kann Notizen enthalten und keinen Zusammenfassungstext.
+
+Werden Einträge zusammengeführt, wird nur der Zusammenfassungstext gekürzt. Ihre Notizen werden unverändert übernommen, jeweils mit dem Eintrag gekennzeichnet, aus dem sie stammen, etwa `Messages #12–#20 — The harbor`. Einträge, die zusammen mehr als 50 Notizen enthalten, lassen sich nicht zusammenführen; lösch zuerst einige Notizen.
+
+Schaltest du **Private notes** aus, entstehen keine neuen Notizen. Bereits gespeicherte Notizen bleiben in ihren Einträgen und erreichen weiterhin ihre Charaktere; lösch sie unter **Edit**, um sie zu entfernen. Ist Advanced Memory an, gehen Chat-Summary-Einträge nicht in Antworten ein, private Notizen erreichen also niemanden.
+
+### Semantic retrieval
+
+Lange Chats sammeln viele Zusammenfassungen. Ist **Semantic retrieval** an, behält eine Antwort die neuesten Zusammenfassungen und ruft von den älteren nur die ab, die zu dem passen, was gerade geschieht, statt alle zu senden. Es braucht eine Embedding-Quelle, dieselbe, die Memory Recall nutzt (siehe [Die Embedding-Quelle festlegen](#set-the-embedding-source-optional)). Ist Advanced Memory an, übernimmt Advanced Memory den Abruf der Zusammenfassungen, und diese Einstellung wird nicht verwendet.
+
+- **Recent summaries** werden immer behalten.
+- **Older summaries** legt fest, wie viele der älteren eine Antwort abrufen darf.
+- **Relevance threshold** verwirft abgerufene Zusammenfassungen, die zu schwach passen.
+
+Um Zusammenfassungen mit dem Gespräch zu vergleichen, wandelt Marinara jede in einen Vektor um (ein Embedding) und speichert ihn mit dem Chat. Solange Semantic retrieval an ist, bekommt jede Zusammenfassung kurz nach dem Speichern oder Bearbeiten ihren Vektor, egal ob du sie geschrieben hast, Automatic Summaries sie erzeugt hat oder ein Backfill oder Combine sie erstellt hat. Unter den Schiebereglern zeigt Chat Summary, wie viele Zusammenfassungen einen haben, zum Beispiel `12/15 summaries vectorized`, und welches Embedding-Modell sie erzeugt:
+
+- **Vectorize N missing** erzeugt die fehlenden Vektoren jetzt. Nutze es, nachdem du Semantic retrieval in einem Chat eingeschaltet hast, der schon Zusammenfassungen hat.
+- **Re-vectorize all** (alle neu vektorisieren) erzeugt jeden Vektor neu. Nutze es, nachdem sich das Embedding-Modell geändert hat.
 
 <a id="deleting-messages"></a>
 
