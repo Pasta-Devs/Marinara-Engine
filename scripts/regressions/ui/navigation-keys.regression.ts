@@ -173,6 +173,23 @@ assert.equal(pullRefreshDistance(10_000), 96);
   assert.deepEqual(fitTabStrip(sizes, 2, 50, 3), { shown: 0, promoted: false });
 }
 
+// ── The desktop tab strip keeps each tab's width; only the next one in line narrows into the room left (tester, Dec 17) ──
+{
+  const { fitTabStripWithFill } = await import("../../../packages/client/src/lib/tab-strip-fit.js");
+  const sizes = [100, 100, 240, 100, 100];
+  const narrowest = [100, 100, 130, 100, 100];
+  // Room for two and a narrowed third: the third narrows, nothing else changes, the last two overflow.
+  assert.deepEqual(fitTabStripWithFill(sizes, narrowest, 2, 340, 0), { shown: 3, promoted: false, fill: true });
+  // Not room for the third even narrowed: it overflows whole and leaves the gap.
+  assert.deepEqual(fitTabStripWithFill(sizes, narrowest, 2, 300, 0), { shown: 2, promoted: false, fill: false });
+  // A short tab never narrows (its narrowest is its own width).
+  assert.deepEqual(fitTabStripWithFill([100, 100, 100], [100, 100, 100], 2, 290, 0), { shown: 2, promoted: false, fill: false });
+  // With the tab on screen shown out of its place, the one before it narrows into the room between.
+  assert.deepEqual(fitTabStripWithFill(sizes, narrowest, 2, 450, 4), { shown: 3, promoted: true, fill: true });
+  // A very narrow window: the first tab narrows rather than going to the overflow menu.
+  assert.deepEqual(fitTabStripWithFill([240, 100], [130, 100], 2, 150, 0), { shown: 1, promoted: false, fill: true });
+}
+
 // ── QC panel 3: keys while typing, the upright tablet, messages, focus on a new page ──
 {
   const { navigationKeyPlan, placeTakesTyping } = await import("../../../packages/client/src/lib/navigation-keys.js");

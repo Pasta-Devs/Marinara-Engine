@@ -329,21 +329,17 @@
 .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
 }
-/* A full strip (DesktopTabStrip sets data-crowded): chat tabs keep their CO / RP / GM letters, which tell two chats
-   of the same name apart, and drop the mode's symbol next to them instead (p1-08). The tabs share the room evenly,
-   all squeezing alike down to the letters and the name's first letters, so more tabs fit before any move to the
-   overflow menu and no gap is left before it (QC Nov 28, panel 7 H2). */
-.ov-tabs[data-crowded] .ov-tab__mode:has(.ov-tab__mode-code) .ov-tab__mode-icon {
-  display: none;
+/* A full strip doesn't resize its tabs (tester, Dec 17): every tab keeps its own width and only the ones that don't
+   fit move to the "More tabs" menu. Only the last tab in the row (DesktopTabStrip sets data-fill) narrows, into the
+   room left before that menu. While the strip measures, that one shows at its own width too. */
+.ov-tabs > .ov-tab {
+  flex-shrink: 0;
 }
-.ov-tabs[data-crowded] > .ov-tab {
-  flex: 1 1 0;
+.ov-tabs > .ov-tab[data-fill] {
+  flex-shrink: 1;
 }
-.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
-  min-width: 9.5em;
-}
-.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
-  min-width: max(11rem, 14em);
+.ov-tabs[data-measuring] > .ov-tab[data-fill] {
+  flex-shrink: 0;
 }
 .ov-tab__mode + .ov-tab__label {
   min-width: 1.75em;

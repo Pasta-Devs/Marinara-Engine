@@ -35,3 +35,25 @@ export function fitTabStrip(
   while (shown > 0 && width(shown) > room + 0.5) shown -= 1;
   return { shown, promoted: true };
 }
+
+/**
+ * Like {@link fitTabStrip}, from each item's own width (`sizes`), but the next item in line (index `shown`) may take
+ * the room left at the end of the row, narrowed down to `narrowest`, so the row doesn't stop short of the overflow
+ * menu. `fill`: that item shows, narrowed. Every other item keeps its own width.
+ */
+export function fitTabStripWithFill(
+  sizes: readonly number[],
+  narrowest: readonly number[],
+  gap: number,
+  room: number,
+  current: number,
+): { shown: number; promoted: boolean; fill: boolean } {
+  const fit = fitTabStrip(sizes, gap, room, current);
+  const next = fit.shown;
+  if (next >= sizes.length || (fit.promoted && next === current)) return { ...fit, fill: false };
+  let used = narrowest[next]!;
+  for (let index = 0; index < next; index++) used += sizes[index]! + gap;
+  if (fit.promoted) used += gap + sizes[current]!;
+  if (used > room + 0.5) return { ...fit, fill: false };
+  return { shown: next + 1, promoted: fit.promoted, fill: true };
+}

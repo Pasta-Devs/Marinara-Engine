@@ -21,7 +21,7 @@ import type { Chat } from "@marinara-engine/shared";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
-import { countFitting, fitTabStrip } from "../../lib/tab-strip-fit";
+import { countFitting, fitTabStripWithFill } from "../../lib/tab-strip-fit";
 import { tabMoveIndex } from "../../lib/navigation-keys";
 import { isApplePlatform } from "../../lib/command-center";
 import { shortcutKeyLabel } from "../../lib/keyboard-shortcuts";
@@ -63,9 +63,12 @@ const DRAG_MIME = "application/x-marinara-tab";
 /** The top bar's gap between the strip and the "More tabs" button (0.25rem). */
 const MORE_GAP = 4;
 
-/** Which strip items are in the overflow menu, which one is shown out of its place, and whether chat tabs are squeezed. */
-type Fit = { hidden: Set<string>; promoted: string | null; crowded: boolean };
-const EMPTY_FIT: Fit = { hidden: new Set(), promoted: null, crowded: false };
+/**
+ * Which strip items are in the overflow menu, which one is shown out of its place, and which one (the last in the
+ * row) narrows into the room left at the end. Every other tab keeps its own width.
+ */
+type Fit = { hidden: Set<string>; promoted: string | null; fill: string | null };
+const EMPTY_FIT: Fit = { hidden: new Set(), promoted: null, fill: null };
 /** The tab on screen that doesn't fit in its own place shows last in the row (CSS order: the store order stays). */
 const PROMOTED = { order: 1 } as const;
 /** How long a dragged tab rests on another tab before dropping groups them. */
@@ -166,10 +169,11 @@ export function DesktopTabStrip({
     if (currentGroupId && currentKey) store().setTabGroupLastKey(currentGroupId, currentKey);
   }, [currentGroupId, currentKey, store]);
 
-  // Which strip items fit, worked out from each item's narrowest size (a tab squeezes down to its icon and the first
-  // letters of its name before anything moves to the overflow menu), never from where a cut-off tab happens to end:
-  // that left a gap before the "More tabs" button and squeezed every name (QC Nov 28, panel 7 H2). Items that don't
-  // fit are taken out of the row (not just hidden), so the ones left share the room.
+  // Which strip items fit, worked out from each item's own width, in the tab order, never from where a cut-off tab
+  // happens to end (that left a gap before the "More tabs" button, QC Nov 28). Tabs keep the width they had: when one
+  // more tab opens than fits, only that one (or the few that make room for the "More tabs" button) moves to the
+  // overflow menu, and the tabs left neither grow nor shrink (tester, Dec 17: the strip used to switch every tab to
+  // one shared width, which pushed 2-4 tabs out at once). Items that don't fit are taken out of the row.
   // The tab on screen always shows: if it doesn't fit in its place it takes the last place in the row, for as long as
   // it's on screen. The tab order itself (Alt+Shift+1-9, the overflow menu, drag and drop) never changes for it; the
   // strip used to move the tab in the store, so every jump to an overflow tab reordered them (panel 7 H1, M1).
@@ -179,57 +183,51 @@ export function DesktopTabStrip({
     const measure = () => {
       const elements = [...strip.querySelectorAll<HTMLElement>(":scope > [data-item-key]")];
       if (!elements.length) {
-        setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.crowded ? before : EMPTY_FIT));
+        setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.fill ? before : EMPTY_FIT));
         return;
       }
       const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
-      const roomNow = () => {
-        let room = strip.clientWidth;
-        for (const child of strip.children) {
-          if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
-          room -= child.offsetWidth + gap;
-        }
-        return room;
-      };
+      let room = strip.clientWidth;
+      for (const child of strip.children) {
+        if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
+        room -= child.offsetWidth + gap;
+      }
       // The "More tabs" button sits just past the strip, outside it: the strip is narrower while it shows.
       const more = moreRef.current;
       const moreRoom = more ? more.offsetWidth + MORE_GAP : 0;
-      // The narrowest an item gets: a tab that doesn't shrink (a short name) is its own width.
-      const narrowest = () =>
-        elements.map((element) => {
-          const style = getComputedStyle(element);
-          return style.flexShrink === "0" ? element.offsetWidth : parseFloat(style.minWidth) || element.offsetWidth;
-        });
-      // Everything fits at full size: no overflow, and chat tabs keep their CO / RP / GM letters. A full strip
-      // drops the letters (the mode's symbol stays) before any tab goes to the overflow menu (QC Nov 28, panel 7 H2).
-      // Chat settings has no "Mode · model" line in the bar any more (tester, Dec 5), so there is no room to take back.
-      strip.removeAttribute("data-crowded");
-      let sizes = narrowest();
-      let room = roomNow();
-      const fits = () => countFitting(sizes, gap, room + moreRoom) >= elements.length;
-      const full = !fits();
-      const crowded = full;
-      if (crowded) {
-        strip.setAttribute("data-crowded", "");
-        sizes = narrowest();
-        if (!more) room -= moreWidth.current + MORE_GAP;
-      } else room += moreRoom;
-      const keys = elements.map((element) => element.dataset.itemKey!);
-      const { shown, promoted: moved } = fitTabStrip(
-        sizes,
-        gap,
-        room,
-        currentItemKey ? keys.indexOf(currentItemKey) : -1,
+      // Each item's own width, unsqueezed (a narrowing window squeezes the row for a moment before this runs), and
+      // the narrowest it can get: a short name never squeezes, a longer one keeps its first letters (CSS min-width).
+      strip.setAttribute("data-measuring", "");
+      const natural = elements.map((element) => element.offsetWidth);
+      const narrowest = elements.map((element, index) =>
+        element.querySelector(".ov-tab__label[data-short]")
+          ? natural[index]!
+          : Math.min(natural[index]!, parseFloat(getComputedStyle(element).minWidth) || natural[index]!),
       );
+      strip.removeAttribute("data-measuring");
+      const keys = elements.map((element) => element.dataset.itemKey!);
+      const current = currentItemKey ? keys.indexOf(currentItemKey) : -1;
+      // Everything fits at its own width, or with the last tab narrowed: no "More tabs" button, so its room is free.
+      const lastNarrowed = (count: number) => [...natural.slice(0, count - 1), narrowest[count - 1]!];
+      const all =
+        countFitting(natural, gap, room + moreRoom) >= elements.length ||
+        countFitting(lastNarrowed(elements.length), gap, room + moreRoom) >= elements.length;
+      if (all) room += moreRoom;
+      else if (!more) room -= moreWidth.current + MORE_GAP;
+      // The next tab in line narrows into the room left at the end of the row (down to its first letters), so the
+      // row doesn't stop short of the "More tabs" button; it's the only tab that gives up width. On a very narrow
+      // window that is the first tab.
+      const { shown, promoted: moved, fill: narrowed } = fitTabStripWithFill(natural, narrowest, gap, room, current);
+      const fill = narrowed ? keys[shown - 1]! : null;
       const promoted = moved ? currentItemKey : null;
       const hidden = new Set(keys.filter((key, index) => index >= shown && key !== promoted));
       setFit((before) =>
         before.promoted === promoted &&
-        before.crowded === crowded &&
+        before.fill === fill &&
         before.hidden.size === hidden.size &&
         [...hidden].every((key) => before.hidden.has(key))
           ? before
-          : { hidden, promoted, crowded },
+          : { hidden, promoted, fill },
       );
     };
     measure();
@@ -730,7 +728,6 @@ export function DesktopTabStrip({
         data-tour-fit="children"
         aria-label={localize("Open tabs")}
         ref={stripRef}
-        data-crowded={fit.crowded ? "" : undefined}
         data-pin-target={incoming ? "true" : undefined}
         onDragLeave={() => setDrop(null)}
         // The strip's empty space past the last tab: a Library section dropped there goes at the end.
@@ -765,6 +762,7 @@ export function DesktopTabStrip({
                   dropClass(item.itemKey),
                 )}
                 style={fit.promoted === item.itemKey ? PROMOTED : undefined}
+                data-fill={fit.fill === item.itemKey ? "" : undefined}
                 draggable
                 onDragStart={(event) => startDrag(event, { kind: "tab", key: entry.key })}
                 onDragEnter={(event) => overStripItem(event, item)}
@@ -791,6 +789,7 @@ export function DesktopTabStrip({
                 dropClass(item.itemKey),
               )}
               style={fit.promoted === item.itemKey ? PROMOTED : undefined}
+              data-fill={fit.fill === item.itemKey ? "" : undefined}
               draggable={renaming?.id !== item.id}
               onDragStart={(event) => startDrag(event, { kind: "group", id: item.id })}
               onDragEnter={(event) => overStripItem(event, item)}
