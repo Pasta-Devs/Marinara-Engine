@@ -146,6 +146,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
     "Not sending you a photo, nice try.",
     "Gonna take a selfie for you tonight 😘",
     "I could send you a picture of the view, but you'd have to come see it.",
+    "Here's a selfie I might send you tomorrow.",
   ]) {
     for (const asked of [undefined, "Can you send me a selfie?"]) {
       assert.deepEqual(
@@ -158,6 +159,8 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   for (const [text, context] of [
     ["sending you a pic from the cafe. anyway, lunch was great", "from the cafe."],
     ["Here's a selfie! Lunch was great, the soup was amazing.", undefined],
+    ['"Here\'s a selfie." Anyway, lunch was great.', undefined],
+    ["“Here’s a selfie.” Anyway, lunch was great.", undefined],
     ["Here's a pic of my lunch, if you want it.", "of my lunch, if you want it."],
     ["Ugh, fine. [sends a photo of her pouting at the camera] Happy now?", "of her pouting at the camera"],
     ["I'll send more later. [sends a selfie from the beach]", "from the beach"],
