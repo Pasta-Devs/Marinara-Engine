@@ -1,14 +1,12 @@
-import type { Dirent } from "node:fs";
-import { readdir, stat, unlink } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
+import { extname, relative } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { characterCardVersions, characterGroups, characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
-import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { MediaFolderEscapeError, openMediaStore } from "../../platform/media-store.js";
 import { resolveInside } from "../../utils/security.js";
 
 const LOCAL_AVATAR_PREFIX = "/api/avatars/file/";
@@ -78,13 +76,18 @@ export function resolveStoredAvatarFile(
 
 // The avatar folder is reachable by Professor Mari's shell when the data dir sits inside her workspace. A file is removed
 // by its name in the real avatar folder: a link at the name is removed, never followed, and a folder that is a link
-// (or sits behind one) keeps its files, orphans at worst.
-function realAvatarFile(avatarRoot: string, filePath: string): string | null {
+// (or sits behind one) keeps its files, orphans at worst. True when the file was removed; a failure is logged as
+// `failure` with the file's path.
+async function removeAvatarFile(avatarRoot: string, filePath: string, failure: string): Promise<boolean> {
   try {
-    return join(realPathInAppFolder(avatarRoot, dirname(filePath)), basename(filePath));
+    return await openMediaStore("avatars", avatarRoot).removeName(relative(avatarRoot, filePath));
   } catch (error) {
-    logger.warn(error, "Kept avatar file %s: its folder's real path is outside the avatar folder", filePath);
-    return null;
+    if (error instanceof MediaFolderEscapeError) {
+      logger.warn(error.cause, "Kept avatar file %s: its folder's real path is outside the avatar folder", filePath);
+    } else {
+      logger.warn(error, failure, filePath);
+    }
+    return false;
   }
 }
 
@@ -94,15 +97,7 @@ export async function removeUnattachedAvatarFile(
 ): Promise<void> {
   const filePath = "filePath" in target ? target.filePath : resolveStoredAvatarFile(target.avatarPath);
   if (!filePath) return;
-  const realPath = realAvatarFile(dataPath(DATA_DIR, "avatars"), filePath);
-  if (!realPath) return;
-  try {
-    await unlink(realPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      logger.warn(error, "Could not remove unattached avatar file %s", filePath);
-    }
-  }
+  await removeAvatarFile(dataPath(DATA_DIR, "avatars"), filePath, "Could not remove unattached avatar file %s");
 }
 
 function avatarPaths(rows: Array<{ avatarPath: string | null }>) {
@@ -275,29 +270,27 @@ async function abandonedAvatarFilesUnlocked(input: {
   nowMs: number;
 }): Promise<AbandonedAvatarFile[]> {
   // Listed in the real avatar folder, so a linked avatar folder offers no candidates at all.
-  let realRoot: string;
-  let entries: Dirent[];
+  const avatars = openMediaStore("avatars", input.avatarRoot);
+  let names: string[];
   try {
-    realRoot = realPathInAppFolder(input.avatarRoot, input.avatarRoot);
+    names = await avatars.realFileNames();
   } catch (error) {
-    logger.warn(error, "Skipped the abandoned avatar scan: the avatar folder's real path is outside the data dir");
+    if (!(error instanceof MediaFolderEscapeError)) throw error;
+    logger.warn(
+      error.cause,
+      "Skipped the abandoned avatar scan: the avatar folder's real path is outside the data dir",
+    );
     return [];
-  }
-  try {
-    entries = await readdir(realRoot, { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
   }
 
   const abandoned: AbandonedAvatarFile[] = [];
-  for (const entry of entries) {
-    if (!entry.isFile() || !STORED_AVATAR_EXTENSIONS.has(extname(entry.name).toLowerCase())) continue;
-    const filePath = resolveInside(input.avatarRoot, entry.name);
+  for (const name of names) {
+    if (!STORED_AVATAR_EXTENSIONS.has(extname(name).toLowerCase())) continue;
+    const filePath = resolveInside(input.avatarRoot, name);
     try {
-      const fileStat = await stat(join(realRoot, entry.name));
-      if (!fileStat.isFile() || input.nowMs - fileStat.mtimeMs < input.minimumAgeMs) continue;
-      abandoned.push({ filePath, bytes: fileStat.size });
+      const file = await avatars.stat(name);
+      if (file?.kind !== "file" || input.nowMs - file.lastModified < input.minimumAgeMs) continue;
+      abandoned.push({ filePath, bytes: file.size });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         logger.warn(error, "Could not inspect possible abandoned avatar file %s", filePath);
@@ -361,15 +354,8 @@ export async function deleteAbandonedAvatarFiles(input: {
       const deleted: AbandonedAvatarFile[] = [];
       for (const file of await excludeFrozenAvatarFiles(input.db, avatarRoot, abandoned, frozen)) {
         if (!frozenIdentityHistoryUnchanged(input.db, frozen)) break;
-        const realPath = realAvatarFile(avatarRoot, file.filePath);
-        if (!realPath) continue;
-        try {
-          await unlink(realPath);
+        if (await removeAvatarFile(avatarRoot, file.filePath, "Could not remove abandoned avatar file %s")) {
           deleted.push(file);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-            logger.warn(error, "Could not remove abandoned avatar file %s", file.filePath);
-          }
         }
       }
       return summarizeAbandonedAvatarFiles(deleted);
@@ -399,16 +385,7 @@ export async function unlinkAvatarFilesIfUnreferenced(input: {
       let deleted = 0;
       for (const { filePath } of await excludeFrozenAvatarFiles(input.db, avatarRoot, files, frozen)) {
         if (!frozenIdentityHistoryUnchanged(input.db, frozen)) break;
-        const realPath = realAvatarFile(avatarRoot, filePath);
-        if (!realPath) continue;
-        try {
-          await unlink(realPath);
-          deleted++;
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-            logger.warn(error, "Could not remove unreferenced avatar file %s", filePath);
-          }
-        }
+        if (await removeAvatarFile(avatarRoot, filePath, "Could not remove unreferenced avatar file %s")) deleted++;
       }
       return deleted;
     }),

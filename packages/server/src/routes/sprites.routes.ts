@@ -6,7 +6,7 @@ import { z } from "zod";
 import { appErrorFields } from "../lib/app-error.js";
 import { logger } from "../lib/logger.js";
 import { SPRITE_RENAME_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
+import { getBackgroundRemoverStatus } from "../platform/background-remover.js";
 import { pixelizeImage, PixelizeInputError } from "../services/image/pixelize.service.js";
 import { SPRITE_CLEANUP_REVISION, type SpriteCleanupEngine } from "../services/image/sprite-background.service.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";

@@ -1,24 +1,24 @@
 // A package's own files on disk (#10605, Capability API 1.866): one folder per package under package-data, reached
 // only through paths relative to it. The interface takes and returns web-standard values (strings, Uint8Array,
 // Request, Response), so a native build can keep the same calls over its own storage.
-import { constants, type Stats } from "node:fs";
-import { lstat, mkdir, open, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import type { Stats } from "node:fs";
+import { mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { renameWithRetry, writeFileAtomic } from "../utils/atomic-write.js";
-import { planFileAnswer } from "../utils/media-file-security.js";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { DATA_FOLDERS } from "./data-layout.js";
+import {
+  isMissing,
+  lstatOrNull,
+  openFolderFileStore,
+  readFileBytes,
+  walkFiles,
+  type FolderFileInfo,
+  type FolderFileStore,
+} from "./folder-file-store.js";
 
-export type PackageFileInfo = {
-  /** Relative to the store, with "/" between folders. */
-  path: string;
-  kind: "file" | "folder";
-  /** Bytes; 0 for a folder. */
-  size: number;
-  /** Milliseconds since 1970, as File.lastModified. */
-  lastModified: number;
-};
+export type PackageFileInfo = FolderFileInfo;
 
 export type LegacyFolderAdoption = {
   /** "copied" now, "nothing-to-copy" when the folder does not exist, or "already-done" by an earlier call. */
@@ -29,24 +29,7 @@ export type LegacyFolderAdoption = {
   skipped: string[];
 };
 
-export interface PackageFileStore {
-  /** The file's bytes, or null when there is none. */
-  read(path: string): Promise<Uint8Array | null>;
-  /** The file as UTF-8 text, or null when there is none. */
-  readText(path: string): Promise<string | null>;
-  /** Replaces the whole file at once: a reader sees the old or the new content. Creates its folders. */
-  write(path: string, data: Uint8Array | string): Promise<void>;
-  /** Adds to the end of the file, creating it and its folders. Not atomic: use it for logs. */
-  append(path: string, data: Uint8Array | string): Promise<void>;
-  /** Renames a file or folder inside the store, replacing a file at `to`. */
-  move(from: string, to: string): Promise<void>;
-  /** Deletes a file or a whole folder. False when there was nothing to delete. */
-  remove(path: string): Promise<boolean>;
-  /** Every file whose path starts with `prefix` (all files without one), sorted by path. */
-  list(prefix?: string): Promise<PackageFileInfo[]>;
-  stat(path: string): Promise<PackageFileInfo | null>;
-  /** A response that sends the file, with ranges, HEAD and conditional requests; 404 when there is none. */
-  serve(path: string, request: Request, options?: { contentType?: string; cacheControl?: string }): Promise<Response>;
+export interface PackageFileStore extends FolderFileStore {
   /**
    * Copies the folder `folder` (relative to the data folder; the caller has checked the package may adopt it) into
    * `into` (relative to the store, its root when empty), which must be empty, and checks every copy. The outcome is
@@ -58,7 +41,6 @@ export interface PackageFileStore {
 /** The store's own folder, which package paths may not name: it holds the adoption records. */
 const ENGINE_FOLDER = ".marinara";
 const ADOPTIONS_FILE = "legacy-folders.json";
-const NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
 const SEGMENT = /^[^/\\:\0]+$/u;
 
 type AdoptionRecord =
@@ -86,26 +68,12 @@ export function packageFilePathSegments(path: string): string[] {
   return segments;
 }
 
-function isMissing(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return code === "ENOENT" || code === "ENOTDIR";
-}
-
 /** The names in `folder`, none when it does not exist. */
 function namesIn(folder: string): Promise<string[]> {
   return readdir(folder).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return [];
     throw error;
   });
-}
-
-async function lstatOrNull(path: string): Promise<Stats | null> {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (isMissing(error)) return null;
-    throw error;
-  }
 }
 
 /** Fails when an existing part of `segments` below `base` is a link. Returns the stats of the last part, if any. */
@@ -119,43 +87,6 @@ async function assertNoLinks(base: string, segments: readonly string[], shown: s
     if (stats.isSymbolicLink()) throw invalidPath(shown, "passes through a link, which the Engine does not follow");
   }
   return stats;
-}
-
-function info(path: string, stats: Stats): PackageFileInfo {
-  const folder = stats.isDirectory();
-  return {
-    path,
-    kind: folder ? "folder" : "file",
-    size: folder ? 0 : stats.size,
-    lastModified: Math.trunc(stats.mtimeMs),
-  };
-}
-
-async function readNoFollow(path: string): Promise<Uint8Array> {
-  const handle = await open(path, constants.O_RDONLY | NO_FOLLOW);
-  try {
-    return new Uint8Array(await handle.readFile());
-  } finally {
-    await handle.close();
-  }
-}
-
-/** The plain files under `folder` with their paths relative to it; links and other entries go to `skipped`. */
-async function walkFiles(folder: string, prefix: string, skipped: string[], skipTop?: string) {
-  const files: Array<{ path: string; absolute: string; stats: Stats }> = [];
-  const entries = await readdir(folder, { withFileTypes: true }).catch((error: unknown) => {
-    if (isMissing(error)) return [];
-    throw error;
-  });
-  for (const entry of entries) {
-    if (entry.name === skipTop) continue;
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const absolute = join(folder, entry.name);
-    if (entry.isDirectory()) files.push(...(await walkFiles(absolute, path, skipped)));
-    else if (entry.isFile()) files.push({ path, absolute, stats: await lstat(absolute) });
-    else skipped.push(path);
-  }
-  return files;
 }
 
 export function openPackageFileStore(dataDir: string, packageId: string): PackageFileStore {
@@ -172,7 +103,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
 
   async function readAdoptions(): Promise<Record<string, AdoptionRecord>> {
     try {
-      return JSON.parse(new TextDecoder().decode(await readNoFollow(adoptionsPath))) as Record<string, AdoptionRecord>;
+      return JSON.parse(new TextDecoder().decode(await readFileBytes(adoptionsPath))) as Record<string, AdoptionRecord>;
     } catch (error) {
       if (isMissing(error)) return {};
       throw error;
@@ -240,13 +171,13 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       for (const source of sources) packageFilePathSegments(into ? `${into}/${source.path}` : source.path);
       let bytes = 0;
       for (const source of sources) {
-        const data = await readNoFollow(source.absolute);
+        const data = await readFileBytes(source.absolute);
         if (data.byteLength !== source.stats.size) throw new Error(`${folder}/${source.path} changed while copying`);
         const target = join(destination, ...source.path.split("/"));
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, data, { flag: "wx" });
         await utimes(target, source.stats.atime, source.stats.mtime);
-        const copy = await readNoFollow(target);
+        const copy = await readFileBytes(target);
         if (copy.byteLength !== data.byteLength || sha256Hex(copy) !== sha256Hex(data)) {
           throw new Error(`The copy of ${folder}/${source.path} does not match the original`);
         }
@@ -264,114 +195,14 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     }
   }
 
-  async function read(path: string): Promise<Uint8Array | null> {
-    const { absolute, stats } = await locate(path);
-    if (!stats?.isFile()) return null;
-    return readNoFollow(absolute);
-  }
-
   return {
-    read,
-    async readText(path) {
-      const bytes = await read(path);
-      return bytes ? new TextDecoder().decode(bytes) : null;
-    },
-    async write(path, data) {
-      const { absolute } = await locate(path);
-      await mkdir(dirname(absolute), { recursive: true });
-      await writeFileAtomic(absolute, data);
-    },
-    async append(path, data) {
-      const { absolute } = await locate(path);
-      await mkdir(dirname(absolute), { recursive: true });
-      const handle = await open(absolute, constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | NO_FOLLOW);
-      try {
-        await handle.writeFile(data);
-      } finally {
-        await handle.close();
-      }
-    },
-    async move(from, to) {
-      const source = await locate(from);
-      const target = await locate(to);
-      if (!source.stats) throw invalidPath(from, "names nothing to move");
-      await mkdir(dirname(target.absolute), { recursive: true });
-      await renameWithRetry(source.absolute, target.absolute);
-    },
-    async remove(path) {
-      const { absolute, stats } = await locate(path);
-      if (!stats) return false;
-      await rm(absolute, { recursive: true, force: true });
-      return true;
-    },
-    async list(prefix = "") {
-      const folder = prefix.includes("/") ? prefix.slice(0, prefix.lastIndexOf("/")) : "";
-      const start = folder
-        ? await locate(folder)
-        : { absolute: root, stats: await assertNoLinks(dataDir, rootSegments, packageId) };
-      if (!start.stats?.isDirectory()) return [];
-      const files = await walkFiles(start.absolute, folder, [], folder ? undefined : ENGINE_FOLDER);
-      return files
-        .filter((file) => file.path.startsWith(prefix))
-        .map((file) => info(file.path, file.stats))
-        .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
-    },
-    async stat(path) {
-      const { stats } = await locate(path);
-      return stats ? info(path, stats) : null;
-    },
-    async serve(path, request, options = {}) {
-      const { absolute, stats: found } = await locate(path);
-      if (!found?.isFile()) return new Response(null, { status: 404 });
-      // The headers come from the file this handle sends, so a write that replaces it meanwhile cannot mix two files.
-      const handle = await open(absolute, constants.O_RDONLY | NO_FOLLOW).catch((error: unknown) => {
-        if (isMissing(error)) return null;
-        throw error;
-      });
-      if (!handle) return new Response(null, { status: 404 });
-      let streaming = false;
-      try {
-        const stats = await handle.stat();
-        if (!stats.isFile()) return new Response(null, { status: 404 });
-        const plan = planFileAnswer(
-          {
-            ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
-            ifModifiedSince: request.headers.get("if-modified-since") ?? undefined,
-            ifRange: request.headers.get("if-range") ?? undefined,
-            range: request.headers.get("range") ?? undefined,
-          },
-          stats.size,
-          stats.mtimeMs,
-        );
-        const headers = new Headers({
-          "Cache-Control": options.cacheControl ?? "private, max-age=0",
-          ETag: plan.etag,
-          "Last-Modified": plan.lastModified,
-          // A stored file opened on its own must not run as a page of the Engine's origin.
-          "Content-Security-Policy": "sandbox; default-src 'none'",
-          "X-Content-Type-Options": "nosniff",
-        });
-        if (plan.notModified) return new Response(null, { status: 304, headers });
-        headers.set("Content-Type", options.contentType ?? "application/octet-stream");
-        headers.set("Accept-Ranges", "bytes");
-        if (plan.range === "unsatisfiable") {
-          headers.set("Content-Range", `bytes */${stats.size}`);
-          return new Response(null, { status: 416, headers });
-        }
-        const start = plan.range?.start ?? 0;
-        const end = plan.range?.end ?? stats.size - 1;
-        headers.set("Content-Length", String(stats.size === 0 ? 0 : end - start + 1));
-        const status = plan.range ? 206 : 200;
-        if (plan.range) headers.set("Content-Range", `bytes ${start}-${end}/${stats.size}`);
-        if (request.method === "HEAD" || stats.size === 0) return new Response(null, { status, headers });
-        // The stream closes the handle when it ends or fails.
-        const body = ReadableStream.from(handle.createReadStream({ start, end }));
-        streaming = true;
-        return new Response(body, { status, headers });
-      } finally {
-        if (!streaming) await handle.close();
-      }
-    },
+    ...openFolderFileStore({
+      root,
+      locate,
+      locateRoot: () => assertNoLinks(dataDir, rootSegments, packageId),
+      hiddenFolder: ENGINE_FOLDER,
+      invalidPath,
+    }),
     adoptLegacyFolder(folder, into = "") {
       const previous = adoptionQueues.get(root) ?? Promise.resolve();
       const next = previous.catch(() => undefined).then(() => adopt(folder, into));

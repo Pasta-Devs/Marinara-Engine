@@ -10,9 +10,9 @@ import {
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
-import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { castReferenceLine, type ReferencePicture } from "./reference-budget.js";
@@ -484,8 +484,8 @@ async function readCharacterSheetReference(
     if (!image || image.characterId !== source.id) return undefined;
     const storedFile = resolveStoredGalleryFile(image.filePath);
     if (!storedFile) return undefined;
-    const buffer = await readFile(storedFile.absolutePath);
-    if (!isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
+    const buffer = await openMediaStore("gallery").read(storedFile.path);
+    if (!buffer || !isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
     return bytesToBase64(buffer);
   } catch {
     return undefined;
@@ -502,8 +502,8 @@ async function readPersonaSheetReference(
     if (!image || image.personaId !== source.id) return undefined;
     const storedFile = resolveStoredGalleryFile(image.filePath);
     if (!storedFile) return undefined;
-    const buffer = await readFile(storedFile.absolutePath);
-    if (!isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
+    const buffer = await openMediaStore("gallery").read(storedFile.path);
+    if (!buffer || !isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
     return bytesToBase64(buffer);
   } catch {
     return undefined;

@@ -1,4 +1,3 @@
-import { open } from "node:fs/promises";
 import type { ImageGenResult } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "./sharp-runtime.js";
@@ -52,30 +51,16 @@ export async function formatGeneratedImageForStorage(result: ImageGenResult): Pr
   }
 }
 
-async function isStillPng(path: string): Promise<boolean> {
-  const file = await open(path, "r");
-  try {
-    const header = Buffer.alloc(8);
-    for (let index = 0, offset = 8; index < 8192; index++) {
-      const { bytesRead } = await file.read(header, 0, header.length, offset);
-      if (bytesRead !== header.length) break;
-      const type = header.toString("ascii", 4);
-      if (type === "IDAT") return true;
-      if (type === "acTL") break;
-      offset += 12 + header.readUInt32BE(0);
-    }
-    return false;
-  } finally {
-    await file.close();
-  }
-}
-
-/** Apply the same preference without pulling the source or encoded WebP into a JS buffer. */
+/**
+ * Apply the same preference without pulling the source or encoded WebP into a JS buffer. `isStillPng` reads the staged
+ * file's chunk headers (platform/generated-image-staging.ts).
+ */
 export async function formatGeneratedImageFileForStorage(
   source: string,
   stagePath: () => string,
   mimeType: string,
   limitInputPixels: number,
+  isStillPng: (path: string) => Promise<boolean>,
 ): Promise<string | null> {
   if (!saveAsWebp || (mimeType !== "image/png" && mimeType !== "image/jpeg")) return null;
   try {

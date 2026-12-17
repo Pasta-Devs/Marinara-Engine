@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { isGalleryTagKind, parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
@@ -11,6 +10,7 @@ import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.
 import { withChatImageVariantLock } from "./chat-image-variants.js";
 import { loadImageGenerationUserSettings } from "./image-generation-settings.js";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
 export type EntityImageKind = "character" | "persona";
 const queues = new Map<string, Promise<unknown>>();
@@ -136,7 +136,7 @@ async function addChatVersion(db: DB, kind: EntityImageKind, ownerId: string, st
       for (const row of candidates) {
         if (linked.some((existing) => existing.sourceChatImageId === row.id)) continue;
         const file = resolveStoredGalleryFile(row.filePath);
-        if (!file || !existsSync(file.absolutePath)) continue;
+        if (!file || !openMediaStore("gallery").existsSync(file.path)) continue;
         const fields = {
           sourceChatImageId: row.id,
           filePath: row.filePath,
