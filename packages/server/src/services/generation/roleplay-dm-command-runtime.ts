@@ -476,7 +476,6 @@ export async function syncPersonaDmReplyCard(
   const answeredTextId =
     (parseExtra(requestedExtra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId ??
     requestedExtra.roleplayPersonaDmTextId;
-  if (typeof answeredTextId === "string" && answeredTextId !== text.id) return null;
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
   const ownsAnswer = !rows
@@ -492,6 +491,18 @@ export async function syncPersonaDmReplyCard(
         parseExtra(row.extra).commandOnly !== true &&
         !!stripConversationPromptTimestamps(String(row.content ?? "")).trim(),
     );
+  // A swipe that answered another (deleted) text never answers this one: it takes back a card another swipe of it wrote
+  // here, and this text is no longer answered by it.
+  if (typeof answeredTextId === "string" && answeredTextId !== text.id) {
+    if (requested.role !== "assistant" || typeof text.id !== "string") return null;
+    return removeReplyCardOf(chats, {
+      roleplayChatId,
+      chatId: args.chatId,
+      replyMessageId: args.replyMessageId,
+      answered: ownsAnswer && !answeredLater ? false : null,
+      textId: text.id,
+    });
+  }
   const blankReply =
     requestedExtra.commandOnly === true || !stripConversationPromptTimestamps(String(requested.content ?? "")).trim();
   if (requested.role === "assistant" && typeof text.id === "string" && (hiddenReply || blankReply)) {
@@ -528,10 +539,12 @@ export async function syncPersonaDmReplyCard(
   });
   const textCard = textCardRow ? getRoleplayPersonaDm(parseExtra(textCardRow.extra) as Record<string, unknown>) : null;
   if (!textCardRow || !textCard) return null;
-  const existing = story.find((row) => {
+  // One card per text. Two syncs racing can both write one; the next sync keeps the first and removes the others.
+  const [existing, ...duplicates] = story.filter((row) => {
     const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
     return card?.chatId === args.chatId && card.personaDmMessageId === text.id;
   });
+  for (const duplicate of duplicates) if (typeof duplicate.id === "string") await chats.removeMessage(duplicate.id);
   // A Merged group chat answers in one row that holds every speaker, so its card names the chat, like its influence
   // card (#10961).
   const conversation = await chats.getById(args.chatId);
@@ -601,7 +614,7 @@ export async function syncPersonaDmReplyCard(
           JSON.stringify(hiddenFor.hiddenFromAICharacterIds));
     const marked =
       (parseExtra(parseExtra(next.extra).roleplayDmReplyCard) as Record<string, unknown>).messageId === existing.id;
-    if ((same && marked) || !chats.updateMessageContent) return null;
+    if ((same && marked) || !chats.updateMessageContent) return duplicates.length > 0 ? { roleplayChatId } : null;
     await chats.updateMessageContent(existing.id, content);
     await chats.updateMessageExtra(existing.id, card);
     await chats.updateMessageExtra(args.replyMessageId, {

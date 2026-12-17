@@ -143,10 +143,21 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
     ...kept,
     roleplayDmReplyCard: { ...(kept!.roleplayDmReplyCard as object), personaDmMessageId: "gone" },
   };
-  assert.equal(await sync("reply"), null);
-  assert.doesNotMatch(card.content, /something else/);
+  const cardAt = messages.rp!.indexOf(card);
+  assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" }, "the card another swipe wrote leaves");
+  assert.equal(messages.rp!.includes(card), false);
+  assert.doesNotMatch(JSON.stringify(messages.rp), /something else/);
+  messages.rp!.splice(cardAt, 0, card);
   Object.assign(replyRow, { extra: kept, content: keptContent });
 }
+// Two cards for one text (two syncs racing): the next sync keeps the first and removes the other.
+messages.rp!.push({ ...card, id: "dup-card", extra: { ...card.extra } });
+assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" });
+assert.equal(
+  messages.rp!.some((row) => row.id === "dup-card"),
+  false,
+);
+assert.ok(messages.rp!.includes(card));
 assert.deepEqual(pendingPersonaTexts(messages.rp!), [], "an answered text is not pending");
 assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the text itself remembers it was answered");
 assert.deepEqual(
