@@ -3355,6 +3355,8 @@ try {
         document.sheet.live.conditions.push({ id: "hastened", label: "Hastened" });
         document.combat.conditions.push({ condition: "winged", effects: [], speeds: { fly: 50 } });
         document.sheet.live.conditions.push({ id: "winged", label: "Winged" });
+        document.combat.conditions.push({ condition: "grounded", effects: ["half-move-to-stand"] });
+        document.sheet.live.conditions.push({ id: "grounded", label: "Grounded" });
       });
     const costs = (edit: (document: Record<string, any>) => void) => {
       const document = walkingDocument();
@@ -3515,6 +3517,64 @@ try {
         who(open, "hero").tracked.push({ condition: "winged", rounds: null } as never);
         rulesetSyncSpeeds(free, open);
         assert.equal(who(open, "hero").movementLeft, 10, "free walking grows by the same difference as before");
+      }
+
+      // The menu prices a walk in actions, and shows nothing it could not be paid for.
+      {
+        const optionsOf = (state: RulesetEncounterState, rule = priced) => rulesetCombatOptions(rule, state, "hero");
+        const move = (list: ReturnType<typeof optionsOf>) => list.find((one) => one.id === RULESET_MOVE_OPTION);
+        const at = (cells: NonNullable<ReturnType<typeof move>>["cells"], gap: number) =>
+          cells!.find((cell) => cell.x === 2 + gap && cell.y === 5);
+
+        const open = move(optionsOf(fightOf(priced)))!;
+        assert.equal(Math.max(...open.cells!.map((cell) => cell.cost)), 15);
+        assert.equal(at(open.cells, 15)!.actions, 3);
+        assert.equal(at(open.cells, 4)!.actions, 1);
+        assert.equal(at(open.cells, 8)!.actions, 2);
+        assert.equal(at(open.cells, 16), undefined);
+        assert.equal(at(open.cells, 1)!.actions, 1);
+
+        // Walking left over from a purchase is not charged again.
+        const partway = fightOf(priced);
+        who(partway, "hero").movementLeft = 2;
+        const cheap = move(optionsOf(partway))!.cells!;
+        assert.equal("actions" in at(cheap, 2)!, false, "covered by what is left");
+        assert.equal(at(cheap, 3)!.actions, 1);
+
+        // Three strikes later there is nothing to buy a step with.
+        let state = fightOf(priced);
+        who(state, "dummy").x = 3;
+        for (let n = 0; n < 3; n++) {
+          state = play(priced, state, { actorId: "hero", optionId: "sword", targetIds: ["dummy"] }, 12).state;
+        }
+        assert.equal(who(state, "hero").budgets.action, 0);
+        assert.equal(move(optionsOf(state)), undefined);
+
+        // Without the price a walk is free of actions and the menu says nothing of them.
+        const plain = fightOf(free);
+        assert.doesNotMatch(JSON.stringify(optionsOf(plain, free)), /"actions"|"budget":"action","kind":"move"/);
+        assert.equal(at(move(optionsOf(plain, free))!.cells, 5)!.cost, 5);
+
+        // Getting up is an action of its own, not a distance.
+        const grounded = fightOf(priced);
+        who(grounded, "hero").tracked.push({ condition: "grounded", rounds: null } as never);
+        const stand = optionsOf(grounded);
+        assert.deepEqual(
+          stand.filter((one) => one.kind === "move").map((one) => one.id),
+          ["move:stand"],
+        );
+        assert.equal(stand.find((one) => one.kind === "move")!.budget, "action");
+        assert.equal("movementCost" in stand.find((one) => one.kind === "move")!, false);
+        who(grounded, "hero").budgets.action = 0;
+        assert.equal(optionsOf(grounded).filter((one) => one.kind === "move").length, 0);
+        const groundedFree = fightOf(free);
+        who(groundedFree, "hero").tracked.push({ condition: "grounded", rounds: null } as never);
+        const standFree = optionsOf(groundedFree, free).find((one) => one.kind === "move")!;
+        assert.equal(standFree.movementCost, 3);
+        assert.equal("budget" in standFree, false);
+
+        // Too slow to take a step: no walk to offer however many actions are held.
+        assert.equal(move(optionsOf(fightOf(priced, 0))), undefined);
       }
     }
   }

@@ -2029,6 +2029,9 @@ export interface RulesetReachableCell extends RulesetCombatCell {
   path: RulesetCombatCell[];
   /** The ids of the enemies this path would be struck at by, in the order it passes them. */
   provokes: string[];
+  /** How many actions of the walking budget getting here buys, where the ruleset prices walking in
+   *  actions. Omitted when what is left of the turn's walking already covers it. */
+  actions?: number;
 }
 
 /** A condition the fight is keeping time on. The condition itself lives on the sheet for a party
@@ -4776,6 +4779,9 @@ export interface RulesetCombatOption {
   cells?: RulesetReachableCell[];
   /** What a `move` option that is not a step costs of the allowance: getting back up. */
   movementCost?: number;
+  /** How many actions of the walking budget a move with no cells buys, where the ruleset prices
+   *  walking in actions. Omitted when what is left of the turn's walking already covers it. */
+  actions?: number;
   /** The name of whom a mounting option mounts (1.496). */
   mounts?: string;
   /** The shape this covers, in cells, and how far away it may be aimed. Present only in a

@@ -128,6 +128,10 @@ import {
   rulesetItemMatches,
   rulesetAbilityScore,
   rulesetModeAllowances,
+  rulesetMovementCostBudget,
+  rulesetMovementPurchase,
+  rulesetCanWalk,
+  rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
@@ -5658,19 +5662,29 @@ function movementOptions(
     return [];
   }
   const left = Math.max(0, Math.floor(actor.movementLeft ?? 0));
+  // Walking priced in actions: what a step costs is read off the budget, not the allowance left.
+  const budget = rulesetMovementCostBudget(combat);
+  const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
+  /** What buying `cells` of walking costs in actions: 0 where the walking left covers it, undefined
+   *  where it cannot be afforded. A way of moving read on its own is priced against its own allowance. */
+  const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined =>
+    mode
+      ? rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0)
+      : rulesetMovementPurchase(combat, actor, cells);
+  const priced = <T extends { actions?: number }>(entry: T, actions: number | undefined): T =>
+    actions ? { ...entry, actions } : entry;
   // Riding (1.496): the mount goes where they go, and getting down costs half their speed.
   if (actor.mountedOn) {
+    const dismount: RulesetCombatOption = {
+      id: RULESET_DISMOUNT_OPTION,
+      kind: "move",
+      label: "Dismount",
+      targets: { side: "self", count: 0 },
+    };
+    if (budget) return rulesetCanPay(actor, budget) ? [{ ...dismount, budget }] : [];
     const cost = rulesetStandCost(actor);
     if (left < cost) return [];
-    return [
-      {
-        id: RULESET_DISMOUNT_OPTION,
-        kind: "move",
-        label: "Dismount",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    return [{ ...dismount, movementCost: cost }];
   }
   // Inside somebody (1.403): nothing but climbing out once they have fallen (1.405), for what that
   // costs of its walk, prone or not.
@@ -5679,30 +5693,29 @@ function movementOptions(
     const perCell = combat.distance?.perCell;
     if (!corpse || !perCell) return [];
     const cost = Math.ceil(corpse.costs / perCell);
-    if (left < cost) return [];
-    return [
-      {
-        id: RULESET_CLIMB_OUT_OPTION,
-        kind: "move",
-        label: "Climb out",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    const actions = budget ? actionsFor(cost) : left < cost ? undefined : 0;
+    if (actions === undefined) return [];
+    const climb: RulesetCombatOption = {
+      id: RULESET_CLIMB_OUT_OPTION,
+      kind: "move",
+      label: "Climb out",
+      targets: { side: "self", count: 0 },
+      movementCost: cost,
+    };
+    return [priced(climb, actions)];
   }
   const prone = rulesetProneCondition(definition, combat, actor);
   if (prone) {
+    const stand: RulesetCombatOption = {
+      id: RULESET_STAND_OPTION,
+      kind: "move",
+      label: "Stand up",
+      targets: { side: "self", count: 0 },
+    };
+    if (budget) return rulesetCanPay(actor, budget) ? [{ ...stand, budget }] : [];
     const cost = rulesetStandCost(actor);
     if (left < cost) return [];
-    return [
-      {
-        id: RULESET_STAND_OPTION,
-        kind: "move",
-        label: "Stand up",
-        targets: { side: "self", count: 0 },
-        movementCost: cost,
-      },
-    ];
+    return [{ ...stand, movementCost: cost }];
   }
   // Taking off and landing where it stands (1.354), free: a flier on the ground, or one in the air at
   // the ground's own height that has a walk to come down to.
@@ -5718,40 +5731,52 @@ function movementOptions(
     if (!actor.airborne) lift.push(move(RULESET_TAKE_OFF_OPTION, "Take off"));
     else if (actor.speed > 0) lift.push(move(RULESET_LAND_OPTION, "Land"));
   }
-  if (left < 1) return lift;
+  if (budget ? !rulesetCanWalk(combat, actor) : left < 1) return lift;
   const options: RulesetCombatOption[] = [...lift];
-  const cells = rulesetReachableCells(definition, state, actor.id);
-  if (cells.length > 0) {
-    options.push({ id: RULESET_MOVE_OPTION, kind: "move", label: "Move", targets: { side: "self", count: 0 }, cells });
-  }
   // A careful walk (1.689), while ground that spares a slow walker is down: caltrops.
   const spared = state.combatants.some((caster) =>
     (caster.zones ?? []).some((zone) => caster.actions.find((one) => one.id === zone.actionId)?.zone?.spareSlowWalkers),
   );
-  const carefully = spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [];
-  if (carefully.length > 0) {
+  // Reach is read as though every affordable purchase of walking were made, then each cell priced
+  // against what is really left.
+  const reach = rulesetWithPurchasedMovement(definition, combat, actor, state, () => ({
+    cells: rulesetReachableCells(definition, state, actor.id),
+    carefully: spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [],
+    jumps: rulesetJumpCells(definition, state, actor.id),
+  }));
+  const withActions = (found: RulesetReachableCell[]): RulesetReachableCell[] =>
+    budget ? found.map((cell) => priced(cell, actionsFor(cell.cost))) : found;
+  if (reach.cells.length > 0) {
+    options.push({
+      id: RULESET_MOVE_OPTION,
+      kind: "move",
+      label: "Move",
+      targets: { side: "self", count: 0 },
+      cells: withActions(reach.cells),
+    });
+  }
+  if (reach.carefully.length > 0) {
     options.push({
       id: RULESET_CAREFUL_OPTION,
       kind: "move",
       label: "Move carefully",
       targets: { side: "self", count: 0 },
-      cells: carefully,
+      cells: withActions(reach.carefully),
     });
   }
   // A jump (1.499), where there is anywhere to land.
-  const jumps = rulesetJumpCells(definition, state, actor.id);
-  if (jumps.length > 0) {
+  if (reach.jumps.length > 0) {
     options.push({
       id: RULESET_JUMP_OPTION,
       kind: "move",
       label: "Jump",
       targets: { side: "self", count: 0 },
-      cells: jumps,
+      cells: withActions(reach.jumps),
     });
   }
   // Mounting a willing creature of their side beside them (1.496), for half their speed.
   const cost = rulesetStandCost(actor);
-  if (left >= cost) {
+  if (budget ? rulesetCanPay(actor, budget) : left >= cost) {
     for (const mount of rulesetMountsFor(definition, combat, state, actor)) {
       options.push({
         id: `${RULESET_MOUNT_OPTION_PREFIX}${mount.id}`,
@@ -5759,7 +5784,7 @@ function movementOptions(
         label: `Mount ${mount.name}`,
         mounts: mount.name,
         targets: { side: "self", count: 0 },
-        movementCost: cost,
+        ...(budget ? { budget } : { movementCost: cost }),
       });
     }
   }
@@ -5767,19 +5792,25 @@ function movementOptions(
   // is worth out of what is left of its flight.
   const grid = state.board?.grid;
   const levelCells = state.board?.levelCells;
-  const flight = actor.modeLeft?.fly ?? 0;
-  if (grid && levelCells && actor.speeds?.fly && flight >= levelCells && left >= levelCells) {
-    const ground = elevationAt(grid, actor.x!, actor.y!);
-    const level = rulesetLevelOf(grid, actor);
-    const fly = (id: string, label: string): RulesetCombatOption => ({
-      id,
-      kind: "move",
-      label,
-      targets: { side: "self", count: 0 },
-      movementCost: levelCells,
-    });
-    if (level < ground + RULESET_FLY_CEILING) options.push(fly(RULESET_FLY_UP_OPTION, "Fly up"));
-    if (rulesetAirborne(grid, actor)) options.push(fly(RULESET_FLY_DOWN_OPTION, "Fly down"));
+  if (grid && levelCells && actor.speeds?.fly) {
+    const flight = actor.modeLeft?.fly ?? 0;
+    const climbs = budget ? actionsFor(levelCells, "fly") : flight >= levelCells && left >= levelCells ? 0 : undefined;
+    if (climbs !== undefined) {
+      const ground = elevationAt(grid, actor.x!, actor.y!);
+      const level = rulesetLevelOf(grid, actor);
+      const fly = (id: string, label: string): RulesetCombatOption => {
+        const step: RulesetCombatOption = {
+          id,
+          kind: "move",
+          label,
+          targets: { side: "self", count: 0 },
+          movementCost: levelCells,
+        };
+        return priced(step, climbs);
+      };
+      if (level < ground + RULESET_FLY_CEILING) options.push(fly(RULESET_FLY_UP_OPTION, "Fly up"));
+      if (rulesetAirborne(grid, actor)) options.push(fly(RULESET_FLY_DOWN_OPTION, "Fly down"));
+    }
   }
   return options;
 }
