@@ -177,13 +177,24 @@ To compare summaries with the conversation, Marinara turns each one into a vecto
 - **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
 - **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
 
+### When messages change
+
+Each summary entry remembers the text of the messages it covers. When you edit one of those messages, swipe to another version of it or delete it, the entry shows **Messages changed**. Hiding or showing a message doesn't count. Entries written before this was added start being tracked the first time Chat Summary checks them, so edits made before then don't show.
+
+A marked entry offers two buttons, and nothing changes until you pick one:
+
+- **Re-summarize** writes the entry again from its messages, including the ones it hid, with the current **Summary Prompt** and context sources. The entry keeps its place in the list, stays on or off, and keeps the messages it hid. If you edited the entry by hand, Chat Summary asks first, because your edits are replaced. With **Private notes** on, the new notes replace the old ones; with it off, the entry keeps its notes. An entry that covers more than 500 messages can't be re-summarized.
+- **Keep as is** leaves the text as it is and clears the mark until the messages change again.
+
+Combining a marked entry gives a combined entry that is marked too. With Advanced Memory on, entries are never marked: Advanced Memory keeps its own summaries current.
+
 ### Deleting messages
 
 Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:
 
 - An entry whose messages are all deleted is deleted with them.
 - Deleting the last messages of the chat also deletes each entry that covers one of them, as **Branch from here** leaves such entries out. An entry you typed with **Write** under **Last** covers no messages, so it stays.
-- An entry that loses some of its messages while others remain stays as it is.
+- An entry that loses some of its messages while others remain stays as it is and shows **Messages changed**. See [When messages change](#when-messages-change).
 
 Remaining messages that a deleted entry hid are shown again, as when you delete the entry yourself. Restoring messages from the **Trash** tab does not bring their entries back.
 

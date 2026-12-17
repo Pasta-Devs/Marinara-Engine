@@ -19,6 +19,9 @@ import {
   useRollingSummaryBackfill,
   useReorderSummaryEntries,
   useSummaryBacklog,
+  useSummaryStale,
+  useKeepSummaryEntry,
+  useResummarizeSummaryEntry,
   useChat,
   useToggleSummaryEntry,
   useUpdateChatMetadata,
@@ -492,6 +495,8 @@ export function ChatSummaryPanel({
   const updateSummaryEntry = useUpdateSummaryEntry();
   const deleteSummaryEntry = useDeleteSummaryEntry();
   const toggleSummaryEntry = useToggleSummaryEntry();
+  const keepSummaryEntry = useKeepSummaryEntry();
+  const resummarizeSummaryEntry = useResummarizeSummaryEntry();
   const reorderSummaryEntries = useReorderSummaryEntries();
   const entryTextareaRef = useRef<HTMLTextAreaElement>(null);
   const summaryEntryListRef = useRef<HTMLDivElement>(null);
@@ -524,6 +529,23 @@ export function ChatSummaryPanel({
   const summaryBacklog =
     useSummaryBacklog(chatId, hideSummarisedResolved && automaticSummariesAvailable, summaryCoverageKey).data
       ?.backlog ?? 0;
+  // Summaries whose messages were edited, swiped or deleted since they were written (#10996). Advanced Memory keeps
+  // its own summaries, so nothing is checked there.
+  const staleEntriesKey = (summaryEntries ?? [])
+    .map((entry) => `${entry.id}:${entry.sourceFingerprint ?? ""}:${entry.messageIds?.length ?? 0}`)
+    .join(",");
+  const staleEntryIds = useSummaryStale(
+    chatId,
+    !advancedMemoryEnabled && (summaryEntries ?? []).some((entry) => (entry.messageIds?.length ?? 0) > 0),
+    staleEntriesKey,
+  ).data?.staleEntryIds;
+  const staleEntrySet = useMemo(
+    () => new Set(advancedMemoryEnabled ? [] : (staleEntryIds ?? [])),
+    [advancedMemoryEnabled, staleEntryIds],
+  );
+  const resummarizingEntryId = resummarizeSummaryEntry.isPending
+    ? resummarizeSummaryEntry.variables?.entryId
+    : undefined;
 
   const persistSummaryContextSize = useCallback(
     (size: number) => {
@@ -1575,6 +1597,50 @@ export function ChatSummaryPanel({
       });
     },
     [chatId, deleteSummaryEntry, editingEntryId, handleCancelEditEntry, localizeUi],
+  );
+
+  const handleKeepEntry = useCallback(
+    async (entry: ChatSummaryEntry) => {
+      try {
+        await keepSummaryEntry.mutateAsync({ chatId, entryId: entry.id });
+      } catch {
+        toast.error(localizeUi("ui.chat.summarypopover.couldNotUpdateSummaryEntries"));
+      }
+    },
+    [chatId, keepSummaryEntry, localizeUi],
+  );
+
+  const handleResummarizeEntry = useCallback(
+    async (entry: ChatSummaryEntry) => {
+      // A hand edit is the one thing Re-summarize loses, so only then does it ask first.
+      if (entry.editedByHand) {
+        const confirmed = await showConfirmDialog({
+          title: localizeUi("ui.chat.summaryentryrow.resummarizeEditedTitle", { title: entry.title }),
+          message: localizeUi("ui.chat.summaryentryrow.resummarizeEditedMessage"),
+          confirmLabel: localizeUi("ui.chat.summaryentryrow.resummarize"),
+          cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+          tone: "destructive",
+        });
+        if (!confirmed) return;
+      }
+      try {
+        await persistSummaryMaxTokens(summaryMaxTokensDraft);
+      } catch {
+        return;
+      }
+      resummarizeSummaryEntry.mutate(
+        { chatId, entryId: entry.id, promptTemplateId: normalizedActivePromptTemplateId },
+        { onError: (error) => toast.error(summaryErrorMessage(error, localizeUi)) },
+      );
+    },
+    [
+      chatId,
+      localizeUi,
+      normalizedActivePromptTemplateId,
+      persistSummaryMaxTokens,
+      resummarizeSummaryEntry,
+      summaryMaxTokensDraft,
+    ],
   );
 
   const handleDeleteSelectedEntries = useCallback(async () => {
@@ -3003,7 +3069,9 @@ export function ChatSummaryPanel({
                         editing={editingEntryId === entry.id}
                         draftEntry={editingEntryId === entry.id ? shownDraftEntry : null}
                         textareaRef={entryTextareaRef}
-                        mutationPending={entryMutationPending || pendingToggleIds.has(entry.id)}
+                        mutationPending={
+                          entryMutationPending || pendingToggleIds.has(entry.id) || resummarizingEntryId === entry.id
+                        }
                         selected={selectedEntryIds.has(entry.id)}
                         togglePending={pendingToggleIds.has(entry.id)}
                         onDragReadyChange={(ready) => setDragReadyEntryIndex(ready ? entryIndex : null)}
@@ -3038,6 +3106,16 @@ export function ChatSummaryPanel({
                             : handleDeleteEntry(entry))
                         }
                         dockedToFooter={entry.id === visibleEntries[visibleEntries.length - 1]?.id}
+                        stale={staleEntrySet.has(entry.id)}
+                        resummarizing={resummarizingEntryId === entry.id}
+                        staleActionsDisabled={
+                          entryMutationPending ||
+                          keepSummaryEntry.isPending ||
+                          resummarizeSummaryEntry.isPending ||
+                          isGenerating
+                        }
+                        onResummarize={() => void handleResummarizeEntry(entry)}
+                        onKeep={() => void handleKeepEntry(entry)}
                       />
                       {showDropAfter && (
                         <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mt-2 h-0.5 rounded-full" />
@@ -3479,6 +3557,12 @@ interface SummaryEntryRowProps {
   onDelete: () => void;
   dockedToFooter?: boolean;
   characters: Array<{ id: string; name: string }>;
+  /** Its messages changed since it was written (#10996). */
+  stale?: boolean;
+  resummarizing?: boolean;
+  staleActionsDisabled?: boolean;
+  onResummarize?: () => void;
+  onKeep?: () => void;
 }
 
 function SummaryEntryRow({
@@ -3512,6 +3596,11 @@ function SummaryEntryRow({
   onDelete,
   dockedToFooter = false,
   characters,
+  stale = false,
+  resummarizing = false,
+  staleActionsDisabled = false,
+  onResummarize,
+  onKeep,
 }: SummaryEntryRowProps) {
   const { t: localizeUi } = useUiTranslation();
   const metaLine = getSummaryEntryMetaLine(entry, localizeUi);
@@ -3628,7 +3717,18 @@ function SummaryEntryRow({
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-[0.625rem] text-[var(--muted-foreground)]">{metaLine}</p>
+          {/* The badge sits on the range line, so a phone's narrow row never pushes the title out. */}
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            {stale && (
+              <span
+                data-summary-entry-stale-badge
+                className="shrink-0 rounded bg-amber-500/15 px-1.5 py-px text-[0.5625rem] font-semibold text-amber-700 dark:text-amber-400"
+              >
+                {localizeUi("ui.chat.summaryentryrow.messagesChanged")}
+              </span>
+            )}
+            <p className="min-w-0 truncate text-[0.625rem] text-[var(--muted-foreground)]">{metaLine}</p>
+          </div>
         </button>
 
         <div className="flex shrink-0 items-center gap-0.5 rounded-md px-0.5 py-0.5 max-md:opacity-100 md:opacity-55 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
@@ -3672,6 +3772,44 @@ function SummaryEntryRow({
           </button>
         </div>
       </div>
+
+      {stale && !editing && (
+        <div
+          data-summary-entry-stale
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border)]/60 px-2.5 py-1.5"
+        >
+          <div className="flex min-w-48 flex-1 items-start gap-1.5 text-[0.625rem] leading-snug text-amber-700 dark:text-amber-400">
+            <AlertTriangle size="0.75rem" className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="min-w-0">{localizeUi("ui.chat.summaryentryrow.messagesChangedHint")}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onResummarize}
+              disabled={staleActionsDisabled}
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
+              aria-label={localizeUi("ui.chat.summaryentryrow.resummarizeEntry", { title: entry.title })}
+            >
+              {resummarizing ? (
+                <Spinner size="sm" label={localizeUi("ui.chat.summaryentryrow.resummarizing")} />
+              ) : (
+                <RefreshCw size="0.6875rem" aria-hidden="true" />
+              )}
+              {localizeUi("ui.chat.summaryentryrow.resummarize")}
+            </button>
+            <button
+              type="button"
+              onClick={onKeep}
+              disabled={staleActionsDisabled}
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
+              aria-label={localizeUi("ui.chat.summaryentryrow.keepEntryAsIs", { title: entry.title })}
+            >
+              <Check size="0.6875rem" aria-hidden="true" />
+              {localizeUi("ui.chat.summaryentryrow.keepAsIs")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {expanded && (
         <div className="border-t border-[var(--border)]/60 px-2.5 pb-2.5 pt-2">
