@@ -566,6 +566,64 @@ export async function activate({ api }) {
 
 रिक्वेस्ट बॉडी वही हो सकती है जो Engine अपने रूट पर लेता है: JSON (JSON टेक्स्ट के रूप में आगे भेजा जाता है, इसलिए `request.json()` और `request.text()` काम करते हैं), सादा टेक्स्ट, या multipart फ़ॉर्म डेटा (`request.formData()`), जो स्ट्रीम होकर आता है और बॉडी की सीमा में रहता है। दूसरे कंटेंट टाइप को हैंडलर चलने से पहले Engine का `415` जवाब मिलता है। JSON जवाब Engine के अपने जवाबों की तरह कंप्रेस होता है। कोई भी दूसरी बॉडी स्ट्रीम होती है, इसलिए बड़ी फ़ाइल `ReadableStream` से भेजी जा सकती है। एरर फेंकने वाले हैंडलर को Engine का एरर जवाब मिलता है।
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867: Engine की इमेज और निजी फ़ाइलें
+
+कुछ पैकेज Engine में रखी इमेज पढ़ते हैं (अवतार, गैलरी की इमेज और Professor Mari के स्प्राइट), किसी इमेज को एक चैट में पर्सोना के अवतार के रूप में सेव करते हैं, या ऐसे बैकअप रखते हैं जिन्हें सिर्फ़ उपयोगकर्ता का अकाउंट पढ़ सके। 1.867 से पहले उन्हें इसके लिए `node:fs` और किसी फ़ोल्डर का पाथ (`context.dataDir` या ऐप का अपना फ़ोल्डर) चाहिए था। अब दो नई चीज़ें इनकी जगह लेती हैं:
+
+- `api.media`: Engine की इमेज, उस URL से जिस पर Engine उन्हें देता है, सिर्फ़ पढ़ने के लिए, और वे इमेज जिन्हें कोई पैकेज किसी चैट के अवतार के रूप में सेव करता है।
+- `api.files.write` और `api.files.append`: ऐसी फ़ाइल के लिए `{ private: true }` लेते हैं जिसे सिर्फ़ उसका मालिक पढ़ सके।
+
+पुराने Engine में `api.media` नहीं है। इस्तेमाल करने से पहले `api.media` जाँचें, और 1.867 तभी घोषित करें जब पैकेज इसके बिना काम न कर सके। इन दोनों में से किसी के लिए भी नई अनुमति नहीं चाहिए।
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture as the persona's avatar in one chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### Engine की इमेज पढ़ना
+
+`api.media.read(url)` वह URL लेता है जो किसी कार्ड, चैट या पोस्ट में पहले से है, और `{ bytes, mimeType, size, lastModified }` लौटाता है, या `null` अगर वहाँ कोई इमेज नहीं है। `bytes` एक `Uint8Array` है, `mimeType` वह टाइप है जो बाइट दिखाते हैं, और `lastModified` मिलीसेकंड में है, `File.lastModified` की तरह। `api.media.stat(url)` यही चीज़ `bytes` के बिना लौटाता है, ताकि पैकेज पढ़ने से पहले साइज़ जाँच सके। `?v=2` जैसी क्वेरी अनदेखी की जाती है।
+
+| URL | इमेज | अनुमति |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | किसी कैरेक्टर या पर्सोना का अवतार | कोई नहीं |
+| `/api/avatars/npc/<chat id>/<name>` | चैट का अवतार: उस चैट में किसी का पोर्ट्रेट, या `saveChatAvatar` से सेव की गई इमेज | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | चैट की गैलरी की इमेज | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | किसी कैरेक्टर की गैलरी की इमेज | कोई नहीं |
+| `/api/characters/personas/<id>/gallery/file/<name>` | किसी पर्सोना की गैलरी की इमेज | कोई नहीं |
+| `/api/global-gallery/file/<name>` | Global Gallery की इमेज | कोई नहीं |
+| `/sprites/<path>` | ऐप के साथ आने वाला स्प्राइट, जैसे `/sprites/mari/Mari_profile.png` | कोई नहीं |
+
+ये कॉल वही जाँच करती हैं जो Engine के अपने फ़ाइल रूट करते हैं। लिंक फ़ॉलो करने के बाद फ़ाइल डेटा फ़ोल्डर के अंदर होनी चाहिए (ऐप के साथ आए स्प्राइट के लिए ऐप के अपने फ़ोल्डर में), और उसके बाइट ऐसी PNG, JPEG, WebP, GIF या AVIF इमेज होने चाहिए जो उसके एक्सटेंशन से मेल खाए। गैलरी की इमेज उसके मालिक के फ़ोल्डर से, या गैलरी के साझा फ़ोल्डर से पढ़ी जाती है, भले ही गैलरी में उसकी कोई एंट्री न हो। कोई भी दूसरा URL, जैसे पूरा `https://` पता, `null` लौटाता है। `chat-read` के बिना किसी चैट की इमेज पढ़ने पर एरर आता है, जैसे उसके मैसेज पढ़ने पर। किसी कार्ड या Global Gallery की इमेज के लिए कोई अनुमति नहीं चाहिए, `api.runtime.resources` और `api.runtime.sprites` की तरह।
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### किसी इमेज को चैट के अवतार के रूप में सेव करना
+
+`api.media.saveChatAvatar(chatId, bytes)` किसी इमेज को नए नाम से चैट के अवतार फ़ोल्डर `DATA_DIR/avatars/npc/<chat id>` में सेव करता है और उसका URL लौटाता है, जैसे `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`। पर्सोना के अवतार के रूप में दिखाने के लिए यह URL `avatarPath` के रूप में `api.runtime.resources.updatePersona` को दें। इमेज PNG, JPEG, WebP, GIF या AVIF होनी चाहिए, और उसका एक्सटेंशन उसके बाइट से तय होता है। `/`, `\` या `..` वाले चैट ID पर यह कॉल एरर देती है।
+
+Engine इन इमेज को तब तक रखता है जब तक पैकेज उन्हें हटा न दे। `api.media.removeChatAvatar(url)` पैकेज की सेव की गई इमेज को मिटाता है और अगर वह पहले ही नहीं है तो `false` लौटाता है। किसी भी दूसरी इमेज पर यह कॉल एरर देती है, इसलिए कोई पैकेज Engine के पोर्ट्रेट या किसी दूसरे पैकेज की इमेज नहीं मिटा सकता। दोनों कॉल को `storage` अनुमति चाहिए, `api.runtime.integrations.images.save` की तरह।
+
+<a id="private-files"></a>
+
+#### निजी फ़ाइलें
+
+`api.files.write(path, data, { private: true })` और `api.files.append(path, data, { private: true })` ऐसी फ़ाइल छोड़ते हैं जिसे सिर्फ़ वह अकाउंट पढ़ और लिख सकता है जिस पर Marinara चल रहा है (मोड `0600`)। यह बैकअप और चेकपॉइंट के लिए है। `append` पहले से मौजूद फ़ाइल को भी निजी बना देता है। Windows में ऐसे मोड नहीं होते, इसलिए वहाँ फ़ाइल को वही एक्सेस मिलता है जो डेटा फ़ोल्डर के बाकी हिस्से को मिलता है।
+
 <a id="compatibility-migration"></a>
 
 ## कंपैटिबिलिटी माइग्रेशन

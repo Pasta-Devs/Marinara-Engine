@@ -534,6 +534,64 @@ export async function activate({ api }) {
 
 请求体必须是 Engine 在自身路由上接受的类型：JSON（以 JSON 文本传递，所以 `request.json()` 和 `request.text()` 可用）、纯文本或 multipart 表单数据（`request.formData()`），表单数据以流的方式传入，并受请求体大小限制。其他内容类型会在处理函数运行前收到 Engine 的 `415` 响应。JSON 响应会像 Engine 自己的响应一样被压缩。其他任何响应体都以流的方式发送，所以大文件可以从 `ReadableStream` 发送。抛出错误的处理函数会收到 Engine 的错误响应。
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867：Engine 的图片和私有文件
+
+有些包会读取 Engine 保存的图片（头像、图库图片和 Professor Mari 的立绘），把一张图片保存为某个聊天里用户角色的头像，或者保存只应由用户自己的账户读取的备份。在 1.867 之前，它们为此需要 `node:fs` 和文件夹路径（`context.dataDir`，或应用自己的文件夹）。下面两项新增取代了它们：
+
+- `api.media`：按 Engine 提供图片的 URL 只读地读取 Engine 的图片，以及包保存为聊天头像的图片。
+- `api.files.write` 和 `api.files.append`：接受 `{ private: true }`，用于只有所有者能读取的文件。
+
+旧版 Engine 没有 `api.media`。使用前先检查 `api.media`，只有在包离开它就无法工作时才声明 1.867。两项新增都不需要新的权限。
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture as the persona's avatar in one chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### 读取 Engine 的图片
+
+`api.media.read(url)` 接受角色卡、聊天或帖子里已有的 URL，返回 `{ bytes, mimeType, size, lastModified }`；那里没有图片时返回 `null`。`bytes` 是 `Uint8Array`，`mimeType` 是字节所显示的类型，`lastModified` 以毫秒为单位，和 `File.lastModified` 一样。`api.media.stat(url)` 返回同样的内容，但不含 `bytes`，这样包可以在读取前先检查大小。`?v=2` 这样的查询参数会被忽略。
+
+| URL | 图片 | 权限 |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | 角色或用户角色的头像 | 无 |
+| `/api/avatars/npc/<chat id>/<name>` | 聊天的头像：该聊天中某个人物的肖像，或 `saveChatAvatar` 保存的图片 | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | 聊天图库中的图片 | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | 角色图库中的图片 | 无 |
+| `/api/characters/personas/<id>/gallery/file/<name>` | 用户角色图库中的图片 | 无 |
+| `/api/global-gallery/file/<name>` | Global Gallery 中的图片 | 无 |
+| `/sprites/<path>` | 随应用附带的立绘，例如 `/sprites/mari/Mari_profile.png` | 无 |
+
+这些调用会做 Engine 自身文件路由所做的检查。跟随链接之后，文件必须位于数据文件夹内（随应用附带的立绘则位于应用自己的文件夹内），并且它的字节必须是与扩展名相符的 PNG、JPEG、WebP、GIF 或 AVIF 图片。图库图片从其所有者的文件夹或图库的共享文件夹读取，即使图库里没有对应条目也是如此。其他任何 URL，例如完整的 `https://` 地址，都会返回 `null`。没有 `chat-read` 时，读取聊天的图片会抛出错误，和读取它的消息一样。角色卡或 Global Gallery 中的图片不需要权限，和 `api.runtime.resources`、`api.runtime.sprites` 一样。
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### 把图片保存为聊天头像
+
+`api.media.saveChatAvatar(chatId, bytes)` 会以新名称把图片保存到聊天的头像文件夹 `DATA_DIR/avatars/npc/<chat id>`，并返回它的 URL，例如 `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`。把这个 URL 作为 `avatarPath` 传给 `api.runtime.resources.updatePersona`，就能把它显示为用户角色的头像。图片必须是 PNG、JPEG、WebP、GIF 或 AVIF，扩展名由字节决定。聊天 ID 含有 `/`、`\` 或 `..` 时，调用会抛出错误。
+
+Engine 会一直保留这些图片，直到包把它们删除。`api.media.removeChatAvatar(url)` 删除包保存过的图片；图片已不存在时返回 `false`。对其他任何图片，这个调用都会抛出错误，因此包无法删除 Engine 的肖像或其他包的图片。两个调用都需要 `storage` 权限，和 `api.runtime.integrations.images.save` 一样。
+
+<a id="private-files"></a>
+
+#### 私有文件
+
+`api.files.write(path, data, { private: true })` 和 `api.files.append(path, data, { private: true })` 会留下只有运行 Marinara 的账户才能读写的文件（模式 `0600`），用于备份和检查点。`append` 也会把已存在的文件改为私有。Windows 没有这类模式，在那里文件获得与数据文件夹其他部分相同的访问权限。
+
 <a id="compatibility-migration"></a>
 
 ## 兼容性迁移

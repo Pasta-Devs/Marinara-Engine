@@ -574,6 +574,64 @@ export async function activate({ api }) {
 
 Тело запроса должно быть таким, какое Engine принимает на собственных маршрутах: JSON (передается дальше как текст JSON, поэтому работают `request.json()` и `request.text()`), обычный текст или данные формы multipart (`request.formData()`), которые поступают потоком и подчиняются ограничению размера тела. На другие типы содержимого Engine отвечает `415` до запуска обработчика. Ответ JSON сжимается так же, как собственные ответы Engine. Любое другое тело передается потоком, поэтому большой файл можно отправить из `ReadableStream`. Обработчик, который выбрасывает ошибку, получает ответ об ошибке от Engine.
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867: изображения Engine и приватные файлы
+
+Некоторые пакеты читают изображения, которые хранит Engine (аватары, изображения из галерей и спрайты Professor Mari), сохраняют изображение как аватар персоны в одном чате или хранят резервные копии, которые должна читать только учетная запись пользователя. До 1.867 им для этого были нужны `node:fs` и путь к папке (`context.dataDir` или папка самого приложения). Их заменяют два дополнения:
+
+- `api.media`: изображения Engine по URL, по которому Engine их отдает, только для чтения, и изображения, которые пакет сохраняет как аватар чата.
+- `api.files.write` и `api.files.append` принимают `{ private: true }` для файла, который может читать только его владелец.
+
+В старых версиях Engine нет `api.media`. Проверяйте `api.media` перед использованием и объявляйте 1.867, только если пакет без него не работает. Ни одно из дополнений не требует нового разрешения.
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture as the persona's avatar in one chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### Чтение изображений Engine
+
+`api.media.read(url)` принимает URL, который уже хранится в карточке, чате или посте, и возвращает `{ bytes, mimeType, size, lastModified }` или `null`, если изображения там нет. `bytes` – это `Uint8Array`, `mimeType` – тип, который показывают байты, а `lastModified` указывается в миллисекундах, как `File.lastModified`. `api.media.stat(url)` возвращает то же самое без `bytes`, чтобы пакет мог проверить размер перед чтением. Строка запроса вроде `?v=2` игнорируется.
+
+| URL | Изображение | Разрешение |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | Аватар персонажа или персоны | Не нужно |
+| `/api/avatars/npc/<chat id>/<name>` | Аватар чата: портрет кого-то из этого чата или изображение, сохраненное через `saveChatAvatar` | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | Изображение из галереи чата | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | Изображение из галереи персонажа | Не нужно |
+| `/api/characters/personas/<id>/gallery/file/<name>` | Изображение из галереи персоны | Не нужно |
+| `/api/global-gallery/file/<name>` | Изображение из Global Gallery | Не нужно |
+| `/sprites/<path>` | Спрайт, который поставляется с приложением, например `/sprites/mari/Mari_profile.png` | Не нужно |
+
+Вызовы выполняют те же проверки, что и собственные файловые маршруты Engine. После перехода по ссылкам файл должен находиться в папке данных (для встроенного спрайта – в папке самого приложения), а его байты должны быть изображением PNG, JPEG, WebP, GIF или AVIF, которое соответствует расширению. Изображение из галереи читается из папки его владельца или из общей папки галереи, даже если в галерее нет записи о нем. Любой другой URL, например полный адрес `https://`, возвращает `null`. Без `chat-read` чтение изображения чата выбрасывает ошибку, как и чтение его сообщений. Изображениям карточки или Global Gallery разрешение не нужно, как и `api.runtime.resources` и `api.runtime.sprites`.
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### Сохранение изображения как аватара чата
+
+`api.media.saveChatAvatar(chatId, bytes)` сохраняет изображение под новым именем в папку аватаров чата, `DATA_DIR/avatars/npc/<chat id>`, и возвращает его URL, например `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Передайте этот URL как `avatarPath` в `api.runtime.resources.updatePersona`, чтобы показать его как аватар персоны. Изображение должно быть в формате PNG, JPEG, WebP, GIF или AVIF, а его расширение определяется по байтам. Для идентификатора чата с `/`, `\` или `..` вызов выбрасывает ошибку.
+
+Engine хранит эти изображения, пока пакет их не удалит. `api.media.removeChatAvatar(url)` удаляет изображение, сохраненное пакетом, и возвращает `false`, если его уже нет. Для любого другого изображения вызов выбрасывает ошибку, поэтому пакет не может удалить портреты Engine или изображения другого пакета. Оба вызова требуют разрешения `storage`, как и `api.runtime.integrations.images.save`.
+
+<a id="private-files"></a>
+
+#### Приватные файлы
+
+`api.files.write(path, data, { private: true })` и `api.files.append(path, data, { private: true })` оставляют файл, который может читать и записывать только учетная запись, под которой работает Marinara (режим `0600`), – для резервных копий и контрольных точек. `append` делает приватным и уже существующий файл. В Windows, где таких режимов нет, файл получает те же права доступа, что и остальная папка данных.
+
 <a id="compatibility-migration"></a>
 
 ## Миграция для совместимости
