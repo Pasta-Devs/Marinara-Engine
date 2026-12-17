@@ -456,7 +456,107 @@ O servidor de um pacote não roda a partir de `DATA_DIR/capability-packages/vers
 - **Cópias de execução.** Uma cópia contém todos os arquivos verificados do manifesto, exceto o ponto de entrada do cliente. O servidor nunca o carrega, e o navegador o obtém de `versions/`. Os recursos ficam, então um servidor pode ler arquivos ao lado do `server.mjs` dele, como o Quartermaster faz com `icons/`. Os arquivos copiados são somente leitura.
 - **Limpeza na inicialização.** Uma falha ou uma parada forçada pula a limpeza de uma cópia. A cada início, antes de qualquer pacote ser ativado, o Engine exclui todas as entradas de `capability-runtime-snapshots`, exceto os links compartilhados de `node_modules`, porque nenhuma delas pode estar em uso pelo novo processo. Ele primeiro torna graváveis os arquivos somente leitura, o que o Windows exige, e nunca segue links. Só o processo que detém a concessão de gravação do armazenamento chega a esta etapa, então um segundo Engine iniciado na mesma pasta de dados para ao abrir o armazenamento e nunca exclui as cópias de um Engine em execução.
 - **Versões mantidas.** `versions/<id>` mantém a versão atual e a `previousVersion`, que o rollback restaura quando um tempo de execução novo do servidor não consegue iniciar. As versões mais antigas, e uma versão da qual uma atualização com falha foi revertida, são excluídas depois que uma ativação ou uma atualização dá certo e na inicialização. Um pacote cuja atualização espera um reinício (`restart-required`), ou cujo tempo de execução ainda não iniciou (`readiness: "pending"`), mantém todas as versões até ter iniciado.
-- **Nunca excluídos:** os dados dos pacotes (pastas como `DATA_DIR/long-term-memory` e as tabelas do pacote em `storage`), os chats, as configurações, `installed.json`, as decisões de atualização, as pastas `.install-*` e as pastas de `versions/` de ids que não estão no registro. A desinstalação continua removendo o código do pacote e mantendo os dados dele.
+- **Nunca excluídos:** os dados dos pacotes (pastas como `DATA_DIR/package-data/<id>` e `DATA_DIR/long-term-memory`, e as tabelas do pacote em `storage`), os chats, as configurações, `installed.json`, as decisões de atualização, as pastas `.install-*` e as pastas de `versions/` de ids que não estão no registro. A desinstalação continua removendo o código do pacote e mantendo os dados dele.
+
+<a id="capability-api-1865-package-files-and-web-routes"></a>
+
+### Capability API 1.865: arquivos do pacote e rotas web
+
+A metade de servidor de um pacote recebe `activate(context)`. Três membros do contexto entregam ao pacote o próprio servidor e a pasta de dados do Engine: `context.app` é a instância do Fastify, `context.dataDir` é o caminho da pasta de dados, e `context.api.registerPrivilegedRoutes(plugin, { prefix })` recebe um plugin do Fastify. Eles continuam funcionando, e pacotes mais antigos podem continuar usando-os. Mas eles prendem o pacote ao Node e ao Fastify, que o app nativo não terá (#10605), então o código novo usa dois membros que recebem e retornam apenas valores dos padrões da web:
+
+- `api.files`: a pasta do próprio pacote, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: rotas sobre `Request` e `Response` padrão.
+
+Engines mais antigos não têm nenhum dos dois. Verifique `typeof api.registerRoutes === "function"` e `api.files`, e declare 1.865 só quando o pacote não funcionar sem eles. O Engine continua definindo `process.env.DATA_DIR` para os utilitários do Engine que um pacote inclui.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### Arquivos do pacote
+
+`api.files` precisa da permissão `storage`. Os caminhos são relativos à pasta do pacote e usam `/` entre as pastas.
+
+| Método | O que faz |
+| --- | --- |
+| `read(path)` | Os bytes do arquivo como `Uint8Array`, ou `null` quando o arquivo não existe. |
+| `readText(path)` | O arquivo como texto UTF-8, ou `null`. |
+| `write(path, data)` | Substitui o arquivo inteiro por uma string ou um `Uint8Array` em uma única etapa, então quem lê vê o conteúdo antigo ou o novo. Cria as pastas do arquivo. |
+| `append(path, data)` | Acrescenta ao fim do arquivo e o cria quando necessário. Ao contrário de `write`, quem lê pode ver parte de um acréscimo, então use-o para logs. |
+| `move(from, to)` | Renomeia um arquivo ou uma pasta dentro da pasta do pacote. |
+| `remove(path)` | Exclui um arquivo ou uma pasta inteira. Retorna `false` quando não havia nada para excluir. |
+| `list(prefix)` | Todos os arquivos cujo caminho começa com `prefix` (todos os arquivos quando omitido), ordenados pelo caminho, cada um com `path`, `kind`, `size` e `lastModified` (milissegundos, como `File.lastModified`). |
+| `stat(path)` | Os mesmos campos para um arquivo ou uma pasta, ou `null`. |
+| `serve(path, request, options)` | Uma `Response` que envia o arquivo, com intervalos de bytes, respostas a `HEAD` e `304`, ou `404` quando o arquivo não existe. O padrão de `options.contentType` é `application/octet-stream` e o de `options.cacheControl` é `private, max-age=0`. A resposta proíbe scripts, então um arquivo salvo aberto sozinho não pode rodar como uma página do Engine. |
+
+Um método lança um erro para um caminho absoluto, com uma parte vazia, `.` ou `..`, que contém `\` ou `:`, ou que começa com `.marinara/`, onde o Engine guarda os próprios registros. Também lança um erro para um caminho que passa por um link, e uma listagem pula os links. Os backups copiam `package-data`, e desinstalar um pacote mantém a pasta dele.
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### Mover arquivos de uma pasta antiga
+
+`api.files.adoptLegacyFolder(folder, { into })` copia uma vez, para a pasta do próprio pacote, uma pasta onde o pacote guardava seus arquivos antes da 1.865. `folder` é relativo à pasta de dados, como `long-term-memory`. `into` é uma pasta dentro da pasta do pacote; quando omitido, o nível mais alto dela.
+
+1. Liste a pasta em `legacyDataFolders` no manifesto (no máximo 8 entradas, nomes unidos por `/`). Um manifesto que lista alguma declara a capability API 1.865.
+2. Chame `adoptLegacyFolder` em `activate()` antes que o pacote leia ou grave seus arquivos, e mude as leituras e gravações do pacote para `api.files`.
+
+A chamada retorna `{ status, files, bytes, skipped }`:
+
+- `copied`: ela copiou todos os arquivos comuns, manteve a data de cada arquivo e comparou o tamanho e o SHA-256 de cada cópia com o original. Links e outras entradas nunca são seguidos nem copiados; os caminhos deles ficam em `skipped`.
+- `nothing-to-copy`: a pasta não existe.
+- `already-done`: uma chamada anterior copiou a pasta ou não encontrou nada para copiar. O Engine registra o resultado dentro da pasta do pacote, então a cópia roda uma vez e um backup leva o registro junto.
+
+A pasta antiga fica onde está. Excluí-la é decisão do pacote, quando ele confiar na cópia. `into` precisa estar vazia, exceto pelos registros do Engine: a cópia nunca se mistura com arquivos que o pacote já guarda. Quando uma cópia falha na verificação ou um arquivo não pode ser lido, a chamada remove o que copiou e o próprio registro, deixa a pasta antiga como estava e lança um erro. Uma chamada posterior começa de novo. Se o Engine parar durante uma cópia, a próxima chamada remove a cópia parcial primeiro.
+
+Um pacote só pode adotar uma pasta quando tudo isto vale:
+
+- O manifesto dele lista a pasta em `legacyDataFolders`.
+- A pasta não é uma pasta de dados do Engine, não fica dentro de uma nem contém uma, a menos que o Engine registre que este pacote guardava seus arquivos ali: `long-term-memory` para Long-Term Memory, `conversation-call-character-videos` para Conversation Calls, `gallery/quartermaster` para Quartermaster e `gallery/slurp2-media` para Slurp. O pacote também pode adotar uma pasta dentro daquela que usava.
+- Em `capability-package-data`, a pasta é a do próprio pacote, `capability-package-data/<package id>`.
+- Nenhum outro pacote instalado lista a pasta, uma pasta dentro dela ou uma pasta que a contém.
+
+Os servidores dos pacotes rodam como código confiável, então essa regra pega enganos. Ela não é um sandbox.
+
+<a id="web-routes"></a>
+
+#### Rotas web
+
+`api.registerRoutes(routes, { prefix })` precisa da permissão `routes` e de um prefixo `/api/<package id>` ou de um caminho abaixo dele. Ele registra pelo mesmo código de `registerPrivilegedRoutes`, então suas rotas recebem as mesmas verificações de login e de segredo de administrador, a mesma verificação de CSRF, os mesmos limites de corpo, as mesmas respostas de erro, as mesmas chamadas de `runInternalRoute` e as mesmas regras de reinício. Ele retorna uma promise de uma função de limpeza, que o Engine também chama quando o pacote para. Cada rota é um objeto:
+
+| Campo | Significado |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`. Uma rota `GET` também responde a `HEAD`. |
+| `path` | O caminho abaixo do prefixo, com parâmetros `:name`. |
+| `bodyLimit` | O maior corpo de requisição em bytes. Quando omitido, vale o limite do próprio Engine. |
+| `handler(request, { params })` | Recebe uma `Request` e os parâmetros do caminho, e retorna uma `Response` ou uma promise de uma. O `signal` da requisição é abortado quando o cliente sai antes de a resposta ser enviada. |
+
+O corpo da requisição é um que o Engine aceita nas próprias rotas: JSON (repassado como texto JSON, então `request.json()` e `request.text()` funcionam), texto simples ou dados de formulário multipart (`request.formData()`), que chegam em stream e respeitam o limite de corpo. Outros tipos de conteúdo recebem a resposta `415` do Engine antes de o handler rodar. Uma resposta JSON é comprimida como as respostas do próprio Engine. Qualquer outro corpo é enviado em stream, então um arquivo grande pode ser enviado a partir de um `ReadableStream`. Um handler que lança um erro recebe a resposta de erro do Engine.
 
 <a id="compatibility-migration"></a>
 

@@ -458,7 +458,107 @@ Serwerowa część pakietu nie działa bezpośrednio z `DATA_DIR/capability-pack
 - **Kopie uruchomieniowe.** Kopia zawiera każdy zweryfikowany plik z manifestu z wyjątkiem klienckiego punktu wejścia. Serwer nigdy go nie wczytuje, a przeglądarka pobiera go z `versions/`. Zasoby zostają, więc serwer może czytać pliki leżące obok jego `server.mjs`, tak jak Quartermaster czyta `icons/`. Skopiowane pliki są tylko do odczytu.
 - **Sprzątanie przy starcie.** Po awarii albo wymuszonym zatrzymaniu sprzątanie kopii zostaje pominięte. Przy każdym starcie, zanim aktywuje się jakikolwiek pakiet, silnik usuwa każdy wpis w `capability-runtime-snapshots` z wyjątkiem współdzielonych dowiązań `node_modules`, bo żaden z nich nie może być używany przez nowy proces. Najpierw zdejmuje z plików atrybut tylko do odczytu, czego wymaga system Windows, i nigdy nie podąża za dowiązaniami. Do tego kroku dochodzi tylko proces, który trzyma dzierżawę zapisu do magazynu danych, więc drugi silnik uruchomiony na tym samym folderze danych zatrzymuje się przy otwieraniu magazynu i nigdy nie usuwa kopii działającego silnika.
 - **Zachowywane wersje.** `versions/<id>` przechowuje bieżącą wersję i `previousVersion`, którą przywraca wycofanie, gdy nowe środowisko serwerowe nie wystartuje. Starsze wersje oraz wersja, z której wycofano nieudaną aktualizację, są usuwane po udanej aktywacji lub aktualizacji oraz przy starcie. Pakiet, którego aktualizacja czeka na restart (`restart-required`) albo którego środowisko uruchomieniowe jeszcze nie wystartowało (`readiness: "pending"`), zachowuje wszystkie wersje, dopóki nie wystartuje.
-- **Nigdy nieusuwane:** dane pakietów (foldery takie jak `DATA_DIR/long-term-memory` i tabele pakietu w `storage`), czaty, ustawienia, `installed.json`, decyzje o aktualizacjach, foldery `.install-*` oraz foldery w `versions/` dla identyfikatorów, których nie ma w rejestrze. Odinstalowanie nadal usuwa kod pakietu i zachowuje jego dane.
+- **Nigdy nieusuwane:** dane pakietów (foldery takie jak `DATA_DIR/package-data/<id>` i `DATA_DIR/long-term-memory` oraz tabele pakietu w `storage`), czaty, ustawienia, `installed.json`, decyzje o aktualizacjach, foldery `.install-*` oraz foldery w `versions/` dla identyfikatorów, których nie ma w rejestrze. Odinstalowanie nadal usuwa kod pakietu i zachowuje jego dane.
+
+<a id="capability-api-1865-package-files-and-web-routes"></a>
+
+### Capability API 1.865: pliki pakietu i trasy webowe
+
+Serwerowa część pakietu dostaje `activate(context)`. Trzy elementy kontekstu dają pakietowi własny serwer i folder danych Engine: `context.app` to instancja Fastify, `context.dataDir` to ścieżka folderu danych, a `context.api.registerPrivilegedRoutes(plugin, { prefix })` przyjmuje plugin Fastify. Nadal działają i starsze pakiety mogą dalej z nich korzystać. Wiążą jednak pakiet z Node i Fastify, których natywna aplikacja nie będzie mieć (#10605), dlatego nowy kod korzysta z dwóch elementów, które przyjmują i zwracają tylko wartości ze standardów webowych:
+
+- `api.files`: własny folder pakietu, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: trasy na standardowych obiektach `Request` i `Response`.
+
+Starsze wersje Engine nie mają żadnego z nich. Sprawdź `typeof api.registerRoutes === "function"` i `api.files`, a wersję 1.865 deklaruj tylko wtedy, gdy pakiet bez nich nie działa. Engine nadal ustawia `process.env.DATA_DIR` dla narzędzi Engine, które pakiet dołącza.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### Pliki pakietu
+
+`api.files` wymaga uprawnienia `storage`. Ścieżki są względne wobec folderu pakietu, a foldery oddziela w nich `/`.
+
+| Metoda | Co robi |
+| --- | --- |
+| `read(path)` | Bajty pliku jako `Uint8Array` albo `null`, gdy pliku nie ma. |
+| `readText(path)` | Plik jako tekst UTF-8 albo `null`. |
+| `write(path, data)` | Zastępuje cały plik napisem lub `Uint8Array` w jednym kroku, więc czytelnik widzi starą albo nową zawartość. Tworzy foldery pliku. |
+| `append(path, data)` | Dopisuje dane na końcu pliku i w razie potrzeby go tworzy. Inaczej niż przy `write` czytelnik może zobaczyć część dopisanych danych, więc używaj tej metody do logów. |
+| `move(from, to)` | Zmienia nazwę pliku lub folderu wewnątrz folderu pakietu. |
+| `remove(path)` | Usuwa plik albo cały folder. Zwraca `false`, gdy nie było czego usunąć. |
+| `list(prefix)` | Każdy plik, którego ścieżka zaczyna się od `prefix` (bez tego argumentu każdy plik), posortowany według ścieżki, każdy z polami `path`, `kind`, `size` i `lastModified` (milisekundy, jak w `File.lastModified`). |
+| `stat(path)` | Te same pola dla jednego pliku lub folderu albo `null`. |
+| `serve(path, request, options)` | `Response`, która wysyła plik, z zakresami bajtów, odpowiedziami na `HEAD` i `304` albo z `404`, gdy pliku nie ma. `options.contentType` domyślnie ma wartość `application/octet-stream`, a `options.cacheControl` wartość `private, max-age=0`. Odpowiedź zabrania skryptów, więc zapisany plik otwarty samodzielnie nie może działać jako strona Engine. |
+
+Metoda zgłasza błąd dla ścieżki, która jest bezwzględna, ma pustą część, `.` lub `..`, zawiera `\` lub `:` albo zaczyna się od `.marinara/`, gdzie Engine trzyma własne zapisy. Zgłasza błąd także dla ścieżki, która przechodzi przez link, a lista pomija linki. Kopie zapasowe obejmują `package-data`, a odinstalowanie pakietu zachowuje jego folder.
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### Przenoszenie plików ze starego folderu
+
+`api.files.adoptLegacyFolder(folder, { into })` jeden raz kopiuje do własnego folderu pakietu folder, w którym pakiet trzymał pliki przed 1.865. `folder` jest względny wobec folderu danych, na przykład `long-term-memory`. `into` to folder wewnątrz folderu pakietu; bez tego argumentu jego najwyższy poziom.
+
+1. Wpisz folder do `legacyDataFolders` w manifeście (najwyżej 8 wpisów, nazwy połączone znakiem `/`). Manifest, który zawiera choć jeden wpis, deklaruje capability API 1.865.
+2. Wywołaj `adoptLegacyFolder` w `activate()`, zanim pakiet odczyta lub zapisze swoje pliki, i przełącz odczyty i zapisy pakietu na `api.files`.
+
+Wywołanie zwraca `{ status, files, bytes, skipped }`:
+
+- `copied`: skopiowało każdy zwykły plik, zachowało datę każdego pliku i porównało rozmiar oraz SHA-256 każdej kopii z oryginałem. Linków i innych wpisów nigdy nie śledzi ani nie kopiuje; ich ścieżki są w `skipped`.
+- `nothing-to-copy`: folder nie istnieje.
+- `already-done`: wcześniejsze wywołanie skopiowało folder albo nie znalazło nic do skopiowania. Engine zapisuje wynik w folderze pakietu, więc kopiowanie odbywa się raz, a kopia zapasowa zabiera ten zapis ze sobą.
+
+Stary folder zostaje na miejscu. O jego usunięciu decyduje pakiet, gdy zaufa kopii. `into` musi być pusty, nie licząc zapisów Engine: kopia nigdy nie łączy się z plikami, które pakiet już ma. Gdy kopia nie przejdzie sprawdzenia albo pliku nie da się odczytać, wywołanie usuwa to, co skopiowało, i swój zapis, zostawia stary folder bez zmian i zgłasza błąd. Kolejne wywołanie zaczyna od nowa. Jeśli Engine zatrzyma się w trakcie kopiowania, następne wywołanie najpierw usuwa niepełną kopię.
+
+Pakiet może przejąć folder tylko wtedy, gdy spełnione są wszystkie te warunki:
+
+- Jego manifest wymienia folder w `legacyDataFolders`.
+- Folder nie jest folderem danych Engine, nie leży w nim ani go nie zawiera, chyba że Engine odnotowuje, że właśnie ten pakiet trzymał tam pliki: `long-term-memory` dla Long-Term Memory, `conversation-call-character-videos` dla Conversation Calls, `gallery/quartermaster` dla Quartermaster i `gallery/slurp2-media` dla Slurp. Pakiet może też przejąć folder leżący wewnątrz tego, którego używał.
+- W `capability-package-data` folder jest własnym folderem pakietu, `capability-package-data/<package id>`.
+- Żaden inny zainstalowany pakiet nie wymienia tego folderu, folderu w nim ani folderu, który go zawiera.
+
+Serwery pakietów działają jako zaufany kod, więc ta reguła wyłapuje pomyłki. Nie jest piaskownicą.
+
+<a id="web-routes"></a>
+
+#### Trasy webowe
+
+`api.registerRoutes(routes, { prefix })` wymaga uprawnienia `routes` i prefiksu `/api/<package id>` albo ścieżki pod nim. Rejestruje trasy tym samym kodem co `registerPrivilegedRoutes`, więc dostają te same sprawdzenia logowania i sekretu administratora, to samo sprawdzenie CSRF, te same limity treści żądania, te same odpowiedzi o błędach, te same wywołania `runInternalRoute` i te same zasady ponownego uruchamiania. Zwraca obietnicę funkcji sprzątającej, którą Engine wywołuje także wtedy, gdy pakiet się zatrzymuje. Każda trasa jest obiektem:
+
+| Pole | Znaczenie |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH` lub `DELETE`. Trasa `GET` odpowiada też na `HEAD`. |
+| `path` | Ścieżka pod prefiksem, z parametrami `:name`. |
+| `bodyLimit` | Największa treść żądania w bajtach. Bez tego pola obowiązuje limit Engine. |
+| `handler(request, { params })` | Dostaje `Request` i parametry ścieżki, a zwraca `Response` albo obietnicę `Response`. `signal` żądania przerywa się, gdy klient odejdzie przed wysłaniem odpowiedzi. |
+
+Treść żądania musi być taka, jaką Engine przyjmuje na własnych trasach: JSON (przekazywany dalej jako tekst JSON, więc działają `request.json()` i `request.text()`), zwykły tekst albo dane formularza multipart (`request.formData()`), które napływają strumieniem i podlegają limitowi treści. Inne typy treści dostają odpowiedź `415` od Engine, zanim handler się uruchomi. Odpowiedź JSON jest kompresowana tak jak własne odpowiedzi Engine. Każda inna treść jest strumieniowana, więc duży plik można wysłać z `ReadableStream`. Handler, który zgłosi błąd, dostaje odpowiedź o błędzie od Engine.
 
 <a id="compatibility-migration"></a>
 
