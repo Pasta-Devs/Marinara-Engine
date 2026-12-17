@@ -2317,8 +2317,10 @@ export async function chatsRoutes(app: FastifyInstance) {
           : {}),
       });
       if (
-        Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
-        typeof incoming.hideSummarisedMessages === "boolean"
+        (Object.prototype.hasOwnProperty.call(incoming, "hideSummarisedMessages") &&
+          typeof incoming.hideSummarisedMessages === "boolean") ||
+        Object.prototype.hasOwnProperty.call(incoming, "historyDropStep") ||
+        Object.prototype.hasOwnProperty.call(incoming, "advancedMemory")
       ) {
         const updated = await storage.patchMetadata(
           req.params.id,

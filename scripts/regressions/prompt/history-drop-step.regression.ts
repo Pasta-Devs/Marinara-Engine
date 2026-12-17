@@ -404,6 +404,56 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "turning steps on while summarised messages are hidden hides them again with the stepped tail",
+    async run() {
+      // A summary covers m1-m20 while m21 exists; tail 10. Without steps it hid m1-m11; with steps the tail is m11-m20.
+      // The user showed m5 by hand, so the summary never hid it and it stays shown.
+      const messages = rows(21).map((row) => (row.id === "m5" ? { ...row, extra: { visibilityManual: true } } : row));
+      const hidden = new Set(
+        rows(11)
+          .map((row) => row.id)
+          .filter((id) => id !== "m5"),
+      );
+      const storage = {
+        listMessages: async () => messages,
+        bulkSetHiddenFromAI: async (_chatId: string, ids: string[], hide: boolean) =>
+          ids.filter((id) => (hide ? !hidden.has(id) && !!hidden.add(id) : hidden.delete(id))),
+      };
+      const before = {
+        hideSummarisedMessages: true,
+        summaryTailMessages: 10,
+        summaryEntries: [
+          {
+            id: "e1",
+            content: "Recap",
+            enabled: true,
+            messageIds: rows(20).map((row) => row.id),
+            hiddenMessageIds: rows(11)
+              .map((row) => row.id)
+              .filter((id) => id !== "m5"),
+          },
+        ],
+      };
+      const patch = await summaryHidingPatch(storage, "chat", before, { ...before, historyDropStep: 10 });
+      const expected = rows(10)
+        .map((row) => row.id)
+        .filter((id) => id !== "m5")
+        .sort();
+      assert.deepEqual([...hidden].sort(), expected, "m11 shows again and m5 stays shown");
+      assert.deepEqual(patch.summaryEntries?.[0]?.hiddenMessageIds?.slice().sort(), expected);
+      assert.deepEqual(
+        await summaryHidingPatch(
+          storage,
+          "chat",
+          { ...before, historyDropStep: 10 },
+          { ...before, historyDropStep: 20 },
+        ),
+        {},
+        "a different step size alone hides nothing new",
+      );
+    },
+  },
+  {
     name: "Advanced Memory Recall ignores a saved step when hiding summarised messages",
     async run() {
       const am = { historyDropStep: 10, advancedMemory: { enabled: true } };
