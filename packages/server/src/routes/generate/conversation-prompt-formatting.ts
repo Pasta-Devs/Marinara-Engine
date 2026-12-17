@@ -118,7 +118,7 @@ export type RoleplayReplyReaderOptions = {
   keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
   /** Clip each embedded text to this many characters (4000 when omitted). */
   dmMaxChars?: number;
-  /** Clip the narration around the texts to this many characters in all, so a long scene never cuts off a text. */
+  /** Clip the narration around the texts (and its documents) to this many characters in all, so a long scene never cuts off a text. */
   narrationMaxChars?: number;
 };
 
@@ -183,8 +183,11 @@ export function conversationPromptHistoryContent(
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
-          .map((document) => `Document: ${document.title}\n${document.content}`),
-        ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
+          .map((document) => narration(`Document: ${document.title}\n${document.content}`))
+          .filter(Boolean),
+        ...getRoleplayArtifacts(extra)
+          .map(({ artifact }) => narration(`Artifact: ${artifact.memory}`))
+          .filter(Boolean),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {

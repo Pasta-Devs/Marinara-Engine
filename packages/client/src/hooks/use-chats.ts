@@ -2466,12 +2466,19 @@ export function useMessageSwipes(chatId: string, messageId: string, enabled: boo
   });
 }
 
+/** A swipe change that rewrote the reply's "Text from" card in its Roleplay names that chat, so it is read again. */
+type SwipeChangeResult = Message & { syncedStoryChatId?: string };
+
+function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: SwipeChangeResult | null | undefined) {
+  if (result?.syncedStoryChatId) qc.invalidateQueries({ queryKey: chatKeys.messages(result.syncedStoryChatId) });
+}
+
 /** Set the active swipe for a message */
 export function useSetActiveSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.put<Message | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
+      api.put<SwipeChangeResult | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
     onMutate: async ({ messageId, index }) => {
       if (!chatId) return;
       await qc.cancelQueries({ queryKey: chatKeys.messages(chatId), exact: true });
@@ -2492,7 +2499,9 @@ export function useSetActiveSwipe(chatId: string | null) {
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         return;
       }
-      const normalizedUpdated = normalizeHydratedMessage(updated);
+      refreshSyncedStory(qc, updated);
+      const { syncedStoryChatId: _synced, ...message } = updated;
+      const normalizedUpdated = normalizeHydratedMessage(message);
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizedUpdated })),
       );
@@ -2515,9 +2524,10 @@ export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
@@ -2532,9 +2542,10 @@ export function useDeleteOtherSwipes(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });

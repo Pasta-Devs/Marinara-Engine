@@ -105,14 +105,12 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     if (dmReply.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
     const source = await ctx.chatInfo(dmReply.chatId);
     // A Merged group's reply is everyone's: the ones in that chat when it was written.
-    const senders = dmReply.characterId
-      ? [dmReply.characterId]
-      : (dmReply.participantIds ?? source?.characterIds ?? []);
+    const senders = dmReply.characterId ? [dmReply.characterId] : (dmReply.participantIds ?? []);
     if (!tookPart(reader, senders)) return null;
     const where = dmReply.private ? " privately" : source?.name ? ` in "${source.name}"` : "";
     const content = String(row.content ?? "");
     const text = readRoleplayPersonaDmText(content).trim();
-    const persona = readRoleplayTextEnvelope(content)?.to ?? ctx.personaName;
+    const persona = readRoleplayTextEnvelope(content, { from: dmReply.characterName })?.to ?? ctx.personaName;
     return {
       messageId,
       speaker: null,
@@ -125,15 +123,14 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   if (personaDm) {
     if (personaDm.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
     const target = await ctx.chatInfo(personaDm.chatId);
-    // Texted to everyone in a chat: the cast it had then (a card from before that list: the cast it has now).
-    const recipients = personaDm.characterId
-      ? [personaDm.characterId]
-      : (personaDm.recipientIds ?? target?.characterIds ?? []);
+    // Texted to everyone in a chat: the cast it had then. A card from before that list names nobody, so no other
+    // chat learns it: the chat's cast now may hold someone who joined later.
+    const recipients = personaDm.characterId ? [personaDm.characterId] : (personaDm.recipientIds ?? []);
     if (!tookPart(reader, recipients)) return null;
     const where = personaDm.private ? " privately" : target?.name ? ` in "${target.name}"` : "";
     const content = String(row.content ?? "");
     const text = readRoleplayPersonaDmText(content).trim();
-    const persona = readRoleplayTextEnvelope(content)?.from ?? ctx.personaName;
+    const persona = readRoleplayTextEnvelope(content, { to: personaDm.characterName })?.from ?? ctx.personaName;
     return {
       messageId,
       speaker: null,
@@ -152,8 +149,8 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     )
       return null;
     const source = await ctx.chatInfo(influence.sourceChatId);
-    // The cast of the chat it came from when it was passed on (a card from before that list: the cast it has now).
-    if (!tookPart(reader, influence.participantIds ?? source?.characterIds ?? [])) return null;
+    // The cast of the chat it came from when it was passed on. A card from before that list reaches no other chat.
+    if (!tookPart(reader, influence.participantIds ?? [])) return null;
     const chatName = source?.name ?? influence.sourceChatName;
     const who = influence.characterName ?? chatName ?? "a chat";
     const where = chatName && chatName !== who ? ` in "${chatName}"` : "";
@@ -173,13 +170,9 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
 
   // The narrator's reply, with the texts it sent embedded where they were sent, for the characters who sent them. A
   // text that went to the reader is its own message there. The influences the reply used are shown as their cards.
-  let keptTexts = 0;
+  // Narration (documents included) and each text are clipped on their own, so nothing cuts the texts afterwards.
   const text = conversationPromptHistoryContent(row, "roleplay", {
-    keepDm: (dm) => {
-      const keep = dm.chatId !== reader.chatId && tookPart(reader, [dm.characterId], [dm.characterName]);
-      if (keep) keptTexts++;
-      return keep;
-    },
+    keepDm: (dm) => dm.chatId !== reader.chatId && tookPart(reader, [dm.characterId], [dm.characterName]),
     keepInfluence: () => false,
     dmMaxChars: CHAT_EVENT_TEXT_CHARS,
     narrationMaxChars: CHAT_EVENT_MESSAGE_CHARS,
@@ -189,9 +182,7 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     typeof row.characterId === "string" && row.characterId
       ? ((await ctx.characterName(row.characterId)) ?? "Character")
       : "Narrator";
-  // Each embedded text brings its own share, so a long scene doesn't cut off the texts at its end.
-  const max = CHAT_EVENT_MESSAGE_CHARS + keptTexts * (CHAT_EVENT_TEXT_CHARS + 60);
-  return { messageId, speaker, text: clip(text, max) };
+  return { messageId, speaker, text };
 }
 
 /** The reader's events from the newest `limit` Roleplay rows it sees, oldest first. */

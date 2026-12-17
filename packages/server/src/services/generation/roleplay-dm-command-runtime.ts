@@ -445,6 +445,8 @@ export async function syncPersonaDmReplyCard(
     replyMessageId: string;
     /** Who the player was; when omitted (a swipe picked), the name the text was sent under. */
     personaName?: string;
+    /** A saved swipe picked again: its card keeps the audience it was written for, not the chat's cast now. */
+    keepAudience?: boolean;
     characterName: (characterId: string) => Promise<string | null>;
   },
 ): Promise<{ roleplayChatId: string } | null> {
@@ -499,7 +501,14 @@ export async function syncPersonaDmReplyCard(
     ? conversation?.name?.trim() || textCard.characterName
     : ((characterId ? await args.characterName(characterId) : null) ?? textCard.characterName);
   const personaName =
-    args.personaName ?? readRoleplayTextEnvelope(String(textCardRow.content ?? ""))?.from ?? "the player";
+    args.personaName ??
+    readRoleplayTextEnvelope(String(textCardRow.content ?? ""), { to: textCard.characterName })?.from ??
+    "the player";
+  const savedAudience = existing
+    ? getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>)?.participantIds
+    : undefined;
+  const audience =
+    args.keepAudience && savedAudience ? savedAudience : parseChatCharacterIdsForDm(conversation?.characterIds);
   const content = formatRoleplayDmReplyText(characterName, personaName, reply);
   const card = {
     roleplayDmReply: {
@@ -509,7 +518,7 @@ export async function syncPersonaDmReplyCard(
       characterId,
       characterName,
       private: textCard.private,
-      ...(merged ? { participantIds: parseChatCharacterIdsForDm(conversation?.characterIds) } : {}),
+      ...(merged ? { participantIds: audience } : {}),
     },
   };
   // The text is answered whether or not its card stays: deleting the card leaves the reply, and the story knows it.
@@ -518,6 +527,8 @@ export async function syncPersonaDmReplyCard(
       await chats.updateMessageExtra(textCardRow.id, { roleplayPersonaDmAnswered: true });
     }
   };
+  // Before any card write, which may fail: a reply that came is an answer even without its card.
+  await markAnswered();
   if (existing && typeof existing.id === "string") {
     const same =
       existing.content === content &&
@@ -530,7 +541,6 @@ export async function syncPersonaDmReplyCard(
     await chats.updateMessageExtra(args.replyMessageId, {
       roleplayDmReplyCard: { chatId: roleplayChatId, messageId: existing.id },
     });
-    await markAnswered();
     return { roleplayChatId };
   }
   const created = await chats.createMessage({
@@ -545,7 +555,6 @@ export async function syncPersonaDmReplyCard(
       roleplayDmReplyCard: { chatId: roleplayChatId, messageId: created.id },
     });
   }
-  await markAnswered();
   return { roleplayChatId };
 }
 

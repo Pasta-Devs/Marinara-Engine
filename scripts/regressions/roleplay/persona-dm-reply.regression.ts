@@ -301,6 +301,50 @@ messages["mia-dm"]![2]!.content = "hi! long day";
 assert.deepEqual(await syncMia("m-reply-1"), { roleplayChatId: "rp" }, "the older reply is regenerated");
 assert.match(miaCard("m-text-1")!.content, /^\[Text message from Mia to Ylli\]\nhi! long day/);
 assert.match(miaCard("m-text-2")!.content, /\nsure\n/, "the newer card is untouched");
+// Picking a saved swipe again keeps the audience its card was written for, even after someone joined the chat; a
+// regenerated reply takes the cast it has now.
+const groupCardAudience = () => (groupCard.extra!.roleplayDmReply as { participantIds?: string[] }).participantIds;
+assert.deepEqual(groupCardAudience(), ["jessica", "raven"]);
+chatRows.galchat!.characterIds = ["jessica", "raven", "mia"];
+messages.galchat![1]!.content = "Raven: still up\nJessica: same";
+const syncGroup = (keepAudience: boolean) =>
+  syncPersonaDmReplyCard(chats, {
+    chatId: "galchat",
+    replyMessageId: "g-reply",
+    personaName: "Ylli",
+    keepAudience,
+    characterName: async () => "Jessica",
+  });
+assert.deepEqual(await syncGroup(true), { roleplayChatId: "rp" });
+assert.deepEqual(groupCardAudience(), ["jessica", "raven"], "a picked swipe keeps its audience");
+messages.galchat![1]!.content = "Raven: up again";
+assert.deepEqual(await syncGroup(false), { roleplayChatId: "rp" });
+assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply goes to the cast now");
+
+// The text is marked answered before the card is written, so a failed card write still leaves it answered.
+{
+  const failing = Object.create(chats) as typeof chats & { createMessage: unknown };
+  messages["fail-dm"] = [
+    textOf("f-text", "hello?"),
+    { id: "f-reply", role: "assistant", characterId: "mia", content: "hi" },
+  ];
+  chatRows["fail-dm"] = { id: "fail-dm", name: "DM with Mia", mode: "conversation", characterIds: ["mia"] };
+  const card = youTexted("fail-texted", "f-text");
+  card.extra = { roleplayPersonaDm: { ...(card.extra!.roleplayPersonaDm as object), chatId: "fail-dm" } };
+  messages.rp!.push(card);
+  failing.createMessage = async () => {
+    throw new Error("disk full");
+  };
+  await assert.rejects(
+    syncPersonaDmReplyCard(failing, {
+      chatId: "fail-dm",
+      replyMessageId: "f-reply",
+      characterName: async () => "Mia",
+    }),
+  );
+  assert.equal(card.extra?.roleplayPersonaDmAnswered, true);
+}
+
 // A reply whose backlink write failed still takes its card when deleted: found through the chat's story link.
 Object.assign(chatRows["mia-dm"]!, { metadata: { dmOriginChatId: "rp", dmTargetCharacterId: "mia" } });
 const unmarkedReply = { ...messages["mia-dm"]![4]!, extra: {} };

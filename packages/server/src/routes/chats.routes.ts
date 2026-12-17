@@ -5045,8 +5045,9 @@ export async function chatsRoutes(app: FastifyInstance) {
               if (name) characterNames.set(id, name);
             }
             const lastUserText = [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
+            // A regenerate gets no awareness, as in the live route.
             const awarenessBlock =
-              chatMeta.crossChatAwareness !== false
+              chatMeta.crossChatAwareness !== false && !peekRegenerateMessageId
                 ? await buildAwarenessBlock(
                     app.db,
                     req.params.id,
@@ -5752,6 +5753,28 @@ export async function chatsRoutes(app: FastifyInstance) {
   const generationRunning = (reply: FastifyReply) =>
     reply.status(409).send({ error: "Wait for the current generation or agents to finish before deleting a swipe." });
 
+  /**
+   * The reply to a player's /dm is in its story as a "Text from" card, which shows the swipe shown here (#10961). Returns
+   * the story's id when the card changed, so the client can read that chat again; the card keeps its saved audience.
+   */
+  const syncReplyCardToShownSwipe = async (chatId: string, messageId: string): Promise<string | null> => {
+    try {
+      const synced = await syncPersonaDmReplyCard(storage, {
+        chatId,
+        replyMessageId: messageId,
+        keepAudience: true,
+        characterName: async (characterId) => {
+          const row = await createCharactersStorage(app.db).getById(characterId);
+          return row ? readCharacterNameFromRow(row) || null : null;
+        },
+      });
+      return synced?.roleplayChatId ?? null;
+    } catch (error) {
+      logger.warn(error, "[chats] Could not update the story's reply card for message %s", messageId);
+      return null;
+    }
+  };
+
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
@@ -5788,7 +5811,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!updated) {
           return notFound(reply, "Message not found");
         }
-        return updated;
+        const syncedStoryChatId =
+          previous.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );
@@ -5823,7 +5850,13 @@ export async function chatsRoutes(app: FastifyInstance) {
         for (const swipe of [...removedSwipes].sort((a: any, b: any) => b.index - a.index)) {
           await storage.removeSwipe(req.params.messageId, swipe.index);
         }
-        return storage.getMessage(req.params.messageId);
+        const kept = await storage.getMessage(req.params.messageId);
+        // Once, after every removal: the kept swipe is the one shown now.
+        const syncedStoryChatId =
+          kept && message.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId && kept ? { ...kept, syncedStoryChatId } : kept;
       });
     },
   );
@@ -5841,22 +5874,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
         // Storage switches what follows the shown swipe, the game's inventory included (#6774).
         const updated = await storage.setActiveSwipe(req.params.messageId, index);
-        // The reply to a player's /dm is in the story as its "Text from" card, which shows the swipe picked (#10961).
-        if (updated && message.role === "assistant") {
-          try {
-            await syncPersonaDmReplyCard(storage, {
-              chatId: req.params.chatId,
-              replyMessageId: req.params.messageId,
-              characterName: async (characterId) => {
-                const row = await createCharactersStorage(app.db).getById(characterId);
-                return row ? readCharacterNameFromRow(row) || null : null;
-              },
-            });
-          } catch (error) {
-            logger.warn(error, "[chats] Could not update the story's reply card for message %s", req.params.messageId);
-          }
-        }
-        return updated;
+        if (!updated || message.role !== "assistant") return updated;
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );

@@ -55,6 +55,7 @@ const rows = [
         sourceChatId: "galchat",
         sourceChatName: "GalChat",
         characterName: "Jessica",
+        participantIds: ["jessica", "mia"],
       },
     },
   },
@@ -263,6 +264,43 @@ const rows = [
   assert.ok(Date.now() - started < 500, "an unclosed command stays as written, quickly");
 }
 
+// --- The influence stripper keeps the text's own offsets and goes on past a command that never closes.
+{
+  const { stripInfluenceCommands } =
+    await import("../../../packages/server/src/services/conversation/character-commands.js");
+  assert.equal(stripInfluenceCommands("İ <influence>secret</influence> tail"), "İ  tail", "İ lowercases to two units");
+  assert.equal(
+    stripInfluenceCommands('[influence: "unclosed] <INFLUENCE>x</Influence> tail'),
+    '[influence: "unclosed]  tail',
+    "an unclosed bracket stays, the complete tag after it goes",
+  );
+  assert.equal(stripInfluenceCommands("<influence>open [influence: a] b"), "<influence>open  b");
+  assert.equal(stripInfluenceCommands('a [influence: summary="x ] y"] b'), "a  b", "a quoted ] stays inside");
+}
+
+// --- A name with " to " in it: the card's own character name says where the envelope splits.
+{
+  const { readRoleplayTextEnvelope } = await import("../../../packages/shared/src/types/roleplay-command.js");
+  const line = "[Text message from Ylli to Road to Nowhere]\nhi\n[End of text message]";
+  assert.deepEqual(readRoleplayTextEnvelope(line, { to: "Road to Nowhere" }), { from: "Ylli", to: "Road to Nowhere" });
+  const reply = "[Text message from Road to Nowhere to Ylli]\nhey\n[End of text message]";
+  assert.deepEqual(readRoleplayTextEnvelope(reply, { from: "Road to Nowhere" }), {
+    from: "Road to Nowhere",
+    to: "Ylli",
+  });
+  // A persona with " to " in its name, on both cards.
+  assert.deepEqual(
+    readRoleplayTextEnvelope("[Text message from Raven to Back to Black]\nhey\n[End of text message]", {
+      from: "Raven",
+    }),
+    { from: "Raven", to: "Back to Black" },
+  );
+  assert.deepEqual(
+    readRoleplayTextEnvelope("[Text message from Back to Black to Raven]\nhi\n[End of text message]", { to: "Raven" }),
+    { from: "Back to Black", to: "Raven" },
+  );
+}
+
 // --- Audiences saved on the card: a text to everyone reached the cast the chat had then, not one who joined later.
 {
   const toEveryone = {
@@ -307,6 +345,13 @@ const rows = [
   const influence = rows.find((row) => row.id === "influence-card")!;
   const hiddenByHand = { ...influence, extra: { ...influence.extra, visibilityManual: true } };
   assert.ok(await roleplayRowEvent(influence, thirdReader), "the card is hidden from the story's own prompt only");
+  // A card saved before the audience lists names nobody: the chat's cast now may hold someone who joined later.
+  const legacyInfluence = structuredClone(influence);
+  delete (legacyInfluence.extra.roleplayStoryInfluence as { participantIds?: string[] }).participantIds;
+  assert.equal(await roleplayRowEvent(legacyInfluence, thirdReader), null);
+  const legacyToEveryone = structuredClone(toEveryone);
+  delete (legacyToEveryone.extra.roleplayPersonaDm as { recipientIds?: string[] }).recipientIds;
+  assert.equal(await roleplayRowEvent(legacyToEveryone, reader(["jessica"])), null, "nor a text to everyone");
   assert.equal(await roleplayRowEvent(hiddenByHand, thirdReader), null);
 }
 
@@ -330,6 +375,16 @@ const rows = [
   const withText = await roleplayRowEvent(long, ravenReader);
   assert.match(withText!.text, /late text/, "the text after a long scene still reaches the one who sent it");
   assert.ok(withText!.text.length < 2000, "the narration around it is clipped");
+  // A long sender name and a long text: the text and its closing line are whole, whatever the name's length.
+  const longName = "Alexandria Montgomery-Featherstonehaugh the Third";
+  const body = "y".repeat(300);
+  const named = {
+    ...long,
+    id: "long-name",
+    extra: { ...long.extra, roleplayCommandActivity: [dmActivity(longName, "raven", "raven-dm", body)] },
+  };
+  const whole = await roleplayRowEvent(named, ravenReader);
+  assert.ok(whole!.text.includes(`${body}\n[End of text message]`), "the text isn't cut by the event's length");
 }
 
 // --- A "From <roleplay>" copy from before #10820 is the story's, not something the persona said.

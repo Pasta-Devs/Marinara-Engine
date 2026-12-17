@@ -281,12 +281,24 @@ export function formatRoleplayDmReplyText(characterName: string, personaName: st
   return `[Text message from ${characterName} to ${personaName}]\n${message}\n[End of text message]`;
 }
 
-/** Who a /dm story row (or its reply) is from and to, as its first line saved them; null for other text. */
-export function readRoleplayTextEnvelope(content: string): { from: string; to: string } | null {
+/**
+ * Who a /dm story row (or its reply) is from and to, as its first line saved them; null for other text. Pass the name
+ * the card already knows (its character), so a name with " to " in it splits in the right place.
+ */
+export function readRoleplayTextEnvelope(
+  content: string,
+  known: { from?: string | null; to?: string | null } = {},
+): { from: string; to: string } | null {
   const line = content.split("\n", 1)[0] ?? "";
   const prefix = "[Text message from ";
   if (!line.startsWith(prefix) || !line.endsWith("]")) return null;
   const inner = line.slice(prefix.length, -1);
+  if (known.to && inner.endsWith(` to ${known.to}`)) {
+    return { from: inner.slice(0, inner.length - known.to.length - 4), to: known.to };
+  }
+  if (known.from && inner.startsWith(`${known.from} to `)) {
+    return { from: known.from, to: inner.slice(known.from.length + 4) };
+  }
   const split = inner.lastIndexOf(" to ");
   return split > 0 ? { from: inner.slice(0, split), to: inner.slice(split + 4) } : null;
 }
