@@ -460,7 +460,109 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 - **런타임 사본.** 사본에는 클라이언트 진입점을 제외한, 검증된 매니페스트 파일이 모두 들어 있습니다. 서버는 클라이언트 진입점을 불러오지 않으며, 브라우저는 `versions/`에서 받아 갑니다. 자산은 남겨 두므로, Quartermaster가 `icons/`를 읽듯이 서버는 자기 `server.mjs` 옆의 파일을 읽을 수 있습니다. 복사한 파일은 읽기 전용입니다.
 - **시작 시 정리.** 크래시나 강제 종료가 일어나면 사본 정리를 건너뜁니다. Engine은 시작할 때마다, 어떤 패키지도 활성화하기 전에 공유 `node_modules` 링크를 제외한 `capability-runtime-snapshots`의 모든 항목을 삭제합니다. 그중 어느 것도 새 프로세스가 쓰고 있을 수 없기 때문입니다. 먼저 읽기 전용 파일을 쓰기 가능하게 바꾸며(Windows에서 필요합니다), 링크는 절대 따라가지 않습니다. 저장소 쓰기 임대(writer lease)를 가진 프로세스만 이 단계에 도달하므로, 같은 데이터 폴더로 시작한 두 번째 Engine은 저장소를 열 때 멈추고 실행 중인 Engine의 사본을 절대 삭제하지 않습니다.
 - **보관 버전.** `versions/<id>`는 현재 버전과, 새 서버 런타임이 시작에 실패할 때 롤백으로 복원하는 `previousVersion`을 보관합니다. 그보다 오래된 버전과, 업데이트에 실패해 롤백된 새 버전은 활성화나 업데이트가 성공한 뒤와 시작할 때 삭제됩니다. 업데이트가 다시 시작을 기다리는 패키지(`restart-required`)나 런타임이 아직 시작되지 않은 패키지(`readiness: "pending"`)는 시작될 때까지 모든 버전을 보관합니다.
-- **절대 삭제하지 않는 것:** 패키지 데이터(`DATA_DIR/long-term-memory` 같은 폴더와 `storage` 안의 패키지 테이블), 채팅, 설정, `installed.json`, 업데이트 결정, `.install-*` 폴더, 레지스트리에 없는 ID의 `versions/` 폴더. 제거할 때도 여전히 패키지 코드만 지우고 데이터는 유지합니다.
+- **절대 삭제하지 않는 것:** 패키지 데이터(`DATA_DIR/package-data/<id>`, `DATA_DIR/long-term-memory` 같은 폴더와 `storage` 안의 패키지 테이블), 채팅, 설정, `installed.json`, 업데이트 결정, `.install-*` 폴더, 레지스트리에 없는 ID의 `versions/` 폴더. 제거할 때도 여전히 패키지 코드만 지우고 데이터는 유지합니다.
+
+<a id="capability-api-1866-package-files-and-web-routes"></a>
+
+### Capability API 1.866: 패키지 파일과 웹 라우트
+
+패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Engine 자체의 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 Fastify 인스턴스이고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 네이티브 앱에는 둘 다 없습니다(#10605). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
+
+- `api.files`: 패키지 전용 폴더인 `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: 표준 `Request`와 `Response`로 동작하는 라우트.
+
+이전 Engine에는 둘 다 없습니다. `typeof api.registerRoutes === "function"`과 `api.files`를 확인하고, 이 멤버 없이는 패키지가 동작하지 않을 때만 1.866를 선언하세요. Engine은 패키지가 번들에 넣은 Engine 유틸리티를 위해 계속 `process.env.DATA_DIR`을 설정합니다.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### 패키지 파일
+
+`api.files`에는 `storage` 권한이 필요합니다. 경로는 패키지 폴더 기준의 상대 경로이며 폴더 사이에 `/`를 씁니다.
+
+| 메서드 | 하는 일 |
+| --- | --- |
+| `read(path)` | 파일의 바이트를 `Uint8Array`로 반환하고, 파일이 없으면 `null`을 반환합니다. |
+| `readText(path)` | 파일을 UTF-8 텍스트로 반환하고, 없으면 `null`을 반환합니다. |
+| `write(path, data)` | 파일 전체를 문자열이나 `Uint8Array`로 한 번에 바꾸므로, 읽는 쪽은 이전 내용이나 새 내용 중 하나를 봅니다. 파일의 폴더도 만듭니다. |
+| `append(path, data)` | 파일 끝에 덧붙이고, 필요하면 파일을 만듭니다. `write`와 달리 읽는 쪽이 덧붙인 내용의 일부를 볼 수 있으므로 로그에 쓰세요. |
+| `move(from, to)` | 패키지 폴더 안에서 파일이나 폴더의 이름을 바꿉니다. |
+| `remove(path)` | 파일이나 폴더 전체를 삭제합니다. 삭제할 것이 없었으면 `false`를 반환합니다. |
+| `list(prefix)` | 경로가 `prefix`로 시작하는 모든 파일(생략하면 모든 파일)을 경로 순으로 반환하며, 각 항목에는 `path`, `kind`, `size`, `lastModified`(`File.lastModified`처럼 밀리초)가 있습니다. |
+| `stat(path)` | 파일이나 폴더 하나에 대해 같은 필드를 반환하고, 없으면 `null`을 반환합니다. |
+| `serve(path, request, options)` | 파일을 보내는 `Response`를 반환합니다. 바이트 범위와 `HEAD`, `304` 응답을 지원하고, 파일이 없으면 `404`입니다. `options.contentType`의 기본값은 `application/octet-stream`이고 `options.cacheControl`의 기본값은 `private, max-age=0`입니다. 응답이 스크립트를 금지하므로, 저장된 파일을 따로 열어도 Engine의 페이지로 실행되지 않습니다. |
+
+경로가 절대 경로이거나, 빈 부분이나 `.`, `..`를 포함하거나, `\`나 `:`를 포함하거나, 대소문자와 관계없이 Engine이 자체 기록을 두는 `.marinara/`로 시작하면 메서드가 오류를 던집니다. 링크를 거치는 경로에서도 오류를 던지며, 목록은 링크를 건너뜁니다. 백업은 `package-data`를 복사하고, 패키지를 제거해도 그 폴더는 남습니다.
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### 이전 폴더에서 파일 옮기기
+
+`api.files.adoptLegacyFolder(folder, { into })`는 패키지가 1.866 이전에 파일을 두던 폴더를 패키지 전용 폴더로 한 번 복사합니다. `folder`는 데이터 폴더 기준의 상대 경로이며, 예를 들어 `long-term-memory`입니다. `into`는 패키지 폴더 안의 폴더이며, 생략하면 그 최상위입니다.
+
+1. 매니페스트의 `legacyDataFolders`에 폴더를 적습니다(최대 8개, 이름은 `/`로 연결). 항목이 하나라도 있는 매니페스트는 Capability API 1.866를 선언합니다.
+2. 패키지가 파일을 읽거나 쓰기 전에 `activate()`에서 `adoptLegacyFolder`를 호출하고, 패키지의 읽기와 쓰기를 `api.files`로 바꿉니다.
+
+호출은 `{ status, files, bytes, skipped }`를 반환합니다.
+
+- `copied`: 일반 파일을 모두 복사하고, 각 파일의 날짜를 유지하고, 각 사본의 크기와 SHA-256을 원본과 대조했습니다. 링크와 기타 항목은 따라가거나 복사하지 않으며, 그 경로는 `skipped`에 들어갑니다.
+- `nothing-to-copy`: 폴더가 없습니다.
+- `already-done`: 이전 호출이 폴더를 복사했거나 복사할 것을 찾지 못했습니다. Engine은 결과를 패키지 폴더 안에 기록하므로 복사는 한 번만 실행되고, 백업에도 그 기록이 함께 들어갑니다.
+
+이전 폴더는 그대로 남습니다. 삭제할지는 사본을 믿을 수 있게 되었을 때 패키지가 결정합니다. `into`는 Engine의 기록을 빼면 비어 있어야 합니다. 사본이 패키지가 이미 가진 파일과 섞이는 일은 없습니다. 사본이 대조에 실패하거나 파일을 읽을 수 없으면, 호출은 복사한 것과 자신의 기록을 지우고, 이전 폴더를 그대로 두고, 오류를 던집니다. 또한 파일이 `api.files`가 거부하는 경로에 놓이게 되면 아무것도 복사하기 전에 오류를 던집니다. `\`나 `:`가 들어간 이름, 또는 패키지 폴더 최상위의 `.marinara` 폴더가 그렇습니다. `into`를 지정해 넘겨받으면 후자는 피할 수 있습니다. 다음 호출은 처음부터 다시 시작합니다. 복사 중에 Engine이 멈추면 다음 호출이 먼저 덜 된 사본을 지웁니다.
+
+패키지는 다음 조건을 모두 만족할 때만 폴더를 넘겨받을 수 있습니다.
+
+- 매니페스트의 `legacyDataFolders`에 그 폴더가 있습니다.
+- 그 폴더가 Engine 데이터 폴더가 아니고, 그 안에 있지도 않고, 그것을 포함하지도 않습니다. 단, 바로 그 패키지가 그곳에 파일을 두었다고 Engine이 기록해 둔 경우는 예외입니다. Long-Term Memory의 `long-term-memory`, Conversation Calls의 `conversation-call-character-videos`, Quartermaster의 `gallery/quartermaster`, Slurp의 `gallery/slurp2-media`가 여기에 해당합니다. 패키지는 자신이 쓰던 폴더 안의 폴더도 넘겨받을 수 있습니다.
+- `capability-package-data` 아래에서는 패키지 자신의 `capability-package-data/<package id>`입니다.
+- 설치된 다른 패키지가 그 폴더, 그 안의 폴더, 그것을 포함하는 폴더 중 어느 것도 적지 않았습니다.
+
+이 검사들은 Windows와 macOS처럼 대소문자를 구분하지 않으므로, `Gallery/quartermaster`는 `gallery/quartermaster`와 같은 것으로 봅니다.
+
+패키지 서버는 신뢰된 코드로 실행되므로, 이 규칙은 실수를 잡기 위한 것입니다. 샌드박스가 아닙니다.
+
+<a id="web-routes"></a>
+
+#### 웹 라우트
+
+`api.registerRoutes(routes, { prefix })`에는 `routes` 권한과 `/api/<package id>` 또는 그 아래 경로인 접두사가 필요합니다. `registerPrivilegedRoutes`와 같은 코드로 등록하므로, 이 라우트에도 로그인과 관리자 시크릿 확인, CSRF 확인, 본문 크기 제한, 오류 응답, `runInternalRoute` 호출, 재시작 규칙이 똑같이 적용됩니다. 정리 함수의 Promise를 반환하며, Engine은 패키지가 멈출 때도 이 함수를 호출합니다. 각 라우트는 객체입니다.
+
+| 필드 | 의미 |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` 중 하나입니다. `GET` 라우트는 `HEAD`에도 응답합니다. |
+| `path` | 접두사 아래의 경로이며 `:name` 매개변수를 쓸 수 있습니다. |
+| `bodyLimit` | 요청 본문의 최대 바이트 수입니다. 생략하면 Engine 자체 제한이 적용됩니다. |
+| `handler(request, { params })` | `Request`와 경로의 매개변수를 받아 `Response`나 그 Promise를 반환합니다. 응답을 보내기 전에 클라이언트가 떠나면 요청의 `signal`이 중단됩니다. |
+
+요청 본문은 Engine이 자체 라우트에서 받는 형식이어야 합니다. JSON(JSON 텍스트로 전달되므로 `request.json()`과 `request.text()`가 동작합니다), 일반 텍스트, multipart 폼 데이터(`request.formData()`)이며, 폼 데이터는 스트림으로 들어오고 본문 크기 제한을 받습니다. 그 밖의 콘텐츠 유형에는 핸들러가 실행되기 전에 Engine의 `415` 응답이 갑니다. JSON 응답은 Engine 자체 응답처럼 압축됩니다. 그 밖의 본문은 스트림으로 보내므로, 큰 파일도 `ReadableStream`에서 보낼 수 있습니다. 핸들러가 오류를 던지면 Engine의 오류 응답이 갑니다.
 
 <a id="compatibility-migration"></a>
 

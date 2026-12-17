@@ -430,7 +430,109 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 - **运行时副本。** 副本包含除客户端入口点之外的所有已校验清单文件。服务器从不加载客户端入口点，浏览器则从 `versions/` 获取它。资源文件会保留，所以服务器可以读取 `server.mjs` 旁边的文件，就像 Quartermaster 读取 `icons/` 那样。复制出的文件是只读的。
 - **启动清扫。** 崩溃或强制停止会跳过副本的清理。每次启动时，在任何包激活之前，Engine 都会删除 `capability-runtime-snapshots` 里除共享 `node_modules` 链接之外的全部内容，因为新进程不可能正在使用它们。删除前它会先把只读文件改为可写（Windows 需要这一步），并且从不跟随链接。只有持有存储写入租约的进程才会走到这一步，所以在同一个数据文件夹上启动的第二个 Engine 会在打开存储时停下，绝不会删除正在运行的 Engine 的副本。
 - **保留的版本。** `versions/<id>` 保留当前版本和 `previousVersion`；新的服务器运行时启动失败时，回滚会恢复后者。更旧的版本，以及更新失败后被回滚掉的那个版本，会在激活或更新成功后以及启动时删除。如果某个包的更新正在等待重启（`restart-required`），或者它的运行时还没启动（`readiness: "pending"`），它会保留所有版本，直到启动为止。
-- **永不删除：** 包数据（例如 `DATA_DIR/long-term-memory` 这类文件夹，以及包在 `storage` 中的数据表）、聊天、设置、`installed.json`、更新决定、`.install-*` 文件夹，以及注册表中不存在的 ID 对应的 `versions/` 文件夹。卸载仍会移除包的代码，并保留它的数据。
+- **永不删除：** 包数据（例如 `DATA_DIR/package-data/<id>` 和 `DATA_DIR/long-term-memory` 这类文件夹，以及包在 `storage` 中的数据表）、聊天、设置、`installed.json`、更新决定、`.install-*` 文件夹，以及注册表中不存在的 ID 对应的 `versions/` 文件夹。卸载仍会移除包的代码，并保留它的数据。
+
+<a id="capability-api-1866-package-files-and-web-routes"></a>
+
+### Capability API 1.866：包文件和 Web 路由
+
+包的服务端部分会收到 `activate(context)`。上下文中有三个成员把 Engine 自己的服务器和数据文件夹交给包：`context.app` 是 Fastify 实例，`context.dataDir` 是数据文件夹的路径，`context.api.registerPrivilegedRoutes(plugin, { prefix })` 接收一个 Fastify 插件。它们仍然可用，旧包也可以继续使用。但它们把包绑定在 Node 和 Fastify 上，而原生应用不会有这两者（#10605），所以新代码使用两个只接收和返回 Web 标准值的成员：
+
+- `api.files`：包自己的文件夹，`DATA_DIR/package-data/<package id>`。
+- `api.registerRoutes(routes, { prefix })`：基于标准 `Request` 和 `Response` 的路由。
+
+旧版 Engine 两者都没有。检查 `typeof api.registerRoutes === "function"` 和 `api.files`，只有在包离开它们就无法工作时才声明 1.866。Engine 仍会为包所打包的 Engine 工具设置 `process.env.DATA_DIR`。
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### 包文件
+
+`api.files` 需要 `storage` 权限。路径相对于包的文件夹，文件夹之间用 `/` 分隔。
+
+| 方法 | 作用 |
+| --- | --- |
+| `read(path)` | 以 `Uint8Array` 返回文件的字节；文件不存在时返回 `null`。 |
+| `readText(path)` | 以 UTF-8 文本返回文件，或返回 `null`。 |
+| `write(path, data)` | 一步用字符串或 `Uint8Array` 替换整个文件，所以读取方看到的是旧内容或新内容。会创建文件所在的文件夹。 |
+| `append(path, data)` | 追加到文件末尾，需要时创建文件。与 `write` 不同，读取方可能看到追加内容的一部分，所以把它用于日志。 |
+| `move(from, to)` | 在包的文件夹内重命名文件或文件夹。 |
+| `remove(path)` | 删除一个文件或整个文件夹。没有可删除的内容时返回 `false`。 |
+| `list(prefix)` | 路径以 `prefix` 开头的所有文件（省略时为所有文件），按路径排序，每项带有 `path`、`kind`、`size` 和 `lastModified`（毫秒，与 `File.lastModified` 相同）。 |
+| `stat(path)` | 一个文件或文件夹的同样字段，或返回 `null`。 |
+| `serve(path, request, options)` | 返回发送该文件的 `Response`，支持字节范围以及 `HEAD` 和 `304` 响应；文件不存在时返回 `404`。`options.contentType` 默认为 `application/octet-stream`，`options.cacheControl` 默认为 `private, max-age=0`。响应禁止脚本，所以单独打开的已存文件不能作为 Engine 的页面运行。 |
+
+路径是绝对路径、含有空的部分、`.` 或 `..`、含有 `\` 或 `:`，或以 Engine 存放自身记录的 `.marinara/` 开头（不区分大小写）时，方法会抛出错误。路径经过链接时也会抛出错误，列表会跳过链接。备份会复制 `package-data`，卸载包会保留它的文件夹。
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### 从旧文件夹迁移文件
+
+`api.files.adoptLegacyFolder(folder, { into })` 把包在 1.866 之前存放文件的文件夹复制到包自己的文件夹中，只复制一次。`folder` 相对于数据文件夹，例如 `long-term-memory`。`into` 是包文件夹内的一个文件夹；省略时为其最顶层。
+
+1. 在清单的 `legacyDataFolders` 中列出该文件夹（最多 8 项，名称用 `/` 连接）。列出任意一项的清单即声明了 capability API 1.866。
+2. 在包读取或写入自己的文件之前，在 `activate()` 中调用 `adoptLegacyFolder`，并把包的读写切换到 `api.files`。
+
+该调用返回 `{ status, files, bytes, skipped }`：
+
+- `copied`：它复制了每个普通文件，保留了每个文件的日期，并将每份副本的大小和 SHA-256 与原文件核对。链接和其他条目永远不会被跟随或复制；它们的路径放在 `skipped` 中。
+- `nothing-to-copy`：该文件夹不存在。
+- `already-done`：之前的调用已经复制了该文件夹，或没有找到可复制的内容。Engine 在包的文件夹内记录结果，所以复制只运行一次，备份也会带上这条记录。
+
+旧文件夹留在原处。什么时候删除它由包决定，等它信任副本之后再删。除 Engine 的记录外，`into` 必须为空：副本永远不会与包已有的文件合并。副本未通过核对或某个文件无法读取时，该调用会删除已复制的内容和自己的记录，保持旧文件夹原样，并抛出错误。如果某个文件会落到 `api.files` 拒绝的路径上，该调用也会在复制任何内容之前抛出错误：名称含有 `\` 或 `:`，或者是位于包文件夹最顶层的 `.marinara` 文件夹。用 `into` 接管可以避开后一种情况。之后的调用会重新开始。如果 Engine 在复制过程中停止，下一次调用会先删除不完整的副本。
+
+只有满足以下全部条件时，包才能接管一个文件夹：
+
+- 包的清单在 `legacyDataFolders` 中列出了该文件夹。
+- 该文件夹不是 Engine 的数据文件夹，不在其中，也不包含它，除非 Engine 记录了正是这个包曾在那里存放文件：Long-Term Memory 的 `long-term-memory`、Conversation Calls 的 `conversation-call-character-videos`、Quartermaster 的 `gallery/quartermaster` 和 Slurp 的 `gallery/slurp2-media`。包也可以接管它曾使用的文件夹里面的文件夹。
+- 在 `capability-package-data` 下，该文件夹是包自己的 `capability-package-data/<package id>`。
+- 没有其他已安装的包列出该文件夹、其中的文件夹或包含它的文件夹。
+
+这些检查与 Windows 和 macOS 一样不区分大小写，所以 `Gallery/quartermaster` 会被视为 `gallery/quartermaster`。
+
+包的服务端作为受信任代码运行，所以这条规则用来发现失误，它不是沙箱。
+
+<a id="web-routes"></a>
+
+#### Web 路由
+
+`api.registerRoutes(routes, { prefix })` 需要 `routes` 权限，以及 `/api/<package id>` 或其下路径作为前缀。它通过与 `registerPrivilegedRoutes` 相同的代码注册，所以它的路由获得同样的登录和管理员密钥检查、CSRF 检查、请求体大小限制、错误响应、`runInternalRoute` 调用和重启规则。它返回一个清理函数的 Promise，包停止时 Engine 也会调用该函数。每个路由是一个对象：
+
+| 字段 | 含义 |
+| --- | --- |
+| `method` | `GET`、`POST`、`PUT`、`PATCH` 或 `DELETE`。`GET` 路由也会响应 `HEAD`。 |
+| `path` | 前缀下的路径，可带 `:name` 参数。 |
+| `bodyLimit` | 请求体的最大字节数。省略时使用 Engine 自身的限制。 |
+| `handler(request, { params })` | 接收一个 `Request` 和路径参数，返回 `Response` 或其 Promise。客户端在响应发送前离开时，请求的 `signal` 会中止。 |
+
+请求体必须是 Engine 在自身路由上接受的类型：JSON（以 JSON 文本传递，所以 `request.json()` 和 `request.text()` 可用）、纯文本或 multipart 表单数据（`request.formData()`），表单数据以流的方式传入，并受请求体大小限制。其他内容类型会在处理函数运行前收到 Engine 的 `415` 响应。JSON 响应会像 Engine 自己的响应一样被压缩。其他任何响应体都以流的方式发送，所以大文件可以从 `ReadableStream` 发送。抛出错误的处理函数会收到 Engine 的错误响应。
 
 <a id="compatibility-migration"></a>
 

@@ -460,7 +460,109 @@ Le serveur d'un package ne s'exécute pas depuis `DATA_DIR/capability-packages/v
 - **Copies d'exécution.** Une copie contient chaque fichier vérifié du manifeste, sauf le point d'entrée client. Le serveur ne le charge jamais, et le navigateur le récupère dans `versions/`. Les ressources restent : un serveur peut donc lire des fichiers à côté de son `server.mjs`, comme Quartermaster le fait avec `icons/`. Les fichiers copiés sont en lecture seule.
 - **Nettoyage au démarrage.** Un plantage ou un arrêt forcé saute le nettoyage d'une copie. À chaque démarrage, avant qu'aucun package ne s'active, le moteur supprime toutes les entrées de `capability-runtime-snapshots` sauf les liens `node_modules` partagés, car aucune d'elles ne peut être utilisée par le nouveau processus. Il rend d'abord les fichiers en lecture seule modifiables, ce dont Windows a besoin, et ne suit jamais les liens. Seul le processus qui détient le bail d'écriture du stockage atteint cette étape : un second moteur démarré sur le même dossier de données s'arrête donc à l'ouverture du stockage et ne supprime jamais les copies d'un moteur en cours d'exécution.
 - **Versions conservées.** `versions/<id>` garde la version actuelle et `previousVersion`, que le rollback restaure quand un nouveau runtime serveur ne démarre pas. Les versions plus anciennes, ainsi que la version abandonnée lors du rollback d'une mise à jour échouée, sont supprimées après la réussite d'une activation ou d'une mise à jour, et au démarrage. Un package dont la mise à jour attend un redémarrage (`restart-required`), ou dont le runtime n'a pas encore démarré (`readiness: "pending"`), garde toutes ses versions jusqu'à ce qu'il ait démarré.
-- **Jamais supprimés :** les données des packages (des dossiers comme `DATA_DIR/long-term-memory` et les tables du package dans `storage`), les chats, les réglages, `installed.json`, les décisions de mise à jour, les dossiers `.install-*` et les dossiers `versions/` des identifiants absents du registre. La désinstallation retire toujours le code du package et garde ses données.
+- **Jamais supprimés :** les données des packages (des dossiers comme `DATA_DIR/package-data/<id>` et `DATA_DIR/long-term-memory`, et les tables du package dans `storage`), les chats, les réglages, `installed.json`, les décisions de mise à jour, les dossiers `.install-*` et les dossiers `versions/` des identifiants absents du registre. La désinstallation retire toujours le code du package et garde ses données.
+
+<a id="capability-api-1866-package-files-and-web-routes"></a>
+
+### Capability API 1.866 : fichiers du package et routes web
+
+La moitié serveur d'un package reçoit `activate(context)`. Trois de ses membres donnent au package le serveur et le dossier de données d'Engine lui-même : `context.app` est l'instance Fastify, `context.dataDir` est le chemin du dossier de données, et `context.api.registerPrivilegedRoutes(plugin, { prefix })` prend un plugin Fastify. Ils fonctionnent toujours, et les packages plus anciens peuvent continuer à s'en servir. Mais ils lient un package à Node et à Fastify, que l'app native n'aura pas (#10605). Le nouveau code utilise donc deux membres qui ne prennent et ne renvoient que des valeurs standard du web :
+
+- `api.files` : le dossier propre au package, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })` : des routes sur les `Request` et `Response` standard.
+
+Les deux sont une interface souple : vérifie `typeof api.registerRoutes === "function"` et `api.files`, et ne déclare 1.866 que si le package ne peut pas fonctionner sans eux. Engine définit toujours `process.env.DATA_DIR` pour les utilitaires d'Engine qu'un package embarque.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### Fichiers du package
+
+`api.files` demande la permission `storage`. Les chemins sont relatifs au dossier du package et séparent les dossiers par `/`.
+
+| Méthode | Ce qu'elle fait |
+| --- | --- |
+| `read(path)` | Les octets du fichier sous forme de `Uint8Array`, ou `null` quand le fichier n'existe pas. |
+| `readText(path)` | Le fichier en texte UTF-8, ou `null`. |
+| `write(path, data)` | Remplace tout le fichier par une chaîne ou un `Uint8Array` en une seule étape, si bien qu'un lecteur voit l'ancien ou le nouveau contenu. Crée ses dossiers. |
+| `append(path, data)` | Ajoute à la fin du fichier et le crée au besoin. Contrairement à `write`, un lecteur peut voir une partie d'un ajout : sers-t'en pour les logs. |
+| `move(from, to)` | Renomme un fichier ou un dossier à l'intérieur du dossier du package. |
+| `remove(path)` | Supprime un fichier ou un dossier entier. Renvoie `false` quand il n'y avait rien à supprimer. |
+| `list(prefix)` | Chaque fichier dont le chemin commence par `prefix` (tous les fichiers s'il est omis), trié par chemin, chacun avec `path`, `kind`, `size` et `lastModified` (en millisecondes, comme `File.lastModified`). |
+| `stat(path)` | Les mêmes champs pour un fichier ou un dossier, ou `null`. |
+| `serve(path, request, options)` | Une `Response` qui envoie le fichier, avec les plages d'octets et les réponses `HEAD` et `304`, ou `404` quand le fichier n'existe pas. `options.contentType` vaut `application/octet-stream` par défaut et `options.cacheControl` vaut `private, max-age=0`. La réponse interdit les scripts, si bien qu'un fichier enregistré ouvert seul ne peut pas s'exécuter comme une page d'Engine. |
+
+Une méthode lève une erreur pour un chemin absolu, qui a une partie vide, `.` ou `..`, qui contient `\` ou `:`, ou qui commence par `.marinara/`, quelle que soit la casse, où Engine garde ses propres enregistrements. Elle lève aussi une erreur pour un chemin qui passe par un lien, et une liste ignore les liens. Les sauvegardes copient `package-data`, et la désinstallation d'un package garde son dossier.
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### Reprendre les fichiers d'un ancien dossier
+
+`api.files.adoptLegacyFolder(folder, { into })` copie une seule fois, dans le dossier propre au package, un dossier où le package gardait ses fichiers avant 1.866. `folder` est relatif au dossier de données, par exemple `long-term-memory`. `into` est un dossier à l'intérieur du dossier du package ; s'il est omis, c'est son niveau supérieur.
+
+1. Ajoute le dossier à `legacyDataFolders` dans le manifeste (8 entrées au plus, noms reliés par `/`). Un manifeste qui en contient déclare la capability API 1.866.
+2. Appelle `adoptLegacyFolder` dans `activate()` avant que le package lise ou écrive ses fichiers, et fais passer les lectures et écritures du package par `api.files`.
+
+L'appel renvoie `{ status, files, bytes, skipped }` :
+
+- `copied` : il a copié chaque fichier ordinaire, gardé la date de chaque fichier, et comparé la taille et le SHA-256 de chaque copie à l'original. Les liens et les autres entrées ne sont jamais suivis ni copiés ; leurs chemins sont dans `skipped`.
+- `nothing-to-copy` : le dossier n'existe pas.
+- `already-done` : un appel précédent a copié le dossier ou n'a rien trouvé à copier. Engine enregistre le résultat dans le dossier du package, si bien que la copie ne se fait qu'une fois et qu'une sauvegarde emporte l'enregistrement.
+
+L'ancien dossier reste où il est. Le supprimer est la décision du package, une fois qu'il fait confiance à la copie. `into` doit être vide, hormis les enregistrements d'Engine : la copie ne se mélange jamais aux fichiers que le package garde déjà. Quand une copie échoue à sa vérification ou qu'un fichier ne peut pas être lu, l'appel retire ce qu'il a copié et son enregistrement, laisse l'ancien dossier tel quel et lève une erreur. Il lève aussi une erreur, avant de copier quoi que ce soit, quand un fichier arriverait sur un chemin que `api.files` refuse : un nom avec `\` ou `:`, ou un dossier `.marinara` au niveau supérieur du dossier du package. Reprendre avec `into` évite ce dernier cas. Un appel ultérieur recommence. Si Engine s'arrête pendant une copie, l'appel suivant retire d'abord la copie partielle.
+
+Un package ne peut reprendre un dossier que si toutes ces conditions sont remplies :
+
+- Son manifeste indique le dossier dans `legacyDataFolders`.
+- Le dossier n'est pas un dossier de données d'Engine, ne se trouve pas dans l'un d'eux et n'en contient pas, sauf si Engine indique que ce package y gardait ses fichiers : `long-term-memory` pour Long-Term Memory, `conversation-call-character-videos` pour Conversation Calls, `gallery/quartermaster` pour Quartermaster et `gallery/slurp2-media` pour Slurp. Le package peut aussi reprendre un dossier situé dans celui-là.
+- Sous `capability-package-data`, le dossier est celui du package, `capability-package-data/<package id>`.
+- Aucun autre package installé n'indique ce dossier, un dossier qu'il contient ou un dossier qui le contient.
+
+Ces vérifications ignorent la casse, comme Windows et macOS, donc `Gallery/quartermaster` compte comme `gallery/quartermaster`.
+
+Les serveurs des packages s'exécutent comme du code de confiance, donc cette règle attrape des erreurs. Ce n'est pas un bac à sable.
+
+<a id="web-routes"></a>
+
+#### Routes web
+
+`api.registerRoutes(routes, { prefix })` demande la permission `routes` et un préfixe `/api/<package id>` ou un chemin en dessous. Elle enregistre ses routes par le même code que `registerPrivilegedRoutes`, si bien qu'elles reçoivent les mêmes vérifications de connexion et de secret d'administration, la même vérification CSRF, les mêmes limites de corps, les mêmes réponses d'erreur, les mêmes appels `runInternalRoute` et les mêmes règles de redémarrage. Elle renvoie une promesse d'une fonction de nettoyage, qu'Engine appelle aussi quand le package s'arrête. Chaque route est un objet :
+
+| Champ | Signification |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`. Une route `GET` répond aussi à `HEAD`. |
+| `path` | Le chemin sous le préfixe, avec des paramètres `:name`. |
+| `bodyLimit` | Le plus grand corps de requête, en octets. S'il est omis, la limite propre à Engine. |
+| `handler(request, { params })` | Reçoit une `Request` et les paramètres du chemin, et renvoie une `Response` ou une promesse d'une `Response`. Le `signal` de la requête s'interrompt quand le client s'en va avant l'envoi de la réponse. |
+
+Le corps de la requête est un corps qu'Engine accepte sur ses propres routes : du JSON (transmis comme texte JSON, donc `request.json()` et `request.text()` fonctionnent), du texte brut ou des données de formulaire multipart (`request.formData()`), qui arrivent en flux et sont tenues à la limite de corps. Les autres types de contenu reçoivent la réponse `415` d'Engine avant que le handler s'exécute. Une réponse JSON est compressée comme les réponses propres à Engine. Tout autre corps est envoyé en flux, si bien qu'un gros fichier peut partir d'un `ReadableStream`. Un handler qui lève une erreur reçoit la réponse d'erreur d'Engine.
 
 <a id="compatibility-migration"></a>
 

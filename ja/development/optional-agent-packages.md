@@ -457,7 +457,109 @@ Engineは、`GET /api/capability-packages/:id/documentation?guide=overview`で�
 - **ランタイムのコピー。** コピーには、クライアントのエントリーポイントを除く、検証済みのマニフェストのファイルがすべて含まれます。クライアントのエントリーポイントはサーバーが読み込むことはなく、ブラウザーは`versions/`から取得します。アセットは残るので、Quartermasterが`icons/`を読むように、サーバーは自分の`server.mjs`の隣にあるファイルを読めます。コピーしたファイルは読み取り専用です。
 - **起動時の整理。** クラッシュや強制終了では、コピーの後片付けが行われません。Engineは起動するたびに、どのパッケージも有効化する前に、共有の`node_modules`リンクを除いて`capability-runtime-snapshots`内のエントリーをすべて削除します。新しいプロセスがそれらを使っていることはありえないからです。削除の前に読み取り専用のファイルを書き込み可能にし(Windowsではこれが必要です)、リンクをたどることはありません。この手順に進むのは、ストレージの書き込みリースを持つプロセスだけです。そのため、同じデータフォルダーで2つ目のEngineを起動しても、ストレージを開いた時点で停止し、動作中のEngineのコピーを削除することはありません。
 - **残すバージョン。** `versions/<id>`には、現在のバージョンと`previousVersion`が残ります。後者は、新しいサーバーランタイムが起動に失敗したときにロールバックで戻すバージョンです。それより古いバージョンと、失敗してロールバックされたアップデートのバージョンは、有効化かアップデートが成功した後と起動時に削除されます。アップデートが再起動待ちのパッケージ(`restart-required`)や、ランタイムがまだ起動していないパッケージ(`readiness: "pending"`)は、起動するまですべてのバージョンを残します。
-- **削除されないもの:** パッケージのデータ(`DATA_DIR/long-term-memory`などのフォルダーや、`storage`内のパッケージのテーブル)、チャット、設定、`installed.json`、アップデートの判断、`.install-*`フォルダー、レジストリーにないIDの`versions/`フォルダー。アンインストールでは、これまでどおりパッケージのコードが削除され、データは残ります。
+- **削除されないもの:** パッケージのデータ(`DATA_DIR/package-data/<id>`や`DATA_DIR/long-term-memory`などのフォルダーや、`storage`内のパッケージのテーブル)、チャット、設定、`installed.json`、アップデートの判断、`.install-*`フォルダー、レジストリーにないIDの`versions/`フォルダー。アンインストールでは、これまでどおりパッケージのコードが削除され、データは残ります。
+
+<a id="capability-api-1866-package-files-and-web-routes"></a>
+
+### Capability API 1.866: パッケージのファイルとWebルート
+
+パッケージのサーバー側は`activate(context)`を受け取ります。コンテキストのうち3つのメンバーは、Engine自身のサーバーとデータフォルダーをパッケージに渡します。`context.app`はFastifyのインスタンス、`context.dataDir`はデータフォルダーのパスで、`context.api.registerPrivilegedRoutes(plugin, { prefix })`はFastifyのプラグインを受け取ります。これらは引き続き動作し、古いパッケージはそのまま使い続けられます。ただし、パッケージをNodeとFastifyに縛り付けてしまい、ネイティブアプリにはそのどちらもありません(#10605)。そのため新しいコードでは、Web標準の値だけを受け取り、返す次の2つのメンバーを使います。
+
+- `api.files`: パッケージ専用のフォルダー、`DATA_DIR/package-data/<package id>`。
+- `api.registerRoutes(routes, { prefix })`: 標準の`Request`と`Response`で動くルート。
+
+古いEngineにはどちらもありません。`typeof api.registerRoutes === "function"`と`api.files`を確認し、これらがないとパッケージが動かない場合にだけ1.866を宣言してください。Engineは、パッケージがバンドルするEngineのユーティリティーのために、引き続き`process.env.DATA_DIR`を設定します。
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### パッケージのファイル
+
+`api.files`には`storage`権限が必要です。パスはパッケージのフォルダーからの相対パスで、フォルダーの区切りには`/`を使います。
+
+| メソッド | 動作 |
+| --- | --- |
+| `read(path)` | ファイルのバイト列を`Uint8Array`で返します。ファイルがなければ`null`です。 |
+| `readText(path)` | ファイルをUTF-8テキストで返します。なければ`null`です。 |
+| `write(path, data)` | ファイル全体を文字列または`Uint8Array`で1回の操作で置き換えるので、読み手には古い内容か新しい内容のどちらかが見えます。ファイルのフォルダーも作成します。 |
+| `append(path, data)` | ファイルの末尾に追記し、必要ならファイルを作成します。`write`と違い、読み手に追記の一部が見えることがあるので、ログに使ってください。 |
+| `move(from, to)` | パッケージのフォルダー内でファイルまたはフォルダーの名前を変更します。 |
+| `remove(path)` | ファイルまたはフォルダー全体を削除します。削除するものがなければ`false`を返します。 |
+| `list(prefix)` | パスが`prefix`で始まるすべてのファイル(省略時はすべてのファイル)をパス順に返します。各項目には`path`、`kind`、`size`、`lastModified`(`File.lastModified`と同じくミリ秒)があります。 |
+| `stat(path)` | 1つのファイルまたはフォルダーについて同じフィールドを返します。なければ`null`です。 |
+| `serve(path, request, options)` | ファイルを送信する`Response`を返します。バイト範囲、`HEAD`と`304`の応答に対応し、ファイルがなければ`404`です。`options.contentType`の既定値は`application/octet-stream`、`options.cacheControl`の既定値は`private, max-age=0`です。応答はスクリプトを禁止するので、保存したファイルを単独で開いても、Engineのページとして実行されることはありません。 |
+
+絶対パス、空の部分や`.`、`..`を含むパス、`\`や`:`を含むパス、Engineが独自の記録を置く`.marinara/`で始まるパス(大文字と小文字は区別しません)では、メソッドがエラーを投げます。リンクを経由するパスでもエラーを投げ、一覧ではリンクを飛ばします。バックアップには`package-data`がコピーされ、パッケージをアンインストールしてもそのフォルダーは残ります。
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### 古いフォルダーからのファイルの移行
+
+`api.files.adoptLegacyFolder(folder, { into })`は、1.866より前にパッケージがファイルを置いていたフォルダーを、パッケージ専用のフォルダーに一度だけコピーします。`folder`はデータフォルダーからの相対パスで、たとえば`long-term-memory`です。`into`はパッケージのフォルダー内のフォルダーで、省略時はその最上位です。
+
+1. マニフェストの`legacyDataFolders`にフォルダーを記載します(最大8件、名前は`/`でつなぎます)。1件でも記載したマニフェストは、Capability API 1.866を宣言することになります。
+2. パッケージがファイルを読み書きする前に、`activate()`内で`adoptLegacyFolder`を呼び出し、パッケージの読み書きを`api.files`に切り替えます。
+
+呼び出しは`{ status, files, bytes, skipped }`を返します。
+
+- `copied`: 通常のファイルをすべてコピーし、各ファイルの日時を保ち、各コピーのサイズとSHA-256を元のファイルと照合しました。リンクやそのほかの項目はたどることもコピーすることもなく、そのパスは`skipped`に入ります。
+- `nothing-to-copy`: フォルダーが存在しません。
+- `already-done`: 以前の呼び出しでフォルダーをコピーしたか、コピーするものがありませんでした。Engineは結果をパッケージのフォルダー内に記録するので、コピーは一度だけ実行され、バックアップにもその記録が含まれます。
+
+古いフォルダーはそのまま残ります。削除するかどうかは、コピーを信頼できた時点でパッケージが判断します。`into`はEngineの記録を除いて空である必要があり、コピーがパッケージの既存ファイルと混ざることはありません。コピーが照合に失敗した場合やファイルを読めなかった場合、呼び出しはコピーしたものと自身の記録を削除し、古いフォルダーを元のままにして、エラーを投げます。`api.files`が拒否するパスにファイルが置かれることになる場合も、コピーを始める前にエラーを投げます。`\`や`:`を含む名前と、パッケージのフォルダーの最上位にある`.marinara`フォルダーがこれに当たります。`into`を指定して引き継げば、後者は避けられます。次の呼び出しは最初からやり直します。コピーの途中でEngineが停止した場合は、次の呼び出しがまず途中までのコピーを削除します。
+
+パッケージがフォルダーを引き継げるのは、次のすべてを満たす場合だけです。
+
+- マニフェストの`legacyDataFolders`にそのフォルダーが記載されている。
+- そのフォルダーがEngineのデータフォルダーではなく、その中にもなく、それを含んでもいない。ただし、そのパッケージ自身がそこにファイルを置いていたとEngineが記録している場合は例外です。Long-Term Memoryの`long-term-memory`、Conversation Callsの`conversation-call-character-videos`、Quartermasterの`gallery/quartermaster`、Slurpの`gallery/slurp2-media`がこれに当たります。パッケージは、使っていたフォルダーの中のフォルダーも引き継げます。
+- `capability-package-data`の下では、パッケージ自身の`capability-package-data/<package id>`である。
+- ほかのインストール済みパッケージが、そのフォルダー、その中のフォルダー、それを含むフォルダーのいずれも記載していない。
+
+これらの判定では、WindowsやmacOSと同じく大文字と小文字を区別しないので、`Gallery/quartermaster`は`gallery/quartermaster`と同じとみなされます。
+
+パッケージのサーバーは信頼されたコードとして動くので、このルールはミスを防ぐためのものです。サンドボックスではありません。
+
+<a id="web-routes"></a>
+
+#### Webルート
+
+`api.registerRoutes(routes, { prefix })`には`routes`権限と、`/api/<package id>`またはその下のパスのプレフィックスが必要です。`registerPrivilegedRoutes`と同じコードで登録するので、そのルートにはサインインと管理者シークレットの確認、CSRFの確認、ボディサイズの上限、エラー応答、`runInternalRoute`の呼び出し、再起動のルールがすべて同じように適用されます。クリーンアップ関数のPromiseを返し、Engineはパッケージの停止時にもその関数を呼び出します。各ルートは次のフィールドを持つオブジェクトです。
+
+| フィールド | 意味 |
+| --- | --- |
+| `method` | `GET`、`POST`、`PUT`、`PATCH`、`DELETE`のいずれか。`GET`ルートは`HEAD`にも応答します。 |
+| `path` | プレフィックスの下のパスで、`:name`パラメーターを使えます。 |
+| `bodyLimit` | リクエストボディの最大バイト数。省略時はEngine自身の上限です。 |
+| `handler(request, { params })` | `Request`とパスのパラメーターを受け取り、`Response`またはそのPromiseを返します。応答の送信前にクライアントが離れると、リクエストの`signal`が中断されます。 |
+
+リクエストボディは、Engineが自身のルートで受け付ける形式に限られます。JSON(JSONテキストとして渡されるので、`request.json()`と`request.text()`が使えます)、プレーンテキスト、マルチパートのフォームデータ(`request.formData()`)で、フォームデータはストリームで届き、ボディサイズの上限が適用されます。それ以外のContent-Typeには、ハンドラーが実行される前にEngineの`415`応答が返ります。JSONの応答はEngine自身の応答と同じように圧縮されます。それ以外のボディはストリームで送られるので、大きなファイルも`ReadableStream`から送信できます。ハンドラーがエラーを投げると、Engineのエラー応答が返ります。
 
 <a id="compatibility-migration"></a>
 

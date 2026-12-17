@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "6271e451fbf2acbc185a588e900cc59d7623be6f19e8003fc3ae1527f7fbc149",
-      "bytes": 245989
+      "sha256": "f2677dd7fefcc41a2a53741bb2007e1cdb9585df59de78f69502086526ec56f1",
+      "bytes": 255194
     },
     {
       "path": "development/overworld-games.md",

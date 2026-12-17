@@ -465,7 +465,109 @@ Ein Paket-Server läuft nicht direkt aus `DATA_DIR/capability-packages/versions/
 - **Laufzeitkopien.** Eine Kopie enthält jede geprüfte Manifest-Datei außer dem Client-Einstiegspunkt. Den lädt der Server nie, und der Browser holt ihn aus `versions/`. Assets bleiben enthalten, damit ein Server Dateien neben seiner `server.mjs` lesen kann, wie es Quartermaster mit `icons/` tut. Die kopierten Dateien sind schreibgeschützt.
 - **Aufräumen beim Start.** Nach einem Absturz oder einem erzwungenen Stopp entfällt das Aufräumen einer Kopie. Bei jedem Start, bevor irgendein Paket aktiviert wird, löscht die Engine jeden Eintrag in `capability-runtime-snapshots` außer den gemeinsamen `node_modules`-Links, denn keiner davon kann vom neuen Prozess benutzt werden. Schreibgeschützte Dateien macht sie zuerst beschreibbar, was Windows verlangt, und Links folgt sie nie. Nur der Prozess, der die Schreib-Lease des Speichers hält, erreicht diesen Schritt. Eine zweite Engine, die mit demselben Datenordner gestartet wird, stoppt deshalb schon beim Öffnen des Speichers und löscht nie die Kopien einer laufenden Engine.
 - **Behaltene Versionen.** `versions/<id>` behält die aktuelle Version und `previousVersion`, die der Rollback wiederherstellt, wenn eine neue Server-Laufzeit nicht startet. Ältere Versionen und eine Version, von der ein fehlgeschlagenes Update zurückgerollt wurde, werden nach einer erfolgreichen Aktivierung oder einem erfolgreichen Update sowie beim Start gelöscht. Ein Paket, dessen Update auf einen Neustart wartet (`restart-required`) oder dessen Laufzeit noch nicht gestartet ist (`readiness: "pending"`), behält jede Version, bis es gestartet ist.
-- **Nie gelöscht:** Paketdaten (Ordner wie `DATA_DIR/long-term-memory` und die Tabellen des Pakets in `storage`), Chats, Einstellungen, `installed.json`, Update-Entscheidungen, `.install-*`-Ordner und `versions/`-Ordner von IDs, die in der Registry fehlen. Die Deinstallation entfernt weiterhin den Code des Pakets und behält seine Daten.
+- **Nie gelöscht:** Paketdaten (Ordner wie `DATA_DIR/package-data/<id>` und `DATA_DIR/long-term-memory` sowie die Tabellen des Pakets in `storage`), Chats, Einstellungen, `installed.json`, Update-Entscheidungen, `.install-*`-Ordner und `versions/`-Ordner von IDs, die in der Registry fehlen. Die Deinstallation entfernt weiterhin den Code des Pakets und behält seine Daten.
+
+<a id="capability-api-1866-package-files-and-web-routes"></a>
+
+### Capability API 1.866: Paketdateien und Web-Routen
+
+Die Server-Hälfte eines Pakets bekommt `activate(context)`. Drei seiner Mitglieder geben dem Paket den Server und den Datenordner der Engine selbst in die Hand: `context.app` ist die Fastify-Instanz, `context.dataDir` ist der Pfad des Datenordners, und `context.api.registerPrivilegedRoutes(plugin, { prefix })` nimmt ein Fastify-Plugin entgegen. Sie funktionieren weiterhin, und ältere Pakete dürfen sie weiter benutzen. Sie binden ein Paket aber an Node und Fastify, die die native App nicht haben wird (#10605). Neuer Code benutzt deshalb zwei Mitglieder, die nur Web-Standard-Werte annehmen und zurückgeben:
+
+- `api.files`: der eigene Ordner des Pakets, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: Routen auf Standard-`Request` und -`Response`.
+
+Beide sind eine weiche Schnittstelle. Prüfe `typeof api.registerRoutes === "function"` und `api.files`, und deklariere 1.866 nur, wenn das Paket ohne sie nicht funktioniert. Die Engine setzt weiterhin `process.env.DATA_DIR` für die Engine-Hilfsmodule, die ein Paket mitbringt.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+<a id="package-files"></a>
+
+#### Paketdateien
+
+`api.files` braucht die Berechtigung `storage`. Pfade sind relativ zum Ordner des Pakets und trennen Ordner mit `/`.
+
+| Methode | Was sie tut |
+| --- | --- |
+| `read(path)` | Die Bytes der Datei als `Uint8Array`, oder `null`, wenn es die Datei nicht gibt. |
+| `readText(path)` | Die Datei als UTF-8-Text, oder `null`. |
+| `write(path, data)` | Ersetzt die ganze Datei in einem Schritt durch einen String oder ein `Uint8Array`, sodass ein Leser den alten oder den neuen Inhalt sieht. Legt die Ordner der Datei an. |
+| `append(path, data)` | Hängt Daten an das Ende der Datei an und legt sie bei Bedarf an. Anders als bei `write` kann ein Leser einen Teil des Angehängten sehen. Benutze es deshalb für Logs. |
+| `move(from, to)` | Benennt eine Datei oder einen Ordner innerhalb des Paketordners um. |
+| `remove(path)` | Löscht eine Datei oder einen ganzen Ordner. Gibt `false` zurück, wenn es nichts zu löschen gab. |
+| `list(prefix)` | Jede Datei, deren Pfad mit `prefix` beginnt (ohne Angabe jede Datei), nach Pfad sortiert, jeweils mit `path`, `kind`, `size` und `lastModified` (Millisekunden, wie `File.lastModified`). |
+| `stat(path)` | Dieselben Felder für eine Datei oder einen Ordner, oder `null`. |
+| `serve(path, request, options)` | Eine `Response`, die die Datei sendet, mit Byte-Bereichen, `HEAD`- und `304`-Antworten, oder `404`, wenn es die Datei nicht gibt. `options.contentType` ist standardmäßig `application/octet-stream` und `options.cacheControl` standardmäßig `private, max-age=0`. Die Antwort verbietet Skripte, sodass eine gespeicherte Datei, die für sich allein geöffnet wird, nicht als Seite der Engine laufen kann. |
+
+Eine Methode wirft einen Fehler bei einem Pfad, der absolut ist, einen leeren Teil, `.` oder `..` enthält, `\` oder `:` enthält oder mit `.marinara/` in beliebiger Groß- und Kleinschreibung beginnt, wo die Engine ihre eigenen Einträge ablegt. Sie wirft auch bei einem Pfad, der durch einen Link führt, und eine Auflistung überspringt Links. Backups kopieren `package-data`, und beim Deinstallieren eines Pakets bleibt sein Ordner erhalten.
+
+<a id="move-files-from-an-old-folder"></a>
+
+#### Dateien aus einem alten Ordner übernehmen
+
+`api.files.adoptLegacyFolder(folder, { into })` kopiert einen Ordner, in dem das Paket vor 1.866 seine Dateien abgelegt hat, einmalig in seinen eigenen Ordner. `folder` ist relativ zum Datenordner, etwa `long-term-memory`. `into` ist ein Ordner innerhalb des Paketordners; ohne Angabe dessen oberste Ebene.
+
+1. Trag den Ordner im Manifest unter `legacyDataFolders` ein (höchstens 8 Einträge, Namen mit `/` verbunden). Ein Manifest, das einen Eintrag enthält, deklariert Capability API 1.866.
+2. Ruf `adoptLegacyFolder` in `activate()` auf, bevor das Paket seine Dateien liest oder schreibt, und stell die Lese- und Schreibzugriffe des Pakets auf `api.files` um.
+
+Der Aufruf gibt `{ status, files, bytes, skipped }` zurück:
+
+- `copied`: Er hat jede normale Datei kopiert, das Datum jeder Datei beibehalten und Größe und SHA-256 jeder Kopie mit dem Original verglichen. Links und andere Einträge werden nie verfolgt oder kopiert; ihre Pfade stehen in `skipped`.
+- `nothing-to-copy`: Den Ordner gibt es nicht.
+- `already-done`: Ein früherer Aufruf hat den Ordner kopiert oder nichts zu kopieren gefunden. Die Engine hält das Ergebnis im Ordner des Pakets fest, daher läuft die Kopie nur einmal, und ein Backup nimmt den Eintrag mit.
+
+Der alte Ordner bleibt, wo er ist. Ihn zu löschen entscheidet das Paket, sobald es der Kopie vertraut. `into` muss leer sein, abgesehen von den Einträgen der Engine: Die Kopie wird nie mit Dateien zusammengeführt, die das Paket schon hat. Wenn eine Kopie ihre Prüfung nicht besteht oder eine Datei nicht lesbar ist, entfernt der Aufruf, was er kopiert hat, und seinen Eintrag, lässt den alten Ordner, wie er war, und wirft einen Fehler. Er wirft auch einen Fehler, bevor er etwas kopiert, wenn eine Datei auf einem Pfad landen würde, den `api.files` ablehnt: ein Name mit `\` oder `:` oder ein `.marinara`-Ordner auf der obersten Ebene des Paketordners. Eine Übernahme mit `into` vermeidet den letzten Fall. Ein späterer Aufruf beginnt von vorn. Stoppt die Engine während einer Kopie, entfernt der nächste Aufruf zuerst die halbe Kopie.
+
+Ein Paket darf einen Ordner nur übernehmen, wenn alles Folgende zutrifft:
+
+- Sein Manifest trägt den Ordner unter `legacyDataFolders` ein.
+- Der Ordner ist kein Datenordner der Engine, liegt nicht in einem und enthält keinen, es sei denn, die Engine vermerkt, dass genau dieses Paket dort seine Dateien abgelegt hat: `long-term-memory` für Long-Term Memory, `conversation-call-character-videos` für Conversation Calls, `gallery/quartermaster` für Quartermaster und `gallery/slurp2-media` für Slurp. Das Paket darf auch einen Ordner innerhalb dieses Ordners übernehmen.
+- Unter `capability-package-data` ist es der eigene Ordner des Pakets, `capability-package-data/<package id>`.
+- Kein anderes installiertes Paket trägt den Ordner, einen Ordner darin oder einen Ordner darum herum ein.
+
+Diese Prüfungen ignorieren Groß- und Kleinschreibung, wie Windows und macOS es tun, daher zählt `Gallery/quartermaster` als `gallery/quartermaster`.
+
+Paket-Server laufen als vertrauenswürdiger Code, daher fängt diese Regel Fehler ab. Sie ist keine Sandbox.
+
+<a id="web-routes"></a>
+
+#### Web-Routen
+
+`api.registerRoutes(routes, { prefix })` braucht die Berechtigung `routes` und ein Präfix `/api/<package id>` oder einen Pfad darunter. Die Methode registriert über denselben Code wie `registerPrivilegedRoutes`, daher bekommen ihre Routen dieselben Prüfungen für Anmeldung und Admin-Secret, dieselbe CSRF-Prüfung, dieselben Größenlimits für den Body, dieselben Fehlerantworten, dieselben `runInternalRoute`-Aufrufe und dieselben Neustartregeln. Sie gibt ein Promise auf eine Aufräumfunktion zurück, die die Engine auch aufruft, wenn das Paket stoppt. Jede Route ist ein Objekt:
+
+| Feld | Bedeutung |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH` oder `DELETE`. Eine `GET`-Route beantwortet auch `HEAD`. |
+| `path` | Der Pfad unterhalb des Präfixes, mit `:name`-Parametern. |
+| `bodyLimit` | Der größte Request-Body in Bytes. Ohne Angabe das eigene Limit der Engine. |
+| `handler(request, { params })` | Bekommt einen `Request` und die Parameter des Pfads und gibt eine `Response` oder ein Promise darauf zurück. Das `signal` des Requests bricht ab, wenn der Client verschwindet, bevor die Antwort gesendet ist. |
+
+Der Request-Body ist einer, den die Engine auch auf ihren eigenen Routen annimmt: JSON (als JSON-Text weitergegeben, daher funktionieren `request.json()` und `request.text()`), reiner Text oder Multipart-Formulardaten (`request.formData()`), die gestreamt ankommen und an das Body-Limit gebunden sind. Andere Content-Types bekommen die `415`-Antwort der Engine, bevor der Handler läuft. Eine JSON-Antwort wird komprimiert wie die eigenen Antworten der Engine. Jeder andere Body wird gestreamt, sodass eine große Datei aus einem `ReadableStream` gesendet werden kann. Ein Handler, der einen Fehler wirft, bekommt die Fehlerantwort der Engine.
 
 <a id="compatibility-migration"></a>
 
