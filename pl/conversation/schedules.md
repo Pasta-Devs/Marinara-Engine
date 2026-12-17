@@ -51,7 +51,9 @@ Zanim zaczniesz: włącz **Autonomous Messages**.
 
 Harmonogram należy do postaci i jest używany w każdym czacie Conversation. Wyłączenie **Schedules** w jednym czacie zostawia je wyłączone tylko tam i zachowuje harmonogram.
 
-Automatyczne tygodniowe odnawianie jest wyłączone, chyba że włączysz **Renew weekly** dla tej postaci w oknie **Character Schedule Manager** (menedżer harmonogramów postaci). Otworzysz je przyciskiem kalendarza na dole panelu **Czaty**, na zakładce **ROZM.**, obok pola statusu.
+Każde żądanie harmonogramu używa modelu zadania **Schedules** w **Connections → Jobs**. Dopóki to zadanie nie ma modelu, używa modelu czatu albo Main, gdy żaden czat nie jest otwarty. Model **If it fails** tego zadania odpowiada raz, gdy pierwszy zwróci błąd. Zarówno **Character Schedule Manager** (menedżer harmonogramów postaci), jak i edytor harmonogramu mają listę **Generation model**, która zastępuje zadanie tylko dla tego okna; ten wybór nie jest zapisywany. Odnowienia i inne miejsca, które generują harmonogramy, używają tego zadania.
+
+Automatyczne tygodniowe odnawianie jest wyłączone, chyba że włączysz **Renew weekly** (odnawiaj co tydzień) dla tej postaci w oknie **Character Schedule Manager**. Otworzysz je przyciskiem kalendarza na dole panelu **Chats**, na zakładce **CONVO**, obok pola statusu.
 
 Aplikacja próbuje odnowić harmonogram raz dla każdego czatu przy każdym wczytaniu strony aplikacji. Jeśli się to nie uda, nie próbuje ponownie, dopóki nie wczytasz strony od nowa. Kliknij **Generate**, aby spróbować jeszcze raz.
 
@@ -65,7 +67,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 Tytuł edytora składa się ze słowa **Edit**, imienia postaci i słowa **Schedule**.
 
-Na górze pole **Routine profile** (profil rutyny) pokazuje zwięzłe podsumowanie tygodnia. Kliknij **Generate summary**, aby je utworzyć, albo **Refresh summary**, aby je odświeżyć. Po zmianie harmonogramu pojawia się napis **Summary may be stale**. Lista **Generation model** wybiera model, który pisze harmonogramy.
+Na górze pole **Routine profile** (profil rutyny) pokazuje zwięzłe podsumowanie tygodnia. Kliknij **Generate summary**, aby je utworzyć, albo **Refresh summary**, aby je odświeżyć. Po zmianie harmonogramu pojawia się napis **Summary may be stale**. Lista **Generation model** wybiera model, który pisze harmonogramy. Zaczyna od **Schedules job (→ model)**, czyli modelu zadania **Schedules** w **Connections → Jobs**; wybierz tam inny model, aby użyć go tylko w tym edytorze.
 
 ### Tuning
 
@@ -143,7 +145,7 @@ Otwórz **Schedule AI**, aby model przepisał harmonogram. Wybierz jedną opcję
 4. Kliknij przycisk z nazwą twojego działania, na przykład **Rewrite week**.
 5. Kliknij **Save schedule** (zapisz harmonogram), aby zachować wynik. Do tego czasu jest to tylko szkic (**Unsaved draft**).
 
-Jeśli to nie zadziałało: twój szkic zostaje zachowany. Nieudane wywołanie nie jest ponawiane, więc kliknij przycisk jeszcze raz. Kliknij **Stop** albo zamknij edytor, aby przerwać trwające żądanie. Jeśli edytor pokazuje **Edit generated schedule JSON**, model zwrócił tekst, którego nie dało się odczytać. Popraw tam tekst i kliknij **Apply to draft**.
+Jeśli to nie zadziałało: twój szkic zostaje zachowany. Jeśli wywołanie nadal się nie udaje po użyciu modelu **If it fails**, kliknij przycisk jeszcze raz. Odpowiedź, którą model napisał w złym formacie, nie trafia do modelu **If it fails**. Kliknij **Stop** albo zamknij edytor, aby przerwać trwające żądanie. Jeśli edytor pokazuje **Edit generated schedule JSON**, model zwrócił tekst, którego nie dało się odczytać. Popraw tam tekst i kliknij **Apply to draft**.
 
 ### Bloki dzienne
 
@@ -166,9 +168,9 @@ Kliknij **Export schedule**, aby pobrać szkic jako plik JSON (bloki tygodniowe,
 
 Gdy postać ma status **Offline**, twoja wiadomość zostaje bez odpowiedzi. Wiersz pod nią mówi, kto jest offline, co robi i kiedy według harmonogramu wróci, na przykład "Mira is offline · sleeping · back around 7:00 AM". Zostaje, dopóki nie przyjdzie odpowiedź, także po ponownym wczytaniu czatu.
 
-Kliknij **Get reply now** (odpowiedz teraz), aby postać mimo to odpowiedziała. Odpowiada tak, jakby zajrzała do telefonu.
+Kliknij **Get reply now** (uzyskanie odpowiedzi teraz), aby postać mimo to odpowiedziała. Odpowiada tak, jakby zajrzała do telefonu.
 
-Przy włączonych wiadomościach autonomicznych wiersz dodaje "they'll reply when they're back": postać odpowie wtedy sama, gdy tylko harmonogram ją przywróci. Przy wyłączonych wiadomościach autonomicznych nikt nie odpowiada, dopóki nie klikniesz **Get reply now** albo nie wyślesz kolejnej wiadomości, gdy postać już wróci.
+Przy włączonych wiadomościach autonomicznych wiersz dodaje "they'll reply when they're back": postać odpowie wtedy sama, gdy tylko według harmonogramu wróci. Przy wyłączonych wiadomościach autonomicznych nikt nie odpowiada, dopóki nie klikniesz **Get reply now** albo nie wyślesz kolejnej wiadomości, gdy postać już wróci.
 
 Gdy postać ma status **Busy** lub **Away**, ten sam wiersz mówi, że odpowie, gdy wróci, a **Get reply now** kończy oczekiwanie. Wybranie postaci w oknie wyboru **Trigger Response** (wywołanie odpowiedzi) działa tak samo: odpowiada od razu, nawet gdy jest **Offline**.
 
