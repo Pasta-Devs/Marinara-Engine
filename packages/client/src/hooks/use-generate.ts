@@ -3480,6 +3480,16 @@ export function useGenerate() {
             case "offline": {
               const names = (event as any).characters as string[] | undefined;
               const sceneBusy = (event as any).reason === "scene_busy";
+              // The server marked the unanswered message: this chat shows Get reply now under it in place of the toast,
+              // once the messages are read again (#10980). The toast stays for a chat you are not looking at.
+              const markedUnanswered = !sceneBusy && typeof (event as any).unansweredMessageId === "string";
+              if (markedUnanswered) {
+                if (!isActiveChat()) qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
+                else if (invalidateCurrentMessagesIfSafe()) {
+                  setProcessingRun(agentProcessingRunId, false, params.chatId);
+                  break;
+                }
+              }
               toast(
                 translate(sceneBusy ? "chat.presence.sceneBusyNotice" : "chat.presence.offlineNotice", {
                   names: names?.length ? names.join(", ") : translate("chat.presence.characters"),

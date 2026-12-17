@@ -7,7 +7,7 @@ import {
   type WeekSchedule,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
-import { parseClock } from "../../lib/conversation-presence-status";
+import { formatScheduleClock, parseClock } from "../../lib/conversation-presence-status";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -45,16 +45,8 @@ const STATUS_LABEL_KEYS: Record<ConversationPresenceStatus, string> = {
 
 function formatScheduleTimeRange(value: string, locale: string) {
   const [start, end] = value.split("-");
-  const formatter = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
-  const formatPart = (part?: string) => {
-    const minutes = parseClock(part);
-    if (minutes == null) return part ?? "";
-    const date = new Date();
-    date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-    return formatter.format(date);
-  };
-  const formattedStart = formatPart(start);
-  const formattedEnd = formatPart(end);
+  const formattedStart = formatScheduleClock(start, locale);
+  const formattedEnd = formatScheduleClock(end, locale);
   return formattedStart && formattedEnd ? `${formattedStart} - ${formattedEnd}` : value;
 }
 

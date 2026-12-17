@@ -52,6 +52,9 @@ import type {
   ChatMemoryChunk,
   ChatMemoryRecallExportPayload,
   ChatMemoryRecallImportResult,
+  ConversationPresenceStatus,
+  ConversationStatusOverride,
+  WeekSchedule,
   ChatSummaryEntry,
   GameToolPlanningInfo,
   ConversationNote,
@@ -79,6 +82,28 @@ export const conversationStatusKeys = {
   all: ["conversation-status"] as const,
   detail: (chatId: string) => [...conversationStatusKeys.all, chatId] as const,
 };
+
+export type ConversationStatusEntry = {
+  status: ConversationPresenceStatus;
+  activity: string;
+  schedule?: WeekSchedule;
+  override?: ConversationStatusOverride;
+  lastContact?: string;
+};
+
+/** Each character's live presence in a Conversation, as the presence card and Get reply now's row show it. */
+export function useConversationStatuses(chatId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: conversationStatusKeys.detail(chatId),
+    queryFn: async ({ signal }) =>
+      api.get<{ statuses: Record<string, ConversationStatusEntry>; needsRefresh?: boolean }>(
+        `/conversation/status/${chatId}`,
+        { signal },
+      ),
+    enabled: !!chatId && enabled,
+    refetchInterval: () => (document.hidden ? false : 60_000),
+  });
+}
 
 const RECENT_MESSAGE_CONTENT_EDIT_TTL_MS = 5 * 60 * 1000;
 const MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS = 300;
