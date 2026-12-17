@@ -699,7 +699,7 @@ export const ChatInput = memo(function ChatInput({
         }),
       ...(mode === "roleplay"
         ? {
-            sendPersonaDm: async (input: { characterId: string; message: string; private: boolean }) => {
+            sendPersonaDm: async (input: { characterId?: string; message: string; private: boolean }) => {
               const sent = await api.post<{ chatId: string; created: boolean; replyFor: string | null }>(
                 `/chats/${activeChatId}/persona-dm`,
                 input,

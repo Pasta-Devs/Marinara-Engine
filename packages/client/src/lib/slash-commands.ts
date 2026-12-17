@@ -75,7 +75,7 @@ export interface SlashCommandContext {
    */
   impersonateDraft?: (direction: string) => Promise<boolean> | boolean;
   /** Roleplay: texts a character from the story (/dm, #10937) and asks for their reply. Absent elsewhere. */
-  sendPersonaDm?: (input: { characterId: string; message: string; private: boolean }) => Promise<unknown>;
+  sendPersonaDm?: (input: { characterId?: string; message: string; private: boolean }) => Promise<unknown>;
   /** Insert a message directly into the chat (no LLM) */
   createMessage: (data: {
     role: string;
@@ -914,7 +914,7 @@ const COMMANDS: SlashCommand[] = [
     name: "dm",
     aliases: ["text"],
     description: "Text a character from the story, in the linked chat or with to=private in a 1:1 chat",
-    usage: "/dm [to=private] [name] [message]",
+    usage: "/dm [to=private|to=everyone] [name] [message]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
@@ -922,12 +922,29 @@ const COMMANDS: SlashCommand[] = [
       if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
       let rest = args.trim();
       let isPrivate = false;
-      const target = /^to\s*=\s*["']?(private|linked)["']?(?=\s|$)/iu.exec(rest);
+      // `to=linked` named on purpose: a text with no character name goes to everyone in the linked chat.
+      // `to=everyone` (what the form writes) skips the name lookup, so a text that starts with a name stays a text.
+      let explicitLinked = false;
+      let everyone = false;
+      const target = /^to\s*=\s*["']?(private|linked|everyone)["']?(?=\s|$)/iu.exec(rest);
       if (target) {
-        isPrivate = target[1]!.toLowerCase() === "private";
+        const kind = target[1]!.toLowerCase();
+        isPrivate = kind === "private";
+        explicitLinked = kind !== "private";
+        everyone = kind === "everyone";
         rest = rest.slice(target[0].length).trim();
       }
       if (!rest) return usage();
+      const send = async (input: { characterId?: string; message: string }) => {
+        try {
+          await ctx.sendPersonaDm!({ ...input, private: isPrivate });
+        } catch {
+          // Thrown, not returned: the composer then gives back what you typed, with the error.
+          throw new Error(await translateSlash("chat.slash.dm.failed"));
+        }
+        return { handled: true };
+      };
+      if (everyone) return send({ message: rest });
       const {
         target: who,
         requestedName,
@@ -937,16 +954,12 @@ const COMMANDS: SlashCommand[] = [
         (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
       );
       if (!who?.id) {
+        // Without `to=linked` an unknown name stays an error: a typo must not post to the group.
+        if (explicitLinked) return send({ message: rest });
         return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
       }
       if (!message.trim()) return usage();
-      try {
-        await ctx.sendPersonaDm({ characterId: who.id, message: message.trim(), private: isPrivate });
-      } catch {
-        // Thrown, not returned: the composer then gives back what you typed, with the error.
-        throw new Error(await translateSlash("chat.slash.dm.failed"));
-      }
-      return { handled: true };
+      return send({ characterId: who.id, message: message.trim() });
     },
   },
   {

@@ -27,6 +27,7 @@ import {
   initialComposerFormValues,
   ME,
   meIsNamable,
+  whoHasAnyoneRow,
   REMIND_PRESETS,
   unreachableCharacters,
   type UnreachableReason,
@@ -404,7 +405,7 @@ function ComposerCommandFormDialog({
                         picked: who.multi ? cast.includes(ME) : pickedWho === ME,
                         onPick: () => (who.multi ? toggleCast(ME) : update({ who: ME })),
                       }
-                    : who.anyone
+                    : whoHasAnyoneRow(spec, context)
                       ? {
                           label: t(who.anyoneKeys?.label ?? "chat.input.forms.anyone"),
                           subtitle: t(who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
@@ -598,7 +599,8 @@ function ComposerCommandFormDialog({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4" data-composer-form={spec.command}>
-        {fields.map(renderField)}
+        {/* Everyone has no private form: the Send to chips go while it is picked. */}
+        {fields.filter((name) => !(name === "where" && !pickedWho && whoHasAnyoneRow(spec, context))).map(renderField)}
         <div className="space-y-1">
           {busy ? (
             <p role="status" className="text-xs font-medium text-[var(--foreground)]">

@@ -75,16 +75,20 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 
 ### Text a character from the story
 
-To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, or when that character isn't in the linked chat, the text goes to a private chat with them, which Marinara creates the first time.
+To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, the list also starts with **Everyone in the linked chat**: the text goes in like a normal message and the group answers as usual. When you pick one character and the linked chat has several, the text starts with `@Name`, so only they are pinged. With a linked Conversation, **Send to** lets you choose **Linked chat** or **Private chat**; without one, or when that character isn't in the linked chat, the text goes to a private chat with them, which Marinara creates the first time.
 
 - The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
 - The character answers right away, even if their schedule says they are busy. In a group Conversation, **Individual** mode has only the texted character answer; **Grouped** mode lets whoever would normally speak answer.
 - The Roleplay does not reply. It shows a **You texted** card, and the narrator reads the text on its next turn.
+- Deleting the **You texted** card deletes the text in the chat, and deleting the text deletes the card. The character's reply and the **From** card stay.
 
 ```text
 /dm Raven "Running late, save me the window seat."
 /dm to=private Raven Just between us.
+/dm to=everyone Who wants to come hang out?
 ```
+
+With `to=everyone`, the text goes to everyone in the linked chat, with no character picked.
 
 ### Conversation Notes
 

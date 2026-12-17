@@ -7,6 +7,7 @@ import {
   composerFormFields,
   currentCast,
   currentWho,
+  whoHasAnyoneRow,
   getComposerFormSpec,
   initialComposerFormValues,
   ME,
@@ -960,11 +961,32 @@ async function runTyped(line: string): Promise<FormRun> {
     ["chat.input.forms.errors.dmText"],
   );
   assert.deepEqual(
+    composerFormErrors(dmSpec, initialComposerFormValues(dmSpec, { ...alone, characters: [] }), {
+      ...alone,
+      characters: [],
+    }).map((error) => error.key),
+    ["chat.input.forms.errors.dmText", "chat.input.forms.errors.dmWho"],
+  );
+  // With a linked chat the list also has "Everyone" (who null): it starts on the first character, and picking it
+  // writes `to=everyone` with the text as it is, with no Send to choice.
+  assert.equal(whoHasAnyoneRow(dmSpec, linked), true);
+  assert.equal(whoHasAnyoneRow(dmSpec, alone), false);
+  assert.equal(initialComposerFormValues(dmSpec, linked).who, who.id, "starts on the first character");
+  const everyone = { ...values, who: null, dmPrivate: true, text: ` ${who.name} is late ` };
+  assert.equal(currentWho(dmSpec, null, linked), null);
+  assert.equal(buildComposerCommandLine(dmSpec, everyone, linked), `/dm to=everyone ${who.name} is late`);
+  assert.deepEqual(
+    composerFormErrors(dmSpec, everyone, linked).map((error) => error.key),
+    [],
+  );
+  assert.equal(currentWho(dmSpec, null, alone), who.id, "no Everyone row without a linked chat");
+  assert.deepEqual(
     composerFormErrors(dmSpec, initialComposerFormValues(dmSpec, { ...linked, characters: [] }), {
       ...linked,
       characters: [],
     }).map((error) => error.key),
-    ["chat.input.forms.errors.dmText", "chat.input.forms.errors.dmWho"],
+    ["chat.input.forms.errors.dmText"],
+    "only Everyone to pick: no who error",
   );
 }
 

@@ -324,7 +324,12 @@ import {
   selectPreviousSummaryEntries,
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
-import { PersonaDmError, sendPersonaRoleplayDm } from "../services/generation/roleplay-dm-command-runtime.js";
+import {
+  PersonaDmError,
+  cleanupDeletedPersonaDms,
+  isPersonaDmPairRow,
+  sendPersonaRoleplayDm,
+} from "../services/generation/roleplay-dm-command-runtime.js";
 import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
@@ -2912,8 +2917,13 @@ export async function chatsRoutes(app: FastifyInstance) {
   // The player texts a character from a Roleplay (/dm, #10937). The client asks for the reply afterwards.
   app.post<{ Params: { id: string } }>("/:id/persona-dm", async (req, reply) => {
     const body = (req.body ?? {}) as { characterId?: unknown; message?: unknown; private?: unknown };
-    if (typeof body.characterId !== "string" || !body.characterId) {
-      return reply.status(400).send({ error: "characterId is required" });
+    // No character texts everyone in the linked chat, which has no private form.
+    const characterId = typeof body.characterId === "string" && body.characterId ? body.characterId : null;
+    if (body.characterId != null && characterId === null) {
+      return reply.status(400).send({ error: "characterId must be a character id" });
+    }
+    if (characterId === null && body.private === true) {
+      return reply.status(400).send({ error: "A private text needs a character" });
     }
     if (typeof body.message !== "string" || !body.message.trim()) {
       return reply.status(400).send({ error: "message is required" });
@@ -2926,19 +2936,31 @@ export async function chatsRoutes(app: FastifyInstance) {
       ...parseChatCharacterIdsForDm(chat.characterIds),
       ...(linked?.mode === "conversation" ? parseChatCharacterIdsForDm(linked.characterIds) : []),
     ]);
-    if (!reachable.has(body.characterId)) {
+    if (characterId !== null && !reachable.has(characterId)) {
       return reply.status(400).send({ error: "That character is not in this Roleplay or its linked chat" });
     }
     const charactersStore = createCharactersStorage(app.db);
-    const character = await charactersStore.getById(body.characterId);
-    const characterName = character ? readCharacterNameFromRow(character) : "";
-    if (!characterName) return notFound(reply, "Character not found");
+    const character = characterId !== null ? await charactersStore.getById(characterId) : null;
+    // Everyone: the linked chat is the one named on the card.
+    const characterName =
+      characterId === null
+        ? linked?.mode === "conversation"
+          ? (linked.name?.trim() ?? "")
+          : ""
+        : character
+          ? readCharacterNameFromRow(character)
+          : "";
+    if (!characterName) {
+      return characterId === null
+        ? reply.status(400).send({ error: "This Roleplay has no linked chat" })
+        : notFound(reply, "Character not found");
+    }
     const persona = await resolveChatUserIdentity(charactersStore, chat);
     try {
       return await sendPersonaRoleplayDm({
         chats: storage,
         roleplayChatId: chat.id,
-        characterId: body.characterId,
+        characterId,
         characterName,
         personaName: persona?.name?.trim() || "User",
         personaSnapshot: persona ? personaSnapshotFromIdentity(persona) : null,
@@ -3462,7 +3484,9 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
     const chat = await storage.getById(req.params.chatId);
     // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
-    const isStoryInfluence = getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null;
+    // Persona DM halves go with their partner, so a restored one would be orphaned.
+    const isStoryInfluence =
+      getRoleplayStoryInfluence(parseJsonRecord(message.extra)) !== null || isPersonaDmPairRow(message.extra);
     const sentTargetsByMessage = await collectMessagesSentInfluenceTargets(storage, chat?.mode, [message]);
     // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
     // Run influence cleanup inside the delete callback (after AM's pre-delete read succeeds, before row removal)
@@ -3477,6 +3501,12 @@ export async function chatsRoutes(app: FastifyInstance) {
           sentTargetChatIds: sentTargetsByMessage.get(message.id) ?? [],
         },
       ]);
+      affectedChatIds = [
+        ...new Set([
+          ...affectedChatIds,
+          ...(await cleanupDeletedPersonaDms(storage, req.params.chatId, [{ id: message.id, extra: message.extra }])),
+        ]),
+      ];
       const trashed =
         req.query.trash === "false" || isStoryInfluence || !(await chatUsesMessageTrash(req.params.chatId))
           ? []
@@ -3513,7 +3543,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       sentTargetChatIds: sentTargetsByMessage.get(row.id) ?? [],
     }));
     const storyInfluenceIds = existingRows
-      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null)
+      .filter((row) => getRoleplayStoryInfluence(parseJsonRecord(row.extra)) !== null || isPersonaDmPairRow(row.extra))
       .map((row) => row.id);
     const storyInfluenceIdSet = new Set(storyInfluenceIds);
     const normalIds = ids.filter((id) => !storyInfluenceIdSet.has(id));
@@ -3521,6 +3551,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     let affectedChatIds: string[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, deletedSnapshots);
+      affectedChatIds = [
+        ...new Set([
+          ...affectedChatIds,
+          ...(await cleanupDeletedPersonaDms(storage, req.params.chatId, deletedSnapshots)),
+        ]),
+      ];
       if (storyInfluenceIds.length > 0) {
         await storage.removeMessages(storyInfluenceIds, req.params.chatId);
       }

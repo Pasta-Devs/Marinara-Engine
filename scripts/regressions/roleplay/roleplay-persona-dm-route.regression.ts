@@ -282,7 +282,8 @@ try {
     characterId: null,
     content: "*Rain on the glass.*",
   });
-  const linkedRows = (await chats.listMessages(conversation.id)).length;
+  // Disconnected above, so the send falls back to Raven's existing private chat.
+  const reusedRows = (await chats.listMessages(fresh.chatId as string)).length;
   const failingChats = new Proxy(chats, {
     get(target, key) {
       const value = Reflect.get(target, key);
@@ -306,7 +307,105 @@ try {
     }),
     /disk full/,
   );
-  assert.equal((await chats.listMessages(conversation.id)).length, linkedRows, "no orphan story card");
+  assert.equal((await chats.listMessages(fresh.chatId as string)).length, reusedRows, "no orphan story card");
+
+  // Everyone in the linked chat: no character, the chat's name on the card, nobody in particular answers.
+  const everyoneNoLink = await send({ message: "Anyone around?" });
+  assert.equal(everyoneNoLink.statusCode, 400, "everyone needs a linked chat");
+  await chats.connectChats(roleplay.id, conversation.id);
+  assert.equal((await send({ message: "Just me", private: true })).statusCode, 400, "private needs a character");
+  const everyone = await send({ message: "Anyone free tonight?" });
+  assert.equal(everyone.statusCode, 200, everyone.body);
+  const everyoneResult = everyone.json() as Record<string, unknown>;
+  assert.equal(everyoneResult.chatId, conversation.id);
+  assert.equal(everyoneResult.linked, true);
+  assert.equal(everyoneResult.replyFor, null);
+  const everyoneText = (await chats.listMessages(conversation.id)).find(
+    (row) => row.content === "Anyone free tonight?",
+  );
+  assert.ok(everyoneText, "no @ prefix without a character");
+  assert.equal(readExtra(everyoneText.extra).roleplayDmOrigin.characterId, null);
+  const everyoneCard = (await chats.listMessages(roleplay.id)).at(-1)!;
+  assert.equal(
+    everyoneCard.content,
+    "[Text message from Ylli to Café texts]\nAnyone free tonight?\n[End of text message]",
+  );
+  assert.equal(readExtra(everyoneCard.extra).roleplayPersonaDm.characterId, null);
+  assert.equal(readExtra(everyoneCard.extra).roleplayPersonaDm.characterName, "Café texts");
+
+  // Several characters in the linked chat: "@Name" in front, so the group's mention logic pings just them. The
+  // Roleplay's row keeps the plain text.
+  await chats.update(conversation.id, { characterIds: [raven.id, stranger.id] });
+  assert.equal((await send({ characterId: raven.id, message: "Hey you" })).statusCode, 200);
+  const mentioned = (await chats.listMessages(conversation.id)).find((row) => String(row.content).endsWith("Hey you"));
+  assert.equal(mentioned?.content, "@Raven Hey you");
+  assert.equal(
+    (await chats.listMessages(roleplay.id)).at(-1)!.content,
+    "[Text message from Ylli to Raven]\nHey you\n[End of text message]",
+  );
+
+  // Paired delete: the card and the text go together, from either side, one by one or in bulk.
+  const del = (chatId: string, messageId: string) =>
+    app.inject({ method: "DELETE", url: `/api/chats/${chatId}/messages/${messageId}?trash=false` });
+  const pair = async (message: string) => {
+    await send({ characterId: raven.id, message });
+    const card = (await chats.listMessages(roleplay.id)).at(-1)!;
+    const receipt = readExtra(card.extra).roleplayPersonaDm as { messageId: string };
+    return { cardId: card.id, textId: receipt.messageId };
+  };
+  const ids = async (chatId: string) => (await chats.listMessages(chatId)).map((row) => row.id);
+  const first1 = await pair("One");
+  const gone1 = await del(roleplay.id, first1.cardId);
+  assert.equal(gone1.statusCode, 200, gone1.body);
+  assert.deepEqual((gone1.json() as { affectedChatIds?: string[] }).affectedChatIds, [conversation.id]);
+  assert.ok(!(await ids(conversation.id)).includes(first1.textId), "the text goes with its card");
+  const second = await pair("Two");
+  const gone2 = await del(conversation.id, second.textId);
+  assert.deepEqual((gone2.json() as { affectedChatIds?: string[] }).affectedChatIds, [roleplay.id]);
+  assert.ok(!(await ids(roleplay.id)).includes(second.cardId), "the card goes with its text");
+  const third = await pair("Three");
+  const bulk = await app.inject({
+    method: "POST",
+    url: `/api/chats/${roleplay.id}/messages/bulk-delete`,
+    payload: { messageIds: [third.cardId] },
+  });
+  assert.equal(bulk.statusCode, 200, bulk.body);
+  assert.ok(!(await ids(conversation.id)).includes(third.textId), "bulk delete pairs too");
+  // Raven's replies and "From" story cards stay.
+  assert.ok(
+    (await chats.listMessages(conversation.id)).some((row) => row.role === "system"),
+    "story cards stay",
+  );
+
+  // A branched copy of the Roleplay holds a receipt for the original's text: deleting it leaves that text alone.
+  const original = await pair("Four");
+  const copy = await chats.create({
+    name: "Café RP (copy)",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(copy);
+  const copiedCard = await chats.createMessage({
+    chatId: copy.id,
+    role: "system",
+    characterId: null,
+    content: "[Text message from Ylli to Raven]\nFour\n[End of text message]",
+    extra: {
+      roleplayPersonaDm: {
+        chatId: conversation.id,
+        messageId: original.textId,
+        characterId: raven.id,
+        characterName: "Raven",
+        private: false,
+      },
+    },
+  });
+  assert.ok(copiedCard?.id);
+  assert.equal((await del(copy.id, copiedCard.id)).statusCode, 200);
+  assert.ok((await ids(conversation.id)).includes(original.textId), "the original's text stays");
+  assert.ok((await ids(roleplay.id)).includes(original.cardId), "the original's card stays");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

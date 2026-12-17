@@ -1,5 +1,6 @@
 import {
   formatRoleplayPersonaDmText,
+  getRoleplayPersonaDm,
   normalizeGroupChatMode,
   type RoleplayCommandActivity,
 } from "@marinara-engine/shared";
@@ -134,7 +135,8 @@ async function ensureRoleplayContextCard(
     roleplayChat: ChatRow;
     sourceMessageId: string;
     sourceText: string;
-    targetCharId: string;
+    /** Null for a text to everyone in the linked chat. */
+    targetCharId: string | null;
     dedupePerTarget: boolean;
     /** The source row's `/hide N Name` list: the copy stays hidden from them in the Conversation too. */
     hiddenFromAICharacterIds?: string[];
@@ -193,6 +195,8 @@ async function findOrCreateRoleplayDmChat(
     if (candidate.mode !== "conversation" || candidate.id === args.roleplayChat.id) return false;
     // A DM thread later linked to the Roleplay is the shared chat now, not a private one.
     if (candidate.id === args.linkedChatId) return false;
+    // Linked to any Roleplay (another one too), it generates with that story: not a private thread anymore.
+    if (typeof candidate.connectedChatId === "string" && candidate.connectedChatId) return false;
     const meta = parseExtra(candidate.metadata) as Record<string, unknown>;
     if (meta.dmOriginChatId !== args.roleplayChat.id) return false;
     if (typeof meta.dmTargetCharacterId === "string" && meta.dmTargetCharacterId !== args.targetCharId) return false;
@@ -227,7 +231,8 @@ export class PersonaDmError extends Error {}
 export async function sendPersonaRoleplayDm(args: {
   chats: ChatsStore;
   roleplayChatId: string;
-  characterId: string;
+  /** Null texts everyone in the linked Conversation (no one picked): the group replies as usual. */
+  characterId: string | null;
   characterName: string;
   personaName: string;
   message: string;
@@ -244,9 +249,20 @@ export async function sendPersonaRoleplayDm(args: {
   // goes to the private chat, the same silent fallback as having no link.
   const linkedRow = await linkedConversationOf(args.chats, roleplayChat.id);
   const linkedId = linkedRow?.id ?? null;
-  const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(args.characterId);
+  const characterId = args.characterId;
+  // No character: the text goes to the linked chat for everyone, never to a private chat.
+  if (characterId === null) {
+    if (!linkedRow) throw new PersonaDmError("This Roleplay has no linked chat");
+    if (args.private) throw new PersonaDmError("A private text needs a character");
+  }
+  const linkedCast = linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds) : [];
+  const inLinkedCast = !!linkedRow && (characterId === null || linkedCast.includes(characterId));
   // Checked here, where the text is written, as well as in the route: the cast can change in between.
-  if (!inLinkedCast && !parseChatCharacterIdsForDm(roleplayChat.characterIds).includes(args.characterId)) {
+  if (
+    characterId !== null &&
+    !inLinkedCast &&
+    !parseChatCharacterIdsForDm(roleplayChat.characterIds).includes(characterId)
+  ) {
     throw new PersonaDmError("That character is not in this Roleplay or its linked chat");
   }
   const linkedChat = args.private ? null : linkedRow;
@@ -255,23 +271,23 @@ export async function sendPersonaRoleplayDm(args: {
   if (linkedChat && inLinkedCast) {
     targetChat = linkedChat;
   } else {
+    // Only reached with a character: everyone needs the linked chat, checked above.
     ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
       roleplayChat,
-      targetCharId: args.characterId,
+      targetCharId: characterId!,
       targetName: args.characterName,
       linkedChatId: linkedId,
     }));
   }
 
   const roleplayMessages = await args.chats.listMessages(roleplayChat.id);
-  const storySoFar = [...roleplayMessages]
-    .reverse()
-    .find(
-      (message) =>
-        message.role === "assistant" &&
-        !isMessageHiddenFromAI(message) &&
-        !getMessageHiddenFromAICharacterIds(message).includes(args.characterId),
-    );
+  const storySoFar = [...roleplayMessages].reverse().find(
+    (message) =>
+      message.role === "assistant" &&
+      !isMessageHiddenFromAI(message) &&
+      // To everyone, the card carries the source's hidden list and the prompt filter applies it per character.
+      (characterId === null || !getMessageHiddenFromAICharacterIds(message).includes(characterId)),
+  );
   const storyText =
     storySoFar && typeof storySoFar.id === "string"
       ? stripConversationPromptTimestamps(String(storySoFar.content ?? ""))
@@ -288,7 +304,7 @@ export async function sendPersonaRoleplayDm(args: {
       await args.chats.patchMetadata(targetChat.id, {
         dmOriginChatId: roleplayChat.id,
         dmOriginChatName: roleplayChat.name ?? null,
-        dmTargetCharacterId: args.characterId,
+        dmTargetCharacterId: characterId,
         roleplayDmThread: true,
       });
     }
@@ -298,7 +314,7 @@ export async function sendPersonaRoleplayDm(args: {
         roleplayChat,
         sourceMessageId: storySoFar!.id as string,
         sourceText: storyText,
-        targetCharId: args.characterId,
+        targetCharId: characterId,
         dedupePerTarget: isPrivate,
         hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(storySoFar!),
       });
@@ -308,13 +324,14 @@ export async function sendPersonaRoleplayDm(args: {
       chatId: targetChat.id,
       role: "user",
       characterId: null,
-      content: text,
+      // In a linked chat with several characters, "@Name" is what the group's mention logic reads to ping just them.
+      content: !isPrivate && characterId !== null && linkedCast.length > 1 ? `@${args.characterName} ${text}` : text,
       extra: {
         roleplayDmOrigin: {
           sourceChatId: roleplayChat.id,
           sourceMessageId: typeof storySoFar?.id === "string" ? storySoFar.id : null,
           fromPersona: true,
-          characterId: args.characterId,
+          characterId,
         },
         ...(args.personaSnapshot ? { personaSnapshot: args.personaSnapshot } : {}),
       },
@@ -337,7 +354,7 @@ export async function sendPersonaRoleplayDm(args: {
       roleplayPersonaDm: {
         chatId: targetChat.id,
         messageId: sent.id,
-        characterId: args.characterId,
+        characterId,
         characterName: args.characterName,
         private: isPrivate,
       },
@@ -359,10 +376,53 @@ export async function sendPersonaRoleplayDm(args: {
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
     linked: !isPrivate,
-    replyFor: severalInChat && !individual ? null : args.characterId,
+    replyFor: characterId === null || (severalInChat && !individual) ? null : characterId,
     messageId: sent.id,
     storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,
   };
+}
+
+/** A row that is half of a persona DM pair: the Roleplay's "You texted" card or the text it points at. */
+export function isPersonaDmPairRow(extraValue: unknown): boolean {
+  const extra = parseExtra(extraValue) as Record<string, unknown>;
+  return getRoleplayPersonaDm(extra) !== null || parseExtra(extra.roleplayDmOrigin).fromPersona === true;
+}
+
+/**
+ * Deleting one half of a persona DM (#10937) deletes the other: the "You texted" card in the Roleplay and the text in
+ * the chat it went to. Character replies and "From" story cards stay. Returns the chats that changed.
+ */
+export async function cleanupDeletedPersonaDms(
+  chats: ChatsStore,
+  chatId: string,
+  deleted: Array<{ id: string; extra: unknown }>,
+): Promise<string[]> {
+  const affected = new Set<string>();
+  for (const row of deleted) {
+    const extra = parseExtra(row.extra) as Record<string, unknown>;
+    const receipt = getRoleplayPersonaDm(extra);
+    if (receipt) {
+      const targetRow = (await chats.listMessages(receipt.chatId)).find((message) => message.id === receipt.messageId);
+      const origin = parseExtra(parseExtra(targetRow?.extra).roleplayDmOrigin) as Record<string, unknown>;
+      // A branched copy of the Roleplay points at the original's text: that one is not this chat's to delete.
+      if (targetRow && origin.fromPersona === true && origin.sourceChatId === chatId) {
+        await chats.removeMessage(receipt.messageId);
+        affected.add(receipt.chatId);
+      }
+    }
+    const origin = parseExtra(extra.roleplayDmOrigin) as Record<string, unknown>;
+    if (origin.fromPersona === true && typeof origin.sourceChatId === "string") {
+      const card = (await chats.listMessages(origin.sourceChatId)).find((message) => {
+        const found = getRoleplayPersonaDm(parseExtra(message.extra) as Record<string, unknown>);
+        return found?.messageId === row.id && found.chatId === chatId;
+      });
+      if (typeof card?.id === "string") {
+        await chats.removeMessage(card.id);
+        affected.add(origin.sourceChatId);
+      }
+    }
+  }
+  return [...affected];
 }
 
 async function runRoleplayDmCommand(

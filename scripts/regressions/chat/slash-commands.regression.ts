@@ -180,7 +180,7 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
 
 // /dm texts a character from a Roleplay (#10937): `to=private` first, then the name and the text.
 {
-  const sent: Array<{ characterId: string; message: string; private: boolean }> = [];
+  const sent: Array<{ characterId?: string; message: string; private: boolean }> = [];
   const ctx = {
     chatId: "rp",
     mode: "roleplay",
@@ -209,6 +209,16 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
   assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
+  // Everyone in the linked chat: `to=linked` with no name that matches (a typo alone stays an error, above).
+  await dm("/dm to=linked Who wants to hang out?");
+  await dm("/dm to=linked Raven hi there");
+  await dm("/dm to=everyone Raven is late again");
+  assert.deepEqual(sent.slice(2), [
+    { message: "Who wants to hang out?", private: false },
+    { characterId: "raven", message: "hi there", private: false },
+    { message: "Raven is late again", private: false },
+  ]);
+  assert.equal((await dm("/dm to=linked")).feedback, "chat.slash.dm.usage");
   // A failed send throws, so the composer gives the typed line back.
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;

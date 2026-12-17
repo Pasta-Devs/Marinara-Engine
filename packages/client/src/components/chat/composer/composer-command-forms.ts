@@ -96,6 +96,8 @@ export interface ComposerFormSpec {
     anyone?: boolean;
     /** Shown only when the chat has more than one character; with one, the command takes them on its own. */
     onlyWithSeveral?: boolean;
+    /** Adds the "Anyone" row only in a chat with a linked chat, without picking it first (Text a character: everyone). */
+    anyoneWithLinkedChat?: boolean;
     /** What the "Anyone" row says, when it means something else (Hide: everyone). */
     anyoneKeys?: { label: string; hint: string };
     /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
@@ -304,7 +306,11 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       command: "dm",
       titleKey: "chat.input.menu.commands.dm.label",
       actionKey: `${KEY}.dm.action`,
-      who: { labelKey: `${KEY}.dm.who` },
+      who: {
+        labelKey: `${KEY}.dm.who`,
+        anyoneWithLinkedChat: true,
+        anyoneKeys: { label: `${KEY}.dm.everyone`, hint: `${KEY}.dm.everyoneHint` },
+      },
       where: true,
       text: {
         labelKey: `${KEY}.dm.text`,
@@ -497,6 +503,11 @@ export function currentCast(
   ];
 }
 
+/** Whether the who list has its "Anyone" row (picking it leaves `who` null). */
+export function whoHasAnyoneRow(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
+  return !!spec.who && (!!spec.who.anyone || (!!spec.who.anyoneWithLinkedChat && !!context.hasLinkedChat));
+}
+
 /** The pick a form starts on: the first character its command can name, or no one for "Anyone". */
 function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
   if (!spec.who || spec.who.anyone || spec.who.multi) return null;
@@ -512,7 +523,7 @@ function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): strin
 export function currentWho(spec: ComposerFormSpec, who: string | null, context: ComposerFormContext): string | null {
   if (!spec.who || spec.who.multi) return null;
   if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
-  if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
+  if (who === null) return whoHasAnyoneRow(spec, context) ? null : initialWho(spec, context);
   const reachable =
     context.characters.some((character) => character.id === who) && !unreachableCharacters(spec, context).has(who);
   return reachable ? who : initialWho(spec, context);
@@ -562,7 +573,7 @@ export function composerFormErrors(
   ) {
     errors.push({ field: "who", key: `${KEY}.errors.asWho` });
   }
-  if (spec.command === "dm" && !currentWho(spec, values.who, context)) {
+  if (spec.command === "dm" && !currentWho(spec, values.who, context) && !whoHasAnyoneRow(spec, context)) {
     errors.push({ field: "who", key: `${KEY}.errors.dmWho` });
   }
   if (spec.number && (values.number === null || values.number < 1)) {
@@ -704,6 +715,8 @@ export function buildComposerCommandLine(
       // escaped) to come back as written: "Hello there." stays in quotes.
       return line(name ? quotedName(name) : null, /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text);
     case "dm":
+      // Everyone: `to=everyone` takes the text as it is, so a text that starts with a name isn't read as texting them.
+      if (shownFields.includes("who") && whoHasAnyoneRow(spec, context) && !who) return line("to=everyone", text);
       // Read as /as reads it: a quoted name, then the text, which keeps a quote mark it starts with.
       return line(
         values.dmPrivate && shownFields.includes("where") ? "to=private" : null,
