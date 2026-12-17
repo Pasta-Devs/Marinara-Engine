@@ -1780,6 +1780,26 @@ for (const setup of [
   assert.equal(far.strikes, 0);
   // The ruleset keeps its sprint, but one out of the same three actions buys nothing a walk does not.
   assert.deepEqual(far.standards, [], "no sprint out of the walking budget");
+  // Walking bought out of a budget of its own: the ordinary sprint is paid from the turn's action,
+  // which no walk spends, so it still sprints.
+  {
+    const ownBudget = parsedOrThrow(
+      variant(fiveEText, (doc) => {
+        doc.combat.economy.budgets = [
+          { id: "action", label: "Action", per: "turn", count: 1 },
+          { id: "move", label: "Move", per: "turn", count: 2 },
+          { id: "bonus", label: "Bonus action", per: "turn", count: 1 },
+          { id: "reaction", label: "Reaction", per: "round", count: 1 },
+        ];
+        doc.combat.economy.movementCosts = { budget: "move" };
+        delete doc.combat.contests;
+      }),
+      "a ruleset that prices walking in a budget of its own",
+    );
+    const sprinter = brutesTurn(17, { rules: ownBudget });
+    assert.deepEqual(sprinter.refused, [], "nothing it chose was refused");
+    assert.deepEqual(sprinter.standards, ["dash"], "it sprints with the action no walk spends");
+  }
 
   // Closing in with nothing in reach, the walk that buys fewest actions comes first: one action's
   // worth, not the farthest cell three would buy.

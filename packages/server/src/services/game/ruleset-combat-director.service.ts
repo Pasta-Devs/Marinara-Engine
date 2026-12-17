@@ -11621,7 +11621,12 @@ function walkTowardsTrouble(
   // Where walking is bought out of a budget, the closing walk already reaches as far as that budget
   // pays for: a sprint paid out of the same budget would only buy the same distance again.
   const costBudget = definition.combat && rulesetMovementCostBudget(definition.combat);
-  if (sprint && (!costBudget || (granted && granted.budget !== costBudget))) {
+  const dash =
+    granted ??
+    (sprint && costBudget
+      ? rulesetCombatOptions(definition, fight.encounter, actorId).find((option) => option.id === "standard:dash")
+      : undefined);
+  if (sprint && (!costBudget || (dash && dash.budget !== costBudget))) {
     const sprinted = applyChoice(definition, state, fight, {
       actorId,
       optionId: granted?.id ?? "standard:dash",

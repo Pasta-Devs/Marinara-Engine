@@ -4209,6 +4209,7 @@
   "game.combat.ruleset.amount.fill": "Just enough",
   "game.combat.ruleset.amount.prompt": "How much of {{label}} to spend, up to {{max}}",
   "game.combat.ruleset.amount.spend": "Spend {{count}}",
+  "game.combat.ruleset.board.actionsPip": "{{count}}◆",
   "game.combat.ruleset.board.aimable": "Can be aimed at, catching {{names}}.",
   "game.combat.ruleset.board.aimableEmpty": "Can be aimed at, catching nobody.",
   "game.combat.ruleset.board.aimAcross": "Lay it across",

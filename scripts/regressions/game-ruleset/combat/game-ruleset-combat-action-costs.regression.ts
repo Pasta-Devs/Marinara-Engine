@@ -3401,8 +3401,8 @@ try {
     const walkingIssue =
       'A ruleset whose walking costs an action ("economy.movementCosts") requires schemaVersion 2 and capabilityApi 1.864 or newer';
     assert.equal(gate(863, walkingDocument()), walkingIssue);
-    assert.doesNotMatch(gate(864, walkingDocument()) ?? "", /1\.864/);
-    assert.doesNotMatch(gate(863, walkingDocument({ movementCosts: false })) ?? "", /1\.864/);
+    assert.equal(gate(864, walkingDocument()), null);
+    assert.equal(gate(863, walkingDocument({ movementCosts: false })), null);
 
     // Pricing, turn start and speed changes.
     {
@@ -3674,7 +3674,8 @@ try {
             step.events.map((event) => [event.type, event.type === "refused" ? event.reason : ""]),
             [["refused", "unreachable"]],
           );
-          assert.deepEqual(state, before, "nothing spent");
+          assert.deepEqual(step.state, before, "nothing spent");
+          assert.deepEqual(state, before, "nor in the fight handed in");
         }
 
         // A faster swim does not make walking on dry ground cheaper: walk 25 ft, swim 30 ft, and a land
