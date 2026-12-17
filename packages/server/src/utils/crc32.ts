@@ -1,4 +1,4 @@
-import zlib from "node:zlib";
+import { nativeCrc32 } from "../platform/zlib.js";
 
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -12,10 +12,7 @@ const CRC32_TABLE = (() => {
   return table;
 })();
 
-// Node's zlib.crc32 (native, Node 22.2+) is many times faster than the table loop on big backups. It takes and
-// returns finished values, so convert from and back to the running state.
-const nativeCrc32 = (zlib as { crc32?: (data: Uint8Array, value?: number) => number }).crc32;
-
+// The native CRC-32 takes and returns finished values, so convert from and back to the running state.
 export function updateCrc32State(state: number, chunk: Uint8Array): number {
   if (nativeCrc32) return (nativeCrc32(chunk, (state ^ 0xffffffff) >>> 0) ^ 0xffffffff) >>> 0;
   let crc = state >>> 0;
