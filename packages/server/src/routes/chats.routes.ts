@@ -224,9 +224,13 @@ import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from 
 import {
   embedSummaryDocuments,
   rememberSummaryDocumentEmbeddings,
-  summaryEmbeddingSpaceId,
   summaryEmbeddingTextHash,
 } from "../services/generation/summary-document-embeddings.js";
+import {
+  isSummaryVectorAutosavePending,
+  summaryVectorContext,
+  summaryVectorsEligible,
+} from "../services/generation/summary-vector-autosave.js";
 import {
   loadSummaryEmbeddings,
   pruneSummaryEmbeddings,
@@ -3139,29 +3143,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { ownSearch: !source && isLocalEmbedderAvailable(), model: source?.model ?? null };
   });
 
-  /**
-   * Saved Chat Summary vectors (#10957): the texts semantic retrieval embeds (each enabled entry's content, as
-   * written) and the embedding source a reply of this chat would use, resolved the same way.
-   */
-  async function summaryVectorContext(chat: { id: string; metadata: unknown; connectionId: string | null }) {
-    const texts = [
-      ...new Set(
-        normalizeChatSummaryEntries((await metaWithSummaryEntries(chat)).summaryEntries)
-          .filter((entry) => entry.enabled && entry.content.trim())
-          .map((entry) => entry.content),
-      ),
-    ];
-    const target = { chatMetadata: chat.metadata, connectionId: chat.connectionId };
-    const source = await resolveMemoryRecallEmbeddingSource(app.db, target);
-    const available = source !== null || (await isMemoryRecallVectorizerAvailable(app.db, target));
-    const options = { embeddingSource: source };
-    return { texts, source, options, spaceId: available ? summaryEmbeddingSpaceId(options) : null };
-  }
-
   app.get<{ Params: { id: string } }>("/:id/summaries/vector-status", async (req, reply) => {
     const chat = await storage.getById(req.params.id);
     if (!chat) return notFound(reply, "Chat not found");
-    const { texts, source, spaceId } = await summaryVectorContext(chat);
+    const { texts, source, spaceId } = await summaryVectorContext(app.db, chat);
     const saved = spaceId ? await loadSummaryEmbeddings(app.db, chat.id, spaceId) : new Map();
     return {
       total: texts.length,
@@ -3169,6 +3154,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       available: spaceId !== null,
       model: source?.model ?? null,
       ownSearch: spaceId !== null && !source,
+      pending: isSummaryVectorAutosavePending(chat.id),
     };
   });
 
@@ -3177,15 +3163,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const chat = await storage.getById(req.params.id);
       if (!chat) return notFound(reply, "Chat not found");
-      const chatMeta = parseExtra(chat.metadata);
-      // Only what a reply would embed: Semantic retrieval on, and Advanced Memory not handling summary recall.
-      if (
-        chatMeta.semanticSummaryRetrievalEnabled !== true ||
-        normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
-      ) {
+      // Only what a reply would embed: a Roleplay chat with Semantic retrieval on and Advanced Memory off.
+      if (!summaryVectorsEligible(chat)) {
         return reply.status(409).send({ error: "Semantic retrieval is off for this chat" });
       }
-      const { texts, options, spaceId } = await summaryVectorContext(chat);
+      const { texts, options, spaceId } = await summaryVectorContext(app.db, chat);
       if (!spaceId) return reply.status(409).send({ error: "No embedding model is set up for this chat" });
       const store = { db: app.db, chatId: chat.id };
       try {

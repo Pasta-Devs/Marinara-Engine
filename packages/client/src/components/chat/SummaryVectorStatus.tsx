@@ -15,6 +15,8 @@ interface SummaryVectorStatusResponse {
   available: boolean;
   model: string | null;
   ownSearch: boolean;
+  /** Summaries were just saved and are still being vectorized in the background. */
+  pending: boolean;
 }
 
 /** Under the chat's detail key, so whatever refreshes the chat refreshes the count too. */
@@ -33,6 +35,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
     queryKey: [...summaryVectorsKey(chatId), entriesKey],
     queryFn: () => api.get<SummaryVectorStatusResponse>(`/chats/${chatId}/summaries/vector-status`),
     staleTime: 10_000,
+    refetchInterval: (query) => (query.state.data?.pending ? 2_000 : false),
   });
   const vectorize = useMutation({
     mutationFn: (onlyMissing: boolean) =>
@@ -75,7 +78,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
 
   const missing = data.total - data.vectorized;
   const allVectorized = data.total > 0 && missing === 0;
-  const runningMode = vectorize.isPending ? (vectorize.variables ? "missing" : "all") : null;
+  const runningMode = vectorize.isPending ? (vectorize.variables ? "missing" : "all") : data.pending ? "missing" : null;
   return (
     <div className="space-y-1.5 px-1.5" data-summary-vectors>
       <div className="flex flex-wrap items-center gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -100,7 +103,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
             <button
               type="button"
               onClick={() => vectorize.mutate(true)}
-              disabled={vectorize.isPending}
+              disabled={runningMode !== null}
               className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.98] disabled:opacity-50"
             >
               {runningMode === "missing" ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
@@ -112,7 +115,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
           <button
             type="button"
             onClick={() => vectorize.mutate(false)}
-            disabled={vectorize.isPending}
+            disabled={runningMode !== null}
             className="flex items-center gap-1.5 rounded-xl bg-[var(--secondary)]/70 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--secondary)] active:scale-[0.98] disabled:opacity-50"
           >
             {runningMode === "all" ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}

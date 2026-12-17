@@ -115,6 +115,13 @@ export type MetadataUpdater = (current: MetadataPatch) => MetadataPatch | Promis
 
 const SUMMARY_ENTRIES_KEY = "summaryEntries";
 
+/** Told the chat id after a write changed its summary entries (#10957: vectorize on save). Must not throw or wait. */
+const summaryEntriesListeners = new Set<(chatId: string) => void>();
+export function onSummaryEntriesChanged(listener: (chatId: string) => void): () => void {
+  summaryEntriesListeners.add(listener);
+  return () => summaryEntriesListeners.delete(listener);
+}
+
 /**
  * Remove `summaryEntries` from a metadata object (mutates it). Returns the entries it carried, `null` to clear them,
  * or `undefined` when it carried no key (or `undefined`), which leaves the stored rows alone.
@@ -1954,6 +1961,7 @@ export function createChatsStorage(db: DB) {
             .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
         }
       });
+      for (const listener of summaryEntriesListeners) listener(chatId);
     },
 
     /**

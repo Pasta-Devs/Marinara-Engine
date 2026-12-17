@@ -15,6 +15,8 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { startSummaryVectorAutosave, summaryVectorAutosaveSettled } =
+  await import("../../../packages/server/src/services/generation/summary-vector-autosave.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -166,7 +168,7 @@ try {
   };
   assert.deepEqual(
     await status(),
-    { total: 2, vectorized: 0, available: true, model: "fixture-embed", ownSearch: false },
+    { total: 2, vectorized: 0, available: true, model: "fixture-embed", ownSearch: false, pending: false },
     "enabled summaries with text count, through the chat's own embedding connection",
   );
   const refused = async () =>
@@ -194,6 +196,33 @@ try {
   await vectorize(false);
   assert.equal(providerInputs.splice(0).length, 2, "Re-vectorize all embeds everything again");
   assert.deepEqual((await status()).vectorized, 2);
+
+  // --- Vectorize on save: every summary save queues one background job per chat ---
+  const stopAutosave = startSummaryVectorAutosave(db);
+  try {
+    await setEntries([
+      entry("e1", "Ayla left town."),
+      entry("e2", "Bram came back, limping."),
+      entry("e5", "Cora arrived."),
+    ]);
+    assert.equal((await status()).pending, true, "the count says a save is still being vectorized");
+    await summaryVectorAutosaveSettled(routed.id);
+    assert.equal(providerInputs.splice(0).length, 1, "a save embeds only the new summary");
+    assert.deepEqual(
+      { ...(await status()), pending: false },
+      { total: 3, vectorized: 3, available: true, model: "fixture-embed", ownSearch: false, pending: false },
+    );
+    await setEntries([entry("e1", "Ayla left town."), entry("e5", "Cora arrived, soaked.")]);
+    await summaryVectorAutosaveSettled(routed.id);
+    assert.equal(providerInputs.splice(0).length, 1, "an edit embeds only the edited one");
+    assert.equal(await rowsFor(routed.id), 2, "and drops the vectors of texts that are gone");
+    await chats.patchMetadata(routed.id, { semanticSummaryRetrievalEnabled: false });
+    await setEntries([entry("e1", "Ayla left town."), entry("e6", "Dax waited.")]);
+    await summaryVectorAutosaveSettled(routed.id);
+    assert.equal(providerInputs.length, 0, "nothing is embedded on save while Semantic retrieval is off");
+  } finally {
+    await stopAutosave();
+  }
 
   // --- Deleting the chat takes its vectors along ---
   await chats.remove(chat.id);

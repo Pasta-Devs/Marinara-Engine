@@ -155,12 +155,10 @@ Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps
 - **Older summaries** sets how many of the older ones a reply may recall.
 - **Relevance threshold** drops recalled summaries that match too weakly.
 
-To compare summaries with the conversation, Marinara turns each one into a vector (an embedding). Vectors are saved with the chat, so they survive a restart. Replies make the ones they need on their own: the older summaries they may recall. The newest ones are always sent, so they get a vector once they are older or when you click **Vectorize**. Under the sliders, Chat Summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
+To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, Automatic Summary made it, or a backfill or combine did. Under the sliders, Chat Summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
 
-- **Vectorize N missing** makes the missing vectors now, so the next reply doesn't have to.
+- **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
 - **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
-
-An edited summary needs a new vector. The old one is dropped the next time you vectorize.
 
 ### Deleting messages
 
