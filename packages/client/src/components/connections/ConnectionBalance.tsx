@@ -31,6 +31,7 @@ import { SMALL_ACTION } from "./DeviceDetail";
 import { BrandMark } from "./ProviderIcon";
 import { CompactUsageMeter } from "./SubscriptionUsageWidget";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
+import { Input } from "../ui/Input";
 
 /** The card header word: what is left, or this month's use where the key has no cap. */
 export function balanceWord(balance: ConnectionBalance | null | undefined, t: TFunction, locale?: string) {
@@ -354,7 +355,7 @@ function UsageKeySheet({
     </label>
   );
   const keyField = (
-    <input
+    <Input
       type="password"
       autoComplete="off"
       value={key}
@@ -364,7 +365,7 @@ function UsageKeySheet({
       }}
       placeholder={t("connections.usage.keyPlaceholder")}
       aria-label={t("connections.usage.pasteKey")}
-      className="mari-chrome-field mt-2 h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9"
+      className="mt-2 h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9"
     />
   );
 
@@ -422,13 +423,13 @@ function UsageKeySheet({
                 <span className="mb-1 block text-xs font-semibold text-[var(--foreground)]">
                   {t("connections.balance.linkapiUserId")}
                 </span>
-                <input
+                <Input
                   value={userId}
                   onChange={(event) => setUserId(event.target.value.replace(/\D/g, ""))}
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={20}
-                  className="mari-chrome-field h-11 w-full px-3 text-xs max-sm:text-base md:h-9"
+                  className="h-11 w-full px-3 text-xs max-sm:text-base md:h-9"
                 />
               </label>
             )}

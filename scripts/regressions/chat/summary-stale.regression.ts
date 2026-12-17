@@ -530,7 +530,8 @@ try {
   const keptTitle = await storyEntry(opening.id);
   assert.deepEqual([keptTitle?.title, keptTitle?.editedByHand], ["Opening, my title", true]);
 
-  // An entry from before `hiddenMessageIds` hid its messages without saying so: they are still its own.
+  // Accepted limit: an entry from before hiddenMessageIds with only hidden messages is refused.
+  // A message hidden by hand is never sent to the model.
   await chats.patchMetadata(
     story.id,
     (meta) => ({
@@ -543,10 +544,11 @@ try {
     { withSummaryEntries: true },
   );
   reply = JSON.stringify({ summary: "Opening, legacy.", title: "Opening" });
+  const beforeLegacyHidden = JSON.stringify(await storyEntry(opening.id));
   const legacyHidden = await resummarize(opening.id, true);
-  assert.equal(legacyHidden.statusCode, 200, legacyHidden.body);
-  assert.match(lastPrompt, /Line 3\./u, "a legacy entry's hidden messages are still in the prompt");
-  assert.deepEqual((await storyEntry(opening.id))?.messageIds, lines.slice(2, 4));
+  assert.equal(legacyHidden.statusCode, 400, legacyHidden.body);
+  assert.equal((legacyHidden.json() as { code?: string }).code, "noMessages");
+  assert.equal(JSON.stringify(await storyEntry(opening.id)), beforeLegacyHidden);
 
   // Refused: an entry none of whose messages are left, an entry over 500 messages, a missing entry.
   await chats.patchMetadata(

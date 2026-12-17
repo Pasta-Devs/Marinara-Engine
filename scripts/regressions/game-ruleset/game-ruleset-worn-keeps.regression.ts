@@ -10,16 +10,20 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  of,
+  parsed,
+  refused,
+} from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   liftRulesetFightEffects,
-  parseRulesetDefinition,
   readRulesetLive,
   rulesetCombatant,
   rulesetCombatOptions,
@@ -28,16 +32,12 @@ import {
   rulesetSheetBuildSchema,
   useRulesetItemOutsideFight,
   type RulesetCatalogEntry,
-  type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetLiveState,
   type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-worn-keeps-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("worn-keeps");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -46,8 +46,6 @@ const { createGameStateStorage } = await import("../../../packages/server/src/se
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -87,18 +85,6 @@ try {
     });
     return doc;
   };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
-  };
-  const of = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
-    events.filter((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type);
   const doc = fiveE();
   const definition = parsed(doc);
   const armor = definition.catalogs!.find((catalog) => catalog.id === "kit")!.entries![0]!.item!;
@@ -367,19 +353,6 @@ try {
   {
     const gate =
       "A ruleset with a condition that lasts while the item that put it on is worn (an applied condition's whileItemWorn) requires schemaVersion 2 and capabilityApi 1.664 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(663) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(664) as never, fiveE()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(663) as never, JSON.parse(fiveEText)), gate);
@@ -391,5 +364,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

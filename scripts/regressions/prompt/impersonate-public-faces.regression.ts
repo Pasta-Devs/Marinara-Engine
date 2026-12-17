@@ -4,21 +4,17 @@
 // keeps its full card, and turns that are not impersonated are unchanged. #10252 does the same for the persona on
 // character replies, through a chat's Send Public Face switch.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-impersonate-faces-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("impersonate-faces");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -30,10 +26,8 @@ const { characterDataSchema } = await import("../../../packages/shared/dist/inde
 type Message = { role: string; content: string };
 const prompts: Message[][] = [];
 let outputs: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  prompts.push(JSON.parse(Buffer.concat(chunks).toString()).messages);
+const provider = await startFakeProvider((_request, response, raw) => {
+  prompts.push(JSON.parse(raw).messages);
   const content = outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
   response.writeHead(200, { "content-type": "text/event-stream" });
@@ -68,15 +62,12 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Impersonate fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 32768,
     maxTokensOverride: 256,
   });
@@ -465,8 +456,6 @@ try {
   console.log("Impersonate Public Faces passed: preset, no preset, preview, regenerate, empty face and other turns.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

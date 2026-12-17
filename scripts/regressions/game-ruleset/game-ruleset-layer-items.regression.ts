@@ -31,9 +31,7 @@ import {
   type RulesetDefinition,
   type RulesetMarketDay,
 } from "../../../packages/shared/src/index.js";
-
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const gravewatchText = read("../../../docs/examples/rulesets/gravewatch.json");

@@ -3,10 +3,8 @@
  * the same band. The one-cell path is pinned against the code from before width was supported.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -28,12 +26,10 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { blocksSight } from "../../../../packages/shared/src/features/tactical-combat/math.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-line-width-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("line-width");
 
 try {
   const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
@@ -430,5 +426,5 @@ try {
   }
   console.info("Line width: legacy cells unchanged, wide lines agree in preview and resolution, gated at 1.128.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

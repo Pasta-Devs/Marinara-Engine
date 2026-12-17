@@ -128,16 +128,9 @@ import {
 
 // Moved to services/backup; kept here for the callers that import them from this file.
 export {
-  buildProfileUpdateSet,
-  normalizeProfilePromptPresetRow,
   quarantineProfileApiConnectionRow,
   quarantineProfileConnectionAccountRow,
-  quarantineProfileCustomToolRow,
-  quarantineProfileMariInstructionRow,
-  quarantineProfilePersonalExtensionRow,
-  quarantineProfileThemeRow,
   sanitizeProfileTableRows,
-  withProfileLocalDestinations,
 } from "../services/backup/profile-rows.js";
 export {
   buildBackupRestoreNotes,

@@ -27,6 +27,8 @@ export * from "./utils/readable-json.js";
 export * from "./utils/shuffle-weights.js";
 export * from "./utils/bytes.js";
 export * from "./utils/json-record.js";
+export * from "./utils/trimmed-string.js";
+export * from "./utils/escape-regexp.js";
 export * from "./types/agent.js";
 export * from "./types/game-state.js";
 export * from "./types/combat-encounter.js";

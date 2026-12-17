@@ -5,18 +5,15 @@
 // native `claude` install updates itself, so prefer it when it is at least as
 // new as the bundled build, and read the model list Claude Code caches for the
 // signed-in account instead of relying only on the curated list.
-import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { access, readdir, readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { homedir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { promisify } from "node:util";
+import { delimiter, join } from "node:path";
 import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
+import { readAgentSdkPackageFile, readCommandVersionOutput } from "../../../../platform/claude-code-cli.js";
+import { listFolder, readTextFile } from "../../../../platform/files.js";
+import { homeDirectory } from "../../../../platform/host-machine.js";
 import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
 
-export { compareVersions, type ClaudeCatalogModel } from "./model-catalog.js";
+export { compareVersions } from "./model-catalog.js";
 
 export interface ClaudeCodeInstall {
   path: string;
@@ -28,9 +25,7 @@ const RESOLVE_TTL_MS = 5 * 60_000;
 /** Claude Code version bundled with the installed Agent SDK, from its manifest. */
 function readBundledClaudeCodeVersion(): string | null {
   try {
-    const req = createRequire(import.meta.url);
-    const manifest = join(dirname(req.resolve("@anthropic-ai/claude-agent-sdk")), "manifest.json");
-    const version = (JSON.parse(readFileSync(manifest, "utf8")) as { version?: unknown }).version;
+    const version = (readAgentSdkPackageFile("manifest.json") as { version?: unknown }).version;
     return typeof version === "string" && parseVersion(version) ? version : null;
   } catch {
     return null;
@@ -58,10 +53,7 @@ export const BUNDLED_CLAUDE_CODE_VERSION = readBundledClaudeCodeVersion();
  */
 function detectSdkVersion(): string {
   try {
-    const req = createRequire(import.meta.url);
-    const mainPath = req.resolve("@anthropic-ai/claude-agent-sdk");
-    const pkgPath = join(dirname(mainPath), "package.json");
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: unknown };
+    const pkg = readAgentSdkPackageFile("package.json") as { version?: unknown };
     if (typeof pkg.version === "string" && pkg.version.length > 0) return pkg.version;
   } catch {
     // fall through to "unknown"
@@ -80,13 +72,7 @@ function candidatePaths(env: NodeJS.ProcessEnv, home: string): string[] {
 
 async function probeVersion(path: string): Promise<string | null> {
   try {
-    await access(path);
-    const { stdout } = await promisify(execFile)(path, ["--version"], {
-      timeout: 5_000,
-      killSignal: "SIGKILL",
-      maxBuffer: 64 * 1024,
-    });
-    return parseVersion(stdout)?.join(".") ?? null;
+    return parseVersion(await readCommandVersionOutput(path))?.join(".") ?? null;
   } catch {
     return null;
   }
@@ -94,7 +80,7 @@ async function probeVersion(path: string): Promise<string | null> {
 
 export async function findClaudeCodeInstall(
   bundledVersion: string | null = BUNDLED_CLAUDE_CODE_VERSION,
-  { env = process.env, home = homedir(), probe = probeVersion, platform = process.platform } = {},
+  { env = process.env, home = homeDirectory(), probe = probeVersion, platform = process.platform } = {},
 ): Promise<ClaudeCodeInstall | null> {
   if (!isClaudeSubscriptionInstalledCliEnabled(env.CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI)) return null;
   // The SDK ships no build for Android (Termux), so any host install beats none there.
@@ -130,7 +116,7 @@ export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeEx
   logger.debug(
     "[claude-subscription] Claude Code executable: %s",
     install
-      ? `${install.path.replace(homedir(), "~")} (${install.version})`
+      ? `${install.path.replace(homeDirectory(), "~")} (${install.version})`
       : `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
   );
   return install ? { pathToClaudeCodeExecutable: install.path } : {};
@@ -143,23 +129,25 @@ export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeEx
  */
 export async function readClaudeCodeModelCatalog(
   cliVersion: string | null,
-  { env = process.env, home = homedir() } = {},
+  { env = process.env, home = homeDirectory() } = {},
 ): Promise<ClaudeCatalogModel[]> {
   const configDir = env.CLAUDE_CONFIG_DIR || join(home, ".claude");
   const accountFile = env.CLAUDE_CONFIG_DIR ? join(configDir, ".claude.json") : join(home, ".claude.json");
   try {
-    const account = JSON.parse(await readFile(accountFile, "utf8")) as {
+    const account = JSON.parse(await readTextFile(accountFile)) as {
       oauthAccount?: { organizationUuid?: unknown };
     };
     const org = account.oauthAccount?.organizationUuid;
     // Never mix in a catalog cached for another account on the same host.
     if (typeof org !== "string" || !org) return [];
     const catalogDir = join(configDir, "cache", "model-catalog");
-    const names = (await readdir(catalogDir)).filter((name) => name.startsWith(`${org}-`) && name.endsWith("-cc.json"));
+    const names = (await listFolder(catalogDir)).filter(
+      (name) => name.startsWith(`${org}-`) && name.endsWith("-cc.json"),
+    );
     let newest: { fetchedAt: number; models: unknown[] } | null = null;
     for (const name of names) {
       try {
-        const cache = JSON.parse(await readFile(join(catalogDir, name), "utf8"));
+        const cache = JSON.parse(await readTextFile(join(catalogDir, name)));
         const models = cache?.catalog?.surface === "cc" ? cache.catalog.config?.models : null;
         const fetchedAt = Number(cache?.fetchedAt) || 0;
         if (Array.isArray(models) && (!newest || fetchedAt > newest.fetchedAt)) newest = { fetchedAt, models };

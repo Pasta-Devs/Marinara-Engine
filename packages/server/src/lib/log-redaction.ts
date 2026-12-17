@@ -1,6 +1,9 @@
 // Keeps API keys and sign-in tokens out of the server log. Provider errors, debug request dumps and third-party
 // messages can echo a key back; the log is a plain file people paste into bug reports.
 
+// From config/env-values.ts, not config/runtime-config.ts: runtime-config.ts imports the logger, which imports this file.
+import { isFullInlineMediaLogging } from "../config/env-values.js";
+
 /** Credential fields and headers, redacted at the record root, one level down and under a nested `headers` object. */
 const CREDENTIAL_FIELDS = [
   "authorization",
@@ -87,12 +90,6 @@ export function inlineMediaMarker(mediaType: string, base64: string) {
   const tail = base64.slice(-INLINE_MEDIA_EDGE_LENGTH);
   // ASCII "...", not "…": a Windows console that does not read UTF-8 prints "…" as "ÔÇª".
   return `[${mediaType} base64, ~${formatEncodedSize(base64.length)}: ${head}...${tail}]`;
-}
-
-/** Whether the log keeps inline media whole (`LOG_INLINE_MEDIA=full`). Read per line, so a .env reload applies. */
-// Read from process.env directly: config/runtime-config.ts leads back to the logger, which imports this file.
-export function isFullInlineMediaLogging() {
-  return process.env.LOG_INLINE_MEDIA?.trim().toLowerCase() === "full";
 }
 
 /** Replaces each `data:<type>;base64,<payload>` in free text with its marker. */

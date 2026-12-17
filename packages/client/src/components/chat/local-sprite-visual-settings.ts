@@ -1,6 +1,7 @@
 import type { SpriteCharacterVisualSettings, SpriteSide } from "@marinara-engine/shared";
 import { AVATAR_FRAMINGS, type AvatarFraming } from "../../features/avatars/contract";
 import { normalizeSpritePlacements, type SpritePlacementMap } from "./sprite-placement";
+import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import {
   SPRITE_DISPLAY_OPACITY_MAX,
   SPRITE_DISPLAY_OPACITY_MIN,
@@ -23,10 +24,6 @@ export type LocalSpriteVisualSettings = {
   /** Each 3D avatar's framing, by owner id. */
   avatarFramings?: Record<string, AvatarFraming>;
 };
-
-function canUseLocalStorage(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-}
 
 function clampFiniteNumber(value: unknown, min: number, max: number): number | undefined {
   const numeric = Number(value);
@@ -159,33 +156,17 @@ function normalizeLocalSpriteVisualSettings(raw: unknown): LocalSpriteVisualSett
 }
 
 function readAllLocalSpriteVisualSettings(): Record<string, LocalSpriteVisualSettings> {
-  if (!canUseLocalStorage()) return {};
+  const parsed = readStoredJson(STORAGE_KEY);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
 
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>)
-        .map(([chatId, value]) => {
-          if (!chatId.trim()) return null;
-          return [chatId, normalizeLocalSpriteVisualSettings(value)] as const;
-        })
-        .filter((entry): entry is readonly [string, LocalSpriteVisualSettings] => entry !== null),
-    );
-  } catch {
-    return {};
-  }
-}
-
-function writeAllLocalSpriteVisualSettings(settings: Record<string, LocalSpriteVisualSettings>): void {
-  if (!canUseLocalStorage()) return;
-
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Local sprite layout is a preference cache; storage failures should never block chat.
-  }
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>)
+      .map(([chatId, value]) => {
+        if (!chatId.trim()) return null;
+        return [chatId, normalizeLocalSpriteVisualSettings(value)] as const;
+      })
+      .filter((entry): entry is readonly [string, LocalSpriteVisualSettings] => entry !== null),
+  );
 }
 
 export function loadLocalSpriteVisualSettings(chatId: string | null | undefined): LocalSpriteVisualSettings {
@@ -213,7 +194,7 @@ export function saveLocalSpriteVisualSettings(
   nextAllSettings[chatId] = next;
   const entries = Object.entries(nextAllSettings);
   const trimmedEntries = entries.slice(Math.max(0, entries.length - MAX_CHAT_SETTINGS));
-  writeAllLocalSpriteVisualSettings(Object.fromEntries(trimmedEntries));
+  writeStoredJson(STORAGE_KEY, Object.fromEntries(trimmedEntries));
 
   return next;
 }

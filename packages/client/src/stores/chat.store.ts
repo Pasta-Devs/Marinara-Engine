@@ -13,6 +13,13 @@ import type {
 } from "@marinara-engine/shared";
 import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
+import {
+  readStoredJson,
+  readStoredText,
+  removeStoredValue,
+  writeStoredJson,
+  writeStoredText,
+} from "../lib/stored-settings";
 import { generateClientId } from "../lib/utils";
 import { useAgentStore } from "./agent.store";
 import { useGameStateStore } from "./game-state.store";
@@ -110,35 +117,25 @@ function saveDrafts(m: Map<string, string>) {
 }
 
 function loadPendingSpatialTransitions(): Map<string, PendingSpatialTransitionDraft> {
-  try {
-    const raw = localStorage.getItem(SPATIAL_TRANSITIONS_KEY);
-    if (!raw) return new Map();
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return new Map();
-    return new Map(
-      parsed.filter(
-        (entry): entry is [string, PendingSpatialTransitionDraft] =>
-          Array.isArray(entry) &&
-          typeof entry[0] === "string" &&
-          !!entry[1] &&
-          typeof entry[1] === "object" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
-      ),
-    );
-  } catch {
-    return new Map();
-  }
+  const parsed = readStoredJson(SPATIAL_TRANSITIONS_KEY);
+  if (!Array.isArray(parsed)) return new Map();
+  return new Map(
+    parsed.filter(
+      (entry): entry is [string, PendingSpatialTransitionDraft] =>
+        Array.isArray(entry) &&
+        typeof entry[0] === "string" &&
+        !!entry[1] &&
+        typeof entry[1] === "object" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
+    ),
+  );
 }
 
 function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDraft>) {
-  try {
-    if (m.size === 0) localStorage.removeItem(SPATIAL_TRANSITIONS_KEY);
-    else localStorage.setItem(SPATIAL_TRANSITIONS_KEY, JSON.stringify([...m]));
-  } catch {
-    /* ignore */
-  }
+  if (m.size === 0) removeStoredValue(SPATIAL_TRANSITIONS_KEY);
+  else writeStoredJson(SPATIAL_TRANSITIONS_KEY, [...m]);
 }
 
 /** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
@@ -405,13 +402,7 @@ interface ChatState {
 
 export const useChatStore = create<ChatState>()(
   subscribeWithSelector((set, get) => ({
-    activeChatId: (() => {
-      try {
-        return localStorage.getItem(STORAGE_KEY) || null;
-      } catch {
-        return null;
-      }
-    })(),
+    activeChatId: readStoredText(STORAGE_KEY) || null,
     activeChat: null,
     pendingNewChatSetups: {},
     setPendingNewChatSetup: (chat) =>
@@ -550,12 +541,8 @@ export const useChatStore = create<ChatState>()(
           });
         }
       }
-      try {
-        if (id) localStorage.setItem(STORAGE_KEY, id);
-        else localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        /* ignore */
-      }
+      if (id) writeStoredText(STORAGE_KEY, id);
+      else removeStoredValue(STORAGE_KEY);
     },
     setStreaming: (streaming, chatId) =>
       set((state) => {

@@ -6,7 +6,7 @@
 import type { SceneAnalysis } from "@marinara-engine/shared";
 import { fitMessagesToContext, llmFetch, sanitizeApiError, type ChatMessage } from "../llm/base-provider.js";
 import { sidecarModelService } from "./sidecar-model.service.js";
-import { sidecarProcessService } from "./sidecar-process.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
 import { resolveSidecarRequestModel } from "./sidecar-request-model.js";
 import { isRecord } from "../../utils/large-json.js";
 import { runOnMainModel } from "./main-model-turns.js";

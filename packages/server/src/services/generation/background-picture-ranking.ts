@@ -5,7 +5,6 @@
 // Illustrator is about to paint is then compared with them, so a background whose name shares no word with the
 // place can still be offered to the decision model that looks at it. Backgrounds not embedded yet are embedded in
 // the background, one at a time, and count from the next turn.
-import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -13,6 +12,7 @@ import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
@@ -48,8 +48,8 @@ async function writeKept(store: Kept): Promise<void> {
 function load(space: string): Kept {
   if (kept?.space === space) return kept;
   try {
-    if (lstatSync(VECTORS_FILE, { throwIfNoEntry: false })?.isFile()) {
-      const parsed = JSON.parse(readFileSync(VECTORS_FILE, "utf-8")) as Partial<Kept>;
+    if (linkInfoSync(VECTORS_FILE)?.isFile) {
+      const parsed = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
         return (kept = { space, vectors: parsed.vectors });
       }
@@ -71,8 +71,8 @@ function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<v
   return inFileTurn(async () => {
     let onDisk: Partial<Kept> | null = null;
     try {
-      if (lstatSync(VECTORS_FILE, { throwIfNoEntry: false })?.isFile()) {
-        onDisk = JSON.parse(readFileSync(VECTORS_FILE, "utf-8")) as Partial<Kept>;
+      if (linkInfoSync(VECTORS_FILE)?.isFile) {
+        onDisk = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
       }
     } catch {
       onDisk = null;
@@ -120,8 +120,8 @@ export async function moveBackgroundPictures(renamed: ReadonlyArray<readonly [st
 function backgroundFile(filename: string): { path: string; stamp: string } | null {
   try {
     const path = realPathInAppFolder(BACKGROUNDS_DIR, join(BACKGROUNDS_DIR, filename));
-    const info = statSync(path);
-    return info.isFile() ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
+    const info = fileInfoSync(path);
+    return info.isFile ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
   } catch {
     return null;
   }

@@ -48,6 +48,7 @@ import {
   usePersonaLibrarySource,
   type LibraryCard,
 } from "./card-library-sources";
+import { Button } from "../ui/Button";
 
 const libraryToolbarButtonClass =
   "mari-chrome-control mari-chrome-control--primary h-10 min-h-10 min-w-0 px-3 text-[0.75rem]";
@@ -735,11 +736,11 @@ export function CharacterLibraryView() {
           {!isLoading && hasNextPage && <div ref={loadMoreSentinelRef} aria-hidden className="h-px" />}
           {!isLoading && hasNextPage && (
             <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex justify-center border-t border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--background)]/92 px-4 py-3 backdrop-blur-md md:-mx-6 md:px-6">
-              <button
-                type="button"
+              <Button
                 onClick={source.fetchNextPage}
                 disabled={isFetchingNextPage}
-                className="mari-chrome-control mari-chrome-control--primary px-5 py-2 text-sm"
+                variant="primary"
+                className="px-5 py-2 text-sm"
               >
                 {isFetchingNextPage
                   ? localizeUi("ui.characters.characterlibraryview.loading")
@@ -749,7 +750,7 @@ export function CharacterLibraryView() {
                         value1: cards.length,
                         value2: source.total,
                       })}
-              </button>
+              </Button>
             </div>
           )}
         </section>

@@ -15,23 +15,17 @@ import {
   applySheetCommandTags,
   createRulesetEncounter,
   defaultRulesetSheetBuild,
-  parseRulesetDefinition,
   readRulesetLive,
   rulesetEncounterSummary,
   rulesetItemBook,
   useRulesetItemOutsideFight,
   type GameInventoryStack,
-  type RulesetDefinition,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { parsed } from "../fixtures/ruleset-harness.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const readSource = (path: string) => readFileSync(join(root, path), "utf8");
-const parsed = (document: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(document);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
 const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
 
 // ── Turns taken in the first round ──

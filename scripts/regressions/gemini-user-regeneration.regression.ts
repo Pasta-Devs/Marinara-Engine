@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
 // Regenerating a user message on Gemini (native Google, OpenRouter, NanoGPT) ends the request on the rewrite
 // instruction, through the real route, in merged Roleplay and Conversation groups with Post-Processing on and off.
 // A guided regeneration's guide goes before it: its "do not include a reply from {{user}}" must not be the last thing
 // the model reads, and a Conversation group's reply format is left out, as for impersonation (#7558). Other models
 // keep their requests without the instruction.
-const dir = mkdtempSync(join(tmpdir(), "marinara-gemini-user-regeneration-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("gemini-user-regeneration");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -20,7 +16,7 @@ process.env.LOG_LEVEL = "silent";
 process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { buildUserMessageRegenerationInstruction } =
   await import("../../packages/server/src/routes/generate/generate-route-utils.js");
@@ -32,10 +28,8 @@ const { characterDataSchema, buildGuidedGenerationInstructionMessage } =
   await import("../../packages/shared/dist/index.js");
 
 const bodies: Array<Record<string, any>> = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   bodies.push(body);
   const text = "Rewritten line.";
   if (request.url?.includes(":streamGenerateContent")) {
@@ -58,10 +52,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = provider.origin;
   const characters = createCharactersStorage(db);
   const alice = await characters.create(characterDataSchema.parse({ name: "Alice" }));
   const bob = await characters.create(characterDataSchema.parse({ name: "Bob" }));
@@ -167,8 +158,6 @@ try {
   console.log("Gemini user-message regeneration regression passed.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

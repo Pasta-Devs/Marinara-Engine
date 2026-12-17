@@ -33,6 +33,7 @@ import {
   ttsSourceProfileOf,
   ttsSourceSpeaksOnItsOwn,
   type RoleplaySoundSource,
+  recordOrNull,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { localModels } from "../services/sidecar/local-models.js";
@@ -50,7 +51,6 @@ import {
   openAiHeaders,
   optionalBearerHeaders,
 } from "../services/audio/tts-catalog-headers.js";
-export { ttsCatalogHeaders } from "../services/audio/tts-catalog-headers.js";
 import { openAiVoiceUrl } from "../utils/openai-voice-url.js";
 export { openAiVoiceUrl };
 import { logger, logDebugOverride } from "../lib/logger.js";
@@ -798,7 +798,7 @@ type PocketTtsApiMode = "official" | "openai";
 const pocketTtsApiModeCache = new Map<string, Promise<PocketTtsApiMode>>();
 
 export function resolvePocketTtsApiMode(openApi: unknown): PocketTtsApiMode {
-  const paths = asObject(asObject(openApi)?.["paths"]);
+  const paths = recordOrNull(recordOrNull(openApi)?.["paths"]);
   return paths?.["/tts"] ? "official" : "openai";
 }
 
@@ -866,12 +866,8 @@ function readString(value: unknown) {
   return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
-function asObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
 function readLabels(value: unknown): Record<string, string | number | boolean | null> | null {
-  const obj = asObject(value);
+  const obj = recordOrNull(value);
   if (!obj) return null;
 
   const labels = Object.fromEntries(
@@ -894,7 +890,7 @@ function parseVoiceOption(value: unknown): VoiceOption | null {
     return value.trim() ? { id: value, name: value } : null;
   }
 
-  const obj = asObject(value);
+  const obj = recordOrNull(value);
   if (!obj) return null;
 
   const id =
@@ -924,7 +920,7 @@ function parseVoiceOptions(data: unknown): VoiceOption[] {
   const list = Array.isArray(data)
     ? data
     : (() => {
-        const obj = asObject(data);
+        const obj = recordOrNull(data);
         const voices = obj?.["voices"] ?? obj?.["data"];
         return Array.isArray(voices) ? voices : [];
       })();
@@ -967,8 +963,8 @@ function readProviderErrorDetail(body: string): string {
   try {
     const data = JSON.parse(body) as Record<string, unknown>;
     const directDetail = readString(data.detail);
-    const error = asObject(data.error);
-    const detail = asObject(data.detail);
+    const error = recordOrNull(data.error);
+    const detail = recordOrNull(data.detail);
     const errorMessage = readString(error?.message) ?? readString(error?.status);
     const detailMessage = readString(detail?.message) ?? readString(detail?.status);
     return (
@@ -1126,7 +1122,7 @@ export async function fetchElevenLabsVoiceOptions(
     const data = await res.json();
     voiceOptions.push(...parseVoiceOptions(data));
 
-    const obj = asObject(data);
+    const obj = recordOrNull(data);
     const hasMore = obj?.has_more === true;
     nextPageToken = readString(obj?.next_page_token) ?? null;
     if (!hasMore || !nextPageToken) break;
@@ -1164,7 +1160,7 @@ export function parseElevenLabsModelOptions(data: unknown): ModelOption[] {
   if (!Array.isArray(data)) return [];
 
   return data.flatMap((value) => {
-    const model = asObject(value);
+    const model = recordOrNull(value);
     const id = readString(model?.model_id);
     if (!id || model?.can_do_text_to_speech !== true) return [];
     return [{ id, name: readString(model?.name) ?? id }];

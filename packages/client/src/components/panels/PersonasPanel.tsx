@@ -83,6 +83,7 @@ import {
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button } from "../ui/Button";
 
 type PersonaGroupRow = {
   id: string;
@@ -1424,16 +1425,15 @@ export function PersonasPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void handleMoveSelected()}
               disabled={selectedPersonaIds.size === 0 || parsedGroups.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={localizeUi("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {localizeUi("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => {
             setPendingExportIds(null);

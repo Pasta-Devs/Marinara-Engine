@@ -1,8 +1,6 @@
 /** Reactions for others, at turn start, on a save, and for several fallers (Capability API 1.131). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -24,20 +22,14 @@ import {
 } from "../../../../packages/shared/src/index.js";
 
 import { rulesetCombatEventLine, rulesetCombatNames } from "../../../../packages/client/src/lib/ruleset-combat-log.js";
+import { fiveEText as text, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-reaction-moments-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("reaction-moments");
 const { rulesetWindowTargetOf, rulesetMenu } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const text = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const protection = {
     id: "protection",
     label: "Protection",
@@ -99,11 +91,6 @@ try {
       entries: [protection],
     });
     return doc;
-  };
-  const parsed = (doc: unknown) => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(document());
   const english = JSON.parse(
@@ -569,5 +556,5 @@ try {
     "Reaction moments: Protection, Shield Guardian, Unnerving Mask, Rock Catching and several fallers, gated at 1.131.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

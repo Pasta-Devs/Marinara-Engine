@@ -75,7 +75,7 @@ import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
-import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
+import { sidecarSpeechService } from "../../platform/local-models/sidecar-speech.service.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { getAgentCatalogUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { createPackageDocumentationReader } from "./package-documentation.service.js";

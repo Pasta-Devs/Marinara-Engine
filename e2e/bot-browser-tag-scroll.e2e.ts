@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const tags = Array.from({ length: 120 }, (_, index) => `scroll-tag-${String(index).padStart(3, "0")}`);
 const wyvernTags = tags.map((tag) => tag.replace("scroll-tag", "wyvern-tag"));
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`tag picker preserves selection and scroll after reopening in ${theme} mode`, async ({ page }, info) => {
     await isolateSyncedUISettings(page);
     await seedUIState(page, {

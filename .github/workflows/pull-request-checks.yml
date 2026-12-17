@@ -102,18 +102,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Test dependency update handoff
-        run: pnpm regression:launcher-update
+      # The launcher, security and release regressions run in Regression Checks' node-regressions shards, behind the
+      # complete-node-regressions check, so this job runs none of them. This script is not a regression file, so the
+      # shards do not run it.
+      - name: Check the Windows installer layout
+        run: node scripts/check-windows-installer-layout.mjs
 
-      # Built once for the job: the security regressions and the check lanes below both read shared's built output.
+      # The check lanes below read shared's built output.
       - name: Build shared package
         run: pnpm build:shared
-
-      - name: Run focused security regressions
-        run: pnpm regression:security:run
-
-      - name: Test release tag validation
-        run: pnpm regression:release
 
       - name: Validate pull request gate topology
         run: node scripts/validate-pr-triage.mjs

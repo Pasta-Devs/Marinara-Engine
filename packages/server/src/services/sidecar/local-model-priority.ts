@@ -24,7 +24,7 @@
  * its reply is done, so lorebook decisions made while the prompt is built rank with the
  * before-reply agents and anything that runs after the reply ranks with the trackers.
  */
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { markLlmRequestActivity } from "../llm/base-provider.js";
 
 /** Waiting for a turn is not provider silence: keep the request's inactivity timer from running out. */
@@ -35,7 +35,7 @@ export type LocalModelPriority = "prepare" | "reply" | "turn" | "background";
 const RANK: Record<LocalModelPriority, number> = { prepare: 0, reply: 1, turn: 2, background: 3 };
 
 type PriorityScope = { level: LocalModelPriority };
-const scope = new AsyncLocalStorage<PriorityScope>();
+const scope = createAsyncContext<PriorityScope>();
 
 /** Run `fn` with requests inside it ranked at `level`, unless a request names its own. */
 export function runWithLocalModelPriority<T>(level: LocalModelPriority, fn: () => T): T {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
 import { GoogleProvider } from "../../packages/server/src/services/llm/providers/google.provider.js";
 import { shouldSuppressUnknownModelParameters } from "../../packages/shared/src/constants/model-lists.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const tools = [
   {
@@ -19,9 +19,7 @@ type RequestBody = {
 };
 const requests: Array<{ path: string; body: RequestBody }> = [];
 let rejectTools = false;
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw);
   const path = request.url!;
   requests.push({ path, body });
@@ -75,11 +73,8 @@ const server = createServer(async (request, response) => {
     );
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = server.origin;
   for (const kind of ["openai", "google"] as const) {
     const provider = kind === "google" ? new GoogleProvider(base, "") : new OpenAIProvider(`${base}/v1`, "");
     const models = kind === "google" ? ["uncatalogued-gemini"] : ["uncatalogued-proxy-model", "gpt-5.5-uncatalogued"];
@@ -125,6 +120,6 @@ try {
     }
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Unknown-model provider tools regression passed");

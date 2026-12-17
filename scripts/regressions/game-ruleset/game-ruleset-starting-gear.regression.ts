@@ -11,9 +11,7 @@
  *     party.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -29,10 +27,10 @@ import {
   type RulesetDefinition,
   type RulesetItemBook,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-starting-gear-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-starting-gear");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -43,8 +41,6 @@ const { createGameRulesetsStorage } =
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
 const { readGameStartingGearTaken } =
   await import("../../../packages/server/src/services/game/game-starting-gear.service.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -521,5 +517,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

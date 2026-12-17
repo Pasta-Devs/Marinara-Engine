@@ -55,10 +55,8 @@
  *     number, and the sheet raises and lowers it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -114,18 +112,12 @@ import {
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 import { rulesetCombatRecapLines } from "../../../../packages/client/src/lib/ruleset-combat-bridge.js";
+import { fiveEText as baseText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-condition-values-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-combat-condition-values");
 
 try {
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-  const baseText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const doc = (edit?: (doc: Record<string, any>) => void) => {
     const document = JSON.parse(baseText) as Record<string, any>;
     edit?.(document);
@@ -5523,9 +5515,7 @@ try {
     }
   }
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("combat condition values: parse checks, the 1.860 gate, the number in a fight, kinds and results passed");

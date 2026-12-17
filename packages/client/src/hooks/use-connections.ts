@@ -910,11 +910,6 @@ function useRefusedParameters(
   return enabled ? (data?.parameters ?? null) : null;
 }
 
-/** The editor's Fetch Models button: always asks the provider, and the result replaces the saved list. */
-export function useFetchModels() {
-  return useRefreshConnectionModels();
-}
-
 /** One NanoGPT quota window; counters are null when the lookup was unavailable. */
 export type NanoGptQuotaWindow = {
   used: number | null;

@@ -28,6 +28,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { readStoredText, writeStoredText } from "../../lib/stored-settings";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
@@ -1430,13 +1431,9 @@ function SectionsTab({
   const [dragReady, setDragReady] = useState<number | null>(null); // index of section ready to drag (grip held)
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [editingGroupName, setEditingGroupName] = useState("");
-  const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(lorebookWarningDismissalKey(presetId)) === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(
+    () => readStoredText(lorebookWarningDismissalKey(presetId)) === "true",
+  );
   const markerLabel = (type: MarkerType) => {
     if (type === "id_macro_cards") return localizeUi("ui.presets.sectionstab.idMacroCards");
     if (type === "current_scene_summary") return localizeUi("ui.presets.sectionstab.currentSceneSummary");
@@ -1453,22 +1450,14 @@ function SectionsTab({
   // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
 
   useEffect(() => {
-    try {
-      setLorebookWarningDismissed(localStorage.getItem(lorebookWarningDismissalKey(presetId)) === "true");
-    } catch {
-      setLorebookWarningDismissed(false);
-    }
+    setLorebookWarningDismissed(readStoredText(lorebookWarningDismissalKey(presetId)) === "true");
   }, [presetId]);
 
   // Its Escape is claimed first, so the Chat Settings window or floating editor around it stays open.
   useDismiss(addMenuRef, showAddMenu, () => setShowAddMenu(false));
 
   const dismissLorebookWarning = useCallback(() => {
-    try {
-      localStorage.setItem(lorebookWarningDismissalKey(presetId), "true");
-    } catch {
-      /* Ignore storage failures; the in-memory dismissal still helps this session. */
-    }
+    writeStoredText(lorebookWarningDismissalKey(presetId), "true");
     setLorebookWarningDismissed(true);
   }, [presetId]);
 

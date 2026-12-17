@@ -269,7 +269,7 @@ function MessageMoreActions({
         side="top"
         align={align === "right" ? "end" : "start"}
         gap={7}
-        // Under the popups its rows open (marks, emoji picker: 9999; Popover: 10001), so they cover it.
+        // Under the popups its rows open (marks, emoji picker: 9999; Popover: 10050), so they cover it.
         zIndex={9998}
         role="dialog"
         aria-label={label}

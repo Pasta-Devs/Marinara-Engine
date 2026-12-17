@@ -20,8 +20,6 @@ const RETIRED_CHAT_SUMMARY_AGENT_ID = "chat-summary";
 const DEFAULT_AUTOMATIC_SUMMARY_INTERVAL = 5;
 const MIN_AUTOMATIC_SUMMARY_INTERVAL = 1;
 const MAX_AUTOMATIC_SUMMARY_INTERVAL = 200;
-const MIN_SUMMARY_CONTEXT_SIZE = 5;
-const MAX_SUMMARY_CONTEXT_SIZE = 500;
 
 const ESCAPED_OPEN_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_OPEN\x1f";
 const ESCAPED_CLOSE_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_CLOSE\x1f";
@@ -367,12 +365,6 @@ export function clampRoleplaySummaryInterval(value: unknown): number {
   return Math.max(MIN_AUTOMATIC_SUMMARY_INTERVAL, Math.min(MAX_AUTOMATIC_SUMMARY_INTERVAL, Math.trunc(parsed)));
 }
 
-export function clampRoleplaySummaryContextSize(value: unknown): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return 50;
-  return Math.max(MIN_SUMMARY_CONTEXT_SIZE, Math.min(MAX_SUMMARY_CONTEXT_SIZE, Math.trunc(parsed)));
-}
-
 export function clampRoleplaySummaryMaxTokens(value: unknown): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) return CHAT_SUMMARY_OUTPUT_TOKENS.DEFAULT;
@@ -392,14 +384,6 @@ export function withoutRetiredChatSummaryAgentIds(chatMetadata: Record<string, u
   if (!Array.isArray(chatMetadata.activeAgentIds)) return undefined;
   return chatMetadata.activeAgentIds.filter((agentId): agentId is string => {
     return typeof agentId === "string" && agentId !== RETIRED_CHAT_SUMMARY_AGENT_ID;
-  });
-}
-
-export function resolveChatSummaryPromptFromMetadata(chatMetadata: Record<string, unknown>): string {
-  return resolveChatSummaryPrompt({
-    requestedTemplateId: null,
-    chatMetadata,
-    globalSettingsValue: null,
   });
 }
 
@@ -493,8 +477,4 @@ function resolvePromptFromTemplates(templates: unknown[], selectedId: string): s
     if (prompt) return prompt;
   }
   return null;
-}
-
-export function parseChatSummaryText(rawContent: string): string {
-  return parseChatSummaryResult(rawContent).summary;
 }

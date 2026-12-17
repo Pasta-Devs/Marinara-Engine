@@ -11,10 +11,7 @@
  *     worked-out effect on one of the ruleset's.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -32,10 +29,10 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-classic-items-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-classic-items");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -63,9 +60,7 @@ let replyFinish = "stop";
 let asked = 0;
 const bodies: Array<Record<string, unknown>> = [];
 let prompt = "";
-const provider = createServer(async (req, res) => {
-  let raw = "";
-  for await (const chunk of req) raw += chunk;
+const provider = await startFakeProvider((_req, res, raw) => {
   prompt = JSON.stringify(JSON.parse(raw).messages);
   asked++;
   bodies.push(JSON.parse(raw));
@@ -79,7 +74,6 @@ const provider = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
 
 const db = await getDB();
 const app = Fastify();
@@ -546,12 +540,10 @@ try {
 
   // ── Through the routes ──
   const chats = createChatsStorage(db);
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
   const connection = await createConnectionsStorage(db).create({
     name: "Local encounter fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture-model",
     treatAsLocalEndpoint: true,
   });
@@ -687,7 +679,7 @@ try {
     const thinker = await createConnectionsStorage(db).create({
       name: "Local thinking fixture",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
       model: "fixture-model",
       treatAsLocalEndpoint: true,
     });
@@ -1491,8 +1483,7 @@ try {
   console.info("game ruleset classic items regressions passed.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

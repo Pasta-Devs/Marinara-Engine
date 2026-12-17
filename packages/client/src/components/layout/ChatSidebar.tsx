@@ -141,6 +141,8 @@ import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensi
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { Spinner } from "../ui/Spinner";
+import { Button, IconButton } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 // Opened from a menu only, so it loads on first use instead of weighing on the AppShell chunk.
 const CharacterScheduleManagerModal = lazy(async () => ({
@@ -1253,16 +1255,15 @@ export function ChatSidebar() {
   }, [multiSelectMode]);
 
   const moveSelectedButton = (
-    <button
-      type="button"
+    <Button
       onClick={() => void handleMoveSelected()}
       disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected || applyingProfile}
-      className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+      className="flex-1 px-3 py-2 text-xs"
       title={localizeUi("lorebook.editor.batch.move")}
     >
       <FolderInput size="0.75rem" />
       {localizeUi("lorebook.editor.batch.move")}
-    </button>
+    </Button>
   );
 
   // Opening a chat — the row click and the nested branch rows share one path
@@ -1855,17 +1856,16 @@ export function ChatSidebar() {
           <div className="flex min-w-0 shrink-0 items-center gap-1">
             <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
             {floatAvailable && (
-              <button
-                type="button"
+              <IconButton
                 data-tour="sidebar-float"
                 onClick={() => floatFromSidebar("chats")}
                 aria-pressed="false"
-                aria-label={floatLabel}
-                title={floatLabel}
-                className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+                label={floatLabel}
+                size="small"
+                className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
               >
                 <PictureInPicture2 size="0.875rem" />
-              </button>
+              </IconButton>
             )}
             <button
               onClick={closeSidebarByHand}
@@ -1934,20 +1934,19 @@ export function ChatSidebar() {
             iconClassName="mari-rgb-static-icon"
           />
         </button>
-        <button
-          type="button"
+        <IconButton
           onClick={() => setChatImportExportOpen(true)}
           disabled={isImportingChat}
-          className={cn("mari-chrome-control mari-chrome-control--primary", ACTION_BUTTON_LAYOUT)}
-          title={localizeUi("ui.modals.importExport.chatsTitle")}
-          aria-label={localizeUi("ui.modals.importExport.chatsTitle")}
+          variant="primary"
+          className={ACTION_BUTTON_LAYOUT}
+          label={localizeUi("ui.modals.importExport.chatsTitle")}
         >
           <ActionContent
             icon={ArrowUpDown}
             label={localizeUi("ui.librarytoolbar.importExport")}
             showIcon={chatActionIcons}
           />
-        </button>
+        </IconButton>
       </div>
 
       {/* Search + filters */}
@@ -1958,7 +1957,7 @@ export function ChatSidebar() {
               size="0.8125rem"
               className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             />
-            <input
+            <Input
               type="text"
               placeholder={t(`navigation.chatSidebar.search.${activeTab}`)}
               value={searchQuery}
@@ -1969,7 +1968,7 @@ export function ChatSidebar() {
                   setSearchQuery("");
                 }
               }}
-              className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
+              className="h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
             />
           </div>
           <div className="relative" title={localize("Sort chats")}>
@@ -2004,32 +2003,28 @@ export function ChatSidebar() {
               className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
             />
           </div>
-          <button
-            type="button"
+          <IconButton
             onClick={() => openGlobalSearch(searchQuery.trim())}
-            className="mari-chrome-control mari-chrome-control--small h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
-            title={localizeUi("chatInsights.search.open")}
-            aria-label={localizeUi("chatInsights.search.open")}
+            size="small"
+            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
+            label={localizeUi("chatInsights.search.open")}
           >
             <TextSearch size="0.875rem" />
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
             onClick={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               setChatMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
             }}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--small h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9",
-              multiSelectMode && "mari-chrome-control--selected",
-            )}
-            title={localizeUi("ui.librarytoolbar.moreActions")}
-            aria-label={localizeUi("ui.librarytoolbar.moreActions")}
+            size="small"
+            selected={multiSelectMode}
+            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
+            label={localizeUi("ui.librarytoolbar.moreActions")}
             aria-haspopup="menu"
             aria-expanded={Boolean(chatMoreMenu)}
           >
             <MoreHorizontal size="0.875rem" aria-hidden="true" />
-          </button>
+          </IconButton>
           {chatMoreMenu && (
             <ContextMenu
               x={chatMoreMenu.x}
@@ -2226,22 +2221,21 @@ export function ChatSidebar() {
             profileMode === null ? undefined : (
               <>
                 {moveSelectedButton}
-                <button
+                <Button
                   ref={profileTriggerRef}
-                  type="button"
                   data-bulk-profile-trigger=""
                   aria-haspopup="dialog"
                   aria-expanded={profilePickerOpen}
                   onClick={() => setProfilePickerOpen((open) => !open)}
                   disabled={selectedChatIds.size === 0 || applyingProfile || bulkProfiles.length === 0}
-                  className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                  className="flex-1 px-3 py-2 text-xs"
                   title={localizeUi("chat.settingsProfile.label")}
                 >
                   <SlidersHorizontal size="0.75rem" />
                   {applyingProfile
                     ? localizeUi("ui.layout.chatsidebar.applyingProfile")
                     : localizeUi("chat.settingsProfile.label")}
-                </button>
+                </Button>
               </>
             )
           }
@@ -2883,7 +2877,7 @@ function UserStatusFooter({
             setActivityFocused(false);
           }}
         >
-          <input
+          <Input
             ref={activityInputRef}
             value={userActivity}
             onChange={(event) => setUserActivity(event.target.value)}
@@ -2900,7 +2894,8 @@ function UserStatusFooter({
             maxLength={120}
             placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
             aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
-            className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
+            compact
+            className="min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
           />
           {activityFocused && !open && recentActivitySuggestions.length > 0 && (
             <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
@@ -2911,14 +2906,14 @@ function UserStatusFooter({
                 const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
                 return (
                   <div key={activity} className="mari-recent-status-row relative flex">
-                    <button
-                      type="button"
+                    <Button
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => applyRecentActivity(activity)}
-                      className="mari-chrome-control mari-chrome-control--small w-full px-8! text-xs max-md:px-9!"
+                      size="small"
+                      className="w-full px-8! text-xs max-md:px-9!"
                     >
                       <span className="truncate">{activity}</span>
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       aria-label={removeLabel}
@@ -2941,25 +2936,23 @@ function UserStatusFooter({
             </div>
           )}
         </div>
-        <button
-          type="button"
+        <IconButton
           onClick={openActivityOverview}
-          title={localizeUi("chatInsights.activity.open")}
-          aria-label={localizeUi("chatInsights.activity.open")}
-          className="mari-chrome-control mari-chrome-control--small ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
+          label={localizeUi("chatInsights.activity.open")}
+          size="small"
+          className="ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
         >
           <Activity className="shrink-0" size="1rem" strokeWidth={2.25} />
-        </button>
+        </IconButton>
         {showScheduleManager && (
-          <button
-            type="button"
+          <IconButton
             onClick={onOpenScheduleManager}
-            title={localizeUi("ui.layout.chatsidebar.characterScheduleManager")}
-            aria-label={localizeUi("ui.layout.chatsidebar.characterScheduleManager")}
-            className="mari-chrome-control mari-chrome-control--small ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
+            label={localizeUi("ui.layout.chatsidebar.characterScheduleManager")}
+            size="small"
+            className="ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
           >
             <CalendarClock className="shrink-0" size="1rem" strokeWidth={2.25} />
-          </button>
+          </IconButton>
         )}
       </div>
     </div>

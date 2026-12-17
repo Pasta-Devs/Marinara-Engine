@@ -10,9 +10,6 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applyRulesetCombatChoice,
@@ -26,18 +23,14 @@ import {
   type RulesetCatalogEntry,
   type RulesetCatalogItem,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../../packages/shared/src/index.js";
 import { rulesetOptionLabel } from "../../../../packages/client/src/lib/ruleset-combat-menu.js";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-pact-weapon-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("pact-weapon");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
@@ -102,11 +95,6 @@ try {
     doc.catalogs.push({ id: "features", label: "Features", feeds: ["features"], entries: structuredClone(features) });
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (document: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(document);
@@ -647,5 +635,5 @@ try {
     return step.events.find((one) => one.type === "refused");
   }
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

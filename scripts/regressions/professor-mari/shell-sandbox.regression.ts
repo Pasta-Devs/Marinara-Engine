@@ -19,7 +19,7 @@ import {
   linuxBubblewrapArgs,
   sanitizeWorkspaceShellEnv,
   spawnWorkspaceSandboxedShell,
-} from "../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.js";
+} from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   bashCommandTargetsSensitivePath,
@@ -47,7 +47,7 @@ assert.equal(cleanEnv.MARINARA_SANDBOX_SECRET, undefined);
 assert.equal(cleanEnv.PATH, process.env.PATH);
 
 const sandboxSource = readFileSync(
-  new URL("../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.ts", import.meta.url),
+  new URL("../../../packages/server/src/platform/workspace-shell-sandbox.ts", import.meta.url),
   "utf8",
 );
 const workspaceSource =

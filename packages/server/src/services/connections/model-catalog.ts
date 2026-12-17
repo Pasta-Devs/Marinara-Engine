@@ -8,6 +8,7 @@ import {
   type GenerationParameterKey,
   type ModelCatalogPricing,
   type ModelParameterCapabilities,
+  recordOrNull,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
@@ -34,9 +35,6 @@ export interface CatalogModelMetadata {
   retiresAt?: string;
 }
 
-const record = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-
 function price(value: unknown): number | undefined {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
   // OpenRouter marks variable-price routers with -1: that is "unknown", not a price.
@@ -59,7 +57,7 @@ function date(value: unknown): string | undefined {
  * `input`/`output` per million. A non-USD price is left out rather than shown wrong.
  */
 function readPricing(provider: string, model: Record<string, unknown>): ModelCatalogPricing | undefined {
-  const pricing = record(model.pricing);
+  const pricing = recordOrNull(model.pricing);
   if (!pricing) return undefined;
   if (typeof pricing.currency === "string" && pricing.currency.trim().toUpperCase() !== "USD") return undefined;
   const unit = typeof pricing.unit === "string" ? pricing.unit : "";
@@ -84,8 +82,8 @@ function readPricing(provider: string, model: Record<string, unknown>): ModelCat
 export function readCatalogModelMetadata(provider: string, model: Record<string, unknown>): CatalogModelMetadata {
   const id = typeof model.id === "string" ? model.id : "";
   const pricing = readPricing(provider, model);
-  const architecture = record(model.architecture);
-  const capabilities = record(model.capabilities);
+  const architecture = recordOrNull(model.architecture);
+  const capabilities = recordOrNull(model.capabilities);
   const inputModalities =
     strings(architecture?.input_modalities) ??
     strings(model.input_modalities) ??
@@ -96,15 +94,15 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
     /:free$/i.test(id) || (!!pricing && pricing.prompt === 0 && (pricing.completion ?? 0) === 0) ? true : undefined;
 
   // Anthropic `lifecycle`, Mistral `deprecation`, OpenRouter `expiration_date`, Venice `model_spec.deprecation`.
-  const lifecycle = record(model.lifecycle);
+  const lifecycle = recordOrNull(model.lifecycle);
   const status = String((typeof model.lifecycle === "string" ? model.lifecycle : lifecycle?.status) ?? "");
-  const veniceDeprecation = record(record(model.model_spec)?.deprecation);
+  const veniceDeprecation = recordOrNull(recordOrNull(model.model_spec)?.deprecation);
   const retiresAt =
     date(lifecycle?.retires_at) ??
     date(model.retires_at) ??
     date(model.expiration_date) ??
     date(model.deprecation) ??
-    date(record(model.deprecation)?.date) ??
+    date(recordOrNull(model.deprecation)?.date) ??
     date(veniceDeprecation?.date);
   const deprecated =
     !!retiresAt ||
@@ -181,7 +179,7 @@ function readPositiveInteger(value: unknown): number | undefined {
 }
 
 function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<RemoteModel, "context" | "maxOutput"> {
-  const topProvider = record(model.top_provider);
+  const topProvider = recordOrNull(model.top_provider);
   const context =
     readPositiveInteger(model.context_length) ??
     readPositiveInteger(model.context_window) ??

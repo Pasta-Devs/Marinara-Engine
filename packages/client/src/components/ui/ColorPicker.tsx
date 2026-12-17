@@ -9,6 +9,8 @@ import {
 } from "react";
 import { Crosshair, Palette, Pipette, Sparkles, X, Plus, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { Slider } from "./Slider";
+import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "../panels/settings/SettingControls";
 import {
   hexToHsv,
@@ -909,17 +911,16 @@ export function ColorPicker({
                         {gradientAngle}°
                       </span>
                     </div>
-                    <input
+                    <Slider
                       aria-label={localizeUi("ui.ui.colorpicker.gradientAngle")}
-                      type="range"
                       min={0}
                       max={360}
                       value={gradientAngle}
-                      onChange={(e) => handleAngleChange(parseInt(e.target.value), true)}
+                      onChange={(value) => handleAngleChange(value, true)}
                       onPointerUp={flushPendingChange}
                       onKeyUp={flushPendingChange}
                       onBlur={flushPendingChange}
-                      className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+                      className="h-1.5 w-full cursor-pointer"
                     />
                   </div>
                 </>
@@ -975,12 +976,8 @@ const THEME_COLOR_VARS = [
 ];
 
 function readRecentColors(): string[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) ?? "[]");
-    return Array.isArray(stored) ? stored.filter((color): color is string => typeof color === "string") : [];
-  } catch {
-    return [];
-  }
+  const stored = readStoredJson(RECENT_COLORS_KEY);
+  return Array.isArray(stored) ? stored.filter((color): color is string => typeof color === "string") : [];
 }
 
 /**
@@ -1019,11 +1016,7 @@ export function ColorField({
     const picked = normalizeHexColor(value);
     if (picked && picked !== normalizeHexColor(startValue.current)) {
       const recent = [picked, ...readRecentColors().filter((color) => color !== picked)].slice(0, 8);
-      try {
-        localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(recent));
-      } catch {
-        // Private mode or a full quota: recent colours are a convenience only.
-      }
+      writeStoredJson(RECENT_COLORS_KEY, recent);
     }
     close();
   };

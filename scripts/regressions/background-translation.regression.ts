@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-background-translation-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("background-translation");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -16,7 +12,7 @@ const requireServer = createRequire(new URL("../../packages/server/package.json"
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { messages: messagesTable } = await import("../../packages/server/src/db/schema/chats.js");
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../packages/shared/dist/index.js");
@@ -28,10 +24,8 @@ const chats = createChatsStorage(db);
 let duringTranslation: (() => Promise<unknown>) | undefined;
 let translated = "Zapisane tłumaczenie.";
 const prompts: string[] = [];
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider(async (_req, res, raw) => {
+  const body = JSON.parse(raw);
   if (body.stream) {
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end(
@@ -45,15 +39,12 @@ const provider = createServer(async (req, res) => {
   res.end(JSON.stringify({ choices: [{ message: { content: translated }, finish_reason: "stop" }] }));
 });
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Translation fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     treatAsLocalEndpoint: true,
   });
   const chat = await chats.create({ name: "Translation fixture", mode: "roleplay", characterIds: [] });
@@ -191,9 +182,7 @@ try {
     await app.close();
   }
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }
 console.log("Background translation regression passed.");

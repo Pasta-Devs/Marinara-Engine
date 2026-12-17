@@ -1,7 +1,7 @@
 import {
   getMessageConversationStartCharacterIds,
   isMessageHiddenFromAIForCharacter,
-} from "../../routes/generate/generate-route-utils.js";
+} from "../generation/message-history.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 export interface SceneVideoPromptLimits {

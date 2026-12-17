@@ -20,6 +20,7 @@ import {
   type AppSettingsResponse,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { writeStoredText } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
@@ -152,12 +153,9 @@ function readLocalUpdatedAt(): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** Full or blocked browser storage must not stop the push; the server copy stays the source of truth. */
 function writeLocalUpdatedAt(updatedAt: number): void {
-  try {
-    window.localStorage.setItem(LOCAL_UPDATED_AT_KEY, String(updatedAt));
-  } catch {
-    // Full or blocked browser storage must not stop the push; the server copy stays the source of truth.
-  }
+  writeStoredText(LOCAL_UPDATED_AT_KEY, String(updatedAt));
 }
 
 function hasLocalPersistedUiState(): boolean {

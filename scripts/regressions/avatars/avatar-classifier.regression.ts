@@ -399,7 +399,7 @@ await classifier.setAvatarEmotionModelLoaderForTests(null);
 const { join } = await import("node:path");
 const { existsSync, mkdirSync, truncateSync, writeFileSync } = await import("node:fs");
 const { DATA_DIR } = await import("../../../packages/server/src/utils/data-dir.js");
-const localModel = await import("../../../packages/server/src/services/avatars/classifier/local-emotion-model.js");
+const localModel = await import("../../../packages/server/src/platform/local-models/local-emotion-model.js");
 const modelDir = join(DATA_DIR, "models", "avatar-emotion", localModel.AVATAR_EMOTION_MODEL_REVISION);
 mkdirSync(join(modelDir, "onnx"), { recursive: true });
 for (const [path, size] of [

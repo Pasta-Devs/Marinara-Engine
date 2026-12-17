@@ -11,9 +11,7 @@
  *   - Through the resolver, the record and the Game Master; a packaged ruleset declares 1.824.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -23,22 +21,19 @@ import {
   rollDicePoolCheck,
   rulesetPoolMaxSuccesses,
   serializeResolvedSkillCheckTag,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-hunger-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-hunger");
 
 try {
   const [
     { buildSkillCheckRulesetContext, resolveSkillCheckWithContext, resolveSkillCheckTagsInContent },
     { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
   ] = await Promise.all([
     import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
     import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
   ]);
   const gravewatchText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
@@ -64,11 +59,6 @@ try {
     resolution.hunger = { label: "Hunger", max: 5, text: "The Beast acts on a messy critical or a bestial failure." };
     edit?.(document);
     return document;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refuses = (document: unknown, pattern: RegExp, why: string) => {
     const result = parseRulesetDefinition(document);
@@ -287,7 +277,5 @@ try {
     assert.equal(getCapabilityPackageInstallIssue(manifest(824) as any, doc()), null);
   }
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

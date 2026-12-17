@@ -16,6 +16,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import type { ProfessorMariContextBudget } from "../../lib/professor-mari-context-budget";
 import { ContextBudgetGauge, ContextBudgetIndicator } from "./ContextBudgetIndicator";
 import { ConnectionSwitcherBody, useChatModelPick, useEffectiveChatModel } from "../connections/ConnectionSwitcherBody";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 export function QuickConnectionSwitcher({
   className,
@@ -193,7 +194,7 @@ export function QuickConnectionSwitcher({
               current={chatPick.current}
               onApply={chatPick.apply}
               onDone={close}
-              showLocalModel={chatMode !== "game" && import.meta.env.VITE_MARINARA_LITE !== "true"}
+              showLocalModel={chatMode !== "game" && !IS_LITE_BUILD}
               shuffle={{ active: isRandom, onToggle: handleToggleRandom }}
               followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
               listHeader={

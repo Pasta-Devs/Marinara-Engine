@@ -7,7 +7,11 @@ import {
   type LLMToolDefinition,
   type LLMUsage,
 } from "../llm/base-provider.js";
-import { resolveStoredChatOptions } from "../generation/generation-parameters.js";
+import {
+  mergeCustomParameters,
+  normalizeServiceTier,
+  resolveStoredChatOptions,
+} from "../generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
 import { parseTextualToolCalls, textualCallMarkerIndex } from "../llm/textual-tool-call-parser.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
@@ -29,7 +33,6 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
-import { mergeCustomParameters, normalizeServiceTier } from "../../routes/generate/generate-route-utils.js";
 import { getAttachmentFilename, type PromptAttachment } from "../generation/prompt-attachments.js";
 import {
   DISABLED_IMAGE_CAPTIONING,
@@ -131,7 +134,7 @@ import { isMariReviewVisibleInChat } from "./mari-session.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
-import { getWorkspaceShellSandboxStatus } from "./workspace-shell-sandbox.js";
+import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
@@ -157,13 +160,7 @@ import type { PiRunInput } from "./pi-runtime.js";
 import { quickEditFingerprint, validateQuickEditProposal, QuickEditConflictError } from "./quick-edit-proposal.js";
 import { isRecord } from "../../utils/large-json.js";
 
-export {
-  isWithin,
-  parseDirectMariArgv,
-  prependPathEntry,
-  windowsShellCompatibilityIssue,
-  workspaceMutationTargetForPath,
-} from "./workspace-paths.js";
+export { workspaceMutationTargetForPath } from "../../platform/workspace-paths.js";
 
 type DbConnectionWithKey = typeof apiConnections.$inferSelect & { apiKey: string };
 export type WorkspaceConnection = Pick<

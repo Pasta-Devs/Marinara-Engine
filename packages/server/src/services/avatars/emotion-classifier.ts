@@ -1,8 +1,8 @@
 // Avatar agents: streaming emotion classifier (lane: director)
 // Roleplay's expression source while a reply streams. Two tiers (AVATAR_CLASSIFIER_TIERS):
 //   - keywords: the shared expression keyword list (classifyExpressionKeywords), instant and always there;
-//   - local-model: a small multilingual emotion model (classifier/local-emotion-model.ts), run in a worker thread.
-//     It downloads and loads only through prepareAvatarEmotionModel(), which the classify route calls for a
+//   - local-model: a small multilingual emotion model (platform/local-models/local-emotion-model.ts), run in a worker
+//     thread. It downloads and loads only through prepareAvatarEmotionModel(), which the classify route calls for a
 //     Roleplay chat that has 2D or 3D Avatars turned on; a classify request never downloads or loads anything, it
 //     uses the model only once it is ready. It unloads after ten idle minutes and loads again from disk on the next
 //     prepare. Lite installs, servers without onnxruntime-node's native binding (Termux) and machines with less than
@@ -40,7 +40,7 @@ import {
   removeLocalEmotionModel,
   startLocalEmotionModel,
   type AvatarEmotionModel,
-} from "./classifier/local-emotion-model.js";
+} from "../../platform/local-models/local-emotion-model.js";
 
 export { AVATAR_EMOTION_MODEL_ID };
 

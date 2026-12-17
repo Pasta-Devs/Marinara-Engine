@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
 // Capability API 1.814: a package marks where the stable part of its prompt ends (`cacheBreakpoint`). Since 1.840 a
 // package call follows its connection's prompt caching like any other call: off, nothing is cached and the marks are
@@ -10,9 +8,7 @@ import { join } from "node:path";
 // caches the connection's way. The connection's 1-hour cache wins over the call's `cacheTtl` (1.815), and Claude
 // (Subscription) gets that cache time too. Every connection points at a local stub that records the request bodies and
 // reports cache usage like Anthropic does.
-const dir = mkdtempSync(join(tmpdir(), "marinara-package-prompt-cache-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("package-prompt-cache");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -21,11 +17,9 @@ process.env.LOG_FILE_LEVEL = "silent";
 const requests: Array<{ path: string; body: Record<string, any> }> = [];
 const event = (data: Record<string, unknown>) => `event: ${data.type}\ndata: ${JSON.stringify(data)}\n\n`;
 const sse = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`;
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+const server = await startFakeProvider((request, response, raw) => {
   const path = request.url ?? "";
-  requests.push({ path, body: JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") });
+  requests.push({ path, body: JSON.parse(raw || "{}") });
   response.writeHead(200, { "content-type": "text/event-stream" });
   if (path.endsWith("/messages")) {
     response.end(
@@ -83,8 +77,7 @@ function breakpoints(body: Record<string, any>): string[] {
 
 let db: Awaited<ReturnType<typeof getDB>> | null = null;
 try {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const base = `http://127.0.0.1:${server.port}`;
   db = await getDB();
   const connections = createConnectionsStorage(db);
   const host = createCapabilityLanguageModelHost(db);
@@ -346,7 +339,7 @@ try {
 
   console.log("capability-language-model-prompt-cache regression passed");
 } finally {
-  server.close();
+  await server.close();
   if (db) await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

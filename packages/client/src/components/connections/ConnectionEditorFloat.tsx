@@ -10,6 +10,7 @@ import { Modal } from "../ui/Modal";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
 import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import { IconButton } from "../ui/Button";
 
 // The connection editor's floating window (#10124)
 //
@@ -140,16 +141,15 @@ export function ConnectionEditorFloat({
           onPointerDown={(event) => float.onHeaderPointerDown(event)}
         >
           {titleSlot}
-          <button
-            type="button"
+          <IconButton
             onClick={onClose}
             disabled={closeDisabled}
-            aria-label={localizeUi("ui.layout.panelFloat.close", { panel: title })}
-            title={localizeUi("ui.layout.panelFloat.close", { panel: title })}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 disabled:cursor-wait disabled:opacity-40"
+            label={localizeUi("ui.layout.panelFloat.close", { panel: title })}
+            size="small"
+            className="mari-accent-animated shrink-0 p-1.5 active:scale-90 disabled:cursor-wait disabled:opacity-40"
           >
             <X size="0.875rem" />
-          </button>
+          </IconButton>
         </header>
         <div
           ref={bodyRef}

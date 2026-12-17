@@ -29,6 +29,7 @@ import { resolveAvatarImage } from "../../stage/avatar-stage-logic";
 import { AVATAR_FEELING_LABEL_KEYS, buildPngtuberLayersFromSprites, pngtuberFaceChoices } from "./pngtuber-layers";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { Select } from "../../../../components/ui/Select";
+import { Slider } from "../../../../components/ui/Slider";
 
 /** Labels of the six feelings, shared with the mesh avatar panel. */
 export const AVATAR_EMOTION_LABEL_KEYS: Readonly<Record<AvatarEmotion, string>> = {
@@ -323,18 +324,17 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
                 {Math.round(motion.bounceHeight * 100)}%
               </span>
             </span>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={0.25}
               step={0.01}
               value={motion.bounceHeight}
               disabled={!motion.bounceOnTalk}
-              onChange={(event) => setMotionDraft({ ...motion, bounceHeight: Number(event.target.value) })}
+              onChange={(bounceHeight) => setMotionDraft({ ...motion, bounceHeight })}
               onPointerUp={commitMotion}
               onKeyUp={commitMotion}
               onBlur={commitMotion}
-              className="w-full accent-[var(--primary)]"
+              className="w-full"
             />
           </label>
           <label className="flex flex-col gap-1 p-1.5 text-xs">
@@ -344,17 +344,16 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
                 {t("avatars.pngtuber.seconds", { count: motion.blinkIntervalSeconds })}
               </span>
             </span>
-            <input
-              type="range"
+            <Slider
               min={1}
               max={20}
               step={0.5}
               value={motion.blinkIntervalSeconds}
-              onChange={(event) => setMotionDraft({ ...motion, blinkIntervalSeconds: Number(event.target.value) })}
+              onChange={(blinkIntervalSeconds) => setMotionDraft({ ...motion, blinkIntervalSeconds })}
               onPointerUp={commitMotion}
               onKeyUp={commitMotion}
               onBlur={commitMotion}
-              className="w-full accent-[var(--primary)]"
+              className="w-full"
             />
           </label>
         </fieldset>

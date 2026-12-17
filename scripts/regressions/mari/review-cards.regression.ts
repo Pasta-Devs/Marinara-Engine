@@ -337,12 +337,10 @@ try {
       /if \(run\.endedWithDeferral && run\.heldChanges\.length > 0\) extraUpdate\.mariHeldChanges = run\.heldChanges;/u,
       "a held change is saved on her turn for the card",
     );
-    const chats = source("routes/chats.routes.ts");
-    const deleteRoute = chats.slice(
-      chats.indexOf('app.delete<{ Params: { id: string } }>("/internal/professor-mari/chats/:id"'),
-    );
+    const homeChats = source("services/professor-mari/home-chats.ts");
+    const deleteChat = homeChats.slice(homeChats.indexOf("export async function deleteProfessorMariChat("));
     assert.match(
-      deleteRoute.slice(0, deleteRoute.indexOf("return reply.status(204)")),
+      deleteChat.slice(0, deleteChat.indexOf("\n}\n")),
       /keepReviewsForChat\(target\.id\)/u,
       "deleting a Mari chat keeps its reviews",
     );

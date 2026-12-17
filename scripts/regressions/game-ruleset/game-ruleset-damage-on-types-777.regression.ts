@@ -1,9 +1,7 @@
 /** Damage changes by the blow's damage type, and spent once they add (Capability API 1.792): 5e's oil,
  *  5 more fire damage taken only from a blow that deals fire, and only once. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -19,12 +17,10 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-damage-on-types-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("damage-on-types");
 const { rulesetEffectWorth } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -260,5 +256,5 @@ try {
     "Damage on types (1.792): oil burns only on fire, once; a fire clause and a halved save count; own damage by type with its forecast; spent once; the AI's worth; the gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

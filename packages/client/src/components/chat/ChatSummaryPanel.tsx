@@ -118,6 +118,7 @@ import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 /** Stable empty list, so the vector count's key doesn't change on every render. */
 const EMPTY_SUMMARY_ENTRIES: ChatSummaryEntry[] = [];
@@ -2389,7 +2390,7 @@ export function ChatSummaryPanel({
                   </p>
                 </div>
 
-                {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+                {!IS_LITE_BUILD && (
                   <div className="space-y-1.5 border-t border-[var(--border)]/70 pt-1">
                     <div className={cn(advancedMemoryEnabled && "opacity-70")}>
                       <SummarySettingsToggle

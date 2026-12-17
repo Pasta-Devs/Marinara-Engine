@@ -1,4 +1,4 @@
-import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile } from "@marinara-engine/shared";
+import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile, escapeRegExp } from "@marinara-engine/shared";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -46,20 +46,6 @@ export const WHISPER_ONLY_PLACEHOLDER = "[Private whisper]";
  */
 const PLACEHOLDER = /\uE000(\d+)[\uE001\uE002]/g;
 const KEPT_TEXT_END = "\uE001";
-
-export function isStandaloneCharacterProfileBlock(content: string, characterName: string): boolean {
-  const trimmed = content.trim();
-  if (!trimmed) return false;
-  const xmlTag = nameToXmlTag(characterName);
-  if (
-    (trimmed.startsWith(`<${xmlTag}>`) && trimmed.endsWith(`</${xmlTag}>`)) ||
-    (trimmed.startsWith(`<${characterName}>`) && trimmed.endsWith(`</${characterName}>`))
-  ) {
-    return true;
-  }
-  const escaped = characterName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^#{1,6}\\s+${escaped}\\s*$`, "m").test(trimmed);
-}
 
 function nameToMarkdownHeadingForMatch(name: string): string {
   return normalizeTextForMatch(name)
@@ -752,8 +738,4 @@ export function scopeIndividualGroupMessagesForTarget(
   reassignHistoryLastMessageWrapper(nonEmpty, messages);
   pruneEmptyPromptWrappers(nonEmpty);
   return nonEmpty;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

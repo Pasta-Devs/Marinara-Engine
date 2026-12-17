@@ -654,7 +654,7 @@ try {
   // A deliberate test can wait for reasoning even when live pre-reply decisions
   // are deferred. Inspecting stays passive and never changes that preference.
   const { utilitySidecarService } =
-    await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+    await import("../../../packages/server/src/platform/local-models/utility-sidecar.service.js");
   const originalUtilityStatus = utilitySidecarService.getStatus;
   const originalUtilityConfig = utilitySidecarService.getConfig;
   const utilityStatus = utilitySidecarService.getStatus();

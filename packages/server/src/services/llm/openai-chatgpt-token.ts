@@ -1,7 +1,12 @@
 // What a Codex ChatGPT login says, read without Node: the token claims, when the token needs a refresh, the account
 // it belongs to, the request headers and the model catalog. openai-chatgpt-auth.ts reads, refreshes and saves the
 // login file.
-import { APP_VERSION, base64ToBytes } from "@marinara-engine/shared";
+import {
+  APP_VERSION,
+  base64ToBytes,
+  recordOrNull as asRecord,
+  trimmedStringOrNull as stringValue,
+} from "@marinara-engine/shared";
 
 const TOKEN_REFRESH_INTERVAL_DAYS = 8;
 const EXPIRY_REFRESH_SKEW_SECONDS = 60;
@@ -31,13 +36,7 @@ export type OpenAIChatGPTAuth = {
   refreshed: boolean;
 };
 
-export function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
-}
-
-export function stringValue(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
+export { asRecord, stringValue };
 
 function boolValue(value: unknown): boolean {
   return value === true || value === "true";

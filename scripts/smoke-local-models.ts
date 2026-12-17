@@ -18,7 +18,7 @@ if (mode !== "online") {
 }
 const { localEmbed, isLocalEmbedderAvailable } = await import("../packages/server/src/services/local-embedder.js");
 const { sidecarSpeechService: speech } =
-  await import("../packages/server/src/services/sidecar/sidecar-speech.service.js");
+  await import("../packages/server/src/platform/local-models/sidecar-speech.service.js");
 
 if (mode === "lite") {
   assert.equal(isLocalEmbedderAvailable(), false);

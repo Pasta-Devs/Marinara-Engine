@@ -24,6 +24,7 @@ import {
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
 import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 const useChatSettingsSectionRegistry = create<{
   sections: ChatSettingsFindSection[];
@@ -267,8 +268,6 @@ const CHIP_CLASS = "mari-chrome-control inline-flex max-w-full items-center roun
 const CHIP_ICON_BUTTON_CLASS =
   "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:opacity-30 max-md:h-9 max-md:w-9";
 
-const LITE = import.meta.env.VITE_MARINARA_LITE === "true";
-
 /** The search field and, under it, the sections pinned to Quick Access. */
 export function ChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   const { t } = useTranslation();
@@ -284,7 +283,8 @@ export function ChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   const searching = query.trim() !== "";
 
   const results = useMemo(
-    () => (searching ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: LITE }) : []),
+    () =>
+      searching ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: IS_LITE_BUILD }) : [],
     [mode, query, searching, sections, t],
   );
   // Only the pinned sections this chat shows, in the pinned order.

@@ -4,9 +4,6 @@
  * cell as near that is not bunched up. Ruleset-neutral: any area with damage, whatever it is.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   createRulesetEncounter,
@@ -22,9 +19,8 @@ import {
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-spread-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("spread");
 const { rulesetClosingMove } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -163,5 +159,5 @@ try {
     "Spread under a blast: a walk closes in as near, out of the blast's size of a friend; a beast or a mindless thing does not think to, a cunning one only sometimes; the spacing holds on the walk.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
