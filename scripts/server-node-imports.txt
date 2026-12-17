@@ -136,7 +136,6 @@ packages/server/src/routes/game-tile-packs.routes.ts
 packages/server/src/routes/game.routes.ts
 packages/server/src/routes/generate.routes.ts
 packages/server/src/routes/generate/generate-route-utils.ts
-packages/server/src/routes/generate/retry-agents-route.ts
 packages/server/src/routes/global-gallery.routes.ts
 packages/server/src/routes/import.routes.ts
 packages/server/src/routes/knowledge-sources.routes.ts
@@ -172,6 +171,7 @@ packages/server/src/services/game/game-data-edit.service.ts
 packages/server/src/services/game/native-game-assets.ts
 packages/server/src/services/game/ruleset-sheet-turn.service.ts
 packages/server/src/services/game/sprite.service.ts
+packages/server/src/services/generation/agent-retry/retry-agent-context.ts
 packages/server/src/services/generation/background-agent-candidates.ts
 packages/server/src/services/generation/illustrator-background-reuse.ts
 packages/server/src/services/image/avatar-file-lifecycle.ts

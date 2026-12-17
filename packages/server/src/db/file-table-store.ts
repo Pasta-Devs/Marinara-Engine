@@ -213,7 +213,7 @@ export type FileNativeStoreController = {
    * Registered tables persist exactly like the Engine's own — they flush, they
    * appear in the snapshot manifest, and a full data-directory backup captures
    * them. They are deliberately NOT part of profile export/import; see the note
-   * beside profileTableObjects in backup.routes.ts for why.
+   * beside profileTableObjects in services/backup/profile-rows.ts for why.
    *
    * KNOWN CONSTRAINT — the registries are PROCESS-GLOBAL, not per store. A name
    * registered here stays in tableMetasByName/FILE_BACKED_TABLES for the life of

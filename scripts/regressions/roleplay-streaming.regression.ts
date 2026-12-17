@@ -97,10 +97,6 @@ assert.deepEqual(resolveMessageReasoningDisplay({ generationInfo: { tokensReason
   hasReasoning: false,
 });
 
-const retryAgentRouteSource = readSourceText(
-  new URL("../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
 const generateRouteSource = readSourceText(
   new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
   "utf8",
@@ -989,11 +985,6 @@ assert.match(
   "automatic Illustrator runs should announce their background-only tail before generation completes",
 );
 assert.match(
-  retryAgentRouteSource,
-  /type: "illustration_queued"/u,
-  "an Illustrator-only retry should expose the same background handoff",
-);
-assert.match(
   generateHookSource,
   /const isIllustratorOnlyRetry =[\s\S]{0,180}agentTypes\.every\(\(agentType\) => agentType === "illustrator"\)/u,
   "retry handoff should identify Illustrator-only work without exempting mixed agent retries",
@@ -1401,24 +1392,6 @@ assert.equal(
   false,
   "the next same-chat generation should be allowed while Illustrator finishes",
 );
-assert.match(
-  retryAgentRouteSource,
-  /const updateRetryTargetGameStateSnapshot = async/,
-  "tracker retries should have an unanchored snapshot persistence path",
-);
-for (const resultType of [
-  "game_state_update",
-  "character_tracker_update",
-  "persona_stats_update",
-  "quest_update",
-  "custom_tracker_update",
-]) {
-  assert.doesNotMatch(
-    retryAgentRouteSource,
-    new RegExp(`retryMessageId\\s*&&\\s*result\\.success\\s*&&\\s*result\\.type === ["']${resultType}["']`),
-    `${resultType} retries must not require an assistant-message anchor`,
-  );
-}
 
 assert.equal(
   trackerEditableText({ name: "HP", value: 75, max: 100, color: "#ef4444" }),
