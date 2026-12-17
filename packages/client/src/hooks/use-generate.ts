@@ -3366,7 +3366,11 @@ export function useGenerate() {
                     qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
                   }
                 }
-              } else if (actionData.action === "influence_sent" || actionData.action === "influence_removed") {
+              } else if (
+                actionData.action === "influence_sent" ||
+                actionData.action === "influence_removed" ||
+                actionData.action === "dm_reply_posted"
+              ) {
                 // Now if the stream allows it (a video can keep it open), and again when it closes.
                 linkedChatRecordsChanged = true;
                 invalidateCurrentMessagesIfSafe();

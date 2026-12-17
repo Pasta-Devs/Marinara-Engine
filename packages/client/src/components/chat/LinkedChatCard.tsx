@@ -125,7 +125,7 @@ export function LinkedChatNote({
   title: string;
   text: string;
   chatId: string | null;
-  kind: "from-roleplay" | "passed-to" | "from-texts" | "you-texted" | "texted-from-roleplay";
+  kind: "from-roleplay" | "passed-to" | "from-texts" | "you-texted" | "texted-back" | "texted-from-roleplay";
   /** Before the icon, such as the multi-select checkbox. */
   leading?: ReactNode;
   /** Trailing action placed beside Open chat in the header row (e.g. delete). */

@@ -456,6 +456,77 @@ export type CharacterCommand =
 // otherwise an escape-heavy value can trigger catastrophic backtracking.
 const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
 
+const INFLUENCE_OPEN_TAG = "<influence>";
+const INFLUENCE_CLOSE_TAG = "</influence>";
+const INFLUENCE_OPEN_BRACKET = "[influence:";
+
+/**
+ * Where `needle` (lowercase ASCII) next starts in `text` at or after `from`, ignoring ASCII case, or -1. The offsets are
+ * the text's own: lowercasing the whole text first would shift them past a character such as "İ".
+ */
+function indexOfAsciiCaseless(text: string, needle: string, from: number): number {
+  outer: for (let index = Math.max(0, from); index + needle.length <= text.length; index++) {
+    for (let offset = 0; offset < needle.length; offset++) {
+      let code = text.charCodeAt(index + offset);
+      if (code >= 65 && code <= 90) code += 32;
+      if (code !== needle.charCodeAt(offset)) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+/**
+ * A reply's text without its influence commands, read as the parser reads them: `<influence>…</influence>` and
+ * `[influence: …]`, where a quoted value may hold a `]`. No backtracking regex, since it runs on model output (#10961):
+ * each search goes on from where the last one ended. A command that never closes stays as written, and the search goes
+ * on past it for the complete ones after it.
+ * ponytail: a bracket command ends at the next command's opener even inside its quotes, which keeps the scan linear; a
+ * quoted value that holds a whole "<influence>" or "[influence:" is left in place (the parser would take it).
+ */
+export function stripInfluenceCommands(text: string): string {
+  let out = "";
+  let at = 0;
+  let tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, 0);
+  let bracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, 0);
+  // The next closing tag at or after the current one; -2 until looked up, -1 once there is none left.
+  let close = -2;
+  while (tag >= 0 || bracket >= 0) {
+    const isTag = tag >= 0 && (bracket < 0 || tag < bracket);
+    const start = isTag ? tag : bracket;
+    let end = -1;
+    let nextBracket = -1;
+    if (isTag) {
+      if (close === -2 || (close >= 0 && close < start)) close = indexOfAsciiCaseless(text, INFLUENCE_CLOSE_TAG, start);
+      if (close >= 0) end = close + INFLUENCE_CLOSE_TAG.length;
+      // No closing tag anywhere after it: no later tag closes either.
+      else tag = -1;
+    } else {
+      nextBracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, start + 1);
+      const limit = Math.min(tag >= 0 ? tag : text.length, nextBracket >= 0 ? nextBracket : text.length);
+      let quoted = false;
+      for (let index = start + INFLUENCE_OPEN_BRACKET.length; index < limit; index++) {
+        const char = text[index];
+        if (quoted && char === "\\") index++;
+        else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === "]") {
+          end = index + 1;
+          break;
+        }
+      }
+      if (end < 0) bracket = nextBracket;
+    }
+    if (end < 0) continue;
+    out += text.slice(at, start);
+    at = end;
+    if (tag >= 0 && tag < end) tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, end);
+    if (bracket >= 0 && bracket < end) {
+      bracket = nextBracket >= end ? nextBracket : indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, end);
+    }
+  }
+  return out + text.slice(at);
+}
+
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CROSS_POST_RE = /\[cross_post:\s*target="([^"]+)"\]/gi;
