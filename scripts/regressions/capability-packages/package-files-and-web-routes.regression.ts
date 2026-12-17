@@ -34,6 +34,8 @@ const { capabilityPackageManifestSchema } =
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.js");
 const { createCapabilityPackageFiles } =
   await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
+const { createCapabilityMedia } =
+  await import("../../../packages/server/src/services/capability-packages/capability-media.service.js");
 const { registerCapabilityWebRoutes } =
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
@@ -213,6 +215,142 @@ try {
         const files = filesFor(newDataDir(), installed("no-storage", { permissions: ["routes"] }));
         await assert.rejects(() => files.write("a.txt", "x"), /"storage" permission/u);
         await assert.rejects(() => files.list(), /"storage" permission/u);
+      },
+    },
+    {
+      name: "a private write or append leaves a file only its owner can read",
+      async run() {
+        const dataDir = newDataDir();
+        const files = filesFor(dataDir, installed("backup-pack"));
+        await files.write("checkpoints/one.json", "{}", { private: true });
+        await files.append("backups/archive.zip", "part one", { private: true });
+        await files.append("backups/archive.zip", " and two", { private: true });
+        await files.append("logs/plain.log", "shared\n");
+        await files.append("logs/plain.log", "now private\n", { private: true });
+        assert.equal(await files.readText("backups/archive.zip"), "part one and two");
+        // Windows keeps its own access rules; there the option only has to write the file.
+        if (process.platform !== "win32") {
+          const mode = (path: string) => statSync(join(dataDir, "package-data", "backup-pack", path)).mode & 0o777;
+          assert.equal(mode("checkpoints/one.json"), 0o600);
+          assert.equal(mode("backups/archive.zip"), 0o600);
+          assert.equal(mode("logs/plain.log"), 0o600, "appending privately makes an existing file private too");
+        }
+      },
+    },
+    {
+      name: "api.media reads the Engine's pictures by URL, and a chat's only with chat-read",
+      async run() {
+        const engineDir = join(scratch, "engine");
+        const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+        const put = (path: string, data: Uint8Array | string = png) => {
+          mkdirSync(join(engineDir, ...path.split("/").slice(0, -1)), { recursive: true });
+          writeFileSync(join(engineDir, ...path.split("/")), data);
+        };
+        put("avatars/hero.png");
+        put("avatars/notes.png", "not a picture");
+        put("avatars/npc/chat-1/guard.png");
+        put("gallery/chat-1/scene.png");
+        put("gallery/shared/shared.png");
+        put("gallery/global/library.png");
+        put("gallery/characters/char-1/sketch.png");
+        put("gallery/personas/persona-1/selfie.png");
+        mkdirSync(join(outside, "pictures"));
+        writeFileSync(join(outside, "pictures", "stolen.png"), png);
+        linkFolder(join(outside, "pictures"), join(engineDir, "gallery", "characters", "linked"));
+
+        const media = createCapabilityMedia("reader", ["chat-read"]);
+        const bytes = async (url: string) => [...((await media.read(url))?.bytes ?? [])];
+        const hero = await media.read("/api/avatars/file/hero.png?v=2");
+        assert.deepEqual([...(hero?.bytes ?? [])], [...png]);
+        assert.equal(hero?.mimeType, "image/png");
+        assert.equal(hero?.size, png.byteLength);
+        assert.ok(Number.isInteger(hero?.lastModified) && hero.lastModified > 0);
+        assert.deepEqual(await media.stat("/api/avatars/file/hero.png"), {
+          mimeType: "image/png",
+          size: png.byteLength,
+          lastModified: hero.lastModified,
+        });
+        for (const url of [
+          "/api/avatars/npc/chat-1/guard.png",
+          "/api/gallery/file/chat-1/scene.png",
+          "/api/gallery/file/chat-1/shared.png",
+          "/api/global-gallery/file/library.png",
+          "/api/characters/char-1/gallery/file/sketch.png",
+          "/api/characters/personas/persona-1/gallery/file/selfie.png",
+        ]) {
+          assert.deepEqual(await bytes(url), [...png], url);
+        }
+        const mari = await media.read("/sprites/mari/Mari_profile.png");
+        assert.equal(mari?.mimeType, "image/png", "Professor Mari's bundled sprite");
+        assert.deepEqual(
+          [...(mari?.bytes ?? [])],
+          [...readFileSync(new URL("../../../packages/client/public/sprites/mari/Mari_profile.png", import.meta.url))],
+        );
+        for (const url of [
+          "/api/avatars/file/missing.png",
+          "/api/avatars/file/notes.png",
+          "/api/avatars/file/..%2F..%2Fsecret.png",
+          "/api/characters/linked/gallery/file/stolen.png",
+          "/api/backgrounds/file/hero.png",
+          "//elsewhere/api/avatars/file/hero.png",
+          "https://example.com/api/avatars/file/hero.png",
+          "avatars/hero.png",
+        ]) {
+          assert.equal(await media.read(url), null, url);
+        }
+
+        const cardsOnly = createCapabilityMedia("cards-only", []);
+        assert.equal((await cardsOnly.read("/api/avatars/file/hero.png"))?.mimeType, "image/png");
+        await assert.rejects(() => cardsOnly.read("/api/gallery/file/chat-1/scene.png"), /"chat-read" permission/u);
+        await assert.rejects(() => cardsOnly.stat("/api/avatars/npc/chat-1/guard.png"), /"chat-read" permission/u);
+      },
+    },
+    {
+      name: "a package saves chat avatars and removes only the ones it saved",
+      async run() {
+        const npcFolder = join(scratch, "engine", "avatars", "npc");
+        const webp = new Uint8Array([
+          ...new TextEncoder().encode("RIFF"),
+          0,
+          0,
+          0,
+          0,
+          ...new TextEncoder().encode("WEBP"),
+        ]);
+        const media = createCapabilityMedia("outfits", ["storage", "chat-read"]);
+        const url = await media.saveChatAvatar("chat-2", webp);
+        assert.match(url, /^\/api\/avatars\/npc\/chat-2\/outfits_[0-9a-f]{32}\.webp$/u);
+        const name = url.split("/").pop() ?? "";
+        assert.deepEqual([...readFileSync(join(npcFolder, "chat-2", name))], [...webp]);
+        assert.equal((await media.read(url))?.mimeType, "image/webp");
+        assert.notEqual(await media.saveChatAvatar("chat-2", webp), url, "every save gets a new name");
+
+        await assert.rejects(() => media.saveChatAvatar("chat-2", new TextEncoder().encode("hello")), /PNG, JPEG/u);
+        for (const chatId of ["", ".", "..", "../avatars", "a/b", "a\\b"]) {
+          await assert.rejects(() => media.saveChatAvatar(chatId, webp), /invalid chat id/u, chatId);
+        }
+
+        mkdirSync(join(npcFolder, "chat-3"), { recursive: true });
+        writeFileSync(join(npcFolder, "chat-3", "guard.png"), "engine portrait");
+        writeFileSync(join(npcFolder, "chat-3", `someone-else_${"a".repeat(32)}.png`), "another package's");
+        for (const other of [
+          "/api/avatars/npc/chat-3/guard.png",
+          `/api/avatars/npc/chat-3/someone-else_${"a".repeat(32)}.png`,
+          `/api/avatars/file/outfits_${"a".repeat(32)}.png`,
+        ]) {
+          await assert.rejects(() => media.removeChatAvatar(other), /only a chat avatar it saved/u, other);
+        }
+        assert.deepEqual(readdirSync(join(npcFolder, "chat-3")).sort(), [
+          "guard.png",
+          `someone-else_${"a".repeat(32)}.png`,
+        ]);
+        assert.equal(await media.removeChatAvatar(url), true);
+        assert.equal(existsSync(join(npcFolder, "chat-2", name)), false);
+        assert.equal(await media.removeChatAvatar(url), false, "a picture already gone");
+
+        const noStorage = createCapabilityMedia("outfits", ["chat-read"]);
+        await assert.rejects(() => noStorage.saveChatAvatar("chat-2", webp), /"storage" permission/u);
+        await assert.rejects(() => noStorage.removeChatAvatar(url), /"storage" permission/u);
       },
     },
     {
@@ -630,6 +768,7 @@ try {
             }
           ).__stoppedRoutesApi;
           assert.ok(api);
+          assert.equal(typeof (api as { media?: { read?: unknown } }).media?.read, "function", "api.media is there");
           await assert.rejects(
             () =>
               api.registerRoutes([{ method: "GET", path: "/hello", handler: () => new Response("stale") }], {
