@@ -133,6 +133,11 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
   characterId: "raven",
   characterName: "Raven",
 });
+assert.equal(
+  messages["raven-dm"]![1]!.extra?.roleplayPersonaDmTextId,
+  "text",
+  "the reply is bound to its text on its own row, not only through the card link",
+);
 // A reply stays with the text it answered: if its link names another (deleted) text, an older one never takes it over.
 {
   const replyRow = messages["raven-dm"]![1]!;
@@ -142,6 +147,7 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
   replyRow.extra = {
     ...kept,
     roleplayDmReplyCard: { ...(kept!.roleplayDmReplyCard as object), personaDmMessageId: "gone" },
+    roleplayPersonaDmTextId: "gone",
   };
   const cardAt = messages.rp!.indexOf(card);
   assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" }, "the card another swipe wrote leaves");
@@ -517,6 +523,17 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false, "two blank rows answer nothing");
   Object.assign(replyRow, keptReply);
   laterRow.content = keptLater;
+  await syncShown();
+
+  // Nor does a later reply saved as the answer to another (deleted) text.
+  const keptReplyContent = replyRow.content;
+  const keptLaterExtra = laterRow.extra;
+  replyRow.content = "";
+  laterRow.extra = { ...(keptLaterExtra ?? {}), roleplayPersonaDmTextId: "gone" };
+  await syncShown();
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false, "another text's answer answers nothing here");
+  replyRow.content = keptReplyContent;
+  laterRow.extra = keptLaterExtra;
   await syncShown();
 }
 

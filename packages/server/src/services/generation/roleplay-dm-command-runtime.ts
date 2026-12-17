@@ -472,10 +472,8 @@ export async function syncPersonaDmReplyCard(
   const requested = rows[replyAt]!;
   const requestedExtra = parseExtra(requested.extra);
   // A reply stays with the text it answered: once that text is deleted, an older one never takes the reply over. The
-  // card link says which text; a hidden reply has no card, so it keeps the text's id on its own.
-  const answeredTextId =
-    (parseExtra(requestedExtra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId ??
-    requestedExtra.roleplayPersonaDmTextId;
+  // reply keeps the text's id on its own, written before any card, and its card link names it too.
+  const answeredTextId = boundTextIdOf(requestedExtra);
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
   const ownsAnswer = !rows
@@ -483,14 +481,14 @@ export async function syncPersonaDmReplyCard(
     .some((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
   // A real answer after this row, before the player talks again, answers the text whatever this row holds.
   const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
-  const answeredLater = rows
-    .slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt)
-    .some(
-      (row) =>
-        row.role === "assistant" &&
-        parseExtra(row.extra).commandOnly !== true &&
-        !!stripConversationPromptTimestamps(String(row.content ?? "")).trim(),
-    );
+  const answeredLater = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).some(
+    (row) =>
+      row.role === "assistant" &&
+      parseExtra(row.extra).commandOnly !== true &&
+      !!stripConversationPromptTimestamps(String(row.content ?? "")).trim() &&
+      // A saved answer to another (deleted) text answers nothing here.
+      [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined),
+  );
   // A swipe that answered another (deleted) text never answers this one: it takes back a card another swipe of it wrote
   // here, and this text is no longer answered by it.
   if (typeof answeredTextId === "string" && answeredTextId !== text.id) {
@@ -600,8 +598,12 @@ export async function syncPersonaDmReplyCard(
       await chats.updateMessageExtra(textCardRow.id, { roleplayPersonaDmAnswered: true });
     }
   };
-  // Before any card write, which may fail: a reply that came is an answer even without its card.
+  // Before any card write, which may fail: a reply that came is an answer even without its card, and it is bound to
+  // this text even without a card link.
   await markAnswered();
+  if (requestedExtra.roleplayPersonaDmTextId !== text.id) {
+    await chats.updateMessageExtra(args.replyMessageId, { roleplayPersonaDmTextId: text.id });
+  }
   if (existing && typeof existing.id === "string") {
     const existingReply = getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>);
     // Two swipes with the same words can still differ in who may read them (a Merged cast that changed in between).
@@ -648,6 +650,14 @@ export async function syncPersonaDmReplyCard(
 }
 
 type ReplyAudience = { characterId: string | null; characterName: string; participantIds?: string[] };
+
+/** The text a reply answered, as it saved it: on its own row, else in its card link. Undefined when never bound. */
+function boundTextIdOf(extra: Record<string, unknown>): unknown {
+  return (
+    extra.roleplayPersonaDmTextId ??
+    (parseExtra(extra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId
+  );
+}
 
 function audienceOf(card: ReplyAudience): ReplyAudience {
   return {
