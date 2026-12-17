@@ -1,0 +1,186 @@
+// What happened in a story, as another chat's prompt reads it (#10961). The linked Conversation, private "DM with X"
+// chats and Peek read a Roleplay through these lines, so each says who did what: the narrator's reply with the texts
+// it sent embedded, and the cards for what crossed between the chats ("You texted", "From your texts with").
+//
+// Who may see a crossed-over event: only a chat where one of its characters sent or got it (Ylli, 2026-12-17). A card
+// whose other end is the reader itself is left out, since the reader has that as its own message. Story narration is
+// visible to every chat tied to the story.
+import { getRoleplayPersonaDm, getRoleplayStoryInfluence, readRoleplayPersonaDmText } from "@marinara-engine/shared";
+
+import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
+import {
+  getMessageHiddenFromAICharacterIds,
+  isMessageHiddenFromAI,
+  parseExtra,
+} from "../../routes/generate/generate-route-utils.js";
+
+/** One line of another chat's history. `speaker` null: an event sentence, not something someone said. */
+export type ChatEvent = { messageId: string | null; speaker: string | null; text: string };
+
+export type ChatEventReader = {
+  /** The chat whose prompt reads the lines. */
+  chatId: string;
+  /** Its characters: who can know a crossed-over event. */
+  characterIds: ReadonlySet<string>;
+  /** Their names, for texts saved before they carried the sender's id. */
+  characterNames?: ReadonlySet<string>;
+};
+
+export type ChatInfo = { name: string | null; characterIds: string[] };
+
+type Row = { id?: unknown; role?: unknown; characterId?: unknown; content?: unknown; extra?: unknown };
+
+export type RoleplayEventContext = {
+  reader: ChatEventReader;
+  personaName: string;
+  characterName: (characterId: string) => string | null | Promise<string | null>;
+  chatInfo: (chatId: string) => Promise<ChatInfo | null>;
+};
+
+/** A message's share of the window; an embedded text adds its own share. */
+export const CHAT_EVENT_MESSAGE_CHARS = 500;
+export const CHAT_EVENT_TEXT_CHARS = 300;
+
+function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+function idList(value: unknown): string[] {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A cached `ChatInfo` lookup over a chats store. */
+export function chatInfoLookup(getChat: (id: string) => Promise<{ name?: unknown; characterIds?: unknown } | null>) {
+  const cache = new Map<string, Promise<ChatInfo | null>>();
+  return (chatId: string): Promise<ChatInfo | null> => {
+    let found = cache.get(chatId);
+    if (!found) {
+      found = getChat(chatId).then((chat) =>
+        chat
+          ? {
+              name: typeof chat.name === "string" && chat.name.trim() ? chat.name : null,
+              characterIds: idList(chat.characterIds),
+            }
+          : null,
+      );
+      cache.set(chatId, found);
+    }
+    return found;
+  };
+}
+
+/** True when the reader may see this row at all: not hidden from the AI, nor from any of its characters. */
+export function readerMaySee(row: Row, reader: ChatEventReader, options: { ignoreHiddenFromAI?: boolean } = {}) {
+  if (!options.ignoreHiddenFromAI && isMessageHiddenFromAI(row)) return false;
+  return !getMessageHiddenFromAICharacterIds(row).some((id) => reader.characterIds.has(id));
+}
+
+/** True when one of the reader's characters took part: by id, or for older rows without one, by name. */
+function tookPart(reader: ChatEventReader, characterIds: Array<string | null | undefined>, names: string[] = []) {
+  if (characterIds.some((id) => !!id && reader.characterIds.has(id))) return true;
+  return names.some((name) => reader.characterNames?.has(name) ?? false);
+}
+
+/** The event a Roleplay row is for the reader, or null when the reader doesn't see it. */
+export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Promise<ChatEvent | null> {
+  const { reader } = ctx;
+  const messageId = typeof row.id === "string" ? row.id : null;
+  const extra = parseExtra(row.extra) as Record<string, unknown>;
+
+  // The player's /dm (#10937): "You texted …".
+  const personaDm = getRoleplayPersonaDm(extra);
+  if (personaDm) {
+    if (personaDm.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
+    const target = await ctx.chatInfo(personaDm.chatId);
+    // Texted to everyone in a chat: its whole cast got it.
+    const recipients = personaDm.characterId ? [personaDm.characterId] : (target?.characterIds ?? []);
+    if (!tookPart(reader, recipients)) return null;
+    const where = personaDm.private ? " privately" : target?.name ? ` in "${target.name}"` : "";
+    const text = readRoleplayPersonaDmText(String(row.content ?? "")).trim();
+    return {
+      messageId,
+      speaker: null,
+      text: `${ctx.personaName} texted ${personaDm.characterName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+    };
+  }
+
+  // What a Conversation passed on with <influence> (#10825): "From your texts with …". The card is hidden from the
+  // Roleplay's own prompt (the reply that used it carries it), not from other readers.
+  const influence = getRoleplayStoryInfluence(extra);
+  if (influence) {
+    if (influence.sourceChatId === reader.chatId || !readerMaySee(row, reader, { ignoreHiddenFromAI: true }))
+      return null;
+    const source = await ctx.chatInfo(influence.sourceChatId);
+    if (!tookPart(reader, source?.characterIds ?? [])) return null;
+    const chatName = source?.name ?? influence.sourceChatName;
+    const who = influence.characterName ?? chatName ?? "a chat";
+    const where = chatName && chatName !== who ? ` in "${chatName}"` : "";
+    const content = String(row.content ?? "").trim();
+    return {
+      messageId,
+      speaker: null,
+      text: `From ${ctx.personaName}'s texts with ${who}${where}: ${clip(content, CHAT_EVENT_MESSAGE_CHARS)}`,
+    };
+  }
+
+  if (!readerMaySee(row, reader)) return null;
+  if (row.role === "user") {
+    const text = conversationPromptHistoryContent(row, "roleplay").trim();
+    return text ? { messageId, speaker: ctx.personaName, text: clip(text, CHAT_EVENT_MESSAGE_CHARS) } : null;
+  }
+
+  // The narrator's reply, with the texts it sent embedded where they were sent, for the characters who sent them. A
+  // text that went to the reader is its own message there. The influences the reply used are shown as their cards.
+  let keptTexts = 0;
+  const text = conversationPromptHistoryContent(row, "roleplay", {
+    keepDm: (dm) => {
+      const keep = dm.chatId !== reader.chatId && tookPart(reader, [dm.characterId], [dm.characterName]);
+      if (keep) keptTexts++;
+      return keep;
+    },
+    keepInfluence: () => false,
+    dmMaxChars: CHAT_EVENT_TEXT_CHARS,
+  }).trim();
+  if (!text) return null;
+  const speaker =
+    typeof row.characterId === "string" && row.characterId
+      ? ((await ctx.characterName(row.characterId)) ?? "Character")
+      : "Narrator";
+  // Each embedded text brings its own share, so a long scene doesn't cut off the texts at its end.
+  const max = CHAT_EVENT_MESSAGE_CHARS + keptTexts * (CHAT_EVENT_TEXT_CHARS + 60);
+  return { messageId, speaker, text: clip(text, max) };
+}
+
+/** The reader's events from the newest `limit` Roleplay rows it sees, oldest first. */
+export async function roleplayEvents(rows: Row[], ctx: RoleplayEventContext, limit: number): Promise<ChatEvent[]> {
+  const events: ChatEvent[] = [];
+  for (let index = rows.length - 1; index >= 0 && events.length < limit; index--) {
+    const event = await roleplayRowEvent(rows[index]!, ctx);
+    if (event) events.unshift(event);
+  }
+  return events;
+}
+
+/** One prompt line: `[Speaker]: text` for something said, `(text)` for an event. */
+export function formatChatEventLine(event: ChatEvent, safe: (value: string) => string = (value) => value): string {
+  return event.speaker ? `[${safe(event.speaker)}]: ${safe(event.text)}` : `(${safe(event.text)})`;
+}
+
+/** The reader for a Conversation row: its id, cast and their names. */
+export async function chatEventReaderOf(
+  chat: { id: string; characterIds?: unknown },
+  characterName: (characterId: string) => string | null | Promise<string | null>,
+): Promise<ChatEventReader> {
+  const ids = idList(chat.characterIds);
+  const names = new Set<string>();
+  for (const id of ids) {
+    const name = await characterName(id);
+    if (name) names.add(name);
+  }
+  return { chatId: chat.id, characterIds: new Set(ids), characterNames: names };
+}

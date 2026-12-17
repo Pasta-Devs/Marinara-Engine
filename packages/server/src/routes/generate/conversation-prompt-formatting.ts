@@ -5,6 +5,7 @@ import {
   getRoleplayCommandContentOffset,
   getRoleplayDirectMessages,
   getRoleplayWhispers,
+  type RoleplayConnectedInfluence,
   type WrapFormat,
 } from "@marinara-engine/shared";
 
@@ -100,9 +101,20 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
   return [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 }
 
+/** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
+export type RoleplayReplyReaderOptions = {
+  /** Keep this embedded text (`dm` from the narrator's command); every one when omitted. */
+  keepDm?: (dm: { chatId: string; characterId?: string | null; characterName: string }) => boolean;
+  /** Keep this influence the reply used; every one when omitted. */
+  keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
+  /** Clip each embedded text to this many characters (4000 when omitted). */
+  dmMaxChars?: number;
+};
+
 export function conversationPromptHistoryContent(
   message: { role?: unknown; content?: unknown; extra?: unknown },
   chatMode: string,
+  reader: RoleplayReplyReaderOptions = {},
 ): string {
   if (chatMode === "roleplay" && message.role === "user") {
     const content = parseRoleplayUserCommands(typeof message.content === "string" ? message.content : "").content;
@@ -114,11 +126,13 @@ export function conversationPromptHistoryContent(
     const saved = typeof message.content === "string" ? message.content : "";
     // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
     // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
+    const dmMaxChars = reader.dmMaxChars ?? 4000;
     const sentDms = getRoleplayDirectMessages(extra)
+      .filter(({ dm }) => !reader.keepDm || reader.keepDm(dm))
       .map(({ activity, command, dm, index }) => ({
         index,
         offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
-        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, 4000)}\n[End of text message]`,
+        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);
@@ -134,11 +148,13 @@ export function conversationPromptHistoryContent(
     if (Array.isArray(documents))
       return [
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
-        ...getRoleplayConnectedInfluences(extra).map((influence) =>
-          influence.inWorld
-            ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
-            : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
-        ),
+        ...getRoleplayConnectedInfluences(extra)
+          .filter((influence) => !reader.keepInfluence || reader.keepInfluence(influence))
+          .map((influence) =>
+            influence.inWorld
+              ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
+              : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
+          ),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
