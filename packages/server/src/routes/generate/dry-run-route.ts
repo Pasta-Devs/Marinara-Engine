@@ -2106,7 +2106,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         historyDropStep,
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
-        chatSummaryLayout: activeChatSummarySource.layout,
+        chatSummaryLayout: resolvedInjectChatSummary ? activeChatSummarySource.layout : null,
         ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
         runtimeAgentData,
         enableAgents: false,

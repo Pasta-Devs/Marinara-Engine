@@ -14388,8 +14388,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             targetRangeStartIndex: autoRangeStartIndex,
             messageOrder: summaryContext.messageNumbers,
           });
+          // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart.
           const previousSummaryText = previousEntries
-            .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, characterNames))
+            .filter((entry) => privateNotesOn || entry.content.trim())
+            .map((entry) =>
+              formatSummaryEntryForPrompt(
+                entry,
+                summaryContext.messageNumbers,
+                privateNotesOn ? characterNames : undefined,
+              ),
+            )
             .join("\n\n");
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },

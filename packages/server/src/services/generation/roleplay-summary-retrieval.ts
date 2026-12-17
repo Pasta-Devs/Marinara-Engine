@@ -388,9 +388,10 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
   const enabledEntries = entries.filter((entry) => entry.enabled);
   const fallback: RoleplaySummarySelection = {
     text: fallbackSummary,
-    entries: enabledEntries.length > 0 ? enabledEntries : null,
+    entries: args.chatMode === "roleplay" && enabledEntries.length > 0 ? enabledEntries : null,
   };
-  if (!fallbackSummary || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
+  // Entries of private notes alone add no text but still go through the selection (#10960).
+  if (!fallback.entries || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
   if (enabledEntries.length === 0) return fallback;
   const eligibleEntries = enabledEntries.filter((entry) => !startsInsideSentHistory(entry, args.historyContext));
   if (eligibleEntries.length === 0) return { text: null, entries: null };

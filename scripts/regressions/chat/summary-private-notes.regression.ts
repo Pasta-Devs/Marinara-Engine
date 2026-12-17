@@ -171,6 +171,13 @@ assert.equal(
   "",
   "an all-private macro summary embeds nothing",
 );
+assert.doesNotMatch(
+  summaryEmbeddingText({
+    content: 'Open.\n\n{{#if user == "Mari"}}Shared. {{#if char == "Ayla"}}SECRET{{/if}}{{/if}}',
+  }),
+  /SECRET/u,
+  "a character condition inside another condition leaves the embedded text too",
+);
 
 // --- Routes: a range summary with the toggle off and on, then a combine -------------------------------------------
 const db = await getDB();
@@ -282,6 +289,7 @@ try {
   const overridden = await summarize(7, 8);
   assert.equal(overridden.entry.privateNotes, undefined);
   assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
+  assert.doesNotMatch(seen.at(-1)!.user, /Secret of Two|Known only to/u, "earlier notes stay out with the setting off");
 
   // An empty reply can't stand in for shared text, even when the summaries carry notes: nothing changes.
   const beforeEmpty = await chats.getSummaryEntries(chat.id);

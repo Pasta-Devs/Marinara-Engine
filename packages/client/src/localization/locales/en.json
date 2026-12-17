@@ -13783,7 +13783,7 @@
   "ui.chat.summarypopover.previousSummariesUsingDefault": "Using global default ({{count}})",
   "ui.chat.summarypopover.privateNotes": "Private notes",
   "ui.chat.summarypopover.privateNotesBypassedByAdvancedMemory": "Advanced Memory is on, so summaries and their private notes don't go into replies in this chat.",
-  "ui.chat.summarypopover.privateNotesHelp": "Lets a summary keep facts only some characters know, such as a secret. Each note reaches only the characters it names; agents never see it.",
+  "ui.chat.summarypopover.privateNotesHelp": "Lets a summary keep facts only some characters know, such as a secret. Each note reaches only the characters it names.",
   "ui.chat.summarypopover.promptInstructionsForSummaryGeneration": "Prompt instructions for summary generation...",
   "ui.chat.summarypopover.range": "Range",
   "ui.chat.summarypopover.readBehind": "Read behind",

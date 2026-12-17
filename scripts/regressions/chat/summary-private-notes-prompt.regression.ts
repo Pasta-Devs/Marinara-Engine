@@ -171,6 +171,65 @@ try {
   });
   assert.equal(notesOnly.text, null);
   assert.ok((await render(maukie.id, { layout: notesOnly.layout!, text: notesOnly.text })).includes(LEDGER));
+
+  // A note's line breaks can't make a bare `[` line, which would switch the summary to group-block mode and drop
+  // the other readers' notes in a merged turn.
+  const bracketed = buildChatSummaryPromptLayout(
+    [
+      createChatSummaryEntry({
+        id: "bracket",
+        title: "Bracket",
+        content: "Shared.",
+        privateNotes: [
+          { characterIds: [maukie.id], text: "first\n[\nsecret" },
+          { characterIds: [pantalone.id], text: "Pantalone's own." },
+        ],
+      }),
+    ],
+    { includeHeaders: false, characterNames: names },
+  )!;
+  const bracketMerged = await render(maukie.id, { readers: [maukie.id, pantalone.id], layout: bracketed });
+  assert.ok(bracketMerged.includes("[Known only to Maukie: first [ secret]"), bracketMerged);
+  assert.ok(bracketMerged.includes("[Known only to Pantalone: Pantalone's own.]"), bracketMerged);
+
+  // With Semantic retrieval on, entries of notes alone still go through the selection: only the newest is kept.
+  const notesOnlyEntries = [1, 2, 3].map((n) =>
+    createChatSummaryEntry({
+      id: `notes-${n}`,
+      title: `Notes ${n}`,
+      content: "",
+      messageIds: [`m${n}`],
+      privateNotes: [{ characterIds: [maukie.id], text: `Fact ${n}.` }],
+    }),
+  );
+  const selected = await resolveRoleplayChatSummaryPromptSource({
+    includeHeaders: false,
+    chatMode: "roleplay",
+    chatMetadata: {
+      summary: null,
+      summaryEntries: notesOnlyEntries,
+      semanticSummaryRetrievalEnabled: true,
+      semanticSummaryRecentCount: 1,
+      semanticSummaryOlderCount: 0,
+    },
+    messages: [{ role: "user", content: "Where is the ledger?" }],
+    historyContext,
+    vectorizerAvailable: true,
+    characterNames: names,
+  });
+  assert.equal(selected.layout?.entries.length, 1, "recent count 1, older count 0");
+  assert.match(selected.layout!.entries[0]!.content, /Fact 3\./u);
+
+  // Other chat modes get no summary layout, notes or not.
+  const conversation = await resolveRoleplayChatSummaryPromptSource({
+    includeHeaders: true,
+    chatMode: "conversation",
+    chatMetadata: { summary: null, summaryEntries: notesOnlyEntries },
+    messages: [],
+    vectorizerAvailable: false,
+    characterNames: names,
+  });
+  assert.deepEqual(conversation, { text: null, layout: null });
 } finally {
   await store.remove();
 }

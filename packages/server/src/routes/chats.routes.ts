@@ -7322,6 +7322,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           if (selected.length !== requestedIds.size) {
             throw new Error("One or more selected summary entries changed while they were being combined");
           }
+          // Checked again on the entries this replaces: notes added while the model ran could pass the cap.
+          if (
+            selected.reduce((count, entry) => count + (entry.privateNotes?.length ?? 0), 0) >
+            CHAT_SUMMARY_PRIVATE_NOTES_MAX
+          ) {
+            throw new Error(`These summaries hold more than ${CHAT_SUMMARY_PRIVATE_NOTES_MAX} private notes together`);
+          }
 
           const messageIds = Array.from(new Set(selected.flatMap((entry) => entry.messageIds ?? [])));
           const hiddenMessageIds = Array.from(new Set(selected.flatMap((entry) => entry.hiddenMessageIds ?? [])));
@@ -7462,8 +7469,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       targetRangeStartIndex: selectedRangeStartIndex,
       messageOrder: summaryContext.messageNumbers,
     });
+    // Earlier notes go to the summary model only with the setting on, next to the instruction keeping them apart.
     const previousSummaryText = previousEntries
-      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, characterNames))
+      .filter((entry) => privateNotesOn || entry.content.trim())
+      .map((entry) =>
+        formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, privateNotesOn ? characterNames : undefined),
+      )
       .join("\n\n");
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [

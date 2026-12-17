@@ -100,7 +100,8 @@ function groupPrivateNotes(
     const key = JSON.stringify([...names].sort());
     const group = groups.get(key) ?? { names, lines: [], seen: new Set<string>() };
     groups.set(key, group);
-    const line = inertBraces(note.source ? `${note.source}: ${note.text}` : note.text);
+    // One line per note: a line break could make a bare `[` line, which switches the summary to group-block mode.
+    const line = inertBraces(note.source ? `${note.source}: ${note.text}` : note.text).replace(/\s+/gu, " ");
     if (group.seen.has(line)) continue;
     group.seen.add(line);
     group.lines.push(line);
@@ -143,7 +144,11 @@ export function summaryEmbeddingText(entry: Pick<ChatSummaryEntry, "content">): 
   const content = entry.content.trim();
   if (!content.includes("{{")) return content;
   // A reader no condition names: text outside character conditions is at depth 0, everything inside is deeper.
-  return scopeCharacterSummary(content, ["\u0000shared"], 0, (text, _readers, depth) => (depth === 0 ? text : ""))
+  // A condition on something else is kept whole, so one that holds a character condition is left out entirely.
+  const characterInside = (text: string) => /\{\{\s*#if\b/iu.test(text) && /\bchar\b/u.test(text);
+  return scopeCharacterSummary(content, ["\u0000shared"], 0, (text, _readers, depth) =>
+    depth === 0 && !characterInside(text) ? text : "",
+  )
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
 }
