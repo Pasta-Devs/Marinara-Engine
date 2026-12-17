@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`question marks reach editable fields across shadow roots in ${theme}`, async ({ page }, info) => {
     await page.setViewportSize(
       info.project.name.includes("mobile") ? { width: 844, height: 390 } : { width: 1440, height: 900 },

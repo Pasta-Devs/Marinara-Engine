@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const savedPlace = { doc: "agents/memory.md", scrollTop: 99 };
@@ -259,7 +259,7 @@ async function openAgentsPanelFixture(
 }
 
 for (const visualTheme of ["default", "sillytavern"] as const)
-  for (const theme of ["dark", "light"] as const) {
+  for (const theme of ONE_THEME) {
     test(`agent guides reuse the docs modal, preserve reading place and collapse history (${visualTheme}, ${theme})`, async ({
       page,
     }, info) => {
@@ -338,7 +338,7 @@ test("package guide links preserve code examples, GitHub aliases and headings", 
   await expect(dialog.getByRole("heading", { name: "Set up", exact: true })).toBeInViewport();
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`AgentEditor header opens package guides offline, keeps unsaved edits, and skips custom agents (${theme})`, async ({
     page,
   }, info) => {

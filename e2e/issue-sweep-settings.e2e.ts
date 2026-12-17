@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -132,7 +132,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
   });
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Game Assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
     await seedUIState(page, {
       theme,

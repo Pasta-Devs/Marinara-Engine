@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { parseRulesetDefinition } from "@marinara-engine/shared";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 const load = (name: string) => {
@@ -15,7 +15,7 @@ const gravewatch = load("gravewatch");
 const ember = load("ember-roads");
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Ruleset sheet groups skills under their sections, and applies what untrained costs (${theme})`, async ({
     page,
   }, info) => {

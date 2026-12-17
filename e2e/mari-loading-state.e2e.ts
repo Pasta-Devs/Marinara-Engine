@@ -35,11 +35,10 @@ async function openMariWithSlowLoad(page: Page, theme: "dark" | "light", width: 
   await page.keyboard.press("Control+j");
 }
 
+// It checks no colour, so the dark theme alone (see ONE_THEME in ui-state-fixture.ts).
 for (const [theme, width, height] of [
   ["dark", 1440, 900],
-  ["light", 1440, 900],
   ["dark", 390, 844],
-  ["light", 390, 844],
 ] as const) {
   test(`Mari's loading state is a calm skeleton after a short delay (${theme}, ${width})`, async ({ page }) => {
     await openMariWithSlowLoad(page, theme, width, height);

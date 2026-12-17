@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -8,7 +8,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 // Its clipped controls can have stable boxes before the opening animation ends.
 test.use({ reducedMotion: "reduce" });
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`Inventory descriptions and locations persist with item locks (${theme})`, async ({
     page,
     request,

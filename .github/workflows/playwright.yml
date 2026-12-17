@@ -202,23 +202,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Shard counts per lane: 16 desktop Chromium, 14 mobile Chromium, 18 mobile
-  # WebKit. Matrix wall time is the slowest single shard. The shard action deals
-  # spec files by measured time (scripts/e2e-timings.json, refreshed with
+  # Shard counts per lane: 18 desktop Chromium, 14 mobile Chromium, 16 mobile
+  # WebKit, so that each lane's shards hold about the same measured time (16 to
+  # 17 test-minutes each in the five full runs on staging from 2026-12-15 to
+  # 2026-12-17). Matrix wall time is the slowest single shard. The shard action
+  # deals spec files by measured time (scripts/e2e-timings.json, refreshed with
   # scripts/update-e2e-timings.mjs), because Playwright's own --shard splits by
   # test count in file order and that lands the slow game-* specs together. At
   # 10/8/10, run 39258556275 had 7 of 28 shards hit the old 30-minute timeout.
-  # Over the eleven full runs on staging from 2026-12-04 to 2026-12-12, the
-  # slowest shard job of a run took a median of 29 min (desktop), 31 (mobile
-  # Chromium) and 27 (WebKit), and at most 32, 36 and 31, image pull included.
-  # Mobile Chromium is the lane closest to its budget.
+  # In those five runs, at 16/14/18, the slowest shard job of a run took a
+  # median of 29 min (desktop), 26 (mobile Chromium) and 23 (WebKit), and at
+  # most 38, 32 and 37, image pull included. Replayed on the same runs, 18/14/16
+  # brings each lane's slowest shard to about 21, 20 and 20 test-minutes.
   # The 40-minute budget starts before checkout, after the runner has pulled the
   # Playwright image, and includes action setup.
   # Playwright gets only the remaining time, leaving five minutes of the
   # 45-minute job for reporting and failure evidence.
   # Re-measure before changing a count.
   desktop-chromium-shards:
-    name: desktop-chromium ${{ matrix.shard }}/16
+    name: desktop-chromium ${{ matrix.shard }}/18
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: revision
@@ -233,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 
     steps:
       - name: Start shard budget
@@ -250,7 +252,7 @@ jobs:
         with:
           project: desktop-chromium
           shard: ${{ matrix.shard }}
-          total-shards: 16
+          total-shards: 18
           server-project: desktop
           global-timeout-minutes: 40
 
@@ -310,8 +312,9 @@ jobs:
           retention-days: 7
 
   mobile-webkit-shards:
-    # WebKit-on-Linux is the slowest lane (#5637); see the shard count note above.
-    name: mobile-webkit ${{ matrix.shard }}/18
+    # WebKit on Linux runs the same tests as mobile Chromium about 10% slower
+    # (#5637); see the shard count note above.
+    name: mobile-webkit ${{ matrix.shard }}/16
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: revision
@@ -326,7 +329,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 
     steps:
       - name: Start shard budget
@@ -343,7 +346,7 @@ jobs:
         with:
           project: mobile-webkit
           shard: ${{ matrix.shard }}
-          total-shards: 18
+          total-shards: 16
           server-project: mobile
           global-timeout-minutes: 40
 
