@@ -1,4 +1,4 @@
-import { safeFetch } from "../../utils/security.js";
+import { publicHttpsFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
@@ -128,13 +128,11 @@ export async function fetchAtlasCloudModelSchema(
   let schema: AtlasCloudModelInputSchema | null = null;
   try {
     const timeout = AbortSignal.timeout(ATLAS_CLOUD_SCHEMA_TIMEOUT_MS);
-    const response = await safeFetch(url, {
-      method: "GET",
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      policy: { allowLocal: false, allowLoopback: false, allowMdns: false, allowedProtocols: ["https:"] },
-      maxResponseBytes: ATLAS_CLOUD_SCHEMA_RESPONSE_LIMIT_BYTES,
-      decodeCompressedResponse: true,
-    });
+    const response = await publicHttpsFetch(
+      url,
+      { method: "GET", signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+      ATLAS_CLOUD_SCHEMA_RESPONSE_LIMIT_BYTES,
+    );
     if (response.ok) {
       schema = parseAtlasCloudModelSchema(JSON.parse(await response.text()) as unknown);
     } else {

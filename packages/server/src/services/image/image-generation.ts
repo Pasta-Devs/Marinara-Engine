@@ -2587,7 +2587,7 @@ async function generatePollinations(request: ImageGenRequest): Promise<ImageGenR
 
 const HORDE_ANON_API_KEY = "0000000000";
 
-function hordeUrl(baseUrl: string, targetPath: string): string {
+export function buildHordeUrl(baseUrl: string, targetPath: string): string {
   try {
     const url = new URL(baseUrl);
     const parts = url.pathname.split("/").filter(Boolean);
@@ -2602,7 +2602,7 @@ function hordeUrl(baseUrl: string, targetPath: string): string {
   }
 }
 
-function hordeHeaders(apiKey: string): Record<string, string> {
+export function hordeHeaders(apiKey: string): Record<string, string> {
   return {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -2641,7 +2641,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   if (request.model) body.models = [request.model];
 
   const startResp = await imageFetch(
-    hordeUrl(baseUrl, "generate/async"),
+    buildHordeUrl(baseUrl, "generate/async"),
     {
       method: "POST",
       headers: hordeHeaders(apiKey),
@@ -2664,7 +2664,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   let completed = false;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const checkResp = await imageFetch(
-      hordeUrl(baseUrl, `generate/check/${encodeURIComponent(jobId)}`),
+      buildHordeUrl(baseUrl, `generate/check/${encodeURIComponent(jobId)}`),
       {
         headers: hordeHeaders(apiKey),
         signal: imageRequestSignal(request),
@@ -2696,7 +2696,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   }
 
   const statusResp = await imageFetch(
-    hordeUrl(baseUrl, `generate/status/${encodeURIComponent(jobId)}`),
+    buildHordeUrl(baseUrl, `generate/status/${encodeURIComponent(jobId)}`),
     {
       headers: hordeHeaders(apiKey),
       signal: imageRequestSignal(request),
@@ -2727,7 +2727,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   return { base64: image, mimeType, ext: imageExtensionFromMimeType(mimeType) };
 }
 
-function buildStabilityUrl(baseUrl: string, targetPath: string): string {
+export function buildStabilityUrl(baseUrl: string, targetPath: string): string {
   try {
     const url = new URL(baseUrl);
     const parts = url.pathname.split("/").filter(Boolean);
@@ -2742,7 +2742,7 @@ function buildStabilityUrl(baseUrl: string, targetPath: string): string {
   }
 }
 
-function isStabilityV1Base(baseUrl: string): boolean {
+export function isStabilityV1Base(baseUrl: string): boolean {
   try {
     const parts = new URL(baseUrl).pathname.split("/").filter(Boolean);
     return parts.includes("v1") && !parts.includes("v2beta");
@@ -5287,7 +5287,7 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
 
 // SwarmUI
 
-function swarmUiHeaders(apiKey: string): Record<string, string> {
+export function swarmUiHeaders(apiKey: string): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = apiKey.trim();
   if (token) headers.Cookie = `swarm_token=${encodeURIComponent(token)}`;

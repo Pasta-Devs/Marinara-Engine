@@ -7,10 +7,12 @@ export { CSRF_HEADER, CSRF_HEADER_VALUE };
 // The outbound fetch lives in platform/http-client.ts and image sniffing in image-sniffing.ts. Their names are
 // exported here as well, for the server files and Marinara-Agents packages that import them from this path.
 export {
+  PUBLIC_HTTPS_ONLY,
   createDispatcher,
   decodePossiblyCompressedBody,
   isAllowedResponseContentType,
   normalizeLoopbackUrl,
+  publicHttpsFetch,
   requestHeadersWithDefaultUserAgent,
   requestHeadersWithIdentityEncoding,
   safeFetch,

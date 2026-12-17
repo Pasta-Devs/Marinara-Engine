@@ -39,6 +39,7 @@ import {
   NovelAiEditInputError,
   generateImage,
   detectNovelAiSubjectCount,
+  isStabilityV1Base,
   readNovelAiPngSeed,
   resolveNovelAiRequestSize,
   type ImageGenResult,
@@ -511,16 +512,6 @@ function droppedPromptTags(requested: string, final: string, movedToNegative: st
     dropped.push(tag);
   }
   return dropped;
-}
-
-function isStabilityV1Base(baseUrl: string) {
-  try {
-    const url = new URL(baseUrl);
-    const parts = url.pathname.split("/").filter(Boolean);
-    return parts.includes("v1") && !parts.includes("v2beta");
-  } catch {
-    return /\/v1(?:\/|$)/i.test(baseUrl) && !/\/v2beta(?:\/|$)/i.test(baseUrl);
-  }
 }
 
 function comfyWorkflowHasReferenceInput(workflow: string | null | undefined) {
