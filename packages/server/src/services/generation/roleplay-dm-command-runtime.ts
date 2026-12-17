@@ -94,7 +94,9 @@ export async function handleRoleplayDmCommand(args: {
   try {
     await runRoleplayDmCommand(command, args);
   } catch (err) {
-    logger.error(err, "[commands] Roleplay DM creation failed");
+    // A refusal (a target this command may not reach) is no server fault: a warn line, no stack.
+    if (err instanceof PersonaDmError) logger.warn("[commands] Roleplay DM refused: %s", err.message);
+    else logger.error(err, "[commands] Roleplay DM creation failed");
     await patchDmActivity(args.chats, command, (item) => ({ ...item, error: "roleplay.commands.errors.dmFailed" }));
     // The reply was already sent; this tells the client its notice changed.
     args.sendAssistantAction({ action: "dm_failed", chatId: args.chatId, sourceChatId: args.chatId });
@@ -520,7 +522,7 @@ async function runRoleplayDmCommand(
     parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
     (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
   if (linkedConversationId && command.to === "private" && !inStoryCast) {
-    throw new Error(`Private DM to "${targetName}": not in the story or its linked chat`);
+    throw new PersonaDmError("private DM target is not in the story or its linked chat");
   }
   if (linkedConversationId && command.to !== "private") {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
