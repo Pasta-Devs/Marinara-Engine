@@ -55,7 +55,7 @@ const cases: RegressionCase[] = [
   {
     name: "the summary is due after the reply that reaches the interval, counting the new reply",
     run() {
-      const meta = { summaryRunInterval: 6, lastAutomaticSummaryMessageId: "m1" };
+      const meta = { summaryRunInterval: 6, summaryReadBehind: 0, lastAutomaticSummaryMessageId: "m1" };
       // m2..m6 after the anchor = 5, plus the new reply = 6.
       assert.equal(automaticSummaryDueAfterReply(meta, turns(7), true), true);
       assert.equal(automaticSummaryDueAfterReply(meta, turns(6), true), false);
@@ -67,12 +67,15 @@ const cases: RegressionCase[] = [
   {
     name: "the summary turn is the reply right after the one the summary was made after",
     run() {
-      const meta = { lastAutomaticSummaryMessageId: "m3" };
+      const meta = { summaryReadBehind: 0, lastAutomaticSummaryMessageId: "m3" };
       assert.equal(summaryTurnIsNext(meta, turns(4)), true, "approving before sending");
       assert.equal(summaryTurnIsNext(meta, turns(5)), false, "a message sent since: hold");
       assert.equal(summaryTurnIsNext(meta, turns(5), true), true, "the generation for that message");
       assert.equal(summaryTurnIsNext(meta, turns(6), true), false, "a later turn");
       assert.equal(summaryTurnIsNext({}, turns(4)), false, "no summary yet");
+      const behind = { summaryReadBehind: 1, lastAutomaticSummaryMessageId: "m3" };
+      assert.equal(summaryTurnIsNext(behind, turns(6)), true, "read behind 1: one reply after the anchor");
+      assert.equal(summaryTurnIsNext(behind, turns(8)), false, "read behind 1: two replies after the anchor");
     },
   },
   {

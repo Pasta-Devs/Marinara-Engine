@@ -124,7 +124,16 @@ const cases: RegressionCase[] = [
       const base: ChatMLMessage[] = [{ role: "system", content: "SYSTEM" }, ...history];
       const ctx = { variables: {} } as never;
       const merged = appendFallbackChatSummaryToSystemPrompt(base, "RECAP", "xml", ctx);
-      const split = appendFallbackChatSummaryToSystemPrompt(base, "RECAP", "xml", ctx, undefined, undefined, true);
+      const split = appendFallbackChatSummaryToSystemPrompt(
+        base,
+        "RECAP",
+        "xml",
+        ctx,
+        undefined,
+        undefined,
+        null,
+        true,
+      );
       assert.equal(leadingSystem(merged).length, 1);
       assert.equal(leadingSystem(split).length, 2);
       assert.equal(

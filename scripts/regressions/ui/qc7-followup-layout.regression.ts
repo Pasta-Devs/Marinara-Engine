@@ -23,6 +23,6 @@ assert.match(read("components/ui/PickerParts.tsx"), /after:absolute after:-inset
 const choiceField = read("components/presets/ChoiceOptionsField.tsx");
 assert.match(choiceField, /<Select\b/u);
 assert.equal((choiceField.match(/<select\b/gu) ?? []).length, 0, "no native select is left in the story choices");
-assert.match(choiceField, /listboxMode && "max-h-64 overflow-y-auto/u);
+assert.match(choiceField, /listboxMode\s*\?\s*"space-y-1\.5 max-h-64 overflow-y-auto/u);
 
 console.log("qc7 follow-up layout: ok");

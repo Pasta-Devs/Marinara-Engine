@@ -70,9 +70,19 @@ const cases: RegressionCase[] = [
           return { content: "Everything before part 5." };
         },
       } as unknown as BaseLLMProvider;
+      const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+      const db = await createFileNativeDB();
       const result = await combineSummaryEntries({
         chatId: "chat-1",
         chatMeta: meta,
+        db,
+        chat: { id: "chat-1", mode: "roleplay", characterIds: "[]" },
+        // The messages the entries cover, so the prompt can number them.
+        allMessages: Array.from({ length: 10 }, (_, index) => ({
+          id: `m${index + 1}`,
+          role: index % 2 === 0 ? "user" : "assistant",
+          content: `Message ${index + 1}`,
+        })),
         entryIds: selectEntriesToAutoCombine(meta.summaryEntries as ChatSummaryEntry[], 4),
         provider,
         model: "test",
@@ -89,8 +99,15 @@ const cases: RegressionCase[] = [
         },
       });
       assert.ok(result.ok);
-      assert.match(prompts[0]!, /Summary 1 — Part 1:\nRecap 1[\s\S]*Summary 4 — Part 4:\nRecap 4/u);
-      assert.doesNotMatch(prompts[0]!, /Recap 5/u, "the newest entry is not sent");
+      // Each combined entry is labelled with the messages it covers and its title (#10905).
+      assert.match(
+        prompts[0]!,
+        /Summary 1 \(Messages #1–#2 — Part 1\):\nRecap 1[\s\S]*Summary 4 \(Messages #7–#8 — Part 4\):\nRecap 4/u,
+      );
+      // The newest entry is not combined; it goes along only as context after the combined ones.
+      const [toCombine, following = ""] = prompts[0]!.split("Following summary (context only");
+      assert.doesNotMatch(toCombine!, /Recap 5/u, "the newest entry is not combined");
+      assert.match(following, /Recap 5/u, "the newest entry is context");
       const saved = meta.summaryEntries as ChatSummaryEntry[];
       assert.equal(saved.filter((item) => item.enabled).length, 2);
       const enabled = saved.filter((item) => item.enabled);

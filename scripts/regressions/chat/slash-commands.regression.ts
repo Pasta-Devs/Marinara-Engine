@@ -333,9 +333,9 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
     { characterId: "raven", message: "Where are you?", private: false },
     { characterId: "mari", message: "Just us.", private: true },
   ]);
-  // Feedback goes through translateSlash, which gives back the key outside the app.
-  assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
-  assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
+  // Feedback goes through translateSlash; English is loaded above.
+  assert.equal((await dm("/dm Nobody hi")).feedback, 'No character named "Nobody" in this story.');
+  assert.equal((await dm("/dm Raven")).feedback, "Usage: /dm [private|group] [name] [message]");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
   // Everyone in the linked chat: `group` skips the name lookup (a typo alone stays an error, above).
   await dm("/dm group Who wants to hang out?");
@@ -344,12 +344,12 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
     { message: "Who wants to hang out?", private: false },
     { message: "Raven is late again", private: false },
   ]);
-  assert.equal((await dm("/dm group")).feedback, "chat.slash.dm.usage");
-  assert.equal((await dm("/dm private")).feedback, "chat.slash.dm.usage");
+  assert.equal((await dm("/dm group")).feedback, "Usage: /dm [private|group] [name] [message]");
+  assert.equal((await dm("/dm private")).feedback, "Usage: /dm [private|group] [name] [message]");
   // The old `to=` words are no longer read: they are just a name that doesn't exist.
-  assert.equal((await dm("/dm to=private Raven hi")).feedback, "chat.slash.dm.notFound");
+  assert.equal((await dm("/dm to=private Raven hi")).feedback, 'No character named "to=private" in this story.');
   // A failed send throws, so the composer gives the typed line back.
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
-  await assert.rejects(failMatch.command.execute(failMatch.args, failing), /chat\.slash\.dm\.failed/);
+  await assert.rejects(failMatch.command.execute(failMatch.args, failing), /The text couldn't be sent\. Try again\./);
 }

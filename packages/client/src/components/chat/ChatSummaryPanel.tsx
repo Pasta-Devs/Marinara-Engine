@@ -1936,7 +1936,7 @@ export function ChatSummaryPanel({
               checked={effectiveIncludeSummaryHeaders}
               onChange={(checked) => updateMeta.mutate({ id: chatId, summaryIncludeHeaders: checked })}
             />
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1.5 pb-1 text-[0.625rem] text-[var(--muted-foreground)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pb-1 text-[0.625rem] text-[var(--muted-foreground)]">
               {hasChatIncludeHeadersOverride ? (
                 <>
                   <span>{localizeUi("ui.chat.summarypopover.previousSummariesChatOverride")}</span>
@@ -2551,10 +2551,8 @@ export function ChatSummaryPanel({
                 </div>
               </div>
 
-              <div className="space-y-1.5" data-summary-context-sources>
-                <p className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
-                  {localizeUi("ui.chat.summarypopover.contextSources")}
-                </p>
+              <div className={cn(SUMMARY_GROUP_CLASS, "space-y-1.5")} data-summary-context-sources>
+                <p className={SUMMARY_GROUP_HEADING}>{localizeUi("ui.chat.summarypopover.contextSources")}</p>
                 <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.summarypopover.contextSourcesHelp")}
                 </p>
