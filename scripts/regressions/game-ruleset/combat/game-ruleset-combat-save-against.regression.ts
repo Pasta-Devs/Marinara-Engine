@@ -1,8 +1,6 @@
 /** Save modifiers against conditions, damage or magic (Capability API 1.134). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
@@ -23,12 +21,10 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-save-against-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("save-against");
 
 try {
   const original = JSON.parse(
@@ -408,7 +404,9 @@ try {
     }
   }
   assert.equal(getCapabilityPackageInstallIssue(manifest(133) as any, original), null);
-  const editor = JSON.parse(readFileSync(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"));
+  const editor = JSON.parse(
+    readFileSync(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"),
+  );
   let modifiers = 0;
   const walk = (node: any) => {
     if (!node || typeof node !== "object") return;
@@ -427,5 +425,5 @@ try {
     "Save against: conditions, all damage clauses, magical qualities, AND scope, ending saves, sources, summaries and 1.134 gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

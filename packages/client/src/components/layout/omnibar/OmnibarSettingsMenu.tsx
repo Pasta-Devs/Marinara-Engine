@@ -52,6 +52,7 @@ import { Select } from "../../ui/Select";
 import { Slider } from "../../ui/Slider";
 import { clearOmnibarFrecencyHistory } from "../../../lib/omnibar-frecency";
 import { readCommandRankingState, writeCommandRankingState } from "../../../lib/command-center";
+import { Button } from "../../ui/Button";
 
 /** The anchor a search row, the Settings panel or one of Mari's links scrolls to. */
 function anchorId(controlId: string) {
@@ -692,9 +693,8 @@ export function OmnibarSettingsSheet({
                 "This device remembers which results you choose and shows frequent picks first.",
               )}
             />
-            <button
-              type="button"
-              className="mari-chrome-control mari-chrome-control--compact"
+            <Button
+              size="compact"
               aria-label={t("omnibar.settings.history.clear.action", "Clear search history")}
               onClick={() => {
                 clearOmnibarFrecencyHistory();
@@ -704,7 +704,7 @@ export function OmnibarSettingsSheet({
               }}
             >
               {t("omnibar.settings.history.clear.button", "Clear")}
-            </button>
+            </Button>
           </div>
         </Section>
 

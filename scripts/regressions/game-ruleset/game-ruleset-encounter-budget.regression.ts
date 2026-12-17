@@ -13,11 +13,9 @@
  * Laptop party B: four CR 3 winter wolves and an invented CR 8 against level 5, wiped.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -26,14 +24,9 @@ import {
   rulesetCrowdTimes,
   rulesetEncounterBudget,
   rulesetFightWorth,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-budget-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("budget");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { buildInitPrompt, encounterRulesetBrief } =
@@ -74,11 +67,6 @@ try {
     one.combat.threat.budget = structuredClone(budget);
     edit(one);
     return one;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refused = (edit: (doc: Record<string, any>) => void, message: RegExp) => {
     const result = parseRulesetDefinition(doc(edit));
@@ -494,5 +482,5 @@ try {
 
   console.log("The encounter budget brings invented foes down to what the party may meet.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

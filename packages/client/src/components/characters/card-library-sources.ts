@@ -10,6 +10,7 @@ import {
   type CharacterCatalogEntry,
   type CharacterData,
   type Persona,
+  trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
 import {
   flattenCharacterPages,
@@ -67,10 +68,6 @@ interface SourceOptions {
   sort: string;
 }
 
-function getText(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 // Characters
 
 type ParsedCharacterRow = Pick<
@@ -111,17 +108,17 @@ function parseCharacterRow(char: CharacterCatalogEntry): ParsedCharacterRow {
 function getCharacterSections(char: ParsedCharacterRow): LibrarySection[] {
   // card://self gallery images, such as greeting images saved locally (#7221), show from this character's gallery.
   return [
-    { title: "chat.settings.inlineEditor.fields.description", content: getText(char.parsed.description) },
-    { title: "chat.settings.inlineEditor.fields.personality", content: getText(char.parsed.personality) },
-    { title: "chat.settings.inlineEditor.fields.scenario", content: getText(char.parsed.scenario) },
-    { title: "ui.cardLibrary.sections.openingMessage", content: getText(char.parsed.first_mes) },
+    { title: "chat.settings.inlineEditor.fields.description", content: trimmedStringOrEmpty(char.parsed.description) },
+    { title: "chat.settings.inlineEditor.fields.personality", content: trimmedStringOrEmpty(char.parsed.personality) },
+    { title: "chat.settings.inlineEditor.fields.scenario", content: trimmedStringOrEmpty(char.parsed.scenario) },
+    { title: "ui.cardLibrary.sections.openingMessage", content: trimmedStringOrEmpty(char.parsed.first_mes) },
   ]
     .map((section) => ({ ...section, content: resolveSelfCardAssets(section.content, char.id) }))
     .filter((section) => section.content);
 }
 
 function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
-  const name = getText(char.parsed.name) || "Unnamed";
+  const name = trimmedStringOrEmpty(char.parsed.name) || "Unnamed";
   return {
     id: char.id,
     name,
@@ -143,8 +140,8 @@ function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
     ),
     tokenEstimate: char.tokenEstimate ?? estimateCharacterCardTokens(char.parsed),
     favorite: !!char.parsed.extensions?.fav,
-    creatorNotes: getText(char.parsed.creator_notes),
-    hasExplicitSummary: Boolean(getText(char.parsed.summary)),
+    creatorNotes: trimmedStringOrEmpty(char.parsed.creator_notes),
+    hasExplicitSummary: Boolean(trimmedStringOrEmpty(char.parsed.summary)),
     sections: getCharacterSections(char),
   };
 }
@@ -190,9 +187,9 @@ export function useCharacterLibrarySource({
 function toPersonaLibraryCard(persona: Persona): LibraryCard {
   return {
     id: persona.id,
-    name: getText(persona.name) || "Unnamed",
+    name: trimmedStringOrEmpty(persona.name) || "Unnamed",
     aliases: persona.nameAliases,
-    title: getText(persona.comment) || null,
+    title: trimmedStringOrEmpty(persona.comment) || null,
     meta: formatCardLibraryMeta(persona.creator, persona.personaVersion),
     summary: getCardLibrarySummary([
       persona.summary,
@@ -208,15 +205,18 @@ function toPersonaLibraryCard(persona: Persona): LibraryCard {
     tags: persona.tags.filter((tag) => tag.trim().length > 0),
     tokenEstimate: estimatePersonaTokens(persona),
     favorite: false,
-    creatorNotes: getText(persona.creatorNotes),
-    hasExplicitSummary: Boolean(getText(persona.summary)),
+    creatorNotes: trimmedStringOrEmpty(persona.creatorNotes),
+    hasExplicitSummary: Boolean(trimmedStringOrEmpty(persona.summary)),
     sections: [
-      { title: "chat.settings.inlineEditor.fields.description", content: getText(persona.description) },
-      { title: "chat.settings.inlineEditor.fields.personality", content: getText(persona.personality) },
-      { title: "chat.settings.inlineEditor.fields.scenario", content: getText(persona.scenario) },
-      { title: "chat.settings.inlineEditor.fields.backstory", content: getText(persona.backstory) },
-      { title: "chat.settings.inlineEditor.fields.appearance", content: getText(persona.appearance) },
-      { title: "chat.settings.inlineEditor.fields.exampleDialogue", content: getText(persona.mes_example) },
+      { title: "chat.settings.inlineEditor.fields.description", content: trimmedStringOrEmpty(persona.description) },
+      { title: "chat.settings.inlineEditor.fields.personality", content: trimmedStringOrEmpty(persona.personality) },
+      { title: "chat.settings.inlineEditor.fields.scenario", content: trimmedStringOrEmpty(persona.scenario) },
+      { title: "chat.settings.inlineEditor.fields.backstory", content: trimmedStringOrEmpty(persona.backstory) },
+      { title: "chat.settings.inlineEditor.fields.appearance", content: trimmedStringOrEmpty(persona.appearance) },
+      {
+        title: "chat.settings.inlineEditor.fields.exampleDialogue",
+        content: trimmedStringOrEmpty(persona.mes_example),
+      },
     ].filter((section) => section.content),
   };
 }
@@ -241,11 +241,11 @@ export function usePersonaLibrarySource({ enabled, search, sort }: SourceOptions
 // Lorebooks
 
 function toLorebookLibraryCard(lorebook: LorebookListItem): LibraryCard {
-  const description = getText(lorebook.description);
+  const description = trimmedStringOrEmpty(lorebook.description);
   const owners = [...(lorebook.characterNames ?? []), ...(lorebook.personaNames ?? [])].filter(Boolean);
   return {
     id: lorebook.id,
-    name: getText(lorebook.name) || "Unnamed",
+    name: trimmedStringOrEmpty(lorebook.name) || "Unnamed",
     aliases: [],
     // The character/persona a lorebook belongs to, as the Lorebooks panel shows under its name.
     title: owners.length > 0 ? owners.join(", ") : null,

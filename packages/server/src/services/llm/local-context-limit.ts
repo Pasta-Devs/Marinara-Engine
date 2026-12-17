@@ -1,4 +1,4 @@
-import { chatRequestBaseUrl } from "@marinara-engine/shared";
+import { chatRequestBaseUrl, recordOrEmpty } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { safeFetch } from "../../utils/security.js";
@@ -21,21 +21,17 @@ export function canRefreshLocalContext(connection: LocalConnection): boolean {
   );
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /** Read configured runtime capacity, never the model's training window or shared cache size. */
 export function readLocalContextLimit(value: unknown, endpoint: string): number | null {
-  const data = record(value);
+  const data = recordOrEmpty(value);
   const raw =
     endpoint === "/api/extra/true_max_context_length"
       ? data.value
       : endpoint === "/props"
-        ? record(data.default_generation_settings).n_ctx
+        ? recordOrEmpty(data.default_generation_settings).n_ctx
         : endpoint === "/v1/model"
-          ? record(data.parameters).max_seq_len
-          : (record(data.model_info).truncation_length ?? record(data.settings).truncation_length);
+          ? recordOrEmpty(data.parameters).max_seq_len
+          : (recordOrEmpty(data.model_info).truncation_length ?? recordOrEmpty(data.settings).truncation_length);
   const limit = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
   return Number.isSafeInteger(limit) && limit > 0 ? limit : null;
 }

@@ -9,7 +9,7 @@ import { lorebookEntries } from "../../db/schema/index.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import type { CreateLorebookEntryInput, LorebookCategory } from "@marinara-engine/shared";
-import { lorebookCategorySchema, parseLorebookDecisionActivation } from "@marinara-engine/shared";
+import { lorebookCategorySchema, parseLorebookDecisionActivation, escapeRegExp } from "@marinara-engine/shared";
 import type { TimestampOverrides } from "./import-timestamps.js";
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
 
@@ -295,10 +295,6 @@ function withSillyTavernEntryExtensions(entry: STWorldInfoEntry): STWorldInfoEnt
   return filled as STWorldInfoEntry;
 }
 
-function escapeRegexLiteral(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function parseSlashDelimitedRegex(value: string): { source: string } | null {
   const match = value.match(/^\/(.+)\/([dgimsuvy]*)$/u);
   const source = match?.[1];
@@ -318,7 +314,7 @@ function normalizeRegexKeys(
     const parsed = parseSlashDelimitedRegex(key);
     if (parsed) return parsed.source;
     if (options.entryUsesRegex) return key;
-    const escaped = escapeRegexLiteral(key);
+    const escaped = escapeRegExp(key);
     return options.matchWholeWords ? `\\b${escaped}\\b` : escaped;
   });
 }
@@ -360,10 +356,6 @@ function detectCategory(entries: STWorldInfoEntry[], name?: string): LorebookCat
   }
 
   return bestScore > 0 ? best : "world";
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**

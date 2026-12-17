@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
+import { Button } from "./Button";
 
 export function PanelListSkeleton({
   rows = 3,
@@ -41,15 +42,15 @@ export function PanelErrorState({
       </div>
       <p className="text-xs text-[var(--muted-foreground)]">{message}</p>
       {onRetry && (
-        <button
-          type="button"
+        <Button
           onClick={onRetry}
           disabled={retrying}
-          className="mari-chrome-control mari-chrome-control--compact mt-1 disabled:cursor-not-allowed disabled:opacity-60"
+          size="compact"
+          className="mt-1 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {retrying ? <Spinner size="sm" aria-hidden="true" /> : null}
           {localizeUi(retrying ? "ui.ui.panelstates.retrying" : "ui.panels.connectionspanel.retry")}
-        </button>
+        </Button>
       )}
     </div>
   );

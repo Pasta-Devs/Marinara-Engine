@@ -10,14 +10,10 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   RULESET_PASS_OPTION,
   rulesetCombatantMind,
@@ -30,12 +26,15 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { rulesetAreaCells } from "../../../../packages/shared/src/features/ruleset-combat/grid.js";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-combat-minds-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("combat-minds");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice } =
@@ -64,16 +63,6 @@ try {
     doc.combat.creatureTypes = { types: options.types ?? types };
     if (options.minds !== null) doc.combat.minds = options.minds ?? minds;
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const claw = {
     id: "claw",
@@ -1577,19 +1566,6 @@ try {
   {
     const gate =
       "A ruleset with how much thought a creature puts into a fight (a creature's or a creature type's mind, or combat.minds) requires schemaVersion 2 and capabilityApi 1.761 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(760) as never, fiveE()), gate);
     assert.equal(
       getCapabilityPackageInstallIssue(manifest(760) as never, fiveE({ types: [{ id: "x", label: "X" }] })),
@@ -1604,5 +1580,5 @@ try {
     "Combat minds: a kraken a genius, an ape by instinct, a golem and a zombie mindless; the mindless go at the nearest, a hurt coward gets away, a guard goes at whoever is on its friend, a genius at whoever does its side most harm, an animal at the weaker; a tactician keeps its last slot for its answer, wards itself while the fight is far and steps back after a shot; gated at 1.761.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

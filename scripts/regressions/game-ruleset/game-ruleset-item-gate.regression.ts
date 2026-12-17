@@ -35,9 +35,8 @@ import {
   type RulesetSheetBuild,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { rulesetCombatEventLine, rulesetCombatNames } =
   await import("../../../packages/client/src/lib/ruleset-combat-log.js");
 

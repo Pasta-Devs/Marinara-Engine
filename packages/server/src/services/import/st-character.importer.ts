@@ -21,6 +21,7 @@ import {
   withoutScheduleRunState,
   type DescriptionSplitResult,
   bytesToBase64,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type {
   CharacterBookEntryPosition,
@@ -626,10 +627,6 @@ function cardTopLevelExtensions(card: Record<string, unknown>): Record<string, u
   if (picked.depth_prompt === undefined && card.depthPrompt !== undefined) picked.depth_prompt = card.depthPrompt;
   if (picked.regex_scripts === undefined && card.regexScripts !== undefined) picked.regex_scripts = card.regexScripts;
   return picked;
-}
-
-function recordOrEmpty(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** The extensions a card file itself carries, read the way normalizeCharacterData reads that format. */
@@ -1282,10 +1279,6 @@ function normalizeCharacterBookRole(value: unknown): CharacterBookEntryRole | un
   return undefined;
 }
 
-function optionalRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function pickDefinedFields(source: Record<string, unknown>, fields: string[]): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
   for (const field of fields) {
@@ -1412,7 +1405,7 @@ function normalizeV2(raw: Record<string, unknown>): CharacterData {
   // The raw key is taken out of the spread below, so a value that is not a sheet map leaves nothing.
   const { rulesetSheets: rawRulesetSheets, ...extensionsWithOnboarding } = {
     ...cardTopLevelExtensions(raw),
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
   };
   const onboardingImport = dropUnreadableOnboarding(extensionsWithOnboarding);
   const rawExtensions = onboardingImport.extensions;
@@ -1542,14 +1535,14 @@ function convertV1toV2(raw: Record<string, unknown>): CharacterData {
     creator: raw.creator ?? "",
     character_version: raw.character_version ?? "",
     alternate_greetings: raw.alternate_greetings ?? [],
-    extensions: { ...cardTopLevelExtensions(raw), ...optionalRecord(raw.extensions) },
+    extensions: { ...cardTopLevelExtensions(raw), ...recordOrEmpty(raw.extensions) },
     character_book: raw.character_book ?? null,
   });
 }
 
 function convertRisuToV2(raw: Record<string, unknown>): CharacterData {
   const risuExtensions: Record<string, unknown> = {
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
     ...pickDefinedFields(raw, [
       "depth_prompt",
       "depthPrompt",

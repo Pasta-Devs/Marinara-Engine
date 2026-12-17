@@ -16,7 +16,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Translation } from "react-i18next";
-import { APP_VERSION } from "@marinara-engine/shared";
+import { APP_VERSION, escapeRegExp } from "@marinara-engine/shared";
 import { CustomThemeInjector } from "./components/layout/CustomThemeInjector";
 import { TapTimings } from "./components/layout/TapTimings";
 import { ServerConsoleHost } from "./components/layout/ServerConsoleHost";
@@ -385,10 +385,6 @@ function getAccentGlow(accent: string, theme: "dark" | "light") {
 
 function stripCssComments(css: string) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
-}
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function readCssCustomProperty(css: string, name: string) {

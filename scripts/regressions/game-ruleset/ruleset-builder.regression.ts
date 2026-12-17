@@ -29,12 +29,8 @@ import {
   type RulesetBuilderDicePreset,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { parsed } from "../fixtures/ruleset-harness.js";
 
-const parsed = (document: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(document);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
 const example = (name: string) =>
   JSON.parse(
     readFileSync(fileURLToPath(new URL(`../../../docs/examples/rulesets/${name}.json`, import.meta.url)), "utf8"),
