@@ -8291,13 +8291,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   const pendingSessionConclusions = new Map<string, Promise<unknown>>();
 
   // Check again under the write queue: a move may have arrived while the GM was summarizing.
-  const assertRoundFinished = (metadata: Record<string, unknown>, source = metadata) => {
+  const assertRoundFinished = (metadata: Record<string, unknown>, source = metadata, repairRoundId?: string | null) => {
+    const room = hostsLiveRoom(metadata) ? (metadata.multiplayer as MultiplayerStoredRoom) : undefined;
+    if (repairRoundId !== undefined && repairRoundId !== (room?.round?.id ?? null))
+      throw Object.assign(new Error("The shared round changed. Generate a new session summary."), { statusCode: 409 });
     if (!hostsLiveRoom(source)) return;
-    const room = metadata.multiplayer as MultiplayerStoredRoom | undefined;
     const previous = source.multiplayer as MultiplayerStoredRoom;
     if (
       !room ||
-      room.status === "ended" ||
       metadata.gameActiveState === "combat" ||
       room.generation !== "idle" ||
       room.round?.phase !== "collecting" ||
@@ -8822,7 +8823,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
-      assertRoundFinished(meta);
+      const roundId = assertRoundFinished(meta)?.round?.id;
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -8953,7 +8954,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             title: `Repair Session ${sessionNumber} Summary JSON`,
             rawJson: conclusionExtraction.content,
             applyEndpoint: "/game/session/conclude/apply-json",
-            applyBody: { chatId, connectionId: conn.id, nextSessionRequest: trimmedNextSessionRequest },
+            applyBody: { chatId, roundId, connectionId: conn.id, nextSessionRequest: trimmedNextSessionRequest },
           }),
         } satisfies JsonRepairRouteResult;
       }
@@ -9069,8 +9070,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/session/conclude/apply-json
+  const conclusionRepairSchema = gameRouteJsonRepairApplySchema.extend({ roundId: z.string().min(1).optional() });
   app.post("/session/conclude/apply-json", async (req, reply) => {
-    const { chatId, rawJson, connectionId, nextSessionRequest } = gameRouteJsonRepairApplySchema.parse(req.body);
+    const { chatId, roundId, rawJson, connectionId, nextSessionRequest } = conclusionRepairSchema.parse(req.body);
     const existingConclusion = pendingSessionConclusions.get(chatId);
     if (existingConclusion) {
       const conclusionResult = await existingConclusion;
@@ -9093,7 +9095,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude/apply-json] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
-      assertRoundFinished(meta);
+      assertRoundFinished(meta, meta, roundId ?? null);
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -9129,7 +9131,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             title: `Repair Session ${sessionNumber} Summary JSON`,
             rawJson,
             applyEndpoint: "/game/session/conclude/apply-json",
-            applyBody: { chatId, nextSessionRequest: trimmedNextSessionRequest },
+            applyBody: { chatId, roundId, connectionId, nextSessionRequest: trimmedNextSessionRequest },
           }),
         } satisfies JsonRepairRouteResult;
       }
@@ -9144,7 +9146,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           return {};
         }
 
-        const room = assertRoundFinished(freshMeta, meta);
+        const room = assertRoundFinished(freshMeta, meta, roundId ?? null);
         conclusionWasStored = true;
         return {
           ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
@@ -17134,8 +17136,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     if (!chat) throw new Error("Chat not found");
     const metadata = parseMeta(chat.metadata);
     assertRoomGameSettled(metadata);
-    const round = recordOrEmpty(recordOrEmpty(metadata.multiplayer).round);
-    if (hostsLiveRoom(metadata) && Object.keys(recordOrEmpty(round.submissions)).length)
+    const room = hostsLiveRoom(metadata) ? (metadata.multiplayer as MultiplayerStoredRoom) : undefined;
+    if (room && Object.keys(recordOrEmpty(room.round?.submissions)).length)
       throw Object.assign(new Error("Finish the multiplayer round before loading a checkpoint."), { statusCode: 409 });
 
     // New checkpoints carry immutable copies because the live tracker rows can
@@ -17342,7 +17344,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const patch: Record<string, unknown> = {
         ...(restoresGameMetadata ? buildCheckpointGameMetadataRestore(capturedGameMetadata, current) : {}),
         ...(cp.gameState ? { gameActiveState: cp.gameState as GameActiveState } : {}),
+        ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
       };
+      // Checkpoints do not rewind session status. Keep a concluded party's history with it, even after Stop.
+      if (current.gameSessionStatus === "concluded" && recordOrEmpty(current.multiplayer).role === "host")
+        delete patch.gamePreviousSessionSummaries;
       if (capturedWorldEdits == null) return patch;
       // Checked against the metadata this load produces, the restored story included.
       const restored = buildCheckpointWorldEditsRestore(capturedWorldEdits, { ...current, ...patch });
@@ -17369,7 +17375,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             }),
             opts,
           )
-        : cp.gameState || restoresGameMetadata || capturedWorldEdits != null
+        : cp.gameState || restoresGameMetadata || capturedWorldEdits != null || room
           ? await storage.patchMetadata(input.chatId, (current) => ({ ...restorePatch(current) }), opts)
           : null;
     // One save of a chat's edits at a time, the same lock PUT /world/edits holds — and the metadata
@@ -17393,6 +17399,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       logger.warn("[game/checkpoint] %s: World Edits not restored: %s", input.chatId, worldEditsSkip);
     }
 
+    if (room) options.roomSessions?.gameChanged(input.chatId);
     return { ok: true, messageId: restoreMsg.id };
   }
 }

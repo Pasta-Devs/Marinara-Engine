@@ -680,19 +680,23 @@ try {
     const moves: string[] = [];
     let claim: Awaited<ReturnType<typeof store.fightResult>> | undefined;
     let failures = 0;
+    const origin = { roomId: room.roomId, roundId: room.round!.id, anchor: "anchor_1", instanceId: "row_1" };
     const client: Parameters<typeof dispatchCombatResult>[1] = {
       hostedRoom: true,
+      origin,
       concluded: false,
       sendMessage: async (text) => moves.push(text),
       post: async (path, body) => {
         posted.push({ path, body });
-        claim = await store.fightResult(body.text);
+        claim = await store.fightResult(body.text, body.origin);
       },
       onFailure: () => failures++,
     };
     assert.equal(await dispatchCombatResult(result, client), true);
     assert.ok(claim, "the round closes on the fight's result");
-    assert.deepEqual(posted, [{ path: "/multiplayer/host/actions", body: { type: "fight-result", text: result } }]);
+    assert.deepEqual(posted, [
+      { path: "/multiplayer/host/actions", body: { type: "fight-result", text: result, origin } },
+    ]);
     assert.deepEqual(moves, [], "a room recap never consumes the host's ordinary turn");
     assert.equal(await dispatchCombatResult(result, { ...client, concluded: true }), false);
     assert.equal(posted.length, 1, "a concluded game cannot submit another result");
@@ -712,7 +716,11 @@ try {
     );
     const closed = (await store.read()).room;
     assert.equal(closed.round!.phase, "resolving");
-    await assert.rejects(store.fightResult(result), expectCode("busy"), "only a round still collecting takes it");
+    await assert.rejects(
+      store.fightResult(result, origin),
+      expectCode("busy"),
+      "only a round still collecting takes it",
+    );
     assert.equal(await dispatchCombatResult(result, client), false);
     assert.equal(failures, 1);
     assert.deepEqual(moves, [], "a refused result never falls back to ordinary submission");
@@ -854,7 +862,7 @@ try {
     );
     assert.match(
       read("../../../packages/client/src/features/multiplayer/host-game-turn.ts"),
-      /if \(!options\.hostedRoom\) return options\.sendMessage\(result\);[\s\S]{0,200}"\/multiplayer\/host\/actions", \{ type: "fight-result"/u,
+      /if \(!options\.hostedRoom\) return options\.sendMessage\(result\);[\s\S]{0,200}"\/multiplayer\/host\/actions", \{\s*type: "fight-result",\s*origin,/u,
       "the fight's result goes to the room",
     );
     const guestView = read("../../../packages/client/src/features/multiplayer/MultiplayerGuestView.tsx");

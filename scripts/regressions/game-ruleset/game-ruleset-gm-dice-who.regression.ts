@@ -29,7 +29,7 @@ try {
       buildSkillCheckRulesetContext,
       engineIssuedD20Faces,
       playerSubmittedD20Faces,
-      submittedRoomDice,
+      submittedRoomTurn,
       resolveSkillCheckTagsInContent,
       rulesetCheckModifierFor,
     },
@@ -139,7 +139,7 @@ try {
         },
       };
       const policy = resolveRoomGenerationPolicy("chat", metadata, [], claim)!;
-      const dice = submittedRoomDice(policy, metadata);
+      const dice = submittedRoomTurn(policy, metadata);
       assert.equal(dice.submitted, true);
       assert.deepEqual(
         [...dice.byName.values()].flat().filter((n) => n !== 14),
@@ -160,9 +160,72 @@ try {
         [5, 14, 6],
         result.content,
       );
+      round.submissions.host.text = "[To the GM] How does this work?";
+      assert.equal(submittedRoomTurn(policy, metadata).addressMode, "gm");
+      round.submissions.guest = { pass: false, text: "I open the gate." };
+      assert.equal(submittedRoomTurn(policy, metadata).addressMode, undefined);
       round.resolutionId = "earlier_turn";
-      assert.equal(submittedRoomDice(policy, metadata).submitted, false);
+      assert.equal(submittedRoomTurn(policy, metadata).submitted, false);
     }
+  }
+
+  {
+    const guest = { skills: { Stealth: 5 }, attributes: null, sheetAttributes: {} };
+    const check = await resolveSkillCheckTagsInContent(
+      '[skill_check: skill="Stealth" dc="15" rolls="14" who="Rowan"]',
+      {
+        loadContext: async () => ({ ...guest, skills: { Stealth: -2 }, roomCharacters: new Map([["rowan", guest]]) }),
+        rollD20: scripted([]),
+        issuedD20s: [],
+        roomD20s: new Map([["rowan", [14]]]),
+      },
+    );
+    assert.match(check.content, /modifier="5"/);
+    assert.match(check.content, /who="Rowan"/);
+    const valid = '[skill_check: skill="Stealth" dc="15" rolls="14" who="Mira"]';
+    const result = await resolveSkillCheckTagsInContent(valid.replace('dc="15"', 'dc="9999999"') + " " + valid, {
+      loadContext: async () => context,
+      rollD20: scripted([]),
+      rulesetPinned: true,
+      issuedD20s: [],
+      roomD20s: new Map([["mira", [14]]]),
+    });
+    assert.equal(result.resolved, 1, result.content);
+    assert.match(result.content, /rolls="14" used="14"/);
+    const session = createGameTurnChanceSession({
+      db: null as never,
+      chatId: "room",
+      loadModifierContext: async () => context,
+      roll: scripted([2]),
+      playerD20s: [],
+      roomD20s: new Map([["mira", [14]]]),
+    });
+    const blocks = ["one", "two"]
+      .map(
+        (label) =>
+          valid.replace("]", ' branch="' + label + '"]') +
+          "\n[branch: " +
+          label +
+          "]\n[on success] Hidden.\n[on failure] Seen.\n[/branch]",
+      )
+      .join("\n");
+    const branches = await resolveGameTurnBranches(blocks, session);
+    assert.match(branches.content, /rolls="14"[\s\S]*Hidden[\s\S]*rolls="2"[\s\S]*Seen/, branches.content);
+    const plain = structuredClone(fiveE);
+    if (plain.resolution.kind !== "dice-sum") throw new Error("expected sum");
+    plain.resolution.dice = { count: 2, sides: 12 };
+    const faces = [7, 5];
+    const nonD20 = await resolveSkillCheckTagsInContent(
+      '[skill_check: skill="Stealth" dc="15" who="Mira" rolls="7,5" used="12" modifier="9" total="21" result="success" mode="normal" resolution="sum" dice="2d12"]',
+      {
+        loadContext: async () => ({ ...context, ruleset: buildSkillCheckRulesetContext(plain, cards, cards[0]) }),
+        rulesetPinned: true,
+        issuedD20s: [],
+        roomD20s: new Map([["mira", faces]]),
+      },
+    );
+    assert.equal(nonD20.resolved, 1, nonD20.content);
+    assert.deepEqual(faces, [7, 5]);
   }
 
   // ── A complete record stands only on a die somebody else threw ──

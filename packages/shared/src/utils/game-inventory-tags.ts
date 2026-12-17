@@ -570,6 +570,7 @@ export function applyGameInventoryTags(
                 refused ??= outcome.reason;
                 continue;
               }
+              if (acquired) recordInventoryAcquisitions(acquired, current, outcome.stacks);
               current = outcome.stacks;
               journal.push(...outcome.journal);
               lines.push(outcome.line);

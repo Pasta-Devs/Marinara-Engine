@@ -356,7 +356,6 @@ export async function combatDirectorRoutes(
   const load = async (chatId: string, anchor: string) => {
     const row = await store.getByChatAndMessage(chatId, anchor, 0, COMBAT_DIRECTOR_NAMESPACE);
     if (!row) return null;
-    rememberFight(chatId, anchor);
     let state: CombatDirectorState;
     try {
       state = JSON.parse(row.state) as CombatDirectorState;
@@ -1017,7 +1016,13 @@ export async function combatDirectorRoutes(
         const existing = await load(input.chatId, input.anchor);
         if (existing) {
           await seatRoomPlayers(input.chatId, existing.state);
-          return { session: sessionView(existing.state, await rulesetSessionFor(input.chatId, existing.state)) };
+          const session = sessionView(existing.state, await rulesetSessionFor(input.chatId, existing.state));
+          // Opening a saved battle selects it. Reading history or validating a command never does.
+          if (roomFights.get(input.chatId) !== input.anchor) {
+            rememberFight(input.chatId, input.anchor);
+            options.room?.changed(input.chatId);
+          }
+          return { session };
         }
         const meta = JSON.parse(chat.metadata || "{}"),
           setup = meta.gameSetupConfig ?? {};
@@ -1672,7 +1677,7 @@ export async function combatDirectorRoutes(
     let ordered: { unitId: string; orders: CombatOrders | null } | undefined;
     try {
       const result = await withCombatDirectorLock(input.chatId, async () => {
-        // Loading a fight puts it on the room's board. An old Room command cannot switch fights.
+        // A command from a prior fight cannot act on the current board.
         if (source === "room" && roomFights.get(input.chatId) !== input.anchor) return { session: null, stale: true };
         const found = await load(input.chatId, input.anchor);
         if (!found) throw new Error("Battle not found.");

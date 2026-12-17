@@ -24,6 +24,12 @@ import {
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
 
+export class GameTrackerLockedError extends Error {
+  constructor(field: "time" | "location") {
+    super(`The ${field} field is locked; no change was applied.`);
+  }
+}
+
 export type GameStateVisibleAnchor = { messageId: string; swipeIndex: number };
 
 const MANUAL_OVERRIDE_FIELDS = ["date", "time", "location", "weather", "temperature"] as const;
@@ -647,7 +653,7 @@ export function createGameStateStorage(db: DB) {
         const snapshot = (await store.getByChatAndMessage(chatId, target.messageId, target.swipeIndex)) ?? base;
         if (!snapshot) throw new Error("No game-state snapshot is available to update.");
         const patch = applyTrackerFieldLocksToGameStatePatch({ [field]: value }, buildLockMigrationState(snapshot));
-        if (patch[field] !== value) throw new Error(`The ${field} field is locked; no change was applied.`);
+        if (patch[field] !== value) throw new GameTrackerLockedError(field);
         const stored = await store.updateByMessage(target.messageId, target.swipeIndex, chatId, patch, undefined, {
           baseSnapshot: base,
           ...(target.compatibilityLocation !== undefined

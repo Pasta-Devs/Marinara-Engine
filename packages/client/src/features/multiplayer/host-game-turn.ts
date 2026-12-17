@@ -38,6 +38,7 @@ export async function dispatchCombatResult(
   result: string,
   options: {
     hostedRoom: boolean;
+    origin?: Extract<MultiplayerHostAction, { type: "fight-result" }>["origin"];
     concluded: boolean;
     sendMessage: (text: string) => Promise<unknown>;
     post: (path: string, action: Extract<MultiplayerHostAction, { type: "fight-result" }>) => Promise<unknown>;
@@ -47,7 +48,13 @@ export async function dispatchCombatResult(
   if (!options.hostedRoom) return options.sendMessage(result);
   if (options.concluded) return false;
   try {
-    await options.post("/multiplayer/host/actions", { type: "fight-result", text: result.slice(0, 8000) });
+    const { origin } = options;
+    if (!origin) throw new Error("Missing fight identity");
+    await options.post("/multiplayer/host/actions", {
+      type: "fight-result",
+      origin,
+      text: result.slice(0, 8000),
+    });
     return true;
   } catch {
     options.onFailure();

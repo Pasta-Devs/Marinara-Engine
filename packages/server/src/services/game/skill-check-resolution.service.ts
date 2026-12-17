@@ -1218,6 +1218,18 @@ function widerReroll<T extends { upTo: number; mode: "once" | "until" }>(first?:
   return second.mode === "until" && first.mode !== "until" ? second : first;
 }
 
+interface IssuedCheckDice {
+  issuedD20s: number[] | null;
+  roomD20s?: ReadonlyMap<string, number[]>;
+}
+
+// Charge a submitted die only when the check has passed the refusal gates and actually uses a d20.
+function submittedCheckFace(request: SkillCheckRequest, dice?: IssuedCheckDice) {
+  const face = request.preRolledD20;
+  if (face === undefined || !dice?.issuedD20s) return face;
+  return takeIssuedD20s(dice.issuedD20s, [face], dice.roomD20s, request.who) ? face : undefined;
+}
+
 function resolveRulesetSkillCheck(
   ruleset: SkillCheckRulesetContext,
   request: SkillCheckRequest,
@@ -1225,6 +1237,7 @@ function resolveRulesetSkillCheck(
   /** Called with the live state a purchase paid out of, so the caller can write it back. Absent on
    *  every path that does not persist, which then rolls exactly as it would have with no spend. */
   onSpend?: (key: string, live: RulesetLiveState) => void,
+  issued?: IssuedCheckDice,
 ): SkillCheckResult {
   const target = rulesetCheckTargetFor(ruleset, request.skill, request.who, request.withAbility, request.purpose);
   // A check the ruleset rolls its own way (1.140): its dice and rules come from the override, its
@@ -1681,7 +1694,7 @@ function resolveRulesetSkillCheck(
       disadvantage: mode === "disadvantage",
       preRolled:
         sides === 20 && count === 1 && !resolution.dice.faces && !resolution.openEnded
-          ? request.preRolledD20
+          ? submittedCheckFace(request, issued)
           : undefined,
       ...("faceFloor" in floors && floors.faceFloor !== undefined ? { faceFloor: floors.faceFloor } : {}),
       ...("totalFloor" in floors && floors.totalFloor !== undefined ? { totalFloor: floors.totalFloor } : {}),
@@ -1936,10 +1949,11 @@ export function playerSubmittedD20Faces(content: string): number[] {
 
 /** Only this claim's submitted actions count. Speaker labels, item results and older turns
  * may contain dice too. An unnamed check uses the host's card. */
-export function submittedRoomDice(policy: RoomGenerationPolicy, metadata: Record<string, unknown>) {
+export function submittedRoomTurn(policy: RoomGenerationPolicy, metadata: Record<string, unknown>) {
   const round = recordOrEmpty(recordOrEmpty(metadata.multiplayer).round);
   const byName = new Map<string, number[]>();
   let submitted = false;
+  const moves: string[] = [];
   if (
     round.phase === "resolving" &&
     round.resolutionId === policy.operationId &&
@@ -1951,13 +1965,21 @@ export function submittedRoomDice(policy: RoomGenerationPolicy, metadata: Record
       if (!player) continue;
       const action = recordOrEmpty(actions[player.id]);
       const text = !action.pass && typeof action.text === "string" ? action.text : "";
+      if (text.trim()) moves.push(text.trimStart());
       submitted ||= /\[dice\b/i.test(text);
       const faces = playerSubmittedD20Faces(text);
       byName.set(normalizeCharacterLookupName(player.character ?? player.persona.name), faces);
       if (player.isHost) byName.set("", faces);
     }
   }
-  return { byName, submitted };
+  // An OOC-only format is safe only when all non-passing players addressed the GM.
+  const addressMode =
+    moves.length && moves.every((text) => text.startsWith("[To the GM]"))
+      ? ("gm" as const)
+      : moves.some((text) => text.startsWith("[To the party]"))
+        ? ("party" as const)
+        : undefined;
+  return { byName, submitted, addressMode };
 }
 
 /** The d20 faces the Engine itself threw this turn, from its own roll records (the dice tool, a
@@ -2044,7 +2066,7 @@ function claimedSystem(tag: SkillCheckTag): { declaredResolution?: string } {
 
 /** Whether a complete tag's numbers are the ones this ruleset and this sheet would have produced.
  *  A GM that writes its own modifier has not rolled the character's check, however tidy the sum. */
-function rulesetVouchesFor(ruleset: SkillCheckRulesetContext, tag: SkillCheckTag): boolean {
+function rulesetVouchesFor(ruleset: SkillCheckRulesetContext, tag: SkillCheckTag, requiresD20: boolean): boolean {
   // A check the ruleset rolls its own way (1.140) is audited under the resolution it actually rolls with,
   // not the ruleset's own: an override that adds two named dice (1.821) or a plot die (1.822) changes what
   // the record must carry, and the clauses below have to see it.
@@ -2061,7 +2083,7 @@ function rulesetVouchesFor(ruleset: SkillCheckRulesetContext, tag: SkillCheckTag
   // consistent outcomes that an audit constrains nothing: the model could pick eight favourable
   // faces and count them correctly. So a pool check is always the Engine's own roll.
   // Nor keep-the-highest dice (1.138), for the same reason.
-  if (resolution.kind !== "dice-sum") return false;
+  if (resolution.kind !== "dice-sum" || (requiresD20 && resolution.dice.sides !== 20)) return false;
   // A ruleset with outcome bands is never vouched for either: the band a total lands in is the
   // Engine's to read, and a record that names none is not one it wrote.
   if (resolution.outcomes) return false;
@@ -2156,8 +2178,9 @@ export function resolveSkillCheckWithContext(
   request: SkillCheckRequest,
   rollD20?: () => number,
   onSpend?: (key: string, live: RulesetLiveState) => void,
+  issued?: IssuedCheckDice,
 ): SkillCheckResult {
-  if (context.ruleset) return resolveRulesetSkillCheck(context.ruleset, request, rollD20, onSpend);
+  if (context.ruleset) return resolveRulesetSkillCheck(context.ruleset, request, rollD20, onSpend, issued);
   const namedRoomCheck = !!context.roomCharacters && !!request.who;
   if (namedRoomCheck) {
     const named = context.roomCharacters!.get(normalizeCharacterLookupName(request.who!));
@@ -2187,7 +2210,7 @@ export function resolveSkillCheckWithContext(
     attributeModifier: attrMod,
     advantage: request.advantage,
     disadvantage: request.disadvantage,
-    preRolledD20: request.preRolledD20,
+    preRolledD20: submittedCheckFace(request, issued),
     rollD20,
   });
   return namedRoomCheck ? { ...result, who: request.who } : result;
@@ -2639,21 +2662,6 @@ export async function resolveSkillCheckTagsInContent(
         left += 1;
         continue;
       }
-      // A `rolls="N"` on a sparse check is the player's die only when the player threw it this turn.
-      if (
-        tag.preRolledD20 !== undefined &&
-        issued &&
-        !(options.roomD20s && options.rulesetPinned) &&
-        !takeIssuedD20s(issued, [tag.preRolledD20], options.roomD20s, tag.who)
-      ) {
-        logger.info(
-          "[game/skill-check] rolls=%d on %s is no die thrown this turn for chat %s; the Engine rolls it",
-          tag.preRolledD20,
-          tag.skill,
-          options.chatId ?? "unknown",
-        );
-        tag = { ...tag, preRolledD20: undefined };
-      }
       if (options.rulesetPinned) {
         deferred.push({ start: match.index, end: match.index + match[0].length, tag });
         continue;
@@ -2734,6 +2742,7 @@ export async function resolveSkillCheckTagsInContent(
         advantage: tag.advantage,
         disadvantage: tag.disadvantage,
         preRolledD20: tag.preRolledD20,
+        ...(options.roomD20s && tag.who ? { who: tag.who } : {}),
       };
       if (!isResolvableSkillCheckRequest(request)) {
         logger.debug(
@@ -2791,14 +2800,6 @@ export async function resolveSkillCheckTagsInContent(
         // member the narration gives it to, and the record says so.
         const inferredWho = ruleset && !tag.who ? inferRulesetCheckWho(ruleset, content, entry) : undefined;
         if (inferredWho) tag = { ...tag, who: inferredWho };
-        if (
-          options.roomD20s &&
-          issued &&
-          tag.preRolledD20 !== undefined &&
-          !takeIssuedD20s(issued, [tag.preRolledD20], options.roomD20s, tag.who)
-        ) {
-          tag = { ...tag, preRolledD20: undefined };
-        }
         // A push (1.826) written with no difficulty is rolled against the one of the roll it pushes.
         if (ruleset && tag.push && tag.dc === undefined && !tag.difficulty) {
           const earlier = rulesetPushableRoll(ruleset.definition, tag, options.lastReply?.(), rulesetRollerOf(ruleset));
@@ -2841,18 +2842,19 @@ export async function resolveSkillCheckTagsInContent(
           !group &&
           isRulesetRollableSkillCheckTag(tag, ruleset.definition) &&
           rulesetCheckRollerRefused(ruleset, tag.who);
+        const refused = !!ruleset && !group && rulesetRefusesUntrained(ruleset, request);
         const vouched =
           !!ruleset &&
           !noRoller &&
           !group &&
-          rulesetVouchesFor(ruleset, tag) &&
+          !refused &&
+          rulesetVouchesFor(ruleset, tag, issued !== null) &&
           (!issued || takeIssuedD20s(issued, tag.resolvedResult!.rolls, options.roomD20s, tag.who));
         const owesRoll = ruleset
           ? claimsNoRoll || (!vouched && isRulesetRollableSkillCheckTag(tag, ruleset.definition))
           : (!tag.resolvedResult || claimsRulesetDice(tag)) && isEngineRollableSkillCheckTag(tag);
         // A check the character cannot attempt untrained is refused below whatever it carries: no
         // numbers, dice or difficulty the Game Master wrote on it gets it past the sheet.
-        const refused = !!ruleset && !group && rulesetRefusesUntrained(ruleset, request);
         if (noRoller || refused || (owesRoll && isResolvableSkillCheckRequest(request, ruleset?.definition))) {
           pending.push({ start: entry.start, end: entry.end, request, tag });
         } else if ((owesRoll || claimsNoRoll || claimsRulesetDice(tag)) && tag.resolvedResult) {
@@ -3053,6 +3055,7 @@ export async function resolveSkillCheckTagsInContent(
           : request,
         options.rollD20,
         onSpend,
+        { issuedD20s: issued, roomD20s: options.roomD20s },
       );
       // C: the roller declines a push its own check cannot make (an override with no push, an earlier
       // roll this pool could not have made). That roll was a fresh one, so it is not kept.

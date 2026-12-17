@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps,
 import { ApiError } from "../../lib/api-client";
 import type {
   CombatDecisionOption,
+  CombatSummary,
   MarinaraDamageType,
   RulesetDefinition,
   TacticalBattlefieldBrief,
@@ -28,7 +29,9 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 
-type Props = ComponentProps<typeof GameCombatUI> & {
+export type DirectedFightOrigin = { anchor: string; instanceId?: string };
+type Props = Omit<ComponentProps<typeof GameCombatUI>, "onCombatEnd"> & {
+  onCombatEnd: (outcome: CombatSummary["outcome"], summary: CombatSummary, fight?: DirectedFightOrigin) => void;
   anchor: string;
   style: "classic" | "tactical" | "ruleset";
   environment?: string;
@@ -175,7 +178,10 @@ export function DirectedCombatUI(props: Props) {
     // ruleset's pools, its conditions and its rounds, not from a share of a maximum.
     if (s.summary) {
       const fought = s.ruleset?.summary;
-      props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary);
+      props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary, {
+        anchor: props.anchor,
+        instanceId: s.instanceId,
+      });
     } else send({ type: "flee" });
   };
   const seats = s.roomControls;

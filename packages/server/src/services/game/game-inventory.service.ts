@@ -412,7 +412,8 @@ export async function applyGameInventoryChangeHeld<T>(
     return { stacks: before, value: outcome.value };
   }
   // What an item deals whoever it comes into the hands of (1.701), said in the same write and taken
-  // off their sheet once it is saved. Never at the cost of the change itself.
+  // off their sheet once it is saved. A room must only acknowledge an accepted
+  // offer if the transfer and its effect on the recipient both succeeded.
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
@@ -427,6 +428,7 @@ export async function applyGameInventoryChangeHeld<T>(
         changed.acquired,
       );
     } catch (error) {
+      if (changed.gift) throw error;
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
     }
   }
@@ -453,6 +455,7 @@ export async function applyGameInventoryChangeHeld<T>(
     try {
       await touched.write();
     } catch (error) {
+      if (changed.gift) throw error;
       logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
     }
   }
@@ -574,12 +577,13 @@ async function harmWhoTouched(
   });
   if (!harming.length) return null;
   const context = await loadGameRulesetSheetContext(db, chatId, resolved);
+  if (!context && recipient) throw new Error("Missing shared Game sheets for an item transfer.");
   if (!context) return null;
   const states = createGameStateStorage(db);
   const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
   const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
-  if (!row) return null;
-  let stored = parseStoredRulesetLive(row.rulesetLive) ?? {};
+  if (!row && !recipient) return null;
+  let stored = parseStoredRulesetLive(row?.rulesetLive) ?? {};
   const events: Array<{ title: string; content: string }> = [];
   const named = (name: string) =>
     context.cards.find((each) => normalizeCharacterLookupName(each.name) === normalizeCharacterLookupName(name));
@@ -590,6 +594,7 @@ async function harmWhoTouched(
       : stack.holder
         ? named(stack.holder)
         : ((context.playerName ? named(context.playerName) : undefined) ?? context.cards[0]);
+    if (!card && recipient) throw new Error("Missing recipient sheet for an item transfer.");
     if (!card) continue;
     const key = normalizeCharacterLookupName(card.name);
     const harm = rulesetItemTouchHarm({
@@ -606,10 +611,12 @@ async function harmWhoTouched(
     });
   }
   if (!events.length) return null;
+  if (!row) throw new Error("Missing shared Game state for item damage.");
   return {
     events,
     write: async () => {
-      await states.updateByMessage(row.messageId, row.swipeIndex, chatId, { rulesetLive: stored });
+      const saved = await states.updateByMessage(row.messageId, row.swipeIndex, chatId, { rulesetLive: stored });
+      if (!saved) throw new Error("Could not save item damage.");
     },
   };
 }

@@ -286,7 +286,14 @@ try {
     const { createAppSettingsStorage } =
       await import("../../../packages/server/src/services/storage/app-settings.storage.js");
     const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
-    for (const cut of ["reply", "weather", "archive", "swipe"] as const) {
+    const startup = (store: typeof db) =>
+      new MultiplayerService({
+        db: store,
+        available: true,
+        tls: () => null,
+        abortGeneration() {},
+      }).initialize();
+    for (const cut of ["reply", "weather", "archive", "swipe", "kick", "fight", "handoff", "round"] as const) {
       const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
       const originalDir = process.env.FILE_STORAGE_DIR!;
       const primary = join(dir, "writer-" + cut);
@@ -306,8 +313,15 @@ try {
       const fixture = (await writerChats.create({ name: "Interrupted write", mode: "game", characterIds: [] }))!;
       const id = fixture.id;
       const policy = resolveRoomGenerationPolicy(id, { multiplayer: room }, [], claim)!;
-      const archiving = cut === "archive" || cut === "swipe";
-      const move = { text: "Raise the torch.", operationId: "spent-torch", itemResult: "Torch consumed." };
+      const archiving = cut !== "reply" && cut !== "weather";
+      const owner = cut === "fight" ? "host_fixture" : "guest_fixture";
+      const move = {
+        revision: 0,
+        pass: false,
+        text: "Raise the torch.",
+        operationId: "spent-torch",
+        itemResult: "Torch consumed.",
+      };
       const content = "The last torch burns out.";
       try {
         await createAppSettingsStorage(writer).set("multiplayer", "true");
@@ -318,8 +332,17 @@ try {
           multiplayer: {
             ...room,
             revision: 1,
+            generations: 0,
+            maxGenerations: 5,
             generation: archiving ? "idle" : "running",
-            round: archiving ? { phase: "collecting", submissions: { guest_fixture: move } } : null,
+            round: archiving
+              ? {
+                  id: "paid_round",
+                  phase: "collecting",
+                  requiredParticipantIds: room.participants.map((p) => p.id),
+                  submissions: { [owner]: move },
+                }
+              : null,
           },
         });
         await writer._fileStore.flush();
@@ -352,7 +375,18 @@ try {
           const random = Math.random;
           try {
             Math.random = () => 0;
-            await createMultiplayerRoomStore(writer, id, room.roomId, room.epoch).stop();
+            const coordinator = createMultiplayerRoomStore(writer, id, room.roomId, room.epoch);
+            if (cut === "kick") await coordinator.kick(owner);
+            else if (cut === "fight")
+              await coordinator.fightResult("Won!", { roomId: room.roomId, roundId: "paid_round" });
+            else if (cut === "round") await coordinator.hostPass("host_fixture");
+            else if (cut === "handoff")
+              await coordinator.change(async (current, chats) => {
+                await coordinator.archiveSubmissions(current, chats);
+                current.status = "ended";
+                current.round!.phase = "interrupted";
+              });
+            else await coordinator.stop();
           } finally {
             Math.random = random;
           }
@@ -378,14 +412,8 @@ try {
         assert.deepEqual(before.gameInventory, []);
         if (cut === "weather") assert.equal((await createGameStateStorage(reopened).getLatest(id))!.weather, "before");
         if (cut === "reply") assert.equal(await createGameDicePoolsStorage(reopened).getLatestForChat(id), null);
-        for (let restart = 0; restart < 2; restart++) {
-          await new MultiplayerService({
-            db: reopened,
-            available: true,
-            tls: () => null,
-            abortGeneration() {},
-          }).initialize();
-        }
+        await startup(reopened);
+        await startup(reopened);
         const restored = await recovered.listMessages(id);
         assert.deepEqual(
           restored.map((row) => row.content),
@@ -394,8 +422,13 @@ try {
         assert.equal((await recovered.getSwipes(restored[0]!.id)).length, 1);
         assert.deepEqual((await store.read()).metadata.gameInventory, []);
         assert.ok(!(await store.read()).metadata.multiplayerGamePending);
-        if (archiving) assert.equal(restored[0]!.id, before.multiplayerGamePending.finishing.archive[0].message.id);
-        else {
+        if (archiving) {
+          assert.equal(restored[0]!.id, before.multiplayerGamePending.finishing.archive[0].message.id);
+          assert.deepEqual(JSON.parse(restored[0]!.extra).multiplayer, {
+            participantId: owner,
+            operationId: move.operationId,
+          });
+        } else {
           const dice = await createGameDicePoolsStorage(reopened).getForTurn(id, restored[0]!.id, 0);
           assert.equal(dice?.consumed, "[14]");
           assert.equal(dice?.pool, "[14,8]");
@@ -408,6 +441,45 @@ try {
         }
       } finally {
         await reopened._fileStore.close();
+      }
+    }
+    // One failed archive must not block other rooms or lose the failed room's draft.
+    {
+      const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+      const originalDir = process.env.FILE_STORAGE_DIR!;
+      process.env.FILE_STORAGE_DIR = join(dir, "archive-failure");
+      const writing = await createFileNativeDB();
+      process.env.FILE_STORAGE_DIR = originalDir;
+      try {
+        await createAppSettingsStorage(writing).set("multiplayer", "true");
+        const storage = createChatsStorage(writing);
+        const ids = [];
+        for (const name of ["Iris", "Elm"]) {
+          const chat = (await storage.create({ name, mode: "game", characterIds: [] }))!;
+          ids.push(chat.id);
+          const move = { text: "Raise the torch.", operationId: "spent-torch", itemResult: "Torch consumed." };
+          await storage.patchMetadata(chat.id, {
+            multiplayer: {
+              ...room,
+              revision: 1,
+              generation: "idle",
+              round: { phase: "collecting", submissions: { guest_fixture: move } },
+            },
+          });
+        }
+        const flush = writing._fileStore.flush;
+        await flush();
+        writing._fileStore.flush = async () => {
+          writing._fileStore.flush = flush;
+          throw new Error("Cannot flush this archive");
+        };
+        await startup(writing);
+        const counts = () => Promise.all(ids.map((id) => storage.countMessages(id)));
+        assert.deepEqual((await counts()).sort(), [0, 1]);
+        await startup(writing);
+        assert.deepEqual(await counts(), [1, 1]);
+      } finally {
+        await writing._fileStore.close();
       }
     }
     for (const recovery of ["opening", "resume", "deleted", "stop", "invalid"] as const) {
@@ -784,6 +856,77 @@ try {
     assert.equal((await current("ring")).holder, "Sage");
     await assert.rejects(exchange(second.id, accept), /stale-action/);
     assert.deepEqual(await current("chain"), hostChain);
+
+    // An accepted transfer that burns the recipient must roll back with a failed sheet write.
+    const { fiveEText, parsed } = await import("../fixtures/ruleset-harness.js");
+    const { readRulesetLive, rulesetSheetBuildSchema } = await import("../../../packages/shared/src/index.js");
+    const { createGameRulesetsStorage } =
+      await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
+    const { createGameStateStorage } =
+      await import("../../../packages/server/src/services/storage/game-state.storage.js");
+    const { gameStateSnapshots } = await import("../../../packages/server/src/db/schema/index.js");
+    const doc = JSON.parse(fiveEText);
+    doc.id = "room-touch";
+    doc.items = { categories: [{ id: "gear", label: "Gear" }], slots: [{ id: "neck", label: "Neck", count: 1 }] };
+    doc.catalogs.push({
+      id: "kit",
+      label: "Kit",
+      holds: "items",
+      entries: [
+        {
+          id: "talisman",
+          label: "Talisman",
+          item: { category: "gear", slots: { neck: 1 }, touchHarms: [{ flat: 3 }] },
+        },
+      ],
+    });
+    const definition = parsed(doc);
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/room-touch",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(doc),
+    });
+    const build = rulesetSheetBuildSchema.parse({ fields: { level: 9, hp_max: 80 } });
+    const talisman = { id: "talisman", item: "kit/talisman", name: "Talisman", holder: "Rowan", quantity: 1 };
+    const anchor = (await chats.createMessage({ chatId: bagChat.id, role: "assistant", content: "At the shrine." }))!;
+    const states = createGameStateStorage(db);
+    await states.updateByMessage(anchor.id, 0, bagChat.id, { rulesetLive: {} });
+    const seats = (await store.read()).room;
+    await chats.patchMetadata(bagChat.id, {
+      gameRuleset: { id: "local/room-touch", version: 1, packageId: null, options: {} },
+      gameCharacterCards: seats.participants.map((p) => ({
+        name: p.persona.name,
+        multiplayerParticipantId: p.id,
+        rulesetSheet: { v: 1, build },
+      })),
+      gameInventory: [talisman],
+      gameSessionStatus: "active",
+      multiplayer: { ...seats, generation: "idle", receipts: [] },
+    });
+    await store.action("guest_fixture", { ...gift, sequence: 0, version: roomItemControl(talisman).version });
+    const before = await store.read();
+    const receive = { ...accept, sequence: 0, offerId: before.room.round!.offers![0]!.id };
+    const update = db.update;
+    try {
+      db.update = (table) => {
+        if (table === gameStateSnapshots) throw new Error("Cannot save the recipient sheet");
+        return update(table);
+      };
+      await assert.rejects(store.action(second.id, receive), /Cannot save the recipient sheet/);
+    } finally {
+      db.update = update;
+    }
+    assert.deepEqual(
+      (await store.read()).metadata,
+      before.metadata,
+      "the stack, offer, journal and receipt stay untouched",
+    );
+    assert.equal((await store.action(second.id, receive)).duplicate, false);
+    assert.equal((await store.action(second.id, receive)).duplicate, true);
+    assert.equal((await current("talisman")).holder, "Sage");
+    const live = JSON.parse((await states.getLatest(bagChat.id))!.rulesetLive!);
+    assert.equal(readRulesetLive(definition, build, live.sage).pools.find((pool) => pool.key === "hp")!.value, 77);
   }
   // A room game made before MRPG plays Legacy sheets: each check reads its own participant's card.
   const legacySetup = { ...((await meta()).gameSetupConfig as Record<string, unknown>), marinaraClasses: false };

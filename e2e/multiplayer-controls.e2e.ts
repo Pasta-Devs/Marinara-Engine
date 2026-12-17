@@ -1701,84 +1701,118 @@ test("a host Spend refreshes the Game sheet and discards a late room read", asyn
     await expect(pool).toHaveValue("1");
     await expect.poll(() => refreshed).toBe(true);
     await finishRead!();
+    // Let the browser process the response and paint any resulting state change before asserting.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
     await expect(pool).toHaveValue("1");
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
   }
 });
 
-test("a victory in the host Game screen posts the party fight result", async ({ page, request }) => {
-  test.setTimeout(120_000);
-  const { chat, snapshot, metadata, nextRound } = await partyGame(page, request);
-  try {
-    const startMessageId = await nextRound(1, "The last guard staggers. [state: combat]");
-    const unit = (id: string, side: string, hp: number) => ({
-      id,
-      name: id,
-      side,
-      hp,
-      maxHp: 30,
-      attack: 5,
-      defense: 5,
-      speed: 5,
-      level: 1,
-      skills: [],
-    });
-    // The local director loads this chat independently of the mocked Room snapshot.
-    const gameSetupConfig = {
-      combatDirector: true,
-      combatStyle: "classic",
-      gmMode: "standalone",
-      partyCharacterIds: [],
-    };
-    const saved = await request.patch(`/api/chats/${chat.id}/metadata`, { data: { gameSetupConfig } });
-    expect(saved.ok(), await saved.text()).toBeTruthy();
-    Object.assign(metadata, {
-      gameSetupConfig,
-      gameIntroPresented: true,
-      gameActiveState: "combat",
-      gameCombatStyle: "classic",
-      gameCombatState: {
-        party: [unit("Mira", "player", 30)],
-        enemies: [unit("Guard", "enemy", 0)],
-        itemEffects: [],
-        mechanics: [],
-        dialogueCues: [],
-        startMessageId,
+for (const outcome of ["victory", "defeat"])
+  test(`a ${outcome} in the host Game screen posts the party fight result`, async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const { chat, snapshot, metadata, nextRound } = await partyGame(page, request);
+    try {
+      const startMessageId = await nextRound(1, "The last guard staggers. [state: combat]");
+      const unit = (id: string, side: string, hp: number) => ({
+        id,
+        name: id,
+        side,
+        hp,
+        maxHp: 30,
+        attack: 5,
+        defense: 5,
+        speed: 5,
+        level: 1,
+        skills: [],
+      });
+      // The local director loads this chat independently of the mocked Room snapshot.
+      const gameSetupConfig = {
+        combatDirector: true,
         combatStyle: "classic",
-      },
-    });
-    snapshot.game = {
-      state: "combat",
-      location: null,
-      time: null,
-      weather: null,
-      choices: [],
-      rolls: [],
-      ownRolls: [],
-      trackers: [],
-      bag: [],
-    };
-    const sent: unknown[] = [];
-    await page.route("**/api/game/inventory/loot", (route) => route.fulfill({ json: { loot: [] } }));
-    await page.route(/\/api\/(?:generate|multiplayer\/host\/actions?)$/, (route) => {
-      sent.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
-      return route.fulfill({ json: {} });
-    });
-    await openGame(page, chat.id);
-    await page.getByRole("button", { name: "Continue story", exact: true }).click({ timeout: 40000 });
-    await expect
-      .poll(() => sent)
-      .toEqual([
-        {
-          path: "/api/multiplayer/host/actions",
-          body: { type: "fight-result", text: expect.stringMatching(/\[combat_result\][\s\S]*OUTCOME: VICTORY/) },
+        gmMode: "standalone",
+        partyCharacterIds: [],
+      };
+      const saved = await request.patch(`/api/chats/${chat.id}/metadata`, { data: { gameSetupConfig } });
+      expect(saved.ok(), await saved.text()).toBeTruthy();
+      Object.assign(metadata, {
+        gameSetupConfig,
+        gameIntroPresented: true,
+        gameActiveState: "combat",
+        gameCombatStyle: "classic",
+        gameCombatState: {
+          party: [unit("Mira", "player", outcome === "victory" ? 30 : 0)],
+          enemies: [unit("Guard", "enemy", outcome === "victory" ? 0 : 30)],
+          itemEffects: [],
+          mechanics: [],
+          dialogueCues: [],
+          startMessageId,
+          combatStyle: "classic",
         },
-      ]);
-  } finally {
-    await request.delete(`/api/chats/${chat.id}`);
-  }
-});
+      });
+      snapshot.game = {
+        state: "combat",
+        location: null,
+        time: null,
+        weather: null,
+        choices: [],
+        rolls: [],
+        ownRolls: [],
+        trackers: [],
+        bag: [],
+      };
+      const sent: unknown[] = [];
+      await page.route("**/api/game/inventory/loot", (route) => route.fulfill({ json: { loot: [] } }));
+      await page.route(/\/api\/(?:generate|multiplayer\/host\/actions?)$/, (route) => {
+        sent.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+        return route.fulfill({ json: {} });
+      });
+      const started = page.waitForResponse("**/api/game/combat/director/start", { timeout: 40_000 });
+      await openGame(page, chat.id);
+      const { session } = await (await started).json();
+      expect(session.instanceId).toBeTruthy();
+      const origin = {
+        roomId: snapshot.roomId,
+        roundId: snapshot.round!.id,
+        anchor: startMessageId,
+        instanceId: session.instanceId,
+      };
+      await page.getByRole("button", { name: "Continue story", exact: true }).click({ timeout: 40000 });
+      if (outcome === "defeat") {
+        const play = page.getByRole("button", { name: "Play on", exact: true });
+        await expect(play).toBeVisible();
+        // The toast can outlive the room. Its callback must name only the original battle.
+        snapshot.roomId = "room_harbor_2";
+        snapshot.game.state = "exploration";
+        await nextRound(2, "The next party arrives.");
+        await expect(
+          page.locator("[data-multiplayer-room-header]").getByRole("button", { name: "Game screen", exact: true }),
+        ).toBeVisible();
+        await play.click();
+      }
+      await expect
+        .poll(() => sent)
+        .toEqual([
+          {
+            path: "/api/multiplayer/host/actions",
+            body: {
+              type: "fight-result",
+              origin,
+              text: expect.stringMatching(
+                outcome === "victory"
+                  ? /\[combat_result\][\s\S]*OUTCOME: VICTORY/
+                  : /\[combat_result\][\s\S]*OUTCOME: DEFEAT/,
+              ),
+            },
+          },
+        ]);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
 
 test("the host plays and passes on the Game screen as the party advances together", async ({ page, request }, info) => {
   test.setTimeout(120_000);

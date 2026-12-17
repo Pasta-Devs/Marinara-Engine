@@ -443,6 +443,7 @@ import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifec
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import {
   createGameStateStorage,
+  GameTrackerLockedError,
   parseStoredRulesetLive,
   parseStoredRulesetClocks,
 } from "../services/storage/game-state.storage.js";
@@ -1101,7 +1102,7 @@ import {
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
   playerSubmittedD20Faces,
-  submittedRoomDice,
+  submittedRoomTurn,
   resolveSkillCheckTagsInContent,
 } from "../services/game/skill-check-resolution.service.js";
 import {
@@ -5824,7 +5825,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // The d20 faces the player's own message threw for this turn: the only die the Game Master
         // may write into a check for them.
         let playerD20s: number[] = [];
-        const roomDice = roomPolicy && chatMode === "game" ? submittedRoomDice(roomPolicy, chatMeta) : undefined;
+        const roomTurn = roomPolicy && chatMode === "game" ? submittedRoomTurn(roomPolicy, chatMeta) : undefined;
         if (chatMode === "game") {
           // The lore written after the GM's prompt: the game's standing instructions go in front of
           // it, so lore that comes and goes leaves them in the cached part of the system prompt.
@@ -6012,13 +6013,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // prompt block is only sent when actually relevant.
           const latestUserMsg = [...finalMessages].reverse().find((m) => m.role === "user");
           const latestUserContent = (latestRoomGameAction ?? latestUserMsg?.content ?? "").trimStart();
-          addressMode = latestUserContent.startsWith("[To the party]")
-            ? "party"
-            : latestUserContent.startsWith("[To the GM]")
-              ? "gm"
-              : undefined;
-          const playerDiceRollSubmitted = roomDice?.submitted ?? /\[dice\b/i.test(latestUserContent);
-          if (!roomDice) playerD20s = playerSubmittedD20Faces(latestUserContent);
+          addressMode = roomTurn
+            ? roomTurn.addressMode
+            : latestUserContent.startsWith("[To the party]")
+              ? "party"
+              : latestUserContent.startsWith("[To the GM]")
+                ? "gm"
+                : undefined;
+          const playerDiceRollSubmitted = roomTurn?.submitted ?? /\[dice\b/i.test(latestUserContent);
+          if (!roomTurn) playerD20s = playerSubmittedD20Faces(latestUserContent);
           // The same table object the post-save parse will use — resolved here, cached for the turn.
           const gmVerbTableForPrompt = await getGmVerbTable();
           // One-request dice (#6215): the sheet names a `[[roll: 1d8+STR]]` placeholder
@@ -9685,7 +9688,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let recoveredAlreadyAppliedSpatialTurn = false;
           const pendingGameStateToolCalls: Parameters<typeof executeToolCalls>[0] = [];
           const roomTrackerEvents: Record<string, unknown>[] = [];
-          const persistGameStateToolCalls = async (messageId: string, swipeIndex: number, tx?: typeof app.db) => {
+          const persistGameStateToolCalls = async (
+            messageId: string,
+            swipeIndex: number,
+            tx?: typeof app.db,
+            allowLockRefusal = false,
+          ) => {
             if (tx) generationSignal.throwIfAborted();
             if (!pendingGameStateToolCalls.length || !messageId || generationSignal.aborted) return;
             const state = tx ? createGameStateStorage(tx) : gameStateStore;
@@ -9700,31 +9708,37 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ownerSpatialProjection,
             );
             const toolBaseSnapshot = siblingSnapshot ?? baseGameStateSnapshot;
+            const refusals: GameTrackerLockedError[] = [];
             const results = await executeToolCalls(pendingGameStateToolCalls.splice(0), {
               chatId: input.chatId,
               applyGameStateUpdate: async ({ type, value }) => {
                 const field = type === "location_change" ? "location" : "time";
-                const patch = await state.updateFromTool(
-                  input.chatId,
-                  field,
-                  value,
-                  ownerSpatialProjection?.ownerMode === "game",
-                  {
+                const patch = await state
+                  .updateFromTool(input.chatId, field, value, ownerSpatialProjection?.ownerMode === "game", {
                     messageId,
                     swipeIndex,
                     baseSnapshot: toolBaseSnapshot,
                     ...(ownerSpatialProjection?.ownerMode === "game"
                       ? { compatibilityLocation: toolBaseSnapshot?.location ?? null }
                       : {}),
-                  },
-                );
+                  })
+                  .catch((err: unknown) => {
+                    if (err instanceof GameTrackerLockedError) refusals.push(err);
+                    throw err;
+                  });
                 logger.debug("[game_state_patch] tool update_game_state: %j", patch);
                 emit({ type: "game_state_patch", data: patch });
                 return patch;
               },
             });
+            if (tx) {
+              if (results.filter((result) => !result.success).length !== refusals.length)
+                throw new Error("The shared Game tracker update could not be saved.");
+              // A new lock can refuse a tool without losing visible prose. A command-only
+              // anchor or a linked inventory change must not claim a refused action took effect.
+              if (!allowLockRefusal && refusals.length) throw refusals[0];
+            }
             for (const result of results) {
-              if (tx && !result.success) throw new Error("The shared Game tracker update could not be saved.");
               emit({
                 type: "tool_result",
                 data: { name: result.name, result: result.result, success: result.success },
@@ -11183,7 +11197,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   db: app.db,
                   chatId: input.chatId,
                   playerD20s,
-                  roomD20s: roomDice?.byName,
+                  roomD20s: roomTurn?.byName,
                 })
               : null;
           if (gameChanceSession) {
@@ -11308,7 +11322,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // A die the Game Master wrote stands only when the player or the Engine threw it this
               // turn: the player's own, a branch check's above, and outside a ruleset game the dice
               // tool's or a placeholder's.
-              roomD20s: roomDice?.byName,
+              roomD20s: roomTurn?.byName,
               issuedD20s: checkIssuedD20s(
                 chatMeta.gameRuleset != null,
                 gameChanceSession?.issuedD20s ?? playerD20s,
@@ -12069,19 +12083,23 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const saveTurnDicePool = async (db: typeof app.db, messageId: string, swipeIndex: number) => {
             if (!gameDicePoolSession) return;
-            try {
-              const turn = serializeGameDicePoolTurn(gameDicePoolSession);
-              return await createGameDicePoolsStorage(db).save({
+            const turn = serializeGameDicePoolTurn(gameDicePoolSession);
+            const pools = createGameDicePoolsStorage(db);
+            const save = () =>
+              pools.save({
                 chatId: input.chatId,
                 messageId,
                 swipeIndex,
                 pool: turn.pool,
                 consumed: turn.consumed,
               });
+            try {
+              return await save();
             } catch (err) {
-              // A row that will not write costs the chat its dice continuity — the next turn
-              // throws a fresh allotment and says so — and never costs it the turn.
               logger.error(err, "[game/dice-pool] Could not save the pool row for chat %s", input.chatId);
+              // Retry the same idempotent upsert inside the room transaction. A persistent
+              // failure must not commit a reply that can spend the previous pool twice.
+              if (roomPolicy && chatMode === "game") return save();
             }
           };
 
@@ -12491,7 +12509,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               );
             }
             // The tracker sees current locks before inventory can clone an older snapshot.
-            await persistGameStateToolCalls(messageId, swipeIndex, tx);
+            await persistGameStateToolCalls(messageId, swipeIndex, tx, !inventoryTurn?.tellsInventory);
             if (inventoryTurn) {
               const change = inventoryChange(inventoryTurn, messageId, swipeIndex);
               const committed = await applyGameInventoryChangeHeld(
@@ -12518,6 +12536,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             } else await saveTurnRulesetState(messageId, swipeIndex, tx);
             await saveTurnClock(store, messageId, swipeIndex, tx);
+            // The recovery record captures both rows before later generation extras are written.
+            if (toolDiceRollResults.length || gameDiceTurnNotice) {
+              const updated = await store.updateMessageExtraForSwipe(messageId, swipeIndex, {
+                diceRollResults: toolDiceRollResults,
+                diceRollResult: null,
+                ...(gameDiceTurnNotice ? { gameDiceTurn: gameDiceTurnNotice } : {}),
+              });
+              if (!updated) throw new Error("Missing shared Game dice results.");
+            }
             const dice = await saveTurnDicePool(tx, messageId, swipeIndex);
             return { ...saved, dice };
           };
@@ -15676,9 +15703,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   }),
               },
               world: {
-                loadPrevious: async () =>
-                  trackerBaseGameStateSnapshot ??
-                  (allowLatestGameStateFallback ? await gameStateStore.getLatest(input.chatId) : null),
+                loadPrevious: async () => {
+                  // The room may already have saved the reply's inventory with new tracker edits and locks.
+                  if (roomPolicy && chatMode === "game") {
+                    const saved = await readTargetRow();
+                    if (saved) return saved;
+                    if (baseGameStateSnapshot?.id)
+                      return gameStateStore.getById(baseGameStateSnapshot.id, input.chatId);
+                    return gameStateStore.getLatest(input.chatId);
+                  }
+                  return (
+                    trackerBaseGameStateSnapshot ??
+                    (allowLatestGameStateFallback ? await gameStateStore.getLatest(input.chatId) : null)
+                  );
+                },
                 // In a Game whose spatial map owns the location, the agent's location only guides a transition.
                 resolveAuthoritativeLocation: async (guidance) => {
                   let effectiveSpatialProjection = ownerSpatialProjection;

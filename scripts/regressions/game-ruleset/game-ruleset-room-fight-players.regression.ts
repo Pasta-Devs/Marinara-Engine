@@ -701,6 +701,29 @@ try {
     assert.equal(another.statusCode, 200, another.body);
     assert.deepEqual(await send({ type: "control", unitId: "corwin", controller: "ai" }), { ok: false, stale: true });
     assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, next.id);
+    // A second tab reading history cannot displace the active battle or invalidate its menu.
+    const active = another.json().session as DirectedCombatView;
+    const history = await app.inject({ url: `/combat/state?chatId=${fresh.chat.id}&anchor=${fresh.anchor.id}` });
+    assert.equal(history.statusCode, 200);
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, next.id);
+    assert.deepEqual(
+      await bridge.command(
+        fresh.chat.id,
+        {
+          anchor: next.id,
+          id: active.id,
+          instanceId: active.instanceId!,
+          revision: active.revision,
+          command: { type: "control", unitId: "corwin", controller: "ai" },
+        },
+        guest,
+      ),
+      { ok: true },
+    );
+    // A deliberate reopen of an existing fight does put it back on the board.
+    const reopened = await post("/combat/start", { ...body, chatId: fresh.chat.id, anchor: fresh.anchor.id });
+    assert.equal(reopened.statusCode, 200, reopened.body);
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, fresh.anchor.id);
   }
 
   console.log("game-ruleset-room-fight-players: ok");

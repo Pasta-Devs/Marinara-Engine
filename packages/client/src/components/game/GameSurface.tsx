@@ -342,6 +342,7 @@ import type { CurrentSessionSecrets } from "./GameSessionHistory";
 import { GameTransitionManager } from "./GameTransitionManager";
 import { GameChoiceCards } from "./GameChoiceCards";
 import { GameQteOverlay } from "./GameQteOverlay";
+import type { DirectedFightOrigin } from "./DirectedCombatUI";
 import { GameJsonRepairModal } from "./GameJsonRepairModal";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import {
@@ -3186,7 +3187,9 @@ function GameSurfaceComponent({
    *  setup after the look goes ahead. */
   const endedDirectedFightRef = useRef<string | null>(null);
   const directedFightLookedUpRef = useRef<string | null>(null);
-  const handleCombatEndRef = useRef<(outcome: "victory" | "defeat" | "flee", summary: CombatSummary) => void>(() => {});
+  const handleCombatEndRef = useRef<
+    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => void
+  >(() => {});
   /** Monotonic id for the CURRENT combat request; a stale completion whose id no longer matches bails.
    *  Bumped on every new request, on chat switch, and when a turn retry abandons a generation. #5094. */
   const combatGenerationRequestIdRef = useRef(0);
@@ -7561,16 +7564,21 @@ function GameSurfaceComponent({
 
   // Only a completed fight can close a round on the party's behalf. Text typed into the composer
   // (even a pasted combat tag) always goes through the host's own participant action.
+  const roomId = sheetBase?.roomId;
   const sendCombatResult = useCallback(
-    (result: string) =>
+    (result: string, fight?: DirectedFightOrigin) =>
       dispatchCombatResult(result, {
         hostedRoom,
         concluded: chatMeta.gameSessionStatus === "concluded",
         sendMessage,
         post: api.post,
+        origin:
+          roomId && roomRoundId && fight?.instanceId
+            ? { roomId, roundId: roomRoundId, anchor: fight.anchor, instanceId: fight.instanceId }
+            : undefined,
         onFailure: () => toast.error(localizeUi("game.room.fightResultFailed")),
       }),
-    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage],
+    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage, roomId, roomRoundId],
   );
 
   // Background seam: the experience pushes a background and we render it behind the narration, so it
@@ -10298,6 +10306,7 @@ function GameSurfaceComponent({
               handleCombatEndRef.current(
                 session.summary.outcome,
                 fought ? { ...session.summary, ruleset: fought } : session.summary,
+                { anchor: messageId, instanceId: session.instanceId },
               );
               return;
             }
@@ -12416,9 +12425,9 @@ function GameSurfaceComponent({
 
   // Combat end handler — clear combat state and notify GM
   const handleCombatEnd = useCallback(
-    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary) => {
+    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => {
       // The message that started the fight names it, so a win reported twice drops its loot once.
-      const fightKey = combatStartMessageId;
+      const fightKey = fight?.anchor ?? combatStartMessageId;
       if (activeChatId && fightKey) endedDirectedFightRef.current = `${activeChatId}:${fightKey}`;
       // A fight a registered style took over has ended, so its message may start one again.
       combatStyleStartedMessageIdRef.current = null;
@@ -12617,7 +12626,7 @@ function GameSurfaceComponent({
             if (settled) return;
             settled = true;
             window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
-            sendCombatResult(result);
+            sendCombatResult(result, fight);
           };
           const loaded = () => {
             settled = true;
@@ -12640,7 +12649,7 @@ function GameSurfaceComponent({
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
-        } else sendCombatResult(result);
+        } else sendCombatResult(result, fight);
 
         // Journal: record combat outcome. The server's addCombatEntry only persists
         // (description, outcome) into JournalEntry.content, so fold the structured recap
@@ -15073,14 +15082,14 @@ function GameSurfaceComponent({
                           data-game-section="qte"
                           className={cn(
                             GAME_SECTION_CLASS,
-                            "flex max-w-full flex-wrap items-center justify-center gap-3 rounded-lg bg-black/80 p-4 text-white",
+                            "flex max-w-full flex-wrap items-center justify-center gap-3 rounded-lg bg-[var(--card)] p-4 text-[var(--foreground)]",
                           )}
                         >
                           <span className="break-words text-sm">{activeQte.answer.label}</span>
                           <button
                             type="button"
                             onClick={() => void sendQteResult()}
-                            className="rounded-xl border border-amber-300/50 bg-white/15 px-6 py-3 text-sm font-bold hover:bg-amber-400/25"
+                            className="rounded-xl border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-6 py-3 text-sm font-bold hover:bg-[var(--primary)]/25"
                           >
                             {t("game.toolbar.retryTurn")}
                           </button>

@@ -53,7 +53,7 @@ import { projectMultiplayerGame } from "./game-projection.js";
 import { projectMultiplayerFight } from "./fight-projection.js";
 import { withCombatDirectorLock } from "../game/combat-director-queue.js";
 import type { RoomFightBridge } from "../../routes/combat-director.routes.js";
-import { filterRoomGamePartyCharacterIds } from "./generation-policy.js";
+import { filterRoomGamePartyCharacterIds, hostsLiveRoom } from "./generation-policy.js";
 
 const deriveKey = promisify(scrypt);
 /** A host's "disabled" means its room stopped serving, never that this Engine's own multiplayer is off. */
@@ -304,7 +304,13 @@ export class MultiplayerService {
           Array.isArray(room.participants) &&
           (round.phase !== "collecting" || (round.submissions && typeof round.submissions === "object"))
         ) {
-          await createMultiplayerRoomStore(this.options.db, chat.id, room.roomId, room.epoch).stop();
+          try {
+            await createMultiplayerRoomStore(this.options.db, chat.id, room.roomId, room.epoch).stop();
+          } catch (error) {
+            // The transaction retained the room's draft or recovery receipt. Other
+            // rooms can still settle now, and the next startup retries this one.
+            logger.error({ err: error, chatId: chat.id }, "[multiplayer] Could not recover the saved room");
+          }
           continue;
         }
         await chats.patchMetadata(chat.id, {
@@ -502,7 +508,7 @@ export class MultiplayerService {
       )
         throw new MultiplayerError("identity-conflict");
       await chats.patchMetadata(chat.id, (metadata) => {
-        if (pendingGameWrite(metadata)) throw new MultiplayerError("busy");
+        if (pendingGameWrite(metadata) || hostsLiveRoom(metadata)) throw new MultiplayerError("busy");
         return { multiplayer: room };
       });
       const host: Host = {
@@ -1006,10 +1012,15 @@ export class MultiplayerService {
           session.status = "approved";
         } else session.status = "declined";
       } else if (action.type === "kick") {
-        const claim = await host.store.kick(action.participantId);
+        // Revoke access before waiting for a fight command or a storage write.
         host.seatKeys.delete(action.participantId);
         for (const session of host.sessions.values())
           if (session.participant.id === action.participantId) session.status = "revoked";
+        this.wake(host);
+        const claim = await withCombatDirectorLock(host.chatId, async () => {
+          this.live(host);
+          return host.store.kick(action.participantId, await this.playingFight(host));
+        });
         if (claim) this.launch(host, claim);
       } else if (action.type === "pass") {
         const claim = await withCombatDirectorLock(host.chatId, async () => {
@@ -1023,7 +1034,10 @@ export class MultiplayerService {
         host.generationAbort?.abort();
         this.options.abortGeneration(host.chatId);
       } else if (action.type === "resume") {
-        const claim = await host.store.resume();
+        const claim = await withCombatDirectorLock(host.chatId, async () => {
+          this.live(host);
+          return host.store.resume(await this.playingFight(host));
+        });
         if (claim) this.launch(host, claim);
       } else if (action.type === "retry") {
         const claim = await host.store.retry();
@@ -1073,7 +1087,19 @@ export class MultiplayerService {
           });
         host.proposals = host.proposals.filter((p) => p.id !== action.proposalId);
       } else if (action.type === "fight-result") {
-        const claim = await host.store.fightResult(action.text);
+        // The defeat notice can outlive a fight, a round or even this host. Don't let a
+        // new battle replace the one we checked before its recap closes the round.
+        const claim = await withCombatDirectorLock(host.chatId, async () => {
+          const fight = await this.fights?.view(host.chatId, { host: true });
+          if (
+            !fight ||
+            fight.anchor !== action.origin.anchor ||
+            fight.view.instanceId !== action.origin.instanceId ||
+            !(fight.view.outcome || fight.view.ruleset?.summary)
+          )
+            throw new MultiplayerError("stale-action");
+          return host.store.fightResult(action.text, action.origin);
+        });
         if (claim) this.launch(host, claim);
       } else if (action.type === "startGame") await this.startGame(host, action);
       this.wake(host);

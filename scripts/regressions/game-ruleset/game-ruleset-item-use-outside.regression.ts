@@ -891,7 +891,7 @@ try {
           await restarted.close();
         }
       } else {
-        assert.ok(await isolated.fightResult("Won the fight."));
+        assert.ok(await isolated.fightResult("Won the fight.", { roomId: copy.roomId, roundId: pending.id }));
         await isolated.stop();
       }
       const recorded = (await chats.listMessages(otherChat)).filter((m) => m.role === "user");

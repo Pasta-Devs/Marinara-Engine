@@ -46,6 +46,8 @@ export class MultiplayerError extends Error {
     super(code);
   }
 }
+type RoomChats = ReturnType<typeof createChatsStorage> & { paidMoves: string[] };
+
 export type RoomClaim = {
   roomId: string;
   epoch: string;
@@ -114,15 +116,15 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
   async function change<T>(
     operation: (
       room: MultiplayerStoredRoom,
-      chats: ReturnType<typeof createChatsStorage>,
+      chats: RoomChats,
       chat: NonNullable<Awaited<ReturnType<ReturnType<typeof createChatsStorage>["getById"]>>>,
       transaction: DB,
     ) => Promise<T> | T,
-    stopping?: { archive: string[] },
+    mode?: "stop",
   ): Promise<T> {
     return withChatMetadataPatchQueue(chatId, () =>
       db.transaction(async (tx) => {
-        const chats = createChatsStorage(tx);
+        const chats = Object.assign(createChatsStorage(tx), { paidMoves: [] as string[] });
         const chat = await chats.getById(chatId);
         const metadata = record(chat?.metadata);
         const room = record(metadata.multiplayer) as unknown as MultiplayerStoredRoom;
@@ -132,7 +134,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           room.role !== "host" ||
           room.roomId !== roomId ||
           room.epoch !== epoch ||
-          (room.status === "ended" && (!stopping || !pendingGameWrite(metadata)))
+          (room.status === "ended" && (mode !== "stop" || !pendingGameWrite(metadata)))
         )
           throw new MultiplayerError("room-ended");
         const result = await operation(room, chats, chat, tx);
@@ -149,9 +151,9 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         const patch: { multiplayer: MultiplayerStoredRoom; multiplayerGamePending?: PendingGameFinish } = {
           multiplayer: room,
         };
-        if (stopping?.archive.length) {
+        if (chats.paidMoves.length) {
           const archive = [];
-          for (const id of stopping.archive) {
+          for (const id of chats.paidMoves) {
             const message = await chats.getMessage(id);
             const swipe = (await chats.getSwipes(id)).find((row) => row.index === message?.activeSwipeIndex);
             if (!message || !swipe) throw new Error("Missing archived Game move.");
@@ -211,12 +213,12 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     });
     return message!.id;
   }
-  function appendSubmission(
-    chats: ReturnType<typeof createChatsStorage>,
+  async function appendSubmission(
+    chats: RoomChats,
     participant: MultiplayerStoredParticipant,
     submission: MultiplayerStoredRound["submissions"][string],
   ) {
-    return appendUser(
+    const id = await appendUser(
       chats,
       participant,
       submission.pass
@@ -226,6 +228,9 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           : submission.text,
       submission.operationId,
     );
+    // Every way of retiring a paid draft must survive the chat shard being
+    // written before its transcript, including a kick or a session handoff.
+    if (submission.itemResult) chats.paidMoves.push(id);
   }
   async function appendEvent(
     chats: ReturnType<typeof createChatsStorage>,
@@ -250,7 +255,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
   }
   async function closeRound(
     room: MultiplayerStoredRoom,
-    chats: ReturnType<typeof createChatsStorage>,
+    chats: RoomChats,
     /** A round a fight's result closed: everyone played in the fight, so nobody "passes" in the story. */
     quietPasses = false,
   ): Promise<RoomClaim | null> {
@@ -270,7 +275,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     read,
     change,
     /** A concluded session from an older host can still hold moves, including a spent item's result. */
-    async archiveSubmissions(room: MultiplayerStoredRoom, chats: ReturnType<typeof createChatsStorage>) {
+    async archiveSubmissions(room: MultiplayerStoredRoom, chats: RoomChats) {
       if (room.round?.phase !== "collecting") return;
       for (const participant of room.participants) {
         const move = room.round.submissions[participant.id];
@@ -508,9 +513,10 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     },
     /** The room's fight is over: its result is the host's turn, and the round closes on it,
      *  everybody yet to act passing, so the Game Master tells what came of it at once. */
-    async fightResult(text: string) {
+    async fightResult(text: string, origin: { roomId: string; roundId: string }) {
       return change(async (room, chats, chat) => {
         const round = room.round;
+        if (room.roomId !== origin.roomId || round?.id !== origin.roundId) throw new MultiplayerError("stale-action");
         const host = room.participants.find((p) => p.isHost)!;
         if (chat.mode !== "game" || room.status !== "active" || !round || round.phase !== "collecting")
           throw new MultiplayerError("busy");
@@ -529,7 +535,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         return closeRound(room, chats, true);
       });
     },
-    async kick(participantId: string) {
+    async kick(participantId: string, fightActive = false) {
       return change(async (room, chats) => {
         const participant = room.participants.find((p) => p.id === participantId);
         if (!participant) return null;
@@ -546,7 +552,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           delete room.round.submissions[participantId];
         }
         await appendEvent(chats, "kick", participant.persona.name);
-        return closeRound(room, chats);
+        return fightActive ? null : closeRound(room, chats);
       });
     },
     async beginGeneration() {
@@ -593,7 +599,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         await appendEvent(chats, "pause");
       });
     },
-    async resume() {
+    async resume(fightActive = false) {
       return change(async (room, chats, chat, transaction) => {
         if (room.status !== "paused") throw new MultiplayerError("busy");
         if (room.generation === "running") throw new MultiplayerError("busy");
@@ -609,7 +615,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         if (room.round?.phase === "interrupted") await advanceRound(room, transaction);
         room.generation = "idle";
         await appendEvent(chats, "resume");
-        return closeRound(room, chats);
+        return fightActive ? null : closeRound(room, chats);
       });
     },
     /** The interrupted round again, its actions as they were (a 503 mid-round lost
@@ -642,57 +648,52 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     },
     async stop() {
       let attemptedReply: string | undefined;
-      const endRoom = () => {
-        const archive: string[] = [];
-        return change(
-          async (room, chats, chat, tx) => {
-            const metadata = record(chat.metadata);
-            const pending = pendingGameWrite(metadata);
-            if (pending && "finishing" in pending) {
-              if (!attemptedReply) {
-                attemptedReply = "finish";
-                await recoverRoomGameFinish(tx, chatId, pending);
-              }
-            } else if (pending && attemptedReply !== pending.messageId) {
-              attemptedReply = pending.messageId;
-              await finishRoomReplyWrite(tx, chatId, pending);
-              if (await savedGameMessage(chats, chatId, pending)) {
-                const { applyRoomGameTurn } = await import("./game-runtime.js");
-                await applyRoomGameTurn(
-                  tx,
-                  chatId,
-                  metadata,
-                  room.characters.map((one) => one.id),
-                );
-              } else {
-                // Only a missing reply cancels effects. A storage error can be retried.
-                await chats.createMessage({
-                  chatId,
-                  characterId: null,
-                  role: "narrator",
-                  content: "The Game Master reply was missing when the room ended. Its pending effects were cancelled.",
-                });
-                await chats.patchMetadata(chatId, { multiplayerGamePending: null }, { metadataQueueHeld: true });
-              }
+      const endRoom = () =>
+        change(async (room, chats, chat, tx) => {
+          const metadata = record(chat.metadata);
+          const pending = pendingGameWrite(metadata);
+          if (pending && "finishing" in pending) {
+            if (!attemptedReply) {
+              attemptedReply = "finish";
+              await recoverRoomGameFinish(tx, chatId, pending);
             }
-            const round = room.round;
-            if (round) delete round.effectsPending;
-            // A resolving or interrupted round has already written its moves.
-            if (round?.phase === "collecting") {
-              for (const participant of room.participants) {
-                const move = round.submissions[participant.id];
-                if (move?.itemResult) archive.push(await appendSubmission(chats, participant, move));
-              }
+          } else if (pending && attemptedReply !== pending.messageId) {
+            attemptedReply = pending.messageId;
+            await finishRoomReplyWrite(tx, chatId, pending);
+            if (await savedGameMessage(chats, chatId, pending)) {
+              const { applyRoomGameTurn } = await import("./game-runtime.js");
+              await applyRoomGameTurn(
+                tx,
+                chatId,
+                metadata,
+                room.characters.map((one) => one.id),
+              );
+            } else {
+              // Only a missing reply cancels effects. A storage error can be retried.
+              await chats.createMessage({
+                chatId,
+                characterId: null,
+                role: "narrator",
+                content: "The Game Master reply was missing when the room ended. Its pending effects were cancelled.",
+              });
+              await chats.patchMetadata(chatId, { multiplayerGamePending: null }, { metadataQueueHeld: true });
             }
-            room.status = "ended";
-            room.pendingResponse = false;
-            room.generationOperationId = null;
-            if (room.generation === "running") room.generation = "failed";
-            if (round) round.phase = "interrupted";
-          },
-          { archive },
-        );
-      };
+          }
+          const round = room.round;
+          if (round) delete round.effectsPending;
+          // A resolving or interrupted round has already written its moves.
+          if (round?.phase === "collecting") {
+            for (const participant of room.participants) {
+              const move = round.submissions[participant.id];
+              if (move?.itemResult) await appendSubmission(chats, participant, move);
+            }
+          }
+          room.status = "ended";
+          room.pendingResponse = false;
+          room.generationOperationId = null;
+          if (room.generation === "running") room.generation = "failed";
+          if (round) round.phase = "interrupted";
+        }, "stop");
       try {
         await endRoom();
       } catch (error) {

@@ -1562,9 +1562,19 @@ try {
       connectionId: connection.id,
       promptPresetId: null,
     }))!;
+    const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
+    await createAgentsStorage(db).create({
+      type: "world-state",
+      name: "World State",
+      phase: "post_processing",
+      connectionId: connection.id,
+      promptTemplate: "GUARD_WORLD_TRACKER Return JSON.",
+      settings: { resultType: "game_state_update", customCapabilities: { edit_trackers: true } },
+    });
     await chats.patchMetadata(sneak.id, {
       multiplayer: room,
-      enableAgents: false,
+      enableAgents: true,
+      activeAgentIds: ["world-state"],
       enableTools: false,
       gameOneRequestDice: true,
       gameDicePoolMode: true,
@@ -1577,23 +1587,65 @@ try {
     await tracker.updateByMessage(guard.id, 0, sneak.id, { time: "11:00", playerStats: { inventory: [] } as never });
     await chats.createMessage({ chatId: sneak.id, role: "user", content: "Pick up the key and sneak past the guard." });
     reply =
-      'You take the key. [inventory: action="add" item="Key"] You slip past the guard. [skill_check: skill="Stealth" dc="15" mode="normal" dice="1d20" pool="d20:1"]';
+      'You take the key. [inventory: action="add" item="Key"] You count the sentries. [dice: 1d6 = 4 (4) pool="d6:1"] You slip past the guard. [skill_check: skill="Stealth" dc="15" mode="normal" dice="1d20" pool="d20:1"]';
     duringGeneration = async () => {
+      if (JSON.stringify(prompts.at(-1)).includes("GUARD_WORLD_TRACKER")) {
+        reply = JSON.stringify({ time: "16:00", weather: "Rain" });
+        return;
+      }
       const prior = (await tracker.getByChatAndMessage(sneak.id, guard.id))!;
       await tracker._applyUpdate(prior, { fieldLocks: { [lock]: true } });
     };
+    const { gameDicePools } = await import("../../packages/server/src/db/schema/index.js");
+    const { createGameDicePool, serializeGameDicePool } = await import("../../packages/shared/dist/index.js");
+    await createGameDicePoolsStorage(db).save({
+      chatId: sneak.id,
+      messageId: guard.id,
+      swipeIndex: 0,
+      pool: serializeGameDicePool(createGameDicePool(() => 4)),
+      consumed: "[]",
+    });
     let slotAtCommit: unknown;
+    const rollHistory: unknown[] = [];
+    let failedOnce = false;
+    let observing = false;
     db.transaction = (operation) =>
       transaction(async (tx) => {
-        const result = await operation(tx);
-        const pending = JSON.parse((await createChatsStorage(tx).getById(sneak.id))!.metadata).multiplayerGamePending;
-        if (pending && slotAtCommit === undefined) {
-          const savedPool = await createGameDicePoolsStorage(tx).getForTurn(sneak.id, pending.messageId, 0);
-          slotAtCommit = savedPool
-            ? JSON.parse(savedPool.consumed).map((die: { size: string; slot: number }) => [die.size, die.slot])
-            : null;
+        if (observing) return operation(tx);
+        observing = true;
+        const insert = tx.insert;
+        tx.insert = ((table: Parameters<typeof tx.insert>[0]) => {
+          if (table === gameDicePools && !failedOnce) {
+            failedOnce = true;
+            throw new Error("Transient dice pool write failure");
+          }
+          return insert.call(tx, table);
+        }) as typeof tx.insert;
+        try {
+          const result = await operation(tx);
+          const store = createChatsStorage(tx);
+          const first = (await store.listMessages(sneak.id)).find(
+            (message) => message.role === "assistant" && message.id !== guard.id,
+          );
+          if (first && slotAtCommit === undefined) {
+            const savedPool = await createGameDicePoolsStorage(tx).getForTurn(sneak.id, first.id, 0);
+            slotAtCommit = savedPool
+              ? JSON.parse(savedPool.consumed).map((die: { size: string; slot: number }) => [die.size, die.slot])
+              : null;
+            for (const row of [first, (await store.getSwipes(first.id))[0]]) {
+              const extra = JSON.parse(row?.extra ?? "{}");
+              rollHistory.push([
+                extra.diceRollResults?.[0]?.notation,
+                extra.diceRollResults?.[0]?.total,
+                extra.gameDiceTurn?.poolSlots?.length,
+              ]);
+            }
+          }
+          return result;
+        } finally {
+          tx.insert = insert;
+          observing = false;
         }
-        return result;
       });
     try {
       await generate!(
@@ -1606,10 +1658,28 @@ try {
       duringGeneration = undefined;
     }
     const picked = (await chats.listMessages(sneak.id)).at(-1)!;
-    assert.deepEqual(slotAtCommit, [["d20", 0]], picked.content);
+    assert.ok(failedOnce);
+    assert.deepEqual(
+      slotAtCommit,
+      [
+        ["d20", 0],
+        ["d6", 0],
+      ],
+      picked.content,
+    );
+    assert.deepEqual(
+      rollHistory,
+      [
+        ["1d6", 4, 2],
+        ["1d6", 4, 2],
+      ],
+      "both the reply and swipe preserve the dice at the first commit",
+    );
     const withKey = (await tracker.getByChatAndMessage(sneak.id, picked.id))!;
     assert.equal(JSON.parse(withKey.fieldLocks!)[lock], true, "detailed inventory inherits a newly locked field");
     assert.equal(JSON.parse(withKey.playerStats!).inventory[0]?.name, "Key", picked.content);
+    assert.equal(withKey.weather, "Rain", "World State ran after the key was granted");
+    assert.equal(withKey.time, "11:00", "World State respects Time locked while the GM was answering");
 
     // A guest takes a harmful item and spends Resolve in the same reply.
     const arrival = (await chats.create({

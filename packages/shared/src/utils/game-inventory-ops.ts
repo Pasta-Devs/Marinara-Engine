@@ -211,16 +211,26 @@ export function gameInventoryChargeStack(
   return usable.find((each) => !each.holder) ?? usable[0];
 }
 
-/** Record each successful pickup or handoff where it happens. A later loss of the same
- * item cannot cancel the pickup. Splitting, merging and equipping never call this. */
+/** Count gains by item and bag for this operation. Drawing a held item can split
+ * its stack during use, but a new stack alone is not a pickup. */
 export function recordInventoryAcquisitions(
   ids: Set<string>,
   before: readonly GameInventoryStack[],
   after: readonly GameInventoryStack[],
 ) {
   const prior = new Map(before.map((stack) => [stack.id, stack]));
+  const keyOf = (stack: GameInventoryStack) =>
+    JSON.stringify([gameInventoryBagKey(stack.holder), stack.truly ?? gameInventoryItemId(stack)]);
+  const gained = new Map<string, number>();
+  const adjust = (stack: GameInventoryStack, amount: number) => {
+    const key = keyOf(stack);
+    gained.set(key, (gained.get(key) ?? 0) + amount);
+  };
+  for (const stack of before) adjust(stack, -stack.quantity);
+  for (const stack of after) adjust(stack, stack.quantity);
   for (const stack of after) {
     const old = prior.get(stack.id);
+    if ((gained.get(keyOf(stack)) ?? 0) <= 0) continue;
     if (!old || stack.quantity > old.quantity || gameInventoryBagKey(old.holder) !== gameInventoryBagKey(stack.holder))
       ids.add(stack.id);
   }
@@ -479,6 +489,14 @@ export function applyGameInventoryOps(
                 : "refused",
           );
           break;
+        }
+        if (acquired) {
+          // A merge into another bag is a handoff. Within a bag, keep an earlier
+          // pickup on the surviving stack only when its original stack disappears.
+          const handedOver =
+            gameInventoryBagKey(stackOf(op.from)?.holder) !== gameInventoryBagKey(stackOf(op.into)?.holder);
+          const absorbed = !next.some((stack) => stack.id === op.from) && acquired.delete(op.from);
+          if (handedOver || absorbed) acquired.add(op.into);
         }
         current = next;
         results.push({ ok: true, id: op.into });

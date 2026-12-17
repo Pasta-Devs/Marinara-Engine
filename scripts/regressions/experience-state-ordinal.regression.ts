@@ -51,6 +51,7 @@ import { createChatPresetsStorage } from "../../packages/server/src/services/sto
 import { createGameEngineStateStorage } from "../../packages/server/src/services/storage/game-engine-state.storage.js";
 import { createGameStateStorage } from "../../packages/server/src/services/storage/game-state.storage.js";
 import { chats as chatsTable } from "../../packages/server/src/db/schema/chats.js";
+import { gameCheckpoints, gameEngineState } from "../../packages/server/src/db/schema/index.js";
 
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const db = await getDB();
@@ -72,10 +73,40 @@ const createdPresetIds: string[] = [];
  * learns that id from inside the handler's own chain, in time to take the queue first.
  */
 let onRouteChatInsert: ((row: { id?: unknown }) => void) | null = null;
+let beforeEngineInsert: (() => Promise<void>) | null = null;
+let onCheckpointRead: (() => void) | null = null;
 const gatedDb: typeof db = {
   ...db,
+  select: ((...args: Parameters<typeof db.select>) => {
+    const selection = db.select(...args);
+    const from = selection.from.bind(selection);
+    selection.from = (table) => {
+      const query = from(table);
+      if (table === gameCheckpoints && onCheckpointRead) {
+        const run = query.run.bind(query);
+        query.run = async () => {
+          const rows = await run();
+          onCheckpointRead?.();
+          return rows;
+        };
+      }
+      return query;
+    };
+    return selection;
+  }) as typeof db.select,
   insert: ((table: Parameters<typeof db.insert>[0]) => {
     const builder = db.insert(table);
+    if (table === gameEngineState && beforeEngineInsert) {
+      const wait = beforeEngineInsert;
+      beforeEngineInsert = null;
+      return {
+        ...builder,
+        values: async (rows: Parameters<typeof builder.values>[0]) => {
+          await wait();
+          return builder.values(rows);
+        },
+      };
+    }
     if (table !== chatsTable || !onRouteChatInsert) return builder;
     return {
       ...builder,
@@ -87,11 +118,7 @@ const gatedDb: typeof db = {
   }) as typeof db.insert,
 };
 
-let restoringChatId: string | undefined;
 const app = Fastify();
-app.addHook("preHandler", async (req) => {
-  if (req.url === "/api/game/checkpoint/load") restoringChatId = (req.body as { chatId: string }).chatId;
-});
 app.decorate("db", gatedDb);
 await app.register(gameRoutes, { prefix: "/api/game" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
@@ -645,22 +672,32 @@ try {
       triggerType: "manual",
     });
 
-    // Hold the chat's metadata queue, then fire an autosave PUT: it takes the experience write
-    // lock and then parks on the queue to allocate. The lock is now held for as long as we like.
+    // Park the autosave at its insert, after ordinal allocation released the metadata queue.
+    // Only the experience lock can now hold up the restore.
     let releaseGate!: () => void;
     const gate = new Promise<void>((resolve) => (releaseGate = resolve));
-    const gateHold = withChatMetadataPatchQueue(chat.id, () => gate);
+    let parked = false;
+    beforeEngineInsert = () => {
+      parked = true;
+      return gate;
+    };
     const parkedPut = putState(chat.id, { state: { world: "racing-autosave" } });
-    await tick(50);
+    await waitFor(async () => parked, "the autosave insert");
 
+    let read = false;
+    onCheckpointRead = () => {
+      read = true;
+    };
     const restore = app.inject({
       method: "POST",
       url: "/api/game/checkpoint/load",
       payload: { chatId: chat.id, checkpointId: cpId },
     });
     try {
-      await waitFor(async () => restoringChatId === chat.id, "the checkpoint request to enter the route");
-      await tick(150);
+      await waitFor(async () => read, "the restore to read the checkpoint");
+      // Let the route continue from that read, then drain any unprotected restore queued ahead of us.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      await withChatMetadataPatchQueue(chat.id, async () => {});
       assert.equal(
         await findRestoreAnchorId(chat.id),
         null,
@@ -672,8 +709,8 @@ try {
         "the restore cannot write any engine row while the autosave holds the lock",
       );
     } finally {
+      onCheckpointRead = null;
       releaseGate();
-      await gateHold;
     }
     const putRes = await parkedPut;
     const restoreRes = await restore;

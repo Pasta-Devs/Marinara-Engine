@@ -452,6 +452,16 @@ try {
       ["I guard the doorway.", "I inspect the letter."],
       "model speaker labels leave player messages unchanged",
     );
+    assert.deepEqual(
+      userMessages
+        .map((item) => [item.actorId, item.actorName, item.text])
+        .sort((left, right) => String(left[1]).localeCompare(String(right[1]))),
+      [
+        [hostId, "Luna", "I inspect the letter."],
+        [guestId, "Rowan", "I guard the doorway."],
+      ],
+      "each player keeps their own action",
+    );
     assert.ok(
       prompts.slice(beforeGeneration).every((prompt) => prompt.includes("Luna") && prompt.includes("Rowan")),
       "every actual prompt retains the two distinct human personas",
@@ -560,6 +570,15 @@ try {
         edited.gameCharacterCards.find((entry: { name: string }) => entry.name === "Rowan").shortDescription,
         description,
       );
+      const states = createGameStateStorage(hostDb);
+      const lastMessage = (await chats.listMessages(source.id)).at(-1)!;
+      await states.updateByMessage(lastMessage.id, 0, source.id, { weather: "clear" });
+      const checkpoint = await app.inject({
+        method: "POST",
+        url: "/api/game/checkpoint",
+        payload: { chatId: source.id, label: "Before the summary", triggerType: "manual" },
+      });
+      assert.equal(checkpoint.statusCode, 200, checkpoint.body);
       nextProviderReply = async () => JSON.stringify({ summary: "Luna and Rowan found a letter." });
       const concluded = await conclude();
       assert.equal(concluded.statusCode, 200, concluded.body);
@@ -570,6 +589,21 @@ try {
       const pausedSnapshot = paused!.state.snapshot!;
       assert.equal(pausedSnapshot.round!.id, finished!.snapshot.round!.id);
       assert.ok(pausedSnapshot.revision > finished!.snapshot.revision);
+      await states.updateLatest(source.id, { weather: "fog" });
+      const restored = await app.inject({
+        method: "POST",
+        url: "/api/game/checkpoint/load",
+        payload: { chatId: source.id, checkpointId: checkpoint.json().id },
+      });
+      assert.equal(restored.statusCode, 200, restored.body);
+      const restoredGuest = await until(
+        () => guest.guestState(),
+        (value) => (value?.state.snapshot?.revision ?? -1) > pausedSnapshot.revision,
+      );
+      assert.equal(restoredGuest!.state.snapshot!.game?.weather, "clear");
+      const restoredMeta = JSON.parse((await chats.getById(source.id))!.metadata);
+      assert.equal(restoredMeta.gameSessionStatus, "concluded");
+      assert.equal(restoredMeta.gamePreviousSessionSummaries[0].summary, "Luna and Rowan found a letter.");
       for (const move of [{ type: "pass" }, { type: "submit-action", text: "Wait" }]) {
         await assert.rejects(
           guest.guestAction(
@@ -619,9 +653,6 @@ try {
         await chats.patchMetadata(source.id, { discordWebhookUrl: null });
         lookup.mock.restore();
       }
-      const states = createGameStateStorage(hostDb);
-      const lastMessage = (await chats.listMessages(source.id)).at(-1)!;
-      await states.updateByMessage(lastMessage.id, 0, source.id, { weather: "clear" });
       assert.equal((await states.getLatest(source.id))?.weather, "clear");
       let soloStart: Promise<string> | undefined;
       nextProviderReply = async () => {
@@ -702,8 +733,20 @@ try {
       assert.ok(!(await chats.listMessages(source.id)).some((message) => message.content === "I sail north."));
     }
     // Keep the original third-person prompt check as well as the first-person attribution checks above.
-    const currentHost = (await host.hostState())!.snapshot;
+    const active = (await host.hostState())!;
+    const currentHost = active.snapshot;
     const currentGuest = (await guest.guestState())!.state.snapshot!;
+    const requestRepair = async () => {
+      nextProviderReply = async () => "invalid summary";
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/game/session/conclude",
+        payload: { chatId: active.chatId },
+      });
+      assert.equal(response.statusCode, 422, response.body);
+      return response.json().jsonRepair.applyBody;
+    };
+    const oldRepair = mode === "game" ? await requestRepair() : null;
     const move = currentHost.round
       ? { type: "submit-action", roundId: currentHost.round.id, submissionRevision: 0 }
       : { type: "message" };
@@ -727,11 +770,18 @@ try {
       prompts.at(-1)!.includes("Luna inspects the letter.") && prompts.at(-1)!.includes("Rowan guards the doorway."),
     );
     if (mode === "game") {
-      const repaired = await app.inject({
-        method: "POST",
-        url: "/api/game/session/conclude/apply-json",
-        payload: { chatId: resolved!.chatId, rawJson: JSON.stringify({ summary: "The party sailed north." }) },
-      });
+      const apply = (body: object, rawJson = JSON.stringify({ summary: "The party sailed north." })) =>
+        app.inject({ method: "POST", url: "/api/game/session/conclude/apply-json", payload: { ...body, rawJson } });
+      assert.equal(oldRepair.roundId, currentHost.round!.id);
+      assert.equal((await apply(oldRepair)).statusCode, 409, "the party played another round after the failed summary");
+      assert.equal((await apply({ chatId: resolved!.chatId })).statusCode, 409, "a room repair requires its round");
+      const currentRepair = await requestRepair();
+      assert.equal(currentRepair.roundId, resolved!.snapshot.round!.id);
+      const invalid = await apply(currentRepair, "invalid again");
+      assert.equal(invalid.statusCode, 422, invalid.body);
+      const retry = invalid.json().jsonRepair.applyBody;
+      assert.equal(retry.roundId, currentRepair.roundId);
+      const repaired = await apply(retry);
       assert.equal(repaired.statusCode, 200, repaired.body);
       await until(
         () => guest.guestState(),

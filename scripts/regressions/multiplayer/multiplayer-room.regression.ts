@@ -634,6 +634,7 @@ try {
   try {
     const lockedRoundId = startedGame!.snapshot.round!.id;
     let inCombat = true;
+    let finished = false;
     host.setFightBridge({
       async view() {
         if (!inCombat) return null;
@@ -643,6 +644,7 @@ try {
             style: "ruleset",
             id: "shared_fight",
             instanceId: "fight_row",
+            outcome: finished ? "defeat" : undefined,
             revision: 1,
             party: [],
             ruleset: { round: 1, combatants: [], events: [] },
@@ -662,7 +664,33 @@ try {
       ),
       expectCode("busy"),
     );
+    const origin = {
+      roomId: startedGame!.snapshot.roomId,
+      roundId: lockedRoundId,
+      anchor: "shared_fight",
+      instanceId: "fight_row",
+    };
+    const delayed = { type: "fight-result" as const, text: "The party fell.", origin };
+    await assert.rejects(
+      host.hostAction(delayed),
+      expectCode("stale-action"),
+      "a live battle cannot be closed by a recap",
+    );
+    finished = true;
+    for (const stale of [{ roomId: newId() }, { roundId: newId() }, { anchor: newId() }, { instanceId: newId() }]) {
+      await assert.rejects(
+        host.hostAction({ ...delayed, origin: { ...origin, ...stale } }),
+        expectCode("stale-action"),
+      );
+    }
     inCombat = false;
+    await assert.rejects(host.hostAction(delayed), expectCode("stale-action"), "the fight is no longer on the board");
+    assert.deepEqual(
+      (await host.hostState())!.snapshot.round!.submittedParticipantIds,
+      [],
+      "a late Play on never submits or passes a later party's turn",
+    );
+    assert.equal(gameResolutionCalls, 0);
     await host.hostParticipantAction(
       action(0, {
         type: "submit-action",
@@ -671,6 +699,15 @@ try {
         text: "Captain investigates.",
       }),
     );
+    // The host and Scout act before a fight starts. Removing the last
+    // outstanding player during the fight must leave its round collecting.
+    const away = createRoomParticipant("Away", { name: "Lookout", description: "" }, false);
+    const active = JSON.parse((await hostChats.getById(preparedGame.chatId))!.metadata)
+      .multiplayer as MultiplayerStoredRoom;
+    await createMultiplayerRoomStore(hostDb, preparedGame.chatId, active.roomId, active.epoch).change((room) => {
+      room.participants.push(away);
+      room.round!.requiredParticipantIds.push(away.id);
+    });
     await guest.guestAction(
       action(0, {
         type: "submit-action",
@@ -679,6 +716,19 @@ try {
         text: "Scout watches the door.",
       }),
     );
+    inCombat = true;
+    finished = false;
+    const withoutLookout = await host.hostAction({ type: "kick", participantId: away.id });
+    assert.ok(!withoutLookout!.snapshot.players.some((player) => player.id === away.id));
+    assert.equal(withoutLookout!.snapshot.round!.phase, "collecting");
+    assert.equal(withoutLookout!.snapshot.generation, "idle");
+    await host.hostAction({ type: "pause" });
+    const resumedFight = await host.hostAction({ type: "resume" });
+    assert.equal(resumedFight!.snapshot.round!.phase, "collecting");
+    assert.equal(gameResolutionCalls, 0);
+    finished = true;
+    await host.hostAction(delayed);
+    inCombat = false;
     assert.equal(gameResolutionCalls, 1);
     const kickedWhileRunning = await host.hostAction({ type: "kick", participantId: gameGuestId });
     assert.equal(

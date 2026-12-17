@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
   MULTIPLAYER_LIMITS,
+  combatDirectorKeySchema,
   multiplayerActionLimit,
   multiplayerActionSchema,
   multiplayerHostBodySchema,
@@ -54,7 +55,15 @@ const hostAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("proposal-decline"), proposalId: id }).strict(),
   z.object({ type: z.literal("add-character"), characterId: id, role: z.enum(["character", "gm"]) }).strict(),
   z.object({ type: z.literal("remove-character"), characterId: id }).strict(),
-  z.object({ type: z.literal("fight-result"), text: z.string().min(1).max(8000) }).strict(),
+  z
+    .object({
+      type: z.literal("fight-result"),
+      text: z.string().min(1).max(8000),
+      origin: z
+        .object({ roomId: id, roundId: id, anchor: combatDirectorKeySchema, instanceId: combatDirectorKeySchema })
+        .strict(),
+    })
+    .strict(),
   z
     .object({
       type: z.literal("startGame"),

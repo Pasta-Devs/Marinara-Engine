@@ -85,7 +85,6 @@ import {
   resolveRulesetGroupCheck,
   serializeRulesetGroupCheck,
   rulesetRefusesUntrained,
-  takeIssuedD20s,
   type SkillCheckModifierContext,
   type SkillCheckRulesetContext,
   type SkillCheckRequest,
@@ -380,6 +379,7 @@ export async function resolveGameTurnBranches(
   const context = plans.some((plan) => plan.check) ? await session.loadModifierContext() : null;
 
   const edits: GameBranchEdit[] = [];
+  const firstEngineDie = session.engineDice.length;
   for (const plan of plans) {
     let result: SkillCheckResult | null = null;
     // Which half happened: one roller's success, or the whole party's in a group check.
@@ -392,14 +392,6 @@ export async function resolveGameTurnBranches(
       const inferredWho =
         context.ruleset && !asked.who ? inferRulesetCheckWho(context.ruleset, content, plan.check) : undefined;
       if (inferredWho) asked = { ...asked, who: inferredWho };
-      // A `rolls="N"` is the player's die only when the player threw N this turn.
-      if (
-        asked.preRolledD20 !== undefined &&
-        session.issuedD20s &&
-        !takeIssuedD20s(session.issuedD20s, [asked.preRolledD20], session.roomD20s, asked.who)
-      ) {
-        asked = { ...asked, preRolledD20: undefined };
-      }
       const request = readRulesetDifficulty(asked, definition);
       // Only a named difficulty is read here; a check that wrote its own number was bounded above.
       // A push (1.826) has no earlier reply to take its roll from here, whoever it names.
@@ -414,7 +406,6 @@ export async function resolveGameTurnBranches(
         outcome = group.success;
         for (const one of group.results) {
           if (session.issuedD20s && one.resolution === "sum") {
-            session.issuedD20s.push(...one.rolls);
             session.engineDice.push(...one.rolls);
           }
         }
@@ -469,11 +460,10 @@ export async function resolveGameTurnBranches(
         // The roller handed over stands in for a d20 only. A ruleset's other dice (2d12, 3d6, a pool)
         // are thrown by the resolver itself at their own size, so a record never holds a face its die
         // cannot show.
-        result = resolveSkillCheckWithContext(context, request, () => session.roll(20));
+        result = resolveSkillCheckWithContext(context, request, () => session.roll(20), undefined, session);
         outcome = result.success;
         // The record this writes is the Engine's own, so the tag pass after this one must vouch for it.
         if (session.issuedD20s && result.resolution === "sum") {
-          session.issuedD20s.push(...result.rolls);
           session.engineDice.push(...result.rolls);
         }
         const record = serializeResolvedSkillCheckTag(result);
@@ -506,6 +496,8 @@ export async function resolveGameTurnBranches(
     );
   }
 
+  // The tag pass recognizes these records. A later branch cannot borrow their dice.
+  session.issuedD20s?.push(...session.engineDice.slice(firstEngineDie));
   edits.sort((left, right) => left.start - right.start);
   let next = "";
   let cursor = 0;

@@ -448,8 +448,8 @@ try {
   assert.ok(runner);
   const claim = { roomId: "room_tracker", epoch: "epoch_tracker", operationId: "turn_tracker" };
   const host = { id: "host", displayName: "Kit", persona: { name: "Kit", description: "" }, isHost: true };
-  for (const outcome of ["visible", "hidden", "locked", "time-locked"]) {
-    const hidden = outcome === "hidden";
+  for (const outcome of ["visible", "hidden", "locked", "time-locked", "hidden-locked", "write-failed"]) {
+    const hidden = outcome === "hidden" || outcome === "hidden-locked";
     const shared = (await chats.create({
       name: "Tracker party",
       mode: "game",
@@ -481,20 +481,43 @@ try {
     await chats.createMessage({ chatId: shared.id, role: "user", content: "Walk to the harbor." });
     emptyFollowup = hidden;
     activeChatId = shared.id;
-    lockBeforeSave = outcome === "locked" || timeAndItem;
+    lockBeforeSave = outcome.endsWith("locked");
     requestedLocation = "Harbor";
     const events: Record<string, unknown>[] = [];
-    let snapshot: string | null | undefined;
+    const { gameStateSnapshots } = await import("../../packages/server/src/db/schema/index.js");
+    const observations: unknown[] = [];
+    let failedWrite = false;
+    let inTransaction = false;
     const transaction = db.transaction;
     db.transaction = (operation) =>
       transaction(async (tx) => {
-        const result = await operation(tx);
-        const pending = JSON.parse((await createChatsStorage(tx).getById(shared.id))!.metadata).multiplayerGamePending;
-        if (pending && snapshot === undefined) {
-          snapshot =
-            (await createGameStateStorage(tx).getByChatAndMessage(shared.id, pending.messageId, 0))?.location ?? null;
+        // Storage helpers can open nested transactions. Only the outer commit is durable.
+        if (inTransaction) return operation(tx);
+        inTransaction = true;
+        const insert = tx.insert;
+        if (outcome === "write-failed") {
+          tx.insert = ((table: Parameters<typeof tx.insert>[0]) => {
+            if (table === gameStateSnapshots) {
+              failedWrite = true;
+              throw new Error("Fixture tracker storage unavailable");
+            }
+            return insert.call(tx, table);
+          }) as typeof tx.insert;
         }
-        return result;
+        try {
+          const result = await operation(tx);
+          const store = createChatsStorage(tx);
+          const first = (await store.listMessages(shared.id)).find((message) => message.role === "assistant");
+          if (first && !observations.length) {
+            const pending = JSON.parse((await store.getById(shared.id))!.metadata).multiplayerGamePending;
+            const state = await createGameStateStorage(tx).getByChatAndMessage(shared.id, first.id, 0);
+            observations.push({ id: first.id, pending: pending?.messageId, location: state?.location });
+          }
+          return result;
+        } finally {
+          inTransaction = false;
+          tx.insert = insert;
+        }
       });
     try {
       await runner(
@@ -512,14 +535,33 @@ try {
       activeChatId = chat.id;
     }
     const last = (await chats.listMessages(shared.id)).at(-1)!;
-    if (outcome === "locked" || outcome === "time-locked") {
-      assert.equal((await states.getLatest(shared.id))?.time, "10:00");
+    if (outcome.endsWith("locked") || outcome === "write-failed") {
+      const current = (await states.getLatest(shared.id))!;
+      assert.equal(current.time, "10:00");
+      assert.equal(current.location, "Square");
       assert.deepEqual(JSON.parse((await chats.getById(shared.id))!.metadata).gameInventory, inventoryBefore);
-      assert.deepEqual((await states.getLatest(shared.id))?.playerStats, trackerBefore);
-      assert.equal(last.role, "user", "a refused tool update rolls the shared reply back");
-      assert.equal(snapshot, undefined);
+      assert.deepEqual(current.playerStats, trackerBefore);
       assert.ok(!events.some((event) => event.type === "game_state_patch"));
-      assert.ok(events.some((event) => event.type === "error"));
+      if (outcome === "locked") {
+        assert.match(
+          JSON.stringify(events.filter((event) => event.type === "tool_result")),
+          /location field is locked/,
+        );
+        assert.equal(last.role, "assistant");
+        assert.match(last.content, /party reaches the harbor/);
+        assert.ok(!events.some((event) => event.type === "error"));
+        continue;
+      }
+      const errors = JSON.stringify(events.filter((event) => event.type === "error"));
+      if (outcome === "write-failed") {
+        assert.ok(failedWrite);
+        assert.match(errors, /tracker update could not be saved/);
+      } else {
+        assert.match(errors, outcome === "time-locked" ? /time field is locked/ : /location field is locked/);
+      }
+      assert.equal(last.role, "user", "a failed write or refused command must not leave a partial reply");
+      assert.deepEqual(observations, []);
+      assert.equal((await chats.getSwipes(last.id)).length, 1);
       continue;
     }
     assert.equal(JSON.parse(last.extra).commandOnly === true, hidden);
@@ -530,9 +572,9 @@ try {
         events.filter((event) => ["error", "tool_result", "game_state_patch"].includes(String(event.type))),
       ),
     );
-    assert.equal(
-      snapshot,
-      "Harbor",
+    assert.deepEqual(
+      observations,
+      [{ id: last.id, pending: last.id, location: "Harbor" }],
       hidden ? "hidden anchor saved without its tracker" : "reply saved without its tracker",
     );
     assert.equal(events.filter((event) => event.type === "game_state_patch").length, 1);

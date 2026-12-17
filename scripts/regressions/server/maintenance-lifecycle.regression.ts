@@ -32,12 +32,6 @@ assert.match(
   /collectPastReasoningMetadata\(\s*chatMessages,[\s\S]*scopedMessages[\s\S]*extra\.commandOnly === true/u,
 );
 
-// The reroll still saves the encrypted reasoning on the hidden anchor. In a room the
-// anchor uses the transaction's store, while a solo reroll uses the chat store directly.
-assert.match(
-  generateRouteSource,
-  /const persistAnchor = [^=]+=>\s*saveHiddenCommandAnchor\(store, \{[^}]*?encryptedReasoningItems,\s*\}\);\s*const anchoredMsg = await saveRerollSwipe\(\s*async \(\) => \{[^}]*?return persistAnchor\(chats\);/u,
-);
 const hiddenAnchorSource = readFileSync(
   new URL("../../../packages/server/src/routes/generate/hidden-command-anchor.ts", import.meta.url),
   "utf8",

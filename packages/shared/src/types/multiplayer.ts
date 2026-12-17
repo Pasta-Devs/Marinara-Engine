@@ -46,7 +46,11 @@ export type MultiplayerHostAction =
   | { type: "add-character"; characterId: string; role: "character" | "gm" }
   | { type: "remove-character"; characterId: string }
   /** How the room's fight ended, told to the Game Master now: the round closes on it. */
-  | { type: "fight-result"; text: string }
+  | {
+      type: "fight-result";
+      text: string;
+      origin: { roomId: string; roundId: string; anchor: string; instanceId: string };
+    }
   | {
       type: "startGame";
       config: GameSetupConfig;
