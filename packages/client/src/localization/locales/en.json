@@ -13771,7 +13771,7 @@
   "ui.chat.summarypopover.summaryVectorsFailed": "Vectorizing summaries failed.",
   "ui.chat.summarypopover.summaryVectorsLoadFailed": "Couldn't load the vector count.",
   "ui.chat.summarypopover.summaryVectorsModel": "Embeddings: {{value1}}",
-  "ui.chat.summarypopover.summaryVectorsNoModel": "No embedding model is available for this chat, so summaries can't be vectorized. Set one on the Embeddings job in Connections, or check the embedding settings on this chat and its connection, which come first.",
+  "ui.chat.summarypopover.summaryVectorsNoModel": "No embedding model is available for this chat, so summaries can't be vectorized. Set one on the Embeddings job in Connections, or under Embedding provider on this chat's connection, which comes first.",
   "ui.chat.summarypopover.templateName": "Template name",
   "ui.chat.summarypopover.templates": "Templates",
   "ui.chat.summarypopover.to": "To",
