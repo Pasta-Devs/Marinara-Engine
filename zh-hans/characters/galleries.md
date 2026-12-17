@@ -85,6 +85,8 @@ Gallery 里的 **Generate with AI**(用 AI 生成) 会通过图像生成连接�
 
 在图库里标记的 Emoji 或贴纸只属于那一个角色或用户角色，也只在包含它们的 Conversation Mode 聊天里有效。它和消息输入框里的全局 Emoji、贴纸库是两回事。如果图库里的名称和全局名称相同，那个聊天中以图库版本为准。名称不做唯一性检查，所以给每张图起一个不重样的名称。
 
+<a id="describe-pictures"></a>
+
 ## 描述图片
 
 图库中的任何图片都可以添加一段简短描述，说明图片展示的内容。Conversation 聊天会根据已标记的表情和贴纸的描述来挑选候选项（参见[描述表情和贴纸](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)）。描述随图片一起保存，也会包含在 **Marinara Native** 导出中。
