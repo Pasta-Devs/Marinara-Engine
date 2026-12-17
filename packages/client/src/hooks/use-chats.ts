@@ -2472,7 +2472,11 @@ export function useMessageSwipes(chatId: string, messageId: string, enabled: boo
 type SwipeChangeResult = Message & { syncedStoryChatId?: string };
 
 function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: SwipeChangeResult | null | undefined) {
-  if (result?.syncedStoryChatId) qc.invalidateQueries({ queryKey: chatKeys.messages(result.syncedStoryChatId) });
+  const storyId = result?.syncedStoryChatId;
+  if (!storyId) return;
+  qc.invalidateQueries({ queryKey: chatKeys.messages(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messageCount(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messagePeek(storyId) });
 }
 
 /** Set the active swipe for a message */

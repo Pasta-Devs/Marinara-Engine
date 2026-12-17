@@ -402,6 +402,28 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(await syncShown(), null, "nothing left to change");
   Object.assign(replyRow, kept);
   await syncShown();
+
+  // A later reply that holds only a note leaves the first one's answer alone.
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+  messages["raven-dm"]!.push({
+    id: "later",
+    chatId: "raven-dm",
+    role: "assistant",
+    characterId: "raven",
+    content: "",
+    extra: { commandOnly: true },
+  } as (typeof messages)["raven-dm"][number]);
+  assert.equal(
+    await syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "later",
+      characterName: async () => "Raven",
+    }),
+    null,
+  );
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "still answered by the first reply");
+  assert.equal(ravenCards().length, 1);
+  messages["raven-dm"]!.pop();
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.

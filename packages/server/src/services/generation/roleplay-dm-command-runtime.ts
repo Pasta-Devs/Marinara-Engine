@@ -472,6 +472,10 @@ export async function syncPersonaDmReplyCard(
   const requested = rows[replyAt]!;
   const requestedExtra = parseExtra(requested.extra);
   const hiddenReply = requestedExtra.hiddenFromAI === true;
+  // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
+  const ownsAnswer = !rows
+    .slice(textAt + 1, replyAt)
+    .some((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
   if (
     requested.role === "assistant" &&
     typeof text.id === "string" &&
@@ -483,7 +487,7 @@ export async function syncPersonaDmReplyCard(
       roleplayChatId,
       chatId: args.chatId,
       replyMessageId: args.replyMessageId,
-      resetAnswered: !hiddenReply,
+      resetAnswered: !hiddenReply && ownsAnswer,
       textId: text.id,
     });
   }

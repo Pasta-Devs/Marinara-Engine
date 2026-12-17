@@ -3975,13 +3975,23 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
       // Release the summary's claim before the flag write, as the single-message hide does.
-      return withChatMetadataPatchQueue(req.params.chatId, async () => {
+      const updated = await withChatMetadataPatchQueue(req.params.chatId, async () => {
         if (hidden) await releaseManualHides(req.params.chatId, messageIds);
-        const updated = (
-          await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
-        ).length;
-        return { updated };
+        return (await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true }))
+          .length;
       });
+      // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
+      // Only replies that ever had a card carry its link.
+      const chosen = new Set(messageIds);
+      const replies = (await storage.listMessages(req.params.chatId)).filter(
+        (row) => chosen.has(row.id) && parseExtra(row.extra).roleplayDmReplyCard,
+      );
+      const syncedStoryChatIds = new Set<string>();
+      for (const row of replies) {
+        const storyChatId = await syncReplyCardToShownSwipe(req.params.chatId, row.id);
+        if (storyChatId) syncedStoryChatIds.add(storyChatId);
+      }
+      return { updated, ...(syncedStoryChatIds.size ? { syncedStoryChatIds: [...syncedStoryChatIds] } : {}) };
     },
   );
 
