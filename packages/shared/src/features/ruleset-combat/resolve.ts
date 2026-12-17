@@ -162,6 +162,7 @@ import {
   rulesetConditionModifiers,
   grantRulesetMovement,
   spendRulesetMovement,
+  rulesetMovementCostBudget,
   rulesetSaveMode,
   rulesetCreatureKind,
   rulesetCombatHide,
@@ -5288,6 +5289,19 @@ function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, bud
   }
 }
 
+/**
+ * A choice paid for on its payer's own turn. Where walking is bought with actions, paying out of that
+ * budget for anything but a walk ends what is left of the turn's walking first, so whatever the choice
+ * itself grants (an extra walk) survives.
+ */
+function payForChoice(ctx: RulesetCombatContext, combatant: RulesetCombatant, budget: string, price = 1): void {
+  if (budget === rulesetMovementCostBudget(ctx.combat) && rulesetOnOwnTurn(ctx.state, combatant)) {
+    if (combatant.movementLeft !== undefined) combatant.movementLeft = 0;
+    if (combatant.modeLeft) combatant.modeLeft = {};
+  }
+  spendBudget(ctx, combatant, budget, price);
+}
+
 /** Settles the place in the turn the attack about to be made takes (1.856), once, where it is counted: the
  *  roll reads it from `ctx.attackPlace`, never from the live count. On the actor's own turn it is the
  *  count the attack makes. An attack picked up after a hold off its maker's turn goes on from the
@@ -8623,7 +8637,7 @@ function applyChoice(
     if (!cell) return refusal(state, choice.actorId, "unreachable", option.id);
     const { ctx, finish } = begin(definition, combat, state, roller);
     const working = rulesetCombatant(ctx.state, actor.id)!;
-    spendBudget(ctx, working, option.budget!);
+    payForChoice(ctx, working, option.budget!);
     const actionId = option.id.slice(RULESET_ZONE_TURN_OPTION_PREFIX.length);
     const zone = working.zones!.find((entry) => entry.actionId === actionId)!;
     turnZone(ctx, working, zone, cell);
@@ -8670,7 +8684,7 @@ function applyChoice(
   if (option.pickUp && option.id.startsWith(RULESET_PICK_UP_OPTION_PREFIX)) {
     const { ctx, finish } = begin(definition, combat, state, roller);
     const working = rulesetCombatant(ctx.state, actor.id)!;
-    if (option.budget) spendBudget(ctx, working, option.budget);
+    if (option.budget) payForChoice(ctx, working, option.budget);
     else working.flags.pickedUp = true;
     const key = option.id.slice(RULESET_PICK_UP_OPTION_PREFIX.length);
     working.dropped = (working.dropped ?? []).filter((thing) => thing.key !== key);
@@ -8684,7 +8698,7 @@ function applyChoice(
   if (option.id.startsWith(RULESET_ZONE_CLOSE_OPTION_PREFIX)) {
     const { ctx, finish } = begin(definition, combat, state, roller);
     const working = rulesetCombatant(ctx.state, actor.id)!;
-    spendBudget(ctx, working, option.budget!);
+    payForChoice(ctx, working, option.budget!);
     const actionId = option.id.slice(RULESET_ZONE_CLOSE_OPTION_PREFIX.length);
     const zone = working.zones!.find((entry) => entry.actionId === actionId)!;
     const lingers = working.actions.find((entry) => entry.id === actionId)?.zone?.close?.lingers;
@@ -8705,7 +8719,7 @@ function applyChoice(
     if (!cell) return refusal(state, choice.actorId, "unreachable", option.id);
     const { ctx, finish } = begin(definition, combat, state, roller);
     const working = rulesetCombatant(ctx.state, actor.id)!;
-    spendBudget(ctx, working, option.budget!);
+    payForChoice(ctx, working, option.budget!);
     const [casterId, actionId] = option.id.slice(RULESET_ZONE_CHECK_OPTION_PREFIX.length).split("|");
     const caster = rulesetCombatant(ctx.state, casterId!)!;
     const zone = caster.zones!.find((entry) => entry.actionId === actionId)!;
@@ -8759,7 +8773,7 @@ function applyChoice(
     if (!cell) return refusal(state, choice.actorId, "unreachable", option.id);
     const { ctx, finish } = begin(definition, combat, state, roller);
     const working = rulesetCombatant(ctx.state, actor.id)!;
-    spendBudget(ctx, working, option.budget!);
+    payForChoice(ctx, working, option.budget!);
     const actionId = option.id.slice(RULESET_ZONE_OPTION_PREFIX.length);
     const zone = working.zones!.find((entry) => entry.actionId === actionId)!;
     moveZone(ctx, working, zone, cell, "moved");
@@ -8767,7 +8781,10 @@ function applyChoice(
     return finish();
   }
 
-  // Walking, and getting back up: a positioned fight's own two options. Neither spends a budget.
+  // Walking, and getting back up: a positioned fight's own two options. They spend no budget, except
+  // where walking is bought with actions: then a move first buys what it needs past what is left (the
+  // menu's own price for the cell or the move, so a cell nobody can pay for is never there to pick),
+  // and standing, mounting and dismounting are each an action that ends what is left.
   if (option.kind === "move") {
     const walks =
       option.id === RULESET_MOVE_OPTION || option.id === RULESET_JUMP_OPTION || option.id === RULESET_CAREFUL_OPTION;
@@ -8775,8 +8792,15 @@ function applyChoice(
     if (walks && !cell) return refusal(state, choice.actorId, "unreachable", option.id);
     const { ctx, finish } = begin(definition, combat, state, roller);
     const walking = rulesetCombatant(ctx.state, actor.id)!;
-    if (cell) resolveMove(ctx, walking, cell, option.id === RULESET_JUMP_OPTION, option.id === RULESET_CAREFUL_OPTION);
-    else if (option.id === RULESET_FLY_UP_OPTION || option.id === RULESET_FLY_DOWN_OPTION) {
+    const bought = (cell ? cell.actions : option.actions) ?? 0;
+    if (option.budget) payForChoice(ctx, walking, option.budget, option.price);
+    else if (bought && rulesetOnOwnTurn(ctx.state, walking)) {
+      spendBudget(ctx, walking, rulesetMovementCostBudget(combat)!, bought);
+      for (let n = 0; n < bought; n++) grantRulesetMovement(definition, combat, walking, ctx.state);
+    }
+    if (cell) {
+      resolveMove(ctx, walking, cell, option.id === RULESET_JUMP_OPTION, option.id === RULESET_CAREFUL_OPTION, bought);
+    } else if (option.id === RULESET_FLY_UP_OPTION || option.id === RULESET_FLY_DOWN_OPTION) {
       resolveFly(ctx, walking, option);
     } else if (option.id === RULESET_CLIMB_OUT_OPTION) resolveClimbOut(ctx, walking, option);
     else if (option.id.startsWith(RULESET_MOUNT_OPTION_PREFIX)) {
@@ -9099,7 +9123,7 @@ function applyChoice(
       working.strikesLeft! -= 1;
       if (working.strikesLeft === 0) delete working.strikesLeft;
     } else {
-      spendBudget(ctx, working, attackBudget, price);
+      payForChoice(ctx, working, attackBudget, price);
       if (strikes > 1) working.strikesLeft = strikes - 1;
     }
     working.flags.attackAction = [...(working.flags.attackAction ?? []), option.label];
@@ -9114,7 +9138,7 @@ function applyChoice(
 
   // The budget goes first: what a turn may hold is not a matter of how the dice fall.
   const budget = option.budget;
-  if (budget) spendBudget(ctx, working, budget, option.price);
+  if (budget) payForChoice(ctx, working, budget, option.price);
   // What the bonus-action spell rule reads for the rest of the turn (1.710).
   const cast = working.actions.find((entry) => entry.id === option.id);
   if (cast && budget && rulesetOnOwnTurn(ctx.state, working)) {
@@ -14044,7 +14068,8 @@ function groundFlier(ctx: RulesetCombatContext, flier: RulesetCombatant): void {
  * are the sheet's own and lying down is one of them.
  */
 function resolveStand(ctx: RulesetCombatContext, actor: RulesetCombatant, option: RulesetCombatOption): void {
-  const cost = option.movementCost ?? rulesetStandCost(actor);
+  // Paid for with an action instead, where walking is bought with actions.
+  const cost = option.movementCost ?? (option.budget ? 0 : rulesetStandCost(actor));
   spendRulesetMovement(actor, cost);
   const condition = rulesetProneCondition(ctx.definition, ctx.combat, actor);
   if (condition) removeCondition(ctx, actor, condition, "expired");
@@ -14229,6 +14254,8 @@ function resolveMove(
   jump = false,
   /** Walked carefully (1.689). */
   careful = false,
+  /** Actions of the walking budget bought for it, said on its own event. */
+  bought = 0,
 ) {
   walkOn(ctx, actor, {
     kind: "walk",
@@ -14240,6 +14267,7 @@ function resolveMove(
     spent: 0,
     ...(jump ? { jump: true as const } : {}),
     ...(careful ? { careful: true as const } : {}),
+    ...(bought ? { bought } : {}),
   });
 }
 
@@ -14340,6 +14368,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
             ...(resume.leap ? { leap: { ...resume.leap } } : {}),
             ...(resume.jump ? { jump: true as const } : {}),
             ...(resume.careful ? { careful: true as const } : {}),
+            ...(resume.bought ? { bought: resume.bought } : {}),
           },
         });
         return;
@@ -14453,6 +14482,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
             ...(resume.leap ? { leap: { ...resume.leap } } : {}),
             ...(resume.jump ? { jump: true as const } : {}),
             ...(resume.careful ? { careful: true as const } : {}),
+            ...(resume.bought ? { bought: resume.bought } : {}),
           },
         });
         return;
@@ -14519,6 +14549,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
       ...(stopped ? { stopped: true } : {}),
       ...(resume.jump ? { jumped: true as const } : {}),
       ...(broughtAlong.length ? { dragged: broughtAlong } : {}),
+      ...(resume.bought ? { bought: resume.bought } : {}),
     });
   if (ashore) ctx.events.push({ type: "ashore", actorId: actor.id, to: { ...ashore } });
   // Landed on hard going (1.499): the check, or its condition. 5e's DC 10 Acrobatics, or prone.

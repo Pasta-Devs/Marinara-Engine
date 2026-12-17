@@ -3244,6 +3244,8 @@ export interface RulesetWalkResume {
   /** Walked carefully (1.689): every step into ground that spares slow walkers costs double, and
    *  that ground's `enter` lets them by. */
   careful?: true;
+  /** How many actions the walk bought before it set off, said on its own event once it ends. */
+  bought?: number;
 }
 
 /** The board, as the fight keeps it: the tactical engine's own grid and where it came from. The
@@ -4044,6 +4046,9 @@ export type RulesetCombatEvent =
       jumped?: true;
       /** Whoever came along: dragged (1.497), clinging (1.676) or carried shut in a sphere (1.314). */
       dragged?: string[];
+      /** How many actions of the walking budget the walk bought before it set off, where the ruleset
+       *  prices walking in actions. Omitted when what was left covered it. */
+      bought?: number;
     }
   /** What a summoned weapon did, from its appearance to its ending (1.122). */
   | { type: "summon"; actorId: string; label: string; outcome: "appeared" | "struck" | "ended" }
