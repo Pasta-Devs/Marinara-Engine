@@ -479,12 +479,13 @@ export async function syncPersonaDmReplyCard(
   const ownsAnswer = !rows.slice(textAt + 1, replyAt).some((row) => row.role === "user" || isPersonaDmAnswerRow(row));
   // A real answer after this row, before the player talks again, answers the text whatever this row holds.
   const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
-  const answeredLater = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).some(
+  const laterAnswer = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).find(
     (row) =>
       isPersonaDmAnswerRow(row) &&
       // A saved answer to another (deleted) text answers nothing here.
       [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined),
   );
+  const answeredLater = !!laterAnswer;
   // A swipe that answered another (deleted) text never answers this one: it takes back a card another swipe of it wrote
   // here, and this text is no longer answered by it.
   if (typeof answeredTextId === "string" && answeredTextId !== text.id) {
@@ -503,7 +504,7 @@ export async function syncPersonaDmReplyCard(
     if (ownsAnswer && !blankReply && requestedExtra.roleplayPersonaDmTextId !== text.id) {
       await chats.updateMessageExtra(args.replyMessageId, { roleplayPersonaDmTextId: text.id });
     }
-    return removeReplyCardOf(chats, {
+    const removed = await removeReplyCardOf(chats, {
       roleplayChatId,
       chatId: args.chatId,
       replyMessageId: args.replyMessageId,
@@ -512,6 +513,15 @@ export async function syncPersonaDmReplyCard(
       answered: !ownsAnswer ? null : !blankReply ? true : answeredLater ? null : false,
       textId: text.id,
     });
+    // A blank first answer that just lost the card hands it to the real answer after it, with the audience that answer
+    // saved.
+    if (!removed || !ownsAnswer || !blankReply || typeof laterAnswer?.id !== "string") return removed;
+    const handedOver = await syncPersonaDmReplyCard(chats, {
+      ...args,
+      replyMessageId: laterAnswer.id,
+      keepAudience: true,
+    });
+    return handedOver ?? removed;
   }
   // The first turn after the text: a reply, or the player talking again (then the reply never came first). A row that
   // holds only commands (a <note>) or nothing is no answer, so a real reply after it is the first.

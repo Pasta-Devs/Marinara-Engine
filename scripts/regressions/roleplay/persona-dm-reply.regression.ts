@@ -579,6 +579,20 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   replyRow.content = keptReplyContent;
   laterRow.extra = keptLaterExtra;
   await syncShown();
+
+  // Blanking the answer that holds the card hands the card to the real answer after it.
+  const laterExtraBeforeHandOver = laterRow.extra;
+  replyRow.content = "";
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  const handedTo = ravenCards().filter(
+    (row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId === "later",
+  );
+  assert.equal(handedTo.length, 1, "the real answer after the blank one gets the card");
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+  for (const row of handedTo) messages.rp!.splice(messages.rp!.indexOf(row), 1);
+  laterRow.extra = laterExtraBeforeHandOver;
+  replyRow.content = keptReplyContent;
+  await syncShown();
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.
