@@ -10,7 +10,8 @@ import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-t
 import { storyLinkOf } from "../../services/conversation/story-link.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
-import { isMessageHiddenFromAI } from "./generate-route-utils.js";
+import { getMessageHiddenFromAICharacterIds, isMessageHiddenFromAI } from "./generate-route-utils.js";
+import { parseChatCharacterIdsForDm } from "../../services/generation/roleplay-dm-utils.js";
 
 type PromptMessage = {
   role: "system" | "user" | "assistant";
@@ -28,6 +29,7 @@ type ConnectedConversationStore = {
     mode?: string | null;
     name?: string | null;
     connectedChatId?: string | null;
+    characterIds?: unknown;
     metadata?: unknown;
   } | null>;
   listMessages(
@@ -184,6 +186,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
     if (rows.length > 0) {
       // The newest few carry the messages that led to them; this turn only, so they never go stale.
       const withExcerpts = new Set(rows.slice(-INFLUENCES_WITH_EXCERPTS).map((row) => row.id));
+      let storyCast: Set<string> | null = null;
       const linesFor = async (group: RoleplayConnectedInfluence[]) => {
         const influenceLines: string[] = [];
         for (const row of group) {
@@ -198,9 +201,14 @@ export async function injectConnectedConversationPromptBlocks(args: {
           const at = messages.findIndex((message) => message.id === row.anchorMessageId);
           if (at < 0) continue;
           // A reply thread to this Roleplay's DM starts at that DM: older texts are another conversation. Look back
-          // until the DM or until the excerpt is full; hidden rows don't count toward either.
+          // until the DM or until the excerpt is full; hidden rows don't count toward either. A row hidden from one of
+          // the story's characters is hidden here too: the narrator writes for all of them.
+          storyCast ??= new Set(parseChatCharacterIdsForDm((await chats.getById(chatId))?.characterIds));
+          const cast = storyCast;
           const shown = (message: (typeof messages)[number]) =>
-            (message.role === "user" || message.role === "assistant") && !isMessageHiddenFromAI(message);
+            (message.role === "user" || message.role === "assistant") &&
+            !isMessageHiddenFromAI(message) &&
+            !getMessageHiddenFromAICharacterIds(message).some((id) => cast.has(id));
           let threadStart = 0;
           for (let index = at, seen = 0; index >= 0 && seen < INFLUENCE_EXCERPT_MESSAGES; index--) {
             const extra = parseJsonRecord(messages[index]!.extra);

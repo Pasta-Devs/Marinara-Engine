@@ -579,9 +579,12 @@ export async function syncPersonaDmReplyCard(
   // Before any card write, which may fail: a reply that came is an answer even without its card.
   await markAnswered();
   if (existing && typeof existing.id === "string") {
+    const existingReply = getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>);
+    // Two swipes with the same words can still differ in who may read them (a Merged cast that changed in between).
     const same =
       existing.content === content &&
-      getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>)?.messageId === next.id &&
+      existingReply?.messageId === next.id &&
+      JSON.stringify(audienceOf(existingReply)) === JSON.stringify(audienceOf(card.roleplayDmReply)) &&
       (!hiddenFor.hiddenFromAICharacterIds ||
         JSON.stringify(getMessageHiddenFromAICharacterIds(existing)) ===
           JSON.stringify(hiddenFor.hiddenFromAICharacterIds));

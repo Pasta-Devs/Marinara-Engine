@@ -450,6 +450,13 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   messages["raven-dm"]!.pop();
 
   // A reply hidden from some characters carries that onto its card, and showing it to them again clears it there.
+  // A swipe with the same words but another audience (saved before a cast change) still rewrites the card's audience.
+  const cardReply = () => ravenCards()[0]!.extra!.roleplayDmReply as Record<string, unknown>;
+  const rightAudience = cardReply().participantIds;
+  cardReply().participantIds = ["stale"];
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.deepEqual(cardReply().participantIds, rightAudience);
+
   const hiddenFor = () => ravenCards()[0]!.extra!.hiddenFromAICharacterIds;
   replyRow.extra = { ...kept.extra, hiddenFromAICharacterIds: ["mia"] };
   assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });

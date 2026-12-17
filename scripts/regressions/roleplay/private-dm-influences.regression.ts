@@ -197,6 +197,47 @@ const chars = {
     /<story_notes>\nLasting facts from Ylli's text messages with the characters \("DM with Raven"\)/,
   );
   assert.doesNotMatch(prompt, /ooc_/, "a private chat's texts are never out-of-character notes");
+
+  // A text hidden from one of the story's characters stays out of the excerpt the narrator reads.
+  const comeOver = messagesByChat["raven-dm"]!.find((row) => /come over/.test(String(row.content)))!;
+  const keptExtra = comeOver.extra;
+  chatRows.rp!.characterIds = ["raven", "mia"];
+  comeOver.extra = { ...(keptExtra as object), hiddenFromAICharacterIds: ["mia"] };
+  const hiddenRun: typeof finalMessages = [
+    { role: "system", content: "You are the narrator." },
+    { role: "user", content: "I head out into the rain." },
+  ];
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: null,
+    isSceneChat: false,
+    chatId: "rp",
+    chats: {
+      async listPendingInfluences(targetChatId: string) {
+        return influences.filter((row) => row.targetChatId === targetChatId);
+      },
+      async markInfluenceConsumed() {},
+      async listNotes() {
+        return [];
+      },
+      async getById(id: string) {
+        return chatRows[id] ?? null;
+      },
+      async listMessages(chatId: string) {
+        return (messagesByChat[chatId] ?? []) as never;
+      },
+    },
+    finalMessages: hiddenRun,
+    influenceMode: "preview",
+    readOnly: true,
+    personaName: "Ylli",
+    characterName: async (id: string) => names[id] ?? null,
+  });
+  const hiddenPrompt = hiddenRun.map((message) => message.content).join("\n---\n");
+  assert.match(hiddenPrompt, /- Raven asked Ylli to come over/, "the influence itself still arrives");
+  assert.doesNotMatch(hiddenPrompt, /\[Raven\]: come over/, "the hidden text stays out of its excerpt");
+  comeOver.extra = keptExtra;
+  delete chatRows.rp!.characterIds;
 }
 
 console.log("private DM influences regression passed");
