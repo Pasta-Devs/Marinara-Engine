@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { basename, extname } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import { z } from "zod";
 import {
   buildChatImageGenerationRecord,
@@ -3267,8 +3267,9 @@ export async function galleryRoutes(app: FastifyInstance) {
       image = (await storage.listByChatAndFilePath(chatId, `${chatId}/${filename}`))[0] ?? null;
     }
     // Professor Mari's preview assets have no gallery row; their manifest says which files are hers to serve.
+    const galleryFile = image ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR) : null;
     const storedFile = image
-      ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR)
+      ? galleryFile
       : chatId === MARI_PREVIEW_CHAT_ID
         ? await findMariPreviewFile(filename)
         : null;
@@ -3279,7 +3280,17 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!validatedImage) return notFound(reply, "Not found");
 
     const width = parseThumbnailWidth((req.query as { w?: string }).w);
-    const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width) : null;
+    // A preview is keyed by its original's absolute path, and Mari's preview file is named by its real path.
+    const thumbPath = width
+      ? galleryFile
+        ? await resolveThumbPath(gallery, galleryFile.path, width, validatedImage)
+        : await resolveThumbPath(
+            openMediaStore("gallery", dirname(storedFile.absolutePath)),
+            basename(storedFile.absolutePath),
+            width,
+            validatedImage,
+          )
+      : null;
     const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
     if (preview) {
       await validatedImage.handle.close().catch(() => undefined);

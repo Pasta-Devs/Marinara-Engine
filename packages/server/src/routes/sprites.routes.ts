@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { bytesToBase64 } from "@marinara-engine/shared";
 import { z } from "zod";
@@ -20,7 +19,6 @@ import {
   resolveReferenceImageBase64,
   restoreSpriteCleanup,
   saveSpriteUpload,
-  SPRITES_ROOT,
   SpriteRequestError,
 } from "../services/sprites/sprite-files.js";
 import {
@@ -50,7 +48,7 @@ import {
 import { resolveCharacterSprite } from "../services/sprites/sprite-reuse.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { notFound } from "../utils/not-found.js";
-import { resolveInside } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
 
 // The exports other server code and the sprite regressions already import from this module. The code behind them lives
 // in services/sprites; these re-exports keep every existing import path working.
@@ -65,6 +63,8 @@ export {
   buildFullBodyReferenceContract,
 } from "../services/sprites/sprite-prompts.js";
 export { fitSpriteToSize } from "../services/sprites/sprite-generation.js";
+
+const sprites = openMediaStore("sprites");
 
 /** A refusal a sprite service raises; the route answers it with the service's status and `{ error }`. */
 function sendSpriteError(reply: FastifyReply, error: unknown) {
@@ -439,8 +439,9 @@ export async function spritesRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const filePath = resolveInside(SPRITES_ROOT, characterId, filename);
-    if (!existsSync(filePath)) {
+    const path = `${characterId}/${filename}`;
+    const filePath = sprites.pathOf(path);
+    if (!sprites.existsSync(path)) {
       return notFound(reply, "Not found");
     }
 

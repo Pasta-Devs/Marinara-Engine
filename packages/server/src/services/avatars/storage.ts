@@ -10,8 +10,6 @@
 // Import routes and generation call only these functions, so every write goes through one per-owner
 // queue and every path through one containment check. Backups cover the folder (BACKUP_DIRS), and
 // deleting a character or persona removes its folder.
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
   AVATAR_CONFIG_FILENAME,
   AVATAR_KINDS,
@@ -33,11 +31,11 @@ import {
   type AvatarOwnerSummary,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
-import { resolveInside } from "../../utils/security.js";
+import { isMissing } from "../../platform/folder-file-store.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
-export const AVATAR_MODELS_DIR = dataPath(DATA_DIR, "avatarModels");
+const avatarModels = openMediaStore("avatarModels");
+export const AVATAR_MODELS_DIR = avatarModels.root;
 
 /** The global upload cap (MAX_UPLOAD_BYTES in app.ts). Avatar imports add no lower limit: archive
  *  entries are read with this as their bound, and only dishonest archives are refused. */
@@ -63,18 +61,36 @@ function ownerKey(owner: AvatarOwnerRef): string {
   return `${owner.ownerType}/${owner.ownerId}`;
 }
 
+/** The owner's folder in the avatar-models store, "<ownerType>/<ownerId>". Validates the owner id. */
+function ownerFolder(owner: AvatarOwnerRef): string {
+  const checked = checkedOwner(owner);
+  return `${checked.ownerType}/${checked.ownerId}`;
+}
+
+/** A stored file's path in the avatar-models store. The file name pattern keeps it inside the owner's folder. */
+function storedFile(owner: AvatarOwnerRef, path: AvatarFilePath): string {
+  if (!isAvatarFilePath(path)) throw new AvatarStorageError(400, "That avatar file name isn't allowed.");
+  return `${ownerFolder(owner)}/${path}`;
+}
+
 /** Absolute folder of one owner. Validates the owner id; never creates anything. */
 export function avatarOwnerDir(owner: AvatarOwnerRef): string {
-  const checked = checkedOwner(owner);
-  return resolveInside(AVATAR_MODELS_DIR, checked.ownerType, checked.ownerId);
+  return avatarModels.pathOf(ownerFolder(owner));
 }
 
 /** Absolute path of a stored file, checked to stay inside the owner's folder. */
 export function resolveAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath): string {
-  if (!isAvatarFilePath(path)) throw new AvatarStorageError(400, "That avatar file name isn't allowed.");
-  const dir = avatarOwnerDir(owner);
-  const [kind, name] = path.split("/") as [string, string];
-  return resolveInside(dir, kind, name);
+  return avatarModels.pathOf(storedFile(owner, path));
+}
+
+/** The names in a folder of the store; none when it is missing. */
+function namesIn(folder: string): string[] {
+  try {
+    return avatarModels.listSync(folder);
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
 }
 
 // Per-owner queue
@@ -95,14 +111,10 @@ function withOwnerLock<T>(owner: AvatarOwnerRef, task: () => Promise<T>): Promis
 
 // Files
 
-function isMissing(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return code === "ENOENT" || code === "ENOTDIR";
-}
-
+/** Store paths: the file to replace, and the folder and name its temporary file is made from. */
 interface PendingWrite {
   target: string;
-  dir: string;
+  folder: string;
   name: string;
   bytes: Uint8Array | string;
 }
@@ -113,25 +125,24 @@ interface PendingWrite {
 async function writeFilesAtomic(writes: readonly PendingWrite[]) {
   const staged: { temporary: string; target: string }[] = [];
   try {
-    for (const { target, dir, name, bytes } of writes) {
-      await mkdir(dir, { recursive: true });
-      const temporary = join(dir, `.${name}.${crypto.randomUUID()}.tmp`);
+    for (const { target, folder, name, bytes } of writes) {
+      const temporary = `${folder}/.${name}.${crypto.randomUUID()}.tmp`;
       staged.push({ temporary, target });
-      await writeFile(temporary, bytes);
+      await avatarModels.write(temporary, bytes);
     }
-    for (const { temporary, target } of staged) await rename(temporary, target);
+    for (const { temporary, target } of staged) await avatarModels.move(temporary, target);
   } catch (error) {
-    await Promise.all(staged.map(({ temporary }) => rm(temporary, { force: true }).catch(() => undefined)));
+    await Promise.all(staged.map(({ temporary }) => avatarModels.remove(temporary).catch(() => undefined)));
     throw error;
   }
 }
 
 async function writeFilesUnlocked(owner: AvatarOwnerRef, files: readonly AvatarExtractedFile[]) {
-  const ownerDir = avatarOwnerDir(owner);
+  const folder = ownerFolder(owner);
   await writeFilesAtomic(
     files.map((file) => {
       const [kind, name] = file.path.split("/") as [string, string];
-      return { target: resolveAvatarFile(owner, file.path), dir: join(ownerDir, kind), name, bytes: file.bytes };
+      return { target: storedFile(owner, file.path), folder: `${folder}/${kind}`, name, bytes: file.bytes };
     }),
   );
   return files.map((file) => file.path);
@@ -148,12 +159,8 @@ export async function writeAvatarFiles(
 
 /** Bytes of a stored file, or null when it is missing. */
 export async function readAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath): Promise<Buffer | null> {
-  try {
-    return await readFile(resolveAvatarFile(owner, path));
-  } catch (error) {
-    if (isMissing(error)) return null;
-    throw error;
-  }
+  const bytes = await avatarModels.read(storedFile(owner, path));
+  return bytes ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
 }
 
 /** Every stored file a kind's data names. */
@@ -181,35 +188,25 @@ export function avatarKindFilePaths<K extends AvatarKind>(kind: K, data: AvatarK
 /** Remove files in a kind's folder that `keep` does not name (case-insensitively, so a file a
  *  case-insensitive disk matched is never lost), plus leftover temporary files. */
 async function removeUnreferencedFiles(owner: AvatarOwnerRef, kind: AvatarKind, keep: readonly AvatarFilePath[]) {
-  const dir = join(avatarOwnerDir(owner), kind);
+  const folder = `${ownerFolder(owner)}/${kind}`;
   const kept = new Set(keep.map((path) => path.slice(kind.length + 1).toLowerCase()));
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch (error) {
-    if (isMissing(error)) return;
-    throw error;
-  }
-  for (const name of names) {
+  for (const name of namesIn(folder)) {
     if (kept.has(name.toLowerCase())) continue;
-    await rm(resolveInside(dir, name), { recursive: true, force: true });
+    await avatarModels.remove(`${folder}/${name}`);
   }
 }
 
 // avatar.json
 
 function configPath(owner: AvatarOwnerRef): string {
-  return join(avatarOwnerDir(owner), AVATAR_CONFIG_FILENAME);
+  return `${ownerFolder(owner)}/${AVATAR_CONFIG_FILENAME}`;
 }
 
 async function readConfigUnlocked(owner: AvatarOwnerRef): Promise<AvatarConfig | null> {
-  let raw: string;
-  try {
-    raw = await readFile(configPath(owner), "utf8");
-  } catch (error) {
-    if (isMissing(error)) return null;
-    throw error;
-  }
+  const bytes = await avatarModels.read(configPath(owner));
+  if (!bytes) return null;
+  // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+  const raw = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -261,7 +258,7 @@ async function validatedConfig(
       }
       if (stored.has(path) || pending.has(path)) continue;
       try {
-        if (!(await stat(resolveAvatarFile(owner, path))).isFile()) throw new Error("not a file");
+        if ((await avatarModels.stat(storedFile(owner, path)))?.kind !== "file") throw new Error("not a file");
       } catch {
         throw new AvatarStorageError(400, `The avatar file ${path} is missing.`);
       }
@@ -271,9 +268,9 @@ async function validatedConfig(
 }
 
 async function writeConfigUnlocked(owner: AvatarOwnerRef, config: AvatarConfig) {
-  const dir = avatarOwnerDir(owner);
+  const folder = ownerFolder(owner);
   await writeFilesAtomic([
-    { target: configPath(owner), dir, name: AVATAR_CONFIG_FILENAME, bytes: `${JSON.stringify(config, null, 2)}\n` },
+    { target: configPath(owner), folder, name: AVATAR_CONFIG_FILENAME, bytes: `${JSON.stringify(config, null, 2)}\n` },
   ]);
 }
 
@@ -306,14 +303,7 @@ export async function updateAvatarConfig(
 export async function listAvatarOwners(): Promise<AvatarOwnerSummary[]> {
   const summaries: AvatarOwnerSummary[] = [];
   for (const ownerType of AVATAR_OWNER_TYPES) {
-    let ownerIds: string[];
-    try {
-      ownerIds = await readdir(join(AVATAR_MODELS_DIR, ownerType));
-    } catch (error) {
-      if (isMissing(error)) continue;
-      throw error;
-    }
-    for (const ownerId of ownerIds) {
+    for (const ownerId of namesIn(ownerType)) {
       const owner = { ownerType, ownerId };
       if (!avatarOwnerRefSchema.safeParse(owner).success) continue;
       const config = await readConfigUnlocked(owner);
@@ -391,7 +381,7 @@ export async function removeAvatarKind(owner: AvatarOwnerRef, kind: AvatarKind):
   if (!AVATAR_KINDS.includes(kind)) throw new AvatarStorageError(400, "Unknown avatar kind.");
   return withOwnerLock(checked, async () => {
     const current = await readConfigUnlocked(checked);
-    const ownerDir = avatarOwnerDir(checked);
+    const folder = ownerFolder(checked);
     const kinds = { ...current?.kinds };
     delete kinds[kind];
     const remaining = AVATAR_KINDS.filter((candidate) => kinds[candidate] !== undefined);
@@ -405,7 +395,7 @@ export async function removeAvatarKind(owner: AvatarOwnerRef, kind: AvatarKind):
         ([key, value]) => current.features[key as keyof AvatarFeatureFlags] === value,
       )
     ) {
-      await rm(ownerDir, { recursive: true, force: true });
+      await avatarModels.remove(folder);
       return null;
     }
     // The config is written before the kind's files go, so a refusal leaves both as they were.
@@ -423,7 +413,7 @@ export async function removeAvatarKind(owner: AvatarOwnerRef, kind: AvatarKind):
       );
       await writeConfigUnlocked(checked, next);
     }
-    await rm(resolveInside(ownerDir, kind), { recursive: true, force: true });
+    await avatarModels.remove(`${folder}/${kind}`);
     return next;
   });
 }
@@ -431,7 +421,7 @@ export async function removeAvatarKind(owner: AvatarOwnerRef, kind: AvatarKind):
 /** Remove the owner's whole avatar folder (when the avatar or its character or persona is deleted). */
 export async function removeAvatarOwner(owner: AvatarOwnerRef): Promise<void> {
   const checked = checkedOwner(owner);
-  await withOwnerLock(checked, () => rm(avatarOwnerDir(checked), { recursive: true, force: true }));
+  await withOwnerLock(checked, () => avatarModels.remove(ownerFolder(checked)));
 }
 
 /** Remove the avatar folders of every character or every persona except `keepOwnerIds`, when all of them are
@@ -440,15 +430,8 @@ export async function removeAvatarOwnersOfType(
   ownerType: AvatarOwnerRef["ownerType"],
   keepOwnerIds: readonly string[] = [],
 ): Promise<number> {
-  let ownerIds: string[];
-  try {
-    ownerIds = await readdir(join(AVATAR_MODELS_DIR, ownerType));
-  } catch (error) {
-    if (isMissing(error)) return 0;
-    throw error;
-  }
   let removed = 0;
-  for (const ownerId of ownerIds) {
+  for (const ownerId of namesIn(ownerType)) {
     const owner = { ownerType, ownerId };
     if (keepOwnerIds.includes(ownerId) || !avatarOwnerRefSchema.safeParse(owner).success) continue;
     await removeAvatarOwner(owner);
@@ -470,22 +453,13 @@ export async function moveAvatarOwner(from: AvatarOwnerRef, toType: AvatarOwnerR
   const [first, second] = [source, target].sort((a, b) => ownerKey(a).localeCompare(ownerKey(b)));
   return withOwnerLock(first!, () =>
     withOwnerLock(second!, async () => {
-      const sourceDir = avatarOwnerDir(source);
-      const targetDir = avatarOwnerDir(target);
-      try {
-        await stat(sourceDir);
-      } catch (error) {
-        if (isMissing(error)) return false;
-        throw error;
-      }
-      try {
-        await stat(targetDir);
+      const sourceFolder = ownerFolder(source);
+      const targetFolder = ownerFolder(target);
+      if (!(await avatarModels.stat(sourceFolder))) return false;
+      if (await avatarModels.stat(targetFolder)) {
         throw new AvatarStorageError(409, "This card already has an avatar in the other library.");
-      } catch (error) {
-        if (!isMissing(error)) throw error;
       }
-      await mkdir(join(AVATAR_MODELS_DIR, target.ownerType), { recursive: true });
-      await rename(sourceDir, targetDir);
+      await avatarModels.move(sourceFolder, targetFolder);
       return true;
     }),
   );

@@ -2,8 +2,9 @@
 // use (folder-file-store.ts). Paths are relative to the folder, and one that leads out of it is refused, as
 // resolveInside refused it before. A link at a name is followed where the image code followed it before; the members
 // that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
+// lstatSync looks at a link itself, for the callers that refuse one (the preview cache, the sprite folders).
 // The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
 import { readdir, stat, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
@@ -45,6 +46,9 @@ export const MEDIA_FOLDERS = [
 
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
+/** What is at a path itself, a link there not followed: "other" is neither a file, a folder nor a link. */
+export type MediaEntryInfo = { kind: "file" | "folder" | "link" | "other"; lastModified: number };
+
 /** A path whose folder's real place is outside the store's real folder (a link, or a link above it). */
 export class MediaFolderEscapeError extends Error {}
 
@@ -57,6 +61,13 @@ export interface MediaStore extends FolderFileStore {
   existsSync(path: string): boolean;
   /** The file or folder at `path`, following a link; null when there is none. */
   statSync(path: string): FolderFileInfo | null;
+  /** What is at `path` itself, a link there not followed; null when nothing is (a missing folder above it throws). */
+  lstatSync(path: string): MediaEntryInfo | null;
+  /**
+   * When the file at `path` was made, following a link: its birth time, or its last change on a disk that keeps none.
+   * Throws when there is none.
+   */
+  createdSync(path: string): Date;
   /** The file's bytes. Throws when there is none. */
   readSync(path: string): Uint8Array;
   /** Replaces the whole file at once, creating its folders. */
@@ -120,6 +131,16 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
         if (isMissing(error)) return null;
         throw error;
       }
+    },
+    lstatSync(path) {
+      const stats = lstatSync(pathOf(path), { throwIfNoEntry: false });
+      if (!stats) return null;
+      const kind = stats.isSymbolicLink() ? "link" : stats.isFile() ? "file" : stats.isDirectory() ? "folder" : "other";
+      return { kind, lastModified: Math.trunc(stats.mtimeMs) };
+    },
+    createdSync(path) {
+      const stats = statSync(pathOf(path));
+      return stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime;
     },
     readSync: (path) => readFileSync(pathOf(path)),
     writeSync(path, data) {

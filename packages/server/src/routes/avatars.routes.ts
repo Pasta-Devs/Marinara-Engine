@@ -1,13 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { z } from "zod";
 import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
+import { makeFolderSync, pathExists } from "../platform/files.js";
+import { openMediaStore } from "../platform/media-store.js";
 import { parseJsonRecord } from "../utils/large-json.js";
-import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { isAllowedImageBuffer } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { avatarImageService } from "../services/avatars/generation/generation-context.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
@@ -41,12 +40,12 @@ const trackerPortraitRequestSchema = z.object({
   debugMode: z.boolean().optional(),
 });
 
-const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
-const NPC_AVATAR_DIR = join(AVATAR_DIR, "npc");
+const avatars = openMediaStore("avatars");
+const npcAvatars = openMediaStore("npcAvatars");
 
 function ensureDir() {
-  if (!existsSync(AVATAR_DIR)) {
-    mkdirSync(AVATAR_DIR, { recursive: true });
+  if (!pathExists(avatars.root)) {
+    makeFolderSync(avatars.root);
   }
 }
 
@@ -88,8 +87,8 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    const filePath = resolveInside(AVATAR_DIR, filename);
-    if (!existsSync(filePath)) {
+    const filePath = avatars.pathOf(filename);
+    if (!avatars.existsSync(filename)) {
       return notFound(reply, "Not found");
     }
 
@@ -100,7 +99,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
     // MB, and dozens of them at once held up every other request on a phone or tablet.
     // Falls back to the original on any miss.
     const requestedWidth = parseThumbnailWidth((req.query as { w?: string }).w);
-    const thumbPath = requestedWidth ? await resolveThumbPath(filePath, requestedWidth) : null;
+    const thumbPath = requestedWidth ? await resolveThumbPath(avatars, filename, requestedWidth, image) : null;
     const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
     if (preview) await image.handle.close().catch(() => undefined);
 
@@ -119,8 +118,9 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const filePath = resolveInside(NPC_AVATAR_DIR, chatId, filename);
-    if (!existsSync(filePath)) {
+    const path = `${chatId}/${filename}`;
+    const filePath = npcAvatars.pathOf(path);
+    if (!npcAvatars.existsSync(path)) {
       return notFound(reply, "Not found");
     }
 
@@ -161,9 +161,6 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid character name" });
     }
 
-    const npcDir = join(NPC_AVATAR_DIR, chatId);
-    if (!existsSync(npcDir)) mkdirSync(npcDir, { recursive: true });
-
     const hintedExt = `.${dataUrl.subtype.replace("+xml", "")}`;
     const imageBuffer = Buffer.from(dataUrl.encoded, "base64");
     const image = isAllowedImageBuffer(imageBuffer, hintedExt);
@@ -174,8 +171,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
     const filename = isScenePortrait
       ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.${image.ext}`
       : `${safeName}.${image.ext}`;
-    const filePath = resolveInside(npcDir, filename);
-    writeFileSync(filePath, imageBuffer);
+    npcAvatars.writeSync(`${chatId}/${filename}`, imageBuffer);
 
     return reply.send({
       avatarPath: isScenePortrait
