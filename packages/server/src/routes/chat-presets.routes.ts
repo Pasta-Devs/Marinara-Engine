@@ -16,7 +16,7 @@ import { logger } from "../lib/logger.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
-import { prepareChatIdentityChange } from "./chats.routes.js";
+import { prepareChatIdentityChange } from "../services/chats/chat-card-setup.js";
 import {
   maskChatMetadataSecrets,
   maskChatRowSecrets,
@@ -182,7 +182,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     const profileCard = personaId ? await createCharactersStorage(app.db).getById(personaId) : null;
     const announceIdentityChange =
       profileCard && (chat.mode !== "game" || profileCard.library === "persona")
-        ? await prepareChatIdentityChange(app, chat, chatPlayerFields(profileCard))
+        ? await prepareChatIdentityChange(app.db, chat, chatPlayerFields(profileCard))
         : null;
     // The chats list's bulk apply keeps each chat's own Model and prompt preset unless asked to switch them (#10603).
     const updated = await storage.applyToChat(req.params.id, req.params.chatId, {

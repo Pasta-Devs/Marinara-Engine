@@ -14,11 +14,11 @@
 // never had a verified Windows form), the boot-time orphan sweep, and the
 // read-only-mount fallback — and works identically on every platform.
 
-import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { SessionKey, SessionStore, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
 import { getDataDir } from "../../../../config/runtime-config.js";
 import { DATA_FOLDERS } from "../../../../platform/data-layout.js";
+import { makeFolderSync } from "../../../../platform/files.js";
 
 /**
  * One-shot in-process `SessionStore` holding the synthetic history for a
@@ -53,7 +53,7 @@ export class ResumeSessionStore implements SessionStore {
   }
 }
 
-// Caches the resolved scratch-dir path. `mkdirSync` still runs on every
+// Caches the resolved scratch-dir path. `makeFolderSync` still runs on every
 // `resumeScratchCwd()` call (a cheap near-no-op once the dir exists) so a
 // directory pruned after process start is recreated rather than handed back
 // as a dead `cwd`.
@@ -76,7 +76,7 @@ let cachedScratchCwd: string | null = null;
  */
 export function resumeScratchCwd(): string {
   const dir = cachedScratchCwd ?? resolve(getDataDir(), DATA_FOLDERS.claudeSubscriptionScratch);
-  mkdirSync(dir, { recursive: true });
+  makeFolderSync(dir);
   cachedScratchCwd = dir;
   return dir;
 }

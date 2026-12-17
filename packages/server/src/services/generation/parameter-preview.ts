@@ -14,16 +14,13 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getPresetGenerationParameters } from "../prompt/assembler.js";
 import { resolveGenerationProviderRuntime } from "./provider-generation-runtime.js";
-import { keepsCodexDefaultEffort } from "./generation-parameters.js";
+import { keepsCodexDefaultEffort, parseStoredGenerationParameters } from "./generation-parameters.js";
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
 import { sentOutputBudget } from "./empty-response-reason.js";
 import { applyChatModelOverride, readChatModelOverride } from "./connection-resolution.js";
 import { buildGenerationPromptPresetCandidates } from "../../routes/generate/prompt-preset-selection.js";
-import {
-  resolveBaseUrl,
-  parseExtra,
-  parseStoredGenerationParameters,
-} from "../../routes/generate/generate-route-utils.js";
+import { resolveBaseUrl } from "./connection-base-url.js";
+import { parseExtra } from "./prompt-attachments.js";
 
 type PromptPresetLookup = Pick<ReturnType<typeof createPromptsStorage>, "getById">;
 

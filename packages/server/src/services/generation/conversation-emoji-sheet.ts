@@ -1,6 +1,5 @@
-import { stat } from "node:fs/promises";
-
 import { logger } from "../../lib/logger.js";
+import { fileInfo } from "../../platform/files.js";
 import { getSharp } from "../../utils/sharp.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 
@@ -125,7 +124,7 @@ async function cacheKey(kind: EmojiSheetKind, items: EmojiSheetItem[]): Promise<
   const parts = await Promise.all(
     items.map(async (item) => {
       try {
-        const info = await stat(item.path);
+        const info = await fileInfo(item.path);
         return `${item.number}\u0000${item.path}\u0000${info.mtimeMs}\u0000${info.size}`;
       } catch {
         return `${item.number}\u0000${item.path}\u0000missing`;

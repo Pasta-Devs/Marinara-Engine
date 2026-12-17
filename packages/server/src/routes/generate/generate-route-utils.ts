@@ -1,19 +1,10 @@
-import { partialInput } from "@marinara-engine/shared";
 import { isDeepStrictEqual } from "node:util";
-import type { ChatMessage } from "../../services/llm/base-provider.js";
 import {
-  GENERATION_PARAMETER_SEND_KEYS,
-  SUMMARY_TAIL_MESSAGES,
-  normalizeSummaryReadBehind,
-  compileChatSummaryEntries,
-  normalizeChatSummaryEntries,
-  type ChatSummaryEntry,
   applyTrackerFieldLocksToGameStatePatch,
   characterCustomFieldTrackerLockKey,
   characterStatTrackerLockKey,
   characterTrackerLockPrefix,
   customTrackerFieldLockPrefix,
-  generationParametersSchema,
   normalizeInventoryTrackerRows,
   normalizeGroupChatMode,
   normalizeTrackerFieldLocks,
@@ -38,30 +29,19 @@ import {
   withTrackerIdAlias,
   type CharacterCardCastSource,
   type CharacterMacroProfile,
-  normalizeAdvancedMemorySettings,
-  normalizeHistoryDropStep,
-  normalizeSummaryTailMessages,
   normalizeWorldCustomFields,
   isTrackerRowsUpdate,
   isNamedTrackerRow,
-  normalizeThinkingTagPairs,
   parseTrackerFieldLocks,
   parseTrackerHiddenFields,
-  resolveMacros,
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
   resolveChatPersonaCandidate,
-  unwrapConversationInstructions,
-  wrapConversationInstructions,
   type CharacterStat,
   type GameState,
-  type GenerationParameterSendMap,
-  type GenerationParameters,
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
-  type MacroContext,
   type PlayerStats,
-  type WrapFormat,
 } from "@marinara-engine/shared";
 import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
@@ -76,10 +56,8 @@ import {
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
-import {
-  buildRoleplaySummaryHistoryContext,
-  summaryEntriesAlwaysInPrompt,
-} from "../../services/generation/roleplay-summary-retrieval.js";
+import { isMessageHiddenFromAI } from "../../services/generation/message-history.js";
+import type { SimpleMessage } from "../../services/generation/prompt-message-assembly.js";
 import { newId } from "../../utils/id-generator.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
@@ -91,11 +69,6 @@ export {
   resolveRoleplayChatSummaryForPrompt,
   resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
-import {
-  mergeModelContextLimit,
-  resolveStoredModelContextLimit,
-  type ModelAccessPolicy,
-} from "../../services/generation/model-access-policy.js";
 export {
   appendReadableAttachmentsToContent,
   extractFileAttachmentInputs,
@@ -103,40 +76,67 @@ export {
   parseExtra,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
+export {
+  mergeCustomParameters,
+  normalizeServiceTier,
+  parseStoredGenerationParameters,
+  resolveProviderTopK,
+  type StoredGenerationParameters,
+} from "../../services/generation/generation-parameters.js";
+export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
+export {
+  getMessageConversationStartCharacterIds,
+  getMessageHiddenFromAICharacterIds,
+  isMessageHiddenFromAI,
+  isMessageHiddenFromAIForCharacter,
+} from "../../services/generation/message-history.js";
+export {
+  appendGenerationTailMessages,
+  appendNonLeadingSystemMessagesToLastUser,
+  appendSeparateAgentInjectionMessage,
+  buildGenerationGuideInstruction,
+  dedupeLastMessageWrappers,
+  endPromptOnAssistantPrefill,
+  findLastIndex,
+  findTrackerContextInsertIndex,
+  formatConversationInstructionsForWrap,
+  formatSeparateAgentInjection,
+  groupSpeakerInstruction,
+  hasProviderMessagePayload,
+  injectIntoOutputFormatOrLastUser,
+  keepsHistoryCacheBoundary,
+  normalizePromptWrapFormat,
+  postProcessMessages,
+  stripSpeakerTagsExceptLastAssistant,
+  type SimpleMessage,
+} from "../../services/generation/prompt-message-assembly.js";
+export {
+  capSummarizedHistory,
+  chatHistoryDropStep,
+  claimHiddenSummaryMessages,
+  claimReclaimedSummaryHiding,
+  computeSummaryHideIds,
+  computeSummaryMessageRange,
+  enabledSummaryCoverage,
+  isRoleplaySummaryMode,
+  planSummaryEntryHiding,
+  releaseSummaryHideOwnership,
+  resolveRoleplaySummaryTail,
+  resolveSummaryHistoryBudgetTokens,
+  selectAutomaticRoleplaySummary,
+  selectRollingSummaryMessages,
+  selectSummaryRangeMessages,
+  summaryEntryHideCandidates,
+  summaryHidingChanges,
+  summaryHidingPatch,
+} from "../../services/generation/roleplay-summary-messages.js";
 
-export type SimpleMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-  images?: string[];
-  files?: Array<{ type: string; data: string; filename?: string }>;
-  contextKind?: "prompt" | "history" | "injection";
-  providerMetadata?: Record<string, unknown>;
-};
 export type SpeakerPrefixMessage = SimpleMessage & {
   characterId?: string | null;
   name?: string | null;
   personaSnapshotName?: string | null;
   providerMetadata?: Record<string, unknown>;
 };
-export type StoredGenerationParameters = Partial<GenerationParameters>;
-
-export function hasProviderMessagePayload(message: {
-  content: string;
-  images?: unknown[];
-  files?: unknown[];
-  providerMetadata?: Record<string, unknown>;
-  tool_calls?: unknown[];
-  tool_call_id?: string;
-}): boolean {
-  return (
-    !!message.content.trim() ||
-    !!message.images?.length ||
-    !!message.files?.length ||
-    Object.keys(message.providerMetadata ?? {}).length > 0 ||
-    !!message.tool_calls?.length ||
-    !!message.tool_call_id
-  );
-}
 
 /**
  * Preserve the route-layer export while sharing the same Persona policy with
@@ -148,41 +148,6 @@ export function resolveActivePersonaCandidate<T extends { id: string }>(
   chatMode: string | null | undefined,
 ): T | null {
   return resolveChatPersonaCandidate(personas, chatPersonaId, chatMode);
-}
-
-const PROMPT_WRAP_FORMATS = new Set<WrapFormat>(["xml", "markdown", "none"]);
-
-export function normalizePromptWrapFormat(value: unknown): WrapFormat {
-  return typeof value === "string" && PROMPT_WRAP_FORMATS.has(value as WrapFormat) ? (value as WrapFormat) : "xml";
-}
-
-export function formatConversationInstructionsForWrap(prompt: string, wrapFormat: WrapFormat): string {
-  const body = unwrapConversationInstructions(prompt);
-  if (wrapFormat === "xml") return wrapConversationInstructions(body);
-  if (!body.trim()) return "";
-  if (wrapFormat === "markdown") return `## Instructions\n${body}`;
-  return body;
-}
-export function buildGenerationGuideInstruction(
-  generationGuide: unknown,
-  promptMacroContext: MacroContext,
-): string | null {
-  const rawGenerationGuide = typeof generationGuide === "string" ? generationGuide.trim() : "";
-  if (!rawGenerationGuide) return null;
-
-  const normalizedGenerationGuide = resolveMacros(
-    rawGenerationGuide,
-    {
-      ...promptMacroContext,
-      variables: { ...promptMacroContext.variables },
-      localVariables: { ...promptMacroContext.localVariables },
-    },
-    { trimResult: false },
-  ).trim();
-
-  return normalizedGenerationGuide
-    ? `Take the following into special consideration for your next message: ${normalizedGenerationGuide}`
-    : null;
 }
 
 function createEmptyPlayerStats(): PlayerStats {
@@ -601,971 +566,6 @@ export function parseSnapshotPlayerStats(snapshot: { playerStats?: unknown } | n
   }
 }
 
-export function resolveProviderTopK(topK: number): number | undefined {
-  const normalized = Number.isFinite(topK) ? Math.max(0, Math.trunc(topK)) : 0;
-  return normalized > 0 ? normalized : undefined;
-}
-
-export function normalizeServiceTier(value: unknown): "flex" | "priority" | null {
-  return value === "flex" || value === "priority" ? value : null;
-}
-
-export function mergeCustomParameters(
-  base: Record<string, unknown> | null | undefined,
-  next: Record<string, unknown> | null | undefined,
-): Record<string, unknown> {
-  const merged: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(base ?? {})) {
-    if (!isUnsafeCustomParameterKey(key)) merged[key] = value;
-  }
-  if (!next) return merged;
-  for (const [key, value] of Object.entries(next)) {
-    if (isUnsafeCustomParameterKey(key)) continue;
-    if (value === undefined) continue;
-    const current = merged[key];
-    if (isPlainRecord(current) && isPlainRecord(value)) {
-      merged[key] = mergeCustomParameters(current, value);
-    } else {
-      merged[key] = value;
-    }
-  }
-  return merged;
-}
-
-function isUnsafeCustomParameterKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
-}
-
-function normalizeStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-  for (const item of value) {
-    if (typeof item !== "string") continue;
-    const trimmed = item.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    normalized.push(trimmed);
-  }
-  return normalized;
-}
-
-export function resolveKnowledgeSourceLorebookIds(args: {
-  settings: Record<string, unknown> | null | undefined;
-  chatActiveLorebookIds: unknown;
-}): { sourceLorebookIds: string[]; source: "manual" | "chat_active" | "none" } {
-  const manualIds = normalizeStringArray(args.settings?.sourceLorebookIds);
-  if (manualIds.length > 0) {
-    return { sourceLorebookIds: manualIds, source: "manual" };
-  }
-
-  if (args.settings?.useChatActiveLorebooks === false) {
-    return { sourceLorebookIds: [], source: "none" };
-  }
-
-  const chatActiveIds = normalizeStringArray(args.chatActiveLorebookIds);
-  return {
-    sourceLorebookIds: chatActiveIds,
-    source: chatActiveIds.length > 0 ? "chat_active" : "none",
-  };
-}
-
-/** Find last message index matching a role (or predicate). Returns -1 if not found. */
-export function findLastIndex(messages: SimpleMessage[], role: string): number {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.role === role) return i;
-  }
-  return -1;
-}
-
-function isLastMessagePromptBlock(content: unknown): boolean {
-  if (typeof content !== "string") return false;
-  const trimmed = content.trim();
-  const lowerContent = trimmed.toLowerCase();
-  if (lowerContent.startsWith("<last_message>") || lowerContent.endsWith("</last_message>")) return true;
-  const firstNewline = trimmed.indexOf("\n");
-  return isLastMessageHeadingLine(firstNewline >= 0 ? trimmed.slice(0, firstNewline) : trimmed);
-}
-
-function isLastMessageHeadingLine(line: string): boolean {
-  const heading = line.trim();
-  if (!heading.startsWith("##") || !/\s/u.test(heading[2] ?? "")) return false;
-  return heading.slice(2).trim().toLowerCase() === "last message";
-}
-
-function stripBoundaryLastMessageWrapper(content: string): string {
-  let stripped = content.trim();
-  if (stripped.toLowerCase().startsWith("<last_message>")) {
-    stripped = stripped.slice("<last_message>".length).trimStart();
-  }
-  if (stripped.toLowerCase().endsWith("</last_message>")) {
-    stripped = stripped.slice(0, -"</last_message>".length).trimEnd();
-  }
-  const firstNewline = stripped.indexOf("\n");
-  const firstLine = firstNewline >= 0 ? stripped.slice(0, firstNewline) : stripped;
-  if (isLastMessageHeadingLine(firstLine)) {
-    stripped = firstNewline >= 0 ? stripped.slice(firstNewline + 1) : "";
-  }
-  return stripped.trim();
-}
-
-/** The history wrapper (Chat History, or Recent History in a split history) whose closing tag ends `content`. */
-function boundaryHistoryCloseTag(content: string): string | null {
-  const trimmed = content.trimEnd().toLowerCase();
-  return ["</chat_history>", "</recent_history>"].find((closingTag) => trimmed.endsWith(closingTag)) ?? null;
-}
-
-function stripBoundaryHistoryClose(content: string, closingTag: string): string {
-  return content.trimEnd().slice(0, -closingTag.length).trimEnd();
-}
-
-function appendBoundaryHistoryClose(content: string, closingTag: string): string {
-  return `${content.trimEnd()}\n${closingTag}`;
-}
-
-export function dedupeLastMessageWrappers<T extends { content: string }>(messages: T[]): void {
-  const lastMessageIndexes: number[] = [];
-  for (let i = 0; i < messages.length; i++) {
-    if (isLastMessagePromptBlock(messages[i]!.content)) {
-      lastMessageIndexes.push(i);
-    }
-  }
-  if (lastMessageIndexes.length <= 1) return;
-
-  const keepIndex = lastMessageIndexes[lastMessageIndexes.length - 1]!;
-  for (const index of lastMessageIndexes) {
-    if (index === keepIndex) continue;
-    let content = stripBoundaryLastMessageWrapper(messages[index]!.content);
-    const previousMessage = messages[index - 1];
-    const closingTag = previousMessage ? boundaryHistoryCloseTag(previousMessage.content) : null;
-    if (previousMessage && closingTag) {
-      messages[index - 1] = {
-        ...previousMessage,
-        content: stripBoundaryHistoryClose(previousMessage.content, closingTag),
-      };
-      content = appendBoundaryHistoryClose(content, closingTag);
-    }
-    messages[index] = {
-      ...messages[index]!,
-      content,
-    };
-  }
-}
-
-/** Tracker context is injected outside chat history, directly before the latest history/last-message block. */
-export function findTrackerContextInsertIndex(
-  messages: Array<{ role: "system" | "user" | "assistant"; content?: string; contextKind?: string }>,
-): number {
-  let latestHistoryIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.contextKind === "history") {
-      latestHistoryIndex = i;
-      break;
-    }
-  }
-
-  let latestLastMessageBlockIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (isLastMessagePromptBlock(messages[i]!.content)) {
-      latestLastMessageBlockIndex = i;
-      break;
-    }
-  }
-
-  if (latestLastMessageBlockIndex >= 0 && latestLastMessageBlockIndex > latestHistoryIndex) {
-    return latestLastMessageBlockIndex;
-  }
-  if (latestHistoryIndex >= 0) {
-    return latestHistoryIndex;
-  }
-  if (latestLastMessageBlockIndex >= 0) {
-    return latestLastMessageBlockIndex;
-  }
-
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]!.role === "user") return i;
-  }
-
-  return messages.length;
-}
-
-type PromptRoleMessage = ChatMessage & {
-  characterId?: string | null;
-};
-
-function clonePromptRoleMessage<T extends PromptRoleMessage>(message: T): T {
-  return {
-    ...message,
-    ...(message.images ? { images: [...message.images] } : {}),
-    ...(message.files ? { files: message.files.map((file) => ({ ...file })) } : {}),
-    ...(message.media ? { media: message.media.map((media) => ({ ...media })) } : {}),
-    ...(message.providerMetadata ? { providerMetadata: { ...message.providerMetadata } } : {}),
-  };
-}
-
-const isPersonTurn = (message: PromptRoleMessage) =>
-  message.role === "user" &&
-  !message.scopedToUserRole &&
-  (message.contextKind === "history" || !!message.holdsPersonTurn);
-
-function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRoleMessage) {
-  // Individual group scoping sends other characters' replies with the user role, so strict formatting can merge one
-  // with the person's turn, and a post-history section can be appended to it. The merged message stays the person's
-  // turn and remembers where the other replies are: context fitting may shorten those, never the person's own words.
-  const sourceStart = target.content.length + 2;
-  const scopedParts = [
-    ...(target.scopedToUserRole ? [{ start: 0, text: target.content }] : (target.scopedParts ?? [])),
-    ...(source.scopedToUserRole
-      ? [{ start: sourceStart, text: source.content }]
-      : (source.scopedParts ?? []).map((part) => ({ ...part, start: part.start + sourceStart }))),
-  ];
-  const holdsPersonTurn = isPersonTurn(target) || isPersonTurn(source);
-  // Another speaker's reply with only a post-history section appended stays that speaker's reply.
-  if (holdsPersonTurn) {
-    delete target.scopedToUserRole;
-    target.holdsPersonTurn = true;
-    if (scopedParts.length) target.scopedParts = scopedParts;
-  }
-  target.content = `${target.content}\n\n${source.content}`;
-  if (target.contextKind !== source.contextKind) {
-    delete target.contextKind;
-  }
-  if (source.images?.length) {
-    target.images = [...(target.images ?? []), ...source.images];
-  }
-  if (source.files?.length) {
-    target.files = [...(target.files ?? []), ...source.files.map((file) => ({ ...file }))];
-  }
-  if (source.media?.length) target.media = [...(target.media ?? []), ...source.media];
-  if (source.providerMetadata) {
-    target.providerMetadata = {
-      ...(target.providerMetadata ?? {}),
-      ...source.providerMetadata,
-    };
-  }
-}
-
-/**
- * Provider-safe role normalization for strict prompt presets.
- *
- * System blocks before chat history stay as provider system messages. Once
- * conversation turns have started, later system blocks are appended to the
- * latest user message so the request remains system/user/assistant/user...
- * without making post-history preset sections removable during context fitting.
- * History-context system messages are already positioned in the transcript, so
- * they become user messages in place instead of moving to the latest user turn.
- * Depth injections follow the same rule because they are also inserted at an
- * exact history position.
- */
-export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMessage>(messages: T[]): T[] {
-  const result: T[] = [];
-  let pastLeadingSystem = false;
-  let lastUserIndex = -1;
-
-  for (const message of messages) {
-    const cloned = clonePromptRoleMessage(message);
-    if (!pastLeadingSystem) {
-      if (cloned.role !== "system") pastLeadingSystem = true;
-      result.push(cloned);
-      if (cloned.role === "user") lastUserIndex = result.length - 1;
-      continue;
-    }
-
-    if (cloned.role === "system") {
-      const converted = { ...cloned, role: "user" as const };
-      if (cloned.contextKind === "history" || cloned.contextKind === "injection") {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-        continue;
-      }
-      if (lastUserIndex >= 0) {
-        appendPromptMessageContent(result[lastUserIndex]!, converted);
-      } else {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-      }
-      continue;
-    }
-
-    result.push(cloned);
-    if (cloned.role === "user") lastUserIndex = result.length - 1;
-  }
-
-  return result;
-}
-
-/**
- * Format only audience-filtered, context-fitted messages, preserving live tool exchanges. A prompt that `endsOnPrefill`
- * keeps its final Assistant Prefill turn out of a Single User Message, so the request still ends on it. Apply still
- * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
- * two assistant turns at the end.
- */
-/**
- * Whether same-role formatting must keep the end of the older history part (Recent History) a turn of its own: when
- * the connection caches, or the fallback that answers when it fails does. The send path and Peek use this one rule, so
- * Peek shows the turns that are sent.
- */
-export function keepsHistoryCacheBoundary(
-  connection: { enableCaching?: unknown } | null | undefined,
-  fallback: { enableCaching?: unknown } | null | undefined,
-): boolean {
-  return connection?.enableCaching === "true" || fallback?.enableCaching === "true";
-}
-
-export function postProcessMessages(
-  messages: ChatMessage[],
-  parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
-  endsOnPrefill = false,
-  options: { keepHistoryCacheBoundary?: boolean } = {},
-): ChatMessage[] {
-  const single = parameters.singleUserMessage === true;
-  const prefill = endsOnPrefill && single ? messages.at(-1) : undefined;
-  if (prefill?.role === "assistant") {
-    return [...postProcessMessages(messages.slice(0, -1), parameters, false, options), clonePromptRoleMessage(prefill)];
-  }
-  const apply = parameters.strictRoleFormatting !== false && !single;
-  const source = apply ? appendNonLeadingSystemMessagesToLastUser(messages) : messages;
-  const result: ChatMessage[] = [];
-  let leadingSystem = true;
-  for (const original of source) {
-    if (!hasProviderMessagePayload(original) && !original.media?.length) continue;
-    const message = clonePromptRoleMessage(original);
-    if (message.role !== "system") leadingSystem = false;
-    const protocolMessage = message.role === "tool" || !!message.tool_calls?.length;
-    if (single && !leadingSystem && !protocolMessage) {
-      message.content = `[${message.role.toUpperCase()}]\n${message.content}`;
-      message.role = "user";
-      // Provider reasoning signatures belong to assistant turns, not a user transcript.
-      delete message.providerMetadata;
-    }
-    const previous = result.at(-1);
-    const canMerge =
-      previous &&
-      previous.role === message.role &&
-      !protocolMessage &&
-      !previous.tool_calls?.length &&
-      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata)) &&
-      // A caching connection keeps the end of the older history part (Recent History) a turn of its own, so the cache
-      // breakpoint there still covers only text that is the same next turn.
-      // Single User Message still folds everything into one turn.
-      !(options.keepHistoryCacheBoundary && apply && previous.historyCacheBreakpoint);
-    if (canMerge && (leadingSystem || apply || single)) {
-      appendPromptMessageContent(previous, message);
-      // The merged turn now ends where this message ended.
-      if (message.historyCacheBreakpoint) previous.historyCacheBreakpoint = true;
-      else delete previous.historyCacheBreakpoint;
-    } else {
-      result.push(message);
-    }
-  }
-  return result;
-}
-
-export function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseExtra(message.extra).hiddenFromAI === true;
-}
-
-export function getMessageHiddenFromAICharacterIds(message: { extra?: unknown }): string[] {
-  const value = parseExtra(message.extra).hiddenFromAICharacterIds;
-  if (!Array.isArray(value)) return [];
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-export function getMessageConversationStartCharacterIds(message: { extra?: unknown }): string[] {
-  const value = parseExtra(message.extra).conversationStartForCharacterIds;
-  if (!Array.isArray(value)) return [];
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-}
-
-export function isMessageHiddenFromAIForCharacter(
-  message: { extra?: unknown },
-  characterId: string | null | undefined,
-): boolean {
-  if (isMessageHiddenFromAI(message)) return true;
-  return typeof characterId === "string" && getMessageHiddenFromAICharacterIds(message).includes(characterId);
-}
-
-export function isRoleplaySummaryMode(chatMode: string): boolean {
-  return chatMode === "roleplay";
-}
-
-/**
- * The chat's drop step as generation uses it: Advanced Memory Recall sizes the history by scenes and ignores a
- * saved step (its control is hidden then), so summary hiding and Memory Recall storing must ignore it too.
- */
-export function chatHistoryDropStep(chatMeta: Record<string, unknown>, chatMode = "roleplay"): number {
-  if (
-    (chatMode === "roleplay" || chatMode === "game") &&
-    normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
-  )
-    return 1;
-  return normalizeHistoryDropStep(chatMeta.historyDropStep);
-}
-
-/**
- * Resolve the roleplay summary tail (how many recent messages stay visible when
- * the auto-summary hides the rest) from the chat's `summaryTailMessages` value.
- * `DEFAULT` only when the value is genuinely unset; an explicit `MIN` (0) means
- * "hide the whole batch". A present-but-invalid value (NaN, negative) fails
- * closed to `MIN` so corrupt metadata hides more rather than silently leaking
- * extra context. There is intentionally no upper cap.
- */
-export function resolveRoleplaySummaryTail(value: unknown): number {
-  return normalizeSummaryTailMessages(value);
-}
-
-/**
- * Compute which summarized message IDs the roleplay rolling summary should hide,
- * protecting the most-recent `tail` *visible* messages so recent context stays
- * in the prompt. Pure: `messages` must be chat-ordered (ascending). Returns the
- * subset of `entryMessageIds` that is not in the protected tail.
- */
-export function computeSummaryHideIds(args: {
-  messages: Array<{ id: string; extra?: unknown }>;
-  entryMessageIds: string[];
-  tail: number;
-  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
-  steppedTailCovered?: ReadonlySet<string>;
-}): string[] {
-  const { messages, entryMessageIds, tail } = args;
-  if (entryMessageIds.length === 0) return [];
-  const tailIdSet = summaryTailIds(messages, tail, args.steppedTailCovered);
-  const entryIdSet = new Set(entryMessageIds);
-  return messages
-    .filter((message) => entryIdSet.has(message.id) && !tailIdSet.has(message.id))
-    .map((message) => message.id);
-}
-
-/**
- * The ids of the newest `tail` visible messages, which "Hide summarised messages" keeps word for word. With
- * `steppedCovered` ("Drop Old Messages in Steps" on), the tail counts back from the newest visible message those ids
- * cover and keeps every message after it, as `capSummarizedHistory` does, so a save never hides what the prompt keeps.
- */
-function summaryTailIds(
-  messages: ReadonlyArray<{ id: string; extra?: unknown }>,
-  tail: number,
-  steppedCovered?: ReadonlySet<string>,
-): Set<string> {
-  const { MIN } = SUMMARY_TAIL_MESSAGES;
-  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  if (steppedCovered) {
-    let newestCovered = -1;
-    visible.forEach((message, index) => {
-      if (steppedCovered.has(message.id)) newestCovered = index;
-    });
-    if (newestCovered >= 0) {
-      return new Set(visible.slice(Math.max(0, newestCovered + 1 - clampedTail)).map((message) => message.id));
-    }
-  }
-  if (clampedTail <= 0) return new Set();
-  return new Set(visible.slice(-clampedTail).map((message) => message.id));
-}
-
-/** Every message an enabled summary entry covers, plus `extra` (a summary being saved). */
-export function enabledSummaryCoverage(
-  entries: readonly ChatSummaryEntry[],
-  extra: readonly string[] = [],
-): Set<string> {
-  return new Set([...entries.filter((entry) => entry.enabled).flatMap((entry) => entry.messageIds ?? []), ...extra]);
-}
-
-/**
- * For each summary entry, the chat-ordered ids of its messages that "Hide summarised messages" should hide:
- * an enabled entry's messages outside the recent tail. `skipShown` also leaves out messages that are
- * already hidden or that the user showed again by hand, which a save's catch-up must never hide again.
- */
-export function summaryEntryHideCandidates(args: {
-  messages: ReadonlyArray<{ id: string; extra?: unknown }>;
-  entries: readonly ChatSummaryEntry[];
-  tail: number;
-  skipShown?: boolean;
-  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
-  steppedTailCovered?: ReadonlySet<string>;
-}): string[][] {
-  const tailIdSet = summaryTailIds(args.messages, args.tail, args.steppedTailCovered);
-  const byId = new Map(args.messages.map((message, index) => [message.id, { message, index }]));
-  return args.entries.map((entry) => {
-    if (!entry.enabled || !entry.messageIds?.length) return [];
-    return Array.from(new Set(entry.messageIds))
-      .filter((id) => {
-        const found = byId.get(id);
-        if (!found || tailIdSet.has(id)) return false;
-        if (!args.skipShown) return true;
-        return !isMessageHiddenFromAI(found.message) && parseExtra(found.message.extra).visibilityManual !== true;
-      })
-      .sort((left, right) => byId.get(left)!.index - byId.get(right)!.index);
-  });
-}
-
-/**
- * Record which entry hid each flipped message: the first entry (in order) whose candidates name it owns
- * it in `hiddenMessageIds`, so deleting or turning off that entry shows it again. Entries that own nothing
- * new are returned unchanged.
- */
-/**
- * A by-hand "Hide from AI" makes the hide the user's: the messages leave every summary's `hiddenMessageIds`, so
- * deleting a summary or turning hiding off no longer shows them. Returns null when no summary owned any of them.
- * Only for the global flag; a per-character choice leaves the summary's hide alone.
- */
-export function releaseSummaryHideOwnership(
-  entries: readonly ChatSummaryEntry[],
-  messageIds: Iterable<string>,
-  now: string,
-): ChatSummaryEntry[] | null {
-  const ids = new Set(messageIds);
-  let changed = false;
-  const next = entries.map((entry) => {
-    if (!entry.hiddenMessageIds?.some((id) => ids.has(id))) return entry;
-    changed = true;
-    return { ...entry, hiddenMessageIds: entry.hiddenMessageIds.filter((id) => !ids.has(id)), updatedAt: now };
-  });
-  return changed ? next : null;
-}
-
-export function claimHiddenSummaryMessages(
-  entries: readonly ChatSummaryEntry[],
-  candidatesByEntry: readonly string[][],
-  flippedIds: readonly string[],
-  now: string,
-): ChatSummaryEntry[] {
-  const unclaimed = new Set(flippedIds);
-  return entries.map((entry, index) => {
-    const newlyOwned = (candidatesByEntry[index] ?? []).filter((id) => unclaimed.delete(id));
-    if (newlyOwned.length === 0) return entry;
-    return {
-      ...entry,
-      hiddenMessageIds: Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...newlyOwned])),
-      updatedAt: now,
-    };
-  });
-}
-
-/**
- * What a new summary entry hides when "Hide summarised messages" is on: its own messages outside the recent
- * tail (`entryHideIds`), plus older summarized messages that have since aged out of the tail
- * (`reclaimByEntry`, per existing entry). Without the catch-up, a message that was in the tail when its
- * summary was written stayed visible for good, because hiding only ran when a summary covering it was saved.
- * Messages the user showed again by hand stay shown.
- */
-export function planSummaryEntryHiding(args: {
-  messages: ReadonlyArray<{ id: string; extra?: unknown }>;
-  entries: readonly ChatSummaryEntry[];
-  entryMessageIds: readonly string[];
-  tail: number;
-  /** The chat's `historyDropStep`: with steps on, the tail ends at the newest summarised message. */
-  historyDropStep?: unknown;
-}): { entryHideIds: string[]; reclaimByEntry: string[][]; allIds: string[] } {
-  const steppedTailCovered =
-    normalizeHistoryDropStep(args.historyDropStep) > 1
-      ? enabledSummaryCoverage(args.entries, args.entryMessageIds)
-      : undefined;
-  const entryHideIds = computeSummaryHideIds({
-    messages: [...args.messages],
-    entryMessageIds: [...args.entryMessageIds],
-    tail: args.tail,
-    steppedTailCovered,
-  });
-  const taken = new Set(entryHideIds);
-  const reclaimByEntry = summaryEntryHideCandidates({
-    messages: args.messages,
-    entries: args.entries,
-    tail: args.tail,
-    skipShown: true,
-    steppedTailCovered,
-  }).map((ids) => ids.filter((id) => !taken.has(id)));
-  return { entryHideIds, reclaimByEntry, allIds: Array.from(new Set([...entryHideIds, ...reclaimByEntry.flat()])) };
-}
-
-/**
- * After a new entry is saved, let the entries that existed when `plan` was made own the aged-out messages
- * the save hid for them (`flippedIds` is everything the save hid). Matched by entry id, since the saved
- * list may have changed in between.
- */
-export function claimReclaimedSummaryHiding(
-  entries: readonly ChatSummaryEntry[],
-  plannedEntries: readonly ChatSummaryEntry[],
-  plan: { entryHideIds: string[]; reclaimByEntry: string[][] },
-  flippedIds: readonly string[],
-  now: string,
-): ChatSummaryEntry[] {
-  const reclaimById = new Map(plannedEntries.map((entry, index) => [entry.id, plan.reclaimByEntry[index] ?? []]));
-  const entryHideIds = new Set(plan.entryHideIds);
-  return claimHiddenSummaryMessages(
-    entries,
-    entries.map((entry) => reclaimById.get(entry.id) ?? []),
-    flippedIds.filter((id) => !entryHideIds.has(id)),
-    now,
-  );
-}
-
-/**
- * Hold a roleplay chat's summarized history to its recent message tail (#8831). With "Hide summarised
- * messages" on, a message an enabled summary entry covers is sent only while it is among the newest `tail`
- * messages; the summary carries the older ones. Hiding runs only when a summary is written, so without this
- * every message sent since then stretched the tail. A covered message the user showed again by hand stays.
- * An older message no entry covers yet stays too, since leaving it out would lose it, and counts as `backlog`;
- * one only a turned-off entry covers is sent on purpose, like Backfill Summary treats it, so it does not count.
- * Only an entry every prompt keeps covers a message here: a swipe leaves out the summary of the reply it
- * replaces (`excludeMessageIds`, the same ids the prompt's summary gets), and semantic retrieval can leave out
- * older entries, so their messages are sent word for word instead of being in neither form.
- * Pure: `messages` must be the chat-ordered history the model may see, without hidden messages.
- */
-/**
- * Estimate the conservative token budget available for verbatim chat history when selecting
- * Roleplay summaries before final prompt assembly. Applies preset, connection, and chat overrides
- * in precedence order and subtracts any extra reserved tokens (such as an ephemeral dry-run turn).
- */
-export function resolveSummaryHistoryBudgetTokens(args: {
-  policy: ModelAccessPolicy;
-  baseMaxTokens: number;
-  parameterLayers: ReadonlyArray<Record<string, unknown> | null | undefined>;
-  extraReserveTokens?: number;
-}): number | undefined {
-  let effectiveMaxContext = args.policy.effectiveMaxContext;
-  let effectiveMaxTokens = args.baseMaxTokens;
-  for (const layer of args.parameterLayers) {
-    if (!layer) continue;
-    if (typeof layer.maxTokens === "number" && Number.isFinite(layer.maxTokens) && layer.maxTokens > 0) {
-      effectiveMaxTokens = layer.maxTokens;
-    }
-    effectiveMaxContext = mergeModelContextLimit(
-      args.policy,
-      effectiveMaxContext,
-      resolveStoredModelContextLimit(args.policy, layer),
-    );
-  }
-  if (typeof effectiveMaxContext !== "number" || !Number.isFinite(effectiveMaxContext)) return undefined;
-  const extraReserve =
-    typeof args.extraReserveTokens === "number" && Number.isFinite(args.extraReserveTokens)
-      ? Math.max(0, args.extraReserveTokens)
-      : 0;
-  return Math.max(0, Math.floor((effectiveMaxContext - effectiveMaxTokens - extraReserve) * 0.75));
-}
-
-export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
-  messages: T[],
-  chatMeta: Record<string, unknown>,
-  options: { excludeMessageIds?: readonly string[]; allMessages?: ReadonlyArray<{ id: string }> } = {},
-): { messages: T[]; backlog: number } {
-  if (chatMeta.hideSummarisedMessages !== true) return { messages, backlog: 0 };
-  const entries = normalizeChatSummaryEntries(chatMeta.summaryEntries);
-  const hasEnabledCoverage = entries.some((entry) => entry.enabled && (entry.messageIds?.length ?? 0) > 0);
-  if (!hasEnabledCoverage) return { messages, backlog: 0 };
-  const historyContext = buildRoleplaySummaryHistoryContext({
-    allMessages: options.allMessages ?? messages,
-    visibleMessages: messages,
-    chatMetadata: chatMeta,
-  });
-  const covered = new Set(
-    summaryEntriesAlwaysInPrompt(chatMeta, options.excludeMessageIds, historyContext).flatMap(
-      (entry) => entry.messageIds ?? [],
-    ),
-  );
-  const summarized = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
-  const tail = resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
-  // With "Drop in steps of" on, the tail is counted back from the newest message a summary covers, not from
-  // the newest message: summarised messages then leave only on the turn a new summary is saved, the turn the
-  // Past Events block changes anyway, and the history start holds still in between.
-  const plainCut = messages.length - tail;
-  let cut = plainCut;
-  if (chatHistoryDropStep(chatMeta) > 1) {
-    let newestCovered = -1;
-    messages.forEach((message, index) => {
-      if (covered.has(message.id)) newestCovered = index;
-    });
-    cut = newestCovered + 1 - tail;
-  }
-  let backlog = 0;
-  const kept = messages.filter((message, index) => {
-    // The backlog (unsummarised messages past the tail) does not depend on where steps put the cut.
-    if (index < plainCut && !covered.has(message.id) && !summarized.has(message.id)) backlog++;
-    if (index >= cut) return true;
-    if (covered.has(message.id)) return parseExtra(message.extra).visibilityManual === true;
-    return true;
-  });
-  return { messages: kept, backlog };
-}
-
-/**
- * Whether `next` changes which summarised messages are hidden: "Hide summarised messages" turns on or off, or,
- * while it stays on, steps turn on or off (the tail then counts back from a different message).
- */
-export function summaryHidingChanges(current: Record<string, unknown>, next: Record<string, unknown>): boolean {
-  const hide = next.hideSummarisedMessages === true;
-  if ((current.hideSummarisedMessages === true) !== hide) return true;
-  return hide && chatHistoryDropStep(current) > 1 !== chatHistoryDropStep(next) > 1;
-}
-
-/**
- * Hide or show a chat's summarised messages when `next` turns "Hide summarised messages" on or off
- * compared with `current`, or turns steps on or off while it stays on (the hidden set is then worked out again). Turning it on hides each enabled entry's messages, except the recent tail,
- * and records them in the entry's `hiddenMessageIds`; turning it off shows only those again. Returns
- * the summary keys to save with `next`, or nothing when the setting does not change. The caller holds
- * the chat's metadata queue and saves the result in the same write.
- */
-export async function summaryHidingPatch(
-  storage: {
-    listMessages(chatId: string): Promise<Array<{ id: string; extra?: unknown }>>;
-    bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]>;
-  },
-  chatId: string,
-  current: Record<string, unknown>,
-  next: Record<string, unknown>,
-): Promise<{ summaryEntries?: ChatSummaryEntry[]; summary?: string | null }> {
-  if (!summaryHidingChanges(current, next)) return {};
-  const hide = next.hideSummarisedMessages === true;
-
-  let entries = normalizeChatSummaryEntries(next.summaryEntries, {
-    legacySummary: typeof next.summary === "string" ? next.summary : null,
-  });
-  const now = new Date().toISOString();
-  let nextEntries: ChatSummaryEntry[];
-
-  // Steps changed while hiding stays on: show what the summaries hid, then hide again with the new tail. Messages the
-  // user showed or hid by hand keep their choice.
-  const recompute = hide && current.hideSummarisedMessages === true;
-  if (recompute) entries = await showSummaryHiddenMessages(storage, chatId, entries, now);
-  if (hide) {
-    const allMessages = await storage.listMessages(chatId);
-    const eligibleByEntry = summaryEntryHideCandidates({
-      messages: allMessages,
-      entries,
-      tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
-      steppedTailCovered: chatHistoryDropStep(next) > 1 ? enabledSummaryCoverage(entries) : undefined,
-      skipShown: recompute,
-    });
-    const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
-    const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
-    nextEntries = claimHiddenSummaryMessages(entries, eligibleByEntry, flippedIds, now);
-  } else {
-    nextEntries = await showSummaryHiddenMessages(storage, chatId, entries, now);
-  }
-
-  return { summaryEntries: nextEntries, summary: compileChatSummaryEntries(nextEntries) };
-}
-
-/** Show again only the messages the summaries hid, and forget them on the entries. */
-async function showSummaryHiddenMessages(
-  storage: { bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]> },
-  chatId: string,
-  entries: ChatSummaryEntry[],
-  now: string,
-): Promise<ChatSummaryEntry[]> {
-  const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
-  if (summaryOwnedHiddenIds.length > 0) {
-    await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
-  }
-  return entries.map((entry) => {
-    if (!entry.hiddenMessageIds?.length) return entry;
-    const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
-    return { ...rest, updatedAt: now };
-  });
-}
-
-/** Return the one-based range covered by selected messages in the full chat order. */
-export function computeSummaryMessageRange(
-  allMessages: readonly { id: string }[],
-  selectedMessages: readonly { id: string }[],
-): { startIndex: number; endIndex: number } | null {
-  const messageIndexes = new Map(allMessages.map((message, index) => [message.id, index + 1]));
-  const selectedIndexes = selectedMessages
-    .map((message) => messageIndexes.get(message.id))
-    .filter((index): index is number => index !== undefined);
-  if (selectedIndexes.length === 0) return null;
-  return {
-    startIndex: Math.min(...selectedIndexes),
-    endIndex: Math.max(...selectedIndexes),
-  };
-}
-
-/**
- * Resolve a summary range between two zero-based chat positions (either order, -1 when a message was not
- * found) to the messages it covers, skipping hidden-from-AI ones, plus its one-based range for the entry.
- * Returns an error (with a stable code for the client) instead when the range is unusable or every message in it
- * is hidden.
- */
-export function selectSummaryRangeMessages<T extends { id: string; extra?: unknown }>(
-  allMessages: T[],
-  startIndex: number,
-  endIndex: number,
-):
-  | { messages: T[]; rangeStartIndex: number; rangeEndIndex: number }
-  | { error: string; code: "notFound" | "outside" | "tooLarge" | "hidden" } {
-  if (startIndex === -1 || endIndex === -1) {
-    return { error: "Summary range messages were not found in this chat", code: "notFound" };
-  }
-  if (startIndex < 0 || endIndex < 0 || startIndex >= allMessages.length || endIndex >= allMessages.length) {
-    return { error: "Summary range is outside this chat's message history", code: "outside" };
-  }
-  const from = Math.min(startIndex, endIndex);
-  const to = Math.max(startIndex, endIndex);
-  if (to - from + 1 > 500) {
-    return { error: "Summary ranges cannot include more than 500 messages", code: "tooLarge" };
-  }
-  const messages = allMessages.slice(from, to + 1).filter((message) => !isMessageHiddenFromAI(message));
-  if (messages.length === 0) {
-    return { error: "No non-hidden messages available for the requested summary range", code: "hidden" };
-  }
-  return { messages, rangeStartIndex: from + 1, rangeEndIndex: to + 1 };
-}
-
-/**
- * Select the messages a non-range rolling summary should cover. Normally the most
- * recent `contextSize` *visible* messages (the historical `visible.slice(-contextSize)`
- * behavior). When a previous summary has already hidden earlier messages, the window is
- * extended back to that summary's hidden boundary, so a protected tail that has drifted
- * beyond the last `contextSize` visible messages is re-summarized and hidden on this run
- * instead of staying visible forever and accumulating (#2879). Because each entry's hide
- * window is `entryMessageIds` minus the tail, the LLM-facing batch and the hide set share
- * this selection; extending it is what lets a stranded tail be reclaimed.
- *
- * The boundary is identified ONLY by messages a live summary entry actually summarized
- * (its `messageIds` / `hiddenMessageIds`) — NOT by the bare `hiddenFromAI` flag. That
- * flag is ambiguous: the user's manual "Hide from AI" toggle writes the same flag, so
- * keying off it would let a stray manual hide on an early message be misread as a summary
- * boundary and balloon the window to (nearly) the whole chat. With no summary-owned
- * hidden message before the window (e.g. the first summary, or only manual hides), the
- * plain last-`size` window is used. Pure: `messages` must be chat-ordered (ascending).
- */
-export function selectRollingSummaryMessages<T extends { id: string; extra?: unknown }>(args: {
-  messages: T[];
-  contextSize: number;
-  summaryEntries?: ReadonlyArray<{ enabled?: boolean; hiddenMessageIds?: string[]; messageIds?: string[] }>;
-}): T[] {
-  const { messages, contextSize } = args;
-  const size = Number.isFinite(contextSize) ? Math.max(0, Math.floor(contextSize)) : 0;
-  if (size <= 0) return [];
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  // Fewer visible messages than the window — nothing can have drifted out of it.
-  if (visible.length <= size) return visible;
-  // Ids owned by a live (enabled) summary entry — what it summarized. A manual "Hide from
-  // AI" never appears here, so it can't be mistaken for a boundary. We include both
-  // `hiddenMessageIds` and `messageIds` so entries created before `hiddenMessageIds`
-  // existed (see ChatSummaryEntry) still anchor a boundary; the hidden check in the scan
-  // keeps the protected tail (also in `messageIds`, but visible) from being chosen.
-  const summaryOwned = new Set<string>();
-  for (const entry of Array.isArray(args.summaryEntries) ? args.summaryEntries : []) {
-    if (entry?.enabled === false) continue;
-    for (const id of Array.isArray(entry?.hiddenMessageIds) ? entry.hiddenMessageIds : []) summaryOwned.add(id);
-    for (const id of Array.isArray(entry?.messageIds) ? entry.messageIds : []) summaryOwned.add(id);
-  }
-  if (summaryOwned.size === 0) return visible.slice(-size);
-  // The previous summary's boundary: the most recent hidden message owned by a summary.
-  let lastBoundaryIndex = -1;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (isMessageHiddenFromAI(messages[i]!) && summaryOwned.has(messages[i]!.id)) {
-      lastBoundaryIndex = i;
-      break;
-    }
-  }
-  // No summary-hidden message precedes the window — keep the plain last-`size` window.
-  if (lastBoundaryIndex < 0) return visible.slice(-size);
-  // Visible messages accumulated since that boundary. Extend the window to cover all of
-  // them when they exceed `size`, pulling a drifted protected tail back into the batch.
-  const sinceBoundary = messages
-    .slice(lastBoundaryIndex + 1)
-    .filter((message) => !isMessageHiddenFromAI(message)).length;
-  return visible.slice(-Math.max(size, sinceBoundary));
-}
-
-/** Most messages one automatic summary run covers, matching the summary range limit. */
-const MAX_AUTOMATIC_SUMMARY_MESSAGES = 500;
-
-/**
- * Decide whether an automatic Roleplay summary is due and which messages it covers.
- *
- * - **Read behind:** the newest `readBehind` assistant replies (and anything after them) wait, like Lorebook
- *   Keeper's Read Behind, so a swipe never replaces a reply a fresh summary covers.
- * - **Anchor:** the later of the last automatic run (`lastAutomaticSummaryMessageId`) and the newest message
- *   any summary entry covers, enabled or not (as Backfill counts them). Backfill, range and manual summaries
- *   therefore move the countdown too, instead of the next turn firing a summary of what they already cover.
- * - **Due** once `interval` user and assistant messages follow the anchor.
- * - **Covers** the visible messages after the anchor (the newest 500 at most), never
- *   what a summary already covers. With no anchor at all (nothing summarized yet), only the newest `interval`
- *   messages, from the start of their user turn; the older history is left to Backfill.
- *
- * `processedMessageId` is the last message this run counted up to, saved as the new
- * `lastAutomaticSummaryMessageId` even when the summary comes back empty or waits for approval.
- * Pure: `messages` must be chat-ordered (ascending).
- */
-export function selectAutomaticRoleplaySummary<T extends { id: string; role: string; extra?: unknown }>(args: {
-  messages: readonly T[];
-  /** Every entry counts as covering its messages, turned off or not. */
-  summaryEntries?: ReadonlyArray<{ enabled?: boolean; messageIds?: string[]; hiddenMessageIds?: string[] }>;
-  lastAutomaticSummaryMessageId?: string | null;
-  interval: number;
-  readBehind: unknown;
-}): { due: false } | { due: true; messages: T[]; processedMessageId: string } {
-  const readBehind = normalizeSummaryReadBehind(args.readBehind);
-  let end = args.messages.length;
-  if (readBehind > 0) {
-    let waiting = 0;
-    end = 0;
-    for (let index = args.messages.length - 1; index >= 0; index--) {
-      if (args.messages[index]!.role === "assistant" && ++waiting === readBehind) {
-        end = index;
-        break;
-      }
-    }
-  }
-  const eligible = args.messages.slice(0, end);
-  if (eligible.length === 0) return { due: false };
-
-  const covered = new Set<string>();
-  for (const entry of args.summaryEntries ?? []) {
-    for (const id of entry?.messageIds ?? []) covered.add(id);
-    for (const id of entry?.hiddenMessageIds ?? []) covered.add(id);
-  }
-  const lastAutomatic = args.lastAutomaticSummaryMessageId?.trim() || null;
-  // A last run or a summary past the read-behind cutoff (Read behind was raised, or a manual summary took the
-  // newest messages) leaves nothing eligible to summarize after it.
-  if (args.messages.slice(end).some((message) => message.id === lastAutomatic || covered.has(message.id))) {
-    return { due: false };
-  }
-  let anchorIndex = -1;
-  for (let index = eligible.length - 1; index >= 0; index--) {
-    const id = eligible[index]!.id;
-    if (covered.has(id) || id === lastAutomatic) {
-      anchorIndex = index;
-      break;
-    }
-  }
-  const after = eligible.slice(anchorIndex + 1);
-  const interval = Math.max(1, Math.floor(args.interval));
-  const counted = after.filter((message) => message.role === "user" || message.role === "assistant").length;
-  if (counted < interval) return { due: false };
-
-  let selected = after.filter((message) => !isMessageHiddenFromAI(message));
-  if (anchorIndex < 0) {
-    // Back to the start of that user turn, but no further than one more interval: a long run of replies with
-    // no user message must not turn the newest interval into the whole history.
-    let start = Math.max(0, selected.length - interval);
-    const floor = Math.max(0, start - interval);
-    while (start > floor && selected[start]!.role !== "user") start--;
-    selected = selected.slice(start).slice(-MAX_AUTOMATIC_SUMMARY_MESSAGES);
-  } else if (selected.length > MAX_AUTOMATIC_SUMMARY_MESSAGES) {
-    // The oldest pending batch first; the marker stops after it, so the next run picks up the rest.
-    selected = selected.slice(0, MAX_AUTOMATIC_SUMMARY_MESSAGES);
-    return { due: true, messages: selected, processedMessageId: selected.at(-1)!.id };
-  }
-  return { due: true, messages: selected, processedMessageId: eligible.at(-1)!.id };
-}
-
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -1747,119 +747,6 @@ export function buildUserMessageRegenerationPromptFromSource(source: SimpleMessa
   };
 }
 
-/**
- * The Assistant Prefill turn a reply opens with: the visible prefill as set and, where the provider takes one, the
- * reasoning prefill. A regenerated user message on Gemini ends on its rewrite instruction (#7558), so the turn goes
- * before that here. Otherwise it is returned as `prefill`, for each request to end on (endPromptOnAssistantPrefill)
- * after everything the request gains later.
- */
-export function appendGenerationTailMessages(
-  messages: SimpleMessage[],
-  options: {
-    assistantPrefill: string;
-    assistantReasoningPrefill: string;
-    supportsAssistantReasoningPrefill: boolean;
-    followUpIteration: number;
-    impersonate: boolean;
-    isGoogleProvider: boolean;
-    regenerateUserMessage: SimpleMessage | null;
-  },
-): { prefill: SimpleMessage | null; googleUserRegenerationInjected: boolean } {
-  if (options.followUpIteration !== 0 || options.impersonate) {
-    return { prefill: null, googleUserRegenerationInjected: false };
-  }
-
-  const visible = options.assistantPrefill.trim() ? options.assistantPrefill : "";
-  const reasoning =
-    options.supportsAssistantReasoningPrefill && options.assistantReasoningPrefill.trim()
-      ? options.assistantReasoningPrefill.trimEnd()
-      : "";
-  const prefill: SimpleMessage | null =
-    visible || reasoning
-      ? {
-          role: "assistant",
-          content: visible,
-          ...(reasoning ? { providerMetadata: { reasoning_content: reasoning, partial: true } } : {}),
-        }
-      : null;
-
-  if (options.isGoogleProvider && options.regenerateUserMessage) {
-    if (prefill) messages.push({ ...prefill, content: prefill.content.trimEnd() });
-    messages.push(options.regenerateUserMessage);
-    return { prefill: null, googleUserRegenerationInjected: true };
-  }
-  return { prefill, googleUserRegenerationInjected: false };
-}
-
-const HISTORY_REPLY_HEADER =
-  /^(?:<(?:chat_history|recent_history|last_message)>\n|## (?:Chat History|Recent History|Last Message)\n|<date="[^"\n]*">\n|(?:## )?Date: [^\n]*\n)*(?:\[(?:\d\d\.\d\d )?\d\d:\d\d\] )?/u;
-
-/**
- * End the prompt on the Assistant Prefill turn, after every injection, instruction and reply it gained. Its text is
- * trimmed at the end: Anthropic's Messages API rejects a final assistant message ending in whitespace (HTTP 400).
- *
- * A model that refuses a request ending on an assistant message (`finalAssistantAccepted` false) reads the prefill at
- * the start of its last reply in the chat history instead, the turn it last opened: right before the reply's own text
- * (`ownText`, after any timestamp, speaker name or history wrapper), joined as a streamed reply joins it. With no reply
- * in the history there is no turn to show it in, so it is sent as a user message at the end instead (#8692). A reasoning prefill still ends the prompt, as before; the provider turns that into a continuation
- * request.
- *
- * `endsOnPrefill`: the prompt ends on the turn. `opensReply`: the reply starts with the visible prefill.
- */
-export function endPromptOnAssistantPrefill<
-  T extends { role: string; content: string; contextKind?: string; providerMetadata?: Record<string, unknown> },
->(
-  messages: T[],
-  prefill: T | null,
-  finalAssistantAccepted: boolean,
-  ownText?: (message: T) => string | undefined,
-): { endsOnPrefill: boolean; opensReply: boolean; userPrefill?: string } {
-  if (!prefill) return { endsOnPrefill: false, opensReply: false };
-  let visible = prefill.content;
-  let userPrefill: string | undefined;
-  if (!finalAssistantAccepted && visible) {
-    let index = messages.length - 1;
-    while (index >= 0 && !(messages[index]!.role === "assistant" && messages[index]!.contextKind === "history"))
-      index--;
-    const reply = messages[index];
-    if (reply) {
-      const own = ownText?.(reply)?.trim();
-      // The header Marinara writes before a history reply's text: chat-history and date wrappers, a timestamp, then a
-      // "Name: " label the reply's own text does not start with.
-      const wrapped = HISTORY_REPLY_HEADER.exec(reply.content)![0].length;
-      const label = /^[^\n:]{1,80}: /u.exec(reply.content.slice(wrapped))?.[0];
-      const head = wrapped + (label && !own?.startsWith(label) ? label.length : 0);
-      // ponytail: a reply whose own text the prompt changed (a regex script, a macro) and does not follow that header
-      // gets the prefill right after the header, and a label the changed text starts with reads as a speaker name.
-      // Upgrade: record where each history reply's text starts when its header is written.
-      const start =
-        !own || reply.content.startsWith(own, head)
-          ? head
-          : (new RegExp(`(?<=^|\\s)${escapeRegex(own)}(?=\\s|$)`, "u").exec(reply.content)?.index ?? head);
-      const body = reply.content.slice(start);
-      if (!body.startsWith(visible.trim())) {
-        const prefixed = { ...reply, content: reply.content.slice(0, start) + visible + body };
-        // Saved Gemini parts are sent in place of the text and no longer describe it, so the text goes instead.
-        const { geminiParts: _parts, ...metadata } = reply.providerMetadata ?? {};
-        if (Object.keys(metadata).length) prefixed.providerMetadata = metadata;
-        else delete prefixed.providerMetadata;
-        messages[index] = prefixed;
-      }
-    } else {
-      // No reply to open: the prefill goes in as a user message, which every model accepts last.
-      const { providerMetadata: _reasoning, ...turn } = prefill;
-      messages.push({ ...turn, role: "user", content: visible.trimEnd() } as T);
-      userPrefill = visible.trim();
-    }
-    visible = "";
-  }
-  // `userPrefill`: the prompt ends on the prefill as a user turn (a game tool round must keep it last).
-  if (!visible && !prefill.providerMetadata)
-    return { endsOnPrefill: false, opensReply: false, ...(userPrefill && { userPrefill }) };
-  messages.push({ ...prefill, content: visible.trimEnd() });
-  return { endsOnPrefill: true, opensReply: !!visible, ...(userPrefill && { userPrefill }) };
-}
-
 export function resolveActiveCharacterIds(
   characterIds: string[],
   metadata: Record<string, unknown>,
@@ -2025,36 +912,6 @@ export function resolveRegenerationGameStateFallbackMessageIds(
   return Array.from(ids);
 }
 
-export function formatSeparateAgentInjection(agentType: string, text: string, wrapFormat: string): string {
-  const meta =
-    agentType === "knowledge-router"
-      ? { heading: "Knowledge Router", tag: "knowledge_router" }
-      : agentType === "knowledge-retrieval"
-        ? { heading: "Knowledge Retrieval", tag: "knowledge_retrieval" }
-        : agentType === "director"
-          ? { heading: "Narrative Director", tag: "narrative_director" }
-          : agentType === "long-term-memory"
-            ? { heading: "Long-Term Memory", tag: "long_term_memory" }
-            : { heading: agentType, tag: agentType.replace(/[^a-z0-9_-]/gi, "_") };
-
-  if (wrapFormat === "none") return `${meta.heading}:\n${text}`;
-  if (wrapFormat === "markdown") return `## ${meta.heading}\n${text}`;
-  return `<${meta.tag}>\n${text}\n</${meta.tag}>`;
-}
-
-export function appendSeparateAgentInjectionMessage(
-  messages: SimpleMessage[],
-  agentType: string,
-  text: string,
-  wrapFormat: string,
-): void {
-  messages.push({
-    role: "system",
-    content: formatSeparateAgentInjection(agentType, text, wrapFormat),
-    contextKind: "injection",
-  });
-}
-
 export function shouldEnableAgentsForGeneration({
   chatEnableAgents,
   impersonate,
@@ -2084,145 +941,6 @@ export function shouldInjectIdentityFallback({
   // profile that a custom prompt already contains.
   if (chatMode === "conversation") return true;
   return !presetId;
-}
-
-/** Parse connection/chat stored generation parameters without injecting schema defaults. */
-export function parseStoredGenerationParameters(raw: unknown): StoredGenerationParameters | null {
-  let parsed = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed);
-    } catch {
-      return null;
-    }
-  }
-
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-
-  const result = partialInput(generationParametersSchema).safeParse(parsed);
-  if (result.success) return result.data;
-
-  // Older installs or extension callers may leave one malformed field in an
-  // otherwise useful parameter blob. Salvage valid scalar fields instead of
-  // dropping the whole advanced-parameter fallback.
-  const source = parsed as Record<string, unknown>;
-  const out: StoredGenerationParameters = {};
-  // Each salvaged field is checked against its own schema, so a bad field drops only itself.
-  for (const key of [
-    "temperature",
-    "topP",
-    "topK",
-    "minP",
-    "maxTokens",
-    "maxContext",
-    "frequencyPenalty",
-    "presencePenalty",
-    "reasoningEffort",
-    "verbosity",
-    "serviceTier",
-    "customHeaders",
-  ] as const) {
-    if (source[key] === undefined) continue;
-    const field = generationParametersSchema.shape[key].safeParse(source[key]);
-    if (field.success) (out as Record<string, unknown>)[key] = field.data;
-  }
-  if (typeof source.assistantPrefill === "string") out.assistantPrefill = source.assistantPrefill;
-  if (typeof source.assistantReasoningPrefill === "string") {
-    out.assistantReasoningPrefill = source.assistantReasoningPrefill;
-  }
-  if (Array.isArray(source.customThinkingTags)) {
-    out.customThinkingTags = normalizeThinkingTagPairs(source.customThinkingTags);
-  }
-  if (isPlainRecord(source.customParameters)) {
-    out.customParameters = mergeCustomParameters({}, source.customParameters);
-  }
-  if (isPlainRecord(source.managedCustomParameters)) {
-    const managedCustomParameters = generationParametersSchema.shape.managedCustomParameters.safeParse(
-      source.managedCustomParameters,
-    );
-    if (managedCustomParameters.success) out.managedCustomParameters = managedCustomParameters.data;
-  }
-  if (isPlainRecord(source.enabledParameters)) {
-    const enabledParameters: GenerationParameterSendMap = {};
-    for (const key of GENERATION_PARAMETER_SEND_KEYS) {
-      if (typeof source.enabledParameters[key] === "boolean") enabledParameters[key] = source.enabledParameters[key];
-    }
-    if (Object.keys(enabledParameters).length > 0) out.enabledParameters = enabledParameters;
-  }
-  for (const key of [
-    "squashSystemMessages",
-    "showThoughts",
-    "useMaxContext",
-    "strictRoleFormatting",
-    "singleUserMessage",
-  ] as const) {
-    const value = source[key];
-    if (typeof value === "boolean") out[key] = value;
-  }
-  if (Array.isArray(source.stopSequences) && source.stopSequences.every((item) => typeof item === "string")) {
-    out.stopSequences = source.stopSequences;
-  }
-  return Object.keys(out).length > 0 ? out : null;
-}
-
-/**
- * Inject text into the `</output_format>` section if present,
- * otherwise append to the last user message (or last message overall).
- */
-export function injectIntoOutputFormatOrLastUser(
-  messages: SimpleMessage[],
-  block: string,
-  opts?: { indent?: boolean },
-): void {
-  const prefix = opts?.indent ? "    " : "";
-  for (let i = 0; i < messages.length; i++) {
-    const msg = messages[i]!;
-    if (msg.content.includes("</output_format>")) {
-      messages[i] = {
-        ...msg,
-        content: msg.content.replace("</output_format>", prefix + block + "\n</output_format>"),
-      };
-      return;
-    }
-  }
-
-  const lastUserIdx = findLastIndex(messages, "user");
-  const lastIdx = lastUserIdx >= 0 ? lastUserIdx : messages.length - 1;
-  if (lastIdx < 0) {
-    messages.push({ role: "user", content: block });
-    return;
-  }
-  const target = messages[lastIdx]!;
-  messages[lastIdx] = { ...target, content: target.content + "\n\n" + block };
-}
-
-/**
- * Remove speaker wrappers from older group-chat history while preserving the
- * latest assistant turn as a concrete formatting example for the model.
- */
-export function stripSpeakerTagsExceptLastAssistant(messages: SimpleMessage[]): void {
-  const lastAssistantIdx = findLastIndex(messages, "assistant");
-  const speakerCloseRegex = /<\/speaker>/g;
-
-  for (let i = 0; i < messages.length; i++) {
-    const message = messages[i]!;
-    if (message.role === "system" || i === lastAssistantIdx || !message.content.includes("<speaker=")) continue;
-
-    const content = message.content
-      .replace(/<speaker="[^"]*">/g, "")
-      .replace(speakerCloseRegex, "")
-      .replace(/^\s*\n/gm, "")
-      .trim();
-    messages[i] = { ...message, content };
-  }
-}
-
-/**
- * The merged Roleplay group's speaker-tag instruction. Live generation and Peek Prompt both build it here, so the
- * preview shows what the model is sent; live generation once lacked the names line the preview had (#10593).
- */
-export function groupSpeakerInstruction(names: readonly string[]): string {
-  return `- Since this is a group chat, wrap each character's dialogue in <speaker="name"> tags. Tags can appear inline with narration, they don't need to be on separate lines. Example: <speaker="${names[0] ?? "John"}">"Hello there,"</speaker> [action beat/dialogue tag]. Available characters: ${names.join(", ")}. Use their exact names.`;
 }
 
 export function trackerCharacterIdKey(character: Record<string, unknown>) {

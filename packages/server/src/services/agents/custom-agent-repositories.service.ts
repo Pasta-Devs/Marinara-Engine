@@ -1,6 +1,4 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
 import {
@@ -20,6 +18,7 @@ import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipEntry } from "../../lib/zip-reader.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { makeFolder, pathExists, readTextFile } from "../../platform/files.js";
 import { safeFetch } from "../../utils/security.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
@@ -271,12 +270,12 @@ async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapsho
 }
 
 async function readRegistry() {
-  if (!existsSync(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
-  return registrySchema.parse(JSON.parse(await readFile(REGISTRY_FILE, "utf8")));
+  if (!pathExists(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
+  return registrySchema.parse(JSON.parse(await readTextFile(REGISTRY_FILE)));
 }
 
 async function writeRegistry(repositories: CustomAgentRepository[]) {
-  await mkdir(dirname(REGISTRY_FILE), { recursive: true });
+  await makeFolder(dirname(REGISTRY_FILE));
   await writeFileAtomic(REGISTRY_FILE, JSON.stringify({ schemaVersion: 1, repositories }, null, 2), { mode: 0o600 });
 }
 

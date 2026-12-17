@@ -23,10 +23,10 @@ import {
   type ChatPresetSettings,
   type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { sha256Hex } from "../utils/sha256.js";
+import { readTextFileSync } from "../platform/files.js";
 import { eq, inArray } from "./file-query.js";
 import { migrateLegacyDefaultConversationPromptLead } from "./default-conversation-prompt-migration.js";
 
@@ -52,7 +52,7 @@ type BundledPresetEnvelope = {
 
 function readBundledDefaultPreset(): { hash: string; envelope: BundledPresetEnvelope } {
   const jsonPath = join(__dirname, "default-preset.json");
-  const raw = readFileSync(jsonPath, "utf-8");
+  const raw = readTextFileSync(jsonPath);
   const envelope = JSON.parse(raw) as BundledPresetEnvelope;
   return {
     hash: sha256Hex(raw),

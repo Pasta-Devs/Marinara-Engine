@@ -18,11 +18,8 @@ import {
 } from "@marinara-engine/shared";
 
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
-import {
-  getMessageHiddenFromAICharacterIds,
-  isMessageHiddenFromAI,
-  parseExtra,
-} from "../../routes/generate/generate-route-utils.js";
+import { getMessageHiddenFromAICharacterIds, isMessageHiddenFromAI } from "../generation/message-history.js";
+import { parseExtra } from "../generation/prompt-attachments.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseChatCharacterIdsForDm } from "../generation/roleplay-dm-utils.js";
 
