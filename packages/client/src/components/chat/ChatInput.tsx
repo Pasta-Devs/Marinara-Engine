@@ -99,7 +99,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -1835,7 +1835,7 @@ export const ChatInput = memo(function ChatInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
+    if (!matchesMediaQuery(PHONE_LAYOUT_QUERY)) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;

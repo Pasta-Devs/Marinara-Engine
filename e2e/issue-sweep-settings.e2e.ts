@@ -151,7 +151,10 @@ for (const theme of ONE_THEME) {
     await expect(section).toBeInViewport();
     await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
-    await expect(section.locator('input[type="file"]')).toHaveCount(1);
+    // The picker's input exists only once Choose Files opens it.
+    const assetPicker = page.waitForEvent("filechooser");
+    await section.getByRole("button", { name: "Choose Files", exact: true }).click();
+    expect((await assetPicker).isMultiple()).toBe(true);
     const type = section.getByRole("combobox", { name: "Type", exact: true });
     const folder = section.getByRole("textbox", { name: "Folder", exact: true });
     const example = "Use state/genre/intensity, like exploration/fantasy/calm.";

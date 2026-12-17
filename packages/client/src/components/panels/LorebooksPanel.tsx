@@ -7,16 +7,7 @@ import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter } from "../../lib/tag-filter";
 // Panel: Lorebooks (overhauled)
 // Category tabs, search, click-to-edit, AI generate
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  type ChangeEvent,
-  type DragEvent,
-  type ReactNode,
-  type TouchEvent,
-} from "react";
+import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
@@ -94,6 +85,7 @@ import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../..
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Button } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
   { id: "all", label: "All" },
@@ -198,7 +190,6 @@ export function LorebooksPanel() {
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = useMatchMedia(PHONE_LAYOUT_QUERY);
   const [draggedLorebookId, setDraggedLorebookId] = useState<string | null>(null);
-  const lorebookImageInputRef = useRef<HTMLInputElement>(null);
   const imageTargetLorebookIdRef = useRef<string | null>(null);
   const suppressLorebookClickRef = useRef(false);
 
@@ -595,14 +586,6 @@ export function LorebooksPanel() {
     exitSelectionMode();
   }, [selectedLorebookIds, deleteLorebook, exitSelectionMode, localizeUi]);
 
-  const handlePickLorebookImage = useCallback((lorebookId: string) => {
-    imageTargetLorebookIdRef.current = lorebookId;
-    if (lorebookImageInputRef.current) {
-      lorebookImageInputRef.current.value = "";
-      lorebookImageInputRef.current.click();
-    }
-  }, []);
-
   const handleDuplicateLorebook = useCallback(
     async (lorebook: Lorebook) => {
       try {
@@ -684,8 +667,8 @@ export function LorebooksPanel() {
   );
 
   const handleLorebookImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       const lorebookId = imageTargetLorebookIdRef.current;
       if (!file || !lorebookId) return;
 
@@ -713,6 +696,14 @@ export function LorebooksPanel() {
       );
     },
     [uploadLorebookImage, localizeUi],
+  );
+
+  const handlePickLorebookImage = useCallback(
+    (lorebookId: string) => {
+      imageTargetLorebookIdRef.current = lorebookId;
+      pickFiles({ accept: "image/*", onSelect: handleLorebookImageSelected });
+    },
+    [handleLorebookImageSelected],
   );
 
   const handleCreateFolder = useCallback(async () => {
@@ -998,14 +989,6 @@ export function LorebooksPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      <input
-        ref={lorebookImageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleLorebookImageSelected}
-      />
-
       <LibraryToolbar
         tone="lorebooks"
         library={{

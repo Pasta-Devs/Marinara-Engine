@@ -80,6 +80,7 @@ import {
   NARROW_PHONE_QUERY,
   PHONE_LAYOUT_QUERY,
   useMatchMedia,
+  matchesMediaQuery,
 } from "../../hooks/use-match-media";
 
 // English source text for `localize()` - the lookup matches on the literal string, not the key.
@@ -431,7 +432,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
 
     const measureSpotifyFit = () => {
       publishNeed();
-      const desktop = window.matchMedia(MD_UP_QUERY).matches;
+      const desktop = matchesMediaQuery(MD_UP_QUERY);
       setSpotifyDesktopViewport(desktop);
 
       if (!desktop) {
@@ -442,7 +443,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       const headerWidth = header.getBoundingClientRect().width;
       const leftControlsWidth = leftControls.getBoundingClientRect().width;
       const rightNavWidth = rightNav.getBoundingClientRect().width;
-      const minPlayerWidth = window.matchMedia(LG_UP_QUERY).matches
+      const minPlayerWidth = matchesMediaQuery(LG_UP_QUERY)
         ? SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME
         : SPOTIFY_TOPBAR_MIN_WIDTH;
 

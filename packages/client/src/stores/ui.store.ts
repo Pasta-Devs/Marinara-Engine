@@ -94,6 +94,7 @@ import {
   type SeasonalThemeId,
   type SeasonalYears,
 } from "../lib/seasonal-themes";
+import { matchesMediaQuery } from "../hooks/use-match-media";
 
 export type Panel =
   | "chat"
@@ -2532,8 +2533,7 @@ export const PANEL_FLOAT_MEDIA = "(min-width: 1024px)";
  * and the panels stay in it (the same decision AppShell makes, isMobileShellViewport).
  */
 export function isPanelFloatAvailable(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia(PANEL_FLOAT_MEDIA).matches && !isMobileShellViewport();
+  return matchesMediaQuery(PANEL_FLOAT_MEDIA) && !isMobileShellViewport();
 }
 
 export function selectPanelFloat(state: Pick<UIState, "panelFloats">, id: FloatPanelId): PanelFloat {

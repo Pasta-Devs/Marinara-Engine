@@ -22,6 +22,7 @@ import type {
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { api } from "../lib/api-client.js";
 import { consumeSidecarDownloadStream } from "../lib/sidecar-download-stream.js";
+import { readStoredText, writeStoredText } from "../lib/stored-settings";
 
 export const GEMMA_RESTART_MESSAGE =
   "Gemma downloaded. Completely restart Marinara Engine before using the local model.";
@@ -341,7 +342,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   customModelsLoading: false,
   customModelsError: null,
   showDownloadModal: false,
-  hasBeenPrompted: localStorage.getItem(PROMPTED_KEY) === "true",
+  hasBeenPrompted: readStoredText(PROMPTED_KEY) === "true",
   testMessagePending: false,
   testMessageResult: null,
   speechStatus: "not_downloaded",
@@ -720,7 +721,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   },
 
   markPrompted: () => {
-    localStorage.setItem(PROMPTED_KEY, "true");
+    writeStoredText(PROMPTED_KEY, "true");
     set({ hasBeenPrompted: true });
   },
 }));

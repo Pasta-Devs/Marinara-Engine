@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { LG_UP_QUERY, REDUCED_MOTION_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
+import { LG_UP_QUERY, REDUCED_MOTION_QUERY, useMatchMedia, matchesMediaQuery } from "../../../hooks/use-match-media";
 import { isMariEditorOpen } from "../../../hooks/use-mari-editor-fields";
 import {
   CHAT_VISUAL_VIEWPORT_CHANGE_EVENT,
@@ -173,7 +173,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       sheetReleased ||
       Math.abs(to - from) < 2 ||
       document.documentElement.hasAttribute("data-mari-software-keyboard-open") ||
-      window.matchMedia(REDUCED_MOTION_QUERY).matches;
+      matchesMediaQuery(REDUCED_MOTION_QUERY);
     sheetReleased = false;
     if (skip) return;
     const animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], {

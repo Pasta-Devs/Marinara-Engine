@@ -15,7 +15,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
 import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
-import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
+import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "./hooks/use-match-media";
 import { BUILD_COMMIT } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
@@ -84,7 +84,7 @@ function registerServiceWorker() {
               return;
             }
 
-            const isMobile = window.matchMedia(TOUCH_ONLY_QUERY).matches;
+            const isMobile = matchesMediaQuery(TOUCH_ONLY_QUERY);
             const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
             window.setInterval(() => {
               if (document.visibilityState === "visible") void registration.update();

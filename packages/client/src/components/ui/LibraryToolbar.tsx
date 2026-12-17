@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -38,9 +37,7 @@ interface LibraryRowButton {
   onClick: () => void;
 }
 
-type ImportAction = { label: string; title: string; disabledReason?: string; unified?: boolean } & (
-  { onClick: () => void } | { accept: string; onChange: (event: ChangeEvent<HTMLInputElement>) => void }
-);
+type ImportAction = { label: string; title: string; disabledReason?: string; unified?: boolean; onClick: () => void };
 
 interface LibraryToolbarProps {
   tone: LibraryToolbarTone;
@@ -393,7 +390,6 @@ export function LibraryToolbar({
   children,
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
-  const importInputRef = useRef<HTMLInputElement>(null);
   const importBlocked = Boolean(importAction.disabledReason);
   const actionRowRef = useRef<HTMLDivElement>(null);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
@@ -455,12 +451,9 @@ export function LibraryToolbar({
           <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
         </button>
         <Button
-          onClick={() => {
-            // aria-disabled, not disabled: the title stays reachable, and the click still reaches the panel's
-            // handler so it can say why (Agents shows a toast, the only explanation on touch screens).
-            if ("onChange" in importAction) importInputRef.current?.click();
-            else importAction.onClick();
-          }}
+          // aria-disabled, not disabled: the title stays reachable, and the click still reaches the panel's
+          // handler so it can say why (Agents shows a toast, the only explanation on touch screens).
+          onClick={() => importAction.onClick()}
           data-library-toolbar-secondary=""
           variant="primary"
           className={cn(ACTION_BUTTON_LAYOUT, importBlocked && "cursor-not-allowed grayscale opacity-45")}
@@ -470,17 +463,6 @@ export function LibraryToolbar({
         >
           <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
         </Button>
-        {"onChange" in importAction && (
-          <input
-            ref={importInputRef}
-            type="file"
-            accept={importAction.accept}
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={importAction.onChange}
-          />
-        )}
       </div>
 
       <div className="flex gap-1.5">

@@ -30,7 +30,12 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
-import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import {
+  NARROW_PHONE_QUERY,
+  useMatchMedia,
+  matchesMediaQuery,
+  REDUCED_MOTION_QUERY,
+} from "../../hooks/use-match-media";
 import { useUIStore } from "../../stores/ui.store";
 import { useModalSizesStore, type ModalSize } from "../../stores/modal-sizes.store";
 import { RESIZE_EDGES, type ResizeEdge } from "../../lib/floating-window-layout";
@@ -242,7 +247,7 @@ export function Modal({
       });
     } else if (mounted) {
       // Reduced motion has no fade (globals.css), so there is no transitionend to wait for.
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (matchesMediaQuery(REDUCED_MOTION_QUERY)) {
         setMounted(false);
         setAnimating(null);
       } else {

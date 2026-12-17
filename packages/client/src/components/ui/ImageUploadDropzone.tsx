@@ -1,7 +1,8 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { pickFiles } from "../../lib/pick-files";
 
 interface ImageUploadDropzoneProps {
   label: string;
@@ -50,7 +51,6 @@ export function ImageUploadDropzone({
   fileKind = "image",
 }: ImageUploadDropzoneProps) {
   const { t: localizeUi } = useUiTranslation();
-  const inputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const isDisabled = disabled || pending;
@@ -80,11 +80,6 @@ export function ImageUploadDropzone({
   const resetDragState = () => {
     dragDepthRef.current = 0;
     setIsDragging(false);
-  };
-
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    submitFiles(event.currentTarget.files);
-    event.currentTarget.value = "";
   };
 
   const handleDragEnter = (event: DragEvent<HTMLButtonElement>) => {
@@ -124,38 +119,27 @@ export function ImageUploadDropzone({
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          if (!isDisabled) inputRef.current?.click();
-        }}
-        onDragEnter={handleDragEnter}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        aria-disabled={isDisabled}
-        aria-label={ariaLabel ?? label}
-        className={cn(
-          "flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--border)] px-4 py-6 text-xs text-[var(--muted-foreground)] transition-all hover:border-[var(--primary)] hover:text-[var(--primary)]",
-          isDragging &&
-            "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)] ring-2 ring-[var(--primary)]/20",
-          isDisabled &&
-            "cursor-not-allowed opacity-50 hover:border-[var(--border)] hover:text-[var(--muted-foreground)]",
-          className,
-        )}
-      >
-        {icon}
-        <span className={labelClassName}>{isDragging ? dragLabel : pending ? pendingLabel : label}</span>
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        multiple={multiple}
-        onChange={handleInputChange}
-        className="hidden"
-      />
-    </>
+    <button
+      type="button"
+      onClick={() => {
+        if (!isDisabled) pickFiles({ accept, multiple, onSelect: submitFiles });
+      }}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      aria-disabled={isDisabled}
+      aria-label={ariaLabel ?? label}
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--border)] px-4 py-6 text-xs text-[var(--muted-foreground)] transition-all hover:border-[var(--primary)] hover:text-[var(--primary)]",
+        isDragging &&
+          "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)] ring-2 ring-[var(--primary)]/20",
+        isDisabled && "cursor-not-allowed opacity-50 hover:border-[var(--border)] hover:text-[var(--muted-foreground)]",
+        className,
+      )}
+    >
+      {icon}
+      <span className={labelClassName}>{isDragging ? dragLabel : pending ? pendingLabel : label}</span>
+    </button>
   );
 }

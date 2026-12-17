@@ -2,7 +2,8 @@
 // stays on the device while other settings sync, and every synced setting is also kept in browser storage. Also two
 // store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for. Conversation
 // bubble and message box widths are clamped wherever they are saved or loaded. Last, the helpers the client's other
-// browser-only settings use: blocked storage reads as nothing saved, and a refused write is dropped.
+// browser-only settings use: blocked storage reads as nothing saved, and a refused write is dropped; and the one-off
+// media query read, which answers no match where there is no window or no matchMedia.
 import assert from "node:assert/strict";
 import type { ChatMode } from "../../../packages/shared/src/types/chat.js";
 
@@ -277,3 +278,19 @@ try {
   Object.defineProperty(globalThis, "localStorage", workingStorage);
 }
 assert.deepEqual(readStoredJson("stored-settings:json"), { a: [1] }, "a refused write changed nothing");
+
+// A one-off media query read: no match without a window or without matchMedia, else the query's own answer.
+const { matchesMediaQuery } = await import("../../../packages/client/src/hooks/use-match-media.js");
+assert.equal(matchesMediaQuery("(hover: hover)"), false, "no window reads as no match");
+Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+try {
+  assert.equal(matchesMediaQuery("(hover: hover)"), false, "a window without matchMedia reads as no match");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { matchMedia: (query: string) => ({ matches: query === "(hover: hover)" }) },
+  });
+  assert.equal(matchesMediaQuery("(hover: hover)"), true);
+  assert.equal(matchesMediaQuery("(pointer: coarse)"), false);
+} finally {
+  Reflect.deleteProperty(globalThis, "window");
+}

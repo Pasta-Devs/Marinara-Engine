@@ -1,7 +1,7 @@
 import type { KnowledgeAgentType } from "./knowledge-agent-settings";
 import type { Lorebook, KnowledgeAgentSourceSettings } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useRef, useMemo } from "react";
+import { useMemo } from "react";
 import {
   useKnowledgePageStatus,
   useKnowledgeSources,
@@ -16,6 +16,7 @@ import { LorebookListField } from "../../../components/ui/LibraryPickers";
 import { Check, Upload } from "lucide-react";
 import { showAlertDialog } from "../../../lib/app-dialogs";
 import { Spinner } from "../../../components/ui/Spinner";
+import { pickFiles } from "../../../lib/pick-files";
 
 export function KnowledgeAgentSettingsCard({
   attachment,
@@ -41,7 +42,6 @@ export function KnowledgeAgentSettingsCard({
   onRemove?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const knowledgeSourcesQuery = useKnowledgeSources();
   const uploadSource = useUploadKnowledgeSource();
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
@@ -224,31 +224,27 @@ export function KnowledgeAgentSettingsCard({
               {localizeUi("ui.chat.knowledgesourcefields.noUploadedKnowledgeFilesYet")}
             </p>
           )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf"
-            className="hidden"
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              try {
-                const uploaded = await uploadSource.mutateAsync(file);
-                onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
-              } catch (error) {
-                await showAlertDialog({
-                  title: "Couldn’t Upload File",
-                  message: error instanceof Error ? error.message : "The file could not be uploaded.",
-                });
-              } finally {
-                event.target.value = "";
-              }
-            }}
-          />
           <button
             type="button"
             disabled={uploadSource.isPending}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() =>
+              pickFiles({
+                accept: ".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf",
+                onSelect: async (files) => {
+                  const file = files[0];
+                  if (!file) return;
+                  try {
+                    const uploaded = await uploadSource.mutateAsync(file);
+                    onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
+                  } catch (error) {
+                    await showAlertDialog({
+                      title: "Couldn’t Upload File",
+                      message: error instanceof Error ? error.message : "The file could not be uploaded.",
+                    });
+                  }
+                },
+              })
+            }
             className={cn(
               "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-all",
               uploadSource.isPending

@@ -214,6 +214,7 @@ import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
 import { IS_DEV_BUILD, IS_LITE_BUILD } from "../../lib/build-flags";
+import { pickFiles } from "../../lib/pick-files";
 
 // The 2D and 3D Avatars setup loads only on those agents' pages.
 const AvatarAgentSetup = lazy(() =>
@@ -1780,7 +1781,6 @@ export function AgentEditor() {
   const { data: allKnowledgeSources } = useKnowledgeSources();
   const uploadSource = useUploadKnowledgeSource();
   const deleteSource = useDeleteKnowledgeSource();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!isMusicAgent || !dbConfig?.id) {
       setSpotifyStatus(null);
@@ -4040,33 +4040,29 @@ export function AgentEditor() {
                       )}
 
                       {/* Upload button */}
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const sameDraft = snapshotDraft();
-                          try {
-                            const uploaded = await uploadSource.mutateAsync(file);
-                            // The file stays in the library either way; only the draft it was added from selects it.
-                            if (sameDraft()) {
-                              setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
-                              markDirty();
-                            }
-                          } catch {
-                            /* error handled by mutation */
-                          }
-                          // Reset so same file can be re-uploaded if needed
-                          e.target.value = "";
-                        }}
-                      />
                       <button
                         type="button"
                         disabled={uploadSource.isPending}
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() =>
+                          pickFiles({
+                            accept: ".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf",
+                            onSelect: async (files) => {
+                              const file = files[0];
+                              if (!file) return;
+                              const sameDraft = snapshotDraft();
+                              try {
+                                const uploaded = await uploadSource.mutateAsync(file);
+                                // The file stays in the library either way; only the draft it was added from selects it.
+                                if (sameDraft()) {
+                                  setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
+                                  markDirty();
+                                }
+                              } catch {
+                                /* error handled by mutation */
+                              }
+                            },
+                          })
+                        }
                         className={cn(
                           "flex items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-xs font-medium transition-all w-full justify-center",
                           uploadSource.isPending

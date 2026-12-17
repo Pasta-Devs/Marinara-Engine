@@ -14,17 +14,7 @@ import {
 } from "../ui/GenerationParametersEditor";
 // Full-Page Preset Editor
 // Tabs: Overview · Sections · Prompts · Regex
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  type ChangeEvent,
-  type FC,
-  type ReactNode,
-} from "react";
+import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef, type FC, type ReactNode } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
@@ -122,6 +112,7 @@ import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "..
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
+import { pickFiles } from "../../lib/pick-files";
 
 // Tab definitions
 const TABS = [
@@ -1209,15 +1200,14 @@ function OverviewTab({
 function PresetPictureField({ preset }: { preset: PromptPreset }) {
   const { t: localizeUi } = useUiTranslation();
   const uploadPresetImage = useUploadPresetImage();
-  const inputRef = useRef<HTMLInputElement>(null);
   const artwork = resolvePresetArtwork(preset);
   const pictureLabel = artwork
     ? localizeUi("ui.panels.presetspanel.replacePresetPicture")
     : localizeUi("ui.panels.presetspanel.uploadPresetPicture");
 
   const handleImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         toast.error(localizeUi("ui.panels.presetspanel.chooseAnImageFileForThePresetPicture"));
@@ -1244,15 +1234,10 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
       label={localizeUi("ui.presets.overviewtab.picture")}
       help={localizeUi("ui.presets.overviewtab.pictureHelp")}
     >
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelected} />
       <button
         type="button"
         data-preset-overview-picture
-        onClick={() => {
-          if (!inputRef.current) return;
-          inputRef.current.value = "";
-          inputRef.current.click();
-        }}
+        onClick={() => pickFiles({ accept: "image/*", onSelect: handleImageSelected })}
         disabled={uploadPresetImage.isPending}
         className="mari-panel-gradient-surface mari-panel-gradient--presets group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl shadow-sm transition-transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:opacity-60"
         title={pictureLabel}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { REDUCED_MOTION_QUERY } from "./use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "./use-match-media";
 
 /** Scroll offset that puts `target` 16px below the top of `root`. WebKit keeps whole-pixel scroll offsets and drops
  *  a fraction (9017.73 lands on 9017, leaving the target up to 1px low), so round to the nearest pixel ourselves. */
@@ -87,7 +87,7 @@ export function useEditorSections<T extends string>(
 
       navigationTargetRef.current = target;
       const targetTop = anchorTop(root, target);
-      const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+      const reducedMotion = matchesMediaQuery(REDUCED_MOTION_QUERY);
       const useSmooth = smooth && !reducedMotion;
 
       clearJumpLock();

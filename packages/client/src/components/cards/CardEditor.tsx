@@ -1,4 +1,4 @@
-import { useState, type ChangeEventHandler, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowUp, User } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { EditorTabItem } from "../ui/EditorTabNavigation";
@@ -28,8 +28,8 @@ export interface CardEditorProps<T extends string> {
   avatarUrl?: string | null;
   avatarCropStyle?: CSSProperties;
   avatarActions?: ReactNode;
-  fileInputRef: RefObject<HTMLInputElement | null>;
-  onAvatarFileChange: ChangeEventHandler<HTMLInputElement>;
+  /** Opens the file picker for a new avatar. */
+  onAvatarUpload: () => void;
 
   tabs: readonly EditorTabItem<T>[];
   activeTab: T;
@@ -77,8 +77,7 @@ export function CardEditor<T extends string>({
   avatarUrl,
   avatarCropStyle,
   avatarActions,
-  fileInputRef,
-  onAvatarFileChange,
+  onAvatarUpload,
   tabs,
   activeTab,
   onTabChange,
@@ -206,7 +205,7 @@ export function CardEditor<T extends string>({
         >
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => onAvatarUpload()}
             disabled={busy}
             className="absolute inset-0 overflow-hidden rounded-[inherit]"
             aria-label={t("editor.avatar.upload")}
@@ -225,15 +224,6 @@ export function CardEditor<T extends string>({
             )}
           </button>
           {avatarActions}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            tabIndex={-1}
-            disabled={busy}
-            onChange={onAvatarFileChange}
-          />
         </div>
       }
       title={

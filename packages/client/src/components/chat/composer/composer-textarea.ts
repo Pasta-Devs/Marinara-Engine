@@ -1,6 +1,6 @@
 // Chat: composer textarea height (shared by ChatInput, ConversationInput and GameInput)
 
-import { PHONE_LAYOUT_QUERY } from "../../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 /**
  * `desktopMaxHeight` on a computer. On a phone, the cap globals.css gives `textarea[data-chat-composer]`: half the
@@ -8,7 +8,7 @@ import { PHONE_LAYOUT_QUERY } from "../../../hooks/use-match-media";
  */
 export function getChatInputTextareaMaxHeightPx(el: HTMLTextAreaElement, desktopMaxHeight = 200) {
   if (typeof window === "undefined") return desktopMaxHeight;
-  const isMobile = window.matchMedia(PHONE_LAYOUT_QUERY).matches;
+  const isMobile = matchesMediaQuery(PHONE_LAYOUT_QUERY);
   if (!isMobile) return desktopMaxHeight;
   return Math.floor(Number.parseFloat(getComputedStyle(el).maxHeight)) || desktopMaxHeight;
 }

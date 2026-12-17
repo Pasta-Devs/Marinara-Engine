@@ -53,6 +53,7 @@ import {
 } from "../../lib/game-asset-selection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
+import { pickFiles } from "../../lib/pick-files";
 
 const PROTECTED_PATHS = new Set(["", "music", "sfx", "ambient", "sprites", "backgrounds"]);
 
@@ -157,7 +158,6 @@ export function GameAssetsBrowserView({
   >(null);
   const [modalValue, setModalValue] = useState("");
   const [deleteRecursive, setDeleteRecursive] = useState(false);
-  const uploadRef = useRef<HTMLInputElement>(null);
   const saveFile = useSaveGameAssetFile();
   const closeGameAssetsBrowser = useUIStore((s) => s.closeGameAssetsBrowser);
   const activeChatId = useChatStore((s) => s.activeChatId);
@@ -718,7 +718,7 @@ export function GameAssetsBrowserView({
         onSearch={setSearch}
         viewMode={viewMode}
         onViewMode={setViewMode}
-        onUploadClick={() => uploadRef.current?.click()}
+        onUploadClick={() => pickFiles({ multiple: true, onSelect: (files) => void handleUpload(files) })}
         onNewFolder={() => {
           setModal({ type: "create-folder" });
           setModalValue("");
@@ -1064,9 +1064,6 @@ export function GameAssetsBrowserView({
           </div>
         </AssetMenuPortal>
       )}
-
-      {/* Hidden upload input */}
-      <input ref={uploadRef} type="file" multiple className="hidden" onChange={(e) => handleUpload(e.target.files)} />
 
       {/* Context menu (desktop right-click) */}
       {contextMenu && (
