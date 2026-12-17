@@ -1,9 +1,7 @@
 /** Capability API 1.215: a pick that opens items without carrying them, so a Blades playbook's
  *  items are on the sheet and before the Game Master, and none is in the bag until it is taken. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   applyRulesetBuilder,
   createRulesetSheetEnvelope,
@@ -14,13 +12,10 @@ import {
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-item-access-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, MARINARA_DATA_DIR: process.env.MARINARA_DATA_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.MARINARA_DATA_DIR = dataDir;
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("item-access");
 const { renderGameRulesetSheetBlocks } =
   await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 
@@ -128,9 +123,5 @@ try {
 
   console.log("game-ruleset-item-access: passed");
 } finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

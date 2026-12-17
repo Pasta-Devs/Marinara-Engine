@@ -1,8 +1,6 @@
 /** Permanent sheet advancement (Capability API 1.142): permissions, arithmetic and saved swipes. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   applyRulesetSheetOp,
   applySheetCommandTags,
@@ -12,14 +10,12 @@ import {
   parseRulesetDefinition,
   parseSheetCommandTagBody,
   readResolvedSheetCommandTags,
-  type RulesetDefinition,
   type RulesetSheetOp,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-advancement-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("advancement");
 
 const source = readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
 const document = () => {
@@ -40,11 +36,6 @@ const document = () => {
     text: "Award XP at the end of a session.",
   };
   return doc;
-};
-const parsed = (doc: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(doc);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
 };
 const definition = parsed(document());
 const build = defaultRulesetSheetBuild(definition);
@@ -194,8 +185,6 @@ try {
     rulesetAdvancementTurnStart,
   } = await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
   const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const reminderContext = {
     turnNumber: 2,
     gameActiveState: "exploration" as const,
@@ -409,9 +398,5 @@ try {
   }
   console.log("Ruleset advancement: schema, operations, prompts, gate and stored swipe lifecycle passed.");
 } finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -14,9 +14,7 @@
  *     them, and a packaged ruleset of this kind declares 1.138.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -26,23 +24,18 @@ import {
   rollDiceHighestCheck,
   serializeResolvedSkillCheckTag,
   skillCheckLightKeptIndices,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-dice-highest-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-dice-highest");
 
 try {
-  const [
-    { buildSkillCheckRulesetContext, resolveSkillCheckWithContext },
-    { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
-  ] = await Promise.all([
-    import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-    import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-  ]);
+  const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { buildGmFormatReminder }] =
+    await Promise.all([
+      import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
+      import("../../../packages/server/src/services/game/gm-prompts.js"),
+    ]);
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
     "utf8",
@@ -88,11 +81,6 @@ try {
       delete d.resolution.critical;
       d.resolution.dark = { label: "dark", max: 3, text: "mark Ruin if it beats your Ruin." };
     });
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const refuses = (document: unknown, pattern: RegExp, why: string) => {
     const result = parseRulesetDefinition(document);
     assert.ok(!result.ok, `${why}: should have been refused`);
@@ -391,7 +379,5 @@ try {
     assert.equal(getCapabilityPackageInstallIssue(manifest(149) as any, override), null);
   }
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

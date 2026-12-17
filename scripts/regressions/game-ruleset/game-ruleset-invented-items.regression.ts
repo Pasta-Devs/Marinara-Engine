@@ -19,9 +19,7 @@
  *     never a stat it is not shown: not in the words, not in the caps, not in what was changed.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -39,18 +37,14 @@ import {
   type RulesetDefinition,
   type RulesetInventedItem,
 } from "../../../packages/shared/src/index.js";
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-invented-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-invented");
 
 try {
-  const [{ buildGmFormatReminder }, { getCapabilityPackageInstallIssue }] = await Promise.all([
-    import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-  ]);
+  const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
 
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
@@ -658,7 +652,5 @@ try {
 
   console.info("game ruleset invented item regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }
