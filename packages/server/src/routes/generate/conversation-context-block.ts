@@ -129,7 +129,8 @@ export function buildConversationCurrentContextBlock(args: {
     ...(mentionLine ? [mentionLine] : []),
     ...(intentHint ? [`What prompted this message: ${intentHint}`] : []),
     ...scheduleLines,
-    `The current time and date: ${timeStr}, ${dayName} ${dateStr}.`,
+    // A text from a Roleplay is answered on the story's time, which this clock is not (#10980; story time is #10814).
+    ...(args.presenceBypass === "story" ? [] : [`The current time and date: ${timeStr}, ${dayName} ${dateStr}.`]),
   ];
 
   return wrapContent(contextLines.join("\n"), "Context", args.wrapFormat);

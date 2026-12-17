@@ -168,12 +168,11 @@ function parseScheduleBlockMinutes(block: ScheduleBlock): { start: number; end: 
   return { start: sh * 60 + sm, end: eh * 60 + em };
 }
 
-/**
- * Resolve the blocks immediately around a wall-clock instant. A range that
- * crosses midnight belongs to the named day on which it starts, so Monday
- * 02:00 can resolve Sunday's 23:00-07:00 block but not Monday's night block.
- */
-export function getAdjacentScheduleBlocks(schedule: WeekSchedule, now: Date = new Date()): AdjacentScheduleBlocks {
+/** Yesterday's, today's and tomorrow's blocks in minutes from today's midnight, sorted by start. */
+function scheduleBlocksAround(
+  schedule: WeekSchedule,
+  now: Date,
+): { candidates: Array<{ block: ScheduleBlock; start: number; end: number }>; currentMinutes: number } {
   const todayIndex = (now.getDay() + 6) % 7;
   const todayName = CONVERSATION_SCHEDULE_DAYS[todayIndex]!;
   const yesterdayName = CONVERSATION_SCHEDULE_DAYS[(todayIndex + 6) % 7]!;
@@ -196,6 +195,38 @@ export function getAdjacentScheduleBlocks(schedule: WeekSchedule, now: Date = ne
   addBlocks(schedule.days[todayName], 0);
   addBlocks(schedule.days[tomorrowName], 1);
   candidates.sort((a, b) => a.start - b.start);
+
+  return { candidates, currentMinutes };
+}
+
+/**
+ * When the schedule's current Offline stretch ends, as "HH:MM" on the schedule's wall clock: Get reply now's "back
+ * around" (#10980). Back-to-back Offline blocks are one stretch. Null when the schedule isn't Offline now, or stays
+ * Offline for a day or more.
+ */
+export function getScheduledOfflineEnd(schedule: WeekSchedule, now: Date = new Date()): string | null {
+  const { candidates, currentMinutes } = scheduleBlocksAround(schedule, now);
+  const current = candidates.find(({ start, end }) => start <= currentMinutes && currentMinutes < end);
+  if (current?.block.status !== "offline") return null;
+  let end = current.end;
+  for (;;) {
+    const next = candidates.find((candidate) => candidate.start === end && candidate.end > end);
+    if (next?.block.status !== "offline") break;
+    end = next.end;
+    if (end - currentMinutes >= 1440) return null;
+  }
+  if (end - currentMinutes >= 1440) return null;
+  const minutes = end % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Resolve the blocks immediately around a wall-clock instant. A range that
+ * crosses midnight belongs to the named day on which it starts, so Monday
+ * 02:00 can resolve Sunday's 23:00-07:00 block but not Monday's night block.
+ */
+export function getAdjacentScheduleBlocks(schedule: WeekSchedule, now: Date = new Date()): AdjacentScheduleBlocks {
+  const { candidates, currentMinutes } = scheduleBlocksAround(schedule, now);
 
   let previous: ScheduleBlock | null = null;
   let current: ScheduleBlock | null = null;

@@ -58,6 +58,8 @@ type ConversationPresenceChatsStore = {
     options?: { touchUpdatedAt?: boolean },
   ): Promise<unknown>;
   listMessages(chatId: string): Promise<any[]>;
+  /** Marks the user message offline characters left unanswered, for Get reply now (#10980). */
+  updateMessageExtra?(id: string, partial: Record<string, unknown>): Promise<unknown>;
   resolveConversationPresenceState(chatId: string): Promise<{
     schedules: Record<string, WeekSchedule>;
     statusOverrides: Record<string, ConversationStatusOverride>;
@@ -197,12 +199,16 @@ export async function resolveConversationPresenceRuntime(args: {
         ? "online"
         : character.status;
 
-  // Get reply now and texts from a Roleplay answer despite the schedule; a character inside a Scene still can't (#10980).
+  // Get reply now and texts from a Roleplay answer despite the schedule (#10980). A character inside a Scene still
+  // can't, and a text from a Roleplay overrides only the schedule: Offline set by hand still holds it back.
   const answersDespiteSchedule = !!args.presenceBypass;
+  const canAnswer = (character: ConversationPromptCharacterInfo) =>
+    answersDespiteSchedule
+      ? !sceneBusyCharIds.has(character.charId) &&
+        !(args.presenceBypass === "story" && character.manualStatus && character.status === "offline")
+      : effectiveStatus(character) !== "offline";
   if (!args.regenerateMessageId && !args.impersonate) {
-    respondingConvoCharInfo = respondingConvoCharInfo.filter((character) =>
-      answersDespiteSchedule ? !sceneBusyCharIds.has(character.charId) : effectiveStatus(character) !== "offline",
-    );
+    respondingConvoCharInfo = respondingConvoCharInfo.filter(canAnswer);
   }
   // A Grouped exchange opener (#10835): busy characters don't join a casual exchange, and the opener goes first.
   const groupExchangeOpenerId = args.groupExchangeOpenerId;
@@ -239,11 +245,29 @@ export async function resolveConversationPresenceRuntime(args: {
     const sceneNames = requestedResponders
       .filter((character) => sceneBusyCharIds.has(character.charId))
       .map((character) => character.displayName);
-    const offlineNames = requestedResponders
-      .filter((character) => !sceneBusyCharIds.has(character.charId))
-      .map((character) => character.displayName);
+    const offlineCharacters = requestedResponders.filter((character) => !sceneBusyCharIds.has(character.charId));
+    const offlineNames = offlineCharacters.map((character) => character.displayName);
     if (sceneNames.length) args.writeSse({ type: "offline", reason: "scene_busy", characters: sceneNames });
-    if (offlineNames.length) args.writeSse({ type: "offline", characters: offlineNames });
+    if (offlineNames.length) {
+      // The user's message stays unanswered: mark it, so the chat offers Get reply now under it until a reply comes,
+      // after a reload too (#10980). Saved before the event, so the client's refetch already sees it.
+      const unanswered = args.chatMessages.at(-1);
+      const characterIds = offlineCharacters.map((character) => character.charId);
+      const unansweredMessageId =
+        unanswered?.role === "user" && typeof unanswered.id === "string" && args.chats.updateMessageExtra
+          ? unanswered.id
+          : null;
+      if (unansweredMessageId) {
+        await args.chats
+          .updateMessageExtra?.(unansweredMessageId, { presenceUnanswered: characterIds })
+          ?.catch(() => {});
+      }
+      args.writeSse({
+        type: "offline",
+        characters: offlineNames,
+        ...(unansweredMessageId && { characterIds, unansweredMessageId }),
+      });
+    }
     // A user message nobody can answer: say so instead of ending the stream silently.
     if (convoCharInfo.length === 0 && args.chatMessages.at(-1)?.role === "user")
       args.writeSse({

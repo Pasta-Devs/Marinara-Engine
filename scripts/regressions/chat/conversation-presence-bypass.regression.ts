@@ -1,9 +1,10 @@
 // Answering despite the schedule (#10980), through the real generate route on a fresh database in a temporary folder:
 // - an offline character drops the reply and the user message is left unanswered, as before;
 // - Get reply now (`presenceBypass: "reply-now"`) answers anyway, and the prompt says they checked their phone;
-// - a text from a Roleplay (`presenceBypass: "story"`) answers anyway, and the prompt leaves out the real-time schedule
-//   and the status it sets, while a status set by hand stays;
-// - a character inside a running Scene still can't answer.
+// - a text from a Roleplay (`presenceBypass: "story"`) answers anyway, and the prompt leaves out the real-time schedule,
+//   the status it sets and the real clock; Offline set by hand still holds it back;
+// - a character inside a running Scene still can't answer;
+// - "back around" is the end of the schedule's current Offline stretch.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
@@ -21,7 +22,36 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
+const { characterDataSchema, getScheduledOfflineEnd } = await import("../../../packages/shared/dist/index.js");
+
+// ── Back around ────────────────────────────────────────────────────────────────
+const everyDay = (blocks: Array<{ time: string; activity: string; status: string }>) => ({
+  weekStart: "2026-11-16T00:00:00.000Z",
+  days: Object.fromEntries(
+    ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => [day, blocks]),
+  ),
+  inactivityThresholdMinutes: 0,
+  talkativeness: 50,
+});
+const night = everyDay([
+  { time: "22:00-07:00", activity: "sleeping", status: "offline" },
+  { time: "07:00-08:30", activity: "shower", status: "offline" },
+  { time: "08:30-17:00", activity: "work", status: "dnd" },
+]);
+const monday = (hours: number) => new Date(2026, 11, 14, hours, 0);
+assert.equal(getScheduledOfflineEnd(night, monday(23)), "08:30", "back-to-back Offline blocks are one stretch");
+assert.equal(getScheduledOfflineEnd(night, monday(3)), "08:30", "a night block from yesterday counts");
+assert.equal(getScheduledOfflineEnd(night, monday(12)), null, "not Offline now");
+assert.equal(
+  getScheduledOfflineEnd(everyDay([{ time: "01:00-03:00", activity: "nap", status: "offline" }]), monday(2)),
+  "03:00",
+  "a gap after the block is free time",
+);
+assert.equal(
+  getScheduledOfflineEnd(everyDay([{ time: "00:00-00:00", activity: "away", status: "offline" }]), monday(2)),
+  null,
+  "Offline around the clock has no end",
+);
 
 const requests: string[] = [];
 const provider = await startFakeProvider(async (_request, response, raw) => {
@@ -111,9 +141,13 @@ try {
   // ── Offline drops the reply ──────────────────────────────────────────────────
   const plain = await conversation(jubilee.id);
   const dropped = await turn(plain, { userMessage: "hey" });
-  assert.deepEqual(dropped.offline, [{ type: "offline", characters: ["Jubilee"] }]);
   assert.equal(dropped.prompt, null, "an offline character gets no model request");
   assert.equal(dropped.last?.role, "user", "the user message is left unanswered");
+  // It is marked, so the chat offers Get reply now under it after a reload too.
+  assert.deepEqual(dropped.offline, [
+    { type: "offline", characters: ["Jubilee"], characterIds: [jubilee.id], unansweredMessageId: dropped.last?.id },
+  ]);
+  assert.deepEqual(JSON.parse(String(dropped.last?.extra ?? "{}")).presenceUnanswered, [jubilee.id]);
 
   // ── Get reply now ────────────────────────────────────────────────────────────
   const replyNow = await turn(plain, { presenceBypass: "reply-now" });
@@ -136,13 +170,20 @@ try {
   assert.doesNotMatch(story.prompt, /sleeping/u, "the schedule's activity stays out");
   assert.doesNotMatch(story.prompt, /schedule today/u, "today's schedule stays out");
   assert.doesNotMatch(story.prompt, /checked your phone/u, "only Get reply now says they checked their phone");
+  assert.doesNotMatch(story.prompt, /The current time and date/u, "the real clock stays out of a story text");
   assert.equal(story.last?.role, "assistant");
 
-  // A status set by hand still counts on a text from a Roleplay.
-  const manual = await turn(await conversation(nadia.id), { userMessage: "You up?", presenceBypass: "story" });
-  assert(manual.prompt);
-  assert.match(manual.prompt, /Your current status: offline \(phone off\)\./u);
-  assert.doesNotMatch(manual.prompt, /schedule today/u);
+  // Offline set by hand still holds a text from a Roleplay back; Get reply now still answers.
+  const manualChat = await conversation(nadia.id);
+  const manual = await turn(manualChat, { userMessage: "You up?", presenceBypass: "story" });
+  assert.deepEqual(
+    manual.offline.map((event) => event.characters),
+    [["Nadia"]],
+  );
+  assert.equal(manual.prompt, null, "a text from a Roleplay overrides the schedule, not a status set by hand");
+  const manualReplyNow = await turn(manualChat, { presenceBypass: "reply-now" });
+  assert(manualReplyNow.prompt);
+  assert.match(manualReplyNow.prompt, /You were offline \(phone off\), but you checked your phone anyway/u);
 
   // ── A Scene still blocks ─────────────────────────────────────────────────────
   const origin = await conversation(jubilee.id);
