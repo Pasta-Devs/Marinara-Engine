@@ -17,9 +17,9 @@ import {
 import {
   limitAutomaticBackupOmissionHistory,
   withAutomaticBackupLifecycleLock,
-  writeAutomaticBackup,
 } from "../../../packages/server/src/services/backup/automatic-backups.js";
-import { assertBackupFits } from "../../../packages/server/src/services/backup/backups-folder.js";
+import { writeAutomaticBackup } from "../../../packages/server/src/platform/backup/automatic-backup-write.js";
+import { assertBackupFits } from "../../../packages/server/src/platform/backup/backups-folder.js";
 import {
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
@@ -35,7 +35,7 @@ import {
   normalizeAutomaticBackupRetentionCount,
   parseAutomaticBackupRetentionCount,
   pruneAutomaticBackupFiles,
-} from "../../../packages/server/src/services/backup/automatic-backup-retention.js";
+} from "../../../packages/server/src/platform/backup/automatic-backup-retention.js";
 
 assert.equal(parseAutomaticBackupRetentionCount(1), 1);
 assert.equal(parseAutomaticBackupRetentionCount(9_999), 9_999);

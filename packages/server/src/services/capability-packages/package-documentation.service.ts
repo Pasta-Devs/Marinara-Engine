@@ -1,6 +1,4 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
 import { z } from "zod";
 import {
   capabilityDocumentationSchema,
@@ -10,7 +8,11 @@ import {
   type PackageDocumentationReference,
   utf8ByteLength,
 } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import {
+  pruneDocumentationCache,
+  readDocumentationCacheFile,
+  writeDocumentationCacheFile,
+} from "../../platform/package-documentation-cache.js";
 import { safeFetch } from "../../utils/security.js";
 import {
   listMarkdownHeadings,
@@ -52,9 +54,9 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
 
   async function readCache(key: string, context: PackageDocumentationContext, guideId: string) {
     try {
-      const path = join(deps.cacheRoot, `${sha256Hex(key)}.json`);
-      if ((await lstat(path)).size > MAX_CACHE_BYTES) return null;
-      const cached = cacheSchema.parse(JSON.parse(await readFile(path, "utf8")));
+      const text = await readDocumentationCacheFile(deps.cacheRoot, `${sha256Hex(key)}.json`, MAX_CACHE_BYTES);
+      if (text === null) return null;
+      const cached = cacheSchema.parse(JSON.parse(text));
       const age = now() - Date.parse(cached.value.retrievedAt);
       if (
         cached.key !== key ||
@@ -76,25 +78,17 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
   async function saveCache(key: string, context: PackageDocumentationContext, value: PackageDocumentationRead) {
     try {
       const validated = cachedReadSchema.parse(value);
-      await mkdir(deps.cacheRoot, { recursive: true });
-      await writeFileAtomic(
-        join(deps.cacheRoot, `${sha256Hex(key)}.json`),
+      await writeDocumentationCacheFile(
+        deps.cacheRoot,
+        `${sha256Hex(key)}.json`,
         JSON.stringify({
           key,
           sourceIdentity: context.documentationUrl ?? "",
           sha256: sha256Hex(validated.content),
           value: validated,
         }),
-        { mode: 0o600 },
       );
-      const files = (await readdir(deps.cacheRoot)).filter((name) => /^[a-f0-9]{64}\.json$/u.test(name));
-      if (files.length > CACHE_FILES) {
-        const ages = await Promise.all(
-          files.map(async (name) => ({ name, time: (await lstat(join(deps.cacheRoot, name))).mtimeMs })),
-        );
-        ages.sort((a, b) => b.time - a.time);
-        await Promise.all(ages.slice(CACHE_FILES).map(({ name }) => rm(join(deps.cacheRoot, name), { force: true })));
-      }
+      await pruneDocumentationCache(deps.cacheRoot, CACHE_FILES);
     } catch {
       /* Optional help remains readable when the cache cannot be written. */
     }

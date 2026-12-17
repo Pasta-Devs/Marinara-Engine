@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { chmod, readdir, statfs } from "node:fs/promises";
 import { join } from "node:path";
-import { dataPath } from "../../platform/data-layout.js";
+import { dataPath } from "../data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { automaticBackupFreeSpaceError } from "./automatic-backup-retention.js";

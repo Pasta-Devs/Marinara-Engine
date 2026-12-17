@@ -1,13 +1,6 @@
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { Transform } from "node:stream";
-import { join } from "node:path";
-import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, writeFile, stat, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { pipeline } from "node:stream/promises";
-import { randomBytes } from "node:crypto";
-import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../db/file-backed-store.js";
+import { FILE_BACKED_TABLES } from "../db/file-backed-store.js";
 import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../db/persona-card-migration.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../db/legacy-persona-tables.js";
@@ -24,6 +17,7 @@ import { createAppSettingsStorage } from "../services/storage/app-settings.stora
 import { linkConnectionAccounts } from "../services/storage/connection-accounts.storage.js";
 import { loadFeatureSettings } from "../services/features/feature-settings.js";
 import {
+  bytesToBase64Url,
   canReparentFolder,
   isStockMarinaraUniversalPreset,
   type ExportEnvelope,
@@ -31,7 +25,7 @@ import {
 } from "@marinara-engine/shared";
 import { writeFileAtomic } from "../utils/atomic-write.js";
 import { getDataDir } from "../utils/data-dir.js";
-import { DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
+import { dataPath } from "../platform/data-layout.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -56,18 +50,27 @@ import {
   automaticBackupExists,
   parseAutomaticBackupRetentionCount,
   pruneAutomaticBackupFiles,
-} from "../services/backup/automatic-backup-retention.js";
+} from "../platform/backup/automatic-backup-retention.js";
 import {
   createAutomaticBackupService,
   normalizeAutomaticBackupSettings,
   withAutomaticBackupLifecycleLock,
 } from "../services/backup/automatic-backups.js";
+import { getBackupErrorMessage, getBackupsRoot, hardenPrivateBackupTree } from "../platform/backup/backups-folder.js";
 import {
-  getBackupErrorMessage,
-  getBackupsRoot,
-  hardenPrivateBackupTree,
-  PRIVATE_DIRECTORY_MODE,
-} from "../services/backup/backups-folder.js";
+  archiveFileSize,
+  createAvatarsFolder,
+  createBackupFolder,
+  createTemporaryArchivePath,
+  limitUploadBody,
+  listBackupFolders,
+  openArchiveFile,
+  removeAvatarFile,
+  removeBackupFolder,
+  removeTemporaryFolder,
+  saveUploadedArchive,
+  writeAvatarFile,
+} from "../platform/backup/backup-route-files.js";
 import {
   buildCompatibleProfileZip,
   buildProfileExportEnvelope,
@@ -76,16 +79,20 @@ import {
   isJsonStringSizeError,
 } from "../services/backup/profile-export.js";
 import {
-  listPreImportBackups,
   onlyRowsAndFilesWritten,
   parseUndoRecord,
   readUndoRecord,
   removeAllPreImportBackups,
-  removePreImportBackup,
   withoutWhatAlreadyExists,
-  writePreImportBackup,
   type ProfileImportWrites,
 } from "../services/backup/safety-copies.js";
+import {
+  listPreImportBackups,
+  preImportBackupPath,
+  preImportBackupSavedAt,
+  removePreImportBackup,
+  writePreImportBackup,
+} from "../platform/backup/safety-copy-files.js";
 import { notFound } from "../utils/not-found.js";
 import {
   buildProfileUpdateSet,
@@ -104,27 +111,25 @@ import {
   withProfileLocalDestinations,
   type ProfileApiConnectionImportPlan,
 } from "../services/backup/profile-rows.js";
-import { PRIVATE_FILE_MODE, ProfileArchiveTooLargeError } from "../services/backup/stored-zip.js";
+import { ProfileArchiveTooLargeError } from "../platform/backup/stored-zip.js";
 import {
   addProfileImportWarning,
-  BACKUP_DIRS,
-  buildBackupRestoreNotes,
-  copyPersistedEncryptionKey,
   getProfileAssetManifestSize,
   isProfileStorageSnapshot,
   normalizeProfileAssetPath,
   PROFILE_IMPORT_BODY_LIMIT_BYTES,
   ProfileJsonTooLargeError,
-  readProfileImportArchive,
-  resolveBackupDir,
-  writeFullBackupArchive,
-  writeNativeProfileZip,
   type ProfileAssetReader,
   type ProfileImportInput,
   type ProfileImportWarning,
   type ProfileInlineJsonBudget,
   type ProfileStorageSnapshot,
-} from "../services/backup/profile-archive.js";
+} from "../services/backup/profile-archive-rules.js";
+import {
+  readProfileImportArchive,
+  writeFullBackupArchive,
+  writeNativeProfileZip,
+} from "../platform/backup/profile-archive.js";
 
 // Moved to services/backup; kept here for the callers that import them from this file.
 export {
@@ -132,15 +137,15 @@ export {
   quarantineProfileConnectionAccountRow,
   sanitizeProfileTableRows,
 } from "../services/backup/profile-rows.js";
+export { buildBackupRestoreNotes } from "../services/backup/profile-archive-rules.js";
 export {
-  buildBackupRestoreNotes,
   collectBackupDirectorySourcesForRegression,
   inspectStoredBackupArchiveForRegression,
   isPermittedLargeStoredBackupEntry,
   readStoredBackupAssetForRegression,
   readStoredBackupImportForRegression,
   writeStoredBackupArchiveForRegression,
-} from "../services/backup/profile-archive.js";
+} from "../platform/backup/profile-archive.js";
 
 const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
 /**
@@ -784,7 +789,7 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
-    void rm(dirPath, { recursive: true, force: true }).catch((err) => {
+    void removeTemporaryFolder(dirPath).catch((err) => {
       logger.warn(err, "[backup] Failed to remove temporary profile ZIP");
     });
   };
@@ -793,19 +798,21 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
 }
 
 async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyReply) {
-  const tempDir = await mkdtemp(join(tmpdir(), "marinara-profile-export-"));
-  const archivePath = join(tempDir, "marinara-profile.zip");
+  const { dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
+    "marinara-profile-export-",
+    "marinara-profile.zip",
+  );
   try {
     await writeNativeProfileZip(app.db, archivePath);
-    const archiveStat = await stat(archivePath);
+    const archiveSize = await archiveFileSize(archivePath);
     cleanupTempDirAfterReply(reply, tempDir);
     return reply
       .header("Content-Disposition", `attachment; filename="marinara-profile.zip"`)
       .header("Content-Type", "application/zip")
-      .header("Content-Length", archiveStat.size.toString())
-      .send(createReadStream(archivePath));
+      .header("Content-Length", archiveSize.toString())
+      .send(openArchiveFile(archivePath));
   } catch (err) {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    await removeTemporaryFolder(tempDir).catch(() => {});
     throw err;
   }
 }
@@ -879,8 +886,10 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
     return { envelope };
   }
 
-  const uploadDir = await mkdtemp(join(tmpdir(), "marinara-profile-import-"));
-  const archivePath = join(uploadDir, "profile.zip");
+  const { dir: uploadDir, path: archivePath } = await createTemporaryArchivePath(
+    "marinara-profile-import-",
+    "profile.zip",
+  );
   try {
     // Full backups can exceed the profile export limit; stream them to disk before validating their contents.
     let receivedFile = false;
@@ -891,16 +900,16 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
       if (receivedFile) throw new ProfileImportRequestError("Only one profile archive is allowed.");
       receivedFile = true;
       const fileStream = part.file as typeof part.file & { truncated?: boolean };
-      await pipeline(fileStream, createWriteStream(archivePath));
+      await saveUploadedArchive(fileStream, archivePath);
       if (fileStream.truncated) throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
     if (!receivedFile) throw new ProfileImportRequestError("No profile archive uploaded.");
     return {
       ...(await readProfileImportArchive(archivePath)),
-      cleanup: () => rm(uploadDir, { recursive: true, force: true }),
+      cleanup: () => removeTemporaryFolder(uploadDir),
     };
   } catch (err) {
-    await rm(uploadDir, { recursive: true, force: true }).catch(() => {});
+    await removeTemporaryFolder(uploadDir).catch(() => {});
     if ((err as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") {
       throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
@@ -962,7 +971,7 @@ export async function backupRoutes(app: FastifyInstance) {
     const job = backupDownloadJobs.get(jobId);
     if (job?.status === "preparing") return;
     backupDownloadJobs.delete(jobId);
-    if (job) await rm(job.tempDir, { recursive: true, force: true }).catch(() => {});
+    if (job) await removeTemporaryFolder(job.tempDir).catch(() => {});
   };
   const backupDownloadCleanupTimer = setInterval(
     () => {
@@ -1066,33 +1075,9 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup creation" })) return;
     try {
       await flushDB();
-      const dataDir = getDataDir();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
       const backupName = `marinara-backup-${timestamp}`;
-      const backupsRoot = dataPath(dataDir, "backups");
-      const backupDir = join(backupsRoot, backupName);
-
-      await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-      await writeNativeProfileZip(app.db, join(backupDir, "marinara-profile.zip"), true);
-      await writeFile(join(backupDir, "RESTORE.txt"), buildBackupRestoreNotes(), {
-        encoding: "utf8",
-        mode: PRIVATE_FILE_MODE,
-      });
-
-      await copyPersistedEncryptionKey(dataDir, backupDir);
-
-      // Copy data directories.
-      for (const dirName of BACKUP_DIRS) {
-        const src = resolveBackupDir(dataDir, dirName);
-        if (existsSync(src)) {
-          // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-          // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-          const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
-          await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
-        }
-      }
-
-      await hardenPrivateBackupTree(backupDir);
+      await createBackupFolder(app.db, backupName);
 
       return reply.send({
         success: true,
@@ -1112,19 +1097,20 @@ export async function backupRoutes(app: FastifyInstance) {
     try {
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
       const backupName = `marinara-backup-${timestamp}`;
-      tempDir = await mkdtemp(join(tmpdir(), "marinara-backup-download-"));
-      const archivePath = join(tempDir, `${backupName}.zip`);
+      const temporaryArchive = await createTemporaryArchivePath("marinara-backup-download-", `${backupName}.zip`);
+      tempDir = temporaryArchive.dir;
+      const archivePath = temporaryArchive.path;
       const { omittedEntries } = await writeFullBackupArchive(app.db, archivePath, backupName, tempDir);
-      const archiveStat = await stat(archivePath);
+      const archiveSize = await archiveFileSize(archivePath);
       cleanupTempDirAfterReply(reply, tempDir);
       return reply
         .header("Content-Type", "application/zip")
         .header("Content-Disposition", `attachment; filename="${backupName}.zip"`)
-        .header("Content-Length", archiveStat.size.toString())
+        .header("Content-Length", archiveSize.toString())
         .header("X-Marinara-Backup-Omitted-Count", omittedEntries.length.toString())
-        .send(createReadStream(archivePath));
+        .send(openArchiveFile(archivePath));
     } catch (err) {
-      if (tempDir) await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+      if (tempDir) await removeTemporaryFolder(tempDir).catch(() => {});
       return sendBackupRouteError(reply, err, "Backup download");
     }
   });
@@ -1146,30 +1132,33 @@ export async function backupRoutes(app: FastifyInstance) {
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
     const backupName = `marinara-backup-${timestamp}`;
     let tempDir: string;
+    let archivePath: string;
     try {
-      tempDir = await mkdtemp(join(tmpdir(), "marinara-backup-download-"));
+      ({ dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
+        "marinara-backup-download-",
+        `${backupName}.zip`,
+      ));
     } catch (error) {
       activeBackupDownloadJobId = null;
       throw error;
     }
-    const archivePath = join(tempDir, `${backupName}.zip`);
     const job: BackupDownloadJob = {
       status: "preparing",
       backupName,
       tempDir,
       archivePath,
       createdAt: Date.now(),
-      downloadToken: randomBytes(32).toString("base64url"),
+      downloadToken: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32))),
     };
     backupDownloadJobs.set(jobId, job);
 
     job.workPromise = (async () => {
       try {
         const { omittedEntries } = await writeFullBackupArchive(app.db, archivePath, backupName, tempDir);
-        const archiveStat = await stat(archivePath);
+        const archiveSize = await archiveFileSize(archivePath);
         job.status = "ready";
         job.completedAt = Date.now();
-        job.size = archiveStat.size;
+        job.size = archiveSize;
         job.omittedCount = omittedEntries.length;
       } catch (error) {
         job.status = "failed";
@@ -1229,27 +1218,12 @@ export async function backupRoutes(app: FastifyInstance) {
         .header("Content-Disposition", `attachment; filename="${job.backupName}.zip"`)
         .header("Content-Length", job.size.toString())
         .header("X-Marinara-Backup-Omitted-Count", String(job.omittedCount ?? 0))
-        .send(createReadStream(job.archivePath));
+        .send(openArchiveFile(job.archivePath));
     },
   );
 
   // List existing backups
-  app.get("/", async () => {
-    const backupsRoot = getBackupsRoot();
-    if (!existsSync(backupsRoot)) return [];
-
-    return readdirSync(backupsRoot)
-      .filter((name) => {
-        const p = join(backupsRoot, name);
-        return statSync(p).isDirectory() && name.startsWith("marinara-backup-");
-      })
-      .map((name) => {
-        const p = join(backupsRoot, name);
-        const st = statSync(p);
-        return { name, createdAt: st.birthtime.toISOString() };
-      })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  });
+  app.get("/", async () => listBackupFolders());
 
   // Delete a backup
   app.delete<{ Params: { name: string } }>("/:name", async (req, reply) => {
@@ -1259,16 +1233,9 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!/^marinara-backup-[\w-]+$/.test(name)) {
       return reply.status(400).send({ error: "Invalid backup name" });
     }
-    const backupsRoot = getBackupsRoot();
-    const backupDir = join(backupsRoot, name);
-
-    if (!existsSync(backupDir)) {
+    if (!(await removeBackupFolder(name))) {
       return notFound(reply, "Backup not found");
     }
-
-    // Remove recursively
-    const { rm } = await import("node:fs/promises");
-    await rm(backupDir, { recursive: true, force: true });
 
     return { success: true };
   });
@@ -1338,7 +1305,7 @@ export async function backupRoutes(app: FastifyInstance) {
         });
       }
       try {
-        importInput = await readProfileImportArchive(join(getBackupsRoot(), undoRecord.copy));
+        importInput = await readProfileImportArchive(preImportBackupPath(undoRecord.copy));
         const safetyData = importInput.envelope?.data as Record<string, unknown> | undefined;
         if (!safetyData || !isProfileStorageSnapshot(safetyData.fileStorage)) {
           throw new ProfileImportRequestError("The safety copy from before the last import could not be read.");
@@ -1566,7 +1533,7 @@ export async function backupRoutes(app: FastifyInstance) {
               if (c.avatarBase64 && result?.avatarPath) {
                 const dataDir = getDataDir();
                 const avatarDir = dataPath(dataDir, "avatars");
-                await mkdir(avatarDir, { recursive: true });
+                await createAvatarsFolder(avatarDir);
                 // The name comes from the backup, so it may replace an avatar already on this install.
                 const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
                 if (avatarFile) {
@@ -1637,17 +1604,17 @@ export async function backupRoutes(app: FastifyInstance) {
                 try {
                   const dataDir = getDataDir();
                   const avatarDir = dataPath(dataDir, "avatars");
-                  await mkdir(avatarDir, { recursive: true });
+                  await createAvatarsFolder(avatarDir);
                   const avatarName = `persona-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
                   const avatarPath = `avatars/${avatarName}`;
                   avatarFile = resolveInside(avatarDir, avatarName);
-                  await writeFile(avatarFile, Buffer.from(p.avatarBase64, "base64"));
+                  await writeAvatarFile(avatarFile, Buffer.from(p.avatarBase64, "base64"));
                   const updated = await chars.updatePersona(created.id, { avatarPath }, { skipVersionSnapshot: true });
                   if (!updated) throw new Error("Imported Persona disappeared before its avatar could be attached");
                 } catch (err) {
                   if (avatarFile) {
                     try {
-                      await rm(avatarFile, { force: true });
+                      await removeAvatarFile(avatarFile);
                     } catch (cleanupErr) {
                       logger.warn(cleanupErr, "[backup] Failed to remove unattached legacy Persona avatar");
                     }
@@ -1993,36 +1960,7 @@ export async function backupRoutes(app: FastifyInstance) {
   ) => {
     const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
     if (contentType.includes("multipart/form-data")) return payload;
-    let received = 0;
-    const limiter = new Transform({
-      transform(chunk, _encoding, callback) {
-        received += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
-        if (received > PROFILE_IMPORT_BODY_LIMIT_BYTES) {
-          const error = new Error("Profile import JSON exceeds the upload limit.") as Error & { statusCode: number };
-          error.statusCode = 413;
-          callback(error);
-          return;
-        }
-        callback(null, chunk);
-      },
-    });
-    const receivedEncodedLength = Number(
-      (payload as NodeJS.ReadableStream & { receivedEncodedLength?: number }).receivedEncodedLength,
-    );
-    Object.defineProperty(limiter, "receivedEncodedLength", {
-      configurable: true,
-      get: () => {
-        const currentLength = Number(
-          (payload as NodeJS.ReadableStream & { receivedEncodedLength?: number }).receivedEncodedLength,
-        );
-        return Number.isFinite(currentLength) ? currentLength : receivedEncodedLength;
-      },
-    });
-    void pipeline(payload, limiter).catch(() => {
-      (payload as NodeJS.ReadableStream & { destroy: () => void }).destroy();
-      limiter.destroy();
-    });
-    return limiter;
+    return limitUploadBody(payload, PROFILE_IMPORT_BODY_LIMIT_BYTES, "Profile import JSON exceeds the upload limit.");
   };
   app.post(
     "/import-profile",
@@ -2039,9 +1977,9 @@ export async function backupRoutes(app: FastifyInstance) {
   app.get("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
     const newest = (await listPreImportBackups()).at(-1);
-    const safetyCopy = newest ? await stat(join(getBackupsRoot(), newest)).catch(() => null) : null;
-    if (!safetyCopy) return { available: false };
-    return { available: Boolean(await readUndoRecord(app.db)), savedAt: safetyCopy.mtime.toISOString() };
+    const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
+    if (!savedAt) return { available: false };
+    return { available: Boolean(await readUndoRecord(app.db)), savedAt: savedAt.toISOString() };
   });
   app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
     handleProfileImport(req, reply, true),

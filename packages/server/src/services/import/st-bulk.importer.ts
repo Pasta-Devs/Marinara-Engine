@@ -1,6 +1,4 @@
-import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "node:fs/promises";
 import { join, extname, basename, relative, resolve, sep } from "node:path";
-import { existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { extractCharaFromPng } from "../../utils/png-chunks.js";
@@ -26,6 +24,21 @@ import { characters as charactersTable, chats as chatsTable } from "../../db/sch
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import {
+  copyFileTo,
+  createFolder,
+  fileTimes,
+  listFiles,
+  listFilesRecursive,
+  pathExists,
+  readChatFile,
+  readFileBytes,
+  readFirstLine,
+  readFolderEntries,
+  readTextFile,
+  removeFile,
+  resolveSTDataDir,
+} from "../../platform/import-files.js";
 import { logger } from "../../lib/logger.js";
 import { getFileTimestampOverrides, parseTrustedTimestamp } from "./import-timestamps.js";
 import { bytesToBase64, normalizeTextForMatch } from "@marinara-engine/shared";
@@ -41,57 +54,6 @@ const IMPORT_RESIDENT_CHATS = 16;
 const BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
 // Helpers
-
-/** Try multiple possible ST data folder layouts */
-function resolveSTDataDir(rootPath: string): string | null {
-  // 1. Check data/default-user (most common)
-  const defaultUser = join(rootPath, "data", "default-user");
-  if (existsSync(join(defaultUser, "characters"))) return defaultUser;
-
-  // 2. Check ALL user profile folders under data/ (ST allows custom profile names)
-  const dataParent = join(rootPath, "data");
-  if (existsSync(dataParent)) {
-    try {
-      const entries = readdirSync(dataParent, { withFileTypes: true });
-      for (const e of entries) {
-        if (!e.isDirectory()) continue;
-        const candidate = join(dataParent, e.name);
-        if (existsSync(join(candidate, "characters"))) return candidate;
-      }
-    } catch {
-      // skip if unreadable
-    }
-  }
-
-  // 3. Legacy / alternative layouts
-  if (existsSync(join(rootPath, "public", "characters"))) return join(rootPath, "public");
-  if (existsSync(join(rootPath, "characters"))) return rootPath;
-
-  return null;
-}
-
-async function listFiles(dir: string, ext?: string): Promise<string[]> {
-  if (!existsSync(dir)) return [];
-  const entries = await readdir(dir, { withFileTypes: true });
-  return entries
-    .filter((e) => e.isFile() && (!ext || extname(e.name).toLowerCase() === ext))
-    .map((e) => join(dir, e.name));
-}
-
-async function listFilesRecursive(dir: string, ext?: string): Promise<string[]> {
-  if (!existsSync(dir)) return [];
-  const results: string[] = [];
-  const entries = await readdir(dir, { withFileTypes: true });
-  for (const e of entries) {
-    const full = join(dir, e.name);
-    if (e.isDirectory()) {
-      results.push(...(await listFilesRecursive(full, ext)));
-    } else if (!ext || extname(e.name).toLowerCase() === ext) {
-      results.push(full);
-    }
-  }
-  return results;
-}
 
 function makeScanItemId(category: string, dataDir: string, filePath: string) {
   return `${category}:${relative(dataDir, filePath).replace(/\\/g, "/")}`;
@@ -167,7 +129,7 @@ export interface STNotBroughtOver {
 
 export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> {
   // Validate
-  if (!existsSync(rootPath)) {
+  if (!pathExists(rootPath)) {
     return {
       success: false,
       error: "Folder does not exist",
@@ -207,8 +169,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
 
   // 1. Characters — JSON and PNG files in characters/
   const charDir = join(dataDir, "characters");
-  if (existsSync(charDir)) {
-    const entries = await readdir(charDir, { withFileTypes: true });
+  if (pathExists(charDir)) {
+    const entries = await readFolderEntries(charDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
       const ext = extname(e.name).toLowerCase();
@@ -216,9 +178,9 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
 
       if (ext === ".json") {
         try {
-          const raw = JSON.parse(await readFile(fullPath, "utf-8"));
+          const raw = JSON.parse(await readTextFile(fullPath));
           const name = raw?.data?.name ?? raw?.char_name ?? raw?.name ?? basename(e.name, ".json");
-          const fileInfo = await stat(fullPath);
+          const fileInfo = await fileTimes(fullPath);
           characters.push({
             id: makeScanItemId("characters", dataDir, fullPath),
             path: fullPath,
@@ -231,12 +193,12 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         }
       } else if (ext === ".png") {
         try {
-          const buf = await readFile(fullPath);
+          const buf = await readFileBytes(fullPath);
           const card = extractCharaFromPng(buf);
           if (card) {
             const d = card.data as Record<string, unknown> | undefined;
             const name = d?.name ?? card.char_name ?? card.name ?? basename(e.name, ".png");
-            const fileInfo = await stat(fullPath);
+            const fileInfo = await fileTimes(fullPath);
             characters.push({
               id: makeScanItemId("characters", dataDir, fullPath),
               path: fullPath,
@@ -254,7 +216,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
 
   // 2. Chats — JSONL files in chats/<character_name>/ subfolders
   const chatsDir = join(dataDir, "chats");
-  if (existsSync(chatsDir)) {
+  if (pathExists(chatsDir)) {
     const jsonlFiles = await listFilesRecursive(chatsDir, ".jsonl");
     for (const f of jsonlFiles) {
       try {
@@ -265,7 +227,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
           const fileBaseName = basename(f, ".jsonl");
           const folderName = basename(join(f, ".."));
           const charName = isPlaceholderChatName(header.character_name) ? folderName : String(header.character_name);
-          const fileInfo = await stat(f);
+          const fileInfo = await fileTimes(f);
           chats.push({
             id: makeScanItemId("chats", dataDir, f),
             path: f,
@@ -289,9 +251,9 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
     const files = await listFiles(presetDir, ".json");
     for (const f of files) {
       try {
-        const raw = JSON.parse(await readFile(f, "utf-8"));
+        const raw = JSON.parse(await readTextFile(f));
         const name = raw.name ?? basename(f, ".json");
-        const fileInfo = await stat(f);
+        const fileInfo = await fileTimes(f);
         presets.push({
           id: makeScanItemId("presets", dataDir, f),
           path: f,
@@ -308,13 +270,13 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
 
   // 4. Lorebooks / World Info — JSON files in worlds/
   const worldsDir = join(dataDir, "worlds");
-  if (existsSync(worldsDir)) {
+  if (pathExists(worldsDir)) {
     const files = await listFiles(worldsDir, ".json");
     for (const f of files) {
       try {
-        const raw = JSON.parse(await readFile(f, "utf-8"));
+        const raw = JSON.parse(await readTextFile(f));
         const name = raw.name ?? basename(f, ".json");
-        const fileInfo = await stat(f);
+        const fileInfo = await fileTimes(f);
         lorebooks.push({
           id: makeScanItemId("lorebooks", dataDir, f),
           path: f,
@@ -330,14 +292,14 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   // 5. Backgrounds — image files in backgrounds/
   for (const folder of ["backgrounds", "Backgrounds"]) {
     const bgDir = join(dataDir, folder);
-    if (!existsSync(bgDir)) continue;
-    const entries = await readdir(bgDir, { withFileTypes: true });
+    if (!pathExists(bgDir)) continue;
+    const entries = await readFolderEntries(bgDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
       const ext = extname(e.name).toLowerCase();
       if (BG_EXTS.has(ext)) {
         const fullPath = join(bgDir, e.name);
-        const fileInfo = await stat(fullPath);
+        const fileInfo = await fileTimes(fullPath);
         backgrounds.push({
           id: makeScanItemId("backgrounds", dataDir, fullPath),
           path: fullPath,
@@ -352,14 +314,14 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   // 6. Group chats — groups/ (metadata) + group chats/ (JSONL files)
   const groupsDir = join(dataDir, "groups");
   const groupChatsDir = join(dataDir, "group chats");
-  if (existsSync(groupsDir)) {
+  if (pathExists(groupsDir)) {
     // SillyTavern stores group chats as flat `<chatId>.jsonl` files and
     // associates them through each group's `chats` array.
     const groupMetaMap = new Map<string, { name: string; members: string[]; activationStrategy: number | null }>();
     const groupFiles = await listFiles(groupsDir, ".json");
     for (const f of groupFiles) {
       try {
-        const raw = JSON.parse(await readFile(f, "utf-8"));
+        const raw = JSON.parse(await readTextFile(f));
         const gId = raw.id ?? basename(f, extname(f));
         const gName = raw.name ?? "Unnamed Group";
         // Members can be an array of filenames (e.g. "char.png") or character names
@@ -383,8 +345,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
     }
 
     // Scan group chat JSONL files
-    if (existsSync(groupChatsDir)) {
-      const gcEntries = await readdir(groupChatsDir, { withFileTypes: true });
+    if (pathExists(groupChatsDir)) {
+      const gcEntries = await readFolderEntries(groupChatsDir);
       for (const e of gcEntries) {
         if (e.isFile() && extname(e.name).toLowerCase() === ".jsonl") {
           const meta = groupMetaMap.get(basename(e.name, extname(e.name)));
@@ -409,7 +371,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         const gcFolder = join(groupChatsDir, groupId);
         const jsonlFiles = await listFiles(gcFolder, ".jsonl");
         for (const f of jsonlFiles) {
-          const fileInfo = await stat(f);
+          const fileInfo = await fileTimes(f);
           groupChats.push({
             id: makeScanItemId("groupChats", dataDir, f),
             path: f,
@@ -431,14 +393,14 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   let stPersonaDescs: Record<string, { description?: string } | string> = {};
   const regexScripts: NonNullable<STBulkScanResult["regexScripts"]> = [];
   const settingsPath = join(dataDir, "settings.json");
-  if (existsSync(settingsPath)) {
+  if (pathExists(settingsPath)) {
     try {
-      const settings = JSON.parse(await readFile(settingsPath, "utf-8"));
+      const settings = JSON.parse(await readTextFile(settingsPath));
       stPersonaNames = settings?.power_user?.personas ?? {};
       stPersonaDescs = settings?.power_user?.persona_descriptions ?? {};
       // 8. Global regex scripts (SillyTavern's Regex extension, "Global scripts").
       const globalRegex = readSettingsRegexScripts(settings);
-      const modifiedAt = parseTrustedTimestamp((await stat(settingsPath)).mtime);
+      const modifiedAt = parseTrustedTimestamp((await fileTimes(settingsPath)).mtime);
       for (const [index, script] of globalRegex.entries()) {
         if (!script || typeof script !== "object") continue;
         const name = (script as Record<string, unknown>).scriptName;
@@ -462,8 +424,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   const PERSONA_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
   for (const folder of ["User Avatars", "user avatars"]) {
     const avatarDir = join(dataDir, folder);
-    if (!existsSync(avatarDir)) continue;
-    const entries = await readdir(avatarDir, { withFileTypes: true });
+    if (!pathExists(avatarDir)) continue;
+    const entries = await readFolderEntries(avatarDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
       const ext = extname(e.name).toLowerCase();
@@ -475,7 +437,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         const descEntry = stPersonaDescs[e.name];
         const description = typeof descEntry === "string" ? descEntry : (descEntry?.description ?? "");
         const fullPath = join(avatarDir, e.name);
-        const fileInfo = await stat(fullPath);
+        const fileInfo = await fileTimes(fullPath);
         personas.push({
           id: makeScanItemId("personas", dataDir, fullPath),
           path: fullPath,
@@ -495,7 +457,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
     for (const folder of folders) {
       // Stays inside the SillyTavern data folder (the names are fixed; the check keeps it that way).
       const dir = resolve(root, folder);
-      if (!dir.startsWith(root + sep) || !existsSync(dir)) continue;
+      if (!dir.startsWith(root + sep) || !pathExists(dir)) continue;
       // Only counted for the report: a folder that can't be read must not stop the import of what can.
       try {
         return (await listFiles(dir, ".json")).length;
@@ -716,57 +678,6 @@ async function existingImportSignatures(db: DB) {
   return { characters, chats };
 }
 
-/** The longest chat header line read while scanning (a header holds the chat's metadata, never its messages). */
-const MAX_CHAT_HEADER_BYTES = 8 * 1024 * 1024;
-/**
- * The largest chat file imported. A chat is read whole to import it, and one far past this would take the server
- * down with it (Node's heap and string limits) instead of failing on its own.
- */
-export const MAX_ST_CHAT_FILE_BYTES = 256 * 1024 * 1024;
-
-/**
- * The first line of a text file inside `root`, read in chunks; "" when the file is empty, its first line is too long,
- * the path leads outside `root`, or the file is a link (it could point anywhere; folder links are never walked into).
- */
-async function readFirstLine(root: string, path: string): Promise<string> {
-  const base = resolve(root);
-  const file = resolve(path);
-  if (!file.startsWith(base + sep)) return "";
-  if ((await lstat(file)).isSymbolicLink()) return "";
-  const handle = await open(file, "r");
-  try {
-    const chunks: Buffer[] = [];
-    let total = 0;
-    const chunk = Buffer.alloc(64 * 1024);
-    while (total < MAX_CHAT_HEADER_BYTES) {
-      const { bytesRead } = await handle.read(chunk, 0, chunk.length, total);
-      if (bytesRead === 0) break;
-      const piece = chunk.subarray(0, bytesRead);
-      const newline = piece.indexOf(0x0a);
-      if (newline >= 0) {
-        chunks.push(Buffer.from(piece.subarray(0, newline)));
-        return Buffer.concat(chunks).toString("utf-8").replace(/\r$/u, "");
-      }
-      chunks.push(Buffer.from(piece));
-      total += bytesRead;
-    }
-    // A file with one line and no newline is all header; one past the limit is not a chat this can list.
-    return total < MAX_CHAT_HEADER_BYTES ? Buffer.concat(chunks).toString("utf-8").replace(/\r$/u, "") : "";
-  } finally {
-    await handle.close();
-  }
-}
-
-async function readChatFile(path: string): Promise<string> {
-  const { size } = await stat(path);
-  if (size > MAX_ST_CHAT_FILE_BYTES) {
-    throw new Error(
-      `the file is ${Math.round(size / (1024 * 1024))} MB, over the ${MAX_ST_CHAT_FILE_BYTES / (1024 * 1024)} MB a chat import can read`,
-    );
-  }
-  return readFile(path, "utf-8");
-}
-
 /** An importer that reports a failure as `{ error }` instead of throwing; counted as an error here, not as imported. */
 function importedOrThrow<T>(result: T): T {
   if (result && typeof result === "object" && "error" in result && typeof result.error === "string" && result.error) {
@@ -867,10 +778,10 @@ export async function runSTBulkImport(
       idx++;
       onProgress?.({ category: "Characters", item: ch.name, current: idx, total, imported });
       try {
-        const fileInfo = await stat(ch.path);
+        const fileInfo = await fileTimes(ch.path);
         const timestampOverrides = getFileTimestampOverrides(fileInfo);
         if (ch.format === "png") {
-          const buf = await readFile(ch.path);
+          const buf = await readFileBytes(ch.path);
           const card = extractCharaFromPng(buf);
           const signature = card ? characterImportSignature(card) : null;
           if (card && alreadyHave(known?.characters, signature)) {
@@ -894,7 +805,7 @@ export async function runSTBulkImport(
             imported.characters++;
           }
         } else {
-          const raw = JSON.parse(await readFile(ch.path, "utf-8"));
+          const raw = JSON.parse(await readTextFile(ch.path));
           const signature = characterImportSignature(raw);
           if (alreadyHave(known?.characters, signature)) {
             skipped.characters++;
@@ -961,8 +872,8 @@ export async function runSTBulkImport(
   if (selectedPersonas.length > 0) {
     const storage = createCharactersStorage(db);
     const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
-    if (!existsSync(AVATAR_DIR)) {
-      await mkdir(AVATAR_DIR, { recursive: true });
+    if (!pathExists(AVATAR_DIR)) {
+      await createFolder(AVATAR_DIR);
     }
     // With "Skip what's already here", a persona of the same name (from a chat import or an earlier run)
     // is used instead of a second, empty copy. Only personas from before this run count, so two
@@ -984,11 +895,11 @@ export async function runSTBulkImport(
         // Copy avatar image
         const ext = extname(p.path).toLowerCase();
         const destName = `${crypto.randomUUID()}${ext}`;
-        await copyFile(p.path, join(AVATAR_DIR, destName));
+        await copyFileTo(p.path, join(AVATAR_DIR, destName));
         const avatarPath = `/api/avatars/file/${destName}`;
         let persona: Awaited<ReturnType<typeof storage.createPersona>>;
         try {
-          const fileInfo = await stat(p.path);
+          const fileInfo = await fileTimes(p.path);
           persona = await storage.createPersona(
             { persona: { name: p.name, description: p.description }, avatarPath },
             { timestampOverrides: getFileTimestampOverrides(fileInfo) },
@@ -999,7 +910,7 @@ export async function runSTBulkImport(
           // was saved before the error keeps it.
           const personasNow = await storage.listPersonas().catch(() => null);
           if (personasNow && !personasNow.some((row) => row.avatarPath === avatarPath)) {
-            await unlink(join(AVATAR_DIR, destName)).catch(() => undefined);
+            await removeFile(join(AVATAR_DIR, destName)).catch(() => undefined);
           }
           throw err;
         }
@@ -1042,7 +953,7 @@ export async function runSTBulkImport(
 
       try {
         const content = await readChatFile(ct.path);
-        const fileInfo = await stat(ct.path);
+        const fileInfo = await fileTimes(ct.path);
         const fingerprint = stChatFileFingerprint(content);
         const branchName = ct.chatName ?? basename(ct.path, ".jsonl");
         const chatName = folderChatName(branchName, ct.characterName);
@@ -1109,7 +1020,7 @@ export async function runSTBulkImport(
       onProgress?.({ category: "Group Chats", item: gc.groupName, current: idx, total, imported });
       try {
         const content = await readChatFile(gc.path);
-        const fileInfo = await stat(gc.path);
+        const fileInfo = await fileTimes(gc.path);
         const fingerprint = stChatFileFingerprint(content);
         const legacy = legacyChatSignature(
           gc.groupName,
@@ -1169,8 +1080,8 @@ export async function runSTBulkImport(
       idx++;
       onProgress?.({ category: "Presets", item: pr.name, current: idx, total, imported });
       try {
-        const raw = JSON.parse(await readFile(pr.path, "utf-8"));
-        const fileInfo = await stat(pr.path);
+        const raw = JSON.parse(await readTextFile(pr.path));
+        const fileInfo = await fileTimes(pr.path);
         const presetResult = await importSTPreset(raw, db, pr.name, {
           timestampOverrides: getFileTimestampOverrides(fileInfo),
         });
@@ -1195,8 +1106,8 @@ export async function runSTBulkImport(
       idx++;
       onProgress?.({ category: "Lorebooks", item: lb.name, current: idx, total, imported });
       try {
-        const raw = JSON.parse(await readFile(lb.path, "utf-8"));
-        const fileInfo = await stat(lb.path);
+        const raw = JSON.parse(await readTextFile(lb.path));
+        const fileInfo = await fileTimes(lb.path);
         const lorebookResult = await importSTLorebook(raw, db, {
           fallbackName: lb.name,
           timestampOverrides: getFileTimestampOverrides(fileInfo),
@@ -1215,8 +1126,8 @@ export async function runSTBulkImport(
   // Import backgrounds
   if (selectedBackgrounds.length > 0) {
     // Ensure our backgrounds directory exists
-    if (!existsSync(BG_DIR)) {
-      await mkdir(BG_DIR, { recursive: true });
+    if (!pathExists(BG_DIR)) {
+      await createFolder(BG_DIR);
     }
     const total = selectedBackgrounds.length;
     let idx = 0;
@@ -1226,7 +1137,7 @@ export async function runSTBulkImport(
       try {
         const ext = extname(bg.name).toLowerCase();
         const destName = `${crypto.randomUUID()}${ext}`;
-        await copyFile(bg.path, join(BG_DIR, destName));
+        await copyFileTo(bg.path, join(BG_DIR, destName));
         imported.backgrounds++;
       } catch (err) {
         errors.push(`Background "${bg.name}": ${(err as Error).message}`);
@@ -1239,7 +1150,7 @@ export async function runSTBulkImport(
   if (selectedRegex.length > 0) {
     onProgress?.({ category: "Regex scripts", item: "settings.json", current: 1, total: 1, imported });
     try {
-      const settings = JSON.parse(await readFile(selectedRegex[0]!.path, "utf-8"));
+      const settings = JSON.parse(await readTextFile(selectedRegex[0]!.path));
       const all = readSettingsRegexScripts(settings);
       // settings.json is read again here; take a pick only if it is still the script that was scanned.
       const picked: unknown[] = [];
