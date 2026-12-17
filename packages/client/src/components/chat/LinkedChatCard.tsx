@@ -125,7 +125,7 @@ export function LinkedChatNote({
   title: string;
   text: string;
   chatId: string | null;
-  kind: "from-roleplay" | "passed-to" | "from-texts";
+  kind: "from-roleplay" | "passed-to" | "from-texts" | "you-texted" | "texted-from-roleplay";
   /** Before the icon, such as the multi-select checkbox. */
   leading?: ReactNode;
   /** Trailing action placed beside Open chat in the header row (e.g. delete). */
@@ -160,6 +160,26 @@ export function LinkedChatNote({
           {text}
         </p>
         {(clamped || expanded) && <ShowAllButton expanded={expanded} onToggle={() => setExpanded((value) => !value)} />}
+      </div>
+    </div>
+  );
+}
+
+/** Above a text sent from a Roleplay with /dm: a quick way back to the story, however the story was quoted. */
+export function TextedFromRoleplayCard({ sourceChatId }: { sourceChatId: string }) {
+  const { t } = useTranslation();
+  const { data: chats } = useChats();
+  const name = chats?.find((chat) => chat.id === sourceChatId)?.name?.trim();
+  return (
+    <div className="flex justify-center px-4 py-2">
+      <div className="w-full max-w-xl">
+        <LinkedChatNote
+          kind="texted-from-roleplay"
+          icon={<Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />}
+          title={name ? t("roleplay.linkedChat.textedFrom", { name }) : t("roleplay.linkedChat.textedFromRoleplay")}
+          text=""
+          chatId={sourceChatId}
+        />
       </div>
     </div>
   );

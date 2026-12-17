@@ -34,7 +34,7 @@ export function RoleplayDmContextCard({
   icon?: ReactNode;
   /** The other chat, for Open chat; the card stays without the button once that chat is gone. */
   openChatId?: string | null;
-  kind?: "from-roleplay" | "from-texts";
+  kind?: "from-roleplay" | "from-texts" | "you-texted";
   text: string;
   messageId: string;
   messageRef?: Ref<HTMLDivElement>;

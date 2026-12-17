@@ -27,6 +27,7 @@ import {
   initialComposerFormValues,
   ME,
   meIsNamable,
+  whoHasAnyoneRow,
   REMIND_PRESETS,
   unreachableCharacters,
   type UnreachableReason,
@@ -88,13 +89,16 @@ interface ComposerCommandFormProps {
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
   requiresGuideTarget?: boolean;
+  /** A Roleplay with a linked Conversation (Text a character). */
+  hasLinkedChat?: boolean;
   /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
   impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
   busy?: boolean;
   /** Files attached in the box are still being read, and this form's command takes them (Speak as): it waits too. */
   readingFiles?: boolean;
-  onRun: (commandLine: string) => void;
+  /** Resolves false when the command failed: the form's values are then kept for the next opening. */
+  onRun: (commandLine: string) => void | Promise<boolean | void>;
   onClose: () => void;
   /** Where focus goes when the form closes on a computer: the message box. A phone keeps its keyboard shut. */
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -130,6 +134,7 @@ function ComposerCommandFormDialog({
   characters = NO_CHARACTERS,
   persona = null,
   requiresGuideTarget = false,
+  hasLinkedChat = false,
   impersonatePrompt,
   busy = false,
   readingFiles = false,
@@ -143,7 +148,14 @@ function ComposerCommandFormDialog({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget, impersonatePrompt };
+  const context: ComposerFormContext = {
+    mode,
+    characters,
+    persona,
+    requiresGuideTarget,
+    impersonatePrompt,
+    hasLinkedChat,
+  };
   const [values, setValues] = useState<ComposerFormValues>(
     () => savedForms.get(savedKey) ?? initialComposerFormValues(spec, context),
   );
@@ -186,10 +198,13 @@ function ComposerCommandFormDialog({
       return;
     }
     ranRef.current = true;
-    savedForms.delete(savedKey);
     // The form closes first: the command can take minutes (a picture, a clip), and its feedback shows in the composer.
     onClose();
-    onRun(buildComposerCommandLine(spec, current, context));
+    // The values stay saved until the command has run: a failed one opens the form again as it was.
+    void Promise.resolve(onRun(buildComposerCommandLine(spec, current, context))).then((ok) => {
+      // Only this send's values: a draft written while it ran stays.
+      if (ok !== false && savedForms.get(savedKey) === current) savedForms.delete(savedKey);
+    });
   };
 
   const field = (
@@ -394,7 +409,7 @@ function ComposerCommandFormDialog({
                         picked: who.multi ? cast.includes(ME) : pickedWho === ME,
                         onPick: () => (who.multi ? toggleCast(ME) : update({ who: ME })),
                       }
-                    : who.anyone
+                    : whoHasAnyoneRow(spec, context)
                       ? {
                           label: t(who.anyoneKeys?.label ?? "chat.input.forms.anyone"),
                           subtitle: t(who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
@@ -410,6 +425,35 @@ function ComposerCommandFormDialog({
           { group: true, hint: who.hintKey ? t(who.hintKey) : undefined },
         );
       }
+      case "where":
+        return field(
+          "where",
+          t("chat.input.forms.dm.where"),
+          ({ labelId, describedBy }) => (
+            <div
+              role="group"
+              aria-labelledby={labelId}
+              aria-describedby={describedBy}
+              className="flex flex-wrap gap-1.5"
+            >
+              {([false, true] as const).map((isPrivate) => {
+                const on = values.dmPrivate === isPrivate;
+                return (
+                  <button
+                    key={String(isPrivate)}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => update({ dmPrivate: isPrivate })}
+                    className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
+                  >
+                    {t(isPrivate ? "chat.input.forms.dm.private" : "chat.input.forms.dm.linked")}
+                  </button>
+                );
+              })}
+            </div>
+          ),
+          { group: true, hint: t("chat.input.forms.dm.whereHint") },
+        );
       case "dice":
         return field(
           "dice",
@@ -559,7 +603,8 @@ function ComposerCommandFormDialog({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4" data-composer-form={spec.command}>
-        {fields.map(renderField)}
+        {/* Everyone has no private form: the Send to chips go while it is picked. */}
+        {fields.filter((name) => !(name === "where" && !pickedWho && whoHasAnyoneRow(spec, context))).map(renderField)}
         <div className="space-y-1">
           {busy ? (
             <p role="status" className="text-xs font-medium text-[var(--foreground)]">

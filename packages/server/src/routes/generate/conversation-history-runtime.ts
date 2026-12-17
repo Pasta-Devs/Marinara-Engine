@@ -214,7 +214,8 @@ export function roleplayDmContextPromptLine(
   preparedContent?: unknown,
 ): string | null {
   if (message?.role !== "system") return null;
-  const context = parseExtra(message.extra).roleplayDmContext as { sourceChatName?: unknown } | null | undefined;
+  const context = parseExtra(message.extra).roleplayDmContext as
+    { sourceChatName?: unknown; sourceRole?: unknown } | null | undefined;
   if (!context || typeof context !== "object") return null;
   const text = stripConversationPromptTimestamps(
     String(typeof preparedContent === "string" ? preparedContent : (message.content ?? "")),
@@ -222,7 +223,9 @@ export function roleplayDmContextPromptLine(
   if (!text) return null;
   const roleplay = typeof context.sourceChatName === "string" && context.sourceChatName.trim();
   const source = roleplay ? `the roleplay "${roleplay}"` : "the roleplay";
-  return `(Context from ${source}, not a message in this chat. ${personaName} wrote there: ${text})`;
+  // Rows from before sourceRole all came from the narrator's dm, whose source is the player's own message.
+  const author = context.sourceRole === "assistant" ? "The story there:" : `${personaName} wrote there:`;
+  return `(Context from ${source}, not a message in this chat. ${author} ${text})`;
 }
 
 /**

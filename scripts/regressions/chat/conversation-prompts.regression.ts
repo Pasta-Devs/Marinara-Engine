@@ -300,6 +300,65 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Roleplay rows hidden from the AI or from this chat's character stay out of the block (#10937)",
+    async run() {
+      const result = await resolveConversationConnectedChatContext({
+        chatId: "dm-raven",
+        connectedChatId: "rp-chat",
+        conversationCommandsEnabled: false,
+        chatMeta: {},
+        personaName: "Mari",
+        chats: {
+          async getById(id: string) {
+            return id === "dm-raven"
+              ? { id: "dm-raven", mode: "conversation", characterIds: JSON.stringify(["char-raven"]) }
+              : { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-raven"]) };
+          },
+          async listMessages() {
+            return [
+              { id: "m1", role: "assistant", content: "Seen by all." },
+              { id: "m2", role: "assistant", content: "Hidden from the AI.", extra: { hiddenFromAI: true } },
+              {
+                id: "m3",
+                role: "assistant",
+                content: "Hidden from Raven.",
+                extra: { hiddenFromAICharacterIds: ["char-raven"] },
+              },
+              {
+                id: "m4",
+                role: "assistant",
+                content: "Hidden from someone else.",
+                extra: { hiddenFromAICharacterIds: ["char-kitty"] },
+              },
+            ];
+          },
+        },
+        chars: {
+          async getById() {
+            return { data: JSON.stringify({ name: "Raven" }) };
+          },
+        },
+        gameStateStore: {
+          async getLatestCommitted() {
+            return null;
+          },
+          async getLatest() {
+            return null;
+          },
+          async getForGeneration() {
+            return null;
+          },
+        },
+        wrapFormat: "xml",
+      });
+      assert.ok(result.connectedChatBlock);
+      assert.match(result.connectedChatBlock, /Seen by all./);
+      assert.match(result.connectedChatBlock, /Hidden from someone else./);
+      assert.equal(result.connectedChatBlock.includes("Hidden from the AI."), false);
+      assert.equal(result.connectedChatBlock.includes("Hidden from Raven."), false);
+    },
+  },
+  {
     name: "a linked Roleplay passes the World State of its visible swipe (#10811)",
     async run() {
       const reads: unknown[] = [];

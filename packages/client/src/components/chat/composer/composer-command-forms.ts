@@ -29,13 +29,14 @@ export type ComposerFormCommand =
   | "impersonate_post"
   | "impersonate_prompt"
   | "as"
+  | "dm"
   | "scene"
   | "html"
   | "hide"
   | "unhide"
   | "goto";
 
-export type ComposerFormField = "status" | "time" | "range" | "number" | "who" | "dice" | "text";
+export type ComposerFormField = "status" | "time" | "range" | "number" | "who" | "where" | "dice" | "text";
 
 /** A chat character, as the commands find them: by name. */
 export interface FormCharacter {
@@ -58,6 +59,8 @@ export interface ComposerFormValues {
   rangeTo: number | null;
   /** A whole message number (Go to message). */
   number: number | null;
+  /** Text a character: a 1:1 chat instead of the linked one. */
+  dmPrivate: boolean;
 }
 
 export interface ComposerFormContext {
@@ -70,6 +73,8 @@ export interface ComposerFormContext {
   requiresGuideTarget?: boolean;
   /** The chat's impersonate prompt, if it has its own: what the Impersonate prompt form starts with. */
   impersonatePrompt?: string;
+  /** A Roleplay with a linked Conversation: Text a character asks where the text goes. */
+  hasLinkedChat?: boolean;
 }
 
 /** A starter text a form offers: one tap puts it in the text field. */
@@ -91,6 +96,8 @@ export interface ComposerFormSpec {
     anyone?: boolean;
     /** Shown only when the chat has more than one character; with one, the command takes them on its own. */
     onlyWithSeveral?: boolean;
+    /** Adds the "Anyone" row only in a chat with a linked chat, without picking it first (Text a character: everyone). */
+    anyoneWithLinkedChat?: boolean;
     /** What the "Anyone" row says, when it means something else (Hide: everyone). */
     anyoneKeys?: { label: string; hint: string };
     /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
@@ -103,6 +110,8 @@ export interface ComposerFormSpec {
     placeholderKey: string;
     required?: boolean;
     multiline?: boolean;
+    /** The longest text the command takes (the field stops there). */
+    maxLength?: number;
     hintKey?: string;
     /** The error for an empty required field; the default is `errors.<command>Text`. */
     errorKey?: string;
@@ -118,6 +127,8 @@ export interface ComposerFormSpec {
   range?: true | { required?: boolean; labelKey: string; hintKey: string };
   /** One whole message number, from 1. */
   number?: { labelKey: string; hintKey?: string };
+  /** Linked chat or a private 1:1 chat, when the chat has a linked one. */
+  where?: boolean;
 }
 
 export const ME = "me";
@@ -293,6 +304,24 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
         multiline: true,
       },
     },
+    dm: {
+      command: "dm",
+      titleKey: "chat.input.menu.commands.dm.label",
+      actionKey: `${KEY}.dm.action`,
+      who: {
+        labelKey: `${KEY}.dm.who`,
+        anyoneWithLinkedChat: true,
+        anyoneKeys: { label: `${KEY}.dm.everyone`, hint: `${KEY}.dm.everyoneHint` },
+      },
+      where: true,
+      text: {
+        labelKey: `${KEY}.dm.text`,
+        placeholderKey: `${KEY}.dm.placeholder`,
+        required: true,
+        multiline: true,
+        maxLength: 4000,
+      },
+    },
     scene: SCENE_FORM,
     html: {
       command: "html",
@@ -328,6 +357,7 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
     // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
     if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
   }
+  if (spec.where && context.hasLinkedChat) fields.push("where");
   if (spec.dice) fields.push("dice");
   if (spec.text) fields.push("text");
   return fields;
@@ -419,7 +449,8 @@ function namedCharacterId(
         .join(" ");
       return findSceneCharacter(characters, requested)?.id;
     }
-    case "as": {
+    case "as":
+    case "dm": {
       // As the reader takes it: the quoted name, then whatever follows as the message.
       const read = resolveAsCommandTarget(`${quotedName(name)} and more`, characters);
       return read.message === "and more" ? (read.target?.id ?? undefined) : undefined;
@@ -475,6 +506,11 @@ export function currentCast(
   ];
 }
 
+/** Whether the who list has its "Anyone" row (picking it leaves `who` null). */
+export function whoHasAnyoneRow(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
+  return !!spec.who && (!!spec.who.anyone || (!!spec.who.anyoneWithLinkedChat && !!context.hasLinkedChat));
+}
+
 /** The pick a form starts on: the first character its command can name, or no one for "Anyone". */
 function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
   if (!spec.who || spec.who.anyone || spec.who.multi) return null;
@@ -490,7 +526,7 @@ function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): strin
 export function currentWho(spec: ComposerFormSpec, who: string | null, context: ComposerFormContext): string | null {
   if (!spec.who || spec.who.multi) return null;
   if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
-  if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
+  if (who === null) return whoHasAnyoneRow(spec, context) ? null : initialWho(spec, context);
   const reachable =
     context.characters.some((character) => character.id === who) && !unreachableCharacters(spec, context).has(who);
   return reachable ? who : initialWho(spec, context);
@@ -508,6 +544,7 @@ export function initialComposerFormValues(spec: ComposerFormSpec, context: Compo
     rangeFrom: null,
     rangeTo: null,
     number: null,
+    dmPrivate: false,
     ...(spec.command === "impersonate_prompt" && context.impersonatePrompt ? { text: context.impersonatePrompt } : {}),
   };
 }
@@ -529,6 +566,14 @@ export function composerFormErrors(
   if (spec.time && (values.hours ?? 0) * 60 + (values.minutes ?? 0) <= 0) {
     errors.push({ field: "time", key: `${KEY}.errors.remindTime` });
   }
+  // Said, not enforced on the field: a browser cuts a long paste to maxLength without a word.
+  if (spec.text?.maxLength && text.length > spec.text.maxLength) {
+    errors.push({
+      field: "text",
+      key: `${KEY}.errors.textTooLong`,
+      params: { max: spec.text.maxLength, count: text.length },
+    });
+  }
   if (spec.text?.required && !text) {
     errors.push({ field: "text", key: spec.text.errorKey ?? `${KEY}.errors.${spec.command}Text` });
   }
@@ -538,6 +583,9 @@ export function composerFormErrors(
     !currentWho(spec, values.who, context)
   ) {
     errors.push({ field: "who", key: `${KEY}.errors.asWho` });
+  }
+  if (spec.command === "dm" && !currentWho(spec, values.who, context) && !whoHasAnyoneRow(spec, context)) {
+    errors.push({ field: "who", key: `${KEY}.errors.dmWho` });
   }
   if (spec.number && (values.number === null || values.number < 1)) {
     errors.push({ field: "number", key: `${KEY}.errors.gotoNumber` });
@@ -677,6 +725,15 @@ export function buildComposerCommandLine(
       // The command takes one pair of quote marks off a message, so one that starts with a quote mark is wrapped (and
       // escaped) to come back as written: "Hello there." stays in quotes.
       return line(name ? quotedName(name) : null, /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text);
+    case "dm":
+      // Everyone: `group` takes the text as it is, so a text that starts with a name isn't read as texting them.
+      if (shownFields.includes("who") && whoHasAnyoneRow(spec, context) && !who) return line("group", text);
+      // Read as /as reads it: a quoted name, then the text, which keeps a quote mark it starts with.
+      return line(
+        values.dmPrivate && shownFields.includes("where") ? "private" : null,
+        name ? quotedName(name) : null,
+        /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text,
+      );
     case "hide":
     case "unhide": {
       const range = messageRange(values);

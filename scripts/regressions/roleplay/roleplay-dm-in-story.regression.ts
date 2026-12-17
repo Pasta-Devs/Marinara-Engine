@@ -50,7 +50,7 @@ function store(activity: RoleplayCommandActivity[], options: { failPost?: boolea
         (id === "rp"
           ? { id: "rp", name: "Train RP", mode: "roleplay", connectedChatId: "convo" }
           : id === "convo"
-            ? { id: "convo", name: "Texts", mode: "conversation" }
+            ? { id: "convo", name: "Texts", mode: "conversation", connectedChatId: "rp" }
             : null) as never,
       list: async () => [],
       listMessages: async () => [],

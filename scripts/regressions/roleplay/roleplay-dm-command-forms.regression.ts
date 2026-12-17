@@ -41,6 +41,28 @@ assert.deepEqual(dm(mimoTwo), {
   ],
 });
 
+// `to="private"` picks the 1:1 chat (#10937); the same words inside the message are only text.
+const target = (text: string) => parseDirectMessageCommands(text).commands.map(({ message, to }) => ({ message, to }));
+assert.deepEqual(target('[dm: character="Raven" to="private" message="Just us."]'), [
+  { message: "Just us.", to: "private" },
+]);
+assert.deepEqual(target('<dm character="Raven" to=private>Just us.</dm>'), [{ message: "Just us.", to: "private" }]);
+assert.deepEqual(target('[dm: character="Raven" message="Say to=\\"private\\" to me."]'), [
+  { message: 'Say to="private" to me.', to: undefined },
+]);
+assert.deepEqual(target('[dm: character="Raven" to="linked" message="Hi."]'), [{ message: "Hi.", to: undefined }]);
+// Quotes inside the message end it only where parseQuotedParam ends it, so its to=private stays text.
+assert.deepEqual(target('[dm: character="Raven" message="Say "hello to=private world" tomorrow"]'), [
+  { message: 'Say "hello to=private world" tomorrow', to: undefined },
+]);
+// Curly quotes around the message hide a to= inside it too.
+assert.deepEqual(target('[dm: character="Raven" message=\u2018Say to=private please.\u2019]'), [
+  { message: "Say to=private please.", to: undefined },
+]);
+assert.deepEqual(target("[dm: character=\u201cRaven\u201d to=\u201cprivate\u201d message=\u201cJust us.\u201d]"), [
+  { message: "Just us.", to: "private" },
+]);
+
 // The other tag shapes: no colon, no self-close, the message as the tag's body, `>` inside a value, curly quotes.
 assert.deepEqual(dm('A <dm character="Raven" message="hi" /> B'), {
   text: "A  B",
@@ -148,7 +170,7 @@ console.log("roleplay-dm-command-forms: ok");
   type Row = { id: string; role: string; content: string; characterId: string | null; extra: Record<string, unknown> };
   const chatsById: Record<string, Record<string, unknown>> = {
     rp: { id: "rp", name: "Story clock test RP", mode: "roleplay", connectedChatId: "convo" },
-    convo: { id: "convo", name: "Story clock test DMs", mode: "conversation" },
+    convo: { id: "convo", name: "Story clock test DMs", mode: "conversation", connectedChatId: "rp" },
   };
   const rows: Row[] = [];
   let nextId = 0;
@@ -203,6 +225,7 @@ console.log("roleplay-dm-command-forms: ok");
     sourceChatId: "rp",
     sourceChatName: "Story clock test RP",
     sourceUserMessageId: "u1",
+    sourceRole: "user",
   });
   assert.equal(actions.at(-1)?.contextMessageId, rows[0]!.id);
   // A swipe of the same reply posts the DM again but not a second context row.
@@ -218,6 +241,20 @@ console.log("roleplay-dm-command-forms: ok");
     rows.map(({ role }) => role),
     ["user", "assistant"],
   );
+  // A private text to someone outside both casts fails like any DM, and writes nothing to either chat (#10937).
+  rows.length = 0;
+  actions.length = 0;
+  await handleRoleplayDmCommand({
+    command: { type: "dm", character: "Stranger", message: "Hi.", resolvedCharacterId: "stranger", to: "private" },
+    chatId: "rp",
+    sourceChat: chatsById.rp as never,
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "text the stranger" }],
+    chats,
+    sendAssistantAction: (data) => actions.push(data),
+  });
+  assert.deepEqual(rows, []);
+  assert.deepEqual(actions, [{ action: "dm_failed", chatId: "rp", sourceChatId: "rp" }]);
 }
 
 // The Conversation prompt labels the row as Roleplay context, not as the user's own line.
