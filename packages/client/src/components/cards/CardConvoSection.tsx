@@ -7,6 +7,7 @@ import {
   type CharacterData,
   type ConvoBehaviorConfig,
   type WeekSchedule,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import {
   useCharacter,
@@ -36,10 +37,6 @@ function readSavedCardData(row: unknown): CharacterData | undefined {
   } catch {
     return undefined;
   }
-}
-
-function textOf(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -77,8 +74,8 @@ export function CardConvoSection({
     description: data.description,
     personality: data.personality,
     scenario: data.scenario,
-    backstory: textOf(ext.backstory),
-    appearance: textOf(ext.appearance),
+    backstory: stringOrEmpty(ext.backstory),
+    appearance: stringOrEmpty(ext.appearance),
   };
   const currentConvoProfileDraftRef = useRef(currentConvoProfileDraft);
   currentConvoProfileDraftRef.current = currentConvoProfileDraft;
@@ -113,11 +110,11 @@ export function CardConvoSection({
       kind={library}
       entityKey={entityKey}
       baseName={data.name}
-      displayName={textOf(ext.convoDisplayName)}
+      displayName={stringOrEmpty(ext.convoDisplayName)}
       onDisplayNameChange={(v) => onFieldChange("convoDisplayName", v)}
       displayNameInCard={ext.convoDisplayNameInCard === true}
       onDisplayNameInCardChange={(v) => onFieldChange("convoDisplayNameInCard", v)}
-      aboutMe={textOf(ext.aboutMe)}
+      aboutMe={stringOrEmpty(ext.aboutMe)}
       onAboutMeChange={(v) => onFieldChange("aboutMe", v)}
       behavior={ext.convoBehavior as ConvoBehaviorConfig | undefined}
       onBehaviorChange={(b) => onFieldChange("convoBehavior", b)}

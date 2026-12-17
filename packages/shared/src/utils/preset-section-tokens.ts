@@ -1,4 +1,5 @@
 import { estimateTextTokens } from "./token-estimator.js";
+import { isTrueFlag } from "./value-readers.js";
 
 // Token budgeting for the preset editor's Sections panel.
 //
@@ -21,16 +22,12 @@ export type PresetSectionTokenShape = {
   isMarker?: unknown;
 };
 
-function readFlag(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 /**
  * Approximate tokens for one section's own text, or null for a marker whose content only exists once
  * the prompt is assembled for a chat.
  */
 export function estimatePresetSectionTokens(section: PresetSectionTokenShape): number | null {
-  if (readFlag(section.isMarker)) return null;
+  if (isTrueFlag(section.isMarker)) return null;
   return estimateTextTokens(typeof section.content === "string" ? section.content : "");
 }
 
@@ -38,7 +35,7 @@ export function estimatePresetSectionTokens(section: PresetSectionTokenShape): n
 export function estimateEnabledStaticPresetTokens(sections: readonly PresetSectionTokenShape[]): number {
   let total = 0;
   for (const section of sections) {
-    if (!readFlag(section.enabled)) continue;
+    if (!isTrueFlag(section.enabled)) continue;
     total += estimatePresetSectionTokens(section) ?? 0;
   }
   return total;

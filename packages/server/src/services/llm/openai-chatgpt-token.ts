@@ -6,6 +6,7 @@ import {
   base64ToBytes,
   recordOrNull as asRecord,
   trimmedStringOrNull as stringValue,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 
 const TOKEN_REFRESH_INTERVAL_DAYS = 8;
@@ -38,10 +39,6 @@ export type OpenAIChatGPTAuth = {
 
 export { asRecord, stringValue };
 
-function boolValue(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function decodeJwtPayload(token: string): JsonRecord | null {
   const parts = token.split(".");
   if (parts.length < 2 || !parts[1]) return null;
@@ -68,7 +65,7 @@ function normalizeIdTokenInfo(value: unknown): JsonRecord | null {
       chatgpt_plan_type: authClaims?.chatgpt_plan_type,
       chatgpt_user_id: stringValue(authClaims?.chatgpt_user_id) ?? stringValue(authClaims?.user_id),
       chatgpt_account_id: stringValue(authClaims?.chatgpt_account_id),
-      chatgpt_account_is_fedramp: boolValue(authClaims?.chatgpt_account_is_fedramp),
+      chatgpt_account_is_fedramp: isTrueFlag(authClaims?.chatgpt_account_is_fedramp),
       raw_jwt: value,
     };
   }
@@ -126,7 +123,7 @@ export function authFromJson(auth: CodexAuthJson, authFilePath: string, refreshe
     accessToken,
     accountId,
     planType,
-    isFedrampAccount: boolValue(idTokenInfo?.chatgpt_account_is_fedramp),
+    isFedrampAccount: isTrueFlag(idTokenInfo?.chatgpt_account_is_fedramp),
     authFilePath,
     refreshed,
   };

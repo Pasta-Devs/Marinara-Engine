@@ -5,6 +5,7 @@ import {
   parseGamePresetStorySettings,
   withoutPresetTokenLimits,
   type GamePresetStorySettings,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import {
   GenerationParametersFields,
@@ -192,10 +193,6 @@ const MARKER_LABELS: Record<MarkerType, string> = {
 
 function lorebookWarningDismissalKey(presetId: string) {
   return `preset:loreWarning:dismissed:${presetId}`;
-}
-
-function readBoolFlag(value: unknown): boolean {
-  return value === true || value === "true";
 }
 
 function readMarkerConfig(value: unknown) {
@@ -1034,7 +1031,7 @@ export function QuickPresetSectionsEditor({
   const hasLorebookMarker = useMemo(
     () =>
       orderedSections.some((section) => {
-        if (!readBoolFlag(section.enabled) || !readBoolFlag(section.isMarker)) return false;
+        if (!isTrueFlag(section.enabled) || !isTrueFlag(section.isMarker)) return false;
         const marker = readMarkerConfig(section.markerConfig);
         return (
           marker?.type === "lorebook" || marker?.type === "world_info_before" || marker?.type === "world_info_after"
@@ -1707,15 +1704,15 @@ function SectionsTab({
         name: `${section.name ?? "Prompt Block"} Copy`,
         content: section.content ?? "",
         role: section.role ?? "system",
-        enabled: readBoolFlag(section.enabled),
-        isMarker: readBoolFlag(section.isMarker),
+        enabled: isTrueFlag(section.enabled),
+        isMarker: isTrueFlag(section.isMarker),
         groupId: section.groupId ?? null,
         markerConfig: readMarkerConfig(section.markerConfig),
         injectionPosition: section.injectionPosition ?? "ordered",
         injectionDepth: section.injectionDepth ?? 0,
         injectionOrder: section.injectionOrder ?? idx * 100,
-        forbidOverrides: readBoolFlag(section.forbidOverrides),
-        skipWrap: readBoolFlag(section.skipWrap),
+        forbidOverrides: isTrueFlag(section.forbidOverrides),
+        skipWrap: isTrueFlag(section.skipWrap),
       });
       if (created?.id) {
         const sectionIds = sections.map((s: any) => s.id);
@@ -2442,7 +2439,7 @@ function SectionsTab({
                         <SettingsSwitch
                           label={localizeUi("ui.presets.sectionstab.sendWithoutWrapper")}
                           description={localizeUi("ui.presets.sectionstab.sendWithoutWrapperDescription")}
-                          checked={readBoolFlag(section.skipWrap)}
+                          checked={isTrueFlag(section.skipWrap)}
                           onChange={(checked) =>
                             onUpdateSection.mutate({
                               presetId,
@@ -2654,13 +2651,11 @@ function StatCard({ label, value }: { label: string; value: number }) {
 
 type RecentHistoryWarning = "noChatHistory" | "duplicate" | "aboveChatHistory";
 
-const isEnabledFlag = (value: unknown) => value === "true" || value === true;
-
 /** A section the assembler reads: enabled, and not in a disabled group. */
 function isActiveHistoryMarkerSection(section: any, groupMap: Map<string, any>): boolean {
-  if (!isEnabledFlag(section.enabled)) return false;
+  if (!isTrueFlag(section.enabled)) return false;
   const group = section.groupId ? groupMap.get(section.groupId) : undefined;
-  return !group || isEnabledFlag(group.enabled);
+  return !group || isTrueFlag(group.enabled);
 }
 
 /** Why a Recent History marker would not split the history, keyed by section id (mirrors the assembler's rules). */

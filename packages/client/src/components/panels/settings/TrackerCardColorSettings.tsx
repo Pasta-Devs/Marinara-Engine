@@ -34,7 +34,7 @@ import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS } from "./
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../../ui/Select";
 import { Spinner } from "../../ui/Spinner";
-import { isJsonRecord } from "@marinara-engine/shared";
+import { isJsonRecord, stringOrEmpty } from "@marinara-engine/shared";
 
 type TrackerCardColorSaveState = "idle" | "saving" | "saved" | "error";
 
@@ -70,10 +70,6 @@ function parseCharacterData(raw: unknown): Record<string, unknown> | null {
   }
 }
 
-function getStringValue(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
 function getCharacterExtensions(data: Record<string, unknown>) {
   return isJsonRecord(data.extensions) ? data.extensions : {};
 }
@@ -81,9 +77,9 @@ function getCharacterExtensions(data: Record<string, unknown>) {
 function getCharacterChatColors(data: Record<string, unknown>): TrackerCardPaintColors {
   const extensions = getCharacterExtensions(data);
   return {
-    nameColor: getStringValue(extensions.nameColor),
-    dialogueColor: getStringValue(extensions.dialogueColor),
-    boxColor: getStringValue(extensions.boxColor),
+    nameColor: stringOrEmpty(extensions.nameColor),
+    dialogueColor: stringOrEmpty(extensions.dialogueColor),
+    boxColor: stringOrEmpty(extensions.boxColor),
   };
 }
 

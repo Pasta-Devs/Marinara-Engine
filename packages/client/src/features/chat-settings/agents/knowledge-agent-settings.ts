@@ -10,10 +10,6 @@ export function isKnowledgeAgentType(value: string): value is KnowledgeAgentType
   return value === "knowledge-retrieval" || value === "knowledge-router";
 }
 
-function hasOwn(source: Record<string, unknown>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(source, key);
-}
-
 function normalizeStringArraySetting(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -51,12 +47,12 @@ export function normalizeKnowledgeAgentSourceSettings(
         ? baseSettings.useChatActiveLorebooks
         : defaultSettings.useChatActiveLorebooks === true;
   const sourceLorebookIds =
-    override && hasOwn(override, "sourceLorebookIds")
+    override && Object.hasOwn(override, "sourceLorebookIds")
       ? normalizeStringArraySetting(override.sourceLorebookIds)
       : normalizeStringArraySetting(baseSettings.sourceLorebookIds);
   const sourceFileIds =
     agentType === "knowledge-retrieval"
-      ? override && hasOwn(override, "sourceFileIds")
+      ? override && Object.hasOwn(override, "sourceFileIds")
         ? normalizeStringArraySetting(override.sourceFileIds)
         : normalizeStringArraySetting(baseSettings.sourceFileIds)
       : [];
