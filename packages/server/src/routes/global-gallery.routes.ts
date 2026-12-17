@@ -179,7 +179,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
 
       // ?w= asks for a downscaled WebP preview; any miss (other width, animation, no sharp) serves the original.
       const width = parseThumbnailWidth(req.query.w);
-      const thumbPath = width ? await resolveThumbPath(filePath, width) : null;
+      const thumbPath = width ? await resolveThumbPath(globalGallery, filename, width, image) : null;
       const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
       if (preview) await image.handle.close().catch(() => undefined);
 

@@ -78,10 +78,18 @@ assert.equal(
 
 const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
 const dryRunSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate/dry-run-route.ts"), "utf8");
-const retrySource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/generate/retry-agents-route.ts"),
-  "utf8",
-);
+// Retry Agents, which runs in services/generation/agent-retry.
+const retrySource = [
+  "run-agent-retry",
+  "retry-agent-resolution",
+  "retry-agent-context",
+  "retry-agent-execution",
+  "retry-agent-effects",
+]
+  .map((name) =>
+    readFileSync(join(repositoryRoot, `packages/server/src/services/generation/agent-retry/${name}.ts`), "utf8"),
+  )
+  .join("\n");
 const assemblerSource = readFileSync(join(repositoryRoot, "packages/server/src/services/prompt/assembler.ts"), "utf8");
 const markerExpanderSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/prompt/marker-expander.ts"),

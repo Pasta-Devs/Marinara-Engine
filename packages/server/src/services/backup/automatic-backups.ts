@@ -1,10 +1,10 @@
-// Automatic backups: the settings and whether one is due, and the hourly check that starts one. The routes above it read
-// and save settings and start it with the backup routes. platform/backup/automatic-backup-write.ts writes the archive.
+// Automatic backups: the settings and whether one is due, saving new settings, and the hourly check that starts one. The
+// backup routes read and change the settings and start it. platform/backup/automatic-backup-write.ts writes the archive.
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getBackupErrorMessage, getBackupsRoot } from "../../platform/backup/backups-folder.js";
-import { automaticBackupExists } from "../../platform/backup/automatic-backup-retention.js";
+import { automaticBackupExists, pruneAutomaticBackupFiles } from "../../platform/backup/automatic-backup-retention.js";
 import { writeAutomaticBackup } from "../../platform/backup/automatic-backup-write.js";
 import { normalizeAutomaticBackupRetentionCount } from "./automatic-backup-rules.js";
 
@@ -175,5 +175,41 @@ export function createAutomaticBackupService(db: DB) {
     timer = null;
   };
 
-  return { loadSettings, saveSettings, status, runIfDue, start, stop };
+  /**
+   * Saves the settings the Settings panel sent, removes the archives past a lowered retention count, and starts a backup
+   * when one is due: always when the backups were just switched on or none exists yet. Returns the new status.
+   */
+  const updateSettings = async (change: {
+    enabled: boolean;
+    frequency: unknown;
+    retentionCount: number | undefined;
+  }) => {
+    const current = await loadSettings();
+    const next = normalizeAutomaticBackupSettings({
+      ...current,
+      enabled: change.enabled,
+      frequency: change.frequency,
+      retentionCount: change.retentionCount ?? current.retentionCount,
+      lastError: null,
+      lastOmittedEntries: [],
+    });
+    await saveSettings(next);
+    const backupsRoot = getBackupsRoot();
+    const removedBackups = await withAutomaticBackupLifecycleLock(() =>
+      pruneAutomaticBackupFiles(backupsRoot, next.retentionCount),
+    );
+    if (removedBackups.length > 0) {
+      logger.info(
+        "[backup] Automatic backup retention changed; pruned %d expired automatic archive(s)",
+        removedBackups.length,
+      );
+    }
+    if (next.enabled) {
+      const hasAutomaticBackup = await automaticBackupExists(backupsRoot);
+      queueMicrotask(() => void runIfDue(!current.enabled || !hasAutomaticBackup));
+    }
+    return status(next);
+  };
+
+  return { loadSettings, saveSettings, status, runIfDue, start, stop, updateSettings };
 }

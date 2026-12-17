@@ -58,6 +58,7 @@ import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { getSharp } from "../utils/sharp.js";
 import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
+import { openMediaStore } from "../platform/media-store.js";
 import {
   isCanonicalMediaPathInsideRoot,
   sendValidatedMediaFile,
@@ -561,9 +562,10 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (safeRelativePath !== wildcard) {
       return reply.status(400).send({ error: "Invalid path" });
     }
+    let canonicalRoot: string;
     let filePath: string;
     try {
-      const canonicalRoot = realpathSync(resolve(GAME_ASSETS_DIR));
+      canonicalRoot = realpathSync(resolve(GAME_ASSETS_DIR));
       filePath = realpathSync(resolve(GAME_ASSETS_DIR, safeRelativePath));
       const rootPrefix = canonicalRoot.endsWith(sep) ? canonicalRoot : `${canonicalRoot}${sep}`;
       if (!filePath.startsWith(rootPrefix)) throw new Error("Asset path escapes the game-assets directory");
@@ -579,7 +581,15 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       if (!image) return notFound(reply, "Asset not found");
       // A generated WebP is passive even if the source path is swapped after validation.
       const width = parseThumbnailWidth((req.query as { w?: string }).w);
-      const thumbPath = width ? await resolveThumbPath(filePath, width) : null;
+      // A store at the folder's real place, so the preview is keyed by the file's real path.
+      const thumbPath = width
+        ? await resolveThumbPath(
+            openMediaStore("gameAssets", canonicalRoot),
+            relative(canonicalRoot, filePath),
+            width,
+            image,
+          )
+        : null;
       if (thumbPath) {
         await image.handle.close().catch(() => undefined);
         return reply

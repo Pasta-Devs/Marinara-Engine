@@ -3,8 +3,7 @@
 // a saved sprite that already shows the requested expression or outfit, else draw a new one with saved
 // sprites as references, else draw one from nothing. Packages reach it through `api.runtime.sprites`
 // (capability API) and the client through GET /api/sprites/:ownerId/match, so no package keeps its own copy.
-import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import {
   findSpriteExpressionFacetMatches,
   isSpriteTalkOrBlinkFrame,
@@ -23,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import { hasSpriteTransparency } from "../image/sprite-background.service.js";
 import { listSpriteCatalog, spriteDirectory } from "./sprite-catalog.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { getDB, type DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 
@@ -177,7 +177,10 @@ export async function readCharacterSprite(
   const filename = listSpriteCatalog(ownerId).sprites.find((sprite) => sprite.expression === handle)?.filename;
   if (!filename) return null;
   try {
-    const bytes = await readFile(join(spriteDirectory(ownerId), filename));
+    spriteDirectory(ownerId);
+    const read = await openMediaStore("sprites").read(`${ownerId}/${filename}`);
+    if (!read) return null;
+    const bytes = Buffer.from(read.buffer, read.byteOffset, read.byteLength);
     return {
       base64: bytesToBase64(bytes),
       mimeType: record.mimeType,

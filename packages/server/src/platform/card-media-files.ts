@@ -27,6 +27,7 @@ import {
   unlinkGalleryFileIfUnreferenced,
 } from "../services/image/gallery-file-lifecycle.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
+import { openMediaStore } from "./media-store.js";
 import { removeUnattachedAvatarFile } from "../services/image/avatar-file-lifecycle.js";
 import { GALLERY_VIDEO_ROOTS } from "../services/storage/card-library-folders.js";
 import { type CardRefusal, refuse } from "../services/characters/card-refusal.js";
@@ -313,7 +314,9 @@ export async function openGalleryPictureFile(
   if (!validatedImage) return null;
 
   const width = parseThumbnailWidth(w);
-  const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width, validatedImage) : null;
+  const thumbPath = width
+    ? await resolveThumbPath(openMediaStore("gallery"), storedFile.path, width, validatedImage)
+    : null;
   const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
   if (preview) await validatedImage.handle.close().catch(() => undefined);
   return preview ?? validatedImage;
