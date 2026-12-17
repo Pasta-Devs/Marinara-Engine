@@ -3190,8 +3190,15 @@ export async function chatsRoutes(app: FastifyInstance) {
             new Map(texts.map((text, index) => [summaryEmbeddingTextHash(text), fresh[index]!])),
           );
           rememberSummaryDocumentEmbeddings(texts, options, fresh);
-        } else if ((await embedSummaryDocuments(texts, options, undefined, store)).length !== texts.length) {
-          return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+        } else {
+          if ((await embedSummaryDocuments(texts, options, undefined, store)).length !== texts.length) {
+            return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
+          }
+          // Replies keep going on vectors they couldn't save; a click asked for saved ones, so check.
+          const saved = await loadSummaryEmbeddings(app.db, chat.id, spaceId, texts.map(summaryEmbeddingTextHash));
+          if (saved.size < texts.length) {
+            return reply.status(500).send({ error: "The vectors were made but could not be saved" });
+          }
         }
       } catch (err) {
         logger.warn(err, "[chat-summary] Vectorizing summaries failed for chat %s", chat.id);

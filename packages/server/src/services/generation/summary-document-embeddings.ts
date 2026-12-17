@@ -53,10 +53,13 @@ export function rememberSummaryDocumentEmbeddings(
   options: MemoryRecallEmbeddingOptions,
   vectors: readonly number[][],
 ): void {
+  // Connections sharing one embedding space cache under their own identities: drop every copy of these texts.
+  const suffixes = new Set(texts.map((text) => `:${summaryEmbeddingTextHash(text)}`));
+  for (const key of [...embeddings.keys()]) {
+    if (suffixes.has(key.slice(key.lastIndexOf(":")))) embeddings.delete(key);
+  }
   texts.forEach((text, index) => {
-    const key = cacheKey(text, options);
-    if (key) embeddings.delete(key);
-    if (vectors[index]) rememberEmbedding(key, vectors[index]!);
+    if (vectors[index]) rememberEmbedding(cacheKey(text, options), vectors[index]!);
   });
 }
 

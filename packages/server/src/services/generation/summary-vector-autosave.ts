@@ -1,6 +1,7 @@
 import { normalizeAdvancedMemorySettings, normalizeChatSummaryEntries } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { isMemoryRecallVectorizerAvailable, resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import { createChatsStorage, onSummaryEntriesChanged } from "../storage/chats.storage.js";
 import { pruneSummaryEmbeddings } from "../storage/summary-embeddings.storage.js";
@@ -17,20 +18,9 @@ interface SummaryVectorChat {
   connectionId: string | null;
 }
 
-function parseMetadata(metadata: unknown): Record<string, unknown> {
-  if (metadata && typeof metadata === "object") return metadata as Record<string, unknown>;
-  if (typeof metadata !== "string" || !metadata) return {};
-  try {
-    const parsed: unknown = JSON.parse(metadata);
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 /** Replies only recall summaries by meaning in Roleplay chats with Semantic retrieval on and Advanced Memory off. */
 export function summaryVectorsEligible(chat: Pick<SummaryVectorChat, "mode" | "metadata">): boolean {
-  const meta = parseMetadata(chat.metadata);
+  const meta = parseJsonRecord(chat.metadata);
   return (
     chat.mode === "roleplay" &&
     meta.semanticSummaryRetrievalEnabled === true &&
