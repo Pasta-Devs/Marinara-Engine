@@ -49,6 +49,7 @@ import { parsePngCharacterCard } from "../../lib/png-parser";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import { cn } from "../../lib/utils";
 import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
@@ -419,21 +420,7 @@ interface BrowserPersist {
 }
 
 function loadPersist(): BrowserPersist {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    /* ignore */
-  }
-  return { nsfw: {}, logins: {} };
-}
-
-function savePersist(data: BrowserPersist) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    /* ignore */
-  }
+  return (readStoredJson(STORAGE_KEY) as BrowserPersist | undefined) ?? { nsfw: {}, logins: {} };
 }
 
 function getPersistNsfw(sourceId: string): boolean {
@@ -443,7 +430,7 @@ function getPersistNsfw(sourceId: string): boolean {
 function setPersistNsfw(sourceId: string, value: boolean) {
   const data = loadPersist();
   data.nsfw[sourceId] = value;
-  savePersist(data);
+  writeStoredJson(STORAGE_KEY, data);
 }
 
 function getPersistLogin(sourceId: string): boolean {
@@ -453,7 +440,7 @@ function getPersistLogin(sourceId: string): boolean {
 function setPersistLogin(sourceId: string, value: boolean) {
   const data = loadPersist();
   data.logins[sourceId] = value;
-  savePersist(data);
+  writeStoredJson(STORAGE_KEY, data);
 }
 
 // JannyAI tag map

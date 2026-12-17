@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { writeStoredText } from "../lib/stored-settings";
 
 export type RecentMediaKind = "emoji" | "kaomoji" | "gif" | "sticker";
 
@@ -122,11 +123,8 @@ export function rememberRecentMedia(kind: RecentMediaKind, item: RecentMediaItem
   const raw = JSON.stringify(next);
   cachedRaw = raw;
   cachedState = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, raw);
-  } catch {
-    // Keep same-tab recents available even when storage is unavailable.
-  }
+  // Same-tab recents stay available even when storage is unavailable.
+  writeStoredText(STORAGE_KEY, raw);
   notifyListeners();
 }
 
