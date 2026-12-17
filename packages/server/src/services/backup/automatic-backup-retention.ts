@@ -5,11 +5,8 @@ import { isAutomaticBackupFilename, normalizeAutomaticBackupRetentionCount } fro
 export {
   AUTOMATIC_BACKUP_FILENAME,
   AUTOMATIC_BACKUP_FREE_SPACE_HEADROOM_BYTES,
-  AUTOMATIC_BACKUP_RETENTION_MAX,
-  AUTOMATIC_BACKUP_RETENTION_MIN,
   automaticBackupArchiveFilename,
   automaticBackupFreeSpaceError,
-  DEFAULT_AUTOMATIC_BACKUP_RETENTION_COUNT,
   isAutomaticBackupFilename,
   normalizeAutomaticBackupRetentionCount,
   parseAutomaticBackupRetentionCount,

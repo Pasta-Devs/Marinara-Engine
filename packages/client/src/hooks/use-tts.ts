@@ -10,7 +10,6 @@ import type {
   TTSVoicesResponse,
   TTSSource,
 } from "@marinara-engine/shared";
-import { TTS_API_KEY_MASK } from "@marinara-engine/shared";
 import type { ConnectionModelRow } from "../lib/connection-groups";
 import { voiceJobMigration, voiceRowOf } from "../lib/connection-jobs";
 import { useConnections, useUpdateConnection } from "./use-connections";
@@ -219,7 +218,3 @@ export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolea
     retry: 1,
   });
 }
-
-// Speak (fire-and-forget mutation used by tts-service)
-
-export { TTS_API_KEY_MASK };

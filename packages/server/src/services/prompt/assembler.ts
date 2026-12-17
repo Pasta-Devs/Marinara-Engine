@@ -1,5 +1,5 @@
 import { parseChoiceOptions, resolveChoiceVariableValue } from "@marinara-engine/shared";
-export { resolveChoiceVariableValue, type ChoiceOptionValue } from "@marinara-engine/shared";
+export { resolveChoiceVariableValue } from "@marinara-engine/shared";
 // Prompt Assembler — Orchestrator
 // Builds the final ChatML message array from a
 // preset, character info, chat history, lorebooks,

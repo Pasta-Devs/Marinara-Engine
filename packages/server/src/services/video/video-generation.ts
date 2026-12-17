@@ -42,11 +42,8 @@ import type {
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 export type {
   VideoReferenceImage,
-  VideoReferencePublicUploadExpiry,
   VideoReferencePublicUploadOptions,
-  LtxDirectorPromptInput,
   VideoGenerationRequest,
-  VideoGenerationResult,
 } from "@marinara-engine/shared";
 export { removeSavedVideoFromDisk } from "../../platform/game-scene-video-files.js";
 

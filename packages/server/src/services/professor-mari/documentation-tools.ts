@@ -27,7 +27,6 @@ export {
   queryTerms,
   readMarkdownHeading,
   USER_DEVELOPMENT_DOCS,
-  type DocumentationSearchResponse,
   type DocumentationSearchResult,
 } from "./documentation-text.js";
 

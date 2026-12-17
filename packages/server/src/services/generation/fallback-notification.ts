@@ -5,12 +5,7 @@ import type {
   GenerationFallbackNotice,
   GenerationFallbackNotifier,
 } from "@marinara-engine/shared";
-export type {
-  GenerationFallbackAgent,
-  GenerationFallbackCategory,
-  GenerationFallbackNotice,
-  GenerationFallbackNotifier,
-} from "@marinara-engine/shared";
+export type { GenerationFallbackNotice, GenerationFallbackNotifier } from "@marinara-engine/shared";
 
 export const GENERATION_FALLBACK_HEADER = "X-Marinara-Fallback-Used";
 

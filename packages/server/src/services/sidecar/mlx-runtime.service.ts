@@ -182,10 +182,6 @@ class MlxRuntimeService {
     };
   }
 
-  getHfHomePath(): string {
-    return MLX_HF_HOME;
-  }
-
   hasModelCache(repo: string | null | undefined): boolean {
     return !!repo && hasMlxRepoSnapshot(repo);
   }
