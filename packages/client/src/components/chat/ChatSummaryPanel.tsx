@@ -104,6 +104,7 @@ import {
   type ChatSummaryBatchEntryRange,
 } from "../../lib/chat-summary-batch";
 import { Spinner } from "../ui/Spinner";
+import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
@@ -2132,6 +2133,14 @@ export function ChatSummaryPanel({
                         }
                       />
                     </div>
+                    {semanticSummaryRetrievalEnabled && !advancedMemoryEnabled && (
+                      <SummaryVectorStatus
+                        chatId={chatId}
+                        entriesKey={(summaryEntries ?? [])
+                          .map((entry) => `${entry.id}:${entry.enabled}:${entry.content.length}`)
+                          .join("|")}
+                      />
+                    )}
                     {advancedMemoryEnabled && (
                       <div
                         role="status"
