@@ -222,6 +222,10 @@ import {
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
+import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
+import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
+import { hostsLiveRoom } from "../services/multiplayer/generation-policy.js";
+import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
   embedSummaryDocuments,
@@ -346,8 +350,10 @@ import {
   PersonaDmError,
   findPersonaDmPartners,
   PERSONA_DM_MAX_LENGTH,
+  answersPersonaDmText,
   isPersonaDmPairRow,
   sendPersonaRoleplayDm,
+  syncPersonaDmReplyCard,
 } from "../services/generation/roleplay-dm-command-runtime.js";
 import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
@@ -3727,6 +3733,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
     const updated = await storage.updateMessageContent(req.params.messageId, content, { authored: true });
     if (!updated) return notFound(reply, "Message not found");
+    // An edited /dm reply edits its "Text from" card in the story too.
+    if (updated.role === "assistant") {
+      const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+      if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+    }
     return updated;
   });
 
@@ -3926,6 +3937,15 @@ export async function chatsRoutes(app: FastifyInstance) {
             await storage.updateSwipeExtra(req.params.messageId, swipe.index, syncAllSwipeExtra);
           }
         }
+        // A reply hidden from the AI takes its "Text from" card out of the story; shown again, it puts it back. A hide from
+        // some characters goes onto the card, so they don't read it in their other chats either.
+        if (
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAI") ||
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAICharacterIds")
+        ) {
+          const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+          if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+        }
 
         return updated;
       }),
@@ -3965,13 +3985,34 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       // /hide and /unhide are the user's choice too, so Advanced Memory never overrides them (#7192).
       // Release the summary's claim before the flag write, as the single-message hide does.
-      return withChatMetadataPatchQueue(req.params.chatId, async () => {
+      const updated = await withChatMetadataPatchQueue(req.params.chatId, async () => {
         if (hidden) await releaseManualHides(req.params.chatId, messageIds);
-        const updated = (
-          await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true })
-        ).length;
-        return { updated };
+        return (await storage.bulkSetHiddenFromAI(req.params.chatId, messageIds, hidden, { visibilityManual: true }))
+          .length;
       });
+      // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
+      // Only the first answer right after a player's /dm text can hold such a card; found in one pass, so a reply whose
+      // card link was never written is covered too, and each text syncs at most its own answer.
+      const chosen = new Set(messageIds);
+      const replies: Array<{ id: string }> = [];
+      let textId: string | null = null;
+      for (const row of await storage.listMessages(req.params.chatId)) {
+        if (row.role === "user")
+          textId = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true ? row.id : null;
+        // Only the first answer after the text holds its card. Rows holding only commands or nothing come before it and
+        // hold none (picking such a swipe already took its card back), and so does a reply saved as the answer to
+        // another (deleted) text, so they are skipped.
+        else if (textId && answersPersonaDmText(row, textId)) {
+          if (chosen.has(row.id)) replies.push(row);
+          textId = null;
+        }
+      }
+      const syncedStoryChatIds = new Set<string>();
+      for (const row of replies) {
+        const storyChatId = await syncReplyCardToShownSwipe(req.params.chatId, row.id);
+        if (storyChatId) syncedStoryChatIds.add(storyChatId);
+      }
+      return { updated, ...(syncedStoryChatIds.size ? { syncedStoryChatIds: [...syncedStoryChatIds] } : {}) };
     },
   );
 
@@ -5020,6 +5061,58 @@ export async function chatsRoutes(app: FastifyInstance) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
             await withPackageContext(messages, lorebookResult, wrapFormat);
+            // The story this chat belongs to and what its characters did in other chats, as the reply gets them (#10961).
+            // A hosted room's replies get none of this, so neither does their preview.
+            const storyLink = hostsLiveRoom(chatMeta)
+              ? null
+              : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+            const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+              chatId: req.params.id,
+              connectedChatId: storyLink?.storyChatId ?? null,
+              storyKind: storyLink?.kind,
+              conversationCommandsEnabled: chatMeta.characterCommands !== false,
+              chatMeta,
+              personaName,
+              chats: storage,
+              chars: charStore,
+              gameStateStore: createGameStateStorage(app.db),
+              wrapFormat,
+            });
+            const characterNames = new Map<string, string>();
+            for (const id of assistantCharacterIds) {
+              const row = await charStore.getById(id);
+              const name = row ? readCharacterNameFromRow(row) : "";
+              if (name) characterNames.set(id, name);
+            }
+            const lastUserText = [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
+            // A regenerate gets no awareness, as in the live route.
+            const awarenessBlock =
+              chatMeta.crossChatAwareness !== false && !peekRegenerateMessageId && !hostsLiveRoom(chatMeta)
+                ? await buildAwarenessBlock(
+                    app.db,
+                    req.params.id,
+                    assistantCharacterIds,
+                    characterNames,
+                    personaName,
+                    typeof lastUserText === "string" ? lastUserText : "",
+                    1500,
+                    resolveConversationTimeZone(chatMeta),
+                    wrapFormat,
+                  )
+                : null;
+            if (awarenessBlock) {
+              const firstTurn = messages.findIndex(
+                (message) => message.role === "user" || message.role === "assistant",
+              );
+              messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, {
+                role: "system",
+                content: awarenessBlock,
+              });
+            }
+            if (systemPromptAppend && messages[0]?.role === "system") {
+              messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${systemPromptAppend}` };
+            }
+            if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
@@ -5700,6 +5793,29 @@ export async function chatsRoutes(app: FastifyInstance) {
   const generationRunning = (reply: FastifyReply) =>
     reply.status(409).send({ error: "Wait for the current generation or agents to finish before deleting a swipe." });
 
+  /**
+   * The reply to a player's /dm is in its story as a "Text from" card, which shows the swipe shown here (#10961). Returns
+   * the story's id when the card changed, so the client can read that chat again; the card keeps its saved audience.
+   */
+  const syncReplyCardToShownSwipe = async (chatId: string, messageId: string): Promise<string | null> => {
+    try {
+      const synced = await syncPersonaDmReplyCard(storage, {
+        chatId,
+        replyMessageId: messageId,
+        keepAudience: true,
+        characterName: async (characterId) => {
+          const row = await createCharactersStorage(app.db).getById(characterId);
+          return row ? readCharacterNameFromRow(row) || null : null;
+        },
+      });
+      return synced?.roleplayChatId ?? null;
+    } catch (error) {
+      logger.warn(error, "[chats] Could not update the story's reply card for message %s", messageId);
+      // A write may have landed before the one that failed: the story is read again either way.
+      return storyChatIdOf(await storage.getById(chatId).catch(() => null));
+    }
+  };
+
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
@@ -5736,7 +5852,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!updated) {
           return notFound(reply, "Message not found");
         }
-        return updated;
+        const syncedStoryChatId =
+          previous.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );
@@ -5771,7 +5891,13 @@ export async function chatsRoutes(app: FastifyInstance) {
         for (const swipe of [...removedSwipes].sort((a: any, b: any) => b.index - a.index)) {
           await storage.removeSwipe(req.params.messageId, swipe.index);
         }
-        return storage.getMessage(req.params.messageId);
+        const kept = await storage.getMessage(req.params.messageId);
+        // Once, after every removal: the kept swipe is the one shown now.
+        const syncedStoryChatId =
+          kept && message.role === "assistant"
+            ? await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId)
+            : null;
+        return syncedStoryChatId && kept ? { ...kept, syncedStoryChatId } : kept;
       });
     },
   );
@@ -5789,7 +5915,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
         // Storage switches what follows the shown swipe, the game's inventory included (#6774).
         const updated = await storage.setActiveSwipe(req.params.messageId, index);
-        return updated;
+        if (!updated || message.role !== "assistant") return updated;
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
       });
     },
   );

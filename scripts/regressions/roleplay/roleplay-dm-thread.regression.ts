@@ -69,8 +69,8 @@ const { injectConnectedConversationPromptBlocks } =
       getChat,
       characterName,
     }),
-    { characterName: "Raven", roleplayName: "Night Market", linked: false },
-    "an unlinked DM thread still knows where it came from",
+    { characterName: "Raven", roleplayName: "Night Market", linked: true },
+    "an unlinked DM thread still knows where it came from, and can pass things on to it (#10961)",
   );
   assert.equal(
     await describeRoleplayDmThread({

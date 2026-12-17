@@ -219,7 +219,7 @@ try {
     "the linked Conversation got nothing from the private texts",
   );
 
-  // A private thread reads its Roleplay like a linked chat does, read-only: recent story messages, no way to steer it.
+  // A private thread reads its Roleplay like a linked chat does, and passes things on to it with <influence> (#10961).
   const privateReply = await app.inject({
     method: "POST",
     url: "/api/generate/",
@@ -229,8 +229,8 @@ try {
   const privatePrompt = prompts.at(-1)!;
   assert.ok(privatePrompt.includes("Connected roleplay: Café RP"), privatePrompt);
   assert.ok(privatePrompt.includes("Raven left an hour ago"), privatePrompt);
-  assert.ok(!privatePrompt.includes("<influence>"), "no influence instructions in a private thread");
-  assert.ok(!privatePrompt.includes("<note>"), "no note instructions in a private thread");
+  assert.ok(privatePrompt.includes("<influence>"), "a private thread can pass things on to its own Roleplay");
+  assert.ok(privatePrompt.includes("<note>"), "a private thread can save notes to its own Roleplay");
 
   // A story character who isn't in the linked Conversation couldn't answer there: their text goes to a private chat.
   const ylli = await characters.createPersona({ persona: { name: "Ylli", description: "The player." } });

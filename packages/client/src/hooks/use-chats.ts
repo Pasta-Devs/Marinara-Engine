@@ -113,13 +113,13 @@ function shouldRetryMessageContentUpdate(error: unknown) {
 
 async function patchMessageContent(chatId: string | null, messageId: string, content: string) {
   try {
-    return await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return await api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   } catch (error) {
     if (!shouldRetryMessageContentUpdate(error)) throw error;
     // Keep the retry inside the queued operation so a newer edit cannot be
     // persisted first and then overwritten by this older content.
     await new Promise((resolve) => setTimeout(resolve, MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS));
-    return api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   }
 }
 
@@ -1960,6 +1960,8 @@ export function useUpdateMessage(chatId: string | null) {
       return { previous, revision };
     },
     onSuccess: (updated, { messageId, content }, context) => {
+      // An edited /dm reply edits its card in the story, so that chat is read again.
+      refreshSyncedStory(qc, updated);
       if (chatId && context) {
         confirmRecentMessageContentEdit(
           chatId,
@@ -2015,7 +2017,7 @@ export function useUpdateMessageExtra(chatId: string | null) {
       extra: Record<string, unknown>;
       swipeIndex?: number;
     }) =>
-      api.patch<Message>(
+      api.patch<SwipeChangeResult>(
         `/chats/${chatId}/messages/${messageId}/extra${swipeIndex === undefined ? "" : `?swipeIndex=${swipeIndex}`}`,
         extra,
       ),
@@ -2051,7 +2053,9 @@ export function useUpdateMessageExtra(chatId: string | null) {
         qc.setQueryData(chatKeys.messages(chatId), context.previous);
       }
     },
-    onSuccess: (_data, { messageId, extra, swipeIndex }) => {
+    onSuccess: (data, { messageId, extra, swipeIndex }) => {
+      // Hiding a /dm reply from the AI takes its card out of the story, so that chat is read again.
+      refreshSyncedStory(qc, data);
       if (swipeIndex === undefined) return;
       // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
       qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>
@@ -2466,12 +2470,23 @@ export function useMessageSwipes(chatId: string, messageId: string, enabled: boo
   });
 }
 
+/** A swipe change that rewrote the reply's "Text from" card in its Roleplay names that chat, so it is read again. */
+type SwipeChangeResult = Message & { syncedStoryChatId?: string };
+
+function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: SwipeChangeResult | null | undefined) {
+  const storyId = result?.syncedStoryChatId;
+  if (!storyId) return;
+  qc.invalidateQueries({ queryKey: chatKeys.messages(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messageCount(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messagePeek(storyId) });
+}
+
 /** Set the active swipe for a message */
 export function useSetActiveSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.put<Message | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
+      api.put<SwipeChangeResult | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
     onMutate: async ({ messageId, index }) => {
       if (!chatId) return;
       await qc.cancelQueries({ queryKey: chatKeys.messages(chatId), exact: true });
@@ -2492,7 +2507,9 @@ export function useSetActiveSwipe(chatId: string | null) {
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         return;
       }
-      const normalizedUpdated = normalizeHydratedMessage(updated);
+      refreshSyncedStory(qc, updated);
+      const { syncedStoryChatId: _synced, ...message } = updated;
+      const normalizedUpdated = normalizeHydratedMessage(message);
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizedUpdated })),
       );
@@ -2515,9 +2532,10 @@ export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
@@ -2532,9 +2550,10 @@ export function useDeleteOtherSwipes(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });

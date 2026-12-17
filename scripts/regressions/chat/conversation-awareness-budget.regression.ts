@@ -508,6 +508,33 @@ try {
   };
 
   {
+    // A day with a message hidden from the reading character (/hide N Name) gets no summary: the summary was written
+    // from the whole day and would tell it what the hide keeps out (#10961). The other cut days keep theirs.
+    const block = await seedChat(
+      "char-hide",
+      {
+        [dayKeyAt(3, "UTC")]: { summary: "HIDDENDAYSUM", keyDetails: [] },
+        [dayKeyAt(2, "UTC")]: { summary: "OPENDAYSUM", keyDetails: [] },
+      },
+      [
+        {
+          label: "secret",
+          content: `SECRET ${"s".repeat(300)}`,
+          createdAt: noonDaysAgo(3),
+          extra: JSON.stringify({ hiddenFromAICharacterIds: ["char-hide"] }),
+        },
+        { label: "d3", content: `D3 ${"x".repeat(1500)}`, createdAt: noonDaysAgo(3) },
+        { label: "d2", content: `D2 ${"y".repeat(1500)}`, createdAt: noonDaysAgo(2) },
+        { label: "top", content: `TOP ${"z".repeat(1500 * 3)}`, createdAt: noonDaysAgo(1) },
+      ],
+    );
+    assert.ok(block);
+    assert.match(block, /TOP /);
+    assert.doesNotMatch(block, /SECRET|HIDDENDAYSUM/, "the hidden message's day is not summarized for its reader");
+    assert.match(block, /OPENDAYSUM/, "a cut day without a hide keeps its summary");
+  }
+
+  {
     // The newest message leaves only about 150 characters, over a week of cut days. The room for a summary is
     // measured from the lines actually written, not set aside per day, so a short one still fits.
     const lead = formatAwarenessContextBlock(

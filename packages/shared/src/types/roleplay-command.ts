@@ -173,6 +173,14 @@ export interface RoleplayStoryInfluence {
   sourceMessageId: string | null;
   characterId: string | null;
   characterName: string | null;
+  /** The source chat's cast when it was passed on: the chats that may read the card (#10961). */
+  participantIds?: string[];
+}
+
+/** A saved id list as its own key, or nothing when the card predates it. */
+function withIds<K extends string>(key: K, value: unknown): Partial<Record<K, string[]>> {
+  if (!Array.isArray(value)) return {};
+  return { [key]: value.filter((id): id is string => typeof id === "string" && !!id) } as Partial<Record<K, string[]>>;
 }
 
 export function getRoleplayStoryInfluence(extra: Record<string, unknown>): RoleplayStoryInfluence | null {
@@ -188,6 +196,7 @@ export function getRoleplayStoryInfluence(extra: Record<string, unknown>): Rolep
     sourceMessageId: text(record.sourceMessageId),
     characterId: text(record.characterId),
     characterName: text(record.characterName),
+    ...withIds("participantIds", record.participantIds),
   };
 }
 
@@ -202,6 +211,8 @@ export interface RoleplayPersonaDm {
   characterName: string;
   /** Sent to a 1:1 "DM with <name>" chat rather than the linked Conversation. */
   private: boolean;
+  /** A text to everyone: the chat's cast when it was sent (#10961). */
+  recipientIds?: string[];
 }
 
 export function getRoleplayPersonaDm(extra: Record<string, unknown>): RoleplayPersonaDm | null {
@@ -216,6 +227,47 @@ export function getRoleplayPersonaDm(extra: Record<string, unknown>): RoleplayPe
     characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
     characterName: record.characterName,
     private: record.private === true,
+    ...withIds("recipientIds", record.recipientIds),
+  };
+}
+
+/**
+ * A Roleplay row for the reply to a player's /dm (#10961): the character's first answer in the chat the text went to,
+ * back in the story as a "Text from <name>" card, so the narrator reads the real reply instead of inventing one.
+ */
+export interface RoleplayDmReply {
+  /** The chat the reply was written in. */
+  chatId: string;
+  /** The reply there. */
+  messageId: string;
+  /** The player's text it answers, in the same chat. */
+  personaDmMessageId: string;
+  characterId: string | null;
+  characterName: string;
+  private: boolean;
+  /** A Merged group's reply: the chat's cast when it was written. */
+  participantIds?: string[];
+}
+
+export function getRoleplayDmReply(extra: Record<string, unknown>): RoleplayDmReply | null {
+  const item = extra.roleplayDmReply;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (
+    typeof record.chatId !== "string" ||
+    typeof record.messageId !== "string" ||
+    typeof record.personaDmMessageId !== "string"
+  )
+    return null;
+  if (typeof record.characterName !== "string" || !record.characterName.trim()) return null;
+  return {
+    chatId: record.chatId,
+    messageId: record.messageId,
+    personaDmMessageId: record.personaDmMessageId,
+    characterId: typeof record.characterId === "string" && record.characterId ? record.characterId : null,
+    characterName: record.characterName,
+    private: record.private === true,
+    ...withIds("participantIds", record.participantIds),
   };
 }
 
@@ -224,7 +276,34 @@ export function formatRoleplayPersonaDmText(personaName: string, characterName: 
   return `[Text message from ${personaName} to ${characterName}]\n${message}\n[End of text message]`;
 }
 
-/** The text a /dm story row holds, without the bracket lines around it. */
+/** The narrator's history text for a reply to a player's /dm (#10961). */
+export function formatRoleplayDmReplyText(characterName: string, personaName: string, message: string): string {
+  return `[Text message from ${characterName} to ${personaName}]\n${message}\n[End of text message]`;
+}
+
+/**
+ * Who a /dm story row (or its reply) is from and to, as its first line saved them; null for other text. Pass the name
+ * the card already knows (its character), so a name with " to " in it splits in the right place.
+ */
+export function readRoleplayTextEnvelope(
+  content: string,
+  known: { from?: string | null; to?: string | null } = {},
+): { from: string; to: string } | null {
+  const line = content.split("\n", 1)[0] ?? "";
+  const prefix = "[Text message from ";
+  if (!line.startsWith(prefix) || !line.endsWith("]")) return null;
+  const inner = line.slice(prefix.length, -1);
+  if (known.to && inner.endsWith(` to ${known.to}`)) {
+    return { from: inner.slice(0, inner.length - known.to.length - 4), to: known.to };
+  }
+  if (known.from && inner.startsWith(`${known.from} to `)) {
+    return { from: known.from, to: inner.slice(known.from.length + 4) };
+  }
+  const split = inner.lastIndexOf(" to ");
+  return split > 0 ? { from: inner.slice(0, split), to: inner.slice(split + 4) } : null;
+}
+
+/** The text a /dm story row (or its reply) holds, without the bracket lines around it. */
 export function readRoleplayPersonaDmText(content: string): string {
   const lines = content.split("\n");
   return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"
