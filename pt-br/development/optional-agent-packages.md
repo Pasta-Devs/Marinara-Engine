@@ -564,9 +564,9 @@ O corpo da requisição é um que o Engine aceita nas próprias rotas: JSON (rep
 
 ### Capability API 1.867: imagens do Engine e arquivos privados
 
-Alguns pacotes leem imagens que o Engine guarda (avatares, imagens de galeria e os sprites da Professor Mari), salvam uma imagem como avatar de uma persona em um chat ou mantêm backups que só a conta do usuário deveria ler. Antes da 1.867, eles precisavam para isso de `node:fs` e do caminho de uma pasta (`context.dataDir` ou a pasta do próprio app). Duas novidades substituem isso:
+Alguns pacotes leem imagens que o Engine guarda (avatares, imagens de galeria e os sprites da Professor Mari), salvam uma imagem na pasta de avatares de um chat para torná-la o avatar de uma persona ou mantêm backups que só a conta do usuário deveria ler. Antes da 1.867, eles precisavam para isso de `node:fs` e do caminho de uma pasta (`context.dataDir` ou a pasta do próprio app). Duas novidades substituem isso:
 
-- `api.media`: as imagens do Engine pela URL em que o Engine as serve, somente leitura, e as imagens que um pacote salva como avatar de um chat.
+- `api.media`: as imagens do Engine pela URL em que o Engine as serve, somente leitura, e as imagens que um pacote salva na pasta de avatares de um chat.
 - `api.files.write` e `api.files.append` aceitam `{ private: true }` para um arquivo que só o dono pode ler.
 
 Engines mais antigos não têm `api.media`. Verifique `api.media` antes de usá-lo e declare 1.867 só quando o pacote não funcionar sem ele. Nenhuma das duas novidades precisa de uma permissão nova.
@@ -578,7 +578,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -608,7 +608,7 @@ As chamadas fazem as mesmas verificações que as rotas de arquivo do próprio E
 
 #### Salvar uma imagem como avatar de um chat
 
-`api.media.saveChatAvatar(chatId, bytes)` salva uma imagem com um nome novo na pasta de avatares do chat, `DATA_DIR/avatars/npc/<chat id>`, e retorna a URL dela, como `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Passe essa URL como `avatarPath` para `api.runtime.resources.updatePersona` para mostrá-la como avatar da persona. A imagem precisa ser PNG, JPEG, WebP, GIF ou AVIF, e a extensão vem dos bytes. A chamada lança um erro para um id de chat com `/`, `\` ou `..`.
+`api.media.saveChatAvatar(chatId, bytes)` salva uma imagem com um nome novo na pasta de avatares do chat, `DATA_DIR/avatars/npc/<chat id>`, e retorna a URL dela, como `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Passe essa URL como `avatarPath` para `api.runtime.resources.updatePersona` para torná-la o avatar da persona. Isso muda a própria persona, então o novo avatar aparece em todos os chats, não só naquele cuja pasta guarda o arquivo. A imagem precisa ser PNG, JPEG, WebP, GIF ou AVIF, e a extensão vem dos bytes. A chamada lança um erro para um id de chat com `/`, `\` ou `..`.
 
 O Engine mantém essas imagens até o pacote removê-las. `api.media.removeChatAvatar(url)` apaga uma imagem que o pacote salvou e retorna `false` quando ela já não existe. A chamada lança um erro para qualquer outra imagem, então um pacote não consegue apagar os retratos do Engine nem as imagens de outro pacote. As duas chamadas precisam da permissão `storage`, como `api.runtime.integrations.images.save`.
 

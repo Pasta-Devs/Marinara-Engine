@@ -568,9 +568,9 @@ export async function activate({ api }) {
 
 ### Capability API 1.867: Engine 이미지와 비공개 파일
 
-일부 패키지는 Engine이 보관하는 이미지(아바타, 갤러리 이미지, Professor Mari의 스프라이트)를 읽거나, 이미지를 한 채팅에서 페르소나의 아바타로 저장하거나, 사용자 계정만 읽어야 하는 백업을 보관합니다. 1.867 이전에는 이를 위해 `node:fs`와 폴더 경로(`context.dataDir` 또는 앱 자체의 폴더)가 필요했습니다. 다음 두 가지 추가 기능이 이를 대신합니다.
+일부 패키지는 Engine이 보관하는 이미지(아바타, 갤러리 이미지, Professor Mari의 스프라이트)를 읽거나, 이미지를 채팅의 아바타 폴더에 저장해 페르소나의 아바타로 만들거나, 사용자 계정만 읽어야 하는 백업을 보관합니다. 1.867 이전에는 이를 위해 `node:fs`와 폴더 경로(`context.dataDir` 또는 앱 자체의 폴더)가 필요했습니다. 다음 두 가지 추가 기능이 이를 대신합니다.
 
-- `api.media`: Engine이 제공하는 URL로 읽는 Engine의 이미지(읽기 전용)와, 패키지가 채팅의 아바타로 저장하는 이미지.
+- `api.media`: Engine이 제공하는 URL로 읽는 Engine의 이미지(읽기 전용)와, 패키지가 채팅의 아바타 폴더에 저장하는 이미지.
 - `api.files.write`와 `api.files.append`: 소유자만 읽을 수 있는 파일을 위해 `{ private: true }`를 받습니다.
 
 이전 Engine에는 `api.media`가 없습니다. 사용하기 전에 `api.media`를 확인하고, 이 멤버 없이는 패키지가 동작하지 않을 때만 1.867을 선언하세요. 두 추가 기능 모두 새 권한이 필요하지 않습니다.
@@ -582,7 +582,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -612,7 +612,7 @@ export async function activate({ api }) {
 
 #### 이미지를 채팅 아바타로 저장하기
 
-`api.media.saveChatAvatar(chatId, bytes)`는 이미지를 새 이름으로 채팅의 아바타 폴더 `DATA_DIR/avatars/npc/<chat id>`에 저장하고, `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png` 같은 URL을 반환합니다. 이 URL을 `avatarPath`로 `api.runtime.resources.updatePersona`에 넘기면 페르소나의 아바타로 표시됩니다. 이미지는 PNG, JPEG, WebP, GIF, AVIF 중 하나여야 하며, 확장자는 바이트에서 정해집니다. `/`, `\`, `..`가 들어간 채팅 ID에는 호출이 오류를 냅니다.
+`api.media.saveChatAvatar(chatId, bytes)`는 이미지를 새 이름으로 채팅의 아바타 폴더 `DATA_DIR/avatars/npc/<chat id>`에 저장하고, `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png` 같은 URL을 반환합니다. 이 URL을 `avatarPath`로 `api.runtime.resources.updatePersona`에 넘기면 그 이미지가 페르소나의 아바타가 됩니다. 이 호출은 페르소나 자체를 바꾸므로, 새 아바타는 파일이 저장된 폴더의 채팅뿐 아니라 모든 채팅에 표시됩니다. 이미지는 PNG, JPEG, WebP, GIF, AVIF 중 하나여야 하며, 확장자는 바이트에서 정해집니다. `/`, `\`, `..`가 들어간 채팅 ID에는 호출이 오류를 냅니다.
 
 Engine은 패키지가 삭제할 때까지 이 이미지를 보관합니다. `api.media.removeChatAvatar(url)`은 패키지가 저장한 이미지를 삭제하고, 이미 없으면 `false`를 반환합니다. 다른 이미지에는 오류를 내므로, 패키지가 Engine의 초상화나 다른 패키지의 이미지를 삭제할 수 없습니다. 두 호출 모두 `api.runtime.integrations.images.save`처럼 `storage` 권한이 필요합니다.
 

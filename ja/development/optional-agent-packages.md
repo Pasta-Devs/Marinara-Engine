@@ -565,9 +565,9 @@ export async function activate({ api }) {
 
 ### Capability API 1.867: Engineの画像と非公開ファイル
 
-パッケージによっては、Engineが保管している画像(アバター、ギャラリーの画像、Professor Mariのスプライト)を読み込んだり、ある画像を1つのチャットでペルソナのアバターとして保存したり、ユーザーのアカウントだけが読めるべきバックアップを保存したりします。1.867より前は、そのために`node:fs`とフォルダーのパス(`context.dataDir`、またはアプリ自体のフォルダー)が必要でした。次の2つの追加がそれを置き換えます。
+パッケージによっては、Engineが保管している画像(アバター、ギャラリーの画像、Professor Mariのスプライト)を読み込んだり、画像をチャットのアバターフォルダーに保存してペルソナのアバターにしたり、ユーザーのアカウントだけが読めるべきバックアップを保存したりします。1.867より前は、そのために`node:fs`とフォルダーのパス(`context.dataDir`、またはアプリ自体のフォルダー)が必要でした。次の2つの追加がそれを置き換えます。
 
-- `api.media`: Engineが配信しているURLで読み込む、読み取り専用のEngineの画像と、パッケージがチャットのアバターとして保存する画像。
+- `api.media`: Engineが配信しているURLで読み込む、読み取り専用のEngineの画像と、パッケージがチャットのアバターフォルダーに保存する画像。
 - `api.files.write`と`api.files.append`: 所有者だけが読めるファイルのための`{ private: true }`を受け取ります。
 
 古いEngineには`api.media`がありません。使う前に`api.media`を確認し、これがないとパッケージが動かない場合にだけ1.867を宣言してください。どちらの追加にも新しい権限は必要ありません。
@@ -579,7 +579,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -609,7 +609,7 @@ export async function activate({ api }) {
 
 #### 画像をチャットのアバターとして保存
 
-`api.media.saveChatAvatar(chatId, bytes)`は、画像を新しい名前でチャットのアバターフォルダー`DATA_DIR/avatars/npc/<chat id>`に保存し、`/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`のようなURLを返します。そのURLを`avatarPath`として`api.runtime.resources.updatePersona`に渡すと、ペルソナのアバターとして表示されます。画像はPNG、JPEG、WebP、GIF、AVIFのいずれかである必要があり、拡張子はバイト列から決まります。`/`、`\`、`..`を含むチャットIDでは、この呼び出しはエラーになります。
+`api.media.saveChatAvatar(chatId, bytes)`は、画像を新しい名前でチャットのアバターフォルダー`DATA_DIR/avatars/npc/<chat id>`に保存し、`/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`のようなURLを返します。そのURLを`avatarPath`として`api.runtime.resources.updatePersona`に渡すと、その画像がペルソナのアバターになります。これはペルソナ自体を変更するので、新しいアバターは、ファイルを保存したフォルダーのチャットだけでなく、すべてのチャットで表示されます。画像はPNG、JPEG、WebP、GIF、AVIFのいずれかである必要があり、拡張子はバイト列から決まります。`/`、`\`、`..`を含むチャットIDでは、この呼び出しはエラーになります。
 
 Engineは、パッケージが削除するまでこれらの画像を保持します。`api.media.removeChatAvatar(url)`はパッケージが保存した画像を削除し、すでにない場合は`false`を返します。それ以外の画像ではエラーになるので、パッケージがEngineの肖像や別のパッケージの画像を削除することはできません。どちらの呼び出しにも、`api.runtime.integrations.images.save`と同じく`storage`権限が必要です。
 

@@ -570,9 +570,9 @@ export async function activate({ api }) {
 
 ### Capability API 1.867: Engine की इमेज और निजी फ़ाइलें
 
-कुछ पैकेज Engine में रखी इमेज पढ़ते हैं (अवतार, गैलरी की इमेज और Professor Mari के स्प्राइट), किसी इमेज को एक चैट में पर्सोना के अवतार के रूप में सेव करते हैं, या ऐसे बैकअप रखते हैं जिन्हें सिर्फ़ उपयोगकर्ता का अकाउंट पढ़ सके। 1.867 से पहले उन्हें इसके लिए `node:fs` और किसी फ़ोल्डर का पाथ (`context.dataDir` या ऐप का अपना फ़ोल्डर) चाहिए था। अब दो नई चीज़ें इनकी जगह लेती हैं:
+कुछ पैकेज Engine में रखी इमेज पढ़ते हैं (अवतार, गैलरी की इमेज और Professor Mari के स्प्राइट), किसी इमेज को चैट के अवतार फ़ोल्डर में सेव करके पर्सोना का अवतार बनाते हैं, या ऐसे बैकअप रखते हैं जिन्हें सिर्फ़ उपयोगकर्ता का अकाउंट पढ़ सके। 1.867 से पहले उन्हें इसके लिए `node:fs` और किसी फ़ोल्डर का पाथ (`context.dataDir` या ऐप का अपना फ़ोल्डर) चाहिए था। अब दो नई चीज़ें इनकी जगह लेती हैं:
 
-- `api.media`: Engine की इमेज, उस URL से जिस पर Engine उन्हें देता है, सिर्फ़ पढ़ने के लिए, और वे इमेज जिन्हें कोई पैकेज किसी चैट के अवतार के रूप में सेव करता है।
+- `api.media`: Engine की इमेज, उस URL से जिस पर Engine उन्हें देता है, सिर्फ़ पढ़ने के लिए, और वे इमेज जिन्हें कोई पैकेज किसी चैट के अवतार फ़ोल्डर में सेव करता है।
 - `api.files.write` और `api.files.append`: ऐसी फ़ाइल के लिए `{ private: true }` लेते हैं जिसे सिर्फ़ उसका मालिक पढ़ सके।
 
 पुराने Engine में `api.media` नहीं है। इस्तेमाल करने से पहले `api.media` जाँचें, और 1.867 तभी घोषित करें जब पैकेज इसके बिना काम न कर सके। इन दोनों में से किसी के लिए भी नई अनुमति नहीं चाहिए।
@@ -584,7 +584,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -614,7 +614,7 @@ export async function activate({ api }) {
 
 #### किसी इमेज को चैट के अवतार के रूप में सेव करना
 
-`api.media.saveChatAvatar(chatId, bytes)` किसी इमेज को नए नाम से चैट के अवतार फ़ोल्डर `DATA_DIR/avatars/npc/<chat id>` में सेव करता है और उसका URL लौटाता है, जैसे `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`। पर्सोना के अवतार के रूप में दिखाने के लिए यह URL `avatarPath` के रूप में `api.runtime.resources.updatePersona` को दें। इमेज PNG, JPEG, WebP, GIF या AVIF होनी चाहिए, और उसका एक्सटेंशन उसके बाइट से तय होता है। `/`, `\` या `..` वाले चैट ID पर यह कॉल एरर देती है।
+`api.media.saveChatAvatar(chatId, bytes)` किसी इमेज को नए नाम से चैट के अवतार फ़ोल्डर `DATA_DIR/avatars/npc/<chat id>` में सेव करता है और उसका URL लौटाता है, जैसे `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`। इमेज को पर्सोना का अवतार बनाने के लिए यह URL `avatarPath` के रूप में `api.runtime.resources.updatePersona` को दें। इससे पर्सोना खुद बदलता है, इसलिए नया अवतार हर चैट में दिखता है, सिर्फ़ उस चैट में नहीं जिसके फ़ोल्डर में फ़ाइल है। इमेज PNG, JPEG, WebP, GIF या AVIF होनी चाहिए, और उसका एक्सटेंशन उसके बाइट से तय होता है। `/`, `\` या `..` वाले चैट ID पर यह कॉल एरर देती है।
 
 Engine इन इमेज को तब तक रखता है जब तक पैकेज उन्हें हटा न दे। `api.media.removeChatAvatar(url)` पैकेज की सेव की गई इमेज को मिटाता है और अगर वह पहले ही नहीं है तो `false` लौटाता है। किसी भी दूसरी इमेज पर यह कॉल एरर देती है, इसलिए कोई पैकेज Engine के पोर्ट्रेट या किसी दूसरे पैकेज की इमेज नहीं मिटा सकता। दोनों कॉल को `storage` अनुमति चाहिए, `api.runtime.integrations.images.save` की तरह।
 

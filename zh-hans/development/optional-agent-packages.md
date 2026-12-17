@@ -538,9 +538,9 @@ export async function activate({ api }) {
 
 ### Capability API 1.867：Engine 的图片和私有文件
 
-有些包会读取 Engine 保存的图片（头像、图库图片和 Professor Mari 的立绘），把一张图片保存为某个聊天里用户角色的头像，或者保存只应由用户自己的账户读取的备份。在 1.867 之前，它们为此需要 `node:fs` 和文件夹路径（`context.dataDir`，或应用自己的文件夹）。下面两项新增取代了它们：
+有些包会读取 Engine 保存的图片（头像、图库图片和 Professor Mari 的立绘），把一张图片保存到某个聊天的头像文件夹并设为用户角色的头像，或者保存只应由用户自己的账户读取的备份。在 1.867 之前，它们为此需要 `node:fs` 和文件夹路径（`context.dataDir`，或应用自己的文件夹）。下面两项新增取代了它们：
 
-- `api.media`：按 Engine 提供图片的 URL 只读地读取 Engine 的图片，以及包保存为聊天头像的图片。
+- `api.media`：按 Engine 提供图片的 URL 只读地读取 Engine 的图片，以及包保存到聊天头像文件夹中的图片。
 - `api.files.write` 和 `api.files.append`：接受 `{ private: true }`，用于只有所有者能读取的文件。
 
 旧版 Engine 没有 `api.media`。使用前先检查 `api.media`，只有在包离开它就无法工作时才声明 1.867。两项新增都不需要新的权限。
@@ -552,7 +552,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -582,7 +582,7 @@ export async function activate({ api }) {
 
 #### 把图片保存为聊天头像
 
-`api.media.saveChatAvatar(chatId, bytes)` 会以新名称把图片保存到聊天的头像文件夹 `DATA_DIR/avatars/npc/<chat id>`，并返回它的 URL，例如 `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`。把这个 URL 作为 `avatarPath` 传给 `api.runtime.resources.updatePersona`，就能把它显示为用户角色的头像。图片必须是 PNG、JPEG、WebP、GIF 或 AVIF，扩展名由字节决定。聊天 ID 含有 `/`、`\` 或 `..` 时，调用会抛出错误。
+`api.media.saveChatAvatar(chatId, bytes)` 会以新名称把图片保存到聊天的头像文件夹 `DATA_DIR/avatars/npc/<chat id>`，并返回它的 URL，例如 `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`。把这个 URL 作为 `avatarPath` 传给 `api.runtime.resources.updatePersona`，就能把它设为用户角色的头像。这会修改用户角色本身，所以新头像会出现在所有聊天中，而不只是文件所在文件夹对应的那个聊天。图片必须是 PNG、JPEG、WebP、GIF 或 AVIF，扩展名由字节决定。聊天 ID 含有 `/`、`\` 或 `..` 时，调用会抛出错误。
 
 Engine 会一直保留这些图片，直到包把它们删除。`api.media.removeChatAvatar(url)` 删除包保存过的图片；图片已不存在时返回 `false`。对其他任何图片，这个调用都会抛出错误，因此包无法删除 Engine 的肖像或其他包的图片。两个调用都需要 `storage` 权限，和 `api.runtime.integrations.images.save` 一样。
 

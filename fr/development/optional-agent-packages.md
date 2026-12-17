@@ -568,9 +568,9 @@ Le corps de la requête est un corps qu'Engine accepte sur ses propres routes : 
 
 ### Capability API 1.867 : images d'Engine et fichiers privés
 
-Certains packages lisent des images qu'Engine conserve (avatars, images de galerie et sprites de Professor Mari), enregistrent une image comme avatar d'un persona dans un chat, ou gardent des sauvegardes que seul le compte de l'utilisateur doit pouvoir lire. Avant 1.867, il leur fallait pour cela `node:fs` et le chemin d'un dossier (`context.dataDir`, ou le dossier de l'application elle-même). Deux ajouts les remplacent :
+Certains packages lisent des images qu'Engine conserve (avatars, images de galerie et sprites de Professor Mari), enregistrent une image dans le dossier d'avatars d'un chat pour en faire l'avatar d'un persona, ou gardent des sauvegardes que seul le compte de l'utilisateur doit pouvoir lire. Avant 1.867, il leur fallait pour cela `node:fs` et le chemin d'un dossier (`context.dataDir`, ou le dossier de l'application elle-même). Deux ajouts les remplacent :
 
-- `api.media` : les images d'Engine à partir de l'URL où Engine les sert, en lecture seule, et les images qu'un package enregistre comme avatar d'un chat.
+- `api.media` : les images d'Engine à partir de l'URL où Engine les sert, en lecture seule, et les images qu'un package enregistre dans le dossier d'avatars d'un chat.
 - `api.files.write` et `api.files.append` acceptent `{ private: true }` pour un fichier que seul son propriétaire peut lire.
 
 Les versions plus anciennes d'Engine n'ont pas `api.media`. Vérifie `api.media` avant de t'en servir, et ne déclare 1.867 que si le package ne peut pas fonctionner sans. Aucun des deux ajouts ne demande de nouvelle permission.
@@ -582,7 +582,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -612,7 +612,7 @@ Les appels font les mêmes vérifications que les routes de fichiers d'Engine. U
 
 #### Enregistrer une image comme avatar d'un chat
 
-`api.media.saveChatAvatar(chatId, bytes)` enregistre une image sous un nouveau nom dans le dossier d'avatars du chat, `DATA_DIR/avatars/npc/<chat id>`, et renvoie son URL, par exemple `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Passe cette URL comme `avatarPath` à `api.runtime.resources.updatePersona` pour l'afficher comme avatar du persona. L'image doit être un PNG, JPEG, WebP, GIF ou AVIF, et son extension vient de ses octets. L'appel lève une erreur pour un identifiant de chat qui contient `/`, `\` ou `..`.
+`api.media.saveChatAvatar(chatId, bytes)` enregistre une image sous un nouveau nom dans le dossier d'avatars du chat, `DATA_DIR/avatars/npc/<chat id>`, et renvoie son URL, par exemple `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Passe cette URL comme `avatarPath` à `api.runtime.resources.updatePersona` pour en faire l'avatar du persona. Cela modifie le persona lui-même : le nouvel avatar apparaît donc dans tous les chats, pas seulement dans celui dont le dossier contient le fichier. L'image doit être un PNG, JPEG, WebP, GIF ou AVIF, et son extension vient de ses octets. L'appel lève une erreur pour un identifiant de chat qui contient `/`, `\` ou `..`.
 
 Engine garde ces images jusqu'à ce que le package les supprime. `api.media.removeChatAvatar(url)` supprime une image que le package a enregistrée et renvoie `false` quand elle n'existe plus. L'appel lève une erreur pour toute autre image, si bien qu'un package ne peut supprimer ni les portraits d'Engine ni les images d'un autre package. Les deux appels demandent la permission `storage`, comme `api.runtime.integrations.images.save`.
 

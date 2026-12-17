@@ -578,9 +578,9 @@ export async function activate({ api }) {
 
 ### Capability API 1.867: изображения Engine и приватные файлы
 
-Некоторые пакеты читают изображения, которые хранит Engine (аватары, изображения из галерей и спрайты Professor Mari), сохраняют изображение как аватар персоны в одном чате или хранят резервные копии, которые должна читать только учетная запись пользователя. До 1.867 им для этого были нужны `node:fs` и путь к папке (`context.dataDir` или папка самого приложения). Их заменяют два дополнения:
+Некоторые пакеты читают изображения, которые хранит Engine (аватары, изображения из галерей и спрайты Professor Mari), сохраняют изображение в папку аватаров чата, чтобы сделать его аватаром персоны или хранят резервные копии, которые должна читать только учетная запись пользователя. До 1.867 им для этого были нужны `node:fs` и путь к папке (`context.dataDir` или папка самого приложения). Их заменяют два дополнения:
 
-- `api.media`: изображения Engine по URL, по которому Engine их отдает, только для чтения, и изображения, которые пакет сохраняет как аватар чата.
+- `api.media`: изображения Engine по URL, по которому Engine их отдает, только для чтения, и изображения, которые пакет сохраняет в папку аватаров чата.
 - `api.files.write` и `api.files.append` принимают `{ private: true }` для файла, который может читать только его владелец.
 
 В старых версиях Engine нет `api.media`. Проверяйте `api.media` перед использованием и объявляйте 1.867, только если пакет без него не работает. Ни одно из дополнений не требует нового разрешения.
@@ -592,7 +592,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -622,7 +622,7 @@ export async function activate({ api }) {
 
 #### Сохранение изображения как аватара чата
 
-`api.media.saveChatAvatar(chatId, bytes)` сохраняет изображение под новым именем в папку аватаров чата, `DATA_DIR/avatars/npc/<chat id>`, и возвращает его URL, например `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Передайте этот URL как `avatarPath` в `api.runtime.resources.updatePersona`, чтобы показать его как аватар персоны. Изображение должно быть в формате PNG, JPEG, WebP, GIF или AVIF, а его расширение определяется по байтам. Для идентификатора чата с `/`, `\` или `..` вызов выбрасывает ошибку.
+`api.media.saveChatAvatar(chatId, bytes)` сохраняет изображение под новым именем в папку аватаров чата, `DATA_DIR/avatars/npc/<chat id>`, и возвращает его URL, например `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Передайте этот URL как `avatarPath` в `api.runtime.resources.updatePersona`, чтобы сделать изображение аватаром персоны. Это меняет саму персону, поэтому новый аватар появляется во всех чатах, а не только в том, в чьей папке лежит файл. Изображение должно быть в формате PNG, JPEG, WebP, GIF или AVIF, а его расширение определяется по байтам. Для идентификатора чата с `/`, `\` или `..` вызов выбрасывает ошибку.
 
 Engine хранит эти изображения, пока пакет их не удалит. `api.media.removeChatAvatar(url)` удаляет изображение, сохраненное пакетом, и возвращает `false`, если его уже нет. Для любого другого изображения вызов выбрасывает ошибку, поэтому пакет не может удалить портреты Engine или изображения другого пакета. Оба вызова требуют разрешения `storage`, как и `api.runtime.integrations.images.save`.
 

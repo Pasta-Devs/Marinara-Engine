@@ -573,9 +573,9 @@ Der Request-Body ist einer, den die Engine auch auf ihren eigenen Routen annimmt
 
 ### Capability API 1.867: Engine-Bilder und private Dateien
 
-Manche Pakete lesen Bilder, die die Engine aufbewahrt (Avatare, Galerie-Bilder und die Sprites von Professor Mari), speichern ein Bild als Avatar einer Persona in einem Chat oder legen Backups an, die nur das Konto des Nutzers lesen soll. Vor 1.867 brauchten sie dafür `node:fs` und einen Ordnerpfad (`context.dataDir` oder den Ordner der App selbst). Zwei Ergänzungen ersetzen das:
+Manche Pakete lesen Bilder, die die Engine aufbewahrt (Avatare, Galerie-Bilder und die Sprites von Professor Mari), speichern ein Bild im Avatar-Ordner eines Chats, um es zum Avatar einer Persona zu machen oder legen Backups an, die nur das Konto des Nutzers lesen soll. Vor 1.867 brauchten sie dafür `node:fs` und einen Ordnerpfad (`context.dataDir` oder den Ordner der App selbst). Zwei Ergänzungen ersetzen das:
 
-- `api.media`: die Bilder der Engine über die URL, unter der die Engine sie ausliefert, nur lesend, und die Bilder, die ein Paket als Avatar eines Chats speichert.
+- `api.media`: die Bilder der Engine über die URL, unter der die Engine sie ausliefert, nur lesend, und die Bilder, die ein Paket im Avatar-Ordner eines Chats speichert.
 - `api.files.write` und `api.files.append` nehmen `{ private: true }` für eine Datei, die nur ihr Besitzer lesen kann.
 
 Ältere Engines haben `api.media` nicht. Prüfe `api.media`, bevor du es benutzt, und deklariere 1.867 nur, wenn das Paket ohne es nicht funktioniert. Keine der beiden Ergänzungen braucht eine neue Berechtigung.
@@ -587,7 +587,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -617,7 +617,7 @@ Die Aufrufe machen dieselben Prüfungen wie die eigenen Datei-Routen der Engine.
 
 #### Ein Bild als Avatar eines Chats speichern
 
-`api.media.saveChatAvatar(chatId, bytes)` speichert ein Bild unter einem neuen Namen im Avatar-Ordner des Chats, `DATA_DIR/avatars/npc/<chat id>`, und gibt seine URL zurück, etwa `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Übergib diese URL als `avatarPath` an `api.runtime.resources.updatePersona`, um sie als Avatar der Persona anzuzeigen. Das Bild muss ein PNG, JPEG, WebP, GIF oder AVIF sein, und seine Endung ergibt sich aus seinen Bytes. Für eine Chat-ID mit `/`, `\` oder `..` wirft der Aufruf einen Fehler.
+`api.media.saveChatAvatar(chatId, bytes)` speichert ein Bild unter einem neuen Namen im Avatar-Ordner des Chats, `DATA_DIR/avatars/npc/<chat id>`, und gibt seine URL zurück, etwa `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Übergib diese URL als `avatarPath` an `api.runtime.resources.updatePersona`, um das Bild zum Avatar der Persona zu machen. Das ändert die Persona selbst, daher erscheint der neue Avatar in jedem Chat, nicht nur in dem, in dessen Ordner die Datei liegt. Das Bild muss ein PNG, JPEG, WebP, GIF oder AVIF sein, und seine Endung ergibt sich aus seinen Bytes. Für eine Chat-ID mit `/`, `\` oder `..` wirft der Aufruf einen Fehler.
 
 Die Engine behält diese Bilder, bis das Paket sie entfernt. `api.media.removeChatAvatar(url)` löscht ein Bild, das das Paket gespeichert hat, und gibt `false` zurück, wenn es schon weg ist. Für jedes andere Bild wirft der Aufruf einen Fehler, sodass ein Paket weder die Porträts der Engine noch die Bilder eines anderen Pakets löschen kann. Beide Aufrufe brauchen die Berechtigung `storage`, wie `api.runtime.integrations.images.save`.
 
