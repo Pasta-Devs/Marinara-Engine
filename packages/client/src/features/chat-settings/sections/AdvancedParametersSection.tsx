@@ -448,7 +448,7 @@ export function AdvancedParametersSection({
           </p>
         )}
         {contextMessageLimit && summaryLimitFloor !== null && contextMessageLimit < summaryLimitFloor && (
-          <p className="px-1 text-[0.625rem] leading-snug text-amber-400" data-summary-limit-hint role="note">
+          <p className="px-1 text-[0.625rem] leading-snug text-[var(--warning)]" data-summary-limit-hint role="note">
             {localizeUi("ui.chatSettings.advancedparameterssection.summaryLimitHint", { count: summaryLimitFloor })}
           </p>
         )}

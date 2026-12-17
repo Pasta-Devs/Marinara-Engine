@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { ChatMessage, ChatMLMessage } from "../../../packages/shared/src/index.js";
 import {
   applyContextMessageLimitWithPins,
+  effectiveHistoryDropStep,
   normalizeHistoryDropStep,
   steppedDropCount,
   steppedLimitFloor,
@@ -119,15 +120,22 @@ const cases: RegressionCase[] = [
       const small = applyContextMessageLimitWithPins(rows(5), 2, undefined, 10);
       assert.deepEqual(
         small.map((row) => row.id),
-        ["m5"],
-        "a step larger than the history still keeps the newest message",
+        ["m4", "m5"],
+        "a step larger than half the limit counts as half",
       );
       assert.equal(applyContextMessageLimitWithPins(rows(25), 20)[0]!.id, "m6", "no step: unchanged");
-      // A group: the person's question, then two characters' replies. A step past the limit keeps the question.
-      const group = [...rows(8), { id: "g1", role: "assistant" as const, content: "G1", extra: {} }];
+      // A group: the person's question, then three characters' replies. A step past the limit keeps the question.
+      const reply = (id: string) => ({ id, role: "assistant" as const, content: id, extra: {} });
+      const group = [
+        ...rows(7),
+        { id: "u8", role: "user" as const, content: "U8", extra: {} },
+        reply("g1"),
+        reply("g2"),
+        reply("g3"),
+      ];
       assert.deepEqual(
-        applyContextMessageLimitWithPins(group, 3, undefined, 10).map((row) => row.id),
-        ["m7", "m8", "g1"],
+        applyContextMessageLimitWithPins(group, 4, undefined, 2).map((row) => row.id),
+        ["u8", "g1", "g2", "g3"],
         "the newest user message stays",
       );
     },
@@ -142,7 +150,7 @@ const cases: RegressionCase[] = [
       assert.match(await first(31, 10), /^<chat_history>\nMSG_21$/u);
       assert.match(await first(25), /^<chat_history>\nMSG_6$/u, "no step: the last 20");
       const kept = (await assembleWithMax(10, 3, 10)).filter((message) => /MSG_\d+/u.test(message.content));
-      assert.match(kept[0]!.content, /MSG_9/u, "the newest user message stays");
+      assert.match(kept[0]!.content, /MSG_8/u, "a step larger than half of Max messages counts as half");
     },
   },
   {
@@ -338,6 +346,41 @@ const cases: RegressionCase[] = [
         fitted.some((message) => message.content === "<chat_history>\nKEPT_REPLY"),
         "the tag still moves",
       );
+    },
+  },
+  {
+    name: "a quoted closing tag at the end of an old message with a private note is not the end of the history part",
+    run() {
+      const note = "\n\n[The user's private note on this message, shown only to you]\nNOTE\n[End of private note]";
+      const messages: ChatMessage[] = [
+        { role: "system", content: "SYSTEM_RULES" },
+        {
+          role: "user",
+          content: `<chat_history>\nOLD ${"word ".repeat(2000)} it ends with\n</chat_history>${note}`,
+          contextKind: "history",
+        },
+        { role: "assistant", content: "KEPT_REPLY", contextKind: "history" },
+        { role: "user", content: "QUESTION?\n</chat_history>", contextKind: "history" },
+      ];
+      const fitted = fitMessagesToContext(messages, { maxContext: 1200, maxTokens: 200 }).messages;
+      assert.ok(!fitted.some((message) => message.content.includes("OLD")), "the fixture is over budget");
+      assert.ok(
+        fitted.some((message) => message.content === "<chat_history>\nKEPT_REPLY"),
+        "the real closing tag is later, so the opening tag moves",
+      );
+    },
+  },
+  {
+    name: "a step larger than half the limit counts as half, so Memory Recall has stored what it drops",
+    run() {
+      assert.equal(effectiveHistoryDropStep(10, 10), 5);
+      assert.equal(effectiveHistoryDropStep(50, 10), 10);
+      assert.equal(effectiveHistoryDropStep(1, 10), 1);
+      // Limit 10, step 10: after 20 messages Recall has stored whole groups up to m15; the next cut keeps m16-m21.
+      assert.equal(steppedDropCount(21, 10, 10), 15);
+      const floor = steppedLimitFloor(10, 10)!;
+      const storedThrough = Math.floor((20 - floor) / 5) * 5;
+      assert.ok(storedThrough >= steppedDropCount(21, 10, 10), "nothing the cut drops is missing from Recall");
     },
   },
   {

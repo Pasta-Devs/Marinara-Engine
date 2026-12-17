@@ -4736,6 +4736,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           if (chatMode === "roleplay") filteredMessages = capSummarizedHistory(filteredMessages, chatMeta).messages;
           const promptIdleDuration = resolvePromptIdleDuration(filteredMessages);
 
+          // Peek shows only what is sent: trailing replies stand for a regenerate, which takes them out before the
+          // message limit, so the limit counts the same messages a live regenerate does.
+          let historyEnd = filteredMessages.length;
+          while (historyEnd > 0 && filteredMessages[historyEnd - 1]!.role === "assistant") historyEnd--;
+          const trailingReplies = filteredMessages.slice(historyEnd);
+          filteredMessages = filteredMessages.slice(0, historyEnd);
+
           // Apply context message limit
           const contextLimit = chatMeta.contextMessageLimit as number | null;
           if (contextLimit && contextLimit > 0 && filteredMessages.length > contextLimit) {
@@ -4834,7 +4841,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               })
             : undefined;
           // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
-          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
+          const firstDroppedReplyId: unknown = trailingReplies[0]?.id ?? filteredMessages[mappedMessages.length]?.id;
           const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
           // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
           const peekLoreSwipeOverride = peekRegenerateMessageId

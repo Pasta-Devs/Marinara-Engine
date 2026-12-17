@@ -20,6 +20,16 @@ export function normalizeHistoryDropStep(value: unknown): number {
 }
 
 /**
+ * The step a limit of `keep` really uses: at most half the limit, so a step never leaves the prompt with only a few
+ * messages, and Memory Recall (which stores whole groups of five) has stored what a step drops before it drops it.
+ */
+export function effectiveHistoryDropStep(keep: unknown, step: unknown): number {
+  const size = normalizeHistoryDropStep(step);
+  if (typeof keep !== "number" || !Number.isFinite(keep)) return size;
+  return Math.max(HISTORY_DROP_STEP.MIN, Math.min(size, Math.floor(keep / 2)));
+}
+
+/**
  * How many of the oldest of `total` messages to leave out so at most `keep` remain, rounded up to a whole
  * number of `step`s. With a step of 10 the start of the history stays put for about ten new messages and then
  * jumps ten at once, instead of moving every turn; a prompt cache keyed on that start keeps hitting in between.
@@ -28,7 +38,7 @@ export function normalizeHistoryDropStep(value: unknown): number {
 export function steppedDropCount(total: number, keep: number, step: number): number {
   const overflow = Math.floor(total) - Math.max(0, Math.floor(keep));
   if (overflow <= 0) return 0;
-  const size = normalizeHistoryDropStep(step);
+  const size = effectiveHistoryDropStep(keep, step);
   return Math.min(Math.floor(total), Math.ceil(overflow / size) * size);
 }
 
@@ -59,7 +69,7 @@ export function steppedCutIndex(messages: ReadonlyArray<{ role?: unknown }>, kee
  */
 export function steppedLimitFloor(limit: unknown, step: unknown, chunkSize = 5): number | undefined {
   if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) return undefined;
-  const size = normalizeHistoryDropStep(step);
+  const size = effectiveHistoryDropStep(limit, step);
   if (size <= 1) return Math.floor(limit);
   return Math.max(1, Math.floor(limit) - 2 * size + 1 - Math.max(1, Math.floor(chunkSize)) - 1);
 }
