@@ -122,6 +122,7 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
       combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
       previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
       includeSummaryHeaders: false,
+      privateNotes: false,
       contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
     };
   }
@@ -142,6 +143,7 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
         : null,
     previousSummaryCount: clampChatSummaryPreviousCount(record.previousSummaryCount),
     includeSummaryHeaders: record.includeSummaryHeaders === true,
+    privateNotes: record.privateNotes === true,
     contextSources: normalizeChatSummaryContextSources(record.contextSources),
   };
 }
@@ -157,6 +159,19 @@ export function resolveEffectiveChatSummaryIncludeHeaders(
   const override = chatMetadata.summaryIncludeHeaders;
   if (typeof override === "boolean") return override;
   return normalizeChatSummaryPromptSettings(globalSettingsValue).includeSummaryHeaders === true;
+}
+
+/**
+ * Whether summary requests ask for private notes (#10960): a per-chat override (`chatMetadata.summaryPrivateNotes`)
+ * wins over the global default. Notes already saved show in prompts either way.
+ */
+export function resolveEffectiveChatSummaryPrivateNotes(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): boolean {
+  const override = chatMetadata.summaryPrivateNotes;
+  if (typeof override === "boolean") return override;
+  return normalizeChatSummaryPromptSettings(globalSettingsValue).privateNotes === true;
 }
 
 /**

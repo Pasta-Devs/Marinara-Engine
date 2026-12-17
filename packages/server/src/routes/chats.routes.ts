@@ -46,6 +46,7 @@ import {
   clampChatSummaryPreviousCount,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
+  normalizeChatSummaryPrivateNotes,
   createChatSummaryEntry,
   DEFAULT_CONVERSATION_PROMPT,
   DEFAULT_GAME_SYSTEM_PROMPT,
@@ -60,6 +61,7 @@ import {
   normalizeChatSummaryTimeframe,
   normalizeAdvancedMemorySettings,
   resolveEffectiveChatSummaryIncludeHeaders,
+  resolveEffectiveChatSummaryPrivateNotes,
   normalizeChatSummaryContextSources,
   resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
@@ -335,6 +337,7 @@ import {
   formatSummaryEntryForPrompt,
   normalizeChatSummaryTitle,
   parseChatSummaryResult,
+  formatSummaryEntryHeader,
   resolveChatSummaryPrompt,
   resolveChatSummaryCombinePrompt,
   resolveSummaryPromptWithMacros,
@@ -351,6 +354,11 @@ import {
 } from "../services/generation/roleplay-dm-command-runtime.js";
 import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
+import {
+  carryPrivateNotes,
+  mapPrivateNotesToCharacters,
+  withPrivateNotesInstruction,
+} from "../services/generation/summary-private-notes.js";
 import { resolveLorebookTokenBudget } from "../services/generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../services/generation/game-gm-prompt-runtime.js";
 import {
@@ -2275,6 +2283,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       incoming.summaryIncludeHeaders =
         typeof incoming.summaryIncludeHeaders === "boolean" ? incoming.summaryIncludeHeaders : null;
     }
+    if (Object.prototype.hasOwnProperty.call(incoming, "summaryPrivateNotes")) {
+      incoming.summaryPrivateNotes =
+        typeof incoming.summaryPrivateNotes === "boolean" ? incoming.summaryPrivateNotes : null;
+    }
     if (Object.prototype.hasOwnProperty.call(incoming, "summaryContextSources")) {
       const sources = incoming.summaryContextSources;
       incoming.summaryContextSources =
@@ -2500,9 +2512,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         typeof body.entry.id !== "string" ||
         !body.entry.id.trim() ||
         typeof body.entry.content !== "string" ||
-        !body.entry.content.trim()
+        (!body.entry.content.trim() && normalizeChatSummaryPrivateNotes(body.entry.privateNotes).length === 0)
       ) {
-        return reply.status(400).send({ error: "replace requires entry.id and entry.content" });
+        return reply.status(400).send({ error: "replace requires entry.id and entry.content or private notes" });
       }
     } else if (body.operation === "delete") {
       const requestedIds = Array.isArray(body.entryIds) ? body.entryIds : [body.entryId];
@@ -2667,6 +2679,8 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     if (body.kind === "summary_update") {
       const payload = isRecord(body.payload) ? body.payload : {};
+      // Mapped to character ids when the proposal was made (#10960).
+      const summaryPrivateNotes = normalizeChatSummaryPrivateNotes(payload.privateNotes);
       const messageIds = Array.isArray(payload.messageIds)
         ? payload.messageIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
         : [];
@@ -2708,6 +2722,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               ...(summaryTitle ? { title: summaryTitle } : {}),
               ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
               content: text,
+              ...(summaryPrivateNotes.length > 0 ? { privateNotes: summaryPrivateNotes } : {}),
               enabled: true,
               ...(messageCount ? { messageCount } : {}),
               ...(rangeStartIndex ? { rangeStartIndex } : {}),
@@ -7268,9 +7283,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!result.content) {
         return reply.status(500).send({ error: "No response from AI" });
       }
+      // Combine shortens the shared text only; any `private` it returns is ignored, the notes are carried over.
       const parsedSummary = parseChatSummaryResult(result.content);
       const summaryText = parsedSummary.summary;
-      if (!summaryText) {
+      if (!summaryText && !selectedEntries.some((entry) => entry.privateNotes?.length)) {
         return reply.status(500).send({ error: "No summary returned by AI" });
       }
 
@@ -7296,6 +7312,10 @@ export async function chatsRoutes(app: FastifyInstance) {
           const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
           const now = new Date().toISOString();
           const timeframe = combinedTimeframe(parsedSummary.timeframe, selected);
+          // Each note keeps a label of the summary it was written for, so it still reads on its own.
+          const privateNotes = carryPrivateNotes(selected, (entry) =>
+            formatSummaryEntryHeader(entry, summaryContext.messageNumbers),
+          );
           combinedEntry = createChatSummaryEntry(
             {
               kind: "rolling",
@@ -7303,6 +7323,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               title: parsedSummary.title || "Combined summary",
               ...(timeframe ? { timeframe } : {}),
               content: summaryText,
+              ...(privateNotes.length > 0 ? { privateNotes } : {}),
               enabled: selected.some((entry) => entry.enabled),
               sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
               messageCount:
@@ -7406,7 +7427,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       chat.mode,
       summaryContext.chatLogOptions,
     );
-    const summaryPrompt = resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext);
+    const privateNotesOn = resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings);
+    const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
+    const summaryPrompt = withPrivateNotesInstruction(
+      resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
+      rawSummaryPrompt,
+      privateNotesOn,
+    );
 
     const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
       legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
@@ -7419,7 +7446,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       messageOrder: summaryContext.messageNumbers,
     });
     const previousSummaryText = previousEntries
-      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
+      .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers, characterNames))
       .join("\n\n");
 
     const messages: Array<{ role: "system" | "user"; content: string }> = [
@@ -7458,7 +7485,8 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const parsedSummary = parseChatSummaryResult(result.content);
     const summaryText = parsedSummary.summary;
-    if (!summaryText) {
+    const privateNotes = privateNotesOn ? mapPrivateNotesToCharacters(parsedSummary.privateNotes, characterNames) : [];
+    if (!summaryText && privateNotes.length === 0) {
       return reply.status(500).send({ error: "No summary returned by AI" });
     }
 
@@ -7472,6 +7500,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
         ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
         content: summaryText,
+        ...(privateNotes.length > 0 ? { privateNotes } : {}),
         enabled: true,
         messageCount: selectedMessages.length,
         rangeStartIndex: selectedRangeStartIndex,

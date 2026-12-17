@@ -1,0 +1,328 @@
+// Chat Summary private notes (#10960): facts only some characters know, returned by the summary model as data next
+// to the shared summary, stored on the entry with the chat's character ids, and carried unchanged through a combine.
+// Off by default: with the toggle off, requests and saved entries are what they were.
+import assert from "node:assert/strict";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+
+const store = makeTempStore("summary-private-notes");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+
+const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const shared = await import("../../../packages/shared/src/index.js");
+const {
+  CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+  DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
+  characterDataSchema,
+  compileChatSummaryEntries,
+  normalizeChatSummaryEntry,
+  normalizeChatSummaryPromptSettings,
+  resolveEffectiveChatSummaryPrivateNotes,
+} = shared;
+const notesModule = await import("../../../packages/server/src/services/generation/summary-private-notes.js");
+const {
+  CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION,
+  mapPrivateNotesToCharacters,
+  summaryEmbeddingText,
+  withPrivateNotesInstruction,
+} = notesModule;
+const { formatSummaryEntryForPrompt, parseChatSummaryResult } =
+  await import("../../../packages/server/src/services/generation/roleplay-summary-runtime.js");
+
+// --- Stored shape -------------------------------------------------------------------------------------------------
+{
+  const base = { id: "e1", kind: "rolling", origin: "manual", title: "T", enabled: true, tokenEstimate: 1 };
+  const entry = normalizeChatSummaryEntry({
+    ...base,
+    content: "Shared.",
+    privateNotes: [
+      { characterIds: [" a ", "a", "b"], text: "  Ayla hid the key.  ", source: "  Messages #1–#4\n — Vault " },
+      { characterIds: ["b", "a"], text: "Ayla hid the key." },
+      { characterIds: [], text: "Nobody knows this." },
+      { characterIds: ["a"], text: "   " },
+      "junk",
+    ],
+  });
+  assert(entry);
+  assert.deepEqual(
+    entry.privateNotes,
+    [{ characterIds: ["a", "b"], text: "Ayla hid the key.", source: "Messages #1–#4 — Vault" }],
+    "notes are trimmed, ids made unique, and notes without text or characters (or repeats) dropped",
+  );
+  const notesOnly = normalizeChatSummaryEntry({
+    ...base,
+    content: "",
+    privateNotes: [{ characterIds: ["a"], text: "Only Ayla saw it." }],
+  });
+  assert(notesOnly, "an entry may be private notes alone");
+  assert.equal(
+    normalizeChatSummaryEntry({ ...base, content: " ", privateNotes: [] }),
+    null,
+    "an empty entry is dropped",
+  );
+  assert.equal(
+    normalizeChatSummaryEntry({ ...base, content: "Shared." })?.privateNotes,
+    undefined,
+    "an entry without notes has no privateNotes field",
+  );
+  // The compiled string (agents, Advanced Memory, the plain prompt path) never carries a note.
+  assert.equal(compileChatSummaryEntries([entry, notesOnly]), "Shared.");
+}
+
+// --- Toggle -------------------------------------------------------------------------------------------------------
+assert.equal(normalizeChatSummaryPromptSettings(null).privateNotes, false, "off by default");
+assert.equal(resolveEffectiveChatSummaryPrivateNotes({}, undefined), false);
+assert.equal(resolveEffectiveChatSummaryPrivateNotes({}, JSON.stringify({ privateNotes: true })), true);
+assert.equal(
+  resolveEffectiveChatSummaryPrivateNotes({ summaryPrivateNotes: false }, JSON.stringify({ privateNotes: true })),
+  false,
+);
+assert.equal(
+  resolveEffectiveChatSummaryPrivateNotes({ summaryPrivateNotes: null }, JSON.stringify({ privateNotes: true })),
+  true,
+);
+assert.equal(resolveEffectiveChatSummaryPrivateNotes({ summaryPrivateNotes: true }, undefined), true);
+
+// --- Instruction, parsing, names → ids ----------------------------------------------------------------------------
+assert.equal(withPrivateNotesInstruction("Prompt", "Prompt", false), "Prompt", "off: the prompt is unchanged");
+assert.equal(
+  withPrivateNotesInstruction("Prompt", "Prompt", true),
+  `Prompt\n\n${CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION}`,
+);
+assert.equal(
+  withPrivateNotesInstruction("LTM", DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT, true),
+  "LTM",
+  "the Long-term memory import prompt never gets the extra field",
+);
+{
+  const parsed = parseChatSummaryResult(
+    '```json\n{"summary":"They met.","private":[{"characters":["ayla"," Bram "],"text":"Ayla gave Bram the map."},{"characters":"Bram","text":"Bram kept a copy."},{"characters":[],"text":"x"}]}\n```',
+  );
+  assert.deepEqual(parsed.privateNotes, [
+    { characters: ["ayla", "Bram"], text: "Ayla gave Bram the map." },
+    { characters: ["Bram"], text: "Bram kept a copy." },
+  ]);
+  assert.deepEqual(parseChatSummaryResult('{"summary":"Plain."}').privateNotes, []);
+  const names = new Map([
+    ["id-ayla", "Ayla"],
+    ["id-bram", "Bram"],
+    ["id-bram-2", "bram"],
+  ]);
+  assert.deepEqual(
+    mapPrivateNotesToCharacters(
+      [
+        { characters: ["AYLA", "Stranger"], text: "Ayla knows." },
+        { characters: ["Bram"], text: "Both Brams match the name." },
+        { characters: ["Stranger", "Mari"], text: "Nobody here knows this." },
+      ],
+      names,
+    ),
+    [
+      { characterIds: ["id-ayla"], text: "Ayla knows." },
+      { characterIds: ["id-bram", "id-bram-2"], text: "Both Brams match the name." },
+    ],
+    "names match case-insensitively; unknown names are dropped, and a note left without a character is dropped",
+  );
+}
+
+// --- The summary model sees earlier notes; Combine does not --------------------------------------------------------
+{
+  const entry = normalizeChatSummaryEntry({
+    id: "p",
+    kind: "rolling",
+    origin: "manual",
+    title: "Vault",
+    content: "They opened the vault.",
+    enabled: true,
+    tokenEstimate: 1,
+    privateNotes: [{ characterIds: ["id-ayla"], text: "Ayla pocketed a ring." }],
+  });
+  assert(entry);
+  const names = new Map([["id-ayla", "Ayla"]]);
+  assert.equal(
+    formatSummaryEntryForPrompt(entry, undefined, names),
+    "Vault:\nThey opened the vault.\n\nPrivate notes:\n- Known only to Ayla: Ayla pocketed a ring.",
+  );
+  assert.equal(formatSummaryEntryForPrompt(entry), "Vault:\nThey opened the vault.", "without names: shared text only");
+}
+
+// --- Embedded text: shared text only ------------------------------------------------------------------------------
+assert.equal(summaryEmbeddingText({ content: "Plain summary." }), "Plain summary.");
+assert.equal(
+  summaryEmbeddingText({
+    content:
+      'They met at the inn.\n\n{{#if char == "Ayla"}}Ayla saw the knife.{{else}}Nobody noticed.{{/if}}\n\nThey left at dawn.',
+  }),
+  "They met at the inn.\n\nThey left at dawn.",
+  "handwritten character conditions leave the embedded text, every branch of them",
+);
+assert.equal(
+  summaryEmbeddingText({ content: '{{#if char == "Ayla"}}Only Ayla.{{/if}}' }),
+  "",
+  "an all-private macro summary embeds nothing",
+);
+
+// --- Routes: a range summary with the toggle off and on, then a combine -------------------------------------------
+const db = await getDB();
+const chats = createChatsStorage(db);
+const characters = createCharactersStorage(db);
+const appSettings = createAppSettingsStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+await app.register(chatsRoutes, { prefix: "/api/chats" });
+
+const seen: Array<{ system: string; user: string }> = [];
+let reply = "";
+const provider = await startFakeProvider((_request, response, body) => {
+  const parsed = JSON.parse(body) as { messages: Array<{ role: string; content: string }> };
+  seen.push({
+    system: String(parsed.messages.find((message) => message.role === "system")?.content ?? ""),
+    user: String(parsed.messages.at(-1)?.content ?? ""),
+  });
+  response.setHeader("content-type", "application/json");
+  response.end(
+    JSON.stringify({ choices: [{ message: { role: "assistant", content: reply }, finish_reason: "stop" }] }),
+  );
+});
+
+try {
+  const connection = await createConnectionsStorage(db).create({
+    name: "Summary fixture",
+    provider: "custom",
+    model: "fixture",
+    apiKey: "fixture",
+    baseUrl: `${provider.origin}/v1`,
+    maxContext: 32768,
+  });
+  assert(connection);
+  const ayla = await characters.create(characterDataSchema.parse({ name: "Ayla", description: "A courier." }));
+  const bram = await characters.create(characterDataSchema.parse({ name: "Bram", description: "A guard." }));
+  assert(ayla && bram);
+  const chat = await chats.create({
+    name: "Private notes",
+    mode: "roleplay",
+    characterIds: [ayla.id, bram.id],
+    connectionId: connection.id,
+  });
+  assert(chat);
+  // Bram left the scene; a note about him still maps (all chat characters count, disabled ones too).
+  await chats.patchMetadata(chat.id, { automaticSummaryEnabled: false, inactiveCharacterIds: [bram.id] });
+  for (let turn = 1; turn <= 8; turn++) {
+    const message = await chats.createMessage({
+      chatId: chat.id,
+      role: turn % 2 ? "user" : "assistant",
+      characterId: turn % 2 ? null : ayla.id,
+      content: `Turn ${turn}.`,
+    });
+    assert(message);
+  }
+  const summarize = async (rangeStartIndex: number, rangeEndIndex: number) => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/chats/${chat.id}/generate-summary`,
+      payload: { rangeStartIndex, rangeEndIndex },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json() as { entry: { id: string; content: string; privateNotes?: unknown } };
+  };
+  const modelReply = (summary: string) =>
+    JSON.stringify({
+      summary,
+      title: `Title ${summary}`,
+      private: [{ characters: ["Ayla", "Bram", "Nobody"], text: `Secret of ${summary}` }],
+    });
+
+  // Off: the request is today's and a returned `private` list is ignored.
+  reply = modelReply("One");
+  const off = await summarize(1, 2);
+  assert.doesNotMatch(seen.at(-1)!.system, /Private notes:/u, "off: no instruction");
+  assert.equal(off.entry.privateNotes, undefined, "off: nothing is stored");
+
+  // On (global default): the instruction is sent and notes are stored with character ids.
+  await appSettings.set(CHAT_SUMMARY_PROMPT_SETTINGS_KEY, JSON.stringify({ privateNotes: true }));
+  reply = modelReply("Two");
+  const on = await summarize(3, 4);
+  assert.match(seen.at(-1)!.system, /Private notes: some events/u);
+  assert.match(
+    seen.at(-1)!.user,
+    /Messages #1–#2[^\n]*:\nOne\n/u,
+    "previous summaries reach the summary model as before",
+  );
+  assert.deepEqual(on.entry.privateNotes, [{ characterIds: [ayla.id, bram.id], text: "Secret of Two" }]);
+
+  // The next request shows the stored note to the summary model, naming who knows it.
+  reply = JSON.stringify({ summary: "", private: [{ characters: ["Ayla"], text: "Only Ayla went down." }] });
+  const notesOnly = await summarize(5, 6);
+  assert.match(seen.at(-1)!.user, /- Known only to Ayla, Bram: Secret of Two/u);
+  assert.equal(notesOnly.entry.content, "", "a scene known only to some characters saves as notes alone");
+  assert.deepEqual(notesOnly.entry.privateNotes, [{ characterIds: [ayla.id], text: "Only Ayla went down." }]);
+
+  // An empty summary with no usable note is still an error.
+  reply = JSON.stringify({ summary: "", private: [{ characters: ["Stranger"], text: "x" }] });
+  const empty = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { rangeStartIndex: 7, rangeEndIndex: 8 },
+  });
+  assert.equal(empty.statusCode, 500, empty.body);
+
+  // The per-chat override wins over the global default.
+  await chats.patchMetadata(chat.id, { summaryPrivateNotes: false });
+  reply = modelReply("Three");
+  const overridden = await summarize(7, 8);
+  assert.equal(overridden.entry.privateNotes, undefined);
+  assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
+
+  // Combine shortens the shared text only: the model never sees the notes, a `private` list it returns is ignored,
+  // and every note is carried over with a label of the summary it was written for.
+  reply = JSON.stringify({
+    summary: "Combined.",
+    title: "Combined",
+    private: [{ characters: ["Ayla"], text: "Invented." }],
+  });
+  const combined = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { summaryEntryIds: [on.entry.id, notesOnly.entry.id] },
+  });
+  assert.equal(combined.statusCode, 200, combined.body);
+  assert.doesNotMatch(seen.at(-1)!.user, /Secret of Two|Only Ayla went down/u, "combine input has no notes");
+  assert.deepEqual(combined.json().entry.privateNotes, [
+    { characterIds: [ayla.id, bram.id], text: "Secret of Two", source: "Messages #3–#4 — Title Two" },
+    { characterIds: [ayla.id], text: "Only Ayla went down.", source: "Messages #5–#6" },
+  ]);
+
+  // Editing keeps notes unless the edit sends its own list; [] clears them.
+  const patch = (entry: Record<string, unknown>) =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/chats/${chat.id}/summary-entries`,
+      payload: { operation: "replace", entry },
+    });
+  const kept = await patch({ id: on.entry.id, title: "Renamed", content: "Two." });
+  assert.equal(kept.statusCode, 200, kept.body);
+  const afterKeep = (await chats.getSummaryEntries(chat.id)).find((entry) => entry.id === on.entry.id);
+  assert.deepEqual(afterKeep?.privateNotes, [{ characterIds: [ayla.id, bram.id], text: "Secret of Two" }]);
+  const cleared = await patch({ id: on.entry.id, content: "Two.", privateNotes: [] });
+  assert.equal(cleared.statusCode, 200, cleared.body);
+  assert.equal(
+    (await chats.getSummaryEntries(chat.id)).find((entry) => entry.id === on.entry.id)?.privateNotes,
+    undefined,
+  );
+  const noText = await patch({ id: on.entry.id, content: " ", privateNotes: [] });
+  assert.equal(noText.statusCode, 400, "an entry needs text or a note");
+} finally {
+  await app.close();
+  await provider.close();
+  await store.remove();
+}
