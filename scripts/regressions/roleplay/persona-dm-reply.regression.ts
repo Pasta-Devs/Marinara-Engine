@@ -445,6 +445,16 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "still answered by the first reply");
   assert.equal(ravenCards().length, 1);
   messages["raven-dm"]!.pop();
+
+  // A reply hidden from some characters carries that onto its card, and showing it to them again clears it there.
+  const hiddenFor = () => ravenCards()[0]!.extra!.hiddenFromAICharacterIds;
+  replyRow.extra = { ...kept.extra, hiddenFromAICharacterIds: ["mia"] };
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.deepEqual(hiddenFor(), ["mia"]);
+  replyRow.extra = { ...kept.extra, hiddenFromAICharacterIds: [] };
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.deepEqual(hiddenFor(), []);
+  replyRow.extra = kept.extra;
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.

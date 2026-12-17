@@ -3936,8 +3936,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             await storage.updateSwipeExtra(req.params.messageId, swipe.index, syncAllSwipeExtra);
           }
         }
-        // A reply hidden from the AI takes its "Text from" card out of the story; shown again, it puts it back.
-        if (Object.prototype.hasOwnProperty.call(partial, "hiddenFromAI")) {
+        // A reply hidden from the AI takes its "Text from" card out of the story; shown again, it puts it back. A hide from
+        // some characters goes onto the card, so they don't read it in their other chats either.
+        if (
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAI") ||
+          Object.prototype.hasOwnProperty.call(partial, "hiddenFromAICharacterIds")
+        ) {
           const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
           if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
         }
@@ -5079,7 +5083,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             const lastUserText = [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
             // A regenerate gets no awareness, as in the live route.
             const awarenessBlock =
-              chatMeta.crossChatAwareness !== false && !peekRegenerateMessageId
+              chatMeta.crossChatAwareness !== false && !peekRegenerateMessageId && !hostsLiveRoom(chatMeta)
                 ? await buildAwarenessBlock(
                     app.db,
                     req.params.id,

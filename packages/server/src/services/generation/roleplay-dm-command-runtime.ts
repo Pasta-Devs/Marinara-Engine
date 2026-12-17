@@ -542,7 +542,12 @@ export async function syncPersonaDmReplyCard(
     readRoleplayTextEnvelope(String(textCardRow.content ?? ""), { to: textCard.characterName })?.from ??
     "the player";
   const content = formatRoleplayDmReplyText(characterName, personaName, reply);
+  // A reply hidden from some characters stays hidden from them on its card too (readers check the card's own flags).
+  const hiddenFor = Object.prototype.hasOwnProperty.call(parseExtra(next.extra), "hiddenFromAICharacterIds")
+    ? { hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(next) }
+    : {};
   const card = {
+    ...hiddenFor,
     roleplayDmReply: {
       chatId: args.chatId,
       messageId: args.replyMessageId,
@@ -570,7 +575,10 @@ export async function syncPersonaDmReplyCard(
   if (existing && typeof existing.id === "string") {
     const same =
       existing.content === content &&
-      getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>)?.messageId === next.id;
+      getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>)?.messageId === next.id &&
+      (!hiddenFor.hiddenFromAICharacterIds ||
+        JSON.stringify(getMessageHiddenFromAICharacterIds(existing)) ===
+          JSON.stringify(hiddenFor.hiddenFromAICharacterIds));
     const marked =
       (parseExtra(parseExtra(next.extra).roleplayDmReplyCard) as Record<string, unknown>).messageId === existing.id;
     if ((same && marked) || !chats.updateMessageContent) return null;
