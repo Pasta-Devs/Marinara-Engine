@@ -34,7 +34,7 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 
 命令是角色自己决定执行的动作。你不需要输入它们。设置完成后，打开 **Chat Settings → Agents → Commands**。总开关 **Commands** 管控所有命令组：它关闭时，任何命令组都不会生效。
 
-每个命令组都有自己的开关。除 **Videos**(视频) 需要你自己打开外，其他开关默认都是开启的。属于可选智能体的命令组，只有你在 **Agents → Agent Organizer** 中安装该智能体后才会显示。
+每个命令组都有自己的开关。除 **Videos**(视频) 和 **Gallery Pictures**(图库图片) 需要你自己打开外，其他开关默认都是开启的。属于可选智能体的命令组，只有你在 **Agents → Agent Organizer** 中安装该智能体后才会显示。
 
 | 命令组 | 角色可以做什么 | 需要的智能体 |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 | **Influence**(影响) | 影响一个已连接的聊天。 | 无 |
 | **Notes**(笔记) | 为已连接的聊天保存长期笔记。 | 无 |
 | **Reactions**(表情回应) | 用 emoji 角标回应消息。 | 无 |
+| **Gallery Pictures**(图库图片) | 从自己的图库里发送一张图片。 | 无 |
 | **Selfies**(自拍) | 请求生成一张自拍。 | Illustrator |
 | **Videos**(视频) | 发送短视频消息。 | Illustrator |
 | **Music**(音乐) | 通过当前的音乐播放器播放歌曲。 | Music DJ |
@@ -59,6 +60,8 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 | 其他游戏，以游戏名命名 | 发起或接受该游戏的对局。 | 对应游戏，例如 Blackjack 或 Wordle |
 
 **Influence** 和 **Notes** 的说明见[把 Conversation 聊天连接到 Roleplay 或 Game](../chats/connected-chats.md)。表格最后一列写的是需要从 **Agent Organizer** 安装的智能体。
+
+**Gallery Pictures** 会把每个角色自己图库里最新的图片（最多 20 张）按描述列给它，角色会在合适的时候挑一张发出来。没有描述的图片，以及标记为表情或贴纸的图片，都不会列出来。要添加描述，见[描述图片](../characters/galleries.md#describe-pictures)。
 
 <a id="your-presence-status"></a>
 ## 你的在线状态

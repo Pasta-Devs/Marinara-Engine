@@ -35,7 +35,7 @@ Mude essas opções depois em **Chat Settings → Autonomous Messaging**. Se os 
 
 Commands são ações que o personagem decide fazer sozinho. Você não os digita. Depois da configuração, abra **Chat Settings → Agents → Commands**. A chave geral **Commands** controla todas as famílias: quando ela está desativada, nenhuma família funciona.
 
-Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos**, que você mesmo precisa ativar. As famílias que pertencem a um agente opcional só aparecem quando você instala esse agente em **Agents → Agent Organizer**.
+Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos** e **Gallery Pictures**, que você mesmo precisa ativar. As famílias que pertencem a um agente opcional só aparecem quando você instala esse agente em **Agents → Agent Organizer**.
 
 | Família | O que um personagem pode fazer | Precisa de um agente |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos
 | **Influence** | Influenciar um chat conectado. | Não |
 | **Notes** | Salvar notas duradouras para um chat conectado. | Não |
 | **Reactions** | Reagir a mensagens com selos de emoji. | Não |
+| **Gallery Pictures** | Enviar uma imagem da própria galeria. | Não |
 | **Selfies** | Pedir uma selfie gerada. | Illustrator |
 | **Videos** | Enviar mensagens curtas em vídeo. | Illustrator |
 | **Music** | Tocar músicas pelo Music Player ativo. | Music DJ |
@@ -60,6 +61,8 @@ Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos
 | Outros jogos, pelo nome do jogo | Iniciar ou aceitar uma partida desse jogo. | O próprio jogo, como Blackjack ou Wordle |
 
 Para **Influence** e **Notes**, veja [Chats conectados](../chats/connected-chats.md). A última coluna indica o agente a instalar em **Agent Organizer**.
+
+**Gallery Pictures** mostra a cada personagem até 20 das imagens mais recentes da própria galeria, pelas descrições delas, e o personagem escolhe uma quando fizer sentido. As imagens sem descrição e as marcadas como emoji ou sticker não são oferecidas. Para adicionar descrições, veja [Descrever imagens](../characters/galleries.md#describe-pictures).
 
 <a id="your-presence-status"></a>
 

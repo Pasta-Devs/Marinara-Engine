@@ -104,6 +104,7 @@ Estas son funciones opcionales. Los comandos son acciones que un personaje puede
 - **Soundtrack** (Banda sonora): añade el agente Music DJ y activa los agentes.
 - **Personal Notes** (Notas personales), **Reminders** (Recordatorios), **Whisper** (Susurro): usa un chat con un solo personaje, o un chat grupal con generación **Individual**.
 - **Sound Cues** (Señales de sonido): no necesita nada más para reproducir sonidos de Game Assets. Para generar sonidos nuevos, elige una conexión de Music & Sound Effects con los efectos de sonido activados.
+- **Gallery Pictures** (Imágenes de la galería): imágenes con descripción en la galería de cada personaje. Se ofrecen hasta 20 de las más recientes, dejando fuera los emojis y los stickers. Consulta [Describir imágenes](../characters/galleries.md#describe-pictures).
 - **Documents** (Documentos), **HTML Artifacts** (Artefactos HTML), **Rolls** (Tiradas), **Direct Messages** (Mensajes directos), **Interruptions** (Interrupciones): no necesitan nada más.
 
 **Rolls**, **Combat**, **Documents** y **Whisper** también preguntan quién puede usarlos: **All** (Todos) los personajes, o solo el **Narrator** (Narrador). El narrador es el personaje que eliges en **Narrator character** (Personaje narrador). Puede usar los comandos solo para el narrador y leer las notas, los recordatorios y los susurros de todos.

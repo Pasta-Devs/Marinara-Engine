@@ -35,7 +35,7 @@
 
 명령은 캐릭터가 스스로 하기로 결정하는 동작입니다. 직접 입력하는 것이 아닙니다. 설정을 마친 뒤 **Chat Settings** → **Agents**(에이전트) → **Commands**를 여세요. 마스터 **Commands** 스위치가 모든 계열을 통제합니다. 이 스위치가 꺼져 있으면 어떤 계열도 동작하지 않습니다.
 
-계열마다 자체 스위치가 있습니다. 직접 켜야 하는 **Videos**를 제외하면 모두 켜진 채로 시작합니다. 선택 사항인 에이전트에 딸린 계열은 **Agents** → **Agent Organizer**에서 그 에이전트를 설치했을 때만 표시됩니다.
+계열마다 자체 스위치가 있습니다. 직접 켜야 하는 **Videos**와 **Gallery Pictures**를 제외하면 모두 켜진 채로 시작합니다. 선택 사항인 에이전트에 딸린 계열은 **Agents** → **Agent Organizer**에서 그 에이전트를 설치했을 때만 표시됩니다.
 
 | 계열 | 캐릭터가 할 수 있는 일 | 필요한 에이전트 |
 | --- | --- | --- |
@@ -46,6 +46,7 @@
 | **Influence** | 연결된 채팅에 영향을 줍니다. | 없음 |
 | **Notes** | 연결된 채팅에 오래 남는 메모를 저장합니다. | 없음 |
 | **Reactions** | 이모지 배지로 메시지에 반응합니다. | 없음 |
+| **Gallery Pictures** | 자신의 Gallery에서 이미지를 보냅니다. | 없음 |
 | **Selfies** | 생성된 셀카를 요청합니다. | Illustrator |
 | **Videos** | 짧은 동영상 메시지를 보냅니다. | Illustrator |
 | **Music** | 활성 Music Player로 노래를 재생합니다. | Music DJ |
@@ -60,6 +61,8 @@
 | 기타 게임(게임 이름으로 호출) | 해당 게임을 시작하거나 제안을 수락합니다. | Blackjack이나 Wordle 등 해당 게임 |
 
 **Influence**와 **Notes**는 [Conversation을 Roleplay나 Game에 연결하기](../chats/connected-chats.md)를 참고하세요. 마지막 열은 **Agent Organizer**에서 설치할 에이전트 이름입니다.
+
+**Gallery Pictures**는 각 캐릭터에게 자신의 Gallery에 있는 최신 이미지를 최대 20개까지 설명으로 보여 주며, 캐릭터는 어울릴 때 그중 하나를 고릅니다. 설명이 없는 이미지와 이모지나 스티커로 태그한 이미지는 제시하지 않습니다. 설명을 붙이려면 [이미지에 설명 붙이기](../characters/galleries.md#describe-pictures)를 참고하세요.
 
 <a id="your-presence-status"></a>
 

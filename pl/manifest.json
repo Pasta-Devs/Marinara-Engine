@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/galleries.md",
-      "sha256": "e807e428aba36b88e4c20b2aeb6ee52979ee66d6346916041c91df2eb1f77744",
-      "bytes": 13825
+      "sha256": "b3d8a7924facbcda5a8fdc4945f74ffe35ff134533f510c37841b7a953a7c482",
+      "bytes": 13857
     },
     {
       "path": "characters/import-export.md",
@@ -274,8 +274,8 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "7b09ea962d493a2a6e52563a6c07141c7e8a06d6aece1743d5dafa4bf4e8f6f6",
-      "bytes": 8657
+      "sha256": "8a18524dc9ba7037ab1fb5a75fcd21f8c466669f5e976bec8d295666f2072435",
+      "bytes": 9097
     },
     {
       "path": "conversation/profiles.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "1c20084ab0e17918a1f8d5420f68fdcf6233f056760c5058910ddd3512b412c7",
-      "bytes": 22828
+      "sha256": "b3e3f090d3d4fc1878fcefe1f2e69eca9a942f60fef889a48a19d47f8ea999b0",
+      "bytes": 23052
     },
     {
       "path": "roleplay/hud-and-trackers.md",

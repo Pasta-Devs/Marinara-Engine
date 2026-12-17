@@ -104,6 +104,7 @@ Estes recursos são opcionais. Os comandos são ações que um personagem pode r
 - **Soundtrack** (trilha sonora): adicione o agente Music DJ e ative os agentes.
 - **Personal Notes** (notas pessoais), **Reminders** (lembretes), **Whisper**: use um chat solo ou um chat em grupo com geração **Individual**.
 - **Sound Cues** (sinais sonoros): nada a mais para tocar sons dos recursos do jogo. Para gerar sons novos, escolha uma conexão de Music & Sound Effects com os efeitos sonoros ativados.
+- **Gallery Pictures** (imagens da galeria): as imagens com descrição na galeria de cada personagem. São oferecidas até 20 das mais recentes, sem os emojis e os stickers. Veja [Descrever imagens](../characters/galleries.md#describe-pictures).
 - **Documents** (documentos), **HTML Artifacts**, **Rolls** (rolagens), **Direct Messages**, **Interruptions**: não precisam de mais nada.
 
 **Rolls**, **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator** (narrador). O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). Ele pode usar os comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.

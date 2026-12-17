@@ -106,6 +106,7 @@ Roleplayは物語のためのチャットモードです。メッセージの背
 - **Soundtrack**(サウンドトラック): Music DJエージェントを追加し、エージェントをオンにします。
 - **Personal Notes**(個人メモ)、**Reminders**(リマインダー)、**Whisper**(ささやき): 1対1のチャットか、**Individual**(個別)生成のグループチャットを使います。
 - **Sound Cues**(効果音の合図): ゲームアセットの音を鳴らすだけなら、追加で必要なものはありません。新しい音を生成するには、効果音をオンにしたMusic & Sound Effectsの接続を選びます。
+- **Gallery Pictures**(ギャラリーの画像): 各キャラクターのギャラリーにある、説明の付いた画像を使います。新しい順に最大20枚が示され、絵文字やスタンプとして登録した画像は除かれます。[画像の説明](../characters/galleries.md#describe-pictures)を参照してください。
 - **Documents**(ドキュメント)、**HTML Artifacts**(HTMLアーティファクト)、**Rolls**(ダイスロール)、**Direct Messages**(ダイレクトメッセージ)、**Interruptions**(割り込み): 追加で必要なものはありません。
 
 **Rolls**、**Combat**、**Documents**、**Whisper**では、誰が使えるかも選びます。**All**(全員)のキャラクターか、**Narrator**(ナレーター)だけです。ナレーターとは、**Narrator character**(ナレーター役のキャラクター)で選んだキャラクターです。ナレーターはナレーター専用のコマンドを使え、全員のメモ、リマインダー、ささやきを読めます。
