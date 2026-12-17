@@ -1167,6 +1167,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             chatMeta,
             await decisionSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
           ),
+          characterNames: await resolveCharacterNameMap(allCharacterIds, (id) => chars.getById(id, chatId)),
           chatMode,
           chatMetadata: chatMeta,
           messages: mappedMessages,

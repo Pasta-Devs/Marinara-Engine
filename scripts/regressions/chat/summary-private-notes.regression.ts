@@ -321,6 +321,30 @@ try {
   );
   const noText = await patch({ id: on.entry.id, content: " ", privateNotes: [] });
   assert.equal(noText.statusCode, 400, "an entry needs text or a note");
+
+  // Vectors come from shared text only: an entry of notes alone has nothing to embed and never counts as missing.
+  const added = await patch({
+    id: "fresh-notes",
+    kind: "rolling",
+    origin: "manual",
+    sourceMode: "last",
+    title: "Notes",
+    content: "",
+    enabled: true,
+    privateNotes: [{ characterIds: [ayla.id], text: "Ayla counted the coins twice." }],
+  });
+  assert.equal(added.statusCode, 200, added.body);
+  await chats.patchMetadata(chat.id, { semanticSummaryRetrievalEnabled: true });
+  const status = await app.inject({ method: "GET", url: `/api/chats/${chat.id}/summaries/vector-status` });
+  assert.equal(status.statusCode, 200, status.body);
+  const enabledWithText = (await chats.getSummaryEntries(chat.id)).filter(
+    (entry) => entry.enabled && entry.content.trim(),
+  );
+  assert.ok(
+    (await chats.getSummaryEntries(chat.id)).some((entry) => entry.enabled && !entry.content.trim()),
+    "the chat still has an enabled entry of notes alone",
+  );
+  assert.equal(status.json().total, new Set(enabledWithText.map((entry) => entry.content)).size);
 } finally {
   await app.close();
   await provider.close();

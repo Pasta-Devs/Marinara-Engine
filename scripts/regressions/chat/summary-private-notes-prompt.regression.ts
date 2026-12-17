@@ -1,0 +1,169 @@
+/**
+ * Private notes in the reply prompt (#10960). An entry's shared text goes to everyone; its notes become one
+ * `[Known only to …]` block per character set, shown only to those characters, the same way the Chat Summary
+ * scopes a handwritten `{{#if char == …}}` condition: for one responder, in a merged group turn (one label, never
+ * two) and in individual group replies (left for each responder). Notes never reach the compiled summary text,
+ * so a prompt path without a layout, such as an agent's, never sees them.
+ */
+import assert from "node:assert/strict";
+import { makeTempStore } from "../fixtures/temp-store.js";
+
+const store = makeTempStore("summary-private-notes-prompt");
+process.env.NODE_ENV = "test";
+process.env.LOG_LEVEL = "silent";
+
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { appendFallbackChatSummaryToSystemPrompt } =
+  await import("../../../packages/server/src/services/prompt/assembler.js");
+const { buildPromptMacroContext, resolveCharacterMacroData } =
+  await import("../../../packages/server/src/services/prompt/macro-context.js");
+const { buildChatSummaryPromptLayout, resolveRoleplayChatSummaryPromptSource } =
+  await import("../../../packages/server/src/services/generation/roleplay-summary-retrieval.js");
+const { characterDataSchema, compileChatSummaryEntries, createChatSummaryEntry, resolveDeferredCharacterMacros } =
+  await import("../../../packages/shared/src/index.js");
+
+const db = await getDB();
+try {
+  const characters = createCharactersStorage(db);
+  const maukie = await characters.create(characterDataSchema.parse({ name: "Maukie" }));
+  const pantalone = await characters.create(characterDataSchema.parse({ name: "Pantalone" }));
+  const cara = await characters.create(characterDataSchema.parse({ name: "Cara" }));
+  assert(maukie && pantalone && cara);
+  const all = [maukie.id, pantalone.id, cara.id];
+  const profiles = (await resolveCharacterMacroData(db, all)).profilesById;
+  const names = new Map(all.map((id) => [id, profiles.get(id)!.name]));
+
+  const entries = [
+    createChatSummaryEntry({
+      id: "harbor",
+      title: "Harbor",
+      content: "{{user}} reached the harbor.",
+      messageIds: ["m1", "m2"],
+      privateNotes: [
+        { characterIds: [pantalone.id, cara.id], text: "Pantalone paid Cara's debt." },
+        { characterIds: [cara.id, pantalone.id], text: "Cara kept the receipt." },
+        { characterIds: ["gone-character"], text: "A character who left the chat knew this." },
+      ],
+    }),
+    createChatSummaryEntry({
+      id: "ledger",
+      title: "Ledger",
+      content: "",
+      messageIds: ["m3", "m4"],
+      privateNotes: [{ characterIds: [maukie.id], text: "Maukie stole the ledger {{/if}} at night." }],
+    }),
+  ];
+  const historyContext = {
+    messageOrder: new Map(["m1", "m2", "m3", "m4", "m5"].map((id, index) => [id, index + 1])),
+    sentPositions: new Set([5]),
+  };
+  const DEBT = "[Known only to Pantalone, Cara: Pantalone paid Cara's debt.\nCara kept the receipt.]";
+  const LEDGER = "[Known only to Maukie: Maukie stole the ledger { {/if} } at night.]";
+
+  // The compiled text carries no note, and without names no layout shows one: notes fail closed.
+  const compiled = compileChatSummaryEntries(entries);
+  assert.equal(compiled, "{{user}} reached the harbor.");
+  assert.equal(buildChatSummaryPromptLayout(entries, { includeHeaders: false, historyContext }), null);
+  const source = await resolveRoleplayChatSummaryPromptSource({
+    includeHeaders: false,
+    chatMode: "roleplay",
+    chatMetadata: { summary: compiled, summaryEntries: entries },
+    messages: [],
+    vectorizerAvailable: false,
+  });
+  assert.deepEqual(source, { text: compiled, layout: null }, "no names, no notes");
+
+  const layout = buildChatSummaryPromptLayout(entries, {
+    includeHeaders: false,
+    historyContext,
+    characterNames: names,
+  });
+  assert(layout, "notes force a layout even with headers off");
+  assert.equal(layout.entries.length, 2, "an entry of notes alone is kept");
+
+  const render = async (
+    responder: string,
+    options: { readers?: string[]; defer?: boolean; layout?: typeof layout } = {},
+  ) => {
+    const ctx = await buildPromptMacroContext({
+      db,
+      characterIds: [responder],
+      groupCharacterIds: all,
+      personaName: "Mari",
+    });
+    return appendFallbackChatSummaryToSystemPrompt(
+      [],
+      compiled,
+      "none",
+      ctx,
+      options.defer ? { deferCharacterMacros: "all" } : undefined,
+      options.readers?.map((id) => profiles.get(id)!),
+      options.layout ?? layout,
+    )[0]!.content;
+  };
+
+  // One responder sees the shared text and only the notes it is in, each set labelled once.
+  const forPantalone = await render(pantalone.id);
+  assert.ok(forPantalone.includes("Mari reached the harbor."), forPantalone);
+  assert.ok(forPantalone.includes(DEBT), forPantalone);
+  assert.ok(!forPantalone.includes("ledger") && !forPantalone.includes("left the chat"), forPantalone);
+  const forMaukie = await render(maukie.id);
+  assert.ok(forMaukie.includes(LEDGER), `note text can't close the condition around it:\n${forMaukie}`);
+  assert.ok(!forMaukie.includes("debt") && !forMaukie.includes("receipt"), forMaukie);
+
+  // A merged turn: each set's block once, with its own label and no second wrapper.
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  for (const readers of [[maukie.id, pantalone.id], [pantalone.id, cara.id], all]) {
+    const merged = await render(readers[0]!, { readers });
+    assert.equal(count(merged, "Known only to"), count(merged, DEBT) + count(merged, LEDGER), merged);
+    assert.equal(count(merged, DEBT), 1, merged);
+    assert.equal(count(merged, LEDGER), readers.includes(maukie.id) ? 1 : 0, merged);
+  }
+
+  // Individual group replies: the notes wait for each responder, who then sees only their own.
+  const deferred = await render(pantalone.id, { defer: true });
+  assert.ok(!deferred.includes("Pantalone paid") && !deferred.includes("Maukie stole"), deferred);
+  const later = (id: string) => resolveDeferredCharacterMacros(deferred, profiles.get(id)!);
+  assert.ok(later(cara.id).includes(DEBT) && !later(cara.id).includes("ledger"), later(cara.id));
+  assert.ok(later(maukie.id).includes(LEDGER) && !later(maukie.id).includes("debt"), later(maukie.id));
+
+  // With headers, an entry of notes alone marks its header for the readers who know it, once.
+  const headed = buildChatSummaryPromptLayout(entries, {
+    includeHeaders: true,
+    historyContext,
+    characterNames: names,
+  })!;
+  const headedMerged = await render(maukie.id, { readers: [maukie.id, pantalone.id], layout: headed });
+  assert.ok(headedMerged.includes(`[Known only to Maukie: Messages #3–#4 — Ledger]\n${LEDGER}`), headedMerged);
+  assert.ok(headedMerged.includes("Messages #1–#2 — Harbor:\nMari reached the harbor."), headedMerged);
+  assert.ok(
+    !(await render(cara.id, { layout: headed })).includes("Ledger"),
+    "no header for an entry a reader can't see",
+  );
+
+  // The reply route's source: names given, the layout carries the notes; the text stays the shared text.
+  const named = await resolveRoleplayChatSummaryPromptSource({
+    includeHeaders: false,
+    chatMode: "roleplay",
+    chatMetadata: { summary: compiled, summaryEntries: entries },
+    messages: [],
+    vectorizerAvailable: false,
+    characterNames: names,
+  });
+  assert.equal(named.text, compiled);
+  assert.ok(named.layout?.entries.some((entry) => entry.content.includes("Maukie stole the ledger")));
+  // A chat whose only summaries are notes has no text but still a layout.
+  const notesOnly = await resolveRoleplayChatSummaryPromptSource({
+    includeHeaders: false,
+    chatMode: "roleplay",
+    chatMetadata: { summary: null, summaryEntries: [entries[1]] },
+    messages: [],
+    vectorizerAvailable: false,
+    characterNames: names,
+  });
+  assert.equal(notesOnly.text, null);
+  assert.ok((await render(maukie.id, { layout: notesOnly.layout! })).includes(LEDGER));
+} finally {
+  await store.remove();
+}

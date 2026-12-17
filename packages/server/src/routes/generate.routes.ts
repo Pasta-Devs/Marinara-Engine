@@ -3641,6 +3641,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 chatMeta,
                 await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
               ),
+              characterNames: await getGroupHistoryCharacterNamesById(),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),

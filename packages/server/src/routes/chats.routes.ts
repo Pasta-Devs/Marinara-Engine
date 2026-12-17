@@ -297,6 +297,7 @@ import {
   readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
   chatHistoryDropStep,
+  resolveCharacterNameMap,
 } from "./generate/generate-route-utils.js";
 import {
   filterGameInternalAgentIds,
@@ -5121,10 +5122,14 @@ export async function chatsRoutes(app: FastifyInstance) {
             chatMeta,
             await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
           );
+          // Private notes (#10960) need a layout of their own, headers or not.
           const activeChatSummaryLayout =
-            activeChatSummary && includeSummaryHeaders
+            chatMode === "roleplay" && !normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
               ? buildChatSummaryPromptLayout(normalizeChatSummaryEntries(chatMeta.summaryEntries), {
-                  includeHeaders: true,
+                  includeHeaders: includeSummaryHeaders && !!activeChatSummary,
+                  characterNames: await resolveCharacterNameMap(allCharacterIds, (id) =>
+                    createCharactersStorage(app.db).getById(id, chat.id),
+                  ),
                   historyContext: buildRoleplaySummaryHistoryContext({
                     allMessages: chatMessages,
                     visibleMessages: mappedMessages.flatMap((message) =>
@@ -5134,15 +5139,16 @@ export async function chatsRoutes(app: FastifyInstance) {
                   }),
                 })
               : null;
-          const activeChatSummaryReaders = activeChatSummary
-            ? mergedChatSummaryReaders({
-                characterIds: assistantCharacterIds,
-                individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
-                impersonate: false,
-                narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
-                ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
-              })
-            : undefined;
+          const activeChatSummaryReaders =
+            activeChatSummary || activeChatSummaryLayout
+              ? mergedChatSummaryReaders({
+                  characterIds: assistantCharacterIds,
+                  individual: normalizeGroupChatMode(chatMeta.groupChatMode) === "individual",
+                  impersonate: false,
+                  narratorCharacterId: normalizeAdvancedMemorySettings(chatMeta.advancedMemory).narratorCharacterId,
+                  ...(await resolveCharacterMacroData(app.db, assistantCharacterIds, chat.id)),
+                })
+              : undefined;
           if (!preset && chatMode === "roleplay") {
             const lorebookResult = await processLorebooks(app.db, mappedMessages, null, {
               chatId: req.params.id,
