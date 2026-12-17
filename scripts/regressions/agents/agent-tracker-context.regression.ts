@@ -30,7 +30,7 @@ import {
 } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
 import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
-import { buildGameStateContext } from "../../../packages/server/src/routes/encounter.routes.js";
+import { buildGameStateContext } from "../../../packages/server/src/services/game/combat-encounter-context.js";
 import { buildManualIllustratorPromptMessages } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { buildKnowledgeRouterQuery } from "../../../packages/server/src/services/agents/knowledge-router.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";

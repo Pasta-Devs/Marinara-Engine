@@ -23,7 +23,7 @@ const store = makeTempStore("returning-names");
 
 try {
   const { buildInitPrompt, encounterRulesetBrief, encounterReturningNames } =
-    await import("../../../packages/server/src/routes/encounter.routes.js");
+    await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
   const parsed = parseRulesetDefinition(JSON.parse(read("docs/development/ruleset-5e-2014.example.json")));
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
