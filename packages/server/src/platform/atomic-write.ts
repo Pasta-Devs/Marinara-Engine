@@ -54,12 +54,13 @@ function tempPathFor(path: string): string {
 
 /**
  * Write a whole file so readers see the old or the new content, never half of it.
+ * `data` may be a stream, written to the temporary name as it arrives.
  * The parent directory must exist. No fsync: use file-backed-store for data that
  * must survive power loss.
  */
 export async function writeFileAtomic(
   path: string,
-  data: string | Uint8Array,
+  data: string | Uint8Array | AsyncIterable<Uint8Array>,
   options: AtomicWriteOptions = {},
 ): Promise<void> {
   const temp = tempPathFor(path);

@@ -4,10 +4,10 @@
 // that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
 // The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
-import { readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readdir, stat, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
-import { renameWithRetrySync, writeFileAtomicSync } from "../utils/atomic-write.js";
+import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "../utils/atomic-write.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { dataPath, type DataFolder } from "./data-layout.js";
@@ -53,6 +53,11 @@ export interface MediaStore extends FolderFileStore {
   readonly root: string;
   /** The absolute path of `path`. Throws when it leads out of the folder; reads nothing. */
   pathOf(path: string): string;
+  /**
+   * Replaces the whole file at once, creating its folders: a reader sees the old or the new content. `data` may be a
+   * stream (an upload), written to a temporary name as it arrives. A link at the name is replaced, its target not read.
+   */
+  write(path: string, data: Uint8Array | string | AsyncIterable<Uint8Array>): Promise<void>;
   /** Whether anything is at `path`, following a link. */
   existsSync(path: string): boolean;
   /** The file or folder at `path`, following a link; null when there is none. */
@@ -112,6 +117,11 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
     ...core,
     root,
     pathOf,
+    async write(path, data) {
+      const absolute = pathOf(path);
+      await mkdir(dirname(absolute), { recursive: true });
+      await writeFileAtomic(absolute, data);
+    },
     existsSync: (path) => existsSync(pathOf(path)),
     statSync(path) {
       try {

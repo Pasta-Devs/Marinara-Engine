@@ -122,7 +122,7 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     // Write the bytes, then validate the fields (fields after the file part are only
     // available once the stream is consumed). Roll the file back on any rejection.
     try {
-      await files.write(filename, await data.toBuffer());
+      await files.write(filename, data.file);
     } catch (err) {
       cleanup();
       logger.warn(err, "Failed to receive custom %s upload %s", noun, filename);
