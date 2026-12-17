@@ -51,7 +51,9 @@
 
 스케줄은 캐릭터에 속하며 모든 Conversation 채팅에서 재사용됩니다. 채팅 하나에서 **Schedules**를 끄면 그 채팅에서만 꺼지고, 스케줄은 그대로 남습니다.
 
-주간 자동 갱신은 **Character Schedule Manager**(캐릭터 일정 관리자)에서 그 캐릭터의 **Renew weekly**(매주 갱신)를 켜기 전까지 꺼져 있습니다. **CONVO** 탭의 **Chats**(채팅) 아래쪽 상태 입력란 옆의 달력 버튼으로 엽니다.
+스케줄 요청은 모두 **Connections → Jobs**(연결 → 작업)에 있는 **Schedules** 작업의 모델을 씁니다. 그 작업에 모델이 없으면 채팅의 모델을 쓰고, 열린 채팅이 없으면 Main을 씁니다. 작업의 **If it fails**(실패하면) 모델은 첫 모델이 오류를 돌려줄 때 한 번 대신 답합니다. **Character Schedule Manager**(캐릭터 일정 관리자)와 스케줄 편집기에는 각각 **Generation model**(생성 연결) 목록이 있어 그 창에서만 작업을 덮어씁니다. 이 선택은 저장되지 않습니다. 갱신과 스케줄을 생성하는 그 밖의 곳은 작업을 씁니다.
+
+주간 자동 갱신은 **Character Schedule Manager**에서 그 캐릭터의 **Renew weekly**(매주 갱신)를 켜기 전까지 꺼져 있습니다. **CONVO** 탭의 **Chats**(채팅) 아래쪽 상태 입력란 옆의 달력 버튼으로 엽니다.
 
 Marinara는 앱 페이지를 불러올 때마다 채팅마다 한 번씩 갱신을 시도합니다. 실패하면 페이지를 새로 고칠 때까지 다시 시도하지 않습니다. **Generate**를 클릭하면 다시 시도합니다.
 
@@ -65,7 +67,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 편집기 제목은 **Edit**(편집) 뒤에 캐릭터 이름과 **Schedule**이 이어지는 형태입니다.
 
-맨 위의 **Routine profile**(루틴 프로필)에는 한 주를 쉬운 말로 요약한 내용이 표시됩니다. **Generate summary**(요약 생성)를 클릭하면 만들고, **Refresh summary**(요약 새로고침)를 클릭하면 업데이트합니다. 스케줄을 바꾸면 **Summary may be stale**(요약이 최신 상태가 아닐 수 있음)이 나타납니다. **Generation model**(생성 연결)은 스케줄을 쓰는 모델을 고릅니다.
+맨 위의 **Routine profile**(루틴 프로필)에는 한 주를 쉬운 말로 요약한 내용이 표시됩니다. **Generate summary**(요약 생성)를 클릭하면 만들고, **Refresh summary**(요약 새로고침)를 클릭하면 업데이트합니다. 스케줄을 바꾸면 **Summary may be stale**(요약이 최신 상태가 아닐 수 있음)이 나타납니다. **Generation model**은 스케줄을 쓰는 모델을 고릅니다. 처음에는 **Schedules job (→ model)**로 시작하며, 이는 **Connections → Jobs**에 있는 **Schedules** 작업의 모델입니다. 이 편집기에서만 다른 모델을 쓰려면 그곳에서 다른 모델을 고르세요.
 
 ### Tuning
 
@@ -143,7 +145,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 4. 고른 동작 이름이 적힌 버튼을 클릭하세요. 예를 들면 **Rewrite week**입니다.
 5. 결과를 유지하려면 **Save schedule**(스케줄 저장)을 클릭하세요. 그 전까지는 초안일 뿐입니다(**Unsaved draft**(저장되지 않은 초안)).
 
-작동하지 않는 경우: 초안은 유지됩니다. 실패한 호출은 다시 시도하지 않으므로 버튼을 다시 클릭하세요. 실행 중인 요청을 취소하려면 **Stop**을 클릭하거나 편집기를 닫으세요. 편집기에 **Edit generated schedule JSON**(생성된 일정 JSON 편집)이 나타나면 모델이 읽을 수 없는 텍스트를 돌려준 것입니다. 그곳에서 텍스트를 고친 다음 **Apply to draft**(초안에 적용)를 클릭하세요.
+작동하지 않는 경우: 초안은 유지됩니다. **If it fails** 모델을 거치고도 호출이 실패하면 버튼을 다시 클릭하세요. 모델이 잘못된 형식으로 쓴 답변은 **If it fails** 모델로 보내지 않습니다. 실행 중인 요청을 취소하려면 **Stop**을 클릭하거나 편집기를 닫으세요. 편집기에 **Edit generated schedule JSON**(생성된 일정 JSON 편집)이 나타나면 모델이 읽을 수 없는 텍스트를 돌려준 것입니다. 그곳에서 텍스트를 고친 다음 **Apply to draft**(초안에 적용)를 클릭하세요.
 
 ### 하루 단위 블록
 

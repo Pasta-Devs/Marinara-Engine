@@ -74,9 +74,9 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/illustrate` | Roleplay 전용입니다. 갤러리 이미지를 생성합니다. Illustrator 에이전트가 필요합니다. 별칭은 `/ill`입니다. 형식은 `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`입니다. |
 | `/html` | Roleplay 전용입니다. 최근 답변 끝에 `a spellbook page` 같은 이야기 속 아티팩트를 하나 만듭니다. 형식은 `/html [what you want]`입니다. |
 | `/video` | Roleplay 전용입니다. 최근 답변이나 직접 설명한 내용으로 짧은 클립을 만들어 그 답변 아래에 둡니다. Illustrator의 **First frame**(첫 프레임) 설정을 따릅니다. Illustrator가 필요합니다. 형식은 `/video [description]`입니다. |
-| `/impersonate` | 페르소나로 답변을 작성합니다. 게시하거나, 채팅 설정의 **결과 위치**가 **메시지 초안**이면 입력창에 초안을 작성합니다. `/imp`도 가능합니다. 형식: `/impersonate [direction (optional)]`. |
+| `/impersonate` | 페르소나로 답변을 작성합니다. 게시하거나, Chat Settings의 **Result goes to**(결과 위치)가 **Message draft**(메시지 초안)이면 메시지 입력란에 초안을 작성합니다. `/imp`도 가능합니다. 형식: `/impersonate [direction (optional)]`. |
 | `/impersonate_draft` | 보내기 전에 수정할 수 있도록 페르소나의 답변을 입력창에 작성합니다. 아무것도 게시하지 않습니다. `/impd`, `/imp_draft`도 가능합니다. 형식: `/impersonate_draft [direction (optional)]`. |
-| `/impersonate_post` | **결과 위치**와 관계없이 페르소나의 답변을 즉시 작성하고 게시합니다. `/impp`, `/imp_post`도 가능합니다. 형식: `/impersonate_post [direction (optional)]`. |
+| `/impersonate_post` | **Result goes to**와 관계없이 페르소나의 답변을 즉시 작성하고 게시합니다. `/impp`, `/imp_post`도 가능합니다. 형식: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | 이 채팅에서 `/impersonate`가 쓰는 지시문을 설정합니다. 별칭은 `/imp_prompt`입니다. 형식은 `/impersonate_prompt [prompt or reset]`입니다. |
 
 대부분 Roleplay에서 가장 잘 동작합니다. `/scene`은 Conversation에서 실행합니다. `/impersonate`와 `/impersonate_prompt`는 Conversation에서 쓸 수 없습니다.
@@ -118,7 +118,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 
 ### 일러스트와 아티팩트 만들기
 
-`/illustrate range=12`는 12번 메시지를 그림으로 만듭니다. `/illustrate range=12-18`은 12번부터 18번까지의 메시지를 Illustrator에 보냅니다. `/goto`와 같은 메시지 번호를 오름차순으로 쓰며, 최대 200개까지입니다. 숨긴 메시지는 제외됩니다. 이미지는 범위에서 마지막으로 보이는 메시지에 첨부됩니다. Advanced Memory를 켜 두면 이전 메시지도 계속 쓸 수 있습니다. `range=`가 없으면 명령어는 현재 장면을 대상으로 합니다. `template=`과 `characters=`을 모두 생략하면 직접 입력한 프롬프트를 적은 그대로 사용합니다.
+`/illustrate range=12`는 12번 메시지를 그림으로 만듭니다. `/illustrate range=12-18`은 12번부터 18번까지의 메시지를 Illustrator에 보냅니다. `/goto`와 같은 메시지 번호를 오름차순으로 쓰며, 최대 200개까지입니다. 숨긴 메시지는 제외됩니다. 이미지는 범위에서 마지막으로 보이는 메시지에 첨부됩니다. Advanced Memory를 켜 두면 이전 메시지도 계속 쓸 수 있습니다. `range=`가 없으면 명령어는 현재 장면을 대상으로 합니다. `template=`을 생략하면 직접 입력한 프롬프트를 적은 그대로 사용합니다.
 
 `template=`은 Illustrator의 **Prompt Mode**(프롬프트 모드) 선택기에 있는 다른 그림체로 그림 한 장을 그립니다. 채팅은 자체 **Prompt Mode**를 그대로 유지합니다. 그림체 이름은 대소문자와 관계없이 선택기에 표시된 대로 입력하세요. 공백, `-`, `_`는 같은 문자로 취급됩니다. 공백이 있는 이름은 따옴표로 감싸세요. `template=default`는 **Illustration**입니다.
 
