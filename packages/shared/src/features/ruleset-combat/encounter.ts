@@ -6915,16 +6915,16 @@ export function rulesetCanWalk(combat: RulesetCombat, actor: RulesetCombatant): 
   return (actor.movementLeft ?? 0) >= 1 || rulesetMovementPurchasesAffordable(combat, actor) > 0;
 }
 
-/** Runs `run` as though every affordable purchase of walking had been made, then puts the allowance
- *  back as it was. */
+/** Runs `run` as though `purchases` of walking had been made (every affordable one when not said),
+ *  then puts the allowance back as it was. */
 export function rulesetWithPurchasedMovement<T>(
   definition: RulesetDefinition,
   combat: RulesetCombat,
   actor: RulesetCombatant,
   state: RulesetEncounterState | undefined,
   run: () => T,
+  purchases: number = rulesetMovementPurchasesAffordable(combat, actor),
 ): T {
-  const purchases = rulesetMovementPurchasesAffordable(combat, actor);
   if (!purchases) return run();
   const movementLeft = actor.movementLeft;
   const hadModes = "modeLeft" in actor;

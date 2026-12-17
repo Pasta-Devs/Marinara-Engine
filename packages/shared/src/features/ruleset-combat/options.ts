@@ -131,6 +131,7 @@ import {
   rulesetMovementCostBudget,
   rulesetMovementPurchase,
   rulesetCanWalk,
+  rulesetMovementPurchasesAffordable,
   rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
   rulesetCallWhereHolds,
@@ -5665,12 +5666,9 @@ function movementOptions(
   // Walking priced in actions: what a step costs is read off the budget, not the allowance left.
   const budget = rulesetMovementCostBudget(combat);
   const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
-  /** What buying `cells` of walking costs in actions: 0 where the walking left covers it, undefined
-   *  where it cannot be afforded. A way of moving read on its own is priced against its own allowance.
-   *  ponytail: a walk is priced on the fastest Speed, so a walk-only path for a creature whose swim,
-   *  climb or fly Speed is faster is under-charged (swim 30 and walk 25: an 11-cell land walk is priced
-   *  at 2 actions, which grant only 10 cells of walking, and the walk does not check the mode again).
-   *  Upgrade path: price each step's way of moving separately. */
+  /** What buying `cells` of a fixed step costs in actions: 0 where the walking left covers it,
+   *  undefined where it cannot be afforded. A way of moving read on its own is priced against its own
+   *  allowance. */
   const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined =>
     mode
       ? rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0)
@@ -5742,25 +5740,28 @@ function movementOptions(
   const spared = state.combatants.some((caster) =>
     (caster.zones ?? []).some((zone) => caster.actions.find((one) => one.id === zone.actionId)?.zone?.spareSlowWalkers),
   );
-  // Reach is read as though every affordable purchase of walking were made, then each cell priced
-  // against what is really left. A planner that walks no further from here reads only what is left.
+  // Reach is read once for each number of purchases of walking that can be afforded, and each cell
+  // costs the fewest purchases that reach it, on the path those purchases walk. A cell none of them
+  // reaches is not offered. A planner that walks no further from here reads only what is left.
   const search = () => ({
     cells: rulesetReachableCells(definition, state, actor.id),
     carefully: spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [],
     jumps: rulesetJumpCells(definition, state, actor.id),
   });
-  const reach = buys ? rulesetWithPurchasedMovement(definition, combat, actor, state, search) : search();
-  // A cell nobody can pay for is not offered.
-  const withActions = (found: RulesetReachableCell[]): RulesetReachableCell[] =>
-    budget
-      ? found.flatMap((cell) => {
-          const actions = actionsFor(cell.cost);
-          return actions === undefined ? [] : [priced(cell, actions)];
-        })
-      : found;
-  const walked = withActions(reach.cells);
-  const careful = withActions(reach.carefully);
-  const jumped = withActions(reach.jumps);
+  const reaches = [search()];
+  for (let k = 1; buys && k <= rulesetMovementPurchasesAffordable(combat, actor); k++) {
+    reaches.push(rulesetWithPurchasedMovement(definition, combat, actor, state, search, k));
+  }
+  const cheapest = (pick: (reach: (typeof reaches)[number]) => RulesetReachableCell[]): RulesetReachableCell[] => {
+    const found = reaches.map((reach) => new Map(pick(reach).map((cell) => [`${cell.x},${cell.y}`, cell])));
+    return pick(reaches[reaches.length - 1]!).map((far) => {
+      const k = found.findIndex((cells) => cells.has(`${far.x},${far.y}`));
+      return priced(found[k]!.get(`${far.x},${far.y}`)!, k);
+    });
+  };
+  const walked = cheapest((reach) => reach.cells);
+  const careful = cheapest((reach) => reach.carefully);
+  const jumped = cheapest((reach) => reach.jumps);
   if (walked.length > 0) {
     options.push({
       id: RULESET_MOVE_OPTION,

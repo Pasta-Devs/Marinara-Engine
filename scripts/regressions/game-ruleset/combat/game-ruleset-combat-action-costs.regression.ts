@@ -3408,13 +3408,18 @@ try {
     {
       const priced = accepted(walkingDocument());
       const free = accepted(walkingDocument({ movementCosts: false }));
-      const fightOf = (rule: RulesetDefinition, speed = 25, actions: unknown[] = [swing("sword")]) => {
+      const fightOf = (
+        rule: RulesetDefinition,
+        speed = 25,
+        actions: unknown[] = [swing("sword")],
+        more: Record<string, unknown> = {},
+      ) => {
         const state = createRulesetEncounter({
           definition: rule,
           seed: 1,
           roller: () => 10,
           combatants: [
-            { id: "hero", name: "Hero", side: "party", block: stats(actions, { speed }) },
+            { id: "hero", name: "Hero", side: "party", block: stats(actions, { speed, ...more }) },
             { id: "dummy", name: "Dummy", side: "enemy", block: stats([swing("claw")]) },
           ],
           board: { grid: grid(20, 10), placements: { hero: { x: 2, y: 5 }, dummy: { x: 9, y: 5 } } },
@@ -3658,6 +3663,26 @@ try {
             [["refused", "unreachable"]],
           );
           assert.deepEqual(state, before, "nothing spent");
+        }
+
+        // A faster swim does not make walking on dry ground cheaper: walk 25 ft, swim 30 ft, and a land
+        // walk of 30 ft needs two purchases of walking, not one.
+        {
+          const swimmer = () => {
+            const state = fightOf(priced, 25, kit, { speeds: { swim: 30 } });
+            Object.assign(who(state, "dummy"), { x: 19, y: 9 });
+            return state;
+          };
+          const cells = rulesetCombatOptions(priced, swimmer(), "hero").find(
+            (one) => one.id === RULESET_MOVE_OPTION,
+          )!.cells!;
+          const atGap = (gap: number) => cells.find((cell) => cell.x === 2 + gap && cell.y === 5);
+          assert.equal(atGap(5)!.actions, 1, "25 ft is one purchase");
+          assert.equal(atGap(6)!.actions, 2, "30 ft on land is two");
+          const step = walk(swimmer(), 6);
+          assert.equal(actionsLeft(step.state), 1);
+          assert.equal(who(step.state, "hero").x, 8);
+          assert.equal(moved(step.events)?.bought, 2);
         }
 
         // Walking what is left buys nothing.
