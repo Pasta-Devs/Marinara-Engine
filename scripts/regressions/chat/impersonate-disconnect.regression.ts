@@ -121,7 +121,7 @@ try {
 
     held = Promise.withResolvers<ServerResponse>();
     streamClosed.set(chat.id, Promise.withResolvers<void>());
-    const body = JSON.stringify({ chatId: chat.id, streaming: true, ...extra });
+    const body = JSON.stringify({ chatId: chat.id, streaming: true, stopId: label, ...extra });
     const sse = Promise.withResolvers<import("node:http").IncomingMessage>();
     const client = httpRequest(
       `${appUrl}/api/generate/`,
@@ -148,9 +148,13 @@ try {
 
     let survived = false;
     if (stop) {
-      // The user presses Stop: the client posts /abort.
-      const aborted = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: chat.id } });
-      assert.equal(aborted.json().aborted, true, `${label}: /abort found the run`);
+      // An earlier run's Stop that arrives late leaves this run going (#10955).
+      const stopFor = async (stopId: string) =>
+        (await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: chat.id, stopId } })).json();
+      assert.equal((await stopFor("earlier")).aborted, false, `${label}: a late Stop for another run found this one`);
+      assert.equal(await active(), true, `${label}: a late Stop for another run stopped this one`);
+      // The user presses Stop: the client posts /abort with the id its request sent.
+      assert.equal((await stopFor(label)).aborted, true, `${label}: /abort found the run`);
       stream.destroy();
     } else {
       // The phone goes to the background: the socket drops. No /abort is sent.

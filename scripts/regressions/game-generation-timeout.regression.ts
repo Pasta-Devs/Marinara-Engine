@@ -550,6 +550,7 @@ try {
     chatId: worldStopped,
     connectionId: await heldConnection("stopped"),
     streaming: false,
+    stopId: "world-stopped",
   });
   const until = async (done: () => boolean | Promise<boolean>, seconds: number, label: string) => {
     for (const started = Date.now(); !(await done());) {
@@ -586,7 +587,12 @@ try {
       issues: ["kit: The reply was not JSON"],
     },
   });
-  const stopped = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: worldStopped } });
+  // The Stop names the setup by the id its request sent (#10955).
+  const stopped = await app.inject({
+    method: "POST",
+    url: "/api/generate/abort",
+    payload: { chatId: worldStopped, stopId: "world-stopped" },
+  });
   assert.deepEqual(stopped.json(), { aborted: true, count: 1 }, "Stop finds the world setup");
   await until(() => heldStopped.has("stopped"), 5, "Stop did not end world setup's model call");
   await until(stopping.ended, 5, "world setup did not answer its Stop");

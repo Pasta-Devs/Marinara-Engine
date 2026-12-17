@@ -714,7 +714,7 @@ function createGenerationSubmissionId(): string {
   }
   return `submission-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
@@ -2045,6 +2045,7 @@ export function useGenerate() {
           {
             ...params,
             submissionId,
+            stopId: generationStopId(abortController),
             ...(currentBackground !== undefined ? { currentBackground } : {}),
             userStatus,
             userActivity,

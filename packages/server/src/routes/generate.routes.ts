@@ -1587,6 +1587,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       messageId: null,
       swipeIndex: null,
       presenceSkips,
+      stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
     const releaseActiveGeneration = () => {
@@ -17538,15 +17539,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
   /**
    * POST /api/generate/abort
-   * Explicitly abort an in-progress generation for a given chat.
+   * Explicitly abort an in-progress generation for a given chat. A `stopId` names the generation the Stop was pressed
+   * for (#10955): a Stop that arrives after that one ended leaves the chat's next generation running. Without one, the
+   * Stop stops whatever generation the chat runs.
    */
   app.post("/abort", async (req, reply) => {
-    const body = req.body as { chatId?: string; agentsOnly?: boolean };
+    const body = req.body as { chatId?: string; agentsOnly?: boolean; stopId?: unknown };
     const chatId = body?.chatId;
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
 
     const agentRuns = [...(activeAgentRuns.get(chatId) ?? [])];
-    const activeGeneration = activeGenerations.get(chatId);
+    const registeredGeneration = activeGenerations.get(chatId);
+    const activeGeneration =
+      typeof body.stopId === "string" && registeredGeneration?.stopId !== body.stopId
+        ? undefined
+        : registeredGeneration;
     const targets = [...(activeGeneration ? [activeGeneration] : []), ...agentRuns];
     const abortControllers = Array.from(
       new Set(

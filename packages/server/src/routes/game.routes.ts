@@ -7616,7 +7616,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       });
     setupsRunning.add(chatId);
     const stop = new AbortController();
-    const run: ActiveAgentRun = { abortController: stop, backendUrl: null, messageId: null, swipeIndex: null };
+    const run: ActiveAgentRun = {
+      abortController: stop,
+      backendUrl: null,
+      messageId: null,
+      swipeIndex: null,
+      stopId: input.stopId,
+    };
     activeGenerations?.set(chatId, run);
     const setupSignal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
     // Right before the world is saved: a Stop until then stops it, and one after finds nothing to stop, so it is not

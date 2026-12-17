@@ -812,7 +812,7 @@ assert.match(
 );
 assert.match(
   chatStoreSource,
-  /api\.post\("\/generate\/abort", \{ chatId \}\)/u,
+  /api\.post\("\/generate\/abort", \{ chatId\b/u,
   "explicit stop requests must use the authenticated API client so CSRF protection cannot discard them",
 );
 assert.doesNotMatch(
