@@ -183,6 +183,19 @@ Długie czaty zbierają wiele podsumowań. Gdy **Semantic retrieval** jest włą
 - **Vectorize N missing** tworzy teraz brakujące wektory. Użyj tego po włączeniu Semantic retrieval w czacie, który ma już podsumowania.
 - **Re-vectorize all** tworzy wszystkie wektory od nowa. Użyj tego po zmianie modelu embeddingów.
 
+<a id="when-messages-change"></a>
+
+### Gdy wiadomości się zmieniają
+
+Każdy wpis zapamiętuje tekst wiadomości, które obejmuje. Gdy edytujesz jedną z tych wiadomości, przełączasz się na inną jej wersję przez swipe lub ją usuwasz, wpis pokazuje **Messages changed** (zmienione wiadomości). Ukrycie lub pokazanie wiadomości się nie liczy. Wpisy napisane przed dodaniem tej funkcji zaczynają być śledzone przy pierwszym sprawdzeniu przez Chat Summary, więc wcześniejsze edycje się nie wyświetlają.
+
+Oznaczony wpis ma dwa przyciski i nic się nie zmienia, dopóki jednego nie wybierzesz:
+
+- **Re-summarize** (ponowne podsumowanie) pisze wpis od nowa z jego wiadomości, także tych, które ukrył, z użyciem bieżącego **Summary Prompt** i bieżących źródeł kontekstu. Wiadomość ukryta przed AI przez ciebie samodzielnie zostaje pominięta, a wpis przestaje ją obejmować. Wpis zachowuje swoje miejsce na liście, pozostaje włączony lub wyłączony i zachowuje wiadomości, które ukrył. Jeśli wpis był edytowany ręcznie, Chat Summary najpierw pyta, ponieważ twoje zmiany zostaną zastąpione. Pyta także o wpisy napisane przed rozpoczęciem śledzenia, bo nie potrafi stwierdzić, czy były edytowane. Gdy **Private notes** jest włączone, nowe notatki zastępują stare; gdy jest wyłączone, wpis zachowuje swoje notatki. Wpisu, który obejmuje ponad 500 wiadomości, nie da się podsumować ponownie.
+- **Keep as is** (pozostawienie bez zmian) zostawia tekst bez zmian i usuwa oznaczenie do czasu, aż wiadomości znów się zmienią.
+
+Połączenie oznaczonego wpisu daje wpis połączony, który też jest oznaczony. Gdy Advanced Memory jest włączone, wpisy nigdy nie są oznaczane: Advanced Memory samo utrzymuje swoje podsumowania na bieżąco.
+
 <a id="deleting-messages"></a>
 
 ### Usuwanie wiadomości
@@ -191,7 +204,7 @@ Usuwanie wiadomości aktualizuje również wpisy podsumowań, niezależnie od te
 
 - Wpis, którego wszystkie wiadomości zostały usunięte, znika razem z nimi.
 - Usunięcie ostatnich wiadomości czatu usuwa także każdy wpis obejmujący którąkolwiek z nich, tak jak **Branch from here** (utworzenie gałęzi stąd) pomija takie wpisy. Wpis dodany samodzielnie przyciskiem **Write** w opcji **Last** nie obejmuje żadnych wiadomości, więc zostaje na miejscu.
-- Wpis, który traci część swoich wiadomości, podczas gdy inne pozostają, nie zmienia się.
+- Wpis, który traci część swoich wiadomości, podczas gdy inne pozostają, nie zmienia się i pokazuje **Messages changed**. Zobacz [Gdy wiadomości się zmieniają](#when-messages-change).
 
 Pozostałe wiadomości ukrywane dotąd przez usunięty wpis znowu stają się widoczne, tak jak przy ręcznym usunięciu wpisu. Przywrócenie wiadomości z zakładki **Trash** nie przywraca ich wpisów.
 
