@@ -97,9 +97,9 @@ const { capabilityPackageManager } =
 const { getCapabilityService } =
   await import("../../packages/server/src/services/capability-packages/capability-service-registry.service.js");
 const { linkCapabilityPackageDependencies } =
-  await import("../../packages/server/src/services/capability-packages/capability-native-dependencies.service.js");
+  await import("../../packages/server/src/platform/capability-native-dependencies.service.js");
 const { CapabilityHostDependencyError, linkCapabilitySnapshotDependencies } =
-  await import("../../packages/server/src/services/capability-packages/capability-native-dependencies.service.js");
+  await import("../../packages/server/src/platform/capability-native-dependencies.service.js");
 const { errorHandler } = await import("../../packages/server/src/middleware/error-handler.js");
 
 type ProbeService = {
@@ -441,7 +441,7 @@ try {
   );
   const current = fixturePackage(
     retryId,
-    `import {linkCapabilitySnapshotDependencies} from ${JSON.stringify(new URL("../../packages/server/src/services/capability-packages/capability-native-dependencies.service.ts", import.meta.url).href)};
+    `import {linkCapabilitySnapshotDependencies} from ${JSON.stringify(new URL("../../packages/server/src/platform/capability-native-dependencies.service.ts", import.meta.url).href)};
 import {mkdtemp,rm} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {join} from "node:path";

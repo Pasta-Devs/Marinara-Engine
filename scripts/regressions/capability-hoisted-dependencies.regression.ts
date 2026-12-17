@@ -12,7 +12,7 @@ process.env.FILE_STORAGE_DIR = join(directory, "external-storage");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 const { linkCapabilitySnapshotDependencies } =
-  await import("../../packages/server/src/services/capability-packages/capability-native-dependencies.service.js");
+  await import("../../packages/server/src/platform/capability-native-dependencies.service.js");
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const names = ["zod", "zod-v3", "nanoid", "adm-zip", "@fastify/cors"] as const;
 const targets = Object.fromEntries(names.map((name) => [name, dirname(requireServer.resolve(`${name}/package.json`))]));

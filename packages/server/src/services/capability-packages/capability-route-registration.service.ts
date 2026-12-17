@@ -6,11 +6,11 @@ import type {
   RouteHandlerMethod,
   RouteOptions,
 } from "fastify";
-import { timingSafeEqual } from "node:crypto";
 import type { InjectOptions } from "fastify";
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../../middleware/privileged-gate.js";
 import { notFound } from "../../utils/not-found.js";
+import { safeCompareString } from "../../utils/security.js";
 
 type Cleanup = () => void;
 type RouteMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
@@ -42,9 +42,7 @@ function routeKey(method: RouteMethod, path: string) {
 function carriesInternalRouteToken(request: FastifyRequest, state: InternalRouteState) {
   const provided = request.headers[INTERNAL_ROUTE_HEADER];
   if (!state.active || typeof provided !== "string") return false;
-  const left = Buffer.from(provided);
-  const right = Buffer.from(state.token);
-  return left.length === right.length && timingSafeEqual(left, right);
+  return safeCompareString(provided, state.token);
 }
 
 /**

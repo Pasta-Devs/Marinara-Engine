@@ -1,8 +1,3 @@
-import { pathToFileURL } from "node:url";
-import { existsSync } from "node:fs";
-import { chmod, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse as InjectResponse } from "fastify";
 import {
   registerTurnGameEngine,
@@ -22,7 +17,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { parseGameJsonish } from "../game/jsonish.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
-import { capabilityPackageManager, normalizeArchivePath } from "./package-manager.service.js";
+import { capabilityPackageManager } from "./package-manager.service.js";
 import {
   listCapabilityConversationCommandInstructions,
   parseCapabilityConversationCommands,
@@ -40,12 +35,13 @@ import { assertCapabilityMariActionsServiceRegistration } from "./capability-mar
 import { createCapabilityDecisionHost } from "./capability-decision.service.js";
 import { createCapabilityIntegrationHost } from "./capability-integrations.service.js";
 import { createCapabilityLanguageModelHost } from "./capability-language-model.service.js";
+import { CapabilityHostDependencyError } from "../../platform/capability-native-dependencies.service.js";
 import {
-  CapabilityHostDependencyError,
-  linkCapabilityNativeDependencies,
-  linkCapabilityPackageDependencies,
-  linkCapabilitySnapshotDependencies,
-} from "./capability-native-dependencies.service.js";
+  createVerifiedRuntimeSnapshot,
+  importRuntimeEntrypoint,
+  linkCapabilityRuntimeDependencies,
+  sweepCapabilityRuntimeSnapshots,
+} from "../../platform/capability-runtime-snapshots.js";
 import {
   createCapabilityEmbeddingHost,
   createConfiguredCapabilityEmbeddingHost,
@@ -239,77 +235,13 @@ async function runCleanups(cleanups: Cleanup[]): Promise<void> {
   if (firstError) throw firstError;
 }
 
+// The runtime copies' disk work moved to platform/capability-runtime-snapshots.ts; importers keep this path.
+export { sweepCapabilityRuntimeSnapshots };
+
 /** The last activation failure of one package in this process (admin runtime diagnostics). */
 export interface CapabilityActivationErrorRecord {
   message: string;
   at: string;
-}
-
-/** Bytes of the regular files under a path. Links are counted as nothing and never followed. */
-async function treeBytes(path: string): Promise<number> {
-  const stats = await lstat(path);
-  if (!stats.isDirectory()) return stats.isFile() ? stats.size : 0;
-  let total = 0;
-  for (const name of await readdir(path)) total += await treeBytes(join(path, name));
-  return total;
-}
-
-/** Runtime copies are written read-only (0400), which Windows refuses to delete. Links are skipped, so nothing
- *  outside the copy changes. */
-async function makeTreeWritable(path: string): Promise<void> {
-  const stats = await lstat(path);
-  if (stats.isSymbolicLink()) return;
-  if (!stats.isDirectory()) return chmod(path, 0o600);
-  await chmod(path, 0o700);
-  for (const name of await readdir(path)) await makeTreeWritable(join(path, name));
-}
-
-async function removeRuntimeSnapshot(path: string): Promise<void> {
-  try {
-    await rm(path, { recursive: true, force: true });
-  } catch {
-    // EPERM or EACCES on Windows and for read-only folders; some Node versions report the latter as ENOTEMPTY.
-    await makeTreeWritable(path);
-    await rm(path, { recursive: true, force: true });
-  }
-}
-
-/**
- * Deletes every runtime copy in `snapshotsRoot` except the shared `node_modules` links. A copy lives only as long as
- * the process that made it, and a crash or a kill skips its cleanup, so at startup none of them can be in use. Only
- * `start()` calls this, and it runs after storage.open took the writer lease: a second Engine on the same data folder
- * stops there and never reaches a running Engine's copies. Never throws.
- */
-export async function sweepCapabilityRuntimeSnapshots(
-  snapshotsRoot: string,
-): Promise<{ removed: number; bytes: number }> {
-  let names: string[];
-  try {
-    names = await readdir(snapshotsRoot);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      logger.warn(error, "Could not read the package runtime copies in %s", snapshotsRoot);
-    }
-    return { removed: 0, bytes: 0 };
-  }
-  let removed = 0;
-  let bytes = 0;
-  for (const name of names) {
-    if (name === "node_modules") continue;
-    const path = join(snapshotsRoot, name);
-    try {
-      const size = await treeBytes(path).catch(() => 0);
-      await removeRuntimeSnapshot(path);
-      removed += 1;
-      bytes += size;
-    } catch (error) {
-      logger.warn(error, "Could not remove the old package runtime copy %s", path);
-    }
-  }
-  if (removed > 0) {
-    logger.info("Removed %d old package runtime copies (%s MB)", removed, (bytes / 1e6).toFixed(1));
-  }
-  return { removed, bytes };
 }
 
 class CapabilityModuleRuntime {
@@ -330,64 +262,11 @@ class CapabilityModuleRuntime {
     // Without this, a package can derive DATA_DIR from its nested server.mjs
     // location and fail to see host-owned models and storage.
     prepareCapabilityRuntimeEnvironment();
-    await this.ensureModuleResolution();
+    await linkCapabilityRuntimeDependencies();
     for (const runtimePackage of await capabilityPackageManager.runtimePackages()) {
       await this.activateOne(app, runtimePackage, true, false);
     }
     await capabilityPackageManager.pruneVersions();
-  }
-
-  private async ensureModuleResolution(): Promise<void> {
-    try {
-      await linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots"));
-    } catch (error) {
-      logger.warn(error, "Could not link native package runtime dependencies");
-    }
-    await linkCapabilityPackageDependencies(
-      dataPath(DATA_DIR, "capabilityPackages"),
-      resolve(dirname(fileURLToPath(import.meta.url)), "../../../node_modules"),
-    );
-  }
-
-  private async createVerifiedRuntimeSnapshot(
-    installed: InstalledCapabilityPackage,
-    verified: Awaited<ReturnType<typeof capabilityPackageManager.verifiedRuntimeFiles>>,
-  ) {
-    const snapshotsRoot = dataPath(DATA_DIR, "capabilityRuntimeSnapshots");
-    const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${crypto.randomUUID()}`);
-    const clientEntrypoint = installed.manifest.entrypoints.client
-      ? normalizeArchivePath(installed.manifest.entrypoints.client)
-      : null;
-    await mkdir(snapshotsRoot, { recursive: true, mode: 0o700 });
-    await mkdir(root, { mode: 0o700 });
-    try {
-      for (const [relativePath, data] of verified.files) {
-        // The server never loads the browser bundle, about half of a copy's bytes. Every other file is copied:
-        // a package server may read its own assets (Quartermaster reads icons/ beside server.mjs).
-        if (relativePath === clientEntrypoint && relativePath !== verified.entrypoint) continue;
-        const output = join(root, relativePath);
-        await mkdir(dirname(output), { recursive: true, mode: 0o700 });
-        await writeFile(output, data, { flag: "wx", mode: 0o400 });
-      }
-      await writeFile(join(root, "manifest.json"), JSON.stringify(installed.manifest), { flag: "wx", mode: 0o400 });
-      if (!existsSync(join(root, "node_modules"))) {
-        await linkCapabilitySnapshotDependencies(
-          root,
-          resolve(dirname(fileURLToPath(import.meta.url)), "../../../node_modules"),
-        );
-      }
-      return {
-        entrypoint: join(root, verified.entrypoint),
-        cleanup: () => removeRuntimeSnapshot(root),
-      };
-    } catch (error) {
-      try {
-        await removeRuntimeSnapshot(root);
-      } catch (cleanupError) {
-        logger.warn(cleanupError, "Could not remove failed package runtime snapshot %s", root);
-      }
-      throw error;
-    }
   }
 
   private async activateOne(
@@ -414,9 +293,9 @@ class CapabilityModuleRuntime {
       const blockReason = capabilityPackageManager.runtimeBlockReason(installed);
       if (blockReason) throw new Error(blockReason);
       const verified = await capabilityPackageManager.verifiedRuntimeFiles(installed);
-      const runtimeSnapshot = await this.createVerifiedRuntimeSnapshot(installed, verified);
+      const runtimeSnapshot = await createVerifiedRuntimeSnapshot(installed, verified);
       registeredCleanups.push(runtimeSnapshot.cleanup);
-      const module = (await import(pathToFileURL(runtimeSnapshot.entrypoint).href)) as CapabilityModule;
+      const module = (await importRuntimeEntrypoint(runtimeSnapshot.entrypoint)) as CapabilityModule;
       if (typeof module.activate !== "function") throw new Error("Server entrypoint must export activate(context)");
       const trackCleanup = (cleanup: Cleanup) => {
         let called = false;
@@ -671,7 +550,7 @@ class CapabilityModuleRuntime {
 
   async activatePackage(app: FastifyInstance, packageId: string): Promise<InstalledCapabilityPackage> {
     prepareCapabilityRuntimeEnvironment();
-    await this.ensureModuleResolution();
+    await linkCapabilityRuntimeDependencies();
     const runtimePackage = (await capabilityPackageManager.runtimePackages()).find(
       ({ installed }) => installed.id === packageId,
     );

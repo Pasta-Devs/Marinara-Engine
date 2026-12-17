@@ -1,4 +1,4 @@
-import { addAbortListener } from "node:events";
+import { addAbortListener } from "../../platform/abort-listener.js";
 import { withDeadline } from "./capability-prompt-context.service.js";
 import { getCapabilityService, listCapabilityServiceKeys } from "./capability-service-registry.service.js";
 

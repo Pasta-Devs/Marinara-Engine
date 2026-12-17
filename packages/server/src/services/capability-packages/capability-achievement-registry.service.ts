@@ -9,10 +9,10 @@
 // persistence host to keep the tally in. The Engine stores exactly one thing: the unlock row, in
 // the table it already uses, keyed by the namespaced id.
 
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { AchievementDefinition, AchievementSource, PackagedAchievementDefinition } from "@marinara-engine/shared";
 import { ACHIEVEMENT_DEFINITION_BY_ID } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { withDeadline } from "./capability-prompt-context.service.js";
 
 interface RegisteredAchievement {
@@ -156,7 +156,7 @@ export function isCapabilityAchievementOwnedBy(packageId: string, id: string): b
 // Packages whose `readProgress` is running in the current async chain. A callback may itself call
 // `api.runtime.achievements.list()`, which reads progress again; without this it would recurse
 // until the deadline, and two packages listing each other would cycle.
-const activeProgressReads = new AsyncLocalStorage<ReadonlySet<string>>();
+const activeProgressReads = createAsyncContext<ReadonlySet<string>>();
 
 /**
  * Current counts for ranked package badges, optionally for one package only. Never throws: a

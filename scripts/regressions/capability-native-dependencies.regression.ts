@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { linkCapabilityNativeDependencies } from "../../packages/server/src/services/capability-packages/capability-native-dependencies.service.js";
+import { linkCapabilityNativeDependencies } from "../../packages/server/src/platform/capability-native-dependencies.service.js";
 
 const root = await mkdtemp(join(tmpdir(), "marinara-native-dependencies-"));
 const snapshots = join(root, "snapshots");
