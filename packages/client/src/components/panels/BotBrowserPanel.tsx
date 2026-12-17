@@ -16,6 +16,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import { IconButton } from "../ui/Button";
 
 type CharacterRow = { id: string; data: string; avatarPath: string | null; createdAt: string; updatedAt: string };
 
@@ -228,8 +229,7 @@ export function BotBrowserPanel() {
                   </div>
                   <span className="min-w-0 flex-1 truncate text-xs font-medium">{char.name}</span>
                 </button>
-                <button
-                  type="button"
+                <IconButton
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -240,12 +240,12 @@ export function BotBrowserPanel() {
                     event.stopPropagation();
                   }}
                   disabled={deletingCharacterId !== null}
-                  className="mari-chrome-control mari-chrome-control--small mr-1 h-8 w-8 shrink-0 p-0 disabled:cursor-wait disabled:opacity-50"
-                  title={localizeUi("ui.panels.botbrowserpanel.deleteValue1", { value1: char.name })}
-                  aria-label={localizeUi("ui.panels.botbrowserpanel.deleteValue1", { value1: char.name })}
+                  size="small"
+                  className="mr-1 h-8 w-8 shrink-0 p-0 disabled:cursor-wait disabled:opacity-50"
+                  label={localizeUi("ui.panels.botbrowserpanel.deleteValue1", { value1: char.name })}
                 >
                   <Trash2 size="0.75rem" />
-                </button>
+                </IconButton>
               </div>
             );
           }}

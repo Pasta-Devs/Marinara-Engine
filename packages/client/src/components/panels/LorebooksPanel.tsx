@@ -93,6 +93,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button } from "../ui/Button";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
   { id: "all", label: "All" },
@@ -1141,17 +1142,15 @@ export function LorebooksPanel() {
         {TAGGED_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
-            <button
+            <Button
               key={cat.id}
-              type="button"
               onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact cursor-pointer",
-                isActive && "mari-chrome-control--selected",
-              )}
+              size="compact"
+              selected={isActive}
+              className="cursor-pointer"
             >
               {cat.label}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -1252,16 +1251,15 @@ export function LorebooksPanel() {
           secondaryActions={
             <>
               <LorebookSelectionEnableActions selectedIds={selectedLorebookIds} />
-              <button
-                type="button"
+              <Button
                 onClick={() => void handleMoveSelected()}
                 disabled={selectedLorebookIds.size === 0 || lorebookFolders.length === 0 || movingSelected}
-                className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                className="min-w-0 flex-1 px-2 py-2 text-xs"
                 title={localizeUi("lorebook.editor.batch.move")}
               >
                 <FolderInput size="0.75rem" className="shrink-0" />
                 <span className="truncate">{localizeUi("lorebook.editor.batch.move")}</span>
-              </button>
+              </Button>
             </>
           }
           onExport={() => {

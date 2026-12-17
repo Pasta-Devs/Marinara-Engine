@@ -13,6 +13,7 @@ import { cn } from "../../../lib/utils";
 import { translate } from "../../../localization/i18n";
 import { SETTINGS_CHROME_FIELD_CLASS, ToggleSetting } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
+import { Button } from "../../ui/Button";
 
 /** An address, not copy: the usual root of a self-hosted server on the same machine. */
 const SERVER_URL_EXAMPLE = "http://localhost:8000/v1";
@@ -215,15 +216,15 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
       </Field>
 
       <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
+        <Button
           onClick={() => void handleTest()}
           disabled={testing || !draft.baseUrl.trim()}
-          className="mari-chrome-control mari-chrome-control--small text-xs"
+          size="small"
+          className="text-xs"
         >
           {testing ? <Spinner size="sm" /> : <PlugZap size="0.75rem" />}
           {testing ? t("connections.speechToText.testing") : t("connections.speechToText.test")}
-        </button>
+        </Button>
         <div className="flex-1" />
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">

@@ -116,6 +116,7 @@ import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { moveInStarOrder, sortByStarOrder, starOrderKey } from "../../lib/starred-order";
 import { useVoiceRowId } from "../../hooks/use-tts";
 import { FINE_POINTER_QUERY, MD_UP_QUERY } from "../../hooks/use-match-media";
+import { Button, IconButton } from "../ui/Button";
 
 type SwitcherRow = {
   id: string;
@@ -856,18 +857,17 @@ export function ConnectionSwitcherBody({
     openModal("connection-account", { accountId: account.id });
   };
   const fixButton = (group: SwitcherGroup) => (
-    <button
-      type="button"
+    <Button
       data-switcher-fix={group.key}
       onClick={() => fix(group)}
       aria-label={t(
         group.account?.state === "off" ? "connections.switcher.fixTurnOn" : "connections.switcher.fixAddKey",
         { connection: group.name },
       )}
-      className="mari-chrome-control shrink-0 whitespace-nowrap px-3 text-xs"
+      className="shrink-0 whitespace-nowrap px-3 text-xs"
     >
       {fixLabel(group)}
-    </button>
+    </Button>
   );
 
   // The star (decision 30): starring saves the model when it is not saved yet (and points the chat at the saved
@@ -2148,8 +2148,7 @@ export function ConnectionSwitcherBody({
             catalogBrowse &&
             scopeAnchorId &&
             !unavailableOf(shownGroup) && (
-              <button
-                type="button"
+              <IconButton
                 data-model-refresh
                 onClick={() =>
                   refreshModels.mutate(scopeAnchorId, {
@@ -2158,16 +2157,15 @@ export function ConnectionSwitcherBody({
                   })
                 }
                 disabled={refreshModels.isPending || scopeModels.isFetching}
-                aria-label={t("connections.modelPicker.refresh")}
-                title={t("connections.modelPicker.refresh")}
-                className="mari-chrome-control mari-chrome-control--icon"
+                label={t("connections.modelPicker.refresh")}
+                className="mari-chrome-control--icon"
               >
                 <RefreshCw
                   size="0.875rem"
                   className={cn((refreshModels.isPending || scopeModels.isFetching) && "animate-spin")}
                   aria-hidden
                 />
-              </button>
+              </IconButton>
             )
           }
           end={unavailableOf(shownGroup) && fixButton(shownGroup)}
@@ -2528,16 +2526,16 @@ export function ConnectionSwitcherBody({
         listsFailed ? (
           <div role="alert" className="flex flex-col items-center gap-2 border-t border-foreground/10 px-3 py-3">
             <p className="text-center text-[0.6875rem] text-foreground/60">{t("connections.picker.loadFailed")}</p>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 void connectionsQuery.refetch();
                 void accountsQuery.refetch();
               }}
-              className="mari-chrome-control mari-chrome-control--small text-xs"
+              size="small"
+              className="text-xs"
             >
               {t("connections.picker.retry")}
-            </button>
+            </Button>
           </div>
         ) : (
           <ListStatus className="border-t border-foreground/10">{t("connections.modelPicker.loading")}</ListStatus>

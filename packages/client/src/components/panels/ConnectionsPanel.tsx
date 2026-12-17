@@ -107,6 +107,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { PictureMenu } from "../connections/PictureMenu";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
 import type { ConnectionPanelSort, ConnectionsPanelTab } from "../../stores/ui.store";
+import { Button } from "../ui/Button";
 
 type ConnectionGroupData = {
   account: ComponentProps<typeof ConnectionGroup>["account"];
@@ -1553,16 +1554,15 @@ export function ConnectionsPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void chooseFolder(selectedRows)}
               disabled={selectedRows.length === 0 || bulkBusy}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={t("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {t("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => void exportConnections(selectedRows)}
           onDelete={() => void deleteSelectedRows()}

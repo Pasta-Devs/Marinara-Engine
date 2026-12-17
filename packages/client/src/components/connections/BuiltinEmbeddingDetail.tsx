@@ -40,6 +40,7 @@ import {
 import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { ProviderIcon } from "./ProviderIcon";
 import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
+import { Button } from "../ui/Button";
 
 /** The page's state as one coloured word, shared with the On this device rows. */
 export function useBuiltinEmbeddingState(): { name: string; tone: EngineTone; state: string; detail: string } | null {
@@ -355,18 +356,13 @@ export function BuiltinEmbeddingDetail() {
           </div>
         </div>
       ) : !active ? (
-        <button
-          type="button"
-          onClick={() => void startDownload(choice)}
-          disabled={busy}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={() => void startDownload(choice)} disabled={busy} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", {
             model: choice.label,
             size: formatBytes(builtinEmbeddingDownloadBytes(choice)),
           })}
-        </button>
+        </Button>
       ) : null}
 
       {failedDownload && (

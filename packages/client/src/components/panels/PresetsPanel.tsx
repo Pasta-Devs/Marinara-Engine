@@ -146,6 +146,7 @@ import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ProfilesSection } from "./ProfilesSection";
 import { Checkbox } from "../ui/Checkbox";
+import { Button, IconButton } from "../ui/Button";
 
 type PresetRow = {
   id: string;
@@ -1218,16 +1219,14 @@ export function PresetsPanel() {
                 payload={{ version: 1, kind: "preset", ids: [preset.id], label: preset.name }}
               />
               {canAssignToActiveChat && isSelected && (
-                <button
-                  type="button"
+                <Button
                   onClick={(event) => {
                     event.stopPropagation();
                     selectPreset(preset.id);
                   }}
-                  className={cn(
-                    "mari-chrome-control mari-chrome-control--small p-1.5",
-                    isSelected && "mari-chrome-control--selected",
-                  )}
+                  size="small"
+                  selected={isSelected}
+                  className="p-1.5"
                   title={
                     isSelected
                       ? localizeUi("ui.panels.presetspanel.unassignFromChat")
@@ -1240,7 +1239,7 @@ export function PresetsPanel() {
                   }
                 >
                   <Check size="0.75rem" />
-                </button>
+                </Button>
               )}
               <button
                 type="button"
@@ -1267,20 +1266,19 @@ export function PresetsPanel() {
               >
                 <Star size="0.75rem" className={isDefault ? "fill-yellow-500" : ""} />
               </button>
-              <button
-                type="button"
+              <Button
                 onClick={(event) => {
                   event.stopPropagation();
                   duplicatePreset.mutate(preset.id);
                 }}
-                className="mari-chrome-control mari-chrome-control--small p-1.5"
+                size="small"
+                className="p-1.5"
                 title={localizeUi("ui.presets.sectionstab.duplicate")}
                 aria-label={localizeUi("ui.panels.presetspanel.duplicatePreset")}
               >
                 <Copy size="0.75rem" />
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={async (event) => {
                   event.stopPropagation();
                   const message = localizeUi("ui.panels.agentspanel.deleteValue1", { value1: preset.name });
@@ -1298,12 +1296,13 @@ export function PresetsPanel() {
                     deletePreset.mutate(preset.id);
                   }
                 }}
-                className="mari-chrome-control mari-chrome-control--small p-1.5"
+                size="small"
+                className="p-1.5"
                 title={localizeUi("lorebook.editor.batch.delete")}
                 aria-label={localizeUi("ui.panels.presetspanel.deletePreset")}
               >
                 <Trash2 size="0.75rem" />
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -1554,16 +1553,15 @@ export function PresetsPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void handleMoveSelected()}
               disabled={selectedPresetIds.size === 0 || presetFolders.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={localizeUi("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {localizeUi("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => void handleExportSelected()}
           onDelete={handleDeleteSelected}
@@ -2150,32 +2148,30 @@ function RegexSection({
               />
             </div>
             {folders.length > 0 && (
-              <button
-                type="button"
+              <Button
                 aria-label={localizeUi("regex.library.moveScript", { name: script.name })}
                 title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
                 aria-haspopup="menu"
                 disabled={busy}
                 onClick={(event) => openMoveMenu(event.currentTarget, [script.id])}
-                className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
+                size="small"
+                className="shrink-0 p-1"
               >
                 <FolderInput size="0.8125rem" />
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
-              title={localizeUi("ui.characters.characterregexsection.editRegex")}
-              aria-label={localizeUi("ui.characters.characterregexsection.editRegex")}
+            <IconButton
+              size="small"
+              className="shrink-0 p-1"
+              label={localizeUi("ui.characters.characterregexsection.editRegex")}
               onClick={() => openRegexDetail(script.id)}
             >
               <Pencil size="0.8125rem" />
-            </button>
-            <button
-              type="button"
-              className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
-              title={localizeUi("ui.characters.characterregexsection.deleteRegex")}
-              aria-label={localizeUi("ui.characters.characterregexsection.deleteRegex")}
+            </IconButton>
+            <IconButton
+              size="small"
+              className="shrink-0 p-1"
+              label={localizeUi("ui.characters.characterregexsection.deleteRegex")}
               onClick={async () => {
                 if (
                   await showConfirmDialog({
@@ -2190,7 +2186,7 @@ function RegexSection({
               }}
             >
               <Trash2 size="0.8125rem" />
-            </button>
+            </IconButton>
           </div>
         )}
       </div>
@@ -2341,9 +2337,8 @@ function RegexSection({
                     enabled ? "regex.library.enableSelected" : "regex.library.disableSelected",
                   );
                   return (
-                    <button
+                    <Button
                       key={String(enabled)}
-                      type="button"
                       disabled={busy || selectedScripts.length === 0}
                       onClick={() =>
                         setScriptsEnabled.mutate(
@@ -2351,7 +2346,7 @@ function RegexSection({
                           { onError: reportError },
                         )
                       }
-                      className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                      className="min-w-0 flex-1 px-2 py-2 text-xs"
                       title={fullLabel}
                       aria-label={fullLabel}
                     >
@@ -2363,19 +2358,18 @@ function RegexSection({
                       <span className="truncate">
                         {localizeUi(enabled ? "ui.panels.lorebookspanel.enable" : "ui.panels.lorebookspanel.disable")}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
-                <button
-                  type="button"
+                <Button
                   disabled={busy || selectedScripts.length === 0 || folders.length === 0}
                   onClick={() => void handleMoveSelected()}
-                  className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                  className="min-w-0 flex-1 px-2 py-2 text-xs"
                   title={localizeUi("lorebook.editor.batch.move")}
                 >
                   <FolderInput size="0.75rem" className="shrink-0" />
                   <span className="truncate">{localizeUi("lorebook.editor.batch.move")}</span>
-                </button>
+                </Button>
               </>
             }
           />
@@ -2783,32 +2777,30 @@ function FunctionsSection({
               />
             </div>
             {folders.length > 0 && (
-              <button
-                type="button"
+              <Button
                 aria-label={localizeUi("functions.library.moveFunction", { name: tool.name })}
                 title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
                 aria-haspopup="menu"
                 disabled={busy}
                 onClick={(event) => openMoveMenu(event.currentTarget, [tool.id])}
-                className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
+                size="small"
+                className="shrink-0 p-1"
               >
                 <FolderInput size="0.8125rem" />
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
-              title={localizeUi("ui.panels.functionssection.editFunction")}
-              aria-label={localizeUi("ui.panels.functionssection.editFunction")}
+            <IconButton
+              size="small"
+              className="shrink-0 p-1"
+              label={localizeUi("ui.panels.functionssection.editFunction")}
               onClick={() => openToolDetail(tool.id)}
             >
               <Pencil size="0.8125rem" />
-            </button>
-            <button
-              type="button"
-              className="mari-chrome-control mari-chrome-control--small shrink-0 p-1"
-              title={localizeUi("ui.agents.tooleditor.deleteFunction")}
-              aria-label={localizeUi("ui.agents.tooleditor.deleteFunction")}
+            </IconButton>
+            <IconButton
+              size="small"
+              className="shrink-0 p-1"
+              label={localizeUi("ui.agents.tooleditor.deleteFunction")}
               onClick={async () => {
                 if (
                   await showConfirmDialog({
@@ -2823,7 +2815,7 @@ function FunctionsSection({
               }}
             >
               <Trash2 size="0.8125rem" />
-            </button>
+            </IconButton>
           </div>
         )}
       </div>
@@ -3045,9 +3037,8 @@ function FunctionsSection({
                     enabled ? "regex.library.enableSelected" : "regex.library.disableSelected",
                   );
                   return (
-                    <button
+                    <Button
                       key={String(enabled)}
-                      type="button"
                       disabled={busy || selectedTools.length === 0}
                       onClick={() =>
                         setToolsEnabled.mutate(
@@ -3055,7 +3046,7 @@ function FunctionsSection({
                           { onError: reportError },
                         )
                       }
-                      className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                      className="min-w-0 flex-1 px-2 py-2 text-xs"
                       title={fullLabel}
                       aria-label={fullLabel}
                     >
@@ -3067,19 +3058,18 @@ function FunctionsSection({
                       <span className="truncate">
                         {localizeUi(enabled ? "ui.panels.lorebookspanel.enable" : "ui.panels.lorebookspanel.disable")}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
-                <button
-                  type="button"
+                <Button
                   disabled={busy || selectedTools.length === 0 || folders.length === 0}
                   onClick={() => void handleMoveSelected()}
-                  className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                  className="min-w-0 flex-1 px-2 py-2 text-xs"
                   title={localizeUi("lorebook.editor.batch.move")}
                 >
                   <FolderInput size="0.75rem" className="shrink-0" />
                   <span className="truncate">{localizeUi("lorebook.editor.batch.move")}</span>
-                </button>
+                </Button>
               </>
             }
           />
