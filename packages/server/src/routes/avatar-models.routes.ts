@@ -10,8 +10,7 @@
 //   GET    /:ownerType/:ownerId/files/:kind/:name   a stored file, with a checked content type
 // Bodies are validated with the schemas in packages/shared/src/schemas/avatars.schema.ts; imports go
 // through services/avatars/formats/registry.ts and add no size limit below the global upload cap.
-import { open, realpath, type FileHandle } from "node:fs/promises";
-import { extname, resolve, sep } from "node:path";
+import { extname } from "node:path";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   AVATAR_IMPORT_EXTENSIONS,
@@ -23,6 +22,7 @@ import {
   isAvatarFilePath,
   type AvatarConfig,
   type AvatarConfigUpdate,
+  type AvatarFilePath,
   type AvatarFormatImporter,
   type AvatarKind,
   type AvatarOwnerRef,
@@ -34,9 +34,9 @@ import { glbFbxFileMime } from "../services/avatars/formats/glb-fbx.js";
 import { mmdTextureMime } from "../services/avatars/formats/mmd.js";
 import {
   AVATAR_IMPORT_MAX_BYTES,
-  AVATAR_MODELS_DIR,
   AvatarStorageError,
   listAvatarOwners,
+  openAvatarFile,
   readAvatarConfig,
   removeAvatarKind,
   removeAvatarOwner,
@@ -92,18 +92,18 @@ function sendStorageError(reply: FastifyReply, error: unknown) {
   throw error;
 }
 
-/** Opens a stored model file whose first bytes match its kind, or null. The path must stay inside the avatar
- *  folder both as written and after resolving symlinks (resolveAvatarFile already checked the first; the
- *  prefix checks here repeat it where code scanning can see it). */
-async function openModelFile(filePath: string, kind: Exclude<AvatarKind, "pngtuber">) {
-  let handle: FileHandle | null = null;
+/** Opens a stored model file whose first bytes match its kind, or null. The file must stay inside the avatar
+ *  folder both as written and after resolving symlinks (openAvatarFile checks both). `filePath` is where it is,
+ *  for the content checks that read its extension. */
+async function openModelFile(
+  owner: AvatarOwnerRef,
+  path: AvatarFilePath,
+  filePath: string,
+  kind: Exclude<AvatarKind, "pngtuber">,
+) {
+  const handle = await openAvatarFile(owner, path);
+  if (!handle) return null;
   try {
-    const resolvedPath = resolve(filePath);
-    if (!resolvedPath.startsWith(`${resolve(AVATAR_MODELS_DIR)}${sep}`)) return null;
-    const canonicalRoot = await realpath(AVATAR_MODELS_DIR);
-    const canonicalPath = await realpath(resolvedPath);
-    if (!canonicalPath.startsWith(`${canonicalRoot}${sep}`)) return null;
-    handle = await open(canonicalPath, "r");
     const info = await handle.stat();
     if (!info.isFile()) throw new Error("not a file");
     // An FBX names itself in its first 21 bytes.
@@ -129,7 +129,7 @@ async function openModelFile(filePath: string, kind: Exclude<AvatarKind, "pngtub
     if (bytesRead < 4 || !magic.some((expected) => head.equals(expected))) throw new Error("unexpected content");
     return { mimeType, handle, size: info.size, mtimeMs: info.mtimeMs };
   } catch {
-    await handle?.close().catch(() => undefined);
+    await handle.close().catch(() => undefined);
     return null;
   }
 }
@@ -346,7 +346,7 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
       if (kind !== "mmd" && !AVATAR_IMPORT_EXTENSIONS[kind].includes(extname(name).toLowerCase())) {
         return notFound(reply, "Not found");
       }
-      const model = await openModelFile(filePath, kind);
+      const model = await openModelFile(owner, path, filePath, kind);
       if (!model) return notFound(reply, "Not found");
       return sendValidatedMediaFile(reply, model, sendOptions);
     },

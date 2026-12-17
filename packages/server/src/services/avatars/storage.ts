@@ -83,6 +83,11 @@ export function resolveAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath): 
   return avatarModels.pathOf(storedFile(owner, path));
 }
 
+/** Opens a stored file for reading while its real place is inside the avatar-models folder; null otherwise. */
+export function openAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath) {
+  return avatarModels.openInRealFolder(storedFile(owner, path));
+}
+
 /** The names in a folder of the store; none when it is missing. */
 function namesIn(folder: string): string[] {
   try {
