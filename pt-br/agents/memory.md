@@ -29,6 +29,8 @@ A configuração vale para cada chat. Ela começa ativada nos chats de Conversat
 
 Se não funcionou: o Memory Recall precisa de uma fonte de embeddings (próxima seção). Se você não definir nenhuma, Marinara usa o modelo embutido, então a maioria das pessoas pode pular essa seção. Confira se a seção **Memory Recall** aparece. Algumas versões em contêiner, conhecidas como Marinara Lite, desativam o recurso por completo.
 
+<a id="set-the-embedding-source-optional"></a>
+
 ### Definir a fonte de embeddings (opcional)
 
 O Memory Recall precisa de um modelo que crie as impressões digitais. Se você não definir nada, Marinara usa o modelo de embeddings embutido (veja abaixo), que é a resposta simples para a maioria das pessoas. Para usar um serviço, defina-o em uma conta, não nas configurações do chat.
@@ -105,7 +107,7 @@ Abra **Chat Settings** e expanda **Chat Summary**, abaixo de **Lorebooks**. No c
 1. Em **Summary Scope** (escopo do resumo), escolha **Last** para as mensagens mais recentes ou **Range** para um intervalo de mensagens.
 2. Clique em **Generate** (gerar) para a IA escrever uma entrada, ou em **Write** (escrever) para digitar uma você mesmo.
 
-Cada entrada mostra um título, o intervalo de origem ou a quantidade de mensagens, o período, se houver, e uma estimativa de tokens. O período informa quando a entrada acontece na história, como "Dia 3, à noite". A IA o preenche quando o prompt de resumo pede essa informação, como faz o prompt integrado. Você também pode defini-lo em **Editar**. Você pode ativá-la ou desativá-la, expandi-la, editá-la com **Edit** ou excluí-la com **Delete**. **Show Inactive** e **Hide Inactive** mudam o que a lista mostra. **Activate All** e **Deactivate All** ativam ou desativam todas as entradas de uma vez.
+Cada entrada mostra um título, o intervalo de origem ou a quantidade de mensagens, o período, se houver, e uma estimativa de tokens. O período informa quando a entrada acontece na história, como "Dia 3, à noite". A IA o preenche quando o prompt de resumo pede essa informação, como faz o prompt integrado. Você também pode defini-lo em **Edit**. Você pode ativá-la ou desativá-la, expandi-la, editá-la com **Edit** ou excluí-la com **Delete**. **Show Inactive** e **Hide Inactive** mudam o que a lista mostra. **Activate All** e **Deactivate All** ativam ou desativam todas as entradas de uma vez.
 
 Para mudar várias entradas, marque-as (no computador, clique com Shift para selecionar um intervalo) e use **Enable selected** (ativar selecionadas) ou **Disable selected** (desativar selecionadas).
 
@@ -116,11 +118,11 @@ Se **Review Agent Outputs** (revisar as saídas dos agentes) estiver ativado, os
 O painel **Automatic Summaries** (resumos automáticos) mantém os resumos em dia enquanto você conversa.
 
 1. Ative **Enabled** (ativado).
-2. Defina em **A cada** quantas mensagens, suas e da IA, passam entre um resumo e outro. O padrão é 5. A faixa vai de 1 a 200.
-3. Defina **Ler mensagens anteriores** como a quantidade de respostas mais recentes da IA que um resumo deve esperar. O padrão é 1: a resposta mais recente é resumida quando a próxima chega, para que dar swipe nela nunca altere uma resposta já coberta por um resumo. 0 inclui a resposta mais recente. A faixa vai de 0 a 20.
+2. Defina em **Every** quantas mensagens, suas e da IA, passam entre um resumo e outro. O padrão é 5. A faixa vai de 1 a 200.
+3. Defina **Read behind** como a quantidade de respostas mais recentes da IA que um resumo deve esperar. O padrão é 1: a resposta mais recente é resumida quando a próxima chega, para que dar swipe nela nunca altere uma resposta já coberta por um resumo. 0 inclui a resposta mais recente. A faixa vai de 0 a 20.
 4. Opcional: clique em **Backfill Summary** (preencher resumos) para resumir um chat antigo que nunca teve resumos. Aparece uma barra de progresso. Clique em **Stop** (parar) para encerrar antes do fim.
 
-Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A contagem começa depois da mensagem mais recente coberta por qualquer resumo, então, após um **Backfill** ou um resumo que você criou, o próximo resumo automático espera a quantidade de mensagens novas definida em **A cada**. Em um chat sem resumos, o primeiro resumo automático cobre apenas as mensagens mais recentes. Use **Backfill Summary** para o restante.
+Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A contagem começa depois da mensagem mais recente coberta por qualquer resumo, então, após um **Backfill** ou um resumo que você criou, o próximo resumo automático espera a quantidade de mensagens novas definida em **Every**. Em um chat sem resumos, o primeiro resumo automático cobre apenas as mensagens mais recentes. Use **Backfill Summary** para o restante.
 
 ### Prompt, provedor e tamanho da saída do resumo
 
@@ -128,9 +130,22 @@ Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A 
 - **Summary Provider** (provedor de resumos): a conta que escreve os resumos. Ele usa primeiro a sua conta padrão dos agentes e, depois, a do próprio chat.
 - **Maximum output size** (tamanho máximo da saída): o comprimento máximo de um resumo. O padrão é 4096 tokens. A faixa vai de 1 a 32768.
 
+### Fontes de contexto
+
+O que o modelo de resumo recebe além do prompt e das mensagens que ele resume, escolhido como as fontes de contexto de um agente. Toda solicitação de resumo também lista pelo nome todos os personagens do chat, inclusive os que não estão na cena atual, para que o resumo use os nomes certos. Isso vale para **Generate**, **Range**, **Backfill** e Automatic Summaries; **Combine** não recebe nada disso.
+
+- **Characters** (personagens): os cards de todos os personagens do chat. **Public Face** (face pública) envia só o nome e o Public Face de cada um. Ativado por padrão, em Public Face.
+- **Persona**: o card da sua persona, em **Public Face** ou **Full card** (card completo). Ativado por padrão, em Public Face.
+- **Tracker data**: o tracker como estava na última mensagem resumida, ou só as seções que você escolher, mais a data, a hora e o local onde mudaram dentro dessas mensagens. Desativado por padrão.
+- **Lorebook entries**: as entradas sempre ativas e as entradas cujas palavras-chave aparecem em qualquer lugar das mensagens resumidas, qualquer que seja o Scan Depth do lorebook. Desativado por padrão.
+- **Author notes** (notas do autor): as notas do autor atuais do chat. Desativado por padrão.
+
+Como as opções de exibição abaixo, elas valem para todos os chats de Roleplay até você alterá-las em um chat. Nesse caso, **Save as default** (salvar como padrão) torna a escolha desse chat o padrão, e **Reset** volta a ele.
+
 ### Opções de exibição
 
 - **Summary headers & present range**: identifica cada entrada no prompt da resposta com suas mensagens, período e título, por exemplo `Messages #40–#55 · Day 3 — The harbor`, e informa quais mensagens o prompt envia na íntegra. Desativado por padrão. Vale para todos os chats de Roleplay, a menos que você altere a opção em um chat. Nesse caso, **Save as default** torna a escolha desse chat o padrão, e **Reset** volta a ele.
+- **Private notes**: permite que os resumos guardem fatos que só alguns personagens conhecem. Desativado por padrão, com **Save as default** e **Reset** como acima. Veja [Notas privadas](#private-notes).
 - **Hide summarised messages**: esconde as mensagens originais assim que um resumo passa a cobri-las. Desativado por padrão.
 - **Recent message tail**: mantém visível esta quantidade das mensagens mais recentes, mesmo com a ocultação ativada. O padrão é 10. Qualquer número inteiro a partir de 0 funciona. Com 0, todo o lote resumido fica oculto. Valores mais altos deixam os prompts maiores e mais caros.
 - **Collapse hidden messages**: muda a aparência das mensagens ocultas na transcrição.
@@ -138,6 +153,35 @@ Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A 
 A cauda de mensagens recentes limita as mensagens resumidas. Uma mensagem resumida mais antiga que a cauda fica de fora do prompt na hora, antes mesmo que o próximo resumo a oculte. Uma mensagem mais antiga que ainda não é coberta por nenhum resumo continua sendo enviada, porque deixá-la de fora faria com que ela se perdesse. Quando há mensagens assim, o Chat Summary mostra, abaixo de **Recent message tail**, quantas são. Clique em **Backfill Summary** para resumi-las.
 
 Com **Remover mensagens antigas em blocos** ativado (Configurações do chat → Parâmetros avançados), a cauda conta para trás a partir da mensagem mais recente coberta por um resumo, em vez da mensagem mais recente. As mensagens resumidas só saem do prompt no turno em que um novo resumo é salvo, então o início do histórico do chat fica igual entre os resumos e o cache de prompt continua reutilizando esse histórico. Veja [Remover mensagens antigas em blocos](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+<a id="private-notes"></a>
+
+### Notas privadas
+
+Alguns fatos pertencem só a alguns personagens: um segredo, uma mentira que só o mentiroso conhece, uma cena que outro personagem não presenciou. Com **Private notes** ativado, o modelo de resumo pode acrescentar esses fatos a uma entrada como notas privadas, cada uma com os personagens que a conhecem. Uma nota cita os personagens pelo nome; um nome que não corresponde a nenhum personagem do chat é ignorado, e uma nota sem nenhum nome conhecido é ignorada junto com ele.
+
+No prompt da resposta, cada personagem vê apenas as notas que o citam, depois do texto de resumo compartilhado, em um bloco por grupo de personagens, por exemplo `[Known only to Kaito: Kaito took the key from the desk.]`. Em um chat em grupo mesclado, os personagens que respondem juntos compartilham um só prompt: cada bloco aparece uma vez, marcado com os personagens que ele cita, e o modelo é informado de quem o conhece, em vez de o bloco ser mostrado só a esses personagens. As notas seguem o nome do personagem, então dois personagens com o mesmo nome as compartilham. Os agentes que recebem o resumo do chat, o Advanced Memory e os embeddings do resumo nunca veem notas privadas. Um agente que edita o prompt da resposta lê esse prompt como está, notas incluídas.
+
+Enquanto **Private notes** está ativado, o cartão **Summary Prompt** ganha uma aba **Private notes**. O prompt dela diz ao modelo de resumo o que conta como privado e como escrever cada nota. O prompt integrado pede fatos na terceira pessoa, com uma frase curta que o personagem realmente disse quando ela mostra como ele fala, para que a voz dele possa ser imitada depois. Selecione **Edit** para mudar o prompt no lugar, por exemplo para que cada personagem guarde uma lembrança em primeira pessoa; isso também funciona em um chat com um só personagem. **Reset to default** (voltar ao padrão) restaura o prompt integrado. O aplicativo acrescenta o formato da resposta depois do seu prompt, então editá-lo não pode quebrar a leitura das notas. O prompt vale para todos os chats, e o prompt de importação do Long-Term Memory nunca o recebe.
+
+Expanda uma entrada para ler as notas dela. Em **Edit**, altere o texto de uma nota, escolha quem a conhece, adicione uma nota com **Add private note** ou exclua uma. Uma entrada pode ter notas e nenhum texto de resumo.
+
+Quando as entradas são combinadas, só o texto do resumo é encurtado. As notas passam sem alteração, cada uma identificada com a entrada de onde veio, como `Messages #12–#20 — The harbor`. Entradas que juntas têm mais de 50 notas não podem ser combinadas; exclua algumas notas primeiro.
+
+Desativar **Private notes** interrompe as notas novas. As notas já salvas continuam nas entradas delas e continuam chegando aos personagens; exclua-as em **Edit** para removê-las. Com o Advanced Memory ativado, as entradas do Chat Summary não entram nas respostas, então as notas privadas não chegam a ninguém.
+
+### Semantic retrieval
+
+Chats longos acumulam muitos resumos. Com **Semantic retrieval** ativado, uma resposta mantém os resumos mais recentes e recupera dos mais antigos só os que combinam com o que está acontecendo agora, em vez de enviar todos. Ele precisa de uma fonte de embeddings, a mesma que o Memory Recall usa (veja [Definir a fonte de embeddings](#set-the-embedding-source-optional)). Com o Advanced Memory ativado, é ele que cuida da recuperação dos resumos, e esta configuração não é usada.
+
+- **Recent summaries** são sempre mantidos.
+- **Older summaries** define quantos dos mais antigos uma resposta pode recuperar.
+- **Relevance threshold** exclui os resumos recuperados que combinam pouco.
+
+Para comparar os resumos com a conversa, Marinara transforma cada um em um vetor (um embedding) e o salva com o chat. Enquanto o Semantic retrieval está ativado, cada resumo ganha o seu vetor logo depois de ser salvo ou editado, seja você quem o escreveu, o Automatic Summaries quem o criou ou um backfill ou combine quem o gerou. Abaixo dos controles deslizantes, o Chat Summary mostra quantos resumos têm um vetor, por exemplo `12/15 summaries vectorized`, e qual modelo de embeddings os cria:
+
+- **Vectorize N missing** cria agora os vetores que faltam. Use depois de ativar o Semantic retrieval em um chat que já tem resumos.
+- **Re-vectorize all** refaz todos os vetores. Use depois que o modelo de embeddings mudar.
 
 <a id="deleting-messages"></a>
 
