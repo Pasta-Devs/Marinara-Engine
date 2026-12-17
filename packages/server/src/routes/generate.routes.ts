@@ -752,6 +752,7 @@ import {
   claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
   planSummaryEntryHiding,
+  chatHistoryDropStep,
   selectAutomaticRoleplaySummary,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
@@ -14348,7 +14349,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     entries: existingEntriesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
-                    historyDropStep: latestMetaBeforeSummaryHide.historyDropStep,
+                    historyDropStep: chatHistoryDropStep(latestMetaBeforeSummaryHide),
                   })
                 : null;
             if (autoHidePlan && autoHidePlan.allIds.length > 0) {

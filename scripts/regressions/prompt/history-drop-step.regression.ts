@@ -15,6 +15,7 @@ import { assemblePrompt } from "../../../packages/server/src/services/prompt/ind
 import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
 import {
   capSummarizedHistory,
+  chatHistoryDropStep,
   planSummaryEntryHiding,
   summaryHidingPatch,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
@@ -399,6 +400,39 @@ const cases: RegressionCase[] = [
       assert.ok(
         fitted.some((message) => message.content === "NEWEST_USER"),
         "the newest user message stays",
+      );
+    },
+  },
+  {
+    name: "Advanced Memory Recall ignores a saved step when hiding summarised messages",
+    async run() {
+      const am = { historyDropStep: 10, advancedMemory: { enabled: true } };
+      assert.equal(chatHistoryDropStep(am), 1, "summaries (roleplay) ignore the step");
+      assert.equal(chatHistoryDropStep(am, "conversation"), 10, "Advanced Memory never runs in a conversation");
+      assert.equal(chatHistoryDropStep({ historyDropStep: 10 }), 10, "without Advanced Memory the step counts");
+      // A summary covers m1-m20 while m21 exists; tail 10: without a step the newest ten (m12-m21) stay.
+      const messages = rows(21);
+      const hidden: string[] = [];
+      await summaryHidingPatch(
+        {
+          listMessages: async () => messages,
+          bulkSetHiddenFromAI: async (_chatId, ids) => {
+            hidden.push(...ids);
+            return ids;
+          },
+        },
+        "chat",
+        { hideSummarisedMessages: false },
+        {
+          ...am,
+          hideSummarisedMessages: true,
+          summaryTailMessages: 10,
+          summaryEntries: [{ id: "e1", content: "Recap", enabled: true, messageIds: rows(20).map((row) => row.id) }],
+        },
+      );
+      assert.deepEqual(
+        hidden,
+        rows(11).map((row) => row.id),
       );
     },
   },

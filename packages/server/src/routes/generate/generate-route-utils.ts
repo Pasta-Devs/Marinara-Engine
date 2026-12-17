@@ -38,6 +38,7 @@ import {
   withTrackerIdAlias,
   type CharacterCardCastSource,
   type CharacterMacroProfile,
+  normalizeAdvancedMemorySettings,
   normalizeHistoryDropStep,
   normalizeSummaryTailMessages,
   normalizeWorldCustomFields,
@@ -1010,6 +1011,19 @@ export function isRoleplaySummaryMode(chatMode: string): boolean {
 }
 
 /**
+ * The chat's drop step as generation uses it: Advanced Memory Recall sizes the history by scenes and ignores a
+ * saved step (its control is hidden then), so summary hiding and Memory Recall storing must ignore it too.
+ */
+export function chatHistoryDropStep(chatMeta: Record<string, unknown>, chatMode = "roleplay"): number {
+  if (
+    (chatMode === "roleplay" || chatMode === "game") &&
+    normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
+  )
+    return 1;
+  return normalizeHistoryDropStep(chatMeta.historyDropStep);
+}
+
+/**
  * Resolve the roleplay summary tail (how many recent messages stay visible when
  * the auto-summary hides the rest) from the chat's `summaryTailMessages` value.
  * `DEFAULT` only when the value is genuinely unset; an explicit `MIN` (0) means
@@ -1276,7 +1290,7 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   // Past Events block changes anyway, and the history start holds still in between.
   const plainCut = messages.length - tail;
   let cut = plainCut;
-  if (normalizeHistoryDropStep(chatMeta.historyDropStep) > 1) {
+  if (chatHistoryDropStep(chatMeta) > 1) {
     let newestCovered = -1;
     messages.forEach((message, index) => {
       if (covered.has(message.id)) newestCovered = index;
@@ -1325,8 +1339,7 @@ export async function summaryHidingPatch(
       messages: allMessages,
       entries,
       tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
-      steppedTailCovered:
-        normalizeHistoryDropStep(next.historyDropStep) > 1 ? enabledSummaryCoverage(entries) : undefined,
+      steppedTailCovered: chatHistoryDropStep(next) > 1 ? enabledSummaryCoverage(entries) : undefined,
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
     const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
