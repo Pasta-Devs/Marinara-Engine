@@ -114,6 +114,8 @@ Using the board:
 
 You can spend movement before and after an action. The menu comes back with what is left, and the panel shows it as **Movement** in the ruleset's unit.
 
+Some rulesets charge an action for walking. Your turn then starts with no movement, and each square says what it costs, such as "1 action". One **Move** can buy several steps, and the log says how many actions it spent. Distance you bought and did not use is lost when you do something else that costs an action, so walk last, or spend it before you strike.
+
 A ruleset can use more of the battlefield: cover in degrees up to three-quarter cover, higher ground that changes attacks and falls, creatures that fly, swim, climb or burrow, **Hide** and **Search** on the menu, and a pause that asks an opponent whether to strike when someone breaks away from them. Which of these a fight uses depends on the ruleset. A ruleset may also let a creature squeeze through a smaller space, ride a mount, or drag someone it holds. Flying over obstacles is not built yet: a flier moves like anyone else.
 
 ## Related guides
