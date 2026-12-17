@@ -24,6 +24,7 @@ import {
   type BuiltinEmbeddingModelInfo,
   type BuiltinEmbeddingStatus,
   type SidecarDownloadProgress,
+  errorMessage,
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
@@ -122,10 +123,6 @@ function residentBytes(pid: number | null): number | null {
   } catch {
     return null;
   }
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export class BuiltinEmbeddingService {

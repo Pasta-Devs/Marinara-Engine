@@ -10,11 +10,11 @@
  * Statements are worded as statements, like every other decision, and the answers are
  * the model's probabilities, compared with its own operating point.
  */
-import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend, type DecisionBackend } from "./decision-default.js";
@@ -86,8 +86,8 @@ export function sniffedPictureDataUrl(base64: string | null | undefined): string
 /** A saved picture file as a data URL, or null when it is missing, too large or not a picture. */
 export async function pictureFileDataUrl(path: string, maxBytes = 24 * 1024 * 1024): Promise<string | null> {
   try {
-    if ((await stat(path)).size > maxBytes) return null;
-    return pictureDataUrl(bytesToBase64(await readFile(path)), extname(path));
+    if ((await fileInfo(path)).size > maxBytes) return null;
+    return pictureDataUrl(bytesToBase64(await readFileBytes(path)), extname(path));
   } catch {
     return null;
   }

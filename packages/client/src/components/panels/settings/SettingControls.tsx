@@ -26,20 +26,36 @@ import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Spinner } from "../../ui/Spinner";
 import { Switch } from "../../ui/Switch";
 import { Checkbox } from "../../ui/Checkbox";
+import { Button, type ButtonProps } from "../../ui/Button";
 
-/** Secondary: buttons in a row, a header, next to a field or on a list item; also toggle and segmented items (aria-pressed). */
+/**
+ * Secondary: buttons in a row, a header, next to a field or on a list item; also toggle and segmented items
+ * (aria-pressed). `variant="primary"` is the main action inside a dense row of them, `variant="danger"` a delete.
+ */
+export function SettingsButton({ className, ...props }: Omit<ButtonProps, "size">) {
+  return <Button size="small" className={cn("text-[0.6875rem]", className)} {...props} />;
+}
+
+/**
+ * Primary: a section's or sub-form's one main action. Prefer `className="w-full"`: its own line, with a leading
+ * 0.8125rem icon.
+ */
+export function SettingsPrimaryButton({ className, ...props }: Omit<ButtonProps, "variant" | "size">) {
+  return <Button variant="primary" className={cn("text-xs", className)} {...props} />;
+}
+
+// A square icon-only button is `IconButton size="icon"` with a 0.75rem icon (`variant="danger"` to delete), and a
+// one-of-N choice card is `Button variant="card"` with `text-xs`.
+// The next four class lists draw the same looks on a link, a label or another component's trigger, which cannot be one
+// of these buttons; scripts/regressions/ui/shared-controls.regression.ts keeps them in step.
+/** SettingsButton's classes. */
 export const SETTINGS_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-/** Primary: a section's or sub-form's one main action; prefer SETTINGS_PRIMARY_FULL_BUTTON_CLASS. */
-export const SETTINGS_PRIMARY_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--primary text-xs";
-/** Primary on its own full-width line, with a leading 0.8125rem icon. */
+/** SettingsPrimaryButton's classes. */
+const SETTINGS_PRIMARY_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--primary text-xs";
+/** SettingsPrimaryButton with `className="w-full"`. */
 export const SETTINGS_PRIMARY_FULL_BUTTON_CLASS = `${SETTINGS_PRIMARY_BUTTON_CLASS} w-full`;
-/** Primary emphasis at secondary size, for the main action inside a dense row of secondary buttons. */
-export const SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS =
-  "mari-chrome-control mari-chrome-control--primary mari-chrome-control--small text-[0.6875rem]";
-/** Square icon-only button with an aria-label and a 0.75rem icon; add mari-chrome-control--danger to delete. */
+/** `IconButton size="icon"`'s classes. */
 export const SETTINGS_ICON_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small mari-chrome-control--icon";
-/** One-of-N choice card (title, description, optional preview); selected look comes from aria-pressed. */
-export const SETTINGS_CHOICE_CARD_CLASS = "mari-chrome-control mari-chrome-control--card text-xs";
 /** A small label with its field under it (Push notifications, Access). */
 export const SETTINGS_FIELD_LABEL_CLASS =
   "flex flex-col gap-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)]";
@@ -540,36 +556,21 @@ function CustomNotificationSoundSetting() {
           </p>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => playNotificationPing()}
-            disabled={isLoading}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton onClick={() => playNotificationPing()} disabled={isLoading}>
             <Play size="0.75rem" />
             {t("settings.notifications.customSound.actions.preview")}
-          </button>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={isBusy}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          </SettingsButton>
+          <SettingsButton onClick={() => inputRef.current?.click()} disabled={isBusy}>
             {uploadSound.isPending ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
             {status?.configured
               ? t("settings.notifications.customSound.actions.replace")
               : t("settings.notifications.customSound.actions.choose")}
-          </button>
+          </SettingsButton>
           {status?.configured && (
-            <button
-              type="button"
-              onClick={() => void handleRemove()}
-              disabled={isBusy}
-              className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger")}
-            >
+            <SettingsButton onClick={() => void handleRemove()} disabled={isBusy} variant="danger">
               {removeSound.isPending ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
               {t("settings.notifications.customSound.actions.remove")}
-            </button>
+            </SettingsButton>
           )}
         </div>
       </div>

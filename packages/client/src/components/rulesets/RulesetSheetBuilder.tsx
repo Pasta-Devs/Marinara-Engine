@@ -72,6 +72,7 @@ import {
   type RulesetBuilderRatingTarget,
   rulesetListRollNotation,
   workOutRulesetListRow,
+  clamp,
 } from "@marinara-engine/shared";
 import { rulesetCatalogQuery } from "../../hooks/use-capability-packages";
 import { rulesetPoolLevels, rulesetSheetAttacks } from "../../lib/ruleset-sheet-view";
@@ -80,7 +81,7 @@ import { visibleCatalogEntries } from "../../lib/ruleset-catalog";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { useRulesetText } from "../../lib/ruleset-text";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { clamp, inputClass, labelClass, rulesetPickCount, TypedInput } from "./RulesetTypedInput";
+import { inputClass, labelClass, rulesetPickCount, TypedInput } from "./RulesetTypedInput";
 import { RollCellButton, rollRulesetCell } from "./RulesetRollCellButton";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";

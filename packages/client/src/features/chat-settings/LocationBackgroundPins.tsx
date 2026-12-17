@@ -21,7 +21,7 @@ import { chatBackgroundMetadataToUrl, chatBackgroundUrlToMetadata } from "../../
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { BackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
-import { SETTINGS_BUTTON_CLASS } from "../../components/panels/settings/SettingControls";
+import { SettingsButton } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
 
 const FIELD_CLASS =
@@ -308,15 +308,14 @@ export function LocationBackgroundPins({ chatId, metadata }: { chatId: string; m
         />
       ))}
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={addEmpty} disabled={atLimit} className={SETTINGS_BUTTON_CLASS}>
+        <SettingsButton onClick={addEmpty} disabled={atLimit}>
           <Plus size="0.75rem" aria-hidden />
           {t("chat.settings.locationPins.add")}
-        </button>
+        </SettingsButton>
         {hereText && !herePinId && currentBackground && !atLimit && (
-          <button
-            type="button"
+          <SettingsButton
             onClick={pinHere}
-            className={cn(SETTINGS_BUTTON_CLASS, "min-w-0 max-w-full")}
+            className="min-w-0 max-w-full"
             title={t("chat.settings.locationPins.pinHereHint")}
           >
             <MapPin size="0.75rem" aria-hidden className="shrink-0" />
@@ -325,7 +324,7 @@ export function LocationBackgroundPins({ chatId, metadata }: { chatId: string; m
                 place: status.location ? firstPlacePart(status.location) : (status.place?.name ?? ""),
               })}
             </span>
-          </button>
+          </SettingsButton>
         )}
       </div>
       {galleryPlaces.length > 0 && (

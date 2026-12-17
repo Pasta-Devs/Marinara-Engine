@@ -6,6 +6,7 @@ import {
   type RulesetField,
   type RulesetListColumn,
   type RulesetSheetBuild,
+  clamp,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { DraftTextarea } from "../ui/DraftTextarea";
@@ -19,10 +20,6 @@ export type Scalar = number | string | boolean;
 export const inputClass =
   "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs text-[var(--foreground)]";
 export const labelClass = "text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /** How many of a text field's suggestions its holder picks (1.797), as the sheet reads now. */
 export function rulesetPickCount(

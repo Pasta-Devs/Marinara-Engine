@@ -20,7 +20,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import { PanelSlot } from "./PanelHome";
 import { PanelFallback } from "./panel-fallback";
-import { IconButton } from "../ui/Button";
+import { IconButton, Button } from "../ui/Button";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
 
@@ -97,13 +97,14 @@ export function RightPanel() {
               <PictureInPicture2 size="0.875rem" />
             </IconButton>
           )}
-          <button
+          <Button
             onClick={close}
             aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+            size="small"
+            className="mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
           >
             <X size="0.875rem" />
-          </button>
+          </Button>
         </div>
       </div>
 

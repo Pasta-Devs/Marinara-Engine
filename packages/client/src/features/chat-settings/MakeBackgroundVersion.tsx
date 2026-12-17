@@ -10,10 +10,9 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
-import { cn } from "../../lib/utils";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
-import { SETTINGS_BUTTON_CLASS } from "../../components/panels/settings/SettingControls";
+import { SettingsButton } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
 
 const FIELD_CLASS =
@@ -135,14 +134,9 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
           />
         </div>
       </div>
-      <button
-        type="button"
-        disabled={making || unchanged}
-        onClick={() => void make()}
-        className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
-      >
+      <SettingsButton disabled={making || unchanged} onClick={() => void make()} className="w-full">
         {making ? t("chat.settings.makeVersion.making") : t("chat.settings.makeVersion.make")}
-      </button>
+      </SettingsButton>
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {t("chat.settings.makeVersion.help")}
       </span>

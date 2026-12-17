@@ -19,6 +19,8 @@
 //     twice; old field text repeated inside the moved text is replaced by it.
 //   - Multi-character, narrator/game-master and world cards are skipped unless `force` is set.
 
+import { stringOrEmpty as text } from "./value-readers.js";
+
 export const DESCRIPTION_SPLIT_FIELDS = [
   "description",
   "personality",
@@ -1448,8 +1450,6 @@ function tidy(lines: string[]): string {
   const indent = Math.min(...out.filter((l) => l.trim()).map((l) => l.match(/^[ \t]*/)![0].length));
   return (Number.isFinite(indent) && indent > 0 ? out.map((l) => l.slice(indent)) : out).join("\n");
 }
-
-const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /** The seven split fields of a card, with the Marinara extension fields read from `extensions`. */
 export function readDescriptionSplitFields(data: DescriptionSplitSource): DescriptionSplitFields {

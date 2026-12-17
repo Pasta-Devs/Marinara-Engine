@@ -1355,7 +1355,7 @@ export function PersonasPanel() {
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "persona", ids: [persona.id], label: persona.name }}
                   />
-                  <button
+                  <Button
                     onClick={(e) => {
                       e.stopPropagation();
                       duplicatePersona.mutate(persona.id, {
@@ -1366,12 +1366,13 @@ export function PersonasPanel() {
                         },
                       });
                     }}
-                    className="mari-chrome-control mari-chrome-control--small p-1.5"
+                    size="small"
+                    className="p-1.5"
                     title={localizeUi("ui.presets.sectionstab.duplicate")}
                   >
                     <Copy size="0.75rem" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     onClick={async (e) => {
                       e.stopPropagation();
                       if (
@@ -1388,11 +1389,12 @@ export function PersonasPanel() {
                       }
                       deletePersona.mutate(persona.id);
                     }}
-                    className="mari-chrome-control mari-chrome-control--small p-1.5"
+                    size="small"
+                    className="p-1.5"
                     title={localizeUi("lorebook.editor.batch.delete")}
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

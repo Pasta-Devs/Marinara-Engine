@@ -16,7 +16,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, SettingsSwitch } from "./SettingControls";
+import { SETTINGS_BUTTON_CLASS, SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
 
@@ -459,21 +459,11 @@ function PromptOverridesEditorBody({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={!canSave}
-          className={cn(SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, "flex-auto")}
-        >
+        <SettingsButton onClick={() => void handleSave()} disabled={!canSave} variant="primary" className="flex-auto">
           {saveOverride.isPending ? <Spinner size="sm" /> : <Save size="0.75rem" />}
           {localizeUi("ui.noodle.noodlehome.save")}
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleReset()}
-          disabled={!canReset}
-          className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
-        >
+        </SettingsButton>
+        <SettingsButton onClick={() => void handleReset()} disabled={!canReset} className="flex-auto">
           {resetOverride.isPending ? (
             <Spinner size="sm" />
           ) : detail?.override ? (
@@ -482,7 +472,7 @@ function PromptOverridesEditorBody({
             <Sparkles size="0.75rem" />
           )}
           {localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault")}
-        </button>
+        </SettingsButton>
       </div>
 
       {detail?.override && !isDirty && (

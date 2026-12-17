@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Eye, Loader2, Shirt, Undo2 } from "lucide-react";
-import type { PresentCharacter } from "@marinara-engine/shared";
+import { clamp, type PresentCharacter } from "@marinara-engine/shared";
 import { useCharacterSprites, type SpriteInfo } from "../../../../hooks/use-characters";
 import {
   TRACKER_PORTRAIT_DEFAULT_FOCUS_X,
@@ -13,7 +13,7 @@ import {
   TRACKER_PORTRAIT_MIN_ZOOM,
 } from "../../lib/tracker-panel.constants";
 import { getCharacterPortraitFallback } from "../../lib/character-tracker-data";
-import { clampNumber, visibleText } from "../../lib/tracker-display";
+import { visibleText } from "../../lib/tracker-display";
 import type { TrackerProfileSide } from "../../lib/tracker-profile-layout";
 import { getCharacterExpressionHint, isSpriteLookupCharacterId, resolveSpriteUrl } from "../../lib/sprite-expressions";
 import {
@@ -71,26 +71,26 @@ export function FeaturedCharacterPortrait({
   const defaultPortraitFocusY =
     mediaKind === "expression" ? TRACKER_PORTRAIT_EXPRESSION_DEFAULT_FOCUS_Y : TRACKER_PORTRAIT_DEFAULT_FOCUS_Y;
   const portraitFocusYMax = mediaKind === "expression" ? TRACKER_PORTRAIT_EXPRESSION_FOCUS_Y_MAX : 100;
-  const portraitFocusX = clampNumber(
+  const portraitFocusX = clamp(
     typeof character.portraitFocusX === "number" ? character.portraitFocusX : TRACKER_PORTRAIT_DEFAULT_FOCUS_X,
     0,
     100,
   );
-  const portraitFocusY = clampNumber(
+  const portraitFocusY = clamp(
     typeof character.portraitFocusY === "number" ? character.portraitFocusY : defaultPortraitFocusY,
     0,
     portraitFocusYMax,
   );
-  const portraitZoom = clampNumber(
+  const portraitZoom = clamp(
     typeof character.portraitZoom === "number" ? character.portraitZoom : TRACKER_PORTRAIT_DEFAULT_ZOOM,
     TRACKER_PORTRAIT_MIN_ZOOM,
     TRACKER_PORTRAIT_MAX_ZOOM,
   );
   const setPortraitFocus = (nextFocusX: number, nextFocusY: number, nextZoom: number) =>
     onPortraitFocusChange(
-      clampNumber(Math.round(nextFocusX), 0, 100),
-      clampNumber(Math.round(nextFocusY), 0, portraitFocusYMax),
-      Math.round(clampNumber(nextZoom, TRACKER_PORTRAIT_MIN_ZOOM, TRACKER_PORTRAIT_MAX_ZOOM) * 100) / 100,
+      clamp(Math.round(nextFocusX), 0, 100),
+      clamp(Math.round(nextFocusY), 0, portraitFocusYMax),
+      Math.round(clamp(nextZoom, TRACKER_PORTRAIT_MIN_ZOOM, TRACKER_PORTRAIT_MAX_ZOOM) * 100) / 100,
     );
   const characterName = visibleText(character.name, "character");
   const generatePortrait = (mode: "look" | "outfit") => {

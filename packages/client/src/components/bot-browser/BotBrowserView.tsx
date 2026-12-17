@@ -2713,15 +2713,11 @@ export function BotBrowserView() {
 
         <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:ml-auto lg:w-auto">
           <div className="relative">
-            <button
-              ref={sourceButtonRef}
-              onClick={() => setSourceOpen((v) => !v)}
-              className="mari-chrome-control h-9 px-3 text-xs md:h-10"
-            >
+            <Button ref={sourceButtonRef} onClick={() => setSourceOpen((v) => !v)} className="h-9 px-3 text-xs md:h-10">
               <span>{provider.icon}</span>
               <span>{activeProviderName}</span>
               <ChevronDown size="0.625rem" className={cn("transition-transform", sourceOpen && "rotate-180")} />
-            </button>
+            </Button>
           </div>
           {sourceOpen &&
             sourceMenuPosition &&
@@ -2802,19 +2798,13 @@ export function BotBrowserView() {
             </span>
             <div className="flex items-center gap-1">
               {(includeTags.length > 0 || excludeTags.length > 0) && (
-                <button
-                  onClick={clearAllTags}
-                  className="mari-chrome-control mari-chrome-control--danger min-h-0 px-1.5 py-0.5 text-[0.6rem]"
-                >
+                <Button onClick={clearAllTags} variant="danger" className="min-h-0 px-1.5 py-0.5 text-[0.6rem]">
                   {localizeUi("lorebook.editor.batch.clear")}
-                </button>
+                </Button>
               )}
-              <button
-                onClick={() => setShowTagPanel(false)}
-                className="mari-chrome-control mari-chrome-control--small min-h-0 p-0.5"
-              >
+              <Button onClick={() => setShowTagPanel(false)} size="small" className="min-h-0 p-0.5">
                 <X size="0.75rem" />
-              </button>
+              </Button>
             </div>
           </div>
           <div className="px-3 py-2">
@@ -2968,12 +2958,13 @@ export function BotBrowserView() {
                     className="h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
                   />
                   {query && (
-                    <button
+                    <Button
                       onClick={() => setQuery("")}
-                      className="mari-chrome-control mari-chrome-control--small absolute right-1.5 top-1/2 h-7 min-h-0 w-7 -translate-y-1/2 p-0"
+                      size="small"
+                      className="absolute right-1.5 top-1/2 h-7 min-h-0 w-7 -translate-y-1/2 p-0"
                     >
                       <X size="0.75rem" />
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -2995,14 +2986,10 @@ export function BotBrowserView() {
                   )}
                 />
 
-                <button
+                <Button
                   onClick={() => setShowTagPanel((v) => !v)}
-                  className={cn(
-                    "mari-chrome-control h-10 px-3 py-0 text-xs md:h-9",
-                    showTagPanel || includeTags.length > 0 || excludeTags.length > 0
-                      ? "mari-chrome-control--selected"
-                      : "",
-                  )}
+                  selected={showTagPanel || includeTags.length > 0 || excludeTags.length > 0}
+                  className="h-10 px-3 py-0 text-xs md:h-9"
                 >
                   <Tag size="0.75rem" /> {localizeUi("ui.characters.metadatatab.tags")}
                   {(includeTags.length > 0 || excludeTags.length > 0) && (
@@ -3010,18 +2997,16 @@ export function BotBrowserView() {
                       {includeTags.length + excludeTags.length}
                     </span>
                   )}
-                </button>
+                </Button>
 
                 {(provider.features.length > 0 ||
                   provider.hasSortDirection ||
                   provider.hasTokenFilters ||
                   provider.extraToggles.length > 0) && (
-                  <button
+                  <Button
                     onClick={() => setShowFiltersPanel((v) => !v)}
-                    className={cn(
-                      "mari-chrome-control h-10 px-3 py-0 text-xs md:h-9",
-                      (showFiltersPanel || hasActiveFeatures) && "mari-chrome-control--selected",
-                    )}
+                    selected={showFiltersPanel || hasActiveFeatures}
+                    className="h-10 px-3 py-0 text-xs md:h-9"
                   >
                     <SlidersHorizontal size="0.75rem" /> {localizeUi("ui.botBrowser.botbrowserview.filters")}
                     {hasActiveFeatures && (
@@ -3029,7 +3014,7 @@ export function BotBrowserView() {
                         {activeFeatureCount}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 )}
 
                 {/* NSFW toggle; for lorebooks it unblurs covers Chub marks NSFW instead of filtering */}
@@ -3098,23 +3083,21 @@ export function BotBrowserView() {
                         <CheckCircle size="0.625rem" />{" "}
                         {localizeUi("ui.botBrowser.botbrowserview.nsfwDependsOnYourAccountSettings")}
                       </span>
-                      <button
+                      <Button
                         onClick={() => {
                           if (sourceId === "pygmalion") handlePygmalionLogout();
                         }}
-                        className="mari-chrome-control mari-chrome-control--small px-2.5 py-2 text-[0.65rem] hover:text-[var(--destructive)]"
+                        size="small"
+                        className="px-2.5 py-2 text-[0.65rem] hover:text-[var(--destructive)]"
                         title={localizeUi("ui.botBrowser.botbrowserview.logOut")}
                       >
                         <LogOut size="0.625rem" /> {localizeUi("ui.botBrowser.botbrowserview.logout")}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button
-                      onClick={() => setShowLoginModal(true)}
-                      className="mari-chrome-control h-10 px-3 py-0 text-xs md:h-9"
-                    >
+                    <Button onClick={() => setShowLoginModal(true)} className="h-10 px-3 py-0 text-xs md:h-9">
                       <LogIn size="0.75rem" /> {localizeUi("ui.botBrowser.botbrowserview.logIn")}
-                    </button>
+                    </Button>
                   ))}
                 {sourceId === "wyvern" && (
                   <span className="flex items-center gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[0.65rem] text-amber-400">
@@ -3122,13 +3105,13 @@ export function BotBrowserView() {
                   </span>
                 )}
 
-                <button
+                <Button
                   onClick={doSearch}
-                  className="mari-chrome-control h-10 w-10 p-0 text-xs md:h-9 md:w-9"
+                  className="h-10 w-10 p-0 text-xs md:h-9 md:w-9"
                   title={localizeUi("ui.noodle.noodlehome.refresh")}
                 >
                   <RefreshCw size="0.75rem" />
-                </button>
+                </Button>
               </div>
 
               {/* Filters panel */}
@@ -3240,12 +3223,9 @@ export function BotBrowserView() {
               ) : error ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12">
                   <span className="text-sm font-medium text-[var(--marinara-chat-chrome-panel-title)]">{error}</span>
-                  <button
-                    onClick={doSearch}
-                    className="mari-chrome-control mari-chrome-control--selected px-4 py-2 text-xs"
-                  >
+                  <Button onClick={doSearch} selected className="px-4 py-2 text-xs">
                     <RefreshCw size="0.75rem" /> {localizeUi("ui.game.gamesurfacecomponent.retry")}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <>
@@ -3263,13 +3243,14 @@ export function BotBrowserView() {
                   {/* An empty page can still have pages around it (PlotLight drops items after paging). */}
                   {(totalPages > 1 || page > 1) && (
                     <div className="flex items-center justify-center gap-2 pt-2 pb-4">
-                      <button
+                      <Button
                         disabled={page <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="mari-chrome-control mari-chrome-control--small px-3 py-1.5 text-xs"
+                        size="small"
+                        className="px-3 py-1.5 text-xs"
                       >
                         {localizeUi("ui.botBrowser.botbrowserview.previous")}
-                      </button>
+                      </Button>
                       {hasMore === undefined && totalPages > 1 && totalPages < 9000 ? (
                         <div className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                           {localizeUi("ui.botBrowser.botbrowserview.page")}
@@ -3290,13 +3271,14 @@ export function BotBrowserView() {
                           {localizeUi("ui.botBrowser.botbrowserview.page")} {page}
                         </span>
                       )}
-                      <button
+                      <Button
                         disabled={page >= totalPages && totalPages > 1}
                         onClick={() => setPage((p) => p + 1)}
-                        className="mari-chrome-control mari-chrome-control--small px-3 py-1.5 text-xs"
+                        size="small"
+                        className="px-3 py-1.5 text-xs"
                       >
                         {localizeUi("onboarding.actions.next")}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </>
@@ -3572,12 +3554,9 @@ export function BotBrowserView() {
                 <span className="text-amber-400">⚠️</span>{" "}
                 {localizeUi("ui.botBrowser.botbrowserview.datacatIsNsfwOnly")}
               </h3>
-              <button
-                onClick={() => setPendingDatacatSwitch(false)}
-                className="mari-chrome-control mari-chrome-control--small p-1"
-              >
+              <Button onClick={() => setPendingDatacatSwitch(false)} size="small" className="p-1">
                 <X size="1rem" />
-              </button>
+              </Button>
             </div>
             <div className="mari-chrome-text flex flex-col gap-3 p-5 text-sm">
               <p>{localizeUi("ui.botBrowser.botbrowserview.everyCharacterOnDatacatIsTaggedNsfwUpstreamSo")}</p>
@@ -3592,12 +3571,9 @@ export function BotBrowserView() {
                 >
                   {localizeUi("ui.botBrowser.botbrowserview.continueToDatacat")}
                 </button>
-                <button
-                  onClick={() => setPendingDatacatSwitch(false)}
-                  className="mari-chrome-control flex-1 px-4 py-2 text-xs"
-                >
+                <Button onClick={() => setPendingDatacatSwitch(false)} className="flex-1 px-4 py-2 text-xs">
                   {localizeUi("ui.botBrowser.botbrowserview.donTContinueToDatacat")}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -3655,9 +3631,9 @@ function LoginModal({
               </>
             )}
           </h3>
-          <button onClick={onClose} className="mari-chrome-control mari-chrome-control--small p-1">
+          <Button onClick={onClose} size="small" className="p-1">
             <X size="1rem" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col gap-4 p-5">
@@ -3753,9 +3729,9 @@ function LoginModal({
                     {localizeUi("ui.botBrowser.loginmodal.saveConnect")}
                   </button>
                 ) : (
-                  <button onClick={onPygLogout} className="mari-chrome-control px-4 py-2 text-xs">
+                  <Button onClick={onPygLogout} className="px-4 py-2 text-xs">
                     <LogOut size="0.75rem" /> {localizeUi("ui.botBrowser.loginmodal.logOut")}
-                  </button>
+                  </Button>
                 )}
                 <a
                   href="https://pygmalion.chat"
@@ -4077,18 +4053,14 @@ function DetailView({
                 </span>
               </button>
               {!isLorebook && (
-                <button
-                  onClick={handleDownloadPng}
-                  disabled={downloading}
-                  className="mari-chrome-control px-4 py-2 text-xs"
-                >
+                <Button onClick={handleDownloadPng} disabled={downloading} className="px-4 py-2 text-xs">
                   {downloading ? <Spinner size="sm" /> : <Download size="0.75rem" />}
                   <span>
                     {downloading
                       ? localizeUi("ui.botBrowser.detailview.buildingPng")
                       : localizeUi("ui.botBrowser.detailview.downloadAsPng")}
                   </span>
-                </button>
+                </Button>
               )}
               <div className="mari-chrome-text-muted flex flex-col gap-1 rounded-lg bg-[var(--secondary)] p-2.5 text-xs">
                 {card.stat1 > 0 && card.stat1Label && (

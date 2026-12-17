@@ -1,10 +1,10 @@
 import { logger } from "../../lib/logger.js";
-import { AsyncLocalStorage } from "node:async_hooks";
 import {
   getChatGenerationTimeoutMs,
   getEmbeddingRequestTimeoutMs,
   isProviderLocalUrlsEnabled,
 } from "../../config/runtime-config.js";
+import { createAsyncContext } from "../../platform/async-context.js";
 import {
   requestHeadersWithDefaultUserAgent,
   requestHeadersWithIdentityEncoding,
@@ -42,7 +42,7 @@ interface LlmRequestTimeoutScope {
   timeoutMs: number;
   onActivity?: () => boolean | void;
 }
-const llmRequestTimeout = new AsyncLocalStorage<LlmRequestTimeoutScope>();
+const llmRequestTimeout = createAsyncContext<LlmRequestTimeoutScope>();
 
 /** Scope a provider request timeout without changing background/agent generation behavior. */
 export function withLlmRequestTimeout<T>(
@@ -76,7 +76,7 @@ export function markLlmRequestActivity(): void {
   llmRequestTimeout.getStore()?.onActivity?.();
 }
 
-const llmQueueListener = new AsyncLocalStorage<(waiting: boolean) => void>();
+const llmQueueListener = createAsyncContext<(waiting: boolean) => void>();
 
 /**
  * Hears when a provider call made inside `operation` waits for its account's turn (the shared account queue or its

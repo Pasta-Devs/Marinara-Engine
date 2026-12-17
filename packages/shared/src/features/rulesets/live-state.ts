@@ -48,6 +48,7 @@ import {
   type RulesetSheetItem,
   type EvaluatedRulesetSheet,
 } from "./sheet-math.js";
+import { clamp } from "../../utils/clamp.js";
 
 export interface RulesetLivePoolValue {
   value: number;
@@ -360,10 +361,6 @@ export interface RulesetLivePoolSpec {
 
 /** A sheet id can never contain ":", so a list row's pool key can never collide with a declared one. */
 const LIST_POOL_SEPARATOR = ":";
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 function own<T>(record: Record<string, T> | undefined, key: string): T | undefined {
   return record && Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;

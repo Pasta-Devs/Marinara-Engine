@@ -17,6 +17,7 @@ const LIST_LINE = /^(\S+) ([\w$]+): (\S.*)$/u;
 
 const LARGE_JSON = "utils/large-json.ts";
 const JSON_RECORD = "packages/shared/src/utils/json-record.ts";
+const VALUE_READERS = "packages/shared/src/utils/value-readers.ts";
 
 /** What each package imports for a helper that packages/shared exports: shared code imports the module itself. */
 const sharedUse = (names, module) => ({
@@ -109,6 +110,66 @@ export const HELPERS = [
     matches: ({ params, body }) => {
       const set = /^\$0\.replace\(\/\[(.+)\]\/gu?,"\\\\\$&"\)$/u.exec(returned(body) ?? "")?.[1];
       return oneParameter(params) && set !== undefined && characterSet(set) === REGEXP_SYNTAX;
+    },
+  },
+  {
+    helper: "clamp",
+    use: sharedUse("clamp", "utils/clamp.ts"),
+    originals: ["packages/shared/src/utils/clamp.ts"],
+    // Math.min(Math.max(value, min), max), the arguments of each in either order. Math.max(min, Math.min(max, value))
+    // is not a copy: it returns `min` where `min` is larger than `max`.
+    matches: ({ params, body }) =>
+      /^\$0(?::number)?,\$1(?::number)?,\$2(?::number)?$/u.test(params) &&
+      /^Math\.min\((?:Math\.max\((?:\$0,\$1|\$1,\$0)\),\$2|\$2,Math\.max\((?:\$0,\$1|\$1,\$0)\))\)$/u.test(
+        returned(body) ?? "",
+      ),
+  },
+  ...[
+    ["stringOrEmpty", /^typeof \$0==="string"\?\$0:""$/u],
+    ["finiteNumberOrNull", /^typeof \$0==="number"&&Number\.isFinite\(\$0\)\?\$0:null$/u],
+    ["isTrueFlag", /^(?:\$0===true\|\|\$0==="true"|\$0==="true"\|\|\$0===true)$/u],
+  ].map(([helper, expression]) => ({
+    helper,
+    use: sharedUse(helper, "utils/value-readers.ts"),
+    originals: [VALUE_READERS],
+    // Returns exactly this expression of its one parameter.
+    matches: ({ params, body }) => oneParameter(params) && expression.test(returned(body) ?? ""),
+  })),
+  {
+    helper: "errorMessage",
+    use: sharedUse("errorMessage", "utils/value-readers.ts"),
+    originals: [VALUE_READERS],
+    // An Error's message, and any other thrown value as text.
+    matches: ({ params, body }) =>
+      oneParameter(params) && returned(body) === "$0 instanceof Error?$0.message:String($0)",
+  },
+  {
+    helper: "Object.hasOwn",
+    use: { client: "Object.hasOwn", server: "Object.hasOwn", shared: "Object.hasOwn" },
+    originals: [],
+    // Whether an object has a key of its own: the built-in Object.hasOwn does it.
+    matches: ({ params, body }) =>
+      /^\$0(?::.+)?,\$1(?::.+)?$/u.test(params) &&
+      !params.includes("$2") &&
+      /^Object\.(?:prototype\.hasOwnProperty\.call|hasOwn)\(\$0,\$1\)$/u.test(returned(body) ?? ""),
+  },
+  {
+    helper: "escapeXmlAttribute",
+    use: sharedUse("escapeXmlAttribute", "utils/xml-wrapper.ts"),
+    originals: ["packages/shared/src/utils/xml-wrapper.ts"],
+    // `&` first, then `"`, `<` and `>` in any order, each to its entity, and no other character.
+    matches: ({ params, body }) => {
+      const steps = /^\$0\.replace\(\/&\/gu?,"&amp;"\)((?:\.replace\(\/[^/]\/gu?,"&\w+;"\)){3})$/u.exec(
+        returned(body) ?? "",
+      )?.[1];
+      return (
+        oneParameter(params) &&
+        steps !== undefined &&
+        [...steps.matchAll(/\/(.)\/gu?,"(&\w+;)"/gu)]
+          .map(([, character, entity]) => `${character}${entity}`)
+          .sort()
+          .join() === '"&quot;,<&lt;,>&gt;'
+      );
     },
   },
   {
@@ -345,8 +406,9 @@ export function checkHelperCopies(files, listed) {
     found.add(key);
     if (known.has(key)) continue;
     problems.push(
-      `${path}:${line}: ${name} does what ${helper} does. Import ${use} instead of keeping a private copy, so ` +
-        `a fix to the shared helper reaches this file too. If this copy has to differ, add the line ` +
+      `${path}:${line}: ${name} does what ${helper} does. ${use.includes(" from ") ? "Import" : "Call"} ${use} ` +
+        `instead of keeping a private copy, so a fix to the shared helper reaches this file too. If this copy has to ` +
+        `differ, add the line ` +
         `"${key}: <the reason>" to ${LIST_FILE} and give the reason in the pull request.`,
     );
   }

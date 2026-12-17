@@ -35,6 +35,7 @@ import {
   type RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
 import { defaultRulesetSheetBuild, evaluateRulesetSheet, namesPhrase, resolveRulesetValueRef } from "./sheet-math.js";
+import { clamp } from "../../utils/clamp.js";
 
 type Scalar = number | string | boolean;
 type StepOf<K extends RulesetBuilderStep["kind"]> = Extract<RulesetBuilderStep, { kind: K }>;
@@ -1527,10 +1528,6 @@ export function rulesetBuilderBaseScores(
     base[id] = values[index]!;
   }
   return base;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 /** The text or enum value a catalog step writes to its field for these picks, or undefined for none. */

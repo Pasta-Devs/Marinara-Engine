@@ -13,6 +13,7 @@ import { Contrast, Eraser, Paintbrush, RotateCcw, Trash2, Undo2 } from "lucide-r
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { Slider } from "./Slider";
+import { clamp } from "@marinara-engine/shared";
 
 export type MaskTool = "brush" | "eraser";
 
@@ -65,8 +66,6 @@ const MAX_ZOOM = 5;
 
 const TOOL_BUTTON_CLASS =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45";
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
