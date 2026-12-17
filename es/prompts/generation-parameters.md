@@ -116,9 +116,28 @@ Un valor sigue mostrándose en la casilla cuando su interruptor de envío está 
 
 ## Límite de mensajes de contexto
 
-**Limit Context Messages** (Limitar mensajes de contexto; también aparece como **Context message limit**) envía solo los últimos N mensajes en lugar de todo el chat. Está desactivado de forma predeterminada. Cuando lo activas, el conteo empieza en 50, y puedes fijar de 1 a 9999. Un número menor baja el costo y acelera las cosas, y la IA recuerda menos.
+**Limit Context Messages** (Limitar mensajes de contexto; también aparece como **Context message limit**) envía solo los últimos N mensajes en lugar de todo el chat. Está desactivado de forma predeterminada. Cuando lo activas, el conteo empieza en 50, y puedes fijar de 1 a 9999. Al activarlo, también se activa **Descartar mensajes antiguos por bloques** con un valor de 10, salvo que ya hayas definido un tamaño de bloque, porque un límite que descarta un mensaje por respuesta impide que la caché de prompts reutilice el historial. Un número menor baja el costo y acelera las cosas, y la IA recuerda menos.
 
 En un chat de Roleplay con **Advanced Memory Recall** (Recuperación avanzada de memoria) activado, este límite no se usa. Advanced Memory Recall fija cuánto historial se envía con **Maximum allowed context before compression (tokens)** (Contexto máximo permitido antes de la compresión: tokens). Para enviar menos, baja ese ajuste en **Chat Settings → Memory Recall**. Consulta [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+
+## Descartar mensajes antiguos por bloques
+
+**Descartar mensajes antiguos por bloques** está desactivado de forma predeterminada. Al activarlo, los mensajes antiguos salen del prompt en bloques de esta cantidad en lugar de uno por respuesta. El conteo empieza en 10, y puedes fijar de 2 a 100.
+
+Sin este ajuste, un chat largo descarta su mensaje más antiguo en cada respuesta una vez que alcanza un límite. El inicio del historial cambia entonces en cada turno, así que la caché de prompts no puede reutilizarlo. Con un bloque de 10, el historial mantiene el mismo inicio durante unos diez mensajes nuevos y luego descarta diez a la vez. La mayoría de las respuestas reutilizan el historial en caché, y aproximadamente una de cada diez escribe una caché nueva.
+
+Se aplica en todos los casos en que se recortan mensajes antiguos:
+
+- **Limitar los mensajes de contexto**.
+- El tamaño de contexto de la conexión, cuando el prompt es demasiado largo para caber.
+- **Máximo de mensajes** en el Historial del chat del preset.
+- Los mensajes resumidos, cuando **Ocultar los mensajes resumidos** está activado. Aquí el bloque es el propio resumen: salen del Historial del chat solo en el turno en que se guarda un resumen nuevo, cuando Past Events cambia de todos modos, y el inicio del historial se mantiene igual entre resúmenes.
+
+La contrapartida: justo después de descartar un bloque, la IA ve hasta esa cantidad de mensajes antiguos menos de los que cabrían. Un bloque mayor que la mitad de **Limitar los mensajes de contexto** se reduce a la mitad del límite, para que nunca queden solo unos pocos mensajes. Advanced Memory Recall ajusta el tamaño del historial por escenas, así que este ajuste se oculta mientras está activado.
+
+Cuando los resúmenes automáticos ocultan los mensajes resumidos, mantén **Limitar los mensajes de contexto** igual o por encima de esta suma: la **Cola de mensajes recientes**, el valor **Cada** del resumen, dos mensajes por cada respuesta de **Lectura posterior**, uno por el mensaje al que se responde y el tamaño del bloque. Con una cola de 10, Cada en 5, Lectura posterior en 1 y un bloque de 10, la suma es 28. Un límite menor descarta mensajes entre resúmenes, y cada descarte obliga a reescribir la caché. Parámetros avanzados muestra esa cifra cuando el límite es menor.
+
+Con **Memory Recall** activado, los mensajes se guardan para recuperarlos una vez que quedan fuera del límite. Con los bloques activados, esto empieza un bloque antes, de modo que un mensaje descartado antes de tiempo por un bloque todavía se pueda recuperar.
 
 ## Exclude Past Reasoning
 

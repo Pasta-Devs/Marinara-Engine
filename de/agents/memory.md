@@ -105,7 +105,7 @@ Chat Summary presst ältere Nachrichten zu kurzen Rückblicken zusammen, den sog
 1. Wähl unter **Summary Scope** entweder **Last** für die neuesten Nachrichten oder **Range** für einen Nachrichtenbereich.
 2. Klick auf **Generate**, damit die KI einen Eintrag schreibt, oder auf **Write**, um selbst einen zu tippen.
 
-Jeder Eintrag zeigt einen Titel, seinen Quellbereich oder die Anzahl der Nachrichten und eine Token-Schätzung. Du kannst ihn an- oder abschalten, ausklappen, mit **Edit** bearbeiten oder mit **Delete** (Löschen) entfernen. **Show Inactive** und **Hide Inactive** ändern, was die Liste zeigt. **Activate All** und **Deactivate All** schalten alle Einträge auf einmal um.
+Jeder Eintrag zeigt einen Titel, seinen Quellbereich oder die Anzahl der Nachrichten, seinen Zeitraum, falls vorhanden, und eine Token-Schätzung. Der Zeitraum gibt an, wann in der Geschichte der Eintrag spielt, etwa „Tag 3, Abend“. Die KI trägt ihn ein, wenn ihr Zusammenfassungs-Prompt danach fragt; der eingebaute Prompt tut das. Du kannst ihn auch unter **Bearbeiten** festlegen. Du kannst ihn an- oder abschalten, ausklappen, mit **Edit** bearbeiten oder mit **Delete** (Löschen) entfernen. **Show Inactive** und **Hide Inactive** ändern, was die Liste zeigt. **Activate All** und **Deactivate All** schalten alle Einträge auf einmal um.
 
 Um mehrere Einträge zu ändern, hak sie an (am Computer wählst du mit Shift-Klick einen Bereich aus) und nutze dann **Enable selected** oder **Disable selected**.
 
@@ -116,8 +116,11 @@ Ist **Review Agent Outputs** an, warten KI-Zusammenfassungen auf deine Freigabe.
 Das Panel **Automatic Summaries** hält die Zusammenfassungen aktuell, während du chattest.
 
 1. Schalte **Enabled** ein.
-2. Leg unter **Every** fest, wie viele Nutzernachrichten zwischen zwei Zusammenfassungen liegen. Der Standard ist 5, möglich sind 1 bis 200.
-3. Optional: Klick auf **Backfill Summary**, um einen älteren Chat zusammenzufassen, der nie Zusammenfassungen hatte. Ein Fortschrittsbalken erscheint. Mit **Stop** brichst du vorzeitig ab.
+2. Leg unter **Alle** fest, wie viele Nachrichten von dir und der KI zwischen zwei Zusammenfassungen liegen. Der Standard ist 5, möglich sind 1 bis 200.
+3. Leg unter **Rückblickend lesen** fest, wie viele der neuesten KI-Antworten eine Zusammenfassung abwartet. Der Standard ist 1: Die neueste Antwort wird erst zusammengefasst, sobald die nächste eintrifft. So ändert ein Swipe nie eine Antwort, die bereits von einer Zusammenfassung abgedeckt ist. 0 bezieht die neueste Antwort ein. Möglich sind 0 bis 20.
+4. Optional: Klick auf **Backfill Summary**, um einen älteren Chat zusammenzufassen, der nie Zusammenfassungen hatte. Ein Fortschrittsbalken erscheint. Mit **Stop** brichst du vorzeitig ab.
+
+Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusammenfassung abdeckt. Die Zählung beginnt nach der neuesten bereits abgedeckten Nachricht. Nach **Nachholen** oder einer selbst erstellten Zusammenfassung wartet die nächste automatische Zusammenfassung also auf die unter **Alle** festgelegte Anzahl neuer Nachrichten. In einem Chat ohne Zusammenfassungen deckt die erste automatische Zusammenfassung nur die neuesten Nachrichten ab. Nutze **Zusammenfassung nachholen** für den Rest.
 
 ### Summary Prompt, Summary Provider und Ausgabegröße
 
@@ -127,11 +130,14 @@ Das Panel **Automatic Summaries** hält die Zusammenfassungen aktuell, während 
 
 ### Anzeigeoptionen
 
+- **Summary headers & present range**: kennzeichnet jeden Eintrag im Antwort-Prompt mit seinen Nachrichten, seinem Zeitraum und seinem Titel, zum Beispiel `Messages #40–#55 · Day 3 — The harbor`, und gibt an, welche Nachrichten der Prompt vollständig sendet. Standardmäßig aus. Die Einstellung gilt für jeden Roleplay-Chat, sofern du sie nicht in einem Chat änderst. Dann macht **Als Standard speichern** die Auswahl dieses Chats zum Standard, und **Zurücksetzen** kehrt zu diesem zurück.
 - **Hide summarised messages**: blendet die Originalnachrichten aus, sobald eine Zusammenfassung sie abdeckt. Standardmäßig aus.
 - **Recent message tail**: hält so viele der neuesten Nachrichten sichtbar, auch wenn das Ausblenden an ist. Der Standard ist 10. Jede ganze Zahl ab 0 ist möglich. Bei 0 wird der ganze zusammengefasste Block ausgeblendet. Höhere Werte machen Prompts größer und teurer.
 - **Collapse hidden messages**: ändert, wie ausgeblendete Nachrichten im Verlauf aussehen.
 
 **Recent message tail** begrenzt zusammengefasste Nachrichten. Eine zusammengefasste Nachricht, die älter ist als diese neuesten Nachrichten, bleibt sofort aus dem Prompt heraus, noch bevor die nächste Zusammenfassung sie ausblendet. Eine ältere Nachricht, die noch keine Zusammenfassung abdeckt, wird weiterhin gesendet, weil sie sonst verloren ginge. Gibt es solche Nachrichten, zeigt Chat Summary unter dieser Einstellung an, wie viele es sind. Klick auf **Backfill Summary**, um sie zusammenzufassen.
+
+Ist **Alte Nachrichten schrittweise entfernen** an (Chat-Einstellungen → Erweiterte Parameter), zählt die Anzahl der neuesten Nachrichten von der letzten durch eine Zusammenfassung abgedeckten Nachricht zurück statt von der neuesten Nachricht. Zusammengefasste Nachrichten verlassen den Prompt dann nur in dem Zug, in dem eine neue Zusammenfassung gespeichert wird. So bleibt der Anfang des Chatverlaufs zwischen den Zusammenfassungen gleich, und das Prompt-Caching kann ihn weiter wiederverwenden. Siehe [Alte Nachrichten schrittweise entfernen](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
 <a id="deleting-messages"></a>
 

@@ -116,9 +116,28 @@ Um valor continua aparecendo na caixa quando o botão de envio dele está deslig
 
 ## Limite de mensagens de contexto
 
-**Limit Context Messages** (limitar mensagens de contexto; também aparece como **Context message limit**) envia só as últimas N mensagens em vez do chat inteiro. Vem desligado por padrão. Ao ligar, a contagem começa em 50, e você pode definir de 1 a 9999. Um número menor reduz o custo e acelera as coisas, e a IA lembra menos.
+**Limitar as mensagens de contexto** (também aparece como **Limite de mensagens de contexto**) envia só as últimas N mensagens em vez do chat inteiro. Vem desligado por padrão. Ao ligar, a contagem começa em 50, e você pode definir de 1 a 9999. Ao ativar essa opção, você também ativa **Remover mensagens antigas em blocos** com o valor 10, a menos que já tenha definido um tamanho de bloco, porque um limite que remove uma mensagem por resposta impede o cache de prompt de reutilizar o histórico. Um número menor reduz o custo e acelera as coisas, e a IA lembra menos.
 
 Em um chat de Roleplay com **Advanced Memory Recall** (recuperação avançada de memória) ativado, esse limite não é usado. Advanced Memory Recall define quanto histórico é enviado com **Maximum allowed context before compression (tokens)** (contexto máximo permitido antes da compressão, em tokens). Para enviar menos, diminua essa configuração em **Chat Settings → Memory Recall**. Veja [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+
+## Remover mensagens antigas em blocos
+
+**Remover mensagens antigas em blocos** vem desligado por padrão. Quando está ligado, as mensagens antigas saem do prompt nessa quantidade de cada vez, em vez de uma por resposta. A contagem começa em 10, e você pode definir de 2 a 100.
+
+Sem essa opção, um chat longo remove a mensagem mais antiga a cada resposta depois de atingir um limite. O início do histórico muda a cada turno, então o cache de prompt não consegue reutilizá-lo. Com um bloco de 10, o histórico mantém o mesmo início por cerca de dez mensagens novas e depois remove dez de uma vez. A maioria das respostas reutiliza o histórico em cache, e cerca de uma em cada dez respostas grava um novo cache.
+
+Isso se aplica a todos os pontos em que mensagens antigas são cortadas:
+
+- **Limitar as mensagens de contexto**.
+- O tamanho do contexto da conexão, quando o prompt é longo demais para caber.
+- **Max messages** no Chat History do preset.
+- Mensagens resumidas, quando **Ocultar as mensagens resumidas** está ativado. Aqui, o bloco é o próprio resumo: elas saem do Chat History apenas no turno em que um novo resumo é salvo, quando Past Events já muda de qualquer forma, e o início do histórico fica no mesmo lugar entre esses turnos.
+
+O custo: logo após a remoção de um bloco, a IA vê até essa quantidade a menos de mensagens antigas do que caberia. Um bloco maior que a metade de **Limitar as mensagens de contexto** conta como metade do limite, para que um bloco nunca deixe apenas poucas mensagens. A Recuperação avançada de memórias dimensiona o histórico por cenas, então essa configuração fica oculta enquanto ela está ativada.
+
+Com resumos automáticos ocultando as mensagens resumidas, mantenha **Limitar as mensagens de contexto** igual ou acima desta soma: a **Cauda de mensagens recentes**, a contagem de **A cada** do resumo, duas mensagens para cada resposta em **Ler mensagens anteriores**, uma para a mensagem que está sendo respondida e o tamanho do bloco. Com uma cauda de 10, A cada 5, Ler mensagens anteriores 1 e um bloco de 10, o total é 28. Um limite menor remove mensagens entre os resumos, e cada remoção causa outra regravação do cache. Parâmetros avançados mostra esse número quando o limite fica abaixo dele.
+
+Com **Recuperação de memórias** ativada, as mensagens são armazenadas para recuperação quando saem do limite. Com os blocos ativados, isso começa um bloco antes, para que uma mensagem removida antecipadamente por um bloco ainda possa ser recuperada.
 
 ## Exclude Past Reasoning
 
@@ -184,7 +203,7 @@ No Roleplay, o **Reasoning Effort** do chat e o seletor de envio desse parâmetr
 
 Os pacotes de agentes instalados seguem os mesmos valores da conta. Um valor que a conta salva e envia substitui o que o pacote pede, e o que fica sem definição mantém a configuração do próprio pacote. **Reasoning Effort** ou **Max Output Tokens** desligados na conta não são enviados, mesmo que o pacote peça. Temperature e Verbosity começam desligados, então o valor do próprio pacote se mantém.
 
-O planejamento de uma cena e o resumo que **End Scene** (encerrar a cena) escreve seguem os valores da conta do mesmo jeito. O planejamento mantém o próprio limite de 16384 tokens de saída, a menos que a conta salve um maior, então um **Max Output Tokens** pequeno salvo na conta não corta o plano no meio.
+O planejamento de uma cena e o resumo que **Encerrar a cena** escreve seguem os valores da conta do mesmo jeito. O planejamento mantém o próprio limite de 16384 tokens de saída, a menos que a conta salve um maior, então um valor pequeno de **Máximo de tokens de saída** salvo na conta não corta o plano no meio.
 
 ## Alguns modelos ignoram alguns parâmetros
 

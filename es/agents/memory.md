@@ -103,7 +103,7 @@ Abre **Chat Settings** y despliega **Chat Summary**, debajo de **Lorebooks**. En
 1. En **Summary Scope**, elige **Last** para los mensajes más recientes, o **Range** para un rango de mensajes.
 2. Haz clic en **Generate** para que la IA escriba una entrada, o haz clic en **Write** para escribirla tú.
 
-Cada entrada muestra un título, su rango de origen o su recuento de mensajes, y una estimación de tokens. Puedes activarla o desactivarla, expandirla, cambiarla con **Edit** o borrarla con **Delete**. **Show Inactive** y **Hide Inactive** cambian lo que muestra la lista. **Activate All** y **Deactivate All** cambian todas las entradas a la vez.
+Cada entrada muestra un título, su rango de origen o su recuento de mensajes, su período si lo tiene, y una estimación de tokens. El período indica cuándo sucede la entrada en la historia, por ejemplo "Día 3, por la tarde". La IA lo completa cuando su prompt de resumen lo pide, como hace el prompt integrado. También puedes definirlo en **Editar**. Puedes activarla o desactivarla, expandirla, cambiarla con **Edit** o borrarla con **Delete**. **Show Inactive** y **Hide Inactive** cambian lo que muestra la lista. **Activate All** y **Deactivate All** cambian todas las entradas a la vez.
 
 Para cambiar varias entradas, márcalas (en una computadora, mantén Shift y haz clic para seleccionar un rango) y luego usa **Enable selected** (Activar seleccionadas) o **Disable selected** (Desactivar seleccionadas).
 
@@ -114,8 +114,11 @@ Si **Review Agent Outputs** (Revisar salidas de los agentes) está activado, los
 El panel **Automatic Summaries** mantiene los resúmenes al día mientras chateas.
 
 1. Activa **Enabled**.
-2. Define en **Every** cuántos mensajes del usuario pasan entre un resumen y otro. El valor predeterminado es 5. El rango va de 1 a 200.
-3. Opcional: haz clic en **Backfill Summary** para resumir un chat antiguo que nunca tuvo resúmenes. Aparece una barra de progreso. Haz clic en **Stop** para terminarlo antes.
+2. Define en **Cada** cuántos mensajes, tuyos y de la IA, pasan entre un resumen y otro. El valor predeterminado es 5. El rango va de 1 a 200.
+3. Define en **Lectura posterior** cuántas de las respuestas más recientes de la IA espera un resumen. El valor predeterminado es 1: la respuesta más reciente se resume cuando llega la siguiente, de modo que hacer swipe nunca cambia una respuesta que ya cubre un resumen. 0 incluye la respuesta más reciente. El rango va de 0 a 20.
+4. Opcional: haz clic en **Backfill Summary** para resumir un chat antiguo que nunca tuvo resúmenes. Aparece una barra de progreso. Haz clic en **Stop** para terminarlo antes.
+
+Cada resumen automático cubre solo los mensajes que todavía no cubre ningún resumen. El conteo empieza después del mensaje más reciente que cubre cualquier resumen, así que, después de **Completar pendientes** o de un resumen que hayas creado tú, el siguiente resumen automático espera la cantidad de mensajes nuevos indicada en **Cada**. En un chat sin resúmenes, el primer resumen automático cubre solo los mensajes más recientes. Usa **Completar resumen pendiente** para el resto.
 
 ### Prompt de resumen, proveedor y tamaño de salida
 
@@ -125,11 +128,14 @@ El panel **Automatic Summaries** mantiene los resúmenes al día mientras chatea
 
 ### Opciones de visualización
 
+- **Encabezados de resumen e intervalo actual**: etiqueta cada entrada del prompt de respuesta con sus mensajes, período y título, por ejemplo `Messages #40–#55 · Day 3 — The harbor`, e indica qué mensajes envía completos el prompt. Desactivado de forma predeterminada. Se aplica a todos los chats de Roleplay salvo que lo cambies en un chat. Entonces **Guardar como predeterminado** convierte la elección de ese chat en la predeterminada, y **Restablecer** vuelve a ella.
 - **Hide summarised messages**: oculta los mensajes originales una vez que un resumen los cubre. Desactivado de forma predeterminada.
 - **Recent message tail**: mantiene visible esta cantidad de los mensajes más nuevos incluso cuando la ocultación está activada. El valor predeterminado es 10. Sirve cualquier número entero desde 0. Poner 0 oculta todo el lote resumido. Los valores más altos hacen los prompts más grandes y más costosos.
 - **Collapse hidden messages**: cambia cómo se ven los mensajes ocultos en la transcripción.
 
 La cola de mensajes recientes limita los mensajes resumidos. Un mensaje resumido anterior a la cola queda fuera del prompt de inmediato, incluso antes de que el siguiente resumen lo oculte. Un mensaje anterior que todavía no cubre ningún resumen se sigue enviando, porque dejarlo fuera haría que se perdiera. Cuando hay mensajes así, Chat Summary muestra cuántos hay debajo de **Recent message tail**. Haz clic en **Backfill Summary** para resumirlos.
+
+Con **Descartar mensajes antiguos por bloques** activado (Ajustes del chat → Parámetros avanzados), la cola cuenta hacia atrás desde el mensaje más reciente que cubre un resumen, en lugar de hacerlo desde el mensaje más reciente. Los mensajes resumidos salen entonces del prompt solo en el turno en que se guarda un resumen nuevo, de modo que el inicio del historial del chat se mantiene igual entre resúmenes y la caché de prompts sigue reutilizándolo. Consulta [Descartar mensajes antiguos por bloques](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
 <a id="deleting-messages"></a>
 

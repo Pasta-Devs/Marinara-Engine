@@ -116,9 +116,28 @@ Une valeur reste affichée dans le champ quand son interrupteur Send est désact
 
 ## Limite de messages de contexte
 
-**Limit Context Messages** (limiter les messages de contexte, aussi affiché sous le nom **Context message limit**) n'envoie que les N derniers messages au lieu du chat entier. Il est désactivé par défaut. Quand tu l'actives, le compteur démarre à 50, et tu peux choisir de 1 à 9 999. Un nombre plus petit réduit le coût et accélère les échanges, et l'IA se souvient de moins de choses.
+**Limiter les messages du contexte** (aussi affiché sous le nom **Limite de messages du contexte**) n'envoie que les N derniers messages au lieu du chat entier. Il est désactivé par défaut. Quand tu l'actives, le compteur démarre à 50, et tu peux choisir de 1 à 9 999. L'activer active aussi **Retirer les anciens messages par lots** avec une taille de lot de 10, sauf si tu as déjà défini une taille, car une limite qui retire un message à chaque réponse empêche la mise en cache du prompt de réutiliser l'historique. Un nombre plus petit réduit le coût et accélère les échanges, et l'IA se souvient de moins de choses.
 
 Dans un chat Roleplay où **Advanced Memory Recall** (rappel de mémoire avancé) est activé, cette limite n'est pas utilisée. Advanced Memory Recall décide de la quantité d'historique envoyée avec **Maximum allowed context before compression (tokens)** (contexte maximal autorisé avant compression, en tokens). Pour envoyer moins, baisse ce réglage dans **Chat Settings → Memory Recall**. Voir [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+
+## Retirer les anciens messages par lots
+
+**Retirer les anciens messages par lots** est désactivé par défaut. Quand ce réglage est activé, les anciens messages quittent le prompt par lots de cette taille au lieu d'un seul par réponse. Le compteur démarre à 10, et tu peux choisir de 2 à 100.
+
+Sans ce réglage, un long chat retire son message le plus ancien à chaque réponse une fois une limite atteinte. Le début de l'historique change alors à chaque tour, ce qui empêche la mise en cache du prompt de le réutiliser. Avec des lots de 10, l'historique garde le même début pendant environ dix nouveaux messages, puis en retire dix d'un coup. La plupart des réponses réutilisent l'historique en cache, et environ une réponse sur dix écrit un nouveau cache.
+
+Ce réglage s'applique partout où d'anciens messages sont retirés :
+
+- **Limiter les messages du contexte**.
+- La taille du contexte de la connexion, quand le prompt est trop long pour y tenir.
+- **Max messages** dans l'historique du chat du preset.
+- Les messages résumés, quand **Masquer les messages résumés** est activé. Ici, le lot correspond au résumé lui-même : ces messages ne quittent l'historique du chat qu'au tour où un nouveau résumé est enregistré, celui où Past Events change de toute façon, et le début de l'historique reste fixe entre-temps.
+
+La contrepartie : juste après le retrait d'un lot, l'IA voit moins d'anciens messages que le contexte pourrait en contenir, jusqu'à la taille du lot en moins. Une taille de lot supérieure à la moitié de **Limiter les messages du contexte** est ramenée à la moitié de cette limite, pour qu'un retrait ne laisse jamais seulement quelques messages. Advanced Memory Recall ajuste plutôt l'historique par scènes ; ce réglage est donc masqué quand ce mode est activé.
+
+Avec des résumés automatiques qui masquent les messages résumés, garde **Limiter les messages du contexte** au moins égal à cette somme : **Fin des messages récents**, la valeur **Tous les** du résumé, deux messages pour chaque réponse dans **Lecture en arrière**, un pour le message auquel l'IA répond, et la taille du lot. Avec 10 messages récents, Tous les à 5, Lecture en arrière à 1 et un lot de 10, cela donne 28. Une limite plus basse retire des messages entre les résumés, et chaque retrait réécrit le cache. Paramètres avancés affiche ce nombre quand la limite est inférieure.
+
+Quand **Memory Recall** est activé, les messages sont enregistrés pour le rappel dès qu'ils sortent de la limite. Avec le retrait par lots, cet enregistrement commence un lot plus tôt, pour qu'un message retiré en avance puisse quand même être rappelé.
 
 ## Exclude Past Reasoning
 
@@ -186,7 +205,7 @@ En Roleplay, le réglage **Reasoning Effort** du chat et son interrupteur d'envo
 
 Les packages d'agents installés suivent les mêmes valeurs du compte. Une valeur que le compte enregistre et envoie remplace celle que demande le package, et tout ce qui n'est pas défini garde le réglage propre au package. Un **Reasoning Effort** ou un **Max Output Tokens** désactivé sur le compte n'est pas envoyé, même si le package le demande. Temperature et Verbosity démarrent désactivés : la valeur propre au package est donc conservée.
 
-La planification d'une scène et le résumé qu'écrit **End Scene** (terminer la scène) suivent les valeurs du compte de la même façon. La planification garde sa propre limite de 16 384 tokens de sortie, sauf si le compte en enregistre une plus grande : une petite valeur enregistrée pour **Max Output Tokens** ne coupe donc pas le plan.
+La planification d'une scène et le résumé qu'écrit **Terminer la scène** suivent les valeurs du compte de la même façon. La planification garde sa propre limite de 16 384 tokens de sortie, sauf si le compte en enregistre une plus grande : une petite valeur enregistrée pour **Tokens de sortie maximum** ne coupe donc pas le plan.
 
 ## Certains modèles ignorent certains paramètres
 
