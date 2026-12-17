@@ -87,7 +87,11 @@ const gatedDb: typeof db = {
   }) as typeof db.insert,
 };
 
+let restoringChatId: string | undefined;
 const app = Fastify();
+app.addHook("preHandler", async (req) => {
+  if (req.url === "/api/game/checkpoint/load") restoringChatId = (req.body as { chatId: string }).chatId;
+});
 app.decorate("db", gatedDb);
 await app.register(gameRoutes, { prefix: "/api/game" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
@@ -611,8 +615,8 @@ try {
   {
     const chat = await createExperienceChat("ordinal restore lock");
     const m1 = await addAssistantMessage(chat.id, "turn 1");
-    // Only a turn-game row is captured, deliberately: it takes no ordinal, so it needs nothing
-    // from the metadata patch queue. That makes this probe read the LOCK and only the lock.
+    // The turn-game row takes no ordinal of its own. The entire restore, including
+    // the marker, waits behind an experience save that already owns the lock.
     await engineStore.create({
       chatId: chat.id,
       messageId: m1.id,
@@ -654,21 +658,28 @@ try {
       url: "/api/game/checkpoint/load",
       payload: { chatId: chat.id, checkpointId: cpId },
     });
-    // Ample time for an unlocked restore to have written its rows; the fixed one stays blocked.
-    await tick(150);
-    const restoreAnchorId = await waitFor(() => findRestoreAnchorId(chat.id), "the restore marker message");
-    assert.ok(
-      !(await engineStore.getByChatAndMessage(chat.id, restoreAnchorId, 0, TURN_GAME_TYPE)),
-      "the restore's engine-row writes wait for the experience write lock the parked PUT holds;" +
-        " outside it, a racing autosave can outrank the surviving row and resurrect the pre-restore world",
-    );
-
-    releaseGate();
-    await gateHold;
+    try {
+      await waitFor(async () => restoringChatId === chat.id, "the checkpoint request to enter the route");
+      await tick(150);
+      assert.equal(
+        await findRestoreAnchorId(chat.id),
+        null,
+        "the restore cannot publish its marker before taking the lock",
+      );
+      assert.deepEqual(
+        (await engineStore.listForChat(chat.id, TURN_GAME_TYPE)).map((row) => row.messageId),
+        [m1.id],
+        "the restore cannot write any engine row while the autosave holds the lock",
+      );
+    } finally {
+      releaseGate();
+      await gateHold;
+    }
     const putRes = await parkedPut;
     const restoreRes = await restore;
     assert.equal(putRes.statusCode, 200, putRes.body);
     assert.equal(restoreRes.statusCode, 200, restoreRes.body);
+    const restoreAnchorId = await waitFor(() => findRestoreAnchorId(chat.id), "the restore marker message");
     assert.ok(
       await engineStore.getByChatAndMessage(chat.id, restoreAnchorId, 0, TURN_GAME_TYPE),
       "the restore's row lands once the lock is free",
