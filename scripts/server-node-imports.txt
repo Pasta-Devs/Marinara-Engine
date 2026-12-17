@@ -113,12 +113,10 @@ packages/server/src/platform/workspace-paths.ts
 packages/server/src/platform/workspace-shell-sandbox.ts
 packages/server/src/platform/writer-boot-id-cache.ts
 packages/server/src/platform/writer-lease.ts
-packages/server/src/routes/agents.routes.ts
 packages/server/src/routes/avatar-models.routes.ts
 packages/server/src/routes/avatars.routes.ts
 packages/server/src/routes/backgrounds.routes.ts
 packages/server/src/routes/chats.routes.ts
-packages/server/src/routes/connections.routes.ts
 packages/server/src/routes/custom-emojis-stickers.routes.ts
 packages/server/src/routes/entity-image-edit.routes.ts
 packages/server/src/routes/fonts.routes.ts
@@ -135,11 +133,9 @@ packages/server/src/routes/generate/retry-agents-route.ts
 packages/server/src/routes/global-gallery.routes.ts
 packages/server/src/routes/import.routes.ts
 packages/server/src/routes/knowledge-sources.routes.ts
-packages/server/src/routes/lorebooks.routes.ts
 packages/server/src/routes/multiplayer.routes.ts
 packages/server/src/routes/notification-sound.routes.ts
 packages/server/src/routes/personal-extensions.routes.ts
-packages/server/src/routes/prompts.routes.ts
 packages/server/src/routes/scene.routes.ts
 packages/server/src/routes/spotify-auth.routes.ts
 packages/server/src/routes/sprites.routes.ts

@@ -1,7 +1,5 @@
 import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import { extname } from "node:path";
 import {
   createPromptPresetSchema,
   DEFAULT_GENERATION_PARAMS,
@@ -36,47 +34,34 @@ import { createCharactersStorage } from "../services/storage/characters.storage.
 import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import AdmZip from "adm-zip";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
+import { isPlainPictureName, sendStoredPicture } from "../utils/media-file-security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
 import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
 
-const PROMPT_IMAGES_DIR = dataPath(DATA_DIR, "promptImages");
+const promptImages = openMediaStore("promptImages");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
-function getSafePromptImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
-  try {
-    return resolveInside(PROMPT_IMAGES_DIR, filename);
-  } catch {
-    return null;
-  }
-}
-
-function getLocalPromptImagePath(imagePath: string | null): string | null {
-  if (!imagePath?.startsWith(PROMPT_IMAGE_URL_PREFIX)) return null;
-  return getSafePromptImagePath(imagePath.slice(PROMPT_IMAGE_URL_PREFIX.length));
-}
 
 async function removePromptImageIfUnreferenced(
   storage: ReturnType<typeof createPromptsStorage>,
   imagePath: string | null,
 ): Promise<void> {
-  const filepath = getLocalPromptImagePath(imagePath);
-  if (!filepath) return;
+  if (!imagePath?.startsWith(PROMPT_IMAGE_URL_PREFIX)) return;
+  const filename = imagePath.slice(PROMPT_IMAGE_URL_PREFIX.length);
+  if (!isPlainPictureName(filename)) return;
 
   const presets = await storage.list();
   if (presets.some((preset) => preset.imagePath === imagePath)) return;
 
   try {
-    await unlink(filepath);
+    // A missing file is no error.
+    promptImages.removeSync(filename);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      logger.warn(error, "Could not remove unreferenced preset image %s", filepath);
-    }
+    logger.warn(error, "Could not remove unreferenced preset image %s", filename);
   }
 }
 
@@ -136,27 +121,9 @@ export async function promptsRoutes(app: FastifyInstance) {
     return storage.getDefault();
   });
 
-  app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
-    const filepath = getSafePromptImagePath(req.params.filename);
-    if (!filepath) return notFound(reply, "Image not found");
-
-    let buffer: Buffer;
-    try {
-      buffer = await readFile(filepath);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return notFound(reply, "Image not found");
-      }
-      throw error;
-    }
-    const imageInfo = isAllowedImageBuffer(buffer, extname(req.params.filename));
-    if (!imageInfo) return notFound(reply, "Image not found");
-
-    return reply
-      .header("Content-Type", imageInfo.mimeType)
-      .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(buffer);
-  });
+  app.get<{ Params: { filename: string } }>("/images/file/:filename", (req, reply) =>
+    sendStoredPicture(reply, promptImages, req.params.filename),
+  );
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
@@ -208,11 +175,9 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid preset image" });
 
     const ext = extensionFromImageMime(imageInfo.mimeType);
-    await mkdir(PROMPT_IMAGES_DIR, { recursive: true });
     const safeId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const filename = `preset-${safeId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const filepath = resolveInside(PROMPT_IMAGES_DIR, filename);
-    await writeFile(filepath, buffer);
+    await promptImages.write(filename, buffer);
 
     const nextImagePath = `${PROMPT_IMAGE_URL_PREFIX}${filename}`;
     const updated = await storage.update(req.params.id, { imagePath: nextImagePath });
