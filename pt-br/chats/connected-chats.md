@@ -8,7 +8,7 @@ A seção **Connected Chats** (chats conectados) de **Chat Settings** (configura
 
 Uma ligação junta uma Conversation a um chat de Roleplay ou Game. Cada chat só pode ter uma ligação por vez.
 
-- A Conversation lê automaticamente as mensagens recentes do chat de história ligado, a cada turno, junto com a cena atual dele vinda do rastreador World State (local, hora, data, clima).
+- A Conversation lê automaticamente as mensagens recentes do chat de história ligado, a cada turno, junto com a cena atual dele vinda do tracker World State (local, hora, data, clima).
 - O chat de história não lê a Conversation de volta. Os personagens passam informação no sentido contrário com tags, descritas abaixo.
 
 ## Ligar uma Conversation a um chat de Roleplay ou Game
@@ -59,7 +59,7 @@ Um chat privado que um Roleplay abriu (veja [Enviar uma mensagem a um personagem
 
 ## O que o outro chat sabe
 
-Uma Conversation ligada, ou um chat privado aberto a partir de um Roleplay, lê as últimas 20 mensagens do Roleplay antes de cada resposta. Ela as lê como eventos: o texto do narrador, com as mensagens de texto que o narrador enviou embutidas nele, e linhas como "Ylli texted Raven privately" para os cards. A narração da história chega a todos esses chats. Uma mensagem de texto, uma resposta ou algo passado adiante só chega a um chat em que um dos personagens dela a enviou ou recebeu, então uma mensagem privada para Raven nunca aparece em um chat em grupo do qual Raven não faz parte. **Peek Prompt** mostra o mesmo texto que a resposta recebe.
+Uma Conversation ligada, ou um chat privado aberto a partir de um Roleplay, lê as últimas 20 mensagens do Roleplay antes de cada resposta. Ela as lê como eventos: o texto do narrador, com as mensagens de texto que o narrador enviou embutidas nele, e linhas como "Ylli texted Raven privately" para os cards. A narração da história chega a todos esses chats. Uma mensagem de texto, uma resposta ou algo passado adiante só chega a um chat em que um dos personagens dele a enviou ou recebeu, então uma mensagem privada para Raven nunca aparece em um chat em grupo do qual Raven não faz parte. **Peek Prompt** mostra o mesmo texto que a resposta recebe.
 
 ## Cross-Chat Awareness
 
@@ -89,7 +89,7 @@ Cards mostram o que foi de um chat para o outro. Cada um tem um botão **Open ch
 - **You texted Raven**, no Roleplay de onde você a enviou: uma mensagem de texto que você enviou pela história com **Text a character** ou `/dm`. Ele diz **privately** para um chat privado, ou nomeia o chat para o qual ela foi.
 - **Text from Raven**, no Roleplay depois da sua mensagem: a primeira resposta de Raven a ela. Regenerar essa resposta atualiza o card.
 - **Texted from** e o nome do Roleplay, acima dessa mensagem de texto na Conversation: de onde você a enviou, com **Open chat** para voltar.
-- **From your texts with Raven**, no Roleplay logo depois da última resposta do narrador: o que a Conversation passou adiante. Um chat em grupo no modo Merged aparece com o nome dele no lugar do personagem que respondeu. Ele aparece assim que é enviado. Sua próxima resposta de Roleplay o usa e vê as últimas mensagens de texto que levaram a ele, até a mensagem direta de Raven quando ela responde a uma.
+- **From your texts with Raven**, no Roleplay logo depois da última resposta do narrador: o que a Conversation passou adiante. Um chat em grupo no modo Merged aparece com o nome dele no lugar do personagem que respondeu. Ele aparece assim que é enviado. Sua próxima resposta de Roleplay o usa e vê as últimas mensagens de texto que levaram a ele, até a mensagem direta de Raven quando a Conversation responde a uma.
 
 <a id="text-a-character-from-the-story"></a>
 
@@ -98,7 +98,7 @@ Cards mostram o que foi de um chat para o outro. Cada um tem um botão **Open ch
 Para enviar uma mensagem a um personagem sem sair do Roleplay, abra o menu do botão de mais ao lado da caixa de mensagem e escolha **Text a character** (enviar mensagem a um personagem), ou digite `/dm`. Escolha quem recebe e escreva a mensagem. Com uma Conversation ligada, a lista também começa com **Everyone in the linked chat** (todos no chat ligado): a mensagem entra como uma mensagem normal e o grupo responde como de costume. Quando você escolhe um personagem e o chat ligado tem vários, a mensagem começa com `@Name`, para que esse personagem responda. Com uma Conversation ligada, **Send to** (enviar para) deixa você escolher **Linked chat** (chat ligado) ou **Private chat** (chat privado). Sem ligação, ou quando esse personagem não está no chat ligado, a mensagem vai para um chat privado com ele, que Marinara cria na primeira vez.
 
 - A mensagem chega como sua nesse chat, sob um card **From** com o nome do Roleplay e o ponto em que a história está.
-- O personagem responde na hora, mesmo que a agenda dele diga que está ocupado ou offline. A história segue o próprio tempo, então a resposta deixa de fora a agenda em tempo real do personagem e o status que ela define. Se você o colocar em **Offline** com `/status`, ele também responde, como se tivesse olhado o celular. Em uma Conversation em grupo, responde o personagem que você escolheu: o `@Name` aponta o grupo para ele. Uma mensagem para **Everyone in the linked chat** recebe os falantes de sempre.
+- O personagem responde na hora, mesmo que a agenda dele diga que está ocupado ou offline. A história segue o próprio tempo, então a resposta deixa de fora a agenda em tempo real do personagem e o status que ela define. Se você o colocar em **Offline** com `/status`, ele também responde, como se tivesse olhado o celular. Em uma Conversation em grupo, responde o personagem que você escolheu: o `@Name` aponta o grupo para ele. Uma mensagem para **Everyone in the linked chat** tem a resposta dos falantes de sempre.
 - O Roleplay não responde. Ele mostra um card **You texted**, e o narrador lê a mensagem no próximo turno dele.
 - A primeira resposta do personagem volta ao Roleplay como um card **Text from**. Até isso acontecer, o narrador é avisado, nas duas respostas seguintes, de que o personagem ainda não respondeu, para que ele não escreva a resposta por conta própria.
 - Um chat privado lê as mensagens recentes e a cena do Roleplay como uma Conversation ligada faz. Os personagens dele podem passar coisas de volta para esse Roleplay com `<influence>` e `<note>`, e só para ele, com os mesmos cards de um chat ligado.
