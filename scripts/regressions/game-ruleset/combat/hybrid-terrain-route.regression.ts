@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-hybrid-terrain-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("hybrid-terrain");
 
 const { default: Fastify } = await import("../../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../../packages/server/src/db/connection.js");
@@ -501,7 +498,7 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("Hybrid tactical terrain route regression checks passed.");

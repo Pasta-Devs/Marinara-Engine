@@ -10,11 +10,9 @@
  *   - The `dismiss` sheet command (and the sheet's button, the same op) sends it away.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applyRulesetSheetOp,
   applySheetCommandTags,
@@ -29,9 +27,7 @@ import {
   type RulesetLiveStates,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-kept-calls-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("kept-calls");
 const { createRulesetFight, rulesetFightLiveStates } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -377,5 +373,5 @@ try {
 
   console.log("game-ruleset-kept-calls: ok");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

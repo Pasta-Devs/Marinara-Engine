@@ -11,11 +11,9 @@
  *     a name from being found; the blueprint and the Game Master's turn are told.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   defaultRulesetSheetBuild,
   findRulesetCreature,
@@ -32,9 +30,7 @@ import {
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-named-creatures-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("named-creatures");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { encounterRulesetBrief, buildInitPrompt } =
@@ -219,5 +215,5 @@ try {
 
   console.log("game-ruleset-named-creatures regression passed");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
