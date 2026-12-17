@@ -41,6 +41,13 @@ export const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<
     descriptionKey: "ui.chat.conversationcommands.videosDescription",
   },
   {
+    id: "gallery",
+    label: "Gallery Pictures",
+    description: "Let characters send a picture from their own Gallery. Only pictures with a description are offered.",
+    labelKey: "ui.chat.conversationcommands.gallery",
+    descriptionKey: "ui.chat.conversationcommands.galleryDescription",
+  },
+  {
     id: "memory",
     label: "Memories",
     description: "Let characters create memories for other characters.",

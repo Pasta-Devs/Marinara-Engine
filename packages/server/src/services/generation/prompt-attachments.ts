@@ -20,6 +20,8 @@ export type PromptAttachment = {
   withNames?: string[] | null;
   /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */
   selfieCaption?: string | null;
+  /** The character Gallery picture a [gallery] command sent; `characterName` sent it and `description` says what it shows. */
+  characterGalleryImageId?: string | null;
   imageCaption?: string | null;
   imageCaptionConnectionId?: string | null;
   imageCaptionModel?: string | null;

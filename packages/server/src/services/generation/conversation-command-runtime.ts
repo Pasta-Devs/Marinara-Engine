@@ -4,6 +4,7 @@ import {
   BUILT_IN_AGENTS,
   CONVERSATION_COMMAND_AGENT_IDS,
   getTurnGameEngine,
+  isConversationCommandToggleOn,
   normalizeMusicPlayerSource,
   readConversationCommandToggles as readStoredConversationCommandToggles,
   type ChatMode,
@@ -26,7 +27,9 @@ import {
 } from "../capability-packages/capability-command-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
+import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
+import { galleryPictureListLines, loadGalleryPictureOffers } from "./gallery-picture-command.js";
 
 type ChatRowForCommands = {
   id: string;
@@ -53,7 +56,9 @@ export function readConversationCommandToggles(metadata: Record<string, unknown>
 
 /** `key` is a built-in command, or a package command's type such as `wordle` (see listCapabilityTurnGameCommands). */
 export function isConversationCommandEnabled(metadata: Record<string, unknown>, key: string): boolean {
-  return roomConversationCommandAllowed(key) && readConversationCommandToggles(metadata)[key] !== false;
+  return (
+    roomConversationCommandAllowed(key) && isConversationCommandToggleOn(readConversationCommandToggles(metadata), key)
+  );
 }
 
 function getConversationCommandKey(command: CharacterCommand): string | null {
@@ -99,6 +104,8 @@ function getConversationCommandKey(command: CharacterCommand): string | null {
       return "note";
     case "react":
       return "react";
+    case "gallery":
+      return "gallery";
     default:
       return null;
   }
@@ -118,8 +125,6 @@ export function filterEnabledConversationCommands(
   return commands.filter((command) => {
     if (!roomConversationCommandAllowed(command.type)) return false;
     const key = getConversationCommandKey(command);
-    // Unlike the other commands, video messages are opt-in (see Generated Videos).
-    if (key === "video" && readConversationCommandToggles(metadata).video !== true) return false;
     return key === null || (isConversationCommandAvailable(key) && isConversationCommandEnabled(metadata, key));
   });
 }
@@ -297,6 +302,24 @@ export async function buildConversationCommandsReminder(args: {
             `   To take it together with other characters in this chat, name them: [selfie: with="Name, Name" context="what it shows"]. Use only the names of characters in this chat, and only when they are really there with you.`,
           ]
         : []),
+    );
+  }
+
+  // Gallery pictures are opt-in, and each character offers only its own (#10889).
+  const galleryOffers = isConversationCommandEnabled(chatMeta, "gallery")
+    ? await loadGalleryPictureOffers(
+        createCharacterGalleryStorage(args.db),
+        (
+          await Promise.all(
+            characterIds.map(async (id) => ({ id, name: parseJsonRecord((await args.chars.getById(id))?.data).name })),
+          )
+        ).flatMap(({ id, name }) => (typeof name === "string" && name.trim() ? [{ id, name }] : [])),
+      )
+    : [];
+  if (galleryOffers.length > 0) {
+    addCommandLines(
+      `- [gallery: id="picture id"] - you send a picture that is already in your own Gallery, chosen from the list below by its description. Use this when the user asks for a photo or pic and one fits, or when sharing one genuinely fits the moment. Send at most one per message, and none when nothing fits.`,
+      ...galleryPictureListLines(galleryOffers, "   ", characterIds.length === 1),
     );
   }
 

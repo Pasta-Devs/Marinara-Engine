@@ -3528,11 +3528,15 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    /** Merge partial data into a specific swipe and mirror it to the message only if that swipe is active. */
+    /**
+     * Merge partial data into a specific swipe and mirror it to the message only if that swipe is active. A function
+     * builds the partial inside the message's patch queue from the swipe's extra as saved now (the message's while
+     * that swipe is shown); null writes nothing.
+     */
     async updateMessageExtraForSwipe(
       id: string,
       swipeIndex: number,
-      partial: Record<string, unknown>,
+      update: Record<string, unknown> | ((existing: Record<string, unknown>) => Record<string, unknown> | null),
       expectedContent?: string,
       opts: { messageQueueHeld?: boolean } = {},
     ) {
@@ -3550,17 +3554,22 @@ export function createChatsStorage(db: DB) {
           (targetSwipe.content !== expectedContent || swipeExtra.translationHidden === true)
         )
           return null;
+        const msgExtra = parseExtraRecord(msg.extra);
+        // A function reads each row's own extra, so neither copy loses what only it holds.
+        const partial = typeof update === "function" ? update(swipeExtra) : update;
+        if (!partial) return msg;
         await db
           .update(messageSwipes)
           .set({ extra: JSON.stringify({ ...swipeExtra, ...partial }) })
           .where(and(eq(messageSwipes.messageId, id), eq(messageSwipes.id, targetSwipe.id)));
         noteLorebookScanSaved(msg.chatId, id, msg.role, msg.createdAt, partial.lorebookScan);
 
-        if (msg.activeSwipeIndex === swipeIndex) {
-          const msgExtra = parseExtraRecord(msg.extra);
+        const messagePartial =
+          msg.activeSwipeIndex !== swipeIndex ? null : typeof update === "function" ? update(msgExtra) : partial;
+        if (messagePartial) {
           await db
             .update(messages)
-            .set({ extra: JSON.stringify({ ...msgExtra, ...partial }) })
+            .set({ extra: JSON.stringify({ ...msgExtra, ...messagePartial }) })
             .where(eq(messages.id, id));
         }
 

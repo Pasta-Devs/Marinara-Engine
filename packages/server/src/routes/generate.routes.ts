@@ -997,6 +997,10 @@ import { handleConversationScheduleCommand } from "../services/generation/conver
 import { handleConversationCrossPostCommand } from "../services/generation/conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "../services/generation/haptic-command-runtime.js";
 import { handleConversationSelfieCommand } from "../services/generation/conversation-selfie-command-runtime.js";
+import {
+  handleGalleryPictureCommand,
+  loadGalleryPictureOffers,
+} from "../services/generation/gallery-picture-command.js";
 import { startConversationVideoCommand } from "../services/generation/conversation-video-runtime.js";
 import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../services/video/roleplay-illustrator-clips.js";
 import {
@@ -10168,6 +10172,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   characterId: roleplayCallerId,
                   interruptAvailable: Boolean(roleplayInterruptionTarget),
                   video: roleplayVideoOffer,
+                  // Only the characters this reply speaks as offer their Gallery pictures (#10889).
+                  gallery: isRoleplayCommandAllowed(chatMeta, "gallery", roleplayCallerId)
+                    ? await loadGalleryPictureOffers(
+                        characterGallery,
+                        charInfo.filter((character) => audienceCharacterIds.includes(character.id)),
+                      )
+                    : [],
                 }),
                 roleplayRulesetReminder,
               ]
@@ -10802,6 +10813,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let roleplayHadCommands = false;
           let replyHtmlArtifacts = 0;
           const currentRoleplayMedia: RoleplayCommand[] = [];
+          const roleplayGalleryCommands: CharacterCommand[] = [];
           if (chatMode === "roleplay" && !input.impersonate) {
             const parsed = parseRoleplayCommands(fullResponse);
             roleplayHadCommands = parsed.content !== fullResponse;
@@ -10878,6 +10890,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
               roleplayActivity.push(activity);
               roleplayActivityPlaces.set(activity, parsed.content.slice(0, parsed.positions.get(activity)));
+              // A picture from the Gallery of a character this reply speaks as, attached once the reply is saved.
+              if (command.type === "gallery")
+                roleplayGalleryCommands.push({ type: "gallery", id: command.id, ownerIds: audienceCharacterIds });
               if (
                 command.type === "illustrate" ||
                 command.type === "video" ||
@@ -10889,7 +10904,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 currentRoleplayMedia.push(command);
             }
           }
-          let parsedCommands: CharacterCommand[] = [];
+          let parsedCommands: CharacterCommand[] = roleplayGalleryCommands;
           // Parallel to parsedCommands: per-command character attribution for merged
           // group conversations (null elsewhere — caller falls back to the message char).
           let parsedCommandCharacterIds: (string | null)[] | null = null;
@@ -17055,6 +17070,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   .maxCharacterVideosPerReply
               : 0;
             const videoCharacterIds = new Set<string>();
+            // Replies that already got their one Gallery picture.
+            const galleryPictureMessageIds = new Set<string>();
             for (const { command, characterId, messageId, swipeIndex } of collectedCommands) {
               if (
                 !roomConversationCommandAllowed(command.type) ||
@@ -17124,6 +17141,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     (characterId ? conversationLorebookScansByResponder.get(characterId) : undefined) ??
                     lorebookPromptScanResult
                   )?.imageEntries,
+                });
+
+                await handleGalleryPictureCommand({
+                  command,
+                  characterId,
+                  messageId,
+                  swipeIndex,
+                  sent: galleryPictureMessageIds,
+                  nameOf: (id) => charInfo.find((character) => character.id === id)?.name,
+                  gallery: characterGallery,
+                  chats,
                 });
 
                 // A clip takes minutes; it finishes after "done" while the stream stays open for media.
