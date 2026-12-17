@@ -1,5 +1,5 @@
 // Automatic backups without the files: the archive names, the retention count's bounds and the free-space message.
-// automatic-backup-retention.ts lists and prunes the archives on disk.
+// platform/backup/automatic-backup-retention.ts lists and prunes the archives on disk.
 export const AUTOMATIC_BACKUP_FILENAME = "marinara-automatic-backup.zip";
 export const AUTOMATIC_BACKUP_RETENTION_MIN = 1;
 export const AUTOMATIC_BACKUP_RETENTION_MAX = 9_999;
