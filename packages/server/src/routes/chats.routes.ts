@@ -350,7 +350,7 @@ import {
   PersonaDmError,
   findPersonaDmPartners,
   PERSONA_DM_MAX_LENGTH,
-  isPersonaDmAnswerRow,
+  answersPersonaDmText,
   isPersonaDmPairRow,
   sendPersonaRoleplayDm,
   syncPersonaDmReplyCard,
@@ -3995,14 +3995,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       // card link was never written is covered too, and each text syncs at most its own answer.
       const chosen = new Set(messageIds);
       const replies: Array<{ id: string }> = [];
-      let afterText = false;
+      let textId: string | null = null;
       for (const row of await storage.listMessages(req.params.chatId)) {
-        if (row.role === "user") afterText = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true;
+        if (row.role === "user")
+          textId = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true ? row.id : null;
         // Only the first answer after the text holds its card. Rows holding only commands or nothing come before it and
-        // hold none (picking such a swipe already took its card back), so they are skipped.
-        else if (afterText && isPersonaDmAnswerRow(row)) {
+        // hold none (picking such a swipe already took its card back), and so does a reply saved as the answer to
+        // another (deleted) text, so they are skipped.
+        else if (textId && answersPersonaDmText(row, textId)) {
           if (chosen.has(row.id)) replies.push(row);
-          afterText = false;
+          textId = null;
         }
       }
       const syncedStoryChatIds = new Set<string>();

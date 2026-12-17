@@ -476,9 +476,7 @@ export async function syncPersonaDmReplyCard(
   const answeredTextId = boundTextIdOf(requestedExtra);
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // A row answers this text when it has words and isn't saved as the answer to another (deleted) text.
-  const answersThis = (row: (typeof rows)[number]) =>
-    isPersonaDmAnswerRow(row) &&
-    [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined);
+  const answersThis = (row: (typeof rows)[number]) => answersPersonaDmText(row, text.id as string);
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
   const ownsAnswer = !rows.slice(textAt + 1, replyAt).some((row) => row.role === "user" || answersThis(row));
   // A real answer after this row, before the player talks again, answers the text whatever this row holds.
@@ -487,15 +485,28 @@ export async function syncPersonaDmReplyCard(
   const answeredLater = !!laterAnswer;
   // A swipe that answered another (deleted) text never answers this one: it takes back a card another swipe of it wrote
   // here, and this text is no longer answered by it.
+  // When this row stops being the text's answer, the real answer after it takes the card, with the audience it saved,
+  // also when this row's own card was already gone.
+  const handOver = async (removed: { roleplayChatId: string } | null) => {
+    if (!ownsAnswer || typeof laterAnswer?.id !== "string") return removed;
+    const handedOver = await syncPersonaDmReplyCard(chats, {
+      ...args,
+      replyMessageId: laterAnswer.id,
+      keepAudience: true,
+    });
+    return handedOver ?? removed;
+  };
   if (typeof answeredTextId === "string" && answeredTextId !== text.id) {
     if (requested.role !== "assistant" || typeof text.id !== "string") return null;
-    return removeReplyCardOf(chats, {
-      roleplayChatId,
-      chatId: args.chatId,
-      replyMessageId: args.replyMessageId,
-      answered: ownsAnswer && !answeredLater ? false : null,
-      textId: text.id,
-    });
+    return handOver(
+      await removeReplyCardOf(chats, {
+        roleplayChatId,
+        chatId: args.chatId,
+        replyMessageId: args.replyMessageId,
+        answered: ownsAnswer && !answeredLater ? false : null,
+        textId: text.id,
+      }),
+    );
   }
   const blankReply =
     requestedExtra.commandOnly === true || !stripConversationPromptTimestamps(String(requested.content ?? "")).trim();
@@ -512,15 +523,8 @@ export async function syncPersonaDmReplyCard(
       answered: !ownsAnswer ? null : !blankReply ? true : answeredLater ? null : false,
       textId: text.id,
     });
-    // A blank first answer hands the card to the real answer after it, with the audience that answer saved, also when
-    // its own card was already gone.
-    if (!ownsAnswer || !blankReply || typeof laterAnswer?.id !== "string") return removed;
-    const handedOver = await syncPersonaDmReplyCard(chats, {
-      ...args,
-      replyMessageId: laterAnswer.id,
-      keepAudience: true,
-    });
-    return handedOver ?? removed;
+    // A hidden answer is still the answer and keeps the card's place; a blank one hands it on.
+    return blankReply ? handOver(removed) : removed;
   }
   // The first turn after the text: a reply, or the player talking again (then the reply never came first). A row that
   // holds only commands (a <note>) or nothing is no answer, so a real reply after it is the first.
@@ -655,11 +659,19 @@ export async function syncPersonaDmReplyCard(
 type ReplyAudience = { characterId: string | null; characterName: string; participantIds?: string[] };
 
 /** A reply that answers a /dm text: an assistant row with words in it, not one holding only commands or nothing. */
-export function isPersonaDmAnswerRow(row: { role?: unknown; content?: unknown; extra?: unknown }): boolean {
+function isPersonaDmAnswerRow(row: { role?: unknown; content?: unknown; extra?: unknown }): boolean {
   return (
     row.role === "assistant" &&
     parseExtra(row.extra).commandOnly !== true &&
     !!stripConversationPromptTimestamps(String(row.content ?? "")).trim()
+  );
+}
+
+/** A reply that answers this /dm text: it has words, and isn't saved as the answer to another (deleted) text. */
+export function answersPersonaDmText(row: { role?: unknown; content?: unknown; extra?: unknown }, textId: string) {
+  return (
+    isPersonaDmAnswerRow(row) &&
+    [undefined, textId].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined)
   );
 }
 

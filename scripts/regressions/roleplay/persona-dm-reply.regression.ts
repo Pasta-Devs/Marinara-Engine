@@ -4,7 +4,7 @@
 // Other chats see the card only when one of their characters sent it.
 import assert from "node:assert/strict";
 
-const { syncPersonaDmReplyCard, findPersonaDmPartners, isPersonaDmPairRow } =
+const { syncPersonaDmReplyCard, findPersonaDmPartners, isPersonaDmPairRow, answersPersonaDmText } =
   await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
 const { pendingPersonaTexts, injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
@@ -175,12 +175,35 @@ assert.equal(
     roleplayPersonaDmTextId: "gone",
   };
   const cardAt = messages.rp!.indexOf(card);
+  const laterRow = messages["raven-dm"]!.find((row) => row.id === "later")!;
+  const keptLater = laterRow.extra;
   assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" }, "the card another swipe wrote leaves");
   assert.equal(messages.rp!.includes(card), false);
   assert.doesNotMatch(JSON.stringify(messages.rp), /something else/);
+  // The real answer after it now answers the text, so it takes the card; the rejected swipe keeps its binding.
+  const handedTo = replyCards().filter(
+    (row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId === "later",
+  );
+  assert.equal(handedTo.length, 1, "the later answer gets the card");
+  assert.equal(replyRow.extra!.roleplayPersonaDmTextId, "gone");
+  for (const row of handedTo) messages.rp!.splice(messages.rp!.indexOf(row), 1);
+  laterRow.extra = keptLater;
   messages.rp!.splice(cardAt, 0, card);
   Object.assign(replyRow, { extra: kept, content: keptContent });
 }
+// Which rows answer a text (the bulk /hide scan uses the same check): words, and bound to it or to nothing.
+assert.equal(answersPersonaDmText({ role: "assistant", content: "hi" }, "text"), true);
+assert.equal(
+  answersPersonaDmText({ role: "assistant", content: "hi", extra: { roleplayPersonaDmTextId: "text" } }, "text"),
+  true,
+);
+assert.equal(
+  answersPersonaDmText({ role: "assistant", content: "hi", extra: { roleplayPersonaDmTextId: "gone" } }, "text"),
+  false,
+  "a reply to a deleted text is no answer to this one",
+);
+assert.equal(answersPersonaDmText({ role: "assistant", content: "  " }, "text"), false);
+assert.equal(answersPersonaDmText({ role: "assistant", content: "x", extra: { commandOnly: true } }, "text"), false);
 // Two cards for one text (two syncs racing): the next sync keeps the first and removes the other.
 messages.rp!.push({ ...card, id: "dup-card", extra: { ...card.extra } });
 assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" });
