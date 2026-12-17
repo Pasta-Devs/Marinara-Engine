@@ -13,9 +13,7 @@ import {
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../../utils/security.js";
 import {
   createCharactersStorage,
   flatPersonaRow,
@@ -37,7 +35,8 @@ import {
   mutateAvatarReferencesAndCleanup,
   removeUnattachedAvatarFile,
 } from "../image/avatar-file-lifecycle.js";
-import { removeCardGalleryFolders, writeAvatarFile } from "../../platform/card-media-files.js";
+import { removeCardGalleryFolders } from "../../platform/card-media-files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import {
   applyTrackerCardColorsWrite,
   buildTrackerCardPortraitClear,
@@ -216,12 +215,12 @@ export async function uploadCardAvatar(db: DB, rawId: string, rawBody: unknown) 
   if (!imageInfo) return refuse(400, "Unsupported or invalid avatar image");
   ext = extensionFromImageMime(imageInfo.mimeType);
 
-  const avatarsDir = dataPath(DATA_DIR, "avatars");
+  const avatars = openMediaStore("avatars");
   const filename = `character-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const filepath = resolveInside(avatarsDir, filename);
+  const filepath = avatars.pathOf(filename);
   const avatarPath = `/api/avatars/file/${filename}`;
   try {
-    await writeAvatarFile(avatarsDir, filename, imageBuffer);
+    await avatars.write(filename, imageBuffer);
     const parsedData = body.data === undefined ? {} : (updateCharacterSchema.parse({ data: body.data }).data ?? {});
     const sentExtensions = parseJsonRecord(parsedData.extensions);
     // A new picture drops the crop framed for the old one, unless this request sets the crop itself.
@@ -377,10 +376,9 @@ export async function uploadPersonaAvatar(db: DB, id: string, rawBody: unknown) 
     return refuse(404, "Persona not found");
   }
   const filename = `persona-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${imageInfo.ext}`;
-  const avatarsDir = dataPath(DATA_DIR, "avatars");
   const avatarPath = `/api/avatars/file/${filename}`;
   try {
-    await writeAvatarFile(avatarsDir, filename, imageBuffer);
+    await openMediaStore("avatars").write(filename, imageBuffer);
     const updated = await withPersonaUpdateQueue(id, () =>
       storage.updatePersona(id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
         versionReason: "Avatar update",

@@ -105,13 +105,13 @@ const pdfPath = join(sourcesDir, "atlas.pdf");
 // Longer than a thin page, so the agent gets this page as words only.
 const harborText = `The harbor docks hold three ships.${"|Gulls circle over the quay at noon.".repeat(12)}`;
 writeFileSync(pdfPath, pdfWithPages([harborText, "A dragon sleeps under the hill", ""]));
-const pdf = { id: "atlas", name: "atlas.pdf", filePath: pdfPath, size: 1, uploadedAt: "2026-12-12T00:00:00.000Z" };
+const pdf = { id: "atlas", name: "atlas.pdf", filename: "atlas.pdf", size: 1, uploadedAt: "2026-12-12T00:00:00.000Z" };
 const textPath = join(sourcesDir, "notes.md");
 writeFileSync(
   textPath,
   `The bakery opens at dawn.\n\n${"Filler words about nothing. ".repeat(80)}\n\nThe dragon hoards gold.`,
 );
-const notes = { id: "notes", name: "notes.md", filePath: textPath, size: 2, uploadedAt: "2026-12-12T00:00:00.000Z" };
+const notes = { id: "notes", name: "notes.md", filename: "notes.md", size: 2, uploadedAt: "2026-12-12T00:00:00.000Z" };
 
 try {
   await runNamedCases([
@@ -176,7 +176,8 @@ try {
         assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "ready", pages: 3, pictures: true });
         const found = await pages.searchFilePages({ files: [pdf], query: "the old map", embedder, topK: 1 });
         assert.equal(found.pages[0]?.page, 3, "found by what it shows");
-        assert.ok(found.pages[0]?.picturePath && existsSync(found.pages[0].picturePath));
+        const picture = found.pages[0]?.picturePath;
+        assert.ok(picture && existsSync(join(sourcesDir, ".pages", picture)), "its picture is in the pages folder");
         const { pictures } = await pages.choosePagesToSend(found.pages);
         assert.equal(pictures.length, 1);
         assert.equal(pictures[0]!.label, "atlas.pdf, page 3");
@@ -197,7 +198,7 @@ try {
         const sketchbook = {
           id: "sketchbook",
           name: "sketchbook.pdf",
-          filePath: scanPath,
+          filename: "sketchbook.pdf",
           size: 5,
           uploadedAt: notes.uploadedAt,
         };
@@ -236,7 +237,7 @@ try {
         if (picturesUnavailable()) return;
         const albumPath = join(sourcesDir, "album.pdf");
         writeFileSync(albumPath, pdfWithPages([...Array<string>(12).fill(""), "A dragon map"]));
-        const album = { id: "album", name: "album.pdf", filePath: albumPath, size: 7, uploadedAt: notes.uploadedAt };
+        const album = { id: "album", name: "album.pdf", filename: "album.pdf", size: 7, uploadedAt: notes.uploadedAt };
         const embedder = await pages.resolveFilePageEmbedder(null as never, pictureSource);
         await pages.indexFilePages(album, embedder);
         const search = (textOnly: boolean) =>
@@ -343,7 +344,7 @@ try {
         const ledger = {
           id: "ledger",
           name: "ledger.pdf",
-          filePath: ledgerPath,
+          filename: "ledger.pdf",
           size: 6,
           uploadedAt: notes.uploadedAt,
         };
@@ -417,7 +418,7 @@ try {
       run: async () => {
         const gonePath = join(sourcesDir, "gone.md");
         writeFileSync(gonePath, "The baker sings.");
-        const gone = { id: "gone", name: "gone.md", filePath: gonePath, size: 3, uploadedAt: notes.uploadedAt };
+        const gone = { id: "gone", name: "gone.md", filename: "gone.md", size: 3, uploadedAt: notes.uploadedAt };
         const embedder = await pages.resolveFilePageEmbedder(null as never, {
           ...textSource,
           spaceId: "fixture:gone",
@@ -435,7 +436,7 @@ try {
       run: async () => {
         const scanPath = join(sourcesDir, "scan.pdf");
         writeFileSync(scanPath, pdfWithPages([""]));
-        const scan = { id: "scan", name: "scan.pdf", filePath: scanPath, size: 4, uploadedAt: notes.uploadedAt };
+        const scan = { id: "scan", name: "scan.pdf", filename: "scan.pdf", size: 4, uploadedAt: notes.uploadedAt };
         const embedder = await pages.resolveFilePageEmbedder(null as never, { ...textSource, spaceId: "fixture:scan" });
         await pages.indexFilePages(scan, embedder);
         assert.deepEqual(pages.filePageStatus(scan, embedder), { state: "none" });
@@ -481,7 +482,7 @@ try {
       name: "deleting a file drops its pages",
       run: async () => {
         assert.ok(existsSync(join(sourcesDir, ".pages", "atlas")));
-        pages.removeFilePages("atlas");
+        await pages.removeFilePages("atlas");
         assert.equal(existsSync(join(sourcesDir, ".pages", "atlas")), false);
       },
     },

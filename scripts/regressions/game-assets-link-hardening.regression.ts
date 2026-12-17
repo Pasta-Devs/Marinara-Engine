@@ -818,6 +818,34 @@ try {
     assert.deepEqual(readFileSync(join(sounds, "notification.wav")), Buffer.concat([Buffer.from("RIFF"), PNG]));
     assert.deepEqual(readdirSync(locked), [], "nothing is written where the link led");
   });
+  await check("a media store opens a file only while its real place is inside its real folder", async () => {
+    const owner = join(dataDir, "avatar-models", "character", "card-1", "vrm");
+    const target = bait(join(outside, "avatar-model"), { "model.vrm": "glTF-outside" });
+    bait(owner, { "model.vrm": "glTF-inside" });
+    symlinkSync(join(target, "model.vrm"), join(owner, "linked.vrm"));
+    symlinkSync(join(owner, "model.vrm"), join(owner, "inside-link.vrm"));
+    const models = openMediaStore("avatarModels");
+    const read = async (path: string) => {
+      const handle = await models.openInRealFolder(path);
+      if (!handle) return null;
+      try {
+        return (await handle.readFile()).toString("utf8");
+      } finally {
+        await handle.close();
+      }
+    };
+    await untouched(
+      target,
+      async () => {
+        assert.equal(await read("character/card-1/vrm/model.vrm"), "glTF-inside");
+        assert.equal(await read("character/card-1/vrm/inside-link.vrm"), "glTF-inside", "a link that stays inside");
+        assert.equal(await read("character/card-1/vrm/linked.vrm"), null, "a link that leads out is not opened");
+        assert.equal(await read("character/card-1/vrm/missing.vrm"), null);
+        assert.equal(await read("../avatars/x.png"), null, "a path out of the folder is refused");
+      },
+      "media store open",
+    );
+  });
 
   // game-assets itself behind a link, as when it is moved to another disk: still followed, links inside still held.
   const otherDisk = join(root, "other-disk", "game-assets");
