@@ -456,6 +456,44 @@ export type CharacterCommand =
 // otherwise an escape-heavy value can trigger catastrophic backtracking.
 const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
 
+/**
+ * A reply's text without its influence commands, read as the parser reads them: `<influence>…</influence>` and
+ * `[influence: …]`, where a quoted value may hold a `]`. One pass over the text, no backtracking regex, since it runs on
+ * model output (#10961). An unclosed command stays as written.
+ */
+export function stripInfluenceCommands(text: string): string {
+  const lower = text.toLowerCase();
+  let out = "";
+  let at = 0;
+  while (at < text.length) {
+    const tag = lower.indexOf("<influence>", at);
+    const bracket = lower.indexOf("[influence:", at);
+    const start = tag < 0 ? bracket : bracket < 0 ? tag : Math.min(tag, bracket);
+    if (start < 0) break;
+    let end = -1;
+    if (start === tag) {
+      const close = lower.indexOf("</influence>", start);
+      if (close >= 0) end = close + "</influence>".length;
+    } else {
+      let quoted = false;
+      for (let index = start + "[influence:".length; index < text.length; index++) {
+        const char = text[index];
+        if (quoted && char === "\\") index++;
+        else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === "]") {
+          end = index + 1;
+          break;
+        }
+      }
+    }
+    // Unclosed: nothing after it closes either, so the rest stays as written.
+    if (end < 0) break;
+    out += text.slice(at, start);
+    at = end;
+  }
+  return out + text.slice(at);
+}
+
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CROSS_POST_RE = /\[cross_post:\s*target="([^"]+)"\]/gi;

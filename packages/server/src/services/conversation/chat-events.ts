@@ -13,6 +13,7 @@ import {
   normalizeTextForMatch,
   parseGroupedSpeakerSegments,
   readRoleplayPersonaDmText,
+  readRoleplayTextEnvelope,
   stripLeadingMessageTimestamps,
 } from "@marinara-engine/shared";
 
@@ -103,14 +104,19 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   if (dmReply) {
     if (dmReply.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
     const source = await ctx.chatInfo(dmReply.chatId);
-    const senders = dmReply.characterId ? [dmReply.characterId] : (source?.characterIds ?? []);
+    // A Merged group's reply is everyone's: the ones in that chat when it was written.
+    const senders = dmReply.characterId
+      ? [dmReply.characterId]
+      : (dmReply.participantIds ?? source?.characterIds ?? []);
     if (!tookPart(reader, senders)) return null;
     const where = dmReply.private ? " privately" : source?.name ? ` in "${source.name}"` : "";
-    const text = readRoleplayPersonaDmText(String(row.content ?? "")).trim();
+    const content = String(row.content ?? "");
+    const text = readRoleplayPersonaDmText(content).trim();
+    const persona = readRoleplayTextEnvelope(content)?.to ?? ctx.personaName;
     return {
       messageId,
       speaker: null,
-      text: `${dmReply.characterName} texted back ${ctx.personaName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+      text: `${dmReply.characterName} texted back ${persona}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
     };
   }
 
@@ -119,15 +125,19 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   if (personaDm) {
     if (personaDm.chatId === reader.chatId || !readerMaySee(row, reader)) return null;
     const target = await ctx.chatInfo(personaDm.chatId);
-    // Texted to everyone in a chat: its whole cast got it.
-    const recipients = personaDm.characterId ? [personaDm.characterId] : (target?.characterIds ?? []);
+    // Texted to everyone in a chat: the cast it had then (a card from before that list: the cast it has now).
+    const recipients = personaDm.characterId
+      ? [personaDm.characterId]
+      : (personaDm.recipientIds ?? target?.characterIds ?? []);
     if (!tookPart(reader, recipients)) return null;
     const where = personaDm.private ? " privately" : target?.name ? ` in "${target.name}"` : "";
-    const text = readRoleplayPersonaDmText(String(row.content ?? "")).trim();
+    const content = String(row.content ?? "");
+    const text = readRoleplayPersonaDmText(content).trim();
+    const persona = readRoleplayTextEnvelope(content)?.from ?? ctx.personaName;
     return {
       messageId,
       speaker: null,
-      text: `${ctx.personaName} texted ${personaDm.characterName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+      text: `${persona} texted ${personaDm.characterName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
     };
   }
 
@@ -135,10 +145,15 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   // Roleplay's own prompt (the reply that used it carries it), not from other readers.
   const influence = getRoleplayStoryInfluence(extra);
   if (influence) {
-    if (influence.sourceChatId === reader.chatId || !readerMaySee(row, reader, { ignoreHiddenFromAI: true }))
+    // Hidden on purpose (Hide from AI), it stays hidden from other readers too.
+    if (
+      influence.sourceChatId === reader.chatId ||
+      !readerMaySee(row, reader, { ignoreHiddenFromAI: extra.visibilityManual !== true })
+    )
       return null;
     const source = await ctx.chatInfo(influence.sourceChatId);
-    if (!tookPart(reader, source?.characterIds ?? [])) return null;
+    // The cast of the chat it came from when it was passed on (a card from before that list: the cast it has now).
+    if (!tookPart(reader, influence.participantIds ?? source?.characterIds ?? [])) return null;
     const chatName = source?.name ?? influence.sourceChatName;
     const who = influence.characterName ?? chatName ?? "a chat";
     const where = chatName && chatName !== who ? ` in "${chatName}"` : "";
@@ -167,6 +182,7 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     },
     keepInfluence: () => false,
     dmMaxChars: CHAT_EVENT_TEXT_CHARS,
+    narrationMaxChars: CHAT_EVENT_MESSAGE_CHARS,
   }).trim();
   if (!text) return null;
   const speaker =
@@ -223,6 +239,10 @@ export async function conversationRowEvents(row: Row, ctx: ConversationEventCont
   const messageId = typeof row.id === "string" ? row.id : null;
   const extra = parseExtra(row.extra) as Record<string, unknown>;
   const content = stripLeadingMessageTimestamps(String(row.content ?? "")).trim();
+  // A "From <roleplay>" copy from before #10820 is a user row: it is the story's, not something the persona said.
+  if (row.role === "user" && typeof extra.roleplayDmSourceChatId === "string") {
+    return content ? [{ messageId, speaker: null, text: `From the roleplay: ${content}` }] : [];
+  }
   if (row.role === "user") return content ? [{ messageId, speaker: ctx.personaName, text: content }] : [];
 
   if (row.role === "system" || row.role === "narrator") {

@@ -273,6 +273,8 @@ async function handleInfluenceCommand(
             sourceMessageId: args.messageId ?? null,
             characterId: args.characterId ?? null,
             characterName: typeof senderName === "string" && senderName.trim() ? senderName : null,
+            // Who may read the card in other chats: this chat's cast now, not whoever joins it later.
+            participantIds: parseIdList(freshChat?.characterIds),
           },
         },
       });

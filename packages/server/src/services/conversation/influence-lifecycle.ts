@@ -6,7 +6,7 @@ import {
 } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
-import { storyChatIdOf } from "./story-link.js";
+import { storyChatIdOf, storyLinkOf } from "./story-link.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 type StoredMessage = {
@@ -439,7 +439,8 @@ export async function deleteInfluenceForChat(
       ownedRow !== null ||
       (!foreignRow &&
         matchedTargetChatId !== null &&
-        (storyChatId === matchedTargetChatId ||
+        // A link is proof the story is this chat's; a private chat's origin is copied into its branches, so it is not.
+        ((storyLinkOf(chat)?.kind === "linked" && storyChatId === matchedTargetChatId) ||
           (await targetCardBelongsToSource(chats, matchedTargetChatId, influenceId, chatId, matchedMessageId))));
 
     const result = await removeInfluenceEverywhere(chats, {

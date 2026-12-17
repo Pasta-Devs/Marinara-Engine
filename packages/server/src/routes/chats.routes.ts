@@ -222,6 +222,9 @@ import {
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
+import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
+import { storyLinkOf } from "../services/conversation/story-link.js";
+import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
   embedSummaryDocuments,
@@ -348,6 +351,7 @@ import {
   PERSONA_DM_MAX_LENGTH,
   isPersonaDmPairRow,
   sendPersonaRoleplayDm,
+  syncPersonaDmReplyCard,
 } from "../services/generation/roleplay-dm-command-runtime.js";
 import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "../services/generation/roleplay-dm-utils.js";
 import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
@@ -5020,6 +5024,54 @@ export async function chatsRoutes(app: FastifyInstance) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
             await withPackageContext(messages, lorebookResult, wrapFormat);
+            // The story this chat belongs to and what its characters did in other chats, as the reply gets them (#10961).
+            const storyLink = storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+            const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+              chatId: req.params.id,
+              connectedChatId: storyLink?.storyChatId ?? null,
+              storyKind: storyLink?.kind,
+              conversationCommandsEnabled: chatMeta.characterCommands !== false,
+              chatMeta,
+              personaName,
+              chats: storage,
+              chars: charStore,
+              gameStateStore: createGameStateStorage(app.db),
+              wrapFormat,
+            });
+            const characterNames = new Map<string, string>();
+            for (const id of assistantCharacterIds) {
+              const row = await charStore.getById(id);
+              const name = row ? readCharacterNameFromRow(row) : "";
+              if (name) characterNames.set(id, name);
+            }
+            const lastUserText = [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
+            const awarenessBlock =
+              chatMeta.crossChatAwareness !== false
+                ? await buildAwarenessBlock(
+                    app.db,
+                    req.params.id,
+                    assistantCharacterIds,
+                    characterNames,
+                    personaName,
+                    typeof lastUserText === "string" ? lastUserText : "",
+                    1500,
+                    resolveConversationTimeZone(chatMeta),
+                    wrapFormat,
+                  )
+                : null;
+            if (awarenessBlock) {
+              const firstTurn = messages.findIndex(
+                (message) => message.role === "user" || message.role === "assistant",
+              );
+              messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, {
+                role: "system",
+                content: awarenessBlock,
+              });
+            }
+            if (systemPromptAppend && messages[0]?.role === "system") {
+              messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${systemPromptAppend}` };
+            }
+            if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
@@ -5789,6 +5841,21 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
         // Storage switches what follows the shown swipe, the game's inventory included (#6774).
         const updated = await storage.setActiveSwipe(req.params.messageId, index);
+        // The reply to a player's /dm is in the story as its "Text from" card, which shows the swipe picked (#10961).
+        if (updated && message.role === "assistant") {
+          try {
+            await syncPersonaDmReplyCard(storage, {
+              chatId: req.params.chatId,
+              replyMessageId: req.params.messageId,
+              characterName: async (characterId) => {
+                const row = await createCharactersStorage(app.db).getById(characterId);
+                return row ? readCharacterNameFromRow(row) || null : null;
+              },
+            });
+          } catch (error) {
+            logger.warn(error, "[chats] Could not update the story's reply card for message %s", req.params.messageId);
+          }
+        }
         return updated;
       });
     },

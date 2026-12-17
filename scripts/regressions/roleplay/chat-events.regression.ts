@@ -152,18 +152,29 @@ const rows = [
     storyChatId: "rp",
     kind: "linked",
   });
-  assert.deepEqual(storyLinkOf({ mode: "conversation", connectedChatId: null, metadata: '{"dmOriginChatId":"rp"}' }), {
+  const dm = { mode: "conversation", connectedChatId: null, characterIds: '["raven"]' };
+  assert.deepEqual(storyLinkOf({ ...dm, metadata: '{"dmOriginChatId":"rp","dmTargetCharacterId":"raven"}' }), {
     storyChatId: "rp",
     kind: "private",
   });
+  assert.equal(
+    storyLinkOf({ ...dm, characterIds: ["raven", "mia"], metadata: { dmOriginChatId: "rp" } }),
+    null,
+    "a DM chat someone added characters to is a group now, not the story's",
+  );
+  assert.equal(
+    storyLinkOf({ ...dm, characterIds: ["mia"], metadata: { dmOriginChatId: "rp", dmTargetCharacterId: "raven" } }),
+    null,
+    "nor one whose character was swapped out",
+  );
   assert.deepEqual(
     storyLinkOf({ mode: "conversation", connectedChatId: "other", metadata: { dmOriginChatId: "rp" } }),
     { storyChatId: "other", kind: "linked" },
     "a DM chat linked since belongs to its link",
   );
   assert.equal(storyLinkOf({ mode: "roleplay", connectedChatId: "c", metadata: {} }), null);
-  assert.equal(isStoryChatOf({ mode: "conversation", metadata: { dmOriginChatId: "rp" } }, "rp"), true);
-  assert.equal(isStoryChatOf({ mode: "conversation", metadata: { dmOriginChatId: "rp" } }, "rp2"), false);
+  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp"), true);
+  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp2"), false);
 }
 
 // --- The Connected Roleplay block a private DM chat gets: the story with Raven's texts, never empty of what happened.
@@ -233,6 +244,107 @@ const rows = [
   );
   const withoutCard = { ...reply, extra: { conversationCommandContent: "Hi <influence>x</influence>" } };
   assert.equal(conversationPromptHistoryContent(withoutCard, "conversation"), "Hi <influence>x</influence>");
+  // The bracket form, read as the parser reads it: a quoted value may hold a "]".
+  const bracket = {
+    ...reply,
+    extra: {
+      ...reply.extra,
+      conversationCommandContent: 'See you there! [influence: summary="Meet at the bar [the old one] at nine."] Bye.',
+    },
+  };
+  assert.equal(
+    conversationPromptHistoryContent(bracket, "conversation"),
+    'See you there!  Bye.\n[Passed to "rp test chat 1": Jessica will meet Ylli at nine.]',
+  );
+  // Model output full of openers costs one pass, not a regex backtracking over it.
+  const noisy = { ...reply, extra: { ...reply.extra, conversationCommandContent: "[influence:".repeat(20000) } };
+  const started = Date.now();
+  conversationPromptHistoryContent(noisy, "conversation");
+  assert.ok(Date.now() - started < 500, "an unclosed command stays as written, quickly");
+}
+
+// --- Audiences saved on the card: a text to everyone reached the cast the chat had then, not one who joined later.
+{
+  const toEveryone = {
+    id: "to-everyone",
+    role: "system",
+    content: "[Text message from Ylli to everyone]\nwho's in?\n[End of text message]",
+    extra: {
+      roleplayPersonaDm: {
+        chatId: "galchat",
+        messageId: "g9",
+        characterId: null,
+        characterName: "everyone",
+        private: false,
+        recipientIds: ["jessica"],
+      },
+    },
+  };
+  const third = { name: "Third", characterIds: ["mia", "raven"] };
+  const reader = (characterIds: string[]) => ({
+    ...context("raven-dm"),
+    reader: {
+      chatId: "third",
+      characterIds: new Set(characterIds),
+      characterNames: new Set(characterIds.map((id) => names[id]!)),
+    },
+    chatInfo: chatInfoLookup(async (id) => (id === "third" ? third : (chatRows[id] ?? null))),
+  });
+  assert.equal(await roleplayRowEvent(toEveryone, reader(["mia", "raven"])), null, "Mia joined GalChat later");
+  assert.match(
+    formatChatEventLine((await roleplayRowEvent(toEveryone, reader(["jessica"])))!),
+    /Ylli texted everyone in "GalChat"/,
+  );
+  // The persona the text was sent as, even when the reader's chat has another one.
+  const asAnother = { ...context("raven-dm"), personaName: "Someone Else" };
+  const card = rows.find((row) => row.id === "texted-jessica")!;
+  const thirdReader = {
+    ...asAnother,
+    reader: { chatId: "third", characterIds: new Set(["jessica"]), characterNames: new Set(["Jessica"]) },
+  };
+  assert.match(formatChatEventLine((await roleplayRowEvent(card, thirdReader))!), /^\(Ylli texted Jessica/);
+  // An influence card hidden by hand (Hide from AI) stays hidden from other readers too.
+  const influence = rows.find((row) => row.id === "influence-card")!;
+  const hiddenByHand = { ...influence, extra: { ...influence.extra, visibilityManual: true } };
+  assert.ok(await roleplayRowEvent(influence, thirdReader), "the card is hidden from the story's own prompt only");
+  assert.equal(await roleplayRowEvent(hiddenByHand, thirdReader), null);
+}
+
+// --- A long scene keeps its texts: the narration is clipped around them, each text on its own.
+{
+  const long = {
+    id: "long",
+    role: "assistant",
+    content: `${"Rain. ".repeat(400)}\n\nShe puts the phone away.`,
+    extra: {
+      roleplayDocuments: [],
+      roleplayCommandActivity: [dmActivity("Raven", "raven", "raven-dm", "late text")],
+    },
+  };
+  const event = await roleplayRowEvent(long, context("galchat"));
+  assert.ok(event, "narration is for every reader");
+  const ravenReader = {
+    ...context("galchat"),
+    reader: { chatId: "third", characterIds: new Set(["raven"]), characterNames: new Set(["Raven"]) },
+  };
+  const withText = await roleplayRowEvent(long, ravenReader);
+  assert.match(withText!.text, /late text/, "the text after a long scene still reaches the one who sent it");
+  assert.ok(withText!.text.length < 2000, "the narration around it is clipped");
+}
+
+// --- A "From <roleplay>" copy from before #10820 is the story's, not something the persona said.
+{
+  const { conversationRowEvents } = await import("../../../packages/server/src/services/conversation/chat-events.js");
+  const legacy = {
+    id: "legacy",
+    role: "user",
+    content: "The door creaks open.",
+    extra: { roleplayDmSourceChatId: "rp", roleplayDmSourceUserMessageId: "m1" },
+  };
+  const ctx = { personaName: "Ylli", characterName: () => null, memberNames: [] };
+  assert.deepEqual(await conversationRowEvents(legacy, ctx), [
+    { messageId: "legacy", speaker: null, text: "From the roleplay: The door creaks open." },
+  ]);
 }
 
 console.log("chat-events regression passed");

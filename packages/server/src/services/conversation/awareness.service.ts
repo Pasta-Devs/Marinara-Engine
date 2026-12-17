@@ -276,6 +276,8 @@ export async function buildAwarenessBlock(
       /** Times of every message in the chat, in or out of the requested window, oldest first. */
       allTimes: number[];
       daySummaries: Record<string, DaySummaryEntry>;
+      /** Rows hidden from one of the reading characters: their days' summaries would tell it what the hide keeps out. */
+      withheldRows: MessageRow[];
       rolloverHour: number;
       summaryTimeZone: string | undefined;
     }
@@ -340,6 +342,9 @@ export async function buildAwarenessBlock(
         lines,
         allTimes: rows.map((row) => new Date(row.createdAt).getTime()),
         daySummaries: normalizeDaySummaries(metadata.daySummaries),
+        withheldRows: rows.filter(
+          (row) => parseJsonRecord(row.extra).hiddenFromAI !== true && isHiddenFromReaders(row, readers),
+        ),
         rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
         // Summaries are keyed by days in the sibling chat's own timezone, which can differ from this chat's.
         summaryTimeZone: resolveConversationTimeZone(metadata) ?? timeZone,
@@ -425,6 +430,7 @@ export async function buildAwarenessBlock(
     const todayKey = formatZonedConversationDate(today, data.summaryTimeZone, data.rolloverHour);
     // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary.
     let messageKeys: { chat: string[]; server: string[] } | undefined;
+    let withheldKeys: Set<string> | undefined;
     // A server-day key that is also the chat's own key for a day it has messages on (in or out of the requested
     // window) belongs to that day, never a legacy one. Days only move forward with time, so a binary search over the
     // chat's message times finds the first message on or after that day.
@@ -460,16 +466,24 @@ export async function buildAwarenessBlock(
         messageKeys = { chat, server };
       }
       const { chat: chatKeys, server: serverKeys } = messageKeys;
+      withheldKeys ??= new Set(
+        data.withheldRows.flatMap((row) => [dayKeyOf(row, data.summaryTimeZone), dayKeyOf(row, undefined)]),
+      );
       const days = new Map<string, DaySummaryEntry>();
       const legacyKeysUsed = new Set<string>();
       for (let index = cutCount - 1; index >= 0; index--) {
         const key = chatKeys[index]!;
-        if (key === todayKey || days.has(key)) continue;
+        if (key === todayKey || days.has(key) || withheldKeys.has(key)) continue;
         let entry = data.daySummaries[key];
         if (!entry) {
           // Summaries written before the chat had a timezone are keyed by the server's own day.
           const legacyKey = serverKeys[index]!;
-          if (data.daySummaries[legacyKey] && !legacyKeysUsed.has(legacyKey) && !isOwnChatDay(legacyKey)) {
+          if (
+            data.daySummaries[legacyKey] &&
+            !legacyKeysUsed.has(legacyKey) &&
+            !isOwnChatDay(legacyKey) &&
+            !withheldKeys.has(legacyKey)
+          ) {
             entry = data.daySummaries[legacyKey];
             legacyKeysUsed.add(legacyKey);
           }

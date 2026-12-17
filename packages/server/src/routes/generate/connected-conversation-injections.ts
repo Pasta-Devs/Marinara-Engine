@@ -393,8 +393,15 @@ export function pendingPersonaTexts(rows: Array<{ role?: unknown; extra?: unknow
       storyReplies++;
       continue;
     }
-    const text = getRoleplayPersonaDm(parseJsonRecord(row.extra));
-    if (text && !answered.has(text.messageId) && !names.includes(text.characterName)) names.unshift(text.characterName);
+    const extra = parseJsonRecord(row.extra);
+    const text = getRoleplayPersonaDm(extra);
+    if (
+      text &&
+      extra.roleplayPersonaDmAnswered !== true &&
+      !answered.has(text.messageId) &&
+      !names.includes(text.characterName)
+    )
+      names.unshift(text.characterName);
   }
   return names;
 }

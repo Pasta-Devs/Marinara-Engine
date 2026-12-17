@@ -112,6 +112,7 @@ const chars = {
     sourceMessageId: "reply",
     characterId: "raven",
     characterName: "Raven",
+    participantIds: ["raven"],
   });
   assert.deepEqual(extras.get("reply")?.sentInfluences, [
     {

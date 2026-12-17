@@ -15,6 +15,7 @@ import {
   joinNamesNaturally,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
+import { stripInfluenceCommands } from "../../services/conversation/character-commands.js";
 import { parseRoleplayUserCommands } from "../../services/generation/roleplay-commands.js";
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
@@ -103,7 +104,6 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
 }
 
 /** `<influence>` tags and their older `[influence: …]` form, as the command parser reads them. */
-const SENT_INFLUENCE_TAG_RE = /<influence>[\s\S]*?<\/influence>|\[influence:[^\]]*\]/gi;
 
 /** A reply's "Passed to" card as its history line (#10961). */
 export function formatSentInfluenceLine(influence: { targetChatName?: string | null; content: string }): string {
@@ -118,6 +118,8 @@ export type RoleplayReplyReaderOptions = {
   keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
   /** Clip each embedded text to this many characters (4000 when omitted). */
   dmMaxChars?: number;
+  /** Clip the narration around the texts to this many characters in all, so a long scene never cuts off a text. */
+  narrationMaxChars?: number;
 };
 
 export function conversationPromptHistoryContent(
@@ -145,15 +147,29 @@ export function conversationPromptHistoryContent(
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);
+    // The narration's share is spent in reading order; past it, the rest of the narration goes and the texts stay.
+    let narrationLeft = reader.narrationMaxChars ?? Number.POSITIVE_INFINITY;
+    const narration = (slice: string) => {
+      if (slice.length <= narrationLeft) {
+        narrationLeft -= slice.length;
+        return slice;
+      }
+      const kept = narrationLeft > 0 ? `${slice.slice(0, narrationLeft).trimEnd()}…` : "";
+      narrationLeft = 0;
+      return kept;
+    };
     // Built from slices of the saved text, so trimming around one DM never moves the place of the next.
     const parts: string[] = [];
     let from = 0;
     for (const { offset, text } of sentDms) {
       const between = saved.slice(from, offset);
-      parts.push(from === 0 ? between.trimEnd() : between.trim(), text);
+      parts.push(narration(from === 0 ? between.trimEnd() : between.trim()), text);
       from = offset;
     }
-    const content = sentDms.length > 0 ? [...parts, saved.slice(from).trimStart()].filter(Boolean).join("\n\n") : saved;
+    const content =
+      sentDms.length > 0
+        ? [...parts, narration(saved.slice(from).trimStart())].filter(Boolean).join("\n\n")
+        : narration(saved);
     if (Array.isArray(documents))
       return [
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
@@ -184,9 +200,7 @@ export function conversationPromptHistoryContent(
     if (sent.length === 0) return text;
     // What the reply passed on is remembered as its "Passed to" card says it (#10961): the bare tag reads as if the
     // character had said it, and the outgoing HTML cleanup strips the tag itself.
-    return [text.replace(SENT_INFLUENCE_TAG_RE, "").trim(), ...sent.map(formatSentInfluenceLine)]
-      .filter(Boolean)
-      .join("\n");
+    return [stripInfluenceCommands(text).trim(), ...sent.map(formatSentInfluenceLine)].filter(Boolean).join("\n");
   }
   return typeof message.content === "string" ? message.content : "";
 }

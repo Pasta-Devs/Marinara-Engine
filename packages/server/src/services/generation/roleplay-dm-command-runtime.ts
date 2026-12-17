@@ -1,5 +1,6 @@
 import {
   formatRoleplayDmReplyText,
+  readRoleplayTextEnvelope,
   formatRoleplayPersonaDmText,
   getRoleplayDmReply,
   getRoleplayPersonaDm,
@@ -15,6 +16,7 @@ import {
 import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
+import { storyChatIdOf } from "../conversation/story-link.js";
 import { parseChatCharacterIdsForDm } from "./roleplay-dm-utils.js";
 
 type ChatRow = {
@@ -384,6 +386,8 @@ export async function sendPersonaRoleplayDm(args: {
           characterId,
           characterName: args.characterName,
           private: isPrivate,
+          // A text to everyone went to the cast the chat has now; one who joins later never got it.
+          ...(characterId === null ? { recipientIds: parseChatCharacterIdsForDm(targetChat.characterIds) } : {}),
         },
       },
     });
@@ -439,13 +443,17 @@ export async function syncPersonaDmReplyCard(
     chatId: string;
     /** The reply just saved. Only the first reply after the player's text counts, so any other id is a no-op. */
     replyMessageId: string;
-    personaName: string;
+    /** Who the player was; when omitted (a swipe picked), the name the text was sent under. */
+    personaName?: string;
     characterName: (characterId: string) => Promise<string | null>;
   },
 ): Promise<{ roleplayChatId: string } | null> {
   const rows = await chats.listMessages(args.chatId);
+  // The player's text this reply answers is the latest one before it, so regenerating an older reply still finds its own.
+  const replyAt = rows.findIndex((row) => row.id === args.replyMessageId);
+  if (replyAt < 0) return null;
   let textAt = -1;
-  for (let index = rows.length - 1; index >= 0; index--) {
+  for (let index = replyAt - 1; index >= 0; index--) {
     const origin = parseExtra(parseExtra(rows[index]!.extra).roleplayDmOrigin) as Record<string, unknown>;
     if (rows[index]!.role === "user" && origin.fromPersona === true && typeof origin.sourceChatId === "string") {
       textAt = index;
@@ -454,8 +462,11 @@ export async function syncPersonaDmReplyCard(
   }
   if (textAt < 0) return null;
   const text = rows[textAt]!;
-  // The first turn after the text: a reply, or the player talking again (then the reply never came first).
-  const next = rows.slice(textAt + 1).find((row) => row.role === "user" || row.role === "assistant");
+  // The first turn after the text: a reply, or the player talking again (then the reply never came first). A reply that
+  // held only commands (a <note>) leaves an empty anchor row, which is no answer.
+  const next = rows
+    .slice(textAt + 1)
+    .find((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
   if (!next || next.role !== "assistant" || next.id !== args.replyMessageId || typeof text.id !== "string") return null;
   const reply = stripConversationPromptTimestamps(String(next.content ?? ""))
     .trim()
@@ -467,10 +478,12 @@ export async function syncPersonaDmReplyCard(
   const roleplay = await chats.getById(roleplayChatId);
   if (roleplay?.mode !== "roleplay") return null;
   const story = await chats.listMessages(roleplayChatId);
-  const textCard = story
-    .map((row) => getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>))
-    .find((card) => card?.chatId === args.chatId && card.messageId === text.id);
-  if (!textCard) return null;
+  const textCardRow = story.find((row) => {
+    const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
+    return card?.chatId === args.chatId && card.messageId === text.id;
+  });
+  const textCard = textCardRow ? getRoleplayPersonaDm(parseExtra(textCardRow.extra) as Record<string, unknown>) : null;
+  if (!textCardRow || !textCard) return null;
   const existing = story.find((row) => {
     const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
     return card?.chatId === args.chatId && card.personaDmMessageId === text.id;
@@ -485,7 +498,9 @@ export async function syncPersonaDmReplyCard(
   const characterName = merged
     ? conversation?.name?.trim() || textCard.characterName
     : ((characterId ? await args.characterName(characterId) : null) ?? textCard.characterName);
-  const content = formatRoleplayDmReplyText(characterName, args.personaName, reply);
+  const personaName =
+    args.personaName ?? readRoleplayTextEnvelope(String(textCardRow.content ?? ""))?.from ?? "the player";
+  const content = formatRoleplayDmReplyText(characterName, personaName, reply);
   const card = {
     roleplayDmReply: {
       chatId: args.chatId,
@@ -494,7 +509,14 @@ export async function syncPersonaDmReplyCard(
       characterId,
       characterName,
       private: textCard.private,
+      ...(merged ? { participantIds: parseChatCharacterIdsForDm(conversation?.characterIds) } : {}),
     },
+  };
+  // The text is answered whether or not its card stays: deleting the card leaves the reply, and the story knows it.
+  const markAnswered = async () => {
+    if (typeof textCardRow.id === "string" && parseExtra(textCardRow.extra).roleplayPersonaDmAnswered !== true) {
+      await chats.updateMessageExtra(textCardRow.id, { roleplayPersonaDmAnswered: true });
+    }
   };
   if (existing && typeof existing.id === "string") {
     const same =
@@ -508,6 +530,7 @@ export async function syncPersonaDmReplyCard(
     await chats.updateMessageExtra(args.replyMessageId, {
       roleplayDmReplyCard: { chatId: roleplayChatId, messageId: existing.id },
     });
+    await markAnswered();
     return { roleplayChatId };
   }
   const created = await chats.createMessage({
@@ -522,6 +545,7 @@ export async function syncPersonaDmReplyCard(
       roleplayDmReplyCard: { chatId: roleplayChatId, messageId: created.id },
     });
   }
+  await markAnswered();
   return { roleplayChatId };
 }
 
@@ -550,6 +574,8 @@ export async function findPersonaDmPartners(
   deleted: Array<{ id: string; extra: unknown }>,
 ): Promise<Array<{ chatId: string; messageId: string }>> {
   const partners = new Map<string, { chatId: string; messageId: string }>();
+  // A reply whose backlink was never written still has its card in this chat's story, read once after the loop.
+  const unmarked = new Set<string>();
   for (const row of deleted) {
     const extra = parseExtra(row.extra) as Record<string, unknown>;
     const receipt = getRoleplayPersonaDm(extra);
@@ -596,6 +622,14 @@ export async function findPersonaDmPartners(
       for (const cardId of await replyCardsIn(chats, replyCard.chatId, chatId, (reply) => reply.messageId === row.id)) {
         partners.set(cardId, { chatId: replyCard.chatId, messageId: cardId });
       }
+    } else if (!receipt && origin.fromPersona !== true) {
+      unmarked.add(row.id);
+    }
+  }
+  const storyChatId = unmarked.size > 0 ? storyChatIdOf(await chats.getById(chatId)) : null;
+  if (storyChatId) {
+    for (const cardId of await replyCardsIn(chats, storyChatId, chatId, (reply) => unmarked.has(reply.messageId))) {
+      partners.set(cardId, { chatId: storyChatId, messageId: cardId });
     }
   }
   return [...partners.values()];

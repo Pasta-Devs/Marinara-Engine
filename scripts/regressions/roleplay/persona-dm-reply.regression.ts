@@ -122,6 +122,12 @@ assert.deepEqual(card.extra?.roleplayDmReply, {
 });
 assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, { chatId: "rp", messageId: card.id });
 assert.deepEqual(pendingPersonaTexts(messages.rp!), [], "an answered text is not pending");
+assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the text itself remembers it was answered");
+assert.deepEqual(
+  pendingPersonaTexts(messages.rp!.filter((row) => row !== card)),
+  [],
+  "deleting only the card doesn't make the text pending again",
+);
 
 // Nothing changed: nothing written. A regenerated reply rewrites the same card.
 assert.equal(await sync("reply"), null);
@@ -203,7 +209,11 @@ assert.equal(await roleplayRowEvent(card, twin), null, "a namesake with another 
 
 // The pending hint reaches the prompt before the last user turn, not in a room, and a regenerate reads only the story
 // up to the reply it replaces.
-const pendingStory: Row[] = [messages.rp![0]!, messages.rp![1]!, { id: "r1", role: "assistant", content: "…" }];
+const unanswered: Row = {
+  ...messages.rp![1]!,
+  extra: { roleplayPersonaDm: messages.rp![1]!.extra!.roleplayPersonaDm },
+};
+const pendingStory: Row[] = [messages.rp![0]!, unanswered, { id: "r1", role: "assistant", content: "…" }];
 const injectStore = {
   async listPendingInfluences() {
     return [];
@@ -248,5 +258,54 @@ assert.equal(
   3,
   "regenerating the second reply still sees it",
 );
+
+// A reply that held only commands leaves an empty anchor row: no answer. Regenerating an older reply updates its own
+// card, not the newest text's. A swipe picked later (no persona given) keeps the name the text was sent under.
+chatRows["mia-dm"] = { id: "mia-dm", name: "DM with Mia", mode: "conversation", characterIds: ["mia"] };
+const textOf = (id: string, message: string): Row => ({
+  id,
+  role: "user",
+  content: message,
+  extra: { roleplayDmOrigin: { sourceChatId: "rp", fromPersona: true } },
+});
+const youTexted = (id: string, messageId: string): Row => ({
+  id,
+  role: "system",
+  content: "[Text message from Ylli to Mia]\nhey\n[End of text message]",
+  extra: {
+    roleplayPersonaDm: { chatId: "mia-dm", messageId, characterId: "mia", characterName: "Mia", private: true },
+  },
+});
+messages["mia-dm"] = [
+  textOf("m-text-1", "hey"),
+  { id: "m-anchor", role: "assistant", characterId: "mia", content: "", extra: { commandOnly: true } },
+  { id: "m-reply-1", role: "assistant", characterId: "mia", content: "hi!" },
+  textOf("m-text-2", "dinner?"),
+  { id: "m-reply-2", role: "assistant", characterId: "mia", content: "sure" },
+];
+messages.rp!.push(youTexted("mia-texted-1", "m-text-1"), youTexted("mia-texted-2", "m-text-2"));
+const syncMia = (replyMessageId: string) =>
+  syncPersonaDmReplyCard(chats, {
+    chatId: "mia-dm",
+    replyMessageId,
+    characterName: async (id) => (id === "mia" ? "Mia" : null),
+  });
+const miaCard = (textId: string) =>
+  messages.rp!.find(
+    (row) => (row.extra?.roleplayDmReply as { personaDmMessageId?: string })?.personaDmMessageId === textId,
+  );
+assert.equal(await syncMia("m-anchor"), null, "a command-only anchor is no answer");
+assert.deepEqual(await syncMia("m-reply-1"), { roleplayChatId: "rp" });
+assert.deepEqual(await syncMia("m-reply-2"), { roleplayChatId: "rp" });
+messages["mia-dm"]![2]!.content = "hi! long day";
+assert.deepEqual(await syncMia("m-reply-1"), { roleplayChatId: "rp" }, "the older reply is regenerated");
+assert.match(miaCard("m-text-1")!.content, /^\[Text message from Mia to Ylli\]\nhi! long day/);
+assert.match(miaCard("m-text-2")!.content, /\nsure\n/, "the newer card is untouched");
+// A reply whose backlink write failed still takes its card when deleted: found through the chat's story link.
+Object.assign(chatRows["mia-dm"]!, { metadata: { dmOriginChatId: "rp", dmTargetCharacterId: "mia" } });
+const unmarkedReply = { ...messages["mia-dm"]![4]!, extra: {} };
+assert.deepEqual(await findPersonaDmPartners(chats, "mia-dm", [unmarkedReply]), [
+  { chatId: "rp", messageId: miaCard("m-text-2")!.id },
+]);
 
 console.log("persona-dm-reply regression passed");
