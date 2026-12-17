@@ -59,6 +59,7 @@ export * from "./types/video-generation-defaults.js";
 export * from "./types/video-generation-settings.js";
 export * from "./types/image-style-profile.js";
 export * from "./types/professor-mari-workspace.js";
+export * from "./mari-doc-sources.js";
 export * from "./types/achievement.js";
 export * from "./types/conversation-call.js";
 export * from "./types/noodle.js";

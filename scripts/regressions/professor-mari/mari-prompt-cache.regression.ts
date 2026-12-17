@@ -96,11 +96,11 @@ try {
 
   // Depth 2 (the default) puts the per-turn context above her last reply, so each turn re-sends that one exchange;
   // depth 0 (after the user's message) re-sends only the newest one.
-  for (const [runtime, depth, floor] of [
-    ["pi", 2, 0.8],
-    ["classic", 2, 0.8],
-    ["pi", 0, 0.85],
-    ["classic", 0, 0.85],
+  for (const [runtime, depth] of [
+    ["pi", 2],
+    ["classic", 2],
+    ["pi", 0],
+    ["classic", 0],
   ] as const) {
     await settings.set(MARI_RUNTIME_SETTINGS_KEY, runtime);
     await settings.set(MARI_CONTEXT_DEPTH_SETTINGS_KEY, String(depth));
@@ -122,11 +122,18 @@ try {
       turns.push(requests);
     }
     const shares: number[] = [];
+    const reusedHistory: boolean[] = [];
     for (let turn = 1; turn < turns.length; turn += 1) {
       const previous = wire(turns[turn - 1]!.at(-1)!);
       const current = wire(turns[turn]![0]!);
       const shared = sharedStart(previous, current);
       shares.push(shared / current.length);
+      // A shorter system prompt lowers the percentage even with identical history reuse.
+      // Check every byte through the last stable message before the previous turn's context.
+      const prior = turns[turn - 1]!.at(-1)!;
+      const boundary = prior.findIndex((m) => m.content.startsWith("<workspace_context>"));
+      assert.ok(boundary > 0);
+      reusedHistory.push(shared >= wire(prior.slice(0, boundary)).length - 1);
       // Inside one turn, each tool round extends the request before it.
       for (let round = 1; round < turns[turn]!.length; round += 1) {
         const before = wire(turns[turn]![round - 1]!).slice(0, -1);
@@ -150,7 +157,7 @@ try {
     );
     // The history window moves one step every ten turns; every other turn reuses all but the newest exchange.
     assert.ok(
-      late.filter((share) => share > floor).length >= 9,
+      reusedHistory.slice(-10).filter(Boolean).length >= 9,
       `${runtime} at depth ${depth}: a long chat reuses most of its prompt from the turn before`,
     );
   }

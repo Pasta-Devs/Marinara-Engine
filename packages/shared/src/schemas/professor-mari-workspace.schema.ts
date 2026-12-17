@@ -1,3 +1,4 @@
+import { MARI_PRESET_IDS } from "../types/professor-mari-workspace.js";
 import { z } from "zod";
 import { MARI_PERMISSIONS_MODES } from "../constants/mari-permissions-mode.js";
 import { MARI_RUNTIMES, MAX_MARI_CONTEXT_DEPTH } from "../constants/mari-runtime.js";
@@ -50,7 +51,8 @@ export const professorMariPromptSchema = z.object({
   // and context instead of the ones above.
   pendingMessageId: z.string().min(1).max(100).optional(),
   queuedSinceSendIds: z.array(z.string().min(1).max(100)).max(100).optional(),
-  seasonalPackId: z.string().max(40).optional(),
+  mariPresetId: z.enum(MARI_PRESET_IDS).optional(),
+  seasonalPackId: z.string().max(40).optional(), // Legacy clients send only dated pack ids.
   context: z
     .object({
       source: z.enum([
@@ -176,6 +178,7 @@ export const professorMariPromptSchema = z.object({
 export const mariWorkspacePendingCreateSchema = professorMariPromptSchema
   .pick({
     chatId: true,
+    mariPresetId: true,
     message: true,
     attachments: true,
     references: true,

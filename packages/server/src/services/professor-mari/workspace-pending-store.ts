@@ -73,7 +73,7 @@ export async function listPending(chatId: string): Promise<MariPendingMessage[]>
 export async function addPending(
   chatId: string,
   input: Pick<MariPendingMessage, "text"> &
-    Partial<Pick<MariPendingMessage, "attachments" | "references" | "context" | "steer">>,
+    Partial<Pick<MariPendingMessage, "attachments" | "references" | "context" | "steer" | "mariPresetId">>,
 ): Promise<MariPendingMessage> {
   const path = pendingFilePath(chatId);
   return serialized(chatId, async () => {
@@ -91,6 +91,7 @@ export async function addPending(
       attachments: input.attachments ?? [],
       references: input.references ?? [],
       ...(input.context ? { context: input.context } : {}),
+      ...(input.mariPresetId ? { mariPresetId: input.mariPresetId } : {}),
       ...(input.steer && canSteer(input) ? { steer: true } : {}),
     };
     await writeList(path, [...list, message]);
@@ -99,16 +100,20 @@ export async function addPending(
 }
 
 /** Whether a Send now message is waiting for her next step. Asked every step, so it reads the file only once it changes. */
-export async function hasPendingSteers(chatId: string): Promise<boolean> {
-  return (await listPendingSummaries(chatId)).some((message) => message.steer && !message.held);
+type SteerFilter = (row: Pick<MariPendingMessage, "mariPresetId" | "context">) => boolean;
+
+export async function hasPendingSteers(chatId: string, eligible?: SteerFilter): Promise<boolean> {
+  return (await listPendingSummaries(chatId)).some(
+    (message) => message.steer && !message.held && (!eligible || eligible(message)),
+  );
 }
 
 /** Takes every Send now message that is not held, oldest first: they reach her together at one step. */
-export async function takePendingSteers(chatId: string): Promise<MariPendingMessage[]> {
+export async function takePendingSteers(chatId: string, eligible?: SteerFilter): Promise<MariPendingMessage[]> {
   const path = pendingFilePath(chatId);
   return serialized(chatId, async () => {
     const list = await readList(path);
-    const steers = list.filter((message) => message.steer && !message.held);
+    const steers = list.filter((message) => message.steer && !message.held && (!eligible || eligible(message)));
     if (steers.length === 0) return [];
     await writeList(
       path,

@@ -1,3 +1,4 @@
+import { MARI_PRESET_IDS } from "../../../packages/shared/src/types/professor-mari-workspace.js";
 // Mari panel polish batch (#5741 header combine, #5742 chip scroll affordance,
 // #5743 compact mobile bookmarks, #5752 New-chat discoverability, #5753 chips
 // slot hygiene, #5754 same-frame verification without the apology round).
@@ -5,7 +6,16 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { documentationOverview } from "../../../packages/server/src/services/professor-mari/documentation-tools.js";
 import {
+  hasMariPreset,
+  mariHistoryReply,
+  mariSpeech,
+  quickMariSpeech,
+} from "../../../packages/server/src/services/professor-mari/mari-voice.js";
+import { singleSpeakerPrompt } from "../../../packages/server/src/services/professor-mari/mari-single-speaker.js";
+import {
+  buildMariSystemPrompt,
   resolveWorkspaceMutationVerification,
   type WorkspaceCommandResult,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
@@ -50,12 +60,89 @@ const workspaceAgent =
   readSource("packages/server/src/services/professor-mari/workspace-round-review.ts");
 assert.match(workspaceAgent, /include the confirmatory read in the SAME response whenever you can/u);
 assert.match(workspaceAgent, /never present it with an apology \("Oops", "my bad"\)/u);
-const seasonalFlavors = readSource("packages/server/src/services/professor-mari/workspace-agent.service.ts");
-assert.match(seasonalFlavors, /new Map<string, string>\(\[/u, "dated pack flavors use a Map");
-assert.match(seasonalFlavors, /MARI_SEASON_FLAVORS\.get\(seasonalPackId \?\? ""\)/u);
-assert.match(seasonalFlavors, /\["raccoon", MARI_RACCOON_SEASON_FLAVOR\]/u, "raccoon flavor text remains registered");
-assert.match(seasonalFlavors, /\[\s*"party",\s*`Seasonal flavor:/u);
-assert.match(seasonalFlavors, /\[\s*"hungover",\s*`Seasonal flavor:/u);
+// Speech filtering happens after claim checks and never touches code or requested excerpts.
+const spoken = "Look—two sets of tracks. Wait — There's a third.";
+assert.equal(mariSpeech(spoken), "Look, two sets of tracks. Wait. There's a third.");
+assert.equal(mariSpeech("Here &mdash; look &#8212; now."), "Here, look, now.");
+assert.equal(
+  mariSpeech("Found it — in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~"),
+  "Found it, in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~",
+);
+for (const input of [
+  spoken,
+  "Wait &mdash; What?",
+  "See here — try it.\n\n```text\nX — Y\n```",
+  "Yes.\n\n> *Source: `docs/chats/demo.md` — Demo*",
+]) {
+  for (let cut = 0; cut <= input.length; cut++) {
+    let visible = "";
+    const speech = quickMariSpeech((chunk) => {
+      visible += chunk;
+    });
+    speech.push(input.slice(0, cut));
+    speech.push(input.slice(cut));
+    speech.finish(input);
+    assert.equal(visible, mariSpeech(input));
+  }
+}
+for (const marker of ["````", "~~~~"]) {
+  const example = marker + "markdown\n```\n~~~\nA — B";
+  assert.equal(mariSpeech(example), example);
+  assert.equal(mariSpeech(example + "\n" + marker + "\nLook — here."), example + "\n" + marker + "\nLook, here.");
+}
+let exact = "";
+const echo = quickMariSpeech((text) => {
+  exact += text;
+}, "Echo alpha—beta");
+echo.push("alpha");
+echo.push("—beta");
+echo.finish("alpha—beta");
+assert.equal(exact, "alpha—beta");
+const classicVoice = buildMariSystemPrompt("catalog");
+assert.equal(buildMariSystemPrompt("catalog", "__proto__"), classicVoice, "unknown presets fall back safely");
+const identities = new Set<string>();
+for (const preset of MARI_PRESET_IDS) {
+  assert.ok(hasMariPreset(preset));
+  const identity = singleSpeakerPrompt(preset);
+  identities.add(identity);
+  assert.ok(buildMariSystemPrompt("catalog", preset).includes(identity));
+  assert.match(identity, /No em dashes in your speech/u);
+  assert.equal(mariHistoryReply("Here.", preset, { preset, path: "work" }), "Here.");
+  assert.equal(mariHistoryReply("Wait.", preset, { preset, path: "skipped" }), "Wait.");
+  assert.match(mariHistoryReply("Here.", preset, { preset: "other", path: "direct" }), /<prior_reply>/u);
+}
+assert.equal(identities.size, MARI_PRESET_IDS.length);
+assert.equal(hasMariPreset("__proto__"), false);
+const wholePage = documentationOverview({
+  path: "docs/demo.md",
+  heading: "Demo",
+  startLine: 1,
+  truncated: false,
+  content: "# Demo\nAn introduction.\n## Proofing\nOpen the drawer.\n## Preferences\nPick a size.",
+})!;
+assert.ok(wholePage.sections?.some((section) => section.heading === "Proofing"));
+const incomplete = documentationOverview({
+  path: "docs/demo.md",
+  heading: "Demo",
+  startLine: 1,
+  truncated: true,
+  content: "# Demo\nIntro\n## Proofing\nOpen",
+});
+assert.equal(incomplete?.sections, undefined);
+const overview = (content: string) =>
+  documentationOverview({ path: "docs/demo.md", heading: "Demo", startLine: 1, truncated: false, content })?.text;
+assert.equal(
+  overview("Some text. For example, a poem. The limit still applies."),
+  "Some text. The limit still applies.",
+);
+for (const important of [
+  'For example, "Hi" and "Welcome" can work.',
+  'Both exist. "A" can run only if "B" is ready.',
+  'The **Mode** setting has two options. "A" can run alongside "B".',
+  "Both exist. For example, you must save twice.",
+]) {
+  assert.equal(overview(important), important);
+}
 // app_data writes verify themselves via the store read-back (see the
 // mari-write-readback lane); the same-frame read guidance remains for the
 // write/edit/copy/move/bash mutations that have no read-back.

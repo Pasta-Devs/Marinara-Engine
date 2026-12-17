@@ -106,7 +106,7 @@ import {
 import { useChatStore } from "../../stores/chat.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { useUIStore } from "../../stores/ui.store";
+import { shownMariAppearancePack, useUIStore } from "../../stores/ui.store";
 import {
   DeleteReviewCard,
   MariHeldChangeCard,
@@ -2684,6 +2684,7 @@ export function HomeProfessorMariChat({
           {
             chatId,
             message: messageText,
+            mariPresetId: shownMariAppearancePack(useUIStore.getState()).id,
             attachments: submittedAttachments,
             references: submittedReferences.length > 0 ? submittedReferences : undefined,
             context: submittedContext ?? undefined,

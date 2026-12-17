@@ -21,7 +21,7 @@
 // The loop checks run the real classic and pi loops and the real chatCompleteWorkspace over a
 // scripted fake provider: no network, no real model.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type {
@@ -197,9 +197,7 @@ try {
 
     // pi, the default runtime, has plain assistant text and no `say`: the same rule in its words.
     const pi = piRuntimePrompt();
-    assert.match(pi, /hidden reasoning\/thinking is NEVER shown/u);
-    assert.match(pi, /Only your final turn's text is kept as your answer/u);
-    assert.match(pi, /restate that whole answer or plan in your final text/u);
+    assert.match(pi, /Only the final turn is kept/u);
   }
 
   // ── The real loops over a scripted provider ──
@@ -214,7 +212,12 @@ try {
   const chats = createChatsStorage(db);
   const settings = createAppSettingsStorage(db);
   writeFileSync(join(workspaceDir, "hello.txt"), "hi\n");
+  writeFileSync(
+    join(workspaceDir, "README.md"),
+    '# Messages\n\nA swipe is another reply. A character saying "Hi" could instead say "Welcome". The earlier reply stays available.\n\n## Setup\n\nStep detail.',
+  );
 
+  let scenario = "";
   let script: Array<ChatCompletionResult | Error> = [];
   let requests: Array<{ messages: ChatMessage[]; options: ChatOptions }> = [];
   // Sits under the real chatCompleteWorkspace, so its limit retry and learned limits run too.
@@ -222,7 +225,7 @@ try {
     chatComplete: async (messages: ChatMessage[], options: ChatOptions) => {
       requests.push({ messages: structuredClone(messages), options: { ...options } });
       const next = script.shift();
-      if (!next) throw new Error("The scripted provider ran out of replies.");
+      if (!next) throw new Error(`The scripted provider ran out of replies on call ${requests.length} of ${scenario}.`);
       if (next instanceof Error) throw next;
       return next;
     },
@@ -255,19 +258,76 @@ try {
     }),
     chatCompleteWorkspace: (_provider: unknown, ...rest: unknown[]) => realChatComplete(fakeProvider, ...rest),
   });
-  const run = async (runtime: "classic" | "pi", steps: Array<ChatCompletionResult | Error>) => {
+  const run = async (
+    runtime: "classic" | "pi",
+    steps: Array<ChatCompletionResult | Error>,
+    mariPresetId?: string,
+    text = "Do the thing.",
+    expectedReply?: string,
+    expectedSources?: { footer: string; entries: { path: string; heading: string }[] },
+    expectedVoice?: { path: string; reason?: string },
+    context?: { source: "command-center"; capability: "explain"; query?: string },
+    prior = false,
+  ) => {
     await settings.set(MARI_RUNTIME_SETTINGS_KEY, runtime);
+    scenario = [runtime, mariPresetId, text, expectedReply?.slice(0, 20)].join(" ");
     script = [...steps];
     requests = [];
     const chat = await chats.create({ name: `${runtime} loop`, mode: "conversation", characterIds: [] });
-    await service.prompt({ chatId: chat.id, text: "Do the thing.", onEvent: () => {} });
+    if (prior) {
+      await chats.createMessage({
+        chatId: chat.id,
+        role: "user",
+        characterId: null,
+        content: "I am looking for my chats.",
+      });
+      await chats.createMessage({
+        chatId: chat.id,
+        role: "assistant",
+        characterId: null,
+        content: "In Room 19?",
+        extra: { mariVoiceDecision: { preset: mariPresetId === "office" ? "golden" : "office", path: "direct" } },
+      });
+    }
+    const visible: string[] = [];
+    await service.prompt({
+      context,
+      chatId: chat.id,
+      text,
+      mariPresetId,
+      onEvent: (event) => {
+        if (event.type === "token") visible.push(event.data);
+      },
+    });
+    assert.equal(
+      await service.canSteerNow(chat.id, undefined, mariPresetId === "office" ? "safari" : "office"),
+      true,
+      "a finished run has released its preset",
+    );
     assert.equal(script.length, 0, `${runtime}: every scripted reply was requested`);
+    if (expectedReply !== undefined) {
+      const messages = await chats.listMessages(chat.id);
+      const lastReply = messages.filter((message) => message.role === "assistant").at(-1);
+      assert.equal(lastReply?.content, expectedReply, `${runtime} preserves the model's prose and the guide reference`);
+      const extra = typeof lastReply.extra === "string" ? JSON.parse(lastReply.extra) : lastReply.extra;
+      if (expectedSources) assert.deepEqual(extra.mariDocSources, expectedSources);
+      assert.equal(extra.mariDelivery.dialogueCalls, 0);
+      assert.equal(extra.mariDelivery.workerCalls, requests.length);
+      if (expectedVoice) assert.deepEqual(extra.mariVoiceDecision, { preset: mariPresetId, ...expectedVoice });
+      if (expectedVoice) {
+        assert.equal(visible.join(""), expectedReply, `${runtime} streams the same speech it saves`);
+      }
+    }
     return requests;
   };
   const lastUser = (request: { messages: ChatMessage[] } | undefined) =>
     request?.messages.filter((message) => message.role === "user").at(-1)?.content ?? "";
   const read = { name: "read", arguments: { path: "hello.txt" } };
-  const frame = (say: string, commands: Array<typeof read> = [], stop = commands.length === 0) =>
+  const frame = (
+    say: string,
+    commands: Array<{ name: string; arguments: Record<string, unknown> }> = [],
+    stop = commands.length === 0,
+  ) =>
     ({ content: JSON.stringify({ say, commands, stop }), toolCalls: [], finishReason: "stop" }) as ChatCompletionResult;
   const reply = (content: string, calls: Array<{ id: string; name: string; args: Record<string, unknown> }> = []) =>
     ({
@@ -280,6 +340,22 @@ try {
       finishReason: calls.length > 0 ? "tool_calls" : "stop",
     }) as ChatCompletionResult;
   const classicRequests: Array<{ messages: ChatMessage[] }> = [];
+
+  for (const runtime of ["pi", "classic"] as const) {
+    const lookup = { name: "docs_read", arguments: { path: "README.md" } };
+    const command =
+      runtime === "pi"
+        ? reply("", [{ id: "read-guide", name: lookup.name, args: lookup.arguments }])
+        : frame("", [lookup]);
+    const answer = "Es otra respuesta al mismo mensaje.";
+    const seen = await run(runtime, [command, runtime === "pi" ? reply(answer) : frame(answer)]);
+    assert.equal(seen.length, 2);
+    const context = seen[1]!.messages.map((message) => message.content).join("\n");
+    assert.match(context, /A swipe is another reply/u);
+    assert.match(context, /earlier reply stays available/u);
+    assert.match(context, /Step detail/u);
+    assert.match(context, /Welcome/u);
+  }
 
   // Classic: a frame with words but neither commands nor stop is never shown, so the coaching says so.
   {
@@ -483,6 +559,125 @@ try {
     assert.equal(requests.length, 1);
   }
 
+  // Restore the production prompt builder for the provider-boundary checks. Force the bundled catalog.
+  const { singleSpeakerPrompt } =
+    await import("../../../packages/server/src/services/professor-mari/mari-single-speaker.js");
+  const { MARI_PRESET_IDS } = await import("../../../packages/shared/src/types/professor-mari-workspace.js");
+  Reflect.deleteProperty(service, "buildPromptMessages");
+  const fetchBefore = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => {
+      throw new Error("Offline regression");
+    };
+    for (const runtime of ["pi", "classic"] as const) {
+      const command = (name: string, args: Record<string, unknown>) =>
+        runtime === "pi" ? reply("", [{ id: name, name, args }]) : frame("", [{ name, arguments: args }]);
+      const final = (answer: string) => (runtime === "pi" ? reply(answer) : frame(answer));
+      const inspect = command("read", { path: "hello.txt" });
+      const footer = "Chat list · `docs/chats/managing-chats.md`";
+      const source = { footer, entries: [{ path: "chats/managing-chats.md", heading: "Chat list" }] };
+      mkdirSync(join(workspaceDir, "docs", "chats"), { recursive: true });
+      writeFileSync(
+        join(workspaceDir, "docs", "chats", "managing-chats.md"),
+        "# Chat list\nYour chats appear in the sidebar.",
+      );
+      const readDoc = command("docs_read", { path: "docs/chats/managing-chats.md" });
+      const flags = { source: "command-center", capability: "explain" } as const;
+      for (const preset of MARI_PRESET_IDS) {
+        const identity = singleSpeakerPrompt(preset);
+        const literal = "alpha—beta";
+        const direct = await run(runtime, [final(literal)], preset, "Repeat exactly: " + literal, literal, undefined, {
+          path: "direct",
+        });
+        assert.equal(direct.length, 1);
+        const answer = "Look in the sidebar.";
+        const help = await run(
+          runtime,
+          [readDoc, final(answer)],
+          preset,
+          "Where are my chats?",
+          answer + "\n\n" + footer,
+          source,
+          { path: "help" },
+        );
+        // A write followed by a successful read-back must leave the next call tool-capable.
+        const filename = runtime + "-" + preset + ".txt";
+        const work = await run(
+          runtime,
+          [
+            command("write", { path: filename, content: "A line.", reason: "fixture" }),
+            command("read", { path: filename }),
+            inspect,
+            final("I wrote the line and checked both files."),
+          ],
+          preset,
+          "Create " + filename + " with A line. Verify it and then check hello.txt.",
+          "I wrote the line and checked both files.",
+          undefined,
+          { path: "work" },
+        );
+        assert.equal(readFileSync(join(workspaceDir, filename), "utf8"), "A line.");
+        assert.ok(work[3]!.messages.some((m) => m.content.includes("hello.txt")));
+        for (const request of [...direct, ...help, ...work]) {
+          assert.ok(
+            request.messages.some((m) => m.role === "system" && m.content.includes(identity)),
+            runtime + " keeps " + preset + " through every call",
+          );
+          assert.ok(
+            request.messages.some((m) =>
+              m.content.includes(runtime === "pi" ? "<workspace_tools>" : "<workspace_command_protocol>"),
+            ),
+          );
+        }
+      }
+      // Two hits under one heading must both reach the speaker, including the qualification.
+      writeFileSync(
+        join(workspaceDir, "docs", "checks.md"),
+        "# Retries\nRetry a dropped request.\nNever retry an applied edit.",
+      );
+      const matches = await run(
+        runtime,
+        [
+          command("grep", { path: "docs/checks.md", pattern: "retry", ignoreCase: true, literal: true }),
+          final("Check the outcome first."),
+        ],
+        "office",
+        "Inspect the retry rule.",
+      );
+      const evidence = matches[1]!.messages.map((m) => m.content).join("\n");
+      assert.match(evidence, /Retry a dropped request/);
+      assert.match(evidence, /Never retry an applied edit/);
+      const mixed = await run(
+        runtime,
+        [readDoc, final("Your chats appear in the sidebar.")],
+        "office",
+        "What about that?",
+        "Your chats appear in the sidebar.\n\n" + footer,
+        source,
+        { path: "help" },
+        { ...flags, query: "Chat list" },
+        true,
+      );
+      assert.ok(mixed[1]!.messages.some((m) => m.content.includes("Room 19")));
+      assert.ok(mixed[1]!.messages.some((m) => m.content.includes("ask_mari_context")));
+      const material = '> "Any minute now — probably."';
+      await run(runtime, [final(material)], "office", "Quote it.", material);
+      const permission = "Want me to apply this to a character?";
+      await run(runtime, [final(permission)], "dottore", "What makes a good character?", permission);
+      const approval = "Should I edit the file?";
+      const asked = await run(runtime, [inspect, final(approval)], "basic", "Check my file.", approval);
+      assert.equal(asked.length, 2, "a question alone cannot trigger another model call");
+      await run(
+        runtime,
+        [command("read", { path: "missing.txt" }), inspect, final("- Missing file.")],
+        "party",
+        "Read both files.",
+        "- Missing file.",
+      );
+    }
+  } finally {
+    globalThis.fetch = fetchBefore;
+  }
   console.log("professor-mari agent-loop resilience regressions passed");
 } finally {
   await closeDB();

@@ -221,8 +221,7 @@ export function useMariWorkspaceRun({
             existingUserMessageId,
             pendingMessageId: queue?.pendingMessageId,
             queuedSinceSendIds: queue?.queuedSinceSendIds,
-            // Flavors her voice only while the dated pack is the one on screen.
-            seasonalPackId: shownPack.season ? shownPack.id : undefined,
+            mariPresetId: shownPack.id,
           },
           controller.signal,
           // Backgrounding leaves the socket half-open; detach on resume. The

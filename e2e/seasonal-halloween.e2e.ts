@@ -42,7 +42,7 @@ test("the Halloween preview greets, keeps or turns off the theme, and saves noth
   await expect(bat).toHaveCSS("pointer-events", "none");
   expect(await seasonalRecords(page)).toMatchObject({ greeted: {}, off: {} });
 
-  // Nothing was saved, so the preview greets again; "Turn off seasonal themes" takes the costume off at once.
+  // Nothing was saved, so the preview greets again; "Turn off seasonal themes" removes the decorations at once.
   await page.reload();
   await expect(greeting).toBeVisible();
   await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();

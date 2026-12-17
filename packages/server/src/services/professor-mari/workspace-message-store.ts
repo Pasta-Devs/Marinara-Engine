@@ -2,7 +2,13 @@
 // message with its extra (timeline, deferral marker, continuity, usage). Runtime-agnostic, so any
 // runtime that drives her stores an identical record.
 import type { LLMUsage } from "../llm/base-provider.js";
-import { MARI_AUTHORIZATION_ACCEPT_CHIP, mergeMariActionResults, PROFESSOR_MARI_ID } from "@marinara-engine/shared";
+import type { MariVoiceDecision } from "./mari-work-result.js";
+import {
+  MARI_AUTHORIZATION_ACCEPT_CHIP,
+  mariDocSources,
+  mergeMariActionResults,
+  PROFESSOR_MARI_ID,
+} from "@marinara-engine/shared";
 import type {
   MariComposerReference,
   MariHeldChange,
@@ -59,6 +65,15 @@ export function createAssistantMessage(chatStorage: ChatStorage, chatId: string,
 }
 
 export type AssistantRunRecord = {
+  voiceDecision?: MariVoiceDecision;
+  delivery?: {
+    runtime: string | null;
+    scope?: string;
+    workerCalls: number;
+    dialogueCalls: number;
+    rejectedReplies: number;
+    factualRepairs: number;
+  };
   context: ProfessorMariAskContext | undefined;
   promptText: string;
   /** The saved (trimmed) visible answer. */
@@ -100,6 +115,10 @@ function describeQuestion(question: MariQuestion) {
 
 export function buildAssistantMessageExtra(run: AssistantRunRecord): Record<string, unknown> {
   const extraUpdate: Record<string, unknown> = {};
+  if (run.delivery) extraUpdate.mariDelivery = run.delivery;
+  if (run.voiceDecision) extraUpdate.mariVoiceDecision = run.voiceDecision;
+  const sources = mariDocSources(run.assistantText);
+  if (sources) extraUpdate.mariDocSources = sources;
   if (run.endedWithDeferral) extraUpdate.mariDeferredMutations = true;
   if (run.endedWithDeferral && run.heldChanges.length > 0) extraUpdate.mariHeldChanges = run.heldChanges;
   if (run.endedWithDeferral && run.heldCalls.length > 0) extraUpdate.mariHeldCalls = run.heldCalls;

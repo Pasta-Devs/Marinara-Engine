@@ -9,7 +9,7 @@ import { QuickEditConflictError } from "../services/professor-mari/quick-edit-pr
 import { classifyQuickAnswerError } from "../services/professor-mari/quick-answer-error.js";
 import { MIN_GROUNDING_SCORE, searchCanonicalDocumentation } from "../services/professor-mari/documentation-tools.js";
 import { getMonorepoRoot } from "../config/runtime-config.js";
-import { isCapabilityAllowedFrom, type ProfessorMariQuickPromptEvent } from "@marinara-engine/shared";
+import { MARI_PRESET_IDS, isCapabilityAllowedFrom, type ProfessorMariQuickPromptEvent } from "@marinara-engine/shared";
 
 const quickContextSchema = z
   .object({
@@ -61,6 +61,7 @@ export const professorMariQuickPromptSchema = z
     debugMode: z.boolean().optional().default(false),
     unasked: z.boolean().optional().default(false),
     resourceLabel: z.string().trim().max(200).optional(),
+    mariPresetId: z.enum(MARI_PRESET_IDS).optional(),
   })
   .strict();
 

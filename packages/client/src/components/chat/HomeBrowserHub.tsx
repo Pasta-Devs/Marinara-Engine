@@ -61,6 +61,7 @@ import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { useSeasonalTheme } from "../../hooks/use-seasonal-theme";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading } from "../../lib/mari-work-animations";
 import { MariHold } from "./mari/MariHold";
@@ -902,6 +903,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     poses: mariPoses,
     portraits: mariPortraits,
   } = useMariAppearancePack();
+  const { themeId } = useSeasonalTheme();
+  const guideHoliday = mariPackSeason === themeId ? mariPackSeason : undefined;
   const { t, i18n } = useTranslation();
   const connectionsQuery = useConnections();
   // Hidden while loading, so a returning user never sees it flash.
@@ -2691,50 +2694,63 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <section
                         className="mari-chrome-accent-frame mari-chrome-accent-panel mari-accent-animated mari-home-professor-widget relative grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)] gap-x-[min(0.75rem,12px)] rounded-2xl border p-(--mari-home-professor-pad) [--mari-home-professor-pad:0.75rem] sm:[--mari-home-professor-pad:clamp(0.85rem,1vw,1.2rem)]"
                         data-component="HomeBrowserHub.ProfessorWidget"
+                        data-guide-holiday={guideHoliday}
                       >
-                        {/* The card does not clip, so Mari can stand in its bottom padding (#7032). The text column
-                            clips instead, reaching into the card's vertical padding so a large UI font is cut at
-                            the card's padding edge, as before, rather than further in. */}
+                        {/* Keep the sprite at the card edge. Only the description scrolls when space is tight. */}
                         <div
-                          className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start justify-center overflow-y-clip py-(--mari-home-professor-pad)"
+                          className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start"
                           data-home-professor-content
                         >
-                          <p className="mari-chrome-accent-icon mari-accent-animated text-[0.625rem] font-extrabold uppercase tracking-[0.16em]">
+                          <p className="mari-chrome-accent-icon mari-accent-animated max-w-full shrink-0 truncate text-[0.625rem] font-extrabold uppercase tracking-[0.16em]">
                             {t("home.professorMari.eyebrow")}
                           </p>
-                          <h2 className="mt-0.5 text-sm font-bold text-[var(--foreground)] sm:text-base">
+                          <h2 className="mt-0.5 max-w-full shrink-0 truncate text-sm font-bold text-[var(--foreground)] sm:text-base">
                             {t("home.shortcuts.professorMari")}
                           </h2>
                           <p
-                            className="mt-1 line-clamp-6 min-w-0 text-[clamp(0.56rem,2.4cqw,0.75rem)] leading-[1.3] text-[var(--muted-foreground)] sm:mt-1.5 sm:line-clamp-7"
+                            className="mt-1 mb-1.5 min-h-0 min-w-0 overflow-y-auto text-[clamp(0.56rem,2.4cqw,0.75rem)] leading-[1.3] text-[var(--muted-foreground)] sm:mt-1.5"
                             data-home-professor-description
                           >
-                            {mariPackSeason
-                              ? t(`home.professorMari.${mariPackId}.widgetDescription`, {
-                                  mod: formatShortcutKey("Mod"),
-                                })
-                              : t("home.professorMari.widgetDescription", { mod: formatShortcutKey("Mod") })}
+                            {t(
+                              [
+                                `home.professorMari.${mariPackId}.widgetDescription`,
+                                "home.professorMari.widgetDescription",
+                              ],
+                              {
+                                mod: formatShortcutKey("Mod"),
+                              },
+                            )}
                           </p>
                           <button
                             type="button"
                             onClick={openProfessor}
-                            className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-8 max-w-full px-2 text-center text-[clamp(0.56rem,2.2cqw,0.75rem)] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
+                            className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-auto h-8 max-w-full px-2 text-center text-[clamp(0.56rem,2.2cqw,0.75rem)] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
                             data-home-professor-action
                           >
-                            <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />{" "}
-                            {t("home.professorMari.ask")}
+                            <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />
+                            <span>{t("home.professorMari.ask")}</span>
                           </button>
-                          {mariPackSeason ? (
+                          {guideHoliday && (
                             <p className="mari-home-professor-greeting">
-                              {t(`home.professorMari.${mariPackId}.greeting`)}
+                              {(i18n.resolvedLanguage ?? i18n.language).startsWith("en") ? (
+                                <img
+                                  src={`/seasonal/${guideHoliday}/guide-greeting.webp`}
+                                  alt={t(`home.professorMari.${mariPackId}.greeting`)}
+                                />
+                              ) : (
+                                t(`home.professorMari.${mariPackId}.greeting`)
+                              )}
                             </p>
-                          ) : null}
+                          )}
                         </div>
-                        {/* The navigator's idle portrait with its blink on top, scaled to 192 px tall
-                            and standing on the card's bottom border. */}
+                        {guideHoliday && (
+                          <div className="mari-guide-decor" aria-hidden="true">
+                            <img src={`/seasonal/${guideHoliday}/guide-decor.webp`} alt="" />
+                          </div>
+                        )}
                         <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                           <div
-                            className="group/home-mari relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
+                            className="relative z-[1] -mb-(--mari-home-professor-pad) self-end"
                             data-home-professor-art
                             aria-hidden="true"
                           >
@@ -2746,7 +2762,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               alt=""
                               data-part="sprite"
                               draggable={false}
-                              className="block h-[192px] w-[128px] max-w-none select-none"
+                              className="mari-home-professor-idle"
                             />
                             <img
                               src={mariPortraits.blink}
@@ -2755,7 +2771,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               height={192}
                               alt=""
                               draggable={false}
-                              className="mari-home-professor-blink absolute inset-0 block h-[192px] w-[128px] max-w-none select-none"
+                              className="mari-home-professor-blink"
                             />
                             {/* Hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
                             <img
@@ -2765,7 +2781,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               height={192}
                               alt=""
                               draggable={false}
-                              className="absolute inset-0 block h-[192px] w-[128px] max-w-none select-none opacity-0 [@media(hover:hover)]:group-hover/home-mari:opacity-100"
+                              className="mari-home-professor-hover"
                             />
                           </div>
                         </MariHold>

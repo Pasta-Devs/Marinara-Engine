@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
+  documentationOverview,
   formatDocumentationRead,
   formatDocumentationSearch,
   queryTerms,
@@ -139,6 +140,20 @@ try {
   assert.match(section.content, /packaged launcher/u);
   assert.doesNotMatch(section.content, /Store keys/u);
   assert.match(formatDocumentationRead(section), /Source: docs\/connections\/proxy\.md/u);
+
+  assert.equal(documentationOverview(section)?.introduction, undefined);
+  await writeFile(
+    join(workspaceRoot, "docs", "connections", "sessions.md"),
+    "# Sessions\n\nA session remembers the active user.\n\n## Expire\n\nEnd it from the menu.\n\n## Other\n\nSeparate section.",
+  );
+  const sub = await readCanonicalDocumentation(workspaceRoot, "docs/connections/sessions.md", "Expire");
+  assert.doesNotMatch(formatDocumentationRead(sub), /active user|Separate section/u);
+  assert.deepEqual(documentationOverview(sub)?.introduction, {
+    heading: "Sessions",
+    text: "A session remembers the active user.",
+  });
+  const whole = await readCanonicalDocumentation(workspaceRoot, "docs/connections/sessions.md");
+  assert.equal(documentationOverview(whole)?.introduction, undefined);
 
   const readmeResults = await searchCanonicalDocumentation(workspaceRoot, "install engine", 3);
   assert.equal(readmeResults.results[0]?.path, "README.md");

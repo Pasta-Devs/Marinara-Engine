@@ -180,7 +180,10 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         attachments: input.attachments,
         references: input.references,
         context: input.context,
-        steer: input.steer && (await getProfessorMariWorkspaceService(app).canSteerNow(input.chatId, input.context)),
+        mariPresetId: input.mariPresetId,
+        steer:
+          input.steer &&
+          (await getProfessorMariWorkspaceService(app).canSteerNow(input.chatId, input.context, input.mariPresetId)),
       });
     } catch (err) {
       return sendPendingError(reply, err);
@@ -195,7 +198,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
       const row = (await listPendingSummaries(req.params.chatId)).find((message) => message.id === req.params.id);
       const promoted =
         !!row &&
-        (await getProfessorMariWorkspaceService(app).canSteerNow(req.params.chatId, row.context)) &&
+        (await getProfessorMariWorkspaceService(app).canSteerNow(req.params.chatId, row.context, row.mariPresetId)) &&
         (await promotePendingToSteer(req.params.chatId, req.params.id));
       if (!promoted) return reply.status(409).send({ error: "That message can't go now. Send it from the queue." });
       return { pending: await listPendingSummaries(req.params.chatId) };
@@ -415,7 +418,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     try {
       send({ type: "metadata", data: { phase: "starting" } });
       const runPrompt = (
-        message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context">,
+        message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context" | "mariPresetId">,
         existingUserMessageId?: string,
         onUserMessageSaved?: () => void,
       ) =>
@@ -428,7 +431,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           references: message.references,
           existingUserMessageId,
           context: message.context,
-          seasonalPackId: body.seasonalPackId,
+          mariPresetId: message.mariPresetId ?? body.mariPresetId ?? body.seasonalPackId,
           onUserMessageSaved,
           onEvent: send,
         });

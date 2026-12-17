@@ -43,7 +43,7 @@ import { useAgentConfigs } from "../../../hooks/use-agents";
 import { ResultTypeIcon } from "../../command-center/ResultTypeIcon";
 import { chatResultType, resourceResultType } from "../../../lib/command-icons";
 import { MacroTextarea } from "../../ui/MacroTextarea";
-import { MariList, MariNote, MariRow } from "../mari-primitives";
+import { MariList, MariRow } from "../mari-primitives";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatReferenceToken } from "../../../lib/composer-triggers";
 import { getProfessorMariAttachments, formatMariMessageTime, toMessageExtra } from "./mari-chat-helpers";
@@ -62,6 +62,7 @@ import {
   MariReasoningPanel,
 } from "./MariReplyContent";
 import { MariWorkTimeline, MariResourceSubject, MariAnswer } from "./MariWorkTimeline";
+import { MariAnswerMarkdown } from "./MariDocSources";
 
 /**
  * The quick answer her question came from, under the user's question: "From Search · Quick answer",
@@ -390,7 +391,6 @@ export function MariWorkTimelineOutcome({
   onRegenerate,
   onDelete,
   reviews,
-  nothingChanged = false,
 }: {
   content: string;
   actionResults: MariWorkspaceActionResult[];
@@ -400,10 +400,7 @@ export function MariWorkTimelineOutcome({
   onRegenerate?: () => void;
   onDelete?: () => void;
   reviews?: MariTurnReviews;
-  /** #8711: a claim check flagged her words in a run that tried no change (`mariNothingChanged`). */
-  nothingChanged?: boolean;
 }) {
-  const { t: localizeUi } = useUiTranslation();
   // No reference cards here - the names in her answer are the links; cards are for what changed
   // and what needs you.
   // One row per record. A review of the same record that the receipt does not cover shows it instead.
@@ -423,12 +420,6 @@ export function MariWorkTimelineOutcome({
     result.summary;
   return (
     <div className="mari-run-outcome">
-      {/* #8711: her words stay as she wrote them; this says that nothing was changed or held. */}
-      {nothingChanged ? (
-        <MariNote tone="accent" role="status">
-          {localizeUi("mari.reply.nothingChanged")}
-        </MariNote>
-      ) : null}
       <MariOutcomeGroup
         changed={reviews?.changed ?? []}
         needsOk={reviews?.needsOk ?? []}
@@ -527,7 +518,8 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(content);
   const messageTime = formatMariMessageTime(message.createdAt);
-  const references = toMessageExtra(message)?.references;
+  const extra = toMessageExtra(message);
+  const references = extra?.references;
   const referenceTokens = useMemo(
     () => (references ?? []).map((reference) => formatReferenceToken(reference.label)),
     [references],
@@ -649,6 +641,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             lorebook={lorebookSubject}
             active={false}
             restStory={restStory}
+            presetId={extra?.mariVoiceDecision?.preset}
             pullTarget={pullTarget}
             goal={goal}
             runFailed={Boolean(getMessageRunError(message, { includeDismissed: true }))}
@@ -659,6 +652,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             characterPreviews={characterPreviews}
             lorebookPreviews={lorebookPreviews}
             actionResults={actionResults}
+            docSources={toMessageExtra(message)?.mariDocSources}
             onOpenResource={onOpenResource}
             held={typeof message.extra === "object" && message.extra?.mariDeferredMutations === true}
           >
@@ -671,7 +665,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
               onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
               onDelete={onDelete ? () => onDelete(message.id) : undefined}
               reviews={reviews}
-              nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
             />
           </MariWorkTimeline>
         </div>
@@ -684,12 +677,13 @@ export const CompactMariMessage = memo(function CompactMariMessage({
       <TranscriptRow layout="document" className="group" marker={null}>
         <MariResourceSubject character={characterSubject} lorebook={lorebookSubject} className="mb-2" />
         {goal}
-        <MariAnswer restStory={restStory} pullTarget={pullTarget}>
+        <MariAnswer restStory={restStory} presetId={extra?.mariVoiceDecision?.preset} pullTarget={pullTarget}>
           {toMessageExtra(message)?.mariCheckpointFiller === true ? (
             <p className="mari-reply-filler">{content}</p>
           ) : (
-            <CompactMarkdown
+            <MariAnswerMarkdown
               content={splitMariAnswerWhy(stripProfessorMariSpeakerPrefix(content)).answer}
+              savedSources={toMessageExtra(message)?.mariDocSources}
               links={buildMariReplyLinks(content, [], actionResults, characterPreviews, lorebookPreviews)}
               onOpenLink={onOpenResource}
             />
@@ -703,7 +697,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
             onDelete={onDelete ? () => onDelete(message.id) : undefined}
             reviews={reviews}
-            nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
           />
         </MariAnswer>
       </TranscriptRow>

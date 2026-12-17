@@ -212,7 +212,7 @@ try {
       },
     });
     let latestChatId = "";
-    const scenario = async (label: string, steps: Step[]) => {
+    const scenario = async (label: string, steps: Step[], mariPresetId?: string) => {
       const chat = await chats.create({ name: `${runtime} ${label}`, mode: "conversation", characterIds: [] });
       latestChatId = chat.id;
       script = steps;
@@ -220,6 +220,7 @@ try {
       const events: Array<{ type: string; data?: unknown }> = [];
       const outcome = await service.prompt({
         chatId: chat.id,
+        mariPresetId,
         text: "Do the thing.",
         onEvent: (event) => events.push(event),
       });
@@ -236,6 +237,27 @@ try {
     };
     const asked = (messages: ChatMessage[] | undefined, text: string) => JSON.stringify(messages ?? []).includes(text);
     const shape = (rows: Array<{ role: string; content: string }>) => rows.map((row) => `${row.role}: ${row.content}`);
+
+    // A promotion admitted on a prior run can finish writing after a different speaker starts.
+    const changedVoice = await scenario(
+      "preset changed",
+      [
+        {
+          say: "Still here.",
+          onCall: async () => {
+            const row = await store.addPending(latestChatId, { text: "For Office", mariPresetId: "office" });
+            await store.promotePendingToSteer(latestChatId, row.id);
+            await store.addPending(latestChatId, { text: "For Golden", mariPresetId: "golden", steer: true });
+          },
+        },
+        { say: "Got it." },
+      ],
+      "golden",
+    );
+    assert.ok(asked(requests[1], "For Golden"));
+    assert.ok(!asked(requests[1], "For Office"));
+    assert.equal((await store.takeNextPending(changedVoice.chatId))?.mariPresetId, "office");
+    assert.equal(await service.canSteerNow(changedVoice.chatId, undefined, "office"), true);
 
     // Mid-work: her words and steps are saved, your message follows, and the same run carries on with a new reply.
     const midWork = await scenario("mid work", [
@@ -353,7 +375,15 @@ try {
     // The prompt is built once, so a message about another subject waits for a run that reads it.
     const characterA = { source: "character-editor", capability: "explain", resource: { kind: "character", id: "a" } };
     const onSubject = { chatId: "subject-chat" };
-    Object.assign(service, { activeSteerRun: { chatId: onSubject.chatId, mode: "auto", context: characterA } });
+    Object.assign(service, {
+      activeSteerRun: { chatId: onSubject.chatId, mode: "auto", context: characterA, mariPresetId: "office" },
+    });
+    assert.equal(await service.canSteerNow(onSubject.chatId, undefined, "office"), true);
+    assert.equal(
+      await service.canSteerNow(onSubject.chatId, undefined, "raccoon"),
+      false,
+      "another voice needs a fresh turn",
+    );
     const askAbout = (id: string) =>
       service.canSteerNow(onSubject.chatId, {
         ...characterA,

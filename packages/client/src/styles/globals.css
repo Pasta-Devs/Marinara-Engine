@@ -4636,10 +4636,6 @@ body {
     --mari-home-professor-pad: 0.65rem;
   }
 
-  .mari-home-professor-widget [data-home-professor-description] {
-    -webkit-line-clamp: 5;
-  }
-
   .mari-home-professor-widget [data-home-professor-action] svg {
     display: none;
   }
@@ -4673,37 +4669,165 @@ body {
   }
 }
 
-/* The dated costume pack's greeting under "Ask Professor Mari": hand-lettered, slightly crooked, dripping. */
-.mari-home-professor-greeting {
-  margin: 0.4rem 0 0 0.75rem;
-  transform: rotate(-2deg);
-  color: var(--marinara-chat-chrome-button-text-active);
-  font-family: "Chalkduster", "Papyrus", "Comic Sans MS", cursive;
-  font-size: clamp(0.62rem, 2.4cqw, 0.85rem);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-shadow:
-    0 1px 0 color-mix(in oklab, currentColor 70%, transparent),
-    0 3px 2px color-mix(in oklab, currentColor 35%, transparent);
+/* Keep the entire pose visible when a widget is resized, including the crouched Raccoon. */
+.mari-home-professor-widget {
+  container-type: size;
 }
 
-/* Slice 85: the Home Mari widget blinks on a 5.6 s loop. The blink frame sits on top of the idle frame. */
+[data-home-professor-art] {
+  width: min(9.25rem, 32cqw, 67cqh, 148px);
+  aspect-ratio: 2 / 3;
+}
+
+[data-home-professor-art] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  image-rendering: pixelated;
+}
+
+/* Hover and blink can have different silhouettes. Only one frame may be visible. */
+.mari-home-professor-hover,
 .mari-home-professor-blink {
   opacity: 0;
+}
+
+.mari-home-professor-idle,
+.mari-home-professor-blink {
   animation: mari-home-professor-blink 5.6s steps(1, end) infinite;
+}
+
+.mari-home-professor-idle {
+  --rest: 1;
+  --blink: 0;
 }
 
 @keyframes mari-home-professor-blink {
   0%,
-  72%,
   76%,
   100% {
-    opacity: 0;
+    opacity: var(--rest, 0);
   }
-  73%,
-  75% {
+  73% {
+    opacity: var(--blink, 1);
+  }
+}
+
+@media (hover: hover) {
+  [data-home-professor-art]:hover .mari-home-professor-hover {
     opacity: 1;
+  }
+
+  [data-home-professor-art]:hover img:not(.mari-home-professor-hover) {
+    visibility: hidden;
+  }
+}
+
+.mari-guide-decor {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mari-guide-decor img {
+  width: 100%;
+  height: 100%;
+  /* Keep the lights and floor visible, fading out behind the copy. */
+  mask-image:
+    linear-gradient(black 9%, transparent 24% 79%, black 96%), linear-gradient(to right, transparent 65%, black 75%);
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor img {
+  object-fit: cover;
+  object-position: right top;
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor {
+  background: radial-gradient(
+    ellipse at 80% 27%,
+    color-mix(in srgb, var(--rgb-violet) 46%, transparent),
+    transparent 48%
+  );
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor::after {
+  content: "";
+  position: absolute;
+  bottom: 2%;
+  right: 25%;
+  width: min(18%, 126px);
+  aspect-ratio: 480 / 276;
+  background: url("/seasonal/halloween/pumpkins.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rgb-orange) 25%, transparent));
+}
+
+/* Reserve the same space above the title and below the button for every Guide. */
+[data-home-professor-content] {
+  --guide-inset: min(1.45rem, 15cqh);
+  padding-block: var(--guide-inset);
+}
+
+/* A large interface font can otherwise use up the whole card before the description. */
+@container (max-height: 8.5rem) {
+  [data-home-professor-content] > :first-child {
+    font-size: min(0.625rem, 6cqw, 10cqh);
+  }
+
+  [data-home-professor-content] h2 {
+    font-size: min(1rem, 8.5cqw, 15cqh);
+    line-height: 1.2;
+  }
+
+  [data-home-professor-description] {
+    margin-block: 3cqh;
+  }
+
+  [data-home-professor-action] {
+    min-height: 0;
+    height: min(2rem, 29cqh);
+    padding-inline: 3cqw;
+    font-size: min(0.625rem, 5.5cqw, 10cqh);
+  }
+}
+
+.mari-home-professor-greeting {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: var(--guide-inset);
+  max-width: 100%;
+  color: var(--foreground);
+  font-size: clamp(0.62rem, 2.4cqw, 0.85rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.mari-home-professor-greeting img {
+  max-height: 100%;
+  width: auto;
+  max-width: min(100%, 20rem);
+  object-fit: contain;
+  object-position: left center;
+}
+
+[data-guide-holiday="halloween"] .mari-home-professor-greeting {
+  max-width: 80%;
+}
+
+[data-guide-holiday="newyearsday"] .mari-home-professor-greeting {
+  align-items: end;
+}
+
+@container (max-width: 32rem) {
+  [data-guide-holiday="halloween"] .mari-guide-decor::after {
+    right: 33%;
+    width: 13%;
   }
 }
 
@@ -5017,6 +5141,7 @@ html[data-marinara-reduced-effects="true"] .mari-home-discovery-card {
 
 /* Preserve the current Mari frame while the browser tab/window is inactive.
    App.tsx owns the single visibility/focus listener; Home only consumes it. */
+html[data-marinara-effects-paused="true"] .mari-home-professor-idle,
 html[data-marinara-effects-paused="true"] .mari-home-professor-blink,
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="sprite"],
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="screen"] span,
@@ -5054,6 +5179,7 @@ html[data-marinara-reduced-effects="true"] .game-expression-reaction__bubble,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__drop,
 html[data-marinara-reduced-effects="true"] [class^="anim-text-"],
 html[data-marinara-reduced-effects="true"] [class*=" anim-text-"],
+html[data-marinara-reduced-effects="true"] .mari-home-professor-idle,
 html[data-marinara-reduced-effects="true"] .mari-home-professor-blink,
 html[data-marinara-reduced-effects="true"] .mari-professor-pixel-scene [data-part="sprite"],
 html[data-marinara-reduced-effects="true"] .mari-professor-pixel-scene [data-part="screen"] span,
