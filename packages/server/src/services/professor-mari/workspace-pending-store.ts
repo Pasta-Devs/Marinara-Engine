@@ -3,21 +3,25 @@
 // of chat metadata (every chat load would pay for it) and out of a table. Her file tools and shell cannot reach
 // the folder: workspacePathAccessPolicy calls it forbidden. Nothing here is a "held" flag; a pending message
 // with no run going is held by definition, so a restart leaves them waiting and nothing auto-sends.
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+// platform/mari-pending-files.ts reads and writes the files.
 import type { MariPendingMessage, MariPendingMessageSummary } from "@marinara-engine/shared";
-import { getFileStorageDir } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import {
+  pendingFilePath,
+  pendingFileSignature,
+  readPendingFile,
+  removePendingFile,
+  writePendingFile,
+} from "../../platform/mari-pending-files.js";
 import {
   canSteer,
   isPendingMessage,
-  isSafePendingChatId,
   MAX_PENDING_MESSAGES_PER_CHAT,
   MariPendingStoreError,
   summarizePending,
 } from "./workspace-pending-queue.js";
 
+export { getMariPendingDir } from "../../platform/mari-pending-files.js";
 export {
   drainPendingMessages,
   isSafePendingChatId,
@@ -25,24 +29,6 @@ export {
   MariPendingStoreError,
   type MariPromptOutcome,
 } from "./workspace-pending-queue.js";
-
-/** The folder the queued messages live in. The file tools' access policy refuses everything under it. */
-export function getMariPendingDir() {
-  return resolve(getFileStorageDir(), "mari-pending");
-}
-
-function pendingFilePath(chatId: string) {
-  if (!isSafePendingChatId(chatId)) {
-    throw new MariPendingStoreError("bad_chat_id", "That chat id cannot be used for queued messages.");
-  }
-  // The id check already rules out a way out of the folder; this is the same rule in the shape scanners can follow.
-  const folder = resolve(getMariPendingDir());
-  const path = resolve(folder, `${chatId}.json`);
-  if (!path.startsWith(`${folder}${sep}`)) {
-    throw new MariPendingStoreError("bad_chat_id", "That chat id cannot be used for queued messages.");
-  }
-  return path;
-}
 
 // Writes for one chat run one at a time, so two quick adds never read the same list and drop one.
 const chains = new Map<string, Promise<unknown>>();
@@ -58,14 +44,10 @@ function serialized<T>(chatId: string, task: () => Promise<T>): Promise<T> {
 }
 
 async function readList(path: string): Promise<MariPendingMessage[]> {
-  let raw: string;
-  try {
-    raw = await readFile(path, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-    // Not "empty": the next write would replace messages that are only briefly unreadable.
-    throw err;
-  }
+  // An unreadable file throws rather than read as empty: the next write would replace messages that are only briefly
+  // unreadable.
+  const raw = await readPendingFile(path);
+  if (raw === null) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter(isPendingMessage) : [];
@@ -77,11 +59,10 @@ async function readList(path: string): Promise<MariPendingMessage[]> {
 
 async function writeList(path: string, list: MariPendingMessage[]) {
   if (list.length === 0) {
-    await rm(path, { force: true });
+    await removePendingFile(path);
     return;
   }
-  await mkdir(getMariPendingDir(), { recursive: true });
-  await writeFileAtomic(path, JSON.stringify(list), { mode: 0o600 });
+  await writePendingFile(path, JSON.stringify(list));
 }
 
 export async function listPending(chatId: string): Promise<MariPendingMessage[]> {
@@ -234,7 +215,7 @@ export async function listPendingSummaries(chatId: string): Promise<MariPendingM
   const path = pendingFilePath(chatId);
   let stats;
   try {
-    stats = await stat(path);
+    stats = await pendingFileSignature(path);
   } catch {
     summaryCache.delete(chatId);
     return [];
@@ -249,5 +230,5 @@ export async function listPendingSummaries(chatId: string): Promise<MariPendingM
 /** Deletes a chat's file. Best effort for the caller: a chat delete never fails on this. */
 export async function deletePendingForChat(chatId: string): Promise<void> {
   const path = pendingFilePath(chatId);
-  return serialized(chatId, () => rm(path, { force: true }));
+  return serialized(chatId, () => removePendingFile(path));
 }

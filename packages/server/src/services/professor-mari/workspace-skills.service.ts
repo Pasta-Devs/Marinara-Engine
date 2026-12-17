@@ -1,18 +1,24 @@
-import { rm, mkdir, readFile, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
 import type {
   MariWorkspaceSkillDetail,
   MariWorkspaceSkillSummary,
   MariWorkspaceSkillsResponse,
 } from "@marinara-engine/shared";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
 import { now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { BUILTIN_SKILL_ID_PREFIX, builtinSkillTimestamp, loadBuiltinSkills } from "./builtin-skills.js";
 import { parseSkillFrontmatter as parseFrontmatter, skillInstructions } from "./skill-frontmatter.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import {
+  makeSkillFolder,
+  makeSkillsFolder,
+  readSkillFile,
+  readSkillIndex,
+  removeSkillFolder,
+  skillFilePath,
+  skillIndexExists,
+  titleFromFileName,
+  writeSkillFile,
+  writeSkillIndex,
+} from "../../platform/mari-skill-files.js";
 import {
   appendSkillIdSuffix,
   assertSafeSkillId,
@@ -32,27 +38,6 @@ import { utf8ByteLength } from "@marinara-engine/shared";
 
 // One seed per process, so two first calls cannot both seed and the late one overwrite a user edit.
 let seeding: Promise<void> | null = null;
-
-function rootDir() {
-  return dataPath(DATA_DIR, "mariWorkspace", "skills");
-}
-
-function indexPath() {
-  return join(rootDir(), "skills.json");
-}
-
-function skillDir(id: string) {
-  return join(rootDir(), id);
-}
-
-function skillFilePath(id: string) {
-  return join(skillDir(id), "SKILL.md");
-}
-
-function titleFromFileName(fileName: string | null | undefined) {
-  const base = fileName ? basename(fileName).replace(/\.[^.]+$/, "") : "";
-  return base.replace(/[-_]+/g, " ").trim();
-}
 
 function summarizeRecord(record: SkillRecord, content: string): MariWorkspaceSkillSummary {
   return {
@@ -107,7 +92,7 @@ export class ProfessorMariWorkspaceSkillsService {
 
     for (const record of records) {
       try {
-        const content = await readFile(skillFilePath(record.id), "utf8");
+        const content = await readSkillFile(record.id);
         skills.push({ ...summarizeRecord(record, content), content: skillInstructions(content) });
       } catch (err) {
         diagnostics.push(`Skill ${record.name} could not be read: ${err instanceof Error ? err.message : String(err)}`);
@@ -138,8 +123,8 @@ export class ProfessorMariWorkspaceSkillsService {
       updatedAt: timestamp,
     };
     const content = buildSkillContent({ name, description, content: input.content });
-    await mkdir(skillDir(id), { recursive: true });
-    await writeFile(skillFilePath(id), content, "utf8");
+    await makeSkillFolder(id);
+    await writeSkillFile(id, content);
     await this.writeRecords([...records, record]);
     return { ...summarizeRecord(record, content), content: skillInstructions(content) };
   }
@@ -153,7 +138,7 @@ export class ProfessorMariWorkspaceSkillsService {
     if (index < 0) throw new Error("Skill not found");
     const current = records[index]!;
 
-    const previousContent = await readFile(skillFilePath(current.id), "utf8");
+    const previousContent = await readSkillFile(current.id);
     const nextContentSource = input.content ?? skillInstructions(previousContent);
     if (input.content !== undefined && input.content !== null) this.assertContent(input.content);
     const name = normalizeSkillName(
@@ -169,7 +154,7 @@ export class ProfessorMariWorkspaceSkillsService {
       updatedAt: now(),
     };
     const nextContent = buildSkillContent({ name, description, content: nextContentSource });
-    await writeFile(skillFilePath(current.id), nextContent, "utf8");
+    await writeSkillFile(current.id, nextContent);
     const nextRecords = [...records];
     nextRecords[index] = nextRecord;
     await this.writeRecords(nextRecords);
@@ -183,7 +168,7 @@ export class ProfessorMariWorkspaceSkillsService {
     const records = await this.readRecords();
     const record = records.find((entry) => entry.id === safeId);
     if (!record) throw new Error("Skill not found");
-    await rm(skillDir(record.id), { recursive: true, force: true });
+    await removeSkillFolder(record.id);
     await this.writeRecords(records.filter((entry) => entry.id !== record.id));
   }
 
@@ -196,12 +181,12 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async seedExample() {
-    await mkdir(rootDir(), { recursive: true });
-    if (existsSync(indexPath())) return;
+    await makeSkillsFolder();
+    if (skillIndexExists()) return;
     const { id, description, content } = EXAMPLE_SKILL;
     const timestamp = now();
-    await mkdir(skillDir(id), { recursive: true });
-    await writeFile(skillFilePath(id), buildSkillContent({ name: id, description, content }), "utf8");
+    await makeSkillFolder(id);
+    await writeSkillFile(id, buildSkillContent({ name: id, description, content }));
     await this.writeRecords([
       { id, name: id, description, enabled: false, createdAt: timestamp, updatedAt: timestamp },
     ]);
@@ -232,9 +217,9 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async readRecords(): Promise<SkillRecord[]> {
-    if (!existsSync(indexPath())) return [];
+    if (!skillIndexExists()) return [];
     try {
-      const parsed = JSON.parse(await readFile(indexPath(), "utf8")) as unknown;
+      const parsed = JSON.parse(await readSkillIndex()) as unknown;
       if (!Array.isArray(parsed)) return [];
       const records: SkillRecord[] = [];
       const usedIds = new Set<string>();
@@ -269,9 +254,7 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private async writeRecords(records: SkillRecord[]) {
-    await mkdir(rootDir(), { recursive: true });
-    // Write then rename, so a crash never leaves a half-written index.
-    await writeFileAtomic(indexPath(), JSON.stringify(records, null, 2));
+    await writeSkillIndex(JSON.stringify(records, null, 2));
   }
 
   private uniqueId(baseName: string, records: SkillRecord[]) {
