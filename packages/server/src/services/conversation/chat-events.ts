@@ -5,7 +5,15 @@
 // Who may see a crossed-over event: only a chat where one of its characters sent or got it (Ylli, 2026-12-17). A card
 // whose other end is the reader itself is left out, since the reader has that as its own message. Story narration is
 // visible to every chat tied to the story.
-import { getRoleplayPersonaDm, getRoleplayStoryInfluence, readRoleplayPersonaDmText } from "@marinara-engine/shared";
+import {
+  getConversationSentInfluences,
+  getRoleplayPersonaDm,
+  getRoleplayStoryInfluence,
+  normalizeTextForMatch,
+  parseGroupedSpeakerSegments,
+  readRoleplayPersonaDmText,
+  stripLeadingMessageTimestamps,
+} from "@marinara-engine/shared";
 
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
 import {
@@ -13,6 +21,7 @@ import {
   isMessageHiddenFromAI,
   parseExtra,
 } from "../../routes/generate/generate-route-utils.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** One line of another chat's history. `speaker` null: an event sentence, not something someone said. */
 export type ChatEvent = { messageId: string | null; speaker: string | null; text: string };
@@ -183,4 +192,64 @@ export async function chatEventReaderOf(
     if (name) names.add(name);
   }
   return { chatId: chat.id, characterIds: new Set(ids), characterNames: names };
+}
+
+export type ConversationEventContext = {
+  /** The persona of the chat the row belongs to. */
+  personaName: string;
+  characterName: (characterId: string) => string | null | Promise<string | null>;
+  /** The names of that chat's characters: a Merged group reply is split by them. */
+  memberNames: readonly string[];
+};
+
+/**
+ * The events a Conversation row is, for another chat's awareness (#10961): a Merged group reply one line per speaker,
+ * the "From <roleplay>" card as what it is rather than a nameless system row, and what a reply passed on.
+ */
+export async function conversationRowEvents(row: Row, ctx: ConversationEventContext): Promise<ChatEvent[]> {
+  const messageId = typeof row.id === "string" ? row.id : null;
+  const extra = parseExtra(row.extra) as Record<string, unknown>;
+  const content = stripLeadingMessageTimestamps(String(row.content ?? "")).trim();
+  if (row.role === "user") return content ? [{ messageId, speaker: ctx.personaName, text: content }] : [];
+
+  if (row.role === "system" || row.role === "narrator") {
+    const context = parseJsonRecord(extra.roleplayDmContext);
+    if (Object.keys(context).length > 0) {
+      const story = typeof context.sourceChatName === "string" && context.sourceChatName.trim();
+      return content
+        ? [{ messageId, speaker: null, text: `From the roleplay${story ? ` "${story}"` : ""}: ${content}` }]
+        : [];
+    }
+    if (!content) return [];
+    return [
+      row.role === "narrator"
+        ? { messageId, speaker: "Narrator", text: content }
+        : { messageId, speaker: null, text: content },
+    ];
+  }
+
+  const author =
+    typeof row.characterId === "string" && row.characterId ? await ctx.characterName(row.characterId) : null;
+  const events: ChatEvent[] = [];
+  if (content) {
+    const known = new Set(ctx.memberNames.map((name) => normalizeTextForMatch(name)));
+    if (author) known.add(normalizeTextForMatch(author));
+    const groups = parseGroupedSpeakerSegments(content, known, author);
+    const bySpeaker = groups?.filter((group) => group.lines.some((line) => line.trim())) ?? [];
+    if (bySpeaker.length > 1 || (bySpeaker.length === 1 && bySpeaker[0]!.speaker && bySpeaker[0]!.speaker !== author)) {
+      for (const group of bySpeaker)
+        events.push({
+          messageId,
+          speaker: group.speaker ?? author ?? "Character",
+          text: group.lines.join("\n").trim(),
+        });
+    } else {
+      events.push({ messageId, speaker: author ?? "Character", text: content });
+    }
+  }
+  for (const influence of getConversationSentInfluences(extra)) {
+    const where = influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay";
+    events.push({ messageId, speaker: null, text: `Passed to ${where}: ${influence.content}` });
+  }
+  return events;
 }

@@ -105,6 +105,11 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
 /** `<influence>` tags and their older `[influence: …]` form, as the command parser reads them. */
 const SENT_INFLUENCE_TAG_RE = /<influence>[\s\S]*?<\/influence>|\[influence:[^\]]*\]/gi;
 
+/** A reply's "Passed to" card as its history line (#10961). */
+export function formatSentInfluenceLine(influence: { targetChatName?: string | null; content: string }): string {
+  return `[Passed to ${influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay"}: ${influence.content}]`;
+}
+
 /** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
 export type RoleplayReplyReaderOptions = {
   /** Keep this embedded text (`dm` from the narrator's command); every one when omitted. */
@@ -179,13 +184,7 @@ export function conversationPromptHistoryContent(
     if (sent.length === 0) return text;
     // What the reply passed on is remembered as its "Passed to" card says it (#10961): the bare tag reads as if the
     // character had said it, and the outgoing HTML cleanup strips the tag itself.
-    return [
-      text.replace(SENT_INFLUENCE_TAG_RE, "").trim(),
-      ...sent.map(
-        (influence) =>
-          `[Passed to ${influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay"}: ${influence.content}]`,
-      ),
-    ]
+    return [text.replace(SENT_INFLUENCE_TAG_RE, "").trim(), ...sent.map(formatSentInfluenceLine)]
       .filter(Boolean)
       .join("\n");
   }

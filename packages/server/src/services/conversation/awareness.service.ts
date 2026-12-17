@@ -22,6 +22,7 @@ import {
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { logger } from "../../lib/logger.js";
 import { normalizeDaySummaries } from "./auto-summary.service.js";
+import { conversationRowEvents } from "./chat-events.js";
 
 // Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
@@ -111,8 +112,12 @@ interface MessageRow {
   extra?: unknown;
 }
 
-function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseJsonRecord(message.extra).hiddenFromAI === true;
+/** Hidden from the AI, or with `/hide N Name` from one of the characters reading the awareness block. */
+function isHiddenFromReaders(message: { extra?: unknown }, readers: ReadonlySet<string>): boolean {
+  const extra = parseJsonRecord(message.extra);
+  if (extra.hiddenFromAI === true) return true;
+  const hiddenFrom = Array.isArray(extra.hiddenFromAICharacterIds) ? extra.hiddenFromAICharacterIds : [];
+  return hiddenFrom.some((id) => typeof id === "string" && readers.has(id));
 }
 
 /**
@@ -239,6 +244,25 @@ export async function buildAwarenessBlock(
   const charStorage = createCharactersStorage(db);
   const resolveChatPersonaName = async (chat: ChatRow): Promise<string> =>
     (await resolveChatUserIdentity(charStorage, chat))?.name || userName;
+  // Other chats have characters this one doesn't: their names come from the library, never "Unknown" (#10961).
+  const libraryNames = new Map<string, Promise<string | null>>();
+  const nameOf = (id: string): Promise<string | null> => {
+    const known = characterNames.get(id);
+    if (known) return Promise.resolve(known);
+    let found = libraryNames.get(id);
+    if (!found) {
+      found = charStorage
+        .getById(id)
+        .then((row) => {
+          const name = row ? parseJsonRecord(row.data).name : null;
+          return typeof name === "string" && name.trim() ? name : null;
+        })
+        .catch(() => null);
+      libraryNames.set(id, found);
+    }
+    return found;
+  };
+  const readers = new Set(characterIds);
 
   const chatMessages = new Map<
     string,
@@ -247,6 +271,8 @@ export async function buildAwarenessBlock(
       members: string[];
       userName: string;
       messages: MessageRow[];
+      /** Each kept message as its prompt line(s), without the time. */
+      lines: Map<MessageRow, string>;
       /** Times of every message in the chat, in or out of the requested window, oldest first. */
       allTimes: number[];
       daySummaries: Record<string, DaySummaryEntry>;
@@ -257,9 +283,13 @@ export async function buildAwarenessBlock(
 
   for (const chat of siblingChats) {
     const charIds: string[] = JSON.parse(chat.characterIds);
-    const memberNames = charIds.map((id) => characterNames.get(id) ?? "Unknown");
+    const characterMemberNames: string[] = [];
+    for (const id of charIds) {
+      const name = await nameOf(id);
+      if (name) characterMemberNames.push(name);
+    }
     const chatUserName = await resolveChatPersonaName(chat);
-    memberNames.push(chatUserName);
+    const memberNames = [...characterMemberNames, chatUserName];
 
     const rows = (await db
       .select({
@@ -274,7 +304,31 @@ export async function buildAwarenessBlock(
       .from(messages)
       .where(eq(messages.chatId, chat.id))
       .orderBy(messages.createdAt)) as MessageRow[];
-    const filteredRows = rows.filter((row) => !isMessageHiddenFromAI(row) && isWithinRequestedWindow(row.createdAt));
+    const windowRows = rows.filter(
+      (row) => !isHiddenFromReaders(row, readers) && isWithinRequestedWindow(row.createdAt),
+    );
+    // Each row as what happened: speakers of a Merged group reply on their own lines, story cards and "Passed to" as
+    // events. A row with nothing to say is left out.
+    const lines = new Map<MessageRow, string>();
+    for (const row of windowRows) {
+      const events = await conversationRowEvents(row, {
+        personaName: chatUserName,
+        characterName: nameOf,
+        memberNames: characterMemberNames,
+      });
+      if (events.length === 0) continue;
+      lines.set(
+        row,
+        events
+          .map((event) =>
+            event.speaker
+              ? `${sanitizePromptLeaf(event.speaker, wrapFormat)}: ${sanitizePromptLeaf(event.text, wrapFormat)}`
+              : `(${sanitizePromptLeaf(event.text, wrapFormat)})`,
+          )
+          .join("\n"),
+      );
+    }
+    const filteredRows = windowRows.filter((row) => lines.has(row));
 
     if (filteredRows.length > 0) {
       const metadata = parseJsonRecord(chat.metadata);
@@ -283,6 +337,7 @@ export async function buildAwarenessBlock(
         members: memberNames,
         userName: chatUserName,
         messages: filteredRows,
+        lines,
         allTimes: rows.map((row) => new Date(row.createdAt).getTime()),
         daySummaries: normalizeDaySummaries(metadata.daySummaries),
         rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
@@ -330,15 +385,7 @@ export async function buildAwarenessBlock(
       let reachedBudget = false;
       for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
         const burst = bursts[burstIndex]!;
-        const messageLines = burst.map((msg) => {
-          const senderName =
-            msg.role === "user"
-              ? data.userName
-              : msg.characterId
-                ? (characterNames.get(msg.characterId) ?? "Unknown")
-                : "Unknown";
-          return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
-        });
+        const messageLines = burst.map((msg) => `[${fmtTime(msg.createdAt, timeZone)}] ${data.lines.get(msg)!}`);
 
         // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
         // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
