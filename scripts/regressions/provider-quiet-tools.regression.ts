@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const directory = await mkdtemp(join(tmpdir(), "marinara-quiet-tools-"));
 process.env.DATA_DIR = directory;
@@ -13,9 +13,7 @@ const { AnthropicProvider } = await import("../../packages/server/src/services/l
 const { GoogleProvider } = await import("../../packages/server/src/services/llm/providers/google.provider.js");
 
 const requests: boolean[] = [];
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw) as Record<string, unknown>;
   const anthropic = request.url?.startsWith("/anthropic/");
   const stream = anthropic ? body.stream === true : request.url?.includes(":streamGenerateContent") === true;
@@ -65,11 +63,8 @@ const server = createServer(async (request, response) => {
   }
   response.end();
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = server.origin;
   const tools = [{ type: "function" as const, function: { name: "read", description: "", parameters: {} } }];
   for (const [provider, model] of [
     [new AnthropicProvider(`${base}/anthropic/v1`, "fixture"), "claude-sonnet-4-20250514"],
@@ -108,7 +103,6 @@ try {
   }
   console.info("8 actual HTTP tool completions preserve quiet streaming, explicit buffering, and implicit defaults.");
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await rm(directory, { recursive: true, force: true });
 }

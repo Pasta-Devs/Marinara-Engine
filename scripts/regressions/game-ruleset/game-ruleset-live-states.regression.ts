@@ -19,9 +19,7 @@
  *     and the 1.42 gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -44,24 +42,19 @@ import {
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-live-states-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-live-states");
 
 try {
   const [
     { buildSkillCheckRulesetContext, resolveSkillCheckWithContext },
     { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
     { renderGameRulesetSheetBlocks },
   ] = await Promise.all([
     import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
     import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
     import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js"),
   ]);
 
@@ -542,9 +535,5 @@ try {
 
   console.info("game ruleset live state regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

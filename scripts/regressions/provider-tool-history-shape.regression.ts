@@ -3,9 +3,9 @@
 // retry once with the tool rounds retold as text, keep native `tools` requested, and remember the endpoint so later
 // rounds skip the refusal. A refusal that merely names the tool role, and a plain 429, must both stay untouched.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { LLMHttpError } from "../../packages/server/src/services/llm/base-provider.js";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const tools = [
   {
@@ -48,9 +48,7 @@ const ROLE_ALLOWED_WORDING = "messages: role 'tool' is allowed only after an ass
 const ROLE_INVALID_CONDITIONAL_WORDING =
   "messages: role 'tool' is invalid without a preceding assistant message with tool_calls";
 
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((_request, response, raw) => {
   const body = JSON.parse(raw) as WireRequest;
   requests.push(body);
   response.setHeader("content-type", "application/json");
@@ -83,10 +81,7 @@ const server = createServer(async (request, response) => {
   }
   response.end(JSON.stringify({ choices: [{ message: { content: "Found the entry." }, finish_reason: "stop" }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const base = `http://127.0.0.1:${address.port}/v1`;
+const base = `${server.origin}/v1`;
 
 const user = { role: "user" as const, content: "read Final Fantasy Compendium" };
 const assistant = {
@@ -250,6 +245,6 @@ try {
   assert.equal(requests.length - beforeConditionalAccept, 1, "the accepted call is one request");
   assert.ok(roles(requests.at(-1)!).includes("tool"), "a conditional complaint must not be remembered");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Provider tool-history shape regression passed");

@@ -28,17 +28,17 @@ import {
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { logger } from "../../lib/logger.js";
 import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../sidecar/sidecar-process.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
 import { resolveSidecarRequestModel } from "../sidecar/sidecar-request-model.js";
-import { decisionProcessService } from "../sidecar/decision-process.service.js";
+import { decisionProcessService } from "../../platform/local-models/decision-process.service.js";
 import {
   decisionRuntimeInstalled,
   decisionRuntimeNeedsUpdate,
   decisionRuntimeService,
   isDecisionRuntimeSupported,
-} from "../sidecar/decision-runtime.service.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
-import { decisionServerInstall } from "../sidecar/decision-server-runtimes.js";
+} from "../../platform/local-models/decision-runtime.service.js";
+import { utilitySidecarService } from "../../platform/local-models/utility-sidecar.service.js";
+import { decisionServerInstall } from "../../platform/local-models/decision-server-runtimes.js";
 
 /** A slot that is ready to answer, with everything a request needs. */
 export interface ResolvedDecisionSlot {

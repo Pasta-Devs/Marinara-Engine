@@ -177,6 +177,7 @@ import { Select } from "../ui/Select";
 import { PanelSection } from "../ui/PanelSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button, IconButton } from "../ui/Button";
 
 type JsonRecord = Record<string, unknown>;
 type NormalizedAgentImport = NonNullable<ReturnType<typeof normalizeAgentImportEntry>>;
@@ -2089,16 +2090,15 @@ export function AgentsPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void handleMoveSelected()}
               disabled={selectedAgents.length === 0 || agentFolders.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={localizeUi("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {localizeUi("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => void handleExportSelectedAgents()}
           onDelete={handleDeleteSelectedAgents}
@@ -2263,23 +2263,22 @@ export function AgentsPanel() {
               {localizeUi("settings.agentImports.review.deniedPermissions")}
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
+              <Button
                 disabled={importAgent.isPending}
                 onClick={() => setPendingAgentImport(null)}
-                className="mari-chrome-control h-10 px-4 text-sm"
+                className="h-10 px-4 text-sm"
               >
                 {localizeUi("chat.delete.dialog.cancel")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 disabled={importAgent.isPending}
                 onClick={() => void handleApproveAgentImport()}
-                className="mari-chrome-control mari-chrome-control--primary h-10 px-4 text-sm"
+                variant="primary"
+                className="h-10 px-4 text-sm"
               >
                 <ShieldCheck size="0.9rem" />
                 {localizeUi("settings.agentImports.review.approve")}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -2501,8 +2500,7 @@ function renderAgentCard({
         {needs && !selectionMode && <NeedsModelChip kind={needs.kind} own={needs.own} className="mt-1" />}
       </button>
       {!selectionMode && inChat && chatSettingsChatId && (
-        <button
-          type="button"
+        <IconButton
           onClick={async (event) => {
             event.stopPropagation();
             const ui = useUIStore.getState();
@@ -2517,28 +2515,27 @@ function renderAgentCard({
               requestChatSettingsSectionOpen(chatSettingsChatId, `agent:${custom ? "custom-agents" : type}`),
             );
           }}
-          title={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
-          aria-label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
-          className="mari-chrome-control mari-chrome-control--small h-7 w-7 shrink-0 p-0"
+          label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
+          size="small"
+          className="h-7 w-7 shrink-0 p-0"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-        </button>
+        </IconButton>
       )}
       {!selectionMode && inChat !== undefined && (
         <span className="flex h-7 w-7 shrink-0 items-center justify-center">
           {inChat ? (
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 event.stopPropagation();
                 onRemoveFromChat?.();
               }}
-              title={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
-              aria-label={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
-              className="mari-chrome-control mari-chrome-control--small h-7 w-7 p-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
+              label={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
+              size="small"
+              className="h-7 w-7 p-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
             >
               <Check className="h-3.5 w-3.5 shrink-0" />
-            </button>
+            </IconButton>
           ) : (
             <ChatResourceActionButton
               payload={{ version: 1, kind: "agent", ids: [type], label: name }}

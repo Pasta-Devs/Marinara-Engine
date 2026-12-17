@@ -7,11 +7,9 @@
  *   - What import refuses, and the install gate.
  */
 import assert from "node:assert/strict";
-import { tmpdir } from "node:os";
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   RULESET_PASS_OPTION,
   applyRulesetCombatChoice,
@@ -28,16 +26,11 @@ import {
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-falls-up-to-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("falls-up-to");
 const { rulesetWindowTargetOf } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -68,11 +61,6 @@ try {
     doc.combat.conditions.push({ condition: "feather_falling", fallsSafely: true });
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: [feather()] });
     return doc;
-  };
-  const parsed = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refused = (doc: unknown, pattern: RegExp) => {
     const result = parseRulesetDefinition(doc);
@@ -184,24 +172,11 @@ try {
   {
     const gate =
       "A ruleset with a fall made safe only up to a height (fallsSafely.upTo) requires schemaVersion 2 and capabilityApi 1.650 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     assert.equal(getCapabilityPackageInstallIssue(manifest(649) as never, document()), gate);
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(650) as never, document()), gate);
   }
 
   console.log("Cat's Grace: a fall no higher than 20 feet does no harm unless incapacitated; gated at 1.650.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

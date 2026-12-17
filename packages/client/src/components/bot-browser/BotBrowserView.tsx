@@ -91,6 +91,8 @@ import {
   type CardUpdateRow,
   type CreatorNotesUpdate,
 } from "../characters/CardUpdateChoices";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 // Types
 
@@ -2816,7 +2818,7 @@ export function BotBrowserView() {
             </div>
           </div>
           <div className="px-3 py-2">
-            <input
+            <Input
               type="text"
               value={tagSearch}
               onChange={(e) => setTagSearch(e.target.value)}
@@ -2827,7 +2829,8 @@ export function BotBrowserView() {
                 }
               }}
               placeholder={localizeUi("ui.botBrowser.botbrowserview.searchTags")}
-              className="mari-chrome-field mari-chrome-field--compact w-full px-2.5 py-1.5 text-xs"
+              compact
+              className="w-full px-2.5 py-1.5 text-xs"
             />
           </div>
           {(includeTags.length > 0 || excludeTags.length > 0) && (
@@ -2950,7 +2953,7 @@ export function BotBrowserView() {
                     size="0.875rem"
                     className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
                   />
-                  <input
+                  <Input
                     type="text"
                     value={query}
                     onChange={(e) => {
@@ -2962,7 +2965,7 @@ export function BotBrowserView() {
                         ? "search.panels.lorebooks"
                         : "ui.botBrowser.botbrowserview.searchCharacters",
                     )}
-                    className="mari-chrome-field h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
+                    className="h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
                   />
                   {query && (
                     <button
@@ -3194,7 +3197,7 @@ export function BotBrowserView() {
                             <label className="mari-chrome-text-muted w-24 text-xs">
                               {localizeUi("ui.botBrowser.botbrowserview.minTokens")}
                             </label>
-                            <input
+                            <Input
                               type="number"
                               value={minTokens}
                               onChange={(e) => {
@@ -3202,14 +3205,15 @@ export function BotBrowserView() {
                                 setPage(1);
                               }}
                               placeholder="50"
-                              className="mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs"
+                              compact
+                              className="w-20 px-2 py-1 text-xs"
                             />
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="mari-chrome-text-muted w-24 text-xs">
                               {localizeUi("ui.agents.agenteditor.maxOutputTokens")}
                             </label>
-                            <input
+                            <Input
                               type="number"
                               value={maxTokens}
                               onChange={(e) => {
@@ -3217,7 +3221,8 @@ export function BotBrowserView() {
                                 setPage(1);
                               }}
                               placeholder="100000"
-                              className="mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs"
+                              compact
+                              className="w-20 px-2 py-1 text-xs"
                             />
                           </div>
                         </>
@@ -3399,11 +3404,10 @@ export function BotBrowserView() {
                   </p>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
+                  <Button
                     data-import-target="character"
                     onClick={() => void chooseImportTarget("character")}
-                    className="mari-chrome-control group min-h-24 items-start justify-start gap-3 p-4 text-left"
+                    className="group min-h-24 items-start justify-start gap-3 p-4 text-left"
                   >
                     <span className="mari-panel-gradient-surface mari-panel-gradient--characters flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                       <Users size="1rem" />
@@ -3416,12 +3420,11 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.importDialog.characterDestinationDescription")}
                       </span>
                     </span>
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
                     data-import-target="persona"
                     onClick={() => void chooseImportTarget("persona")}
-                    className="mari-chrome-control group min-h-24 items-start justify-start gap-3 p-4 text-left"
+                    className="group min-h-24 items-start justify-start gap-3 p-4 text-left"
                   >
                     <span className="mari-panel-gradient-surface mari-panel-gradient--personas flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                       <VenetianMask size="1rem" />
@@ -3434,7 +3437,7 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.importDialog.personaDestinationDescription")}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </div>
                 <button
                   type="button"
@@ -3681,7 +3684,7 @@ function LoginModal({
                 >
                   {localizeUi("ui.botBrowser.loginmodal.authToken")}
                 </label>
-                <input
+                <Input
                   id="bot-browser-pygmalion-token"
                   aria-describedby="bot-browser-pygmalion-token-help"
                   type="password"
@@ -3691,7 +3694,7 @@ function LoginModal({
                   onChange={(e) => setPygTokenInput(e.target.value)}
                   disabled={isLoggedIn || loginLoading}
                   placeholder={localizeUi("ui.botBrowser.loginmodal.pasteYourPygmalionAuthTokenHere")}
-                  className="mari-chrome-field w-full px-3 py-2 font-mono text-xs disabled:opacity-50"
+                  className="w-full px-3 py-2 font-mono text-xs disabled:opacity-50"
                 />
                 <p
                   id="bot-browser-pygmalion-token-help"
@@ -3803,13 +3806,9 @@ function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
           <ExternalLink size="0.75rem" aria-hidden="true" />{" "}
           {localizeUi("ui.botBrowser.providerUnavailable.openSite", { value1: provider.siteName })}
         </a>
-        <button
-          type="button"
-          onClick={() => openModal("import-character")}
-          className="mari-chrome-control px-3 py-2 text-xs"
-        >
+        <Button onClick={() => openModal("import-character")} className="px-3 py-2 text-xs">
           <Download size="0.75rem" aria-hidden="true" /> {localizeUi("ui.modals.importcharactermodal.importCharacter")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -17,11 +17,11 @@ import {
   downloadFileWithProgress,
   fetchJson,
   retry,
-} from "../../../packages/server/src/services/sidecar/sidecar-download.js";
+} from "../../../packages/server/src/platform/local-models/sidecar-download.js";
 import {
   dependencyAssetDigestsMatch,
   isLlamaRuntimeRecordCurrent,
-} from "../../../packages/server/src/services/sidecar/sidecar-runtime.service.js";
+} from "../../../packages/server/src/platform/local-models/sidecar-runtime.service.js";
 
 function digest(value: Buffer): string {
   return createHash("sha256").update(value).digest("hex");

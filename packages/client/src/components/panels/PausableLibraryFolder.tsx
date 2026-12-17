@@ -15,6 +15,8 @@ import type {
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { SettingsSwitch } from "./settings/SettingControls";
+import { IconButton } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 export type EditingLibraryFolder = { id: string; name: string } | null;
 
@@ -143,7 +145,7 @@ export function PausableLibraryFolder({
     <div className="rounded-lg border border-[var(--border)]" {...{ [dataAttribute]: folder.id }}>
       <div className="flex items-center gap-1.5 px-2 py-1">
         {editing ? (
-          <input
+          <Input
             autoFocus
             onFocus={(event) => event.currentTarget.select()}
             aria-label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
@@ -156,7 +158,7 @@ export function PausableLibraryFolder({
               if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }, { onError });
             }}
             onKeyDown={(event) => handleFolderRenameInputKeyDown(event, () => setEditingFolder(null))}
-            className="mari-chrome-field min-w-0 flex-1 px-2 py-1 text-xs"
+            className="min-w-0 flex-1 px-2 py-1 text-xs"
           />
         ) : (
           <button
@@ -195,37 +197,33 @@ export function PausableLibraryFolder({
         )}
         {!selectionMode && (
           <>
-            <button
-              type="button"
+            <IconButton
               onClick={() => setEditingFolder({ id: folder.id, name: folder.name })}
-              aria-label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
-              title={localizeUi("ui.panels.backgroundpicker.renameFolder")}
-              className="mari-chrome-control mari-chrome-control--small min-h-8 shrink-0 p-1.5"
+              label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
+              size="small"
+              className="min-h-8 shrink-0 p-1.5"
             >
               <Pencil size="0.75rem" />
-            </button>
+            </IconButton>
             {tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => void createSubfolder()}
-                aria-label={localizeUi("ui.folders.newSubfolder")}
-                title={localizeUi("ui.folders.newSubfolder")}
-                className="mari-chrome-control mari-chrome-control--small min-h-8 shrink-0 p-1.5"
+                label={localizeUi("ui.folders.newSubfolder")}
+                size="small"
+                className="min-h-8 shrink-0 p-1.5"
               >
                 <FolderPlus size="0.75rem" />
-              </button>
+              </IconButton>
             )}
-            <button
-              type="button"
+            <IconButton
               onClick={() => void moveFolder()}
-              aria-label={localizeUi("ui.folders.moveFolder")}
-              title={localizeUi("ui.folders.moveFolder")}
-              className="mari-chrome-control mari-chrome-control--small min-h-8 shrink-0 p-1.5"
+              label={localizeUi("ui.folders.moveFolder")}
+              size="small"
+              className="min-h-8 shrink-0 p-1.5"
             >
               <FolderInput size="0.75rem" />
-            </button>
-            <button
-              type="button"
+            </IconButton>
+            <IconButton
               onClick={async () => {
                 if (
                   !(await confirmNonEmptyFolderDelete(itemCount + subfolderCount, {
@@ -238,12 +236,12 @@ export function PausableLibraryFolder({
                   return;
                 deleteFolder.mutate(folder.id, { onError });
               }}
-              aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-              className="mari-chrome-control mari-chrome-control--small min-h-8 shrink-0 p-1.5"
+              label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+              size="small"
+              className="min-h-8 shrink-0 p-1.5"
             >
               <Trash2 size="0.75rem" />
-            </button>
+            </IconButton>
           </>
         )}
       </div>

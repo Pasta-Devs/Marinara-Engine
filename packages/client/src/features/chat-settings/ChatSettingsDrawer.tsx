@@ -184,6 +184,7 @@ import { getAgentSettingsMenuId, useChatAgents } from "./agents/use-chat-agents"
 import { type AvailableAgent } from "./agents/agent-add-preview";
 import { AgentAddModal } from "./agents/AgentAddModal";
 import { Spinner } from "../../components/ui/Spinner";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 const QuickPresetSectionsEditor = lazy(() =>
   import("../../components/presets/PresetEditor").then((module) => ({ default: module.QuickPresetSectionsEditor })),
@@ -2278,14 +2279,10 @@ export function ChatSettingsDrawer({
           )}
 
           {/* Memory Recall — Conversation */}
-          {isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-            <MemoryRecallSection {...memoryRecallSectionProps} />
-          )}
+          {isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           {/* Memory Recall — Roleplay and Game */}
-          {!isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-            <MemoryRecallSection {...memoryRecallSectionProps} />
-          )}
+          {!isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           <FunctionCallingSection
             chatConnectionId={chat.connectionId}

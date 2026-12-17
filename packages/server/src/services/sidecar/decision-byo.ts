@@ -34,7 +34,7 @@ import {
   pickProjectorFile,
   readRemoteGgufHeader,
 } from "./decision-gguf.js";
-import { DECISION_SERVER_RUNTIMES } from "./decision-server-runtimes.js";
+import { DECISION_SERVER_RUNTIMES } from "../../platform/local-models/decision-server-runtimes.js";
 
 export type ByoRefusal =
   | DecisionManifestRefusal

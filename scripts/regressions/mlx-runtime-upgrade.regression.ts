@@ -11,7 +11,7 @@ const root = mkdtempSync(join(tmpdir(), "marinara-mlx-upgrade-"));
 process.env.DATA_DIR = root;
 const { MLX_RUNTIME_MANIFEST, serializeMlxRuntimeManifestStamp } =
   await import("../../packages/server/src/services/sidecar/runtime-integrity-manifest.js");
-const { mlxRuntimeService } = await import("../../packages/server/src/services/sidecar/mlx-runtime.service.js");
+const { mlxRuntimeService } = await import("../../packages/server/src/platform/local-models/mlx-runtime.service.js");
 const runtime = join(root, "sidecar-runtime", "mlx");
 const windows = process.platform === "win32";
 const uv = join(runtime, "uv", windows ? "uv.exe" : "uv");

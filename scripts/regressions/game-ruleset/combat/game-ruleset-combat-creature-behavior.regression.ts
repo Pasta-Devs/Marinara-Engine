@@ -9,31 +9,29 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   defaultRulesetSheetBuild,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatantBehavior,
   rulesetCombatantRole,
   rulesetEncounterSummary,
   type RulesetCombatEvent,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-behavior-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("creature-behavior");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const {
@@ -50,16 +48,6 @@ try {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     edit?.(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
-  const refused = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const lurkerEntry = (doc: Record<string, any>) =>
     doc.catalogs
@@ -998,19 +986,6 @@ try {
   {
     const gate =
       "A ruleset with how a creature goes about a fight (a behavior saying its temperament, role, targets, openers, pack or ambush) requires schemaVersion 2 and capabilityApi 1.763 or newer";
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const wolfish = fiveE((doc) => (lurkerEntry(doc).behavior = { pack: true }));
     assert.equal(getCapabilityPackageInstallIssue(manifest(762) as never, wolfish), gate, "a creature's own");
     assert.equal(
@@ -1131,5 +1106,5 @@ try {
     "Combat behavior: merged from the ruleset, the type and the creature; its temperament and role; casters, attackers and a pack's prey first; its opener once; an ambusher keeps still and springs; roles read off what it does; bodyguards stay by their charge; a leader rallies; a temperament turns once; a proud legend flies off; a territorial one keeps its ground; a cruel one strikes the fallen only where the game allows; an honourable one fights fair; a hungry one drags its prey off, and stops; a holder lets go of the fallen and bites the one it holds; a shooter far better up close walks in, a blade not yet called up aside; a strayed bodyguard walks back; a Multiattack turns from the one it dropped; refused and gated at 1.763, 1.776, 1.777, 1.778, 1.779, 1.780, 1.781, 1.782, 1.783 and 1.784.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

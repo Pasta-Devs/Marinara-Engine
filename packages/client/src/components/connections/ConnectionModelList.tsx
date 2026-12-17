@@ -10,6 +10,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { BrandMark } from "./ProviderIcon";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { MODEL_TEXT_INSET } from "./connection-row-layout";
+import { Button } from "../ui/Button";
 
 /** A list longer than this starts folded: each upstream shows only its role (or starred) Models. */
 const FOLD_AT = 12;
@@ -176,9 +177,9 @@ export function ConnectionModelList<T extends { model?: string | null; provider?
               <div
                 className={cn("mari-connection-model-slot flex min-h-9 min-w-0 items-center pe-2", MODEL_TEXT_INSET)}
               >
-                <button type="button" onClick={() => void outsideReads.ask()} className="mari-chrome-control px-3">
+                <Button onClick={() => void outsideReads.ask()} className="px-3">
                   {t("connections.nanogptPlan.show")}
-                </button>
+                </Button>
               </div>
             )}
             {kept.length < VIRTUAL_MIN ? (

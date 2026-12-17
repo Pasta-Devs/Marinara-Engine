@@ -84,13 +84,14 @@ import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
 import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
+import { BUILD_COMMIT, IS_LITE_BUILD } from "./lib/build-flags";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
 // deadline every visibility flip leaks one permanently-pending health fetch
 // until the browser's per-host connection pool is saturated (#5658).
 const VERSION_CHECK_TIMEOUT_MS = 10_000;
-const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__);
+const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, BUILD_COMMIT);
 const LazyModalRenderer = lazy(() =>
   import("./components/layout/ModalRenderer").then((module) => ({ default: module.ModalRenderer })),
 );
@@ -500,7 +501,6 @@ export function App() {
   const notificationPosition = useUIStore((s) => s.notificationPosition);
   const omnibarOpen = useUIStore((s) => s.omnibarOpen);
   const [isMobileShell, setIsMobileShell] = useState(isMobileShellViewport);
-  const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
   const fontSize = useUIStore((s) => s.fontSize);
   const language = useUIStore((s) => s.language);
   const visualTheme = useUIStore((s) => s.visualTheme);
@@ -686,7 +686,7 @@ export function App() {
 
   // Fetch sidecar status on mount so the Local AI card is populated when opened later.
   useEffect(() => {
-    if (!isLite) void fetchSidecarStatus();
+    if (!IS_LITE_BUILD) void fetchSidecarStatus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The address names the open chat as `/?chat=<id>` (#10436), the link a tapped push notification opens (#9752).
@@ -1350,19 +1350,23 @@ export function App() {
             agentUpdatesResolved &&
             !agentUpdateOpen &&
             !seasonalGreetingOpen &&
-            (isLite || !showDownloadModal)
+            (IS_LITE_BUILD || !showDownloadModal)
           }
           onChatWindowIntroOpenChange={setChatWindowIntroOpen}
         />
       </Suspense>
       <WhatsNewModal
-        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (isLite || !showDownloadModal)}
+        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (IS_LITE_BUILD || !showDownloadModal)}
         onOpenChange={setWhatsNewOpen}
         onResolved={handleWhatsNewResolved}
       />
       <StorageMigrationNoticeModal
         presentationAllowed={
-          whatsNewResolved && !hasModalOpen && !hasAppDialogOpen && !whatsNewOpen && (isLite || !showDownloadModal)
+          whatsNewResolved &&
+          !hasModalOpen &&
+          !hasAppDialogOpen &&
+          !whatsNewOpen &&
+          (IS_LITE_BUILD || !showDownloadModal)
         }
       />
       <AgentUpdatePrompter
@@ -1377,7 +1381,7 @@ export function App() {
           !migrationNotice &&
           !chatWindowIntroOpen &&
           !seasonalGreetingOpen &&
-          (isLite || !showDownloadModal)
+          (IS_LITE_BUILD || !showDownloadModal)
         }
       />
       <SeasonalGreetingModal
@@ -1396,10 +1400,10 @@ export function App() {
           agentUpdatesResolved &&
           !agentUpdateOpen &&
           !chatWindowIntroOpen &&
-          (isLite || !showDownloadModal)
+          (IS_LITE_BUILD || !showDownloadModal)
         }
       />
-      {!isLite && <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />}
+      {!IS_LITE_BUILD && <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />}
       {/* Not in the lazy ModalRenderer: the server goes down right after this sheet opens. */}
       {restartModal ? (
         <ServerRestartModal open beforeBootId={restartModal.props?.beforeBootId as string | undefined} />

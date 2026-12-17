@@ -50,6 +50,7 @@ const GALLERY_KIND_LABEL_KEY: Record<GalleryCreateKind, string> = {
 import { Spinner } from "./Spinner";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
+import { Input } from "./Input";
 
 type AvatarGenerationModalProps = {
   open: boolean;
@@ -561,7 +562,7 @@ export function AvatarGenerationModal({
                       })}
                     </span>
                   </span>
-                  <input
+                  <Input
                     type="text"
                     value={stickerNames[mode]}
                     onChange={(event) => {
@@ -569,7 +570,7 @@ export function AvatarGenerationModal({
                       setStickerNames((prev) => ({ ...prev, [mode]: value }));
                     }}
                     disabled={generating || saving}
-                    className="mari-chrome-field h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base [@media(pointer:coarse)]:min-h-11"
+                    className="h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base [@media(pointer:coarse)]:min-h-11"
                     placeholder={mode === "emoji-sheet" ? DEFAULT_EMOJI_NAMES : DEFAULT_STICKER_NAMES}
                   />
                 </label>

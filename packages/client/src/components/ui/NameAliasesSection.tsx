@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
+import { Button } from "./Button";
 
 /**
  * "Other names" (stored as `nameAliases`): nicknames, full names and titles a card also goes by.
@@ -53,13 +54,9 @@ function NameAliasInput({ existing, onAdd }: { existing: string[]; onAdd: (alias
         className="mari-editor-chipbox-input"
       />
       {value.trim() && (
-        <button
-          type="button"
-          onClick={submit}
-          className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected"
-        >
+        <Button onClick={submit} size="compact" selected>
           {localizeUi("ui.cards.otherNames.add")}
-        </button>
+        </Button>
       )}
     </>
   );

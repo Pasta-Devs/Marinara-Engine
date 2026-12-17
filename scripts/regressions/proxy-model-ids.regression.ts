@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { test } from "node:test";
 import {
   capabilityModelId,
@@ -19,16 +18,15 @@ import {
   supportsAnthropicThinkingDisable,
 } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
 import type { APIProvider } from "../../packages/shared/src/types/connection.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Proxy and gateway ids on their native provider must get the catalog model's capabilities, while the request keeps
 // the configured id. Ids come from the proxies' public model lists and docs (October 2026): LinkAPI and new-api,
 // AiHubMix, Chutes, Poe, CLIProxyAPI, OpenRouter/NanoGPT, Bifrost/LiteLLM and Bedrock/Vertex naming.
 // Wire-level fixture; no provider calls or credentials.
 const requests: Array<Record<string, any>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const server = await startFakeProvider((_request, response, raw) => {
+  requests.push(JSON.parse(raw));
   response.writeHead(200, { "content-type": "application/json" });
   response.end(
     JSON.stringify({
@@ -38,10 +36,7 @@ const server = createServer(async (request, response) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const anthropic = new AnthropicProvider(`http://127.0.0.1:${address.port}`, "fixture");
+const anthropic = new AnthropicProvider(server.origin, "fixture");
 
 try {
   await test("proxy ids resolve to the catalog model they serve", () => {
@@ -266,6 +261,5 @@ try {
     assert.equal(body.temperature, 0.7);
   });
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

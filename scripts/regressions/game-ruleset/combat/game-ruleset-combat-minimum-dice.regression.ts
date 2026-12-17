@@ -1,8 +1,6 @@
 /** Capability API 1.146–1.148: minimum damage dice, one-hit daze and target wound-kind remaps. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
@@ -21,18 +19,12 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-minimum-dice-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("minimum-dice");
 try {
-  const [
-    { getCapabilityPackageInstallIssue },
-    { rulesetCombatEventLine, rulesetCombatNames },
-    { buildRulesetCombatBossPrompt },
-  ] = await Promise.all([
-    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
+  const [{ rulesetCombatEventLine, rulesetCombatNames }, { buildRulesetCombatBossPrompt }] = await Promise.all([
     import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
     import("../../../../packages/server/src/services/game/combat-boss.service.js"),
   ]);
@@ -507,9 +499,5 @@ try {
     "game-ruleset-combat-minimum-dice: minimum dice, one-hit daze, kind remaps, logs, GM text and API gates passed",
   );
 } finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -15,11 +15,9 @@
  *     the Game Master, and a ruleset with no prices picks and reads as it did.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -30,9 +28,7 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-companion-turns-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ai-companion-turns");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice, rankRulesetChoices, rulesetMenu } =
@@ -459,5 +455,5 @@ try {
     "AI companion turns: no potion above half, no extra action off its leash, first aid weighed by its odds against a blow in reach, an action that costs more weighed per action.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
