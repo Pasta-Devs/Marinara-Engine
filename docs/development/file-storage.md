@@ -46,7 +46,7 @@ Format 11 and older kept personas in `personas`, `persona_card_versions`, `perso
 
 ## Runtime model
 
-`packages/server/src/db/file-backed-store.ts` loads table snapshots into memory at startup. The server reads and changes those rows through the file-native operations exposed by `db/file-query.ts`. `db/file-schema.ts` supplies collision-safe table and column metadata for the definitions in `db/schema/`.
+`createFileNativeDB()` in `packages/server/src/db/file-backed-store.ts` loads table snapshots into memory at startup. `db/file-table-store.ts` keeps the rows in memory and runs the queries and transactions without importing a Node module, and `platform/file-table-disk.ts` reads and writes the files. The server reads and changes those rows through the file-native operations exposed by `db/file-query.ts`. `db/file-schema.ts` supplies collision-safe table and column metadata for the definitions in `db/schema/`.
 
 The fluent `select`, `insert`, `update`, and `delete` API keeps storage services compact while remaining independent of an external database or ORM. Supported filters and ordering are explicit expression objects, so the store never parses query strings.
 

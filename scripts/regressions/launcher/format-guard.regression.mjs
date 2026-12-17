@@ -335,7 +335,9 @@ assert.deepEqual(
   "unshard's PRIMARY_KEY_COLUMNS must list every sharded table whose schema primary key is not id",
 );
 assert.ok(
-  storeSource.includes('SHARD_MIGRATION_SENTINEL = ".migrating"') && launcherGuardSource.includes('".migrating"'),
+  readFileSync(join(repositoryRoot, "packages/server/src/platform/file-table-disk.ts"), "utf8").includes(
+    'SHARD_MIGRATION_SENTINEL = ".migrating"',
+  ) && launcherGuardSource.includes('".migrating"'),
   "unshard's migration-sentinel literal must match the store's SHARD_MIGRATION_SENTINEL",
 );
 
