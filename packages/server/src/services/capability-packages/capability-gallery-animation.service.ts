@@ -9,7 +9,7 @@ import { ChatVideoError } from "../video/chat-video-generation.js";
 import { resolveGameVideoRuntime } from "../video/game-video-runtime.js";
 import { resolveSceneVideoPrompt } from "../video/scene-video-prompt-review.js";
 import { generateVideo, resolveVideoRequestDuration } from "../video/video-generation.js";
-import { readGalleryReferenceImage } from "./capability-gallery-reference-image.js";
+import { readGalleryReferenceImage } from "../../platform/capability-gallery-reference-image.js";
 
 const inputSchema = z.object({
   connectionId: z.string().trim().min(1).max(200),

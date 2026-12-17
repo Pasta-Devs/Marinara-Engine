@@ -18,6 +18,7 @@ packages/server/src/middleware/compress-json.ts
 packages/server/src/middleware/host-validation.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
+packages/server/src/platform/abort-listener.ts
 packages/server/src/platform/archive.ts
 packages/server/src/platform/async-context.ts
 packages/server/src/platform/background-library-organization-file.ts
@@ -30,6 +31,10 @@ packages/server/src/platform/backup/profile-archive.ts
 packages/server/src/platform/backup/safety-copy-files.ts
 packages/server/src/platform/backup/stored-zip.ts
 packages/server/src/platform/bubblewrap-runtime.ts
+packages/server/src/platform/capability-gallery-reference-image.ts
+packages/server/src/platform/capability-native-dependencies.service.ts
+packages/server/src/platform/capability-package-folders.ts
+packages/server/src/platform/capability-runtime-snapshots.ts
 packages/server/src/platform/card-folder-moves.ts
 packages/server/src/platform/card-media-files.ts
 packages/server/src/platform/claude-code-cli.ts
@@ -37,6 +42,8 @@ packages/server/src/platform/clear-data-files.ts
 packages/server/src/platform/client-static-config.ts
 packages/server/src/platform/codex-auth-file.ts
 packages/server/src/platform/compromised-certificate-authorities.ts
+packages/server/src/platform/custom-tool-script.ts
+packages/server/src/platform/custom-tool-script.worker.ts
 packages/server/src/platform/data-layout.ts
 packages/server/src/platform/docs-files.ts
 packages/server/src/platform/durable-file.ts
@@ -49,6 +56,7 @@ packages/server/src/platform/folder-file-store.ts
 packages/server/src/platform/game-scene-video-files.ts
 packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/grok-cli.ts
+packages/server/src/platform/gzip-text-file.ts
 packages/server/src/platform/host-machine.ts
 packages/server/src/platform/http-client.ts
 packages/server/src/platform/import-files.ts
@@ -69,6 +77,7 @@ packages/server/src/platform/local-models/mlx-runtime.service.ts
 packages/server/src/platform/local-models/sidecar-download.ts
 packages/server/src/platform/local-models/sidecar-footprint.ts
 packages/server/src/platform/local-models/sidecar-model-files.ts
+packages/server/src/platform/local-models/sidecar-model-folder.ts
 packages/server/src/platform/local-models/sidecar-process.service.ts
 packages/server/src/platform/local-models/sidecar-runtime-env.ts
 packages/server/src/platform/local-models/sidecar-runtime.service.ts
@@ -87,9 +96,11 @@ packages/server/src/platform/open-folder-in-file-manager.ts
 packages/server/src/platform/package-documentation-cache.ts
 packages/server/src/platform/package-file-store.ts
 packages/server/src/platform/parameter-refusals-file.ts
+packages/server/src/platform/personal-extension-sandbox.ts
 packages/server/src/platform/process.ts
 packages/server/src/platform/profile-import-staging.ts
 packages/server/src/platform/runtime-memory.ts
+packages/server/src/platform/safe-compare.ts
 packages/server/src/platform/seed-backgrounds.ts
 packages/server/src/platform/seed-game-assets.ts
 packages/server/src/platform/session-postmortem.ts
@@ -143,22 +154,12 @@ packages/server/src/services/avatars/generation/generation-context.ts
 packages/server/src/services/avatars/generation/mesh-layer-builder.ts
 packages/server/src/services/avatars/storage.ts
 packages/server/src/services/background-library-meta.ts
-packages/server/src/services/capability-packages/capability-achievement-registry.service.ts
-packages/server/src/services/capability-packages/capability-gallery-reference-image.ts
-packages/server/src/services/capability-packages/capability-integrations.service.ts
-packages/server/src/services/capability-packages/capability-mari-actions.service.ts
-packages/server/src/services/capability-packages/capability-module-runtime.service.ts
-packages/server/src/services/capability-packages/capability-native-dependencies.service.ts
-packages/server/src/services/capability-packages/capability-persistence.service.ts
-packages/server/src/services/capability-packages/capability-route-registration.service.ts
 packages/server/src/services/capability-packages/experience-asset-sanitizer.ts
 packages/server/src/services/capability-packages/package-manager.service.ts
 packages/server/src/services/chat-insights/transcript-avatars.ts
 packages/server/src/services/decision/decision-media.ts
 packages/server/src/services/decision/picture-decisions.ts
 packages/server/src/services/embedding-pictures.ts
-packages/server/src/services/extensions/personal-extension-sandbox.ts
-packages/server/src/services/extensions/personal-server-extension-runtime.ts
 packages/server/src/services/game/asset-manifest.service.ts
 packages/server/src/services/game/asset-meaning-match.service.ts
 packages/server/src/services/game/game-asset-generation.ts
@@ -203,8 +204,6 @@ packages/server/src/services/multiplayer/peer-server.ts
 packages/server/src/services/multiplayer/service.ts
 packages/server/src/services/professor-mari/workspace-commands.ts
 packages/server/src/services/push-notifications.ts
-packages/server/src/services/sidecar/sidecar-model.service.ts
-packages/server/src/services/sidecar/tts-g2p/ja.ts
 packages/server/src/services/spotify/game-spotify-music.service.ts
 packages/server/src/services/sprites/sprite-animated.ts
 packages/server/src/services/sprites/sprite-catalog.ts
@@ -214,8 +213,6 @@ packages/server/src/services/storage/chats.storage.ts
 packages/server/src/services/storage/connection-accounts.storage.ts
 packages/server/src/services/storage/gallery-recovery.ts
 packages/server/src/services/storage/game-worlds.storage.ts
-packages/server/src/services/tools/custom-tool-script.ts
-packages/server/src/services/tools/custom-tool-script.worker.ts
 packages/server/src/services/tools/tool-executor.ts
 packages/server/src/services/video/chat-video-generation.ts
 packages/server/src/utils/app-folder.ts
