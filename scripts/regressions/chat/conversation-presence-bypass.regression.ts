@@ -211,14 +211,12 @@ try {
   assert(busy.prompt, "busy by hand still answers a text from a Roleplay");
   assert.doesNotMatch(busy.prompt, /sleeping/u, "the schedule's activity stays out under a status set by hand");
 
-  // Offline set by hand still holds a text from a Roleplay back; Get reply now still answers.
+  // Offline set by hand doesn't hold a text from a Roleplay back either: they checked their phone.
   const manualChat = await conversation(nadia.id);
   const manual = await turn(manualChat, { userMessage: "You up?", presenceBypass: "story" });
-  assert.deepEqual(
-    manual.offline.map((event) => event.characters),
-    [["Nadia"]],
-  );
-  assert.equal(manual.prompt, null, "a text from a Roleplay overrides the schedule, not a status set by hand");
+  assert.deepEqual(manual.offline, []);
+  assert(manual.prompt, "a text from a Roleplay answers through Offline set by hand");
+  assert.match(manual.prompt, /You were offline \(phone off\), but you checked your phone anyway/u);
   const manualReplyNow = await turn(manualChat, { presenceBypass: "reply-now" });
   assert(manualReplyNow.prompt);
   assert.match(manualReplyNow.prompt, /You were offline \(phone off\), but you checked your phone anyway/u);

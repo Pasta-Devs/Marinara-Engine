@@ -203,14 +203,11 @@ export async function resolveConversationPresenceRuntime(args: {
         ? "online"
         : character.status;
 
-  // Get reply now and texts from a Roleplay answer despite the schedule (#10980). A character inside a Scene still
-  // can't, and a text from a Roleplay overrides only the schedule: Offline set by hand still holds it back.
+  // Get reply now and texts from a Roleplay answer whatever the status says, the schedule's or one set by hand
+  // (#10980). Only a character inside a Scene still can't.
   const answersDespiteSchedule = !!args.presenceBypass;
   const canAnswer = (character: ConversationPromptCharacterInfo) =>
-    answersDespiteSchedule
-      ? !sceneBusyCharIds.has(character.charId) &&
-        !(args.presenceBypass === "story" && character.manualStatus && character.status === "offline")
-      : effectiveStatus(character) !== "offline";
+    answersDespiteSchedule ? !sceneBusyCharIds.has(character.charId) : effectiveStatus(character) !== "offline";
   if (!args.regenerateMessageId && !args.impersonate) {
     respondingConvoCharInfo = respondingConvoCharInfo.filter(canAnswer);
   }

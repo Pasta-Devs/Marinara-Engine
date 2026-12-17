@@ -83,10 +83,10 @@ export function buildConversationCurrentContextBlock(args: {
   }
 
   const statusLines = buildConversationStatusLines(convoCharInfo, args.primaryCharacterId);
-  const checkedPhoneLines =
-    args.presenceBypass === "reply-now"
-      ? buildCheckedPhoneLines(convoCharInfo, args.respondingCharacterIds ?? [], args.primaryCharacterId)
-      : [];
+  // A story text keeps only a status set by hand, so an Offline left here was set by hand: say why they answer.
+  const checkedPhoneLines = args.presenceBypass
+    ? buildCheckedPhoneLines(convoCharInfo, args.respondingCharacterIds ?? [], args.primaryCharacterId)
+    : [];
 
   const userStatusLabels: Record<string, string> = {
     active: "online",
@@ -174,7 +174,7 @@ function buildConversationStatusLines(
   ];
 }
 
-/** Get reply now on an offline character (#10980): they answer, so the prompt says why. */
+/** Get reply now, or a story text, reaching an offline character (#10980): they answer, so the prompt says why. */
 function buildCheckedPhoneLines(
   convoCharInfo: ConversationContextCharacter[],
   respondingCharacterIds: readonly string[],
