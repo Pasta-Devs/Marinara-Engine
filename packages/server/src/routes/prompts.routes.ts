@@ -17,6 +17,7 @@ import {
   normalizeAdvancedMemorySettings,
   withoutPresetTokenLimits,
   type LorebookEntryTimingState,
+  normalizeHistoryDropStep,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { buildSillyTavernPreset } from "../services/prompt/st-preset-export.js";
@@ -661,6 +662,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       personaFields,
       sendPersonaPublicFace: sendsPersonaPublicFace(chat.mode, chatMeta, { impersonate: false }),
       chatMessages: mappedMessages,
+      historyDropStep: normalizeHistoryDropStep(chatMeta.historyDropStep),
       activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
       excludedLorebookIds: previewExcludedLorebookIds,
       excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
