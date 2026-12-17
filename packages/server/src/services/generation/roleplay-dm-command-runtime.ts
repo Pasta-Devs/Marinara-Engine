@@ -476,16 +476,12 @@ export async function syncPersonaDmReplyCard(
   const answeredTextId = boundTextIdOf(requestedExtra);
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
-  const ownsAnswer = !rows
-    .slice(textAt + 1, replyAt)
-    .some((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
+  const ownsAnswer = !rows.slice(textAt + 1, replyAt).some((row) => row.role === "user" || isPersonaDmAnswerRow(row));
   // A real answer after this row, before the player talks again, answers the text whatever this row holds.
   const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
   const answeredLater = rows.slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt).some(
     (row) =>
-      row.role === "assistant" &&
-      parseExtra(row.extra).commandOnly !== true &&
-      !!stripConversationPromptTimestamps(String(row.content ?? "")).trim() &&
+      isPersonaDmAnswerRow(row) &&
       // A saved answer to another (deleted) text answers nothing here.
       [undefined, text.id].includes(boundTextIdOf(parseExtra(row.extra)) as string | undefined),
   );
@@ -517,16 +513,18 @@ export async function syncPersonaDmReplyCard(
       textId: text.id,
     });
   }
-  // The first turn after the text: a reply, or the player talking again (then the reply never came first). A reply that
-  // held only commands (a <note>) leaves an empty anchor row, which is no answer.
-  const next = rows
-    .slice(textAt + 1)
-    .find((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
+  // The first turn after the text: a reply, or the player talking again (then the reply never came first). A row that
+  // holds only commands (a <note>) or nothing is no answer, so a real reply after it is the first.
+  const next = rows.slice(textAt + 1).find((row) => row.role === "user" || isPersonaDmAnswerRow(row));
   if (!next || next.role !== "assistant" || next.id !== args.replyMessageId || typeof text.id !== "string") return null;
   const reply = stripConversationPromptTimestamps(String(next.content ?? ""))
     .trim()
     .slice(0, PERSONA_DM_MAX_LENGTH);
   if (!reply) return null;
+  // Bound to this text before any other write, which may fail, so a saved swipe of it never answers another text later.
+  if (requestedExtra.roleplayPersonaDmTextId !== text.id) {
+    await chats.updateMessageExtra(args.replyMessageId, { roleplayPersonaDmTextId: text.id });
+  }
 
   const roleplay = await chats.getById(roleplayChatId);
   if (roleplay?.mode !== "roleplay") return null;
@@ -598,12 +596,8 @@ export async function syncPersonaDmReplyCard(
       await chats.updateMessageExtra(textCardRow.id, { roleplayPersonaDmAnswered: true });
     }
   };
-  // Before any card write, which may fail: a reply that came is an answer even without its card, and it is bound to
-  // this text even without a card link.
+  // Before any card write, which may fail: a reply that came is an answer even without its card.
   await markAnswered();
-  if (requestedExtra.roleplayPersonaDmTextId !== text.id) {
-    await chats.updateMessageExtra(args.replyMessageId, { roleplayPersonaDmTextId: text.id });
-  }
   if (existing && typeof existing.id === "string") {
     const existingReply = getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>);
     // Two swipes with the same words can still differ in who may read them (a Merged cast that changed in between).
@@ -650,6 +644,15 @@ export async function syncPersonaDmReplyCard(
 }
 
 type ReplyAudience = { characterId: string | null; characterName: string; participantIds?: string[] };
+
+/** A reply that answers a /dm text: an assistant row with words in it, not one holding only commands or nothing. */
+export function isPersonaDmAnswerRow(row: { role?: unknown; content?: unknown; extra?: unknown }): boolean {
+  return (
+    row.role === "assistant" &&
+    parseExtra(row.extra).commandOnly !== true &&
+    !!stripConversationPromptTimestamps(String(row.content ?? "")).trim()
+  );
+}
 
 /** The text a reply answered, as it saved it: on its own row, else in its card link. Undefined when never bound. */
 function boundTextIdOf(extra: Record<string, unknown>): unknown {

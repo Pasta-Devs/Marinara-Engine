@@ -138,6 +138,31 @@ assert.equal(
   "text",
   "the reply is bound to its text on its own row, not only through the card link",
 );
+// The binding is written before the receipt, so a failed receipt write still leaves the reply bound to its text.
+{
+  const replyRow = messages["raven-dm"]![1]!;
+  const kept = replyRow.extra;
+  const receipt = messages.rp!.find((row) => row.id === "you-texted")!;
+  replyRow.extra = { ...kept, roleplayPersonaDmTextId: undefined };
+  receipt.extra!.roleplayPersonaDmAnswered = false;
+  const failing = {
+    ...chats,
+    async updateMessageExtra(id: string, partial: Record<string, unknown>) {
+      if (id === "you-texted") throw new Error("receipt write failed");
+      return chats.updateMessageExtra(id, partial);
+    },
+  };
+  await assert.rejects(
+    syncPersonaDmReplyCard(failing, {
+      chatId: "raven-dm",
+      replyMessageId: "reply",
+      characterName: async () => "Raven",
+    }),
+  );
+  assert.equal(replyRow.extra!.roleplayPersonaDmTextId, "text", "bound before the receipt write failed");
+  receipt.extra!.roleplayPersonaDmAnswered = true;
+  replyRow.extra = kept;
+}
 // A reply stays with the text it answered: if its link names another (deleted) text, an older one never takes it over.
 {
   const replyRow = messages["raven-dm"]![1]!;
@@ -521,6 +546,25 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   laterRow.content = "";
   await syncShown();
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false, "two blank rows answer nothing");
+
+  // A real reply after the blank one is the first answer: it answers the text and gets the card.
+  const laterExtraBefore = laterRow.extra;
+  laterRow.content = keptLater;
+  assert.deepEqual(
+    await syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "later",
+      characterName: async () => "Raven",
+    }),
+    { roleplayChatId: "rp" },
+  );
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the real reply after a blank one answers");
+  const laterCards = ravenCards().filter(
+    (row) => (row.extra!.roleplayDmReply as { messageId: string }).messageId === "later",
+  );
+  assert.equal(laterCards.length, 1);
+  for (const row of laterCards) messages.rp!.splice(messages.rp!.indexOf(row), 1);
+  laterRow.extra = laterExtraBefore;
   Object.assign(replyRow, keptReply);
   laterRow.content = keptLater;
   await syncShown();
