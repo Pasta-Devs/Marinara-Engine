@@ -960,6 +960,11 @@ async function runTyped(line: string): Promise<FormRun> {
     composerFormErrors(dmSpec, { ...values, text: " " }, linked).map((error) => error.key),
     ["chat.input.forms.errors.dmText"],
   );
+  // Over the limit is an error the form shows, never a text the field cuts short.
+  assert.deepEqual(composerFormErrors(dmSpec, { ...values, text: "x".repeat(4001) }, linked), [
+    { field: "text", key: "chat.input.forms.errors.textTooLong", params: { max: 4000, count: 4001 } },
+  ]);
+  assert.deepEqual(composerFormErrors(dmSpec, { ...values, text: "x".repeat(4000) }, linked), []);
   assert.deepEqual(
     composerFormErrors(dmSpec, initialComposerFormValues(dmSpec, { ...alone, characters: [] }), {
       ...alone,

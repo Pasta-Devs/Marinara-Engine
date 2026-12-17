@@ -566,6 +566,14 @@ export function composerFormErrors(
   if (spec.time && (values.hours ?? 0) * 60 + (values.minutes ?? 0) <= 0) {
     errors.push({ field: "time", key: `${KEY}.errors.remindTime` });
   }
+  // Said, not enforced on the field: a browser cuts a long paste to maxLength without a word.
+  if (spec.text?.maxLength && text.length > spec.text.maxLength) {
+    errors.push({
+      field: "text",
+      key: `${KEY}.errors.textTooLong`,
+      params: { max: spec.text.maxLength, count: text.length },
+    });
+  }
   if (spec.text?.required && !text) {
     errors.push({ field: "text", key: spec.text.errorKey ?? `${KEY}.errors.${spec.command}Text` });
   }

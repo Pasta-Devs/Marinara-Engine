@@ -507,7 +507,6 @@ function ComposerCommandFormDialog({
               aria-invalid={invalid || undefined}
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
-              maxLength={text.maxLength}
               rows={3}
               className={cn(COMPOSER_FORM_FIELD, "resize-y leading-relaxed")}
             />

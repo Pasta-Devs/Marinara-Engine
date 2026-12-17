@@ -942,6 +942,7 @@
   "chat.input.forms.errors.selfieNameInWith": "\"{{name}}\" has a comma or quote mark in the name, so it can only take the selfie. Pick it first, or leave it out.",
   "chat.input.forms.errors.selfieTooMany": "Pick at most {{max}} people besides whoever takes the selfie.",
   "chat.input.forms.errors.status": "Pick a status.",
+  "chat.input.forms.errors.textTooLong": "Keep it to {{max}} characters (this is {{count}}).",
   "chat.input.forms.goto.action": "Go",
   "chat.input.forms.goto.hint": "Counted from the first message in the chat.",
   "chat.input.forms.goto.number": "Message number",
