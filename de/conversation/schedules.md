@@ -162,11 +162,23 @@ Jeder Tag von Montag bis Sonntag hat eine eigene Zeile. Ein leerer Tag zeigt **N
 
 Nutze das Papierkorbsymbol, um einen Block zu entfernen. Um einen Tag neu zu entwerfen, tippe einen Hinweis in **Guide Monday** (oder den Tag deiner Wahl) und klicke auf **Regenerate Monday**.
 
-Während eines **Offline**-Blocks schreibt der Charakter nie zuerst. Während eines **Busy**-Blocks wartet er dreimal so lange wie sonst.
+Während eines **Offline**-Blocks schreibt der Charakter nie zuerst und lässt deine Nachrichten unbeantwortet. Während eines **Busy**-Blocks wartet er dreimal so lange wie sonst.
 
 ### Einen Zeitplan zwischen Charakteren verschieben
 
 Klicke auf **Export schedule**, um den Entwurf als JSON-Datei herunterzuladen (Blöcke der Woche, Zusammenfassung, Gesprächigkeit, Check-in-Momente und Timing). Klicke im Editor eines anderen Charakters auf **Import schedule**, um sie zu laden. Marinara prüft die Datei und verschiebt den Zeitplan auf die aktuelle Woche. Nichts wird gespeichert, bis du auf **Save schedule** klickst.
+
+## Eine Antwort bekommen, wenn ein Charakter offline ist
+
+Ist ein Charakter **Offline**, bleibt deine Nachricht unbeantwortet. Eine Zeile darunter sagt, wer offline ist, was er gerade tut und wann sein Zeitplan ihn zurückhat, zum Beispiel „Mira is offline · sleeping · back around 7:00 AM“. Sie bleibt, bis eine Antwort kommt, auch nach dem Neuladen des Chats.
+
+Klicke auf **Get reply now** (jetzt antworten), damit der Charakter trotzdem antwortet. Er antwortet, als hätte er auf sein Handy geschaut.
+
+Sind autonome Nachrichten an, ergänzt die Zeile „they'll reply when they're back“: Der Charakter antwortet dann von allein, sobald sein Zeitplan ihn zurückhat. Sind autonome Nachrichten aus, antwortet niemand, bis du auf **Get reply now** klickst oder eine weitere Nachricht schickst, sobald der Charakter zurück ist.
+
+Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Zeile, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger Response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
+
+Ein Charakter, der mitten in einer laufenden Szene steckt, kann nicht antworten, auch nicht mit **Get reply now**.
 
 ## Einen Status mit /status setzen
 
