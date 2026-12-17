@@ -30,7 +30,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  RULESET_FLY_UP_OPTION,
   RULESET_MOVE_OPTION,
+  rulesetReachableCells,
   RULESET_READIED_OPTION,
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -3552,8 +3554,30 @@ try {
 
         // Without the price a walk is free of actions and the menu says nothing of them.
         const plain = fightOf(free);
-        assert.doesNotMatch(JSON.stringify(optionsOf(plain, free)), /"actions"|"budget":"action","kind":"move"/);
-        assert.equal(at(move(optionsOf(plain, free))!.cells, 5)!.cost, 5);
+        const plainOptions = optionsOf(plain, free);
+        assert.doesNotMatch(JSON.stringify(plainOptions), /"actions"/);
+        assert.equal(plainOptions.filter((one) => one.kind === "move" && one.budget).length, 0);
+        assert.deepEqual(
+          move(plainOptions)!.cells,
+          rulesetReachableCells(free, plain, "hero"),
+          "the walk is exactly what the board reaches",
+        );
+        assert.equal(at(move(plainOptions)!.cells, 5)!.cost, 5);
+
+        // A way of moving read on its own is priced against its own allowance.
+        {
+          const winged = fightOf(priced);
+          const flier = who(winged, "hero");
+          winged.board!.levelCells = 2;
+          flier.tracked.push({ condition: "winged", rounds: null } as never);
+          rulesetSyncSpeeds(priced, winged);
+          const up = optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION);
+          assert.equal(up?.movementCost, 2);
+          assert.equal("actions" in up!, true, "nothing flown yet: a level is bought");
+          assert.equal(up!.actions, 1);
+          flier.modeLeft = { ...flier.modeLeft, fly: 5 };
+          assert.equal("actions" in optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION)!, false);
+        }
 
         // Getting up is an action of its own, not a distance.
         const grounded = fightOf(priced);

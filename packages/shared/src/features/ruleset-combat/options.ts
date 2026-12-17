@@ -5744,34 +5744,43 @@ function movementOptions(
     carefully: spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [],
     jumps: rulesetJumpCells(definition, state, actor.id),
   }));
+  // A cell nobody can pay for is not offered.
   const withActions = (found: RulesetReachableCell[]): RulesetReachableCell[] =>
-    budget ? found.map((cell) => priced(cell, actionsFor(cell.cost))) : found;
-  if (reach.cells.length > 0) {
+    budget
+      ? found.flatMap((cell) => {
+          const actions = actionsFor(cell.cost);
+          return actions === undefined ? [] : [priced(cell, actions)];
+        })
+      : found;
+  const walked = withActions(reach.cells);
+  const careful = withActions(reach.carefully);
+  const jumped = withActions(reach.jumps);
+  if (walked.length > 0) {
     options.push({
       id: RULESET_MOVE_OPTION,
       kind: "move",
       label: "Move",
       targets: { side: "self", count: 0 },
-      cells: withActions(reach.cells),
+      cells: walked,
     });
   }
-  if (reach.carefully.length > 0) {
+  if (careful.length > 0) {
     options.push({
       id: RULESET_CAREFUL_OPTION,
       kind: "move",
       label: "Move carefully",
       targets: { side: "self", count: 0 },
-      cells: withActions(reach.carefully),
+      cells: careful,
     });
   }
   // A jump (1.499), where there is anywhere to land.
-  if (reach.jumps.length > 0) {
+  if (jumped.length > 0) {
     options.push({
       id: RULESET_JUMP_OPTION,
       kind: "move",
       label: "Jump",
       targets: { side: "self", count: 0 },
-      cells: withActions(reach.jumps),
+      cells: jumped,
     });
   }
   // Mounting a willing creature of their side beside them (1.496), for half their speed.
