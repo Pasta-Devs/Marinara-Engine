@@ -514,13 +514,13 @@ async function runRoleplayDmCommand(
   const linkedRow = await linkedConversationOf(args.chats, args.chatId);
   const linkedConversationId = linkedRow?.id ?? null;
   // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937), for the story's people
-  // only: a private text to a library character outside both casts is dropped, not sent to the shared chat instead.
+  // only: a private text to a library character outside both casts fails (the activity says so), and is not sent to
+  // the shared chat instead.
   const inStoryCast =
     parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
     (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
   if (linkedConversationId && command.to === "private" && !inStoryCast) {
-    logger.warn('[commands] Private DM to "%s" skipped: not in the story or its linked chat', targetName);
-    return;
+    throw new Error(`Private DM to "${targetName}": not in the story or its linked chat`);
   }
   if (linkedConversationId && command.to !== "private") {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);

@@ -241,6 +241,20 @@ console.log("roleplay-dm-command-forms: ok");
     rows.map(({ role }) => role),
     ["user", "assistant"],
   );
+  // A private text to someone outside both casts fails like any DM, and writes nothing to either chat (#10937).
+  rows.length = 0;
+  actions.length = 0;
+  await handleRoleplayDmCommand({
+    command: { type: "dm", character: "Stranger", message: "Hi.", resolvedCharacterId: "stranger", to: "private" },
+    chatId: "rp",
+    sourceChat: chatsById.rp as never,
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "text the stranger" }],
+    chats,
+    sendAssistantAction: (data) => actions.push(data),
+  });
+  assert.deepEqual(rows, []);
+  assert.deepEqual(actions, [{ action: "dm_failed", chatId: "rp", sourceChatId: "rp" }]);
 }
 
 // The Conversation prompt labels the row as Roleplay context, not as the user's own line.
