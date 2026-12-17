@@ -367,7 +367,10 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.match(card.content, /older swipe text/);
   Object.assign(chatRows["raven-dm"]!, { characterIds: ["raven"], metadata: undefined });
 
-  // A swipe that holds no answer (only a note) takes the card back, and the text is pending again.
+  // A swipe that holds no answer (only a note) takes the card back, and the text is pending again. The fixture's
+  // "later" reply would answer the text itself, so it steps aside for these cases.
+  const laterRow = messages["raven-dm"]!.splice(2, 1)[0]!;
+  assert.equal(laterRow.id, "later");
   const replyRow = messages["raven-dm"]![1]!;
   const kept = { content: replyRow.content, extra: replyRow.extra };
   Object.assign(replyRow, { content: "", extra: { ...replyRow.extra, commandOnly: true } });
@@ -455,6 +458,28 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
   assert.deepEqual(hiddenFor(), []);
   replyRow.extra = kept.extra;
+
+  // A command-only row before the real answer keeps the text answered when it is synced (hidden, edited, picked).
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+  messages["raven-dm"]!.splice(1, 0, {
+    id: "anchor",
+    chatId: "raven-dm",
+    role: "assistant",
+    characterId: "raven",
+    content: "",
+    extra: { commandOnly: true, hiddenFromAI: true },
+  } as (typeof messages)["raven-dm"][number]);
+  assert.equal(
+    await syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "anchor",
+      characterName: async () => "Raven",
+    }),
+    null,
+  );
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the reply after it answered the text");
+  messages["raven-dm"]!.splice(1, 1);
+  messages["raven-dm"]!.push(laterRow);
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.

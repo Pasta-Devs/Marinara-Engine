@@ -479,6 +479,11 @@ export async function syncPersonaDmReplyCard(
   const ownsAnswer = !rows
     .slice(textAt + 1, replyAt)
     .some((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
+  // A real answer after this row, before the player talks again, answers the text whatever this row holds.
+  const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
+  const answeredLater = rows
+    .slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt)
+    .some((row) => row.role === "assistant" && parseExtra(row.extra).commandOnly !== true);
   const blankReply =
     requestedExtra.commandOnly === true || !stripConversationPromptTimestamps(String(requested.content ?? "")).trim();
   if (requested.role === "assistant" && typeof text.id === "string" && (hiddenReply || blankReply)) {
@@ -486,8 +491,9 @@ export async function syncPersonaDmReplyCard(
       roleplayChatId,
       chatId: args.chatId,
       replyMessageId: args.replyMessageId,
-      // A blank first answer means no answer; a hidden one with text is still an answer, even after a blank swipe.
-      answered: ownsAnswer ? !blankReply : null,
+      // A blank first answer means no answer, unless a real one follows it (a reply after a command-only row); a hidden
+      // one with text is still an answer, even after a blank swipe.
+      answered: !ownsAnswer ? null : !blankReply ? true : answeredLater ? null : false,
       textId: text.id,
     });
   }
