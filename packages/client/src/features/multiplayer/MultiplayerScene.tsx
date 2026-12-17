@@ -108,11 +108,16 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
   const w = kind === "clip" ? 72 : 224;
   const h = kind === "clip" ? 40 : 126;
   useEffect(() => {
-    if (kind === "sound")
+    if (kind === "sound") {
+      // Only a playing render owns the context. Cleaning up an idle render would
+      // close the context the click handler just opened.
+      if (!playing) return;
+      const active = audio.current;
       return () => {
-        void audio.current?.close();
-        audio.current = null;
+        if (audio.current === active) audio.current = null;
+        void active?.close();
       };
+    }
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     const raw = atob(data);
@@ -140,8 +145,10 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
       setPlaying(!playing);
       return;
     }
+    setFailed(false);
+    let ctx: AudioContext | undefined;
     try {
-      const ctx = new AudioContext();
+      ctx = new AudioContext();
       audio.current = ctx;
       setPlaying(true);
       await ctx.resume();
@@ -159,6 +166,7 @@ function Player({ media, labels }: { media: MultiplayerScene; labels: Multiplaye
       };
       source.start();
     } catch {
+      if (ctx && audio.current !== ctx) return;
       setFailed(true);
       setPlaying(false);
     }

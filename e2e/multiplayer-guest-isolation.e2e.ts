@@ -1391,9 +1391,24 @@ test("shared scene previews stay inside the sandbox and require a deliberate sen
   await push();
   await expect(button("Clear for everyone")).toHaveCount(0);
   await expect(button("Play")).toBeVisible();
+  // Observe the real Web Audio source. The button alone can say Stop even if a render
+  // closed the newly created context while resume() was pending.
+  const body = guest.locator("body");
+  await body.evaluate((element) => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      const update = () => element.setAttribute("data-preview-audio", this.context.state);
+      this.context.addEventListener("statechange", update);
+      update();
+    };
+  });
   await button("Play").click();
+  await expect(body).toHaveAttribute("data-preview-audio", "running", { timeout: 4000 });
   await button("Stop").click();
   await expect(button("Play")).toBeVisible();
+  await expect(body).toHaveAttribute("data-preview-audio", "closed");
+  await expect(guest.getByRole("alert")).toHaveCount(0);
   await expect(guest.locator("img,video,audio,object,embed")).toHaveCount(0);
   expect(requests).toEqual([]);
 });
