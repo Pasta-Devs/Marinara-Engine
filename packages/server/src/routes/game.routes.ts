@@ -8381,7 +8381,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
   app.post("/session/start", async (req, reply) => {
     const { gameId, sourceChatId, connectionId } = gameRouteStartSessionSchema.parse(req.body);
-    const existingStart = pendingSessionStarts.get(gameId);
+    // A party and a solo chat can share a campaign. Only retries from the same source share a result.
+    const startKey = JSON.stringify([gameId, sourceChatId]);
+    const existingStart = pendingSessionStarts.get(startKey);
     if (existingStart) return sendGameRouteResult(req, reply, "game/session/start", gameId, existingStart);
 
     // A world being given to the game's latest session is given before this session starts from it.
@@ -8743,13 +8745,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       return { sessionChat, sessionNumber, recap: recapText };
     });
 
-    pendingSessionStarts.set(gameId, startSessionRequest);
+    pendingSessionStarts.set(startKey, startSessionRequest);
 
     try {
       return await sendGameRouteResult(req, reply, "game/session/start", gameId, startSessionRequest);
     } finally {
-      if (pendingSessionStarts.get(gameId) === startSessionRequest) {
-        pendingSessionStarts.delete(gameId);
+      if (pendingSessionStarts.get(startKey) === startSessionRequest) {
+        pendingSessionStarts.delete(startKey);
       }
     }
   });

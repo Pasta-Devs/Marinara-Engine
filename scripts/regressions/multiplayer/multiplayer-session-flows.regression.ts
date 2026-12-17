@@ -519,13 +519,16 @@ try {
         characterIds: [],
       });
       await chats.patchMetadata(solo!.id, { gameSessionNumber: 9, gameSessionStatus: "active" });
-      const start = () =>
+      const start = (sourceChatId = source.id) =>
         app.inject({
           method: "POST",
           url: "/api/game/session/start",
-          payload: { gameId: source.groupId, sourceChatId: source.id },
+          payload: { gameId: source.groupId, sourceChatId },
         });
+      let soloStart: Promise<string> | undefined;
       nextProviderReply = async () => {
+        // Start from the other chat while the room's recap request is still in flight.
+        soloStart = start(solo!.id).then((response) => response.json().sessionChat.id);
         await host.hostParticipantAction(
           action(finished!.snapshot.nextSequence, { type: "scene-access", guests: true }),
         );
@@ -533,6 +536,7 @@ try {
       };
       const created = await start();
       assert.equal(created.statusCode, 200, created.body);
+      assert.equal(await soloStart, solo!.id, "concurrent session starts must respect their own source chat");
       const { sessionChat, sessionNumber } = created.json();
       assert.equal(sessionNumber, 2);
       assert.notEqual(sessionChat.id, source.id);

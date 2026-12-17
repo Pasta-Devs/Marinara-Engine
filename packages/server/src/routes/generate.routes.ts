@@ -12035,6 +12035,43 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 }
               : null;
 
+          let inventoryLive: RulesetLiveStates | undefined;
+          // A room must be able to recover the reply with the same clocks, sheet commands and points spent on checks.
+          // Solo turns also use this path after the inventory and any refused advancement have settled.
+          const saveTurnRulesetState = async (messageId: string, swipeIndex: number, tx?: typeof app.db) => {
+            const state = tx ? createGameStateStorage(tx) : gameStateStore;
+            const turnLive = inventoryLive ?? rulesetSheetTurn?.live ?? checkSpendLive;
+            // Keep changes made on the sheet while this reply was written.
+            const liveAfterTurn = await (async () => {
+              const startRow = await turnStartRulesetSnapshot();
+              if (!startRow?.id) return turnLive;
+              const nowRow = await state.getById(startRow.id, input.chatId);
+              const startLive = parseStoredRulesetLive(startRow.rulesetLive) ?? {};
+              const nowLive = parseStoredRulesetLive(nowRow?.rulesetLive) ?? {};
+              if (!nowRow || isDeepStrictEqual(startLive, nowLive)) return turnLive;
+              return rebaseTurnRulesetLive(startLive, turnLive ?? startLive, nowLive);
+            })().catch((err) => {
+              if (tx) throw err;
+              return turnLive;
+            });
+            if (!liveAfterTurn && rulesetClocksAfterTurn === undefined) return;
+            const patch = {
+              ...(liveAfterTurn ? { rulesetLive: liveAfterTurn } : {}),
+              ...(rulesetClocksAfterTurn !== undefined ? { rulesetClocks: rulesetClocksAfterTurn } : {}),
+            };
+            // Clone the same row as Game tools or Roleplay trackers. Never inherit a sibling swipe's spending.
+            const baseSnapshot =
+              chatMode !== "game"
+                ? await regeneratedSwipeBase(messageId, swipeIndex)
+                : ((input.regenerateMessageId && swipeIndex > 0
+                    ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
+                    : null) ?? baseGameStateSnapshot);
+            await state.updateByMessage(messageId, swipeIndex, input.chatId, patch, undefined, { baseSnapshot });
+            const event = { type: "game_state_patch", data: patch };
+            if (tx) roomTrackerEvents.push(event);
+            else sendSseEvent(reply, event);
+          };
+
           // Guard: don't save empty responses — the model returned nothing useful.
           // Exception: if the model emitted character commands (e.g. [fetch:...]) with
           // no surrounding prose, treat the commands as the useful output. Skip saving
@@ -12109,6 +12146,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     const savedMsg = await persistAnchor(store);
                     if (!savedMsg) throw new Error("Missing shared Game command anchor.");
                     await persistGameStateToolCalls(savedMsg.id, savedMsg.activeSwipeIndex ?? 0, tx);
+                    await saveTurnRulesetState(savedMsg.id, savedMsg.activeSwipeIndex ?? 0, tx);
                     return { savedMsg, fullResponse: "" };
                   });
                   return result.savedMsg;
@@ -12238,7 +12276,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               },
               fullResponse,
             );
-          let inventoryLive: RulesetLiveStates | undefined;
           const inventoryChange =
             (pending: NonNullable<typeof inventoryTurn>, messageId: string, swipeIndex: number) =>
             (stacks: ReturnType<typeof normalizeGameInventoryStacks>, metadata: Record<string, unknown>) => {
@@ -12344,16 +12381,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               inventoryLive = committed.value.live;
             }
             await persistGameStateToolCalls(messageId, swipeIndex, tx);
-            if (inventoryLive) {
-              await createGameStateStorage(tx).updateByMessage(
-                messageId,
-                swipeIndex,
-                input.chatId,
-                { rulesetLive: inventoryLive },
-                undefined,
-                { baseSnapshot: baseGameStateSnapshot },
-              );
-            }
+            await saveTurnRulesetState(messageId, swipeIndex, tx);
             return saved;
           };
           const savedReply = await saveRerollSwipe(
@@ -12702,51 +12730,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await executeCollectedGmVerbCalls({ messageId: savedMsg?.id ?? "", swipeIndex: savedSwipeIndex ?? 0 });
           await publishGameStateToolCalls(savedMsg?.id ?? "", savedSwipeIndex ?? 0);
 
-          // Ruleset live sheet state: this turn's row
-          // Written for every saved turn of a ruleset game, changed or not, so each message and
-          // swipe carries the state it ended with and the next turn, a swipe or a new session
-          // always has a row to start from. A tracker that later rebuilds this row keeps it (see
-          // `create` in the game-state storage). The clone base matches the one the Game tools use in
-          // Game Mode and the one the trackers use in a Roleplay chat, whose Character Tracker would
-          // otherwise merge onto the NPCs of the swipe before (#9697). The live state itself is passed
-          // explicitly, because a sibling swipe's row holds what THAT telling spent.
-          // What the turn leaves on the sheets: the sheet commands' own result when that pass ran,
-          // and otherwise just the purchases the checks already paid for. Without the second half a
-          // turn whose sheet pass was skipped or threw would keep the automatic successes a player
-          // bought and quietly give the points back, which is a free success.
-          const turnLive = inventoryLive ?? rulesetSheetTurn?.live ?? checkSpendLive;
-          // What the player changed on the sheet while this reply was written stays changed.
-          const liveAfterTurn = await (async () => {
-            const startRow = await turnStartRulesetSnapshot();
-            if (!startRow?.id) return turnLive;
-            const nowRow = await gameStateStore.getById(startRow.id, input.chatId);
-            const startLive = parseStoredRulesetLive(startRow.rulesetLive) ?? {};
-            const nowLive = parseStoredRulesetLive(nowRow?.rulesetLive) ?? {};
-            if (!nowRow || isDeepStrictEqual(startLive, nowLive)) return turnLive;
-            return rebaseTurnRulesetLive(startLive, turnLive ?? startLive, nowLive);
-          })().catch(() => turnLive);
-          const rulesetStatePatch = {
-            ...(liveAfterTurn ? { rulesetLive: liveAfterTurn } : {}),
-            ...(rulesetClocksAfterTurn !== undefined ? { rulesetClocks: rulesetClocksAfterTurn } : {}),
-          };
-          if ((liveAfterTurn || rulesetClocksAfterTurn !== undefined) && savedMsg?.id) {
+          if (!roomGame && savedMsg?.id) {
             try {
-              const swipeIndex = savedSwipeIndex ?? 0;
-              const baseSnapshot =
-                chatMode !== "game"
-                  ? await regeneratedSwipeBase(savedMsg.id, swipeIndex)
-                  : ((input.regenerateMessageId && swipeIndex > 0
-                      ? await gameStateStore.getByChatAndMessage(input.chatId, savedMsg.id, swipeIndex - 1)
-                      : null) ?? baseGameStateSnapshot);
-              await gameStateStore.updateByMessage(
-                savedMsg.id,
-                swipeIndex,
-                input.chatId,
-                rulesetStatePatch,
-                undefined,
-                { baseSnapshot },
-              );
-              sendSseEvent(reply, { type: "game_state_patch", data: rulesetStatePatch });
+              await saveTurnRulesetState(savedMsg.id, savedSwipeIndex ?? 0);
             } catch (err) {
               logger.error(err, "[game/sheet] Could not save live sheet state for chat %s", input.chatId);
             }

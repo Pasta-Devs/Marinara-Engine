@@ -1488,6 +1488,43 @@ try {
     assert.ok(!kept.multiplayerGamePending);
     assert.equal((await chats.listMessages(contested.id)).length, 1, "the refused GM reply rolls back too");
     assert.match(JSON.stringify(failures), /conflicts with an edited/);
+
+    // Retry without an item. A crash at the first recoverable reply must not refund
+    // Resolve that the GM says Ada already spent.
+    reply = 'Ada holds her ground. [sheet: who="Ada" op="spend" pool="resolve" amount="1"]';
+    const transaction = db.transaction;
+    let resolveAtCommit: number | null | undefined;
+    const patches: unknown[] = [];
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const pending = JSON.parse(
+          (await createChatsStorage(tx).getById(contested.id))!.metadata,
+        ).multiplayerGamePending;
+        if (pending && resolveAtCommit === undefined) {
+          const row = await createGameStateStorage(tx).getByChatAndMessage(contested.id, pending.messageId, 0);
+          resolveAtCommit = row?.rulesetLive ? (JSON.parse(row.rulesetLive).ada?.pools?.resolve?.value ?? null) : null;
+        }
+        return result;
+      });
+    try {
+      await generate!(
+        { chatId: contested.id, streaming: true },
+        createGenerationEventSink({
+          onEvent: (event) => {
+            if (event.type === "game_state_patch") patches.push(event.data);
+          },
+          onFinish: (result) => assert.equal(result.statusCode, 200),
+        }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+    }
+    const spent = (await chats.listMessages(contested.id)).at(-1)!;
+    assert.match(spent.content, /op="spend".*result="ok" now="3\/4"/);
+    assert.equal(resolveAtCommit, 3, "the spent pool must commit with its reply");
+    assert.equal(patches.length, 1, "the sheet update is published once");
   }
 
   // ── Money (#6901): the Game Master pays and earns in the ruleset's coins, the layers' coins only ──
