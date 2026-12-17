@@ -1,7 +1,8 @@
 // PickerWindow: the floating picker window shared by the character, persona,
 // preset and lorebook pickers. On desktop a popover anchored to its trigger;
 // on a phone a bottom sheet (Modal), except inside a Modal, where it stays a popover so two sheets never
-// stack (S.O.U.P.). Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
+// stack (S.O.U.P.). Both sit on the pickers' layer (POPOVER_Z_INDEX), above full-screen package surfaces.
+// Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
 // clicks on the anchor are left to the trigger, so the trigger can toggle it.
 import {
   useEffect,
@@ -253,7 +254,9 @@ export function PickerWindow({
         <Modal
           open
           onClose={onClose}
-          layer={hostLayer}
+          // On the pickers' layer, like the popover below, so a field in a full-screen package surface (z 10020) opens
+          // its sheet over that surface instead of behind it.
+          layer={hostLayer ?? "picker"}
           title={title}
           width="max-w-md"
           restoreFocusRef={anchorRef}

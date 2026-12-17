@@ -464,7 +464,7 @@ async function mountPanel(page: Page, module: string, name: string, ownerId: str
       const panels = (await import(module)) as Record<string, unknown>;
       const mount = document.createElement("div");
       mount.dataset.avatarPanel = "true";
-      // Below the shared picker window (z-index 10000 as a phone sheet, 10050 as a popover), so a Select in the panel can open over it.
+      // Below the shared picker window (z-index 10050, as a phone sheet or a popover), so a Select in the panel can open over it.
       mount.style.cssText =
         "position:fixed;inset:0;z-index:9990;overflow:auto;background:var(--background);color:var(--foreground);padding:12px";
       document.body.append(mount);
