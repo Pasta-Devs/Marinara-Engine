@@ -3986,14 +3986,18 @@ export async function chatsRoutes(app: FastifyInstance) {
           .length;
       });
       // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
-      // Only an assistant row right after a player's /dm text can hold such a card; found in one pass, so a reply whose
-      // card link was never written is covered too, and a chat without /dm texts syncs nothing.
+      // Only the first answer right after a player's /dm text can hold such a card; found in one pass, so a reply whose
+      // card link was never written is covered too, and each text syncs at most its own answer.
       const chosen = new Set(messageIds);
       const replies: Array<{ id: string }> = [];
       let afterText = false;
       for (const row of await storage.listMessages(req.params.chatId)) {
         if (row.role === "user") afterText = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true;
-        else if (row.role === "assistant" && afterText && chosen.has(row.id)) replies.push(row);
+        else if (row.role === "assistant" && afterText) {
+          if (chosen.has(row.id)) replies.push(row);
+          // Only the first answer after the text holds its card; rows holding only commands come before it.
+          if (parseExtra(row.extra).commandOnly !== true) afterText = false;
+        }
       }
       const syncedStoryChatIds = new Set<string>();
       for (const row of replies) {
