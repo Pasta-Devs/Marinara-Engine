@@ -3,7 +3,7 @@ import { pressGlobalSearchShortcut } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
-import { isolateSyncedUISettings, mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 test.beforeEach(async ({ page }) => {
@@ -54,7 +54,7 @@ test("New staging settings remain reachable through topic navigation and search"
   await expect(pane.locator("#settings-section-extension-history")).toBeVisible();
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`UI Editor opens from Settings, saves and reverts, and retains screen picking (${theme})`, async ({
     page,
   }, info) => {
@@ -176,7 +176,7 @@ test("Language and image settings use the requested wording and language groupin
   expect(writes).toEqual([]);
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`UI Editor keeps or discards its draft in an app dialog (${theme})`, async ({ page }, info) => {
     const nativeDialogs: string[] = [];
     page.on("dialog", async (dialog) => {

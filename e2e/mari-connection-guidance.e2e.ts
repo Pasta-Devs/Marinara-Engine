@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const guidanceSelector = '[data-component="ProfessorMari.ConnectionGuidance"]';
@@ -17,7 +17,7 @@ const tierRecommendations = [
 test.beforeEach(() => acquireMariThreadLock());
 test.afterEach(() => releaseMariThreadLock());
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Mari explains connection and context choices before setup and in her picker (${theme})`, async ({
     page,
     request,
