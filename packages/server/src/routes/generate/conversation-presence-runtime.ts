@@ -80,6 +80,8 @@ export async function resolveConversationPresenceRuntime(args: {
   groupExchangeOpenerId?: string | null;
   mentionedCharacterNames?: string[] | null;
   shouldAccountAutonomousGeneration: boolean;
+  /** An autonomous turn outside the daily limit: the chain after the user's own message (#10936). */
+  skipDailyBudget?: boolean;
   regenerateMessageId?: string | null;
   impersonate?: boolean;
   skipPresenceDelay?: boolean;
@@ -149,10 +151,16 @@ export async function resolveConversationPresenceRuntime(args: {
   const budget = getAutonomousDailyBudget(args.chatMeta);
   const withinAutonomousBudget = (character: { charId: string }) =>
     !args.shouldAccountAutonomousGeneration ||
+    args.skipDailyBudget ||
     args.regenerateMessageId ||
     args.impersonate ||
     (budget.counts[character.charId] ?? 0) < dailyCapForCharacter(schedules[character.charId], args.chatMeta);
-  if (args.shouldAccountAutonomousGeneration && !args.regenerateMessageId && !args.impersonate) {
+  if (
+    args.shouldAccountAutonomousGeneration &&
+    !args.skipDailyBudget &&
+    !args.regenerateMessageId &&
+    !args.impersonate
+  ) {
     respondingConvoCharInfo = respondingConvoCharInfo.filter(withinAutonomousBudget);
 
     if (respondingConvoCharInfo.length === 0) {

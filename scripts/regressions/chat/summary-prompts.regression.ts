@@ -10,10 +10,14 @@ import {
   generateChatSummaryEntryTitle,
   normalizeChatSummaryEntries,
   normalizeChatSummaryPromptSettings,
+  resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPreviousCount,
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+  DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES,
+  normalizeChatSummaryContextSources,
+  resolveEffectiveChatSummaryContextSources,
   DEFAULT_CHAT_SUMMARY_PROMPT,
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   resolveMacros,
@@ -22,17 +26,18 @@ import {
   type MacroContext,
   hasDeferredCharacterMacros,
   attachConditionalLineBreaks,
+  createChatSummaryEntry,
   resolveDeferredCharacterMacros,
 } from "../../../packages/shared/src/index.js";
 import {
+  claimReclaimedSummaryHiding,
   computeSummaryHideIds,
+  planSummaryEntryHiding,
   resolveRoleplaySummaryTail,
+  selectAutomaticRoleplaySummary,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import { selectHistoryMessagesForRecall } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
-import {
-  countConversationMessagesAfterSummaryAnchor,
-  parseSummaryResponse,
-} from "../../../packages/server/src/services/conversation/auto-summary.service.js";
+import { parseSummaryResponse } from "../../../packages/server/src/services/conversation/auto-summary.service.js";
 import { prepareConversationPromptHistory } from "../../../packages/server/src/routes/generate/conversation-history-runtime.js";
 import type { DB } from "../../../packages/server/src/db/connection.js";
 import { sanitizePromptLeaf } from "../../../packages/server/src/services/prompt/prompt-escaping.js";
@@ -79,6 +84,8 @@ const cases: RegressionCase[] = [
         activeTemplateId: null,
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+        includeSummaryHeaders: false,
+        contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       };
       assert.deepEqual(normalizeChatSummaryPromptSettings("{not json"), emptySettings);
       assert.deepEqual(
@@ -107,6 +114,8 @@ const cases: RegressionCase[] = [
           activeTemplateId: "summary",
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+          includeSummaryHeaders: false,
+          contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
       assert.deepEqual(normalizeChatSummaryPromptSettings({ templates, activeTemplateId: "missing" }), {
@@ -114,6 +123,8 @@ const cases: RegressionCase[] = [
         activeTemplateId: null,
         combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+        includeSummaryHeaders: false,
+        contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       });
       assert.deepEqual(
         normalizeChatSummaryPromptSettings({ templates, activeTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID }),
@@ -122,6 +133,8 @@ const cases: RegressionCase[] = [
           activeTemplateId: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
           combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
+          includeSummaryHeaders: false,
+          contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
       assert.equal(clampChatSummaryPreviousCount(-5), 0);
@@ -130,6 +143,46 @@ const cases: RegressionCase[] = [
       assert.equal(clampChatSummaryPreviousCount(99), CHAT_SUMMARY_PREVIOUS_COUNT.MAX);
       assert.equal(clampChatSummaryPreviousCount(""), CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT);
       assert.equal(normalizeChatSummaryPromptSettings({ previousSummaryCount: 6 }).previousSummaryCount, 6);
+      // Context Sources (#10946): unknown values fall back per field; a per-chat object wins, null inherits.
+      assert.deepEqual(
+        normalizeChatSummaryContextSources({
+          characters: "full",
+          persona: "sideways",
+          trackerData: true,
+          trackerDataSections: ["inventory", "bogus", "scene"],
+          lorebookEntries: "yes",
+        }),
+        {
+          characters: "full",
+          persona: "publicFace",
+          trackerData: true,
+          trackerDataSections: ["scene", "inventory"],
+          lorebookEntries: false,
+          authorNotes: false,
+        },
+      );
+      assert.equal(normalizeChatSummaryContextSources({ trackerDataSections: [] }).trackerDataSections, null);
+      const globalSources = JSON.stringify({ contextSources: { characters: "off", authorNotes: true } });
+      assert.equal(resolveEffectiveChatSummaryContextSources({}, globalSources).characters, "off");
+      assert.equal(resolveEffectiveChatSummaryContextSources({}, globalSources).authorNotes, true);
+      assert.equal(
+        resolveEffectiveChatSummaryContextSources({ summaryContextSources: null }, globalSources).characters,
+        "off",
+      );
+      assert.equal(
+        resolveEffectiveChatSummaryContextSources({ summaryContextSources: { characters: "full" } }, globalSources)
+          .characters,
+        "full",
+      );
+      assert.deepEqual(resolveEffectiveChatSummaryContextSources({}, undefined), DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES);
+      // Summary headers: a per-chat true/false wins, null or anything else follows the global default.
+      const headersOn = JSON.stringify({ includeSummaryHeaders: true });
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({}, undefined), false);
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({}, headersOn), true);
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({ summaryIncludeHeaders: false }, headersOn), false);
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({ summaryIncludeHeaders: null }, headersOn), true);
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({ summaryIncludeHeaders: true }, undefined), true);
+      assert.equal(resolveEffectiveChatSummaryIncludeHeaders({ summaryIncludeHeaders: "yes" }, undefined), false);
       assert.equal(
         resolveEffectiveChatSummaryPreviousCount({}, JSON.stringify({ previousSummaryCount: 6 })),
         6,
@@ -238,19 +291,30 @@ const cases: RegressionCase[] = [
 
       assert.deepEqual(
         parseChatSummaryResult('```json\n{"name":"  Moonlit   promise  ","summary":"They promised to return."}\n```'),
-        { title: "Moonlit promise", summary: "They promised to return." },
+        { title: "Moonlit promise", summary: "They promised to return.", timeframe: "" },
         "Summary JSON should preserve the summary and normalize its generated name",
       );
       assert.deepEqual(
         parseChatSummaryResult('{"title":"Legacy title field","summary":"Old clients remain compatible."}'),
-        { title: "Legacy title field", summary: "Old clients remain compatible." },
+        { title: "Legacy title field", summary: "Old clients remain compatible.", timeframe: "" },
         "The parser should accept title as an alias for name",
       );
       assert.deepEqual(
         parseChatSummaryResult("{name: 'Repaired title', summary: 'Recovered roleplay summary',}"),
-        { title: "Repaired title", summary: "Recovered roleplay summary" },
+        { title: "Repaired title", summary: "Recovered roleplay summary", timeframe: "" },
         "Roleplay summaries should use the shared JSON repair waterfall",
       );
+      assert.deepEqual(
+        parseChatSummaryResult('{"name":"Lockout","timeframe":"  Day 1,\n 9 PM ","summary":"Locked out, let in."}'),
+        { title: "Lockout", summary: "Locked out, let in.", timeframe: "Day 1, 9 PM" },
+        "The parser keeps the story timeframe on one line",
+      );
+      assert.equal(
+        parseChatSummaryResult(`{"storyTimeframe":"${"x".repeat(200)}","summary":"Long."}`).timeframe.length,
+        120,
+        "storyTimeframe is an alias, and timeframes stop at 120 characters",
+      );
+      assert.match(DEFAULT_CHAT_SUMMARY_PROMPT, /"timeframe": "when in the story/u);
       assert.deepEqual(
         parseSummaryResponse('{summary: "Recovered conversation summary", keyDetails: ["Promise kept"],'),
         { summary: "Recovered conversation summary", keyDetails: ["Promise kept"] },
@@ -264,6 +328,7 @@ const cases: RegressionCase[] = [
       assert.deepEqual(parseChatSummaryResult("Plain-text summary"), {
         title: "",
         summary: "Plain-text summary",
+        timeframe: "",
       });
       assert.match(DEFAULT_CHAT_SUMMARY_PROMPT, /"name": "short one-line title/u);
       assert.equal(
@@ -707,19 +772,155 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    name: "automatic summary cadence counts user and assistant messages",
+    name: "automatic summary counts from the newest summarized message and covers only what no summary covers",
     run() {
-      const messages = [
-        { id: "u1", role: "user" },
-        { id: "a1", role: "assistant" },
-        { id: "s1", role: "system" },
-        { id: "u2", role: "user" },
-        { id: "a2", role: "assistant" },
-      ];
+      // #1-#130 alternate user/assistant; ids are "m<number>".
+      const chat = (count: number, extra: (n: number) => Record<string, unknown> = () => ({})) =>
+        Array.from({ length: count }, (_, index) => ({
+          id: `m${index + 1}`,
+          role: index % 2 ? "assistant" : "user",
+          extra: extra(index + 1),
+        }));
+      const ids = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `m${from + i}`);
+      const ranged = (plan: ReturnType<typeof selectAutomaticRoleplaySummary>) =>
+        plan.due ? `${plan.messages[0]?.id}-${plan.messages.at(-1)?.id}@${plan.processedMessageId}` : "not due";
 
-      assert.equal(countConversationMessagesAfterSummaryAnchor(messages, null), 4);
-      assert.equal(countConversationMessagesAfterSummaryAnchor(messages, "missing"), 4);
-      assert.equal(countConversationMessagesAfterSummaryAnchor(messages, "a1"), 2);
+      // Ylli's live test: Backfill covered #1-#120 (tail #101-#120 still visible), then one turn arrives.
+      const backfill = [
+        { messageIds: ids(1, 101), hiddenMessageIds: ids(1, 100) },
+        { messageIds: ids(102, 112) },
+        { messageIds: ids(113, 120) },
+      ];
+      const hiddenUpTo100 = (n: number) => (n <= 100 ? { hiddenFromAI: true } : {});
+      const plan = (count: number, extra: Partial<Parameters<typeof selectAutomaticRoleplaySummary>[0]> = {}) =>
+        ranged(
+          selectAutomaticRoleplaySummary({
+            messages: chat(count, hiddenUpTo100),
+            summaryEntries: backfill,
+            lastAutomaticSummaryMessageId: null,
+            interval: 10,
+            readBehind: 0,
+            ...extra,
+          }),
+        );
+      assert.equal(plan(122), "not due", "one turn after Backfill does not fire a summary");
+      assert.equal(plan(130), "m121-m130@m130", "the interval counts from the newest summarized message");
+      assert.equal(plan(131), "m121-m131@m131", "everything no summary covers yet, not the visible tail");
+      // Read behind 1 (the default) leaves the newest reply out until the next one arrives.
+      assert.equal(plan(130, { readBehind: undefined }), "not due", "only #121-#129 count while #130 waits");
+      assert.equal(plan(132, { readBehind: 1 }), "m121-m131@m131", "the newest reply and its turn wait");
+      // A later automatic run moves the anchor too, also when it wrote nothing.
+      assert.equal(plan(135, { lastAutomaticSummaryMessageId: "m130" }), "not due");
+      assert.equal(plan(140, { lastAutomaticSummaryMessageId: "m130" }), "m131-m140@m140");
+      // Read behind raised after a run: what that run processed is not summarized again.
+      assert.equal(plan(141, { lastAutomaticSummaryMessageId: "m141", readBehind: 1 }), "not due");
+      // Hidden messages count toward the interval but are never summarized.
+      assert.equal(
+        ranged(
+          selectAutomaticRoleplaySummary({
+            messages: chat(130, (n) => (n <= 100 || n === 125 ? { hiddenFromAI: true } : {})),
+            summaryEntries: backfill,
+            interval: 10,
+            readBehind: 0,
+          }),
+        ),
+        "m121-m130@m130",
+      );
+      // Nothing summarized yet: only the newest interval, from the start of its user turn; Backfill does the rest.
+      const fresh = selectAutomaticRoleplaySummary({ messages: chat(66), interval: 5, readBehind: 0 });
+      assert.equal(ranged(fresh), "m61-m66@m66");
+      assert.equal(fresh.due && fresh.messages.length, 6, "#61 starts the turn #62-#66 belongs to");
+      // A last run whose message was deleted counts as no anchor rather than the whole chat.
+      assert.equal(
+        ranged(
+          selectAutomaticRoleplaySummary({
+            messages: chat(66),
+            lastAutomaticSummaryMessageId: "gone",
+            interval: 5,
+            readBehind: 0,
+          }),
+        ),
+        "m61-m66@m66",
+      );
+      // A turned-off entry still counts as covered, as for Backfill.
+      assert.equal(
+        plan(130, {
+          summaryEntries: [...backfill, { enabled: false, messageIds: ids(121, 125) }],
+        }),
+        "not due",
+        "#126-#130 are only five messages",
+      );
+      // Past the 500-message cap, the oldest pending batch goes first and the marker stops after it, so the next
+      // run picks up the rest instead of skipping it.
+      assert.equal(plan(622), "m121-m620@m620", "502 pending: #121-#620 now, #621-#622 next time");
+      // System messages never count toward the interval.
+      const withNote = [...chat(129, hiddenUpTo100), { id: "note", role: "system", extra: {} }];
+      assert.equal(
+        ranged(
+          selectAutomaticRoleplaySummary({ messages: withNote, summaryEntries: backfill, interval: 10, readBehind: 0 }),
+        ),
+        "not due",
+        "#121-#129 are nine messages; the system note is not the tenth",
+      );
+      // A manual summary of the newest messages, past the read-behind cutoff, holds the next run back.
+      assert.equal(
+        plan(142, { readBehind: 3, summaryEntries: [...backfill, { messageIds: ids(139, 140) }] }),
+        "not due",
+        "#139-#140 are summarized while read behind keeps #121-#137 eligible",
+      );
+      // No anchor and only replies: the first run stays near the newest interval.
+      const replies = Array.from({ length: 40 }, (_, index) => ({ id: `r${index + 1}`, role: "assistant", extra: {} }));
+      const lone = selectAutomaticRoleplaySummary({ messages: replies, interval: 5, readBehind: 1 });
+      assert.equal(lone.due && lone.messages.length, 10, "at most two intervals without a user message");
+    },
+  },
+  {
+    name: "saving a summary hides older summarized messages that aged out of the tail",
+    run() {
+      const messages = Array.from({ length: 12 }, (_, index) => ({
+        id: `m${index + 1}`,
+        extra: index < 2 ? { hiddenFromAI: true } : index === 3 ? { visibilityManual: true } : {},
+      }));
+      const entries = [
+        createChatSummaryEntry({
+          id: "a",
+          content: "A",
+          messageIds: ["m1", "m2", "m3", "m4"],
+          hiddenMessageIds: ["m1", "m2"],
+        }),
+        createChatSummaryEntry({ id: "b", content: "B", messageIds: ["m5", "m6", "m7", "m8"] }),
+        createChatSummaryEntry({ id: "off", content: "Off", enabled: false, messageIds: ["m9"] }),
+      ];
+      // Tail 3 protects m10-m12; the new entry covers m9-m12.
+      const plan = planSummaryEntryHiding({ messages, entries, entryMessageIds: ["m9", "m10", "m11", "m12"], tail: 3 });
+      assert.deepEqual(plan.entryHideIds, ["m9"], "the new entry hides its own messages past the tail");
+      assert.deepEqual(
+        plan.reclaimByEntry,
+        [["m3"], ["m5", "m6", "m7", "m8"], []],
+        "already hidden m1-m2 and hand-shown m4 stay as they are; a turned-off entry hides nothing",
+      );
+      assert.deepEqual(plan.allIds, ["m9", "m3", "m5", "m6", "m7", "m8"]);
+      const now = "2026-12-16T00:00:00.000Z";
+      const saved = claimReclaimedSummaryHiding(
+        [
+          ...entries,
+          createChatSummaryEntry({ id: "new", content: "New", messageIds: ["m9"], hiddenMessageIds: ["m9"] }),
+        ],
+        entries,
+        plan,
+        ["m9", "m3", "m6", "m7", "m8"],
+        now,
+      );
+      assert.deepEqual(
+        saved.map((entry) => [entry.id, entry.hiddenMessageIds ?? []]),
+        [
+          ["a", ["m1", "m2", "m3"]],
+          ["b", ["m6", "m7", "m8"]],
+          ["off", []],
+          ["new", ["m9"]],
+        ],
+        "each entry owns what the save hid for it, so deleting it shows them again",
+      );
     },
   },
   {
@@ -1011,6 +1212,11 @@ const cases: RegressionCase[] = [
       // Formatting strips duplicate range titles and generic titles, while keeping custom titles.
       assert.equal(formatSummaryEntryForPrompt(entries[2]!), "Messages #1–#50:\nContent of s1.");
       assert.equal(formatSummaryEntryForPrompt(entries[3]!), "Messages #51–#100:\nContent of s2.");
+      // A range title left over from before a deletion is dropped like a current one.
+      assert.equal(
+        formatSummaryEntryForPrompt({ ...entries[3]!, title: "Messages #61–#110" }),
+        "Messages #51–#100:\nContent of s2.",
+      );
       assert.equal(
         formatSummaryEntryForPrompt(entries[4]!),
         "Messages #101–#150 — Day 3 — Danger Room:\nContent of s3.",
@@ -1049,6 +1255,17 @@ const cases: RegressionCase[] = [
         formatSummaryEntryForPrompt(shiftedEntry, shiftedOrder),
         "Messages #51–#100 — Shifted arc:\nContent of shifted.",
       );
+      // A timeframe sits between the range and the title; an empty one is not kept on the entry.
+      assert.equal(
+        formatSummaryEntryForPrompt({ ...shiftedEntry, timeframe: "Day 1, 9 PM" }, shiftedOrder),
+        "Messages #51–#100 · Day 1, 9 PM — Shifted arc:\nContent of shifted.",
+      );
+      assert.equal(
+        formatSummaryEntryForPrompt({ ...entries[2]!, timeframe: "Day 1" }),
+        "Messages #1–#50 · Day 1:\nContent of s1.",
+      );
+      assert.equal(createChatSummaryEntry({ content: "x", timeframe: "   " }).timeframe, undefined);
+      assert.equal(createChatSummaryEntry({ content: "x", timeframe: " Day 2 " }).timeframe, "Day 2");
 
       // Combine surrounding picks closest enabled strictly outside (#51-#100 and #201-#250),
       // excluding overlapping entries (#50-#175 and #125-#250).

@@ -44,7 +44,7 @@ import {
 import { useAgentStore } from "../../packages/client/src/stores/agent.store.js";
 import { advanceWeatherFrameClock } from "../../packages/client/src/lib/weather-frame-clock.js";
 import { trackerEditableText } from "../../packages/client/src/features/tracker-panel/lib/tracker-display.js";
-import { api, StreamResumeDisconnectError } from "../../packages/client/src/lib/api-client.js";
+import { api, ApiError, StreamResumeDisconnectError } from "../../packages/client/src/lib/api-client.js";
 import { executeAgentBatch } from "../../packages/server/src/services/agents/agent-executor.js";
 import { resolveAgentPipelineAgents } from "../../packages/server/src/services/generation/agent-resolution.js";
 import {
@@ -915,6 +915,33 @@ try {
   });
   const stalledRead = stalledEvents.next();
   await assert.rejects(stalledRead, StreamResumeDisconnectError);
+
+  // #10917: Game's long routes explain a connection that drops after their stream opened, because the server keeps
+  // working; a request the server refused keeps its ApiError.
+  let droppedStreamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+  globalThis.fetch = (async () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          droppedStreamController = controller;
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "text/event-stream" } },
+    )) as typeof fetch;
+  const droppedRead = api
+    .streamEvents("/game/session/start", {}, undefined, { readFailureMessage: "The connection closed." })
+    .next();
+  droppedStreamController!.error(new TypeError("network error"));
+  await assert.rejects(droppedRead, { message: "The connection closed." });
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ error: "No previous session found for this game" }), {
+      status: 500,
+    })) as typeof fetch;
+  await assert.rejects(
+    api.streamEvents("/game/session/start", {}, undefined, { readFailureMessage: "The connection closed." }).next(),
+    (error) =>
+      error instanceof ApiError && error.status === 500 && error.message === "No previous session found for this game",
+  );
 } finally {
   globalThis.fetch = originalFetch;
   if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);

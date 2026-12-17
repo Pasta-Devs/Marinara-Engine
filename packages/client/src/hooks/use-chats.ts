@@ -84,6 +84,13 @@ const RECENT_MESSAGE_CONTENT_EDIT_TTL_MS = 5 * 60 * 1000;
 const MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS = 300;
 const chatMetadataMutationVersions = new Map<string, number>();
 const chatMetadataFieldVersions = new Map<string, Map<string, number>>();
+/**
+ * Metadata keys changed by queued saves (chat-metadata-save-barrier) that have no answer yet, counted per chat. A
+ * queued save takes its version when it joins the queue, but a save ahead of it can take a later one when it is sent
+ * (the Game NPC saves take theirs inside the queue). That save's answer does not have the waiting change yet, so only
+ * the waiting save's own answer sets these keys (#10944).
+ */
+const queuedChatMetadataKeys = new Map<string, Map<string, number>>();
 
 interface RecentMessageContentEdit {
   chatId: string;
@@ -921,8 +928,21 @@ function nextChatMetadataMutationVersion(chatId: string, keys: string[]) {
   return version;
 }
 
+function countQueuedChatMetadataKeys(chatId: string, keys: string[], change: 1 | -1) {
+  const counts = queuedChatMetadataKeys.get(chatId) ?? new Map<string, number>();
+  for (const key of keys) {
+    const count = (counts.get(key) ?? 0) + change;
+    if (count > 0) counts.set(key, count);
+    else counts.delete(key);
+  }
+  if (counts.size > 0) queuedChatMetadataKeys.set(chatId, counts);
+  else queuedChatMetadataKeys.delete(chatId);
+}
+
 function shouldAcceptMetadataField(chatId: string, key: string, version: number) {
-  return (chatMetadataFieldVersions.get(chatId)?.get(key) ?? 0) <= version;
+  return (
+    (chatMetadataFieldVersions.get(chatId)?.get(key) ?? 0) <= version && !queuedChatMetadataKeys.get(chatId)?.has(key)
+  );
 }
 
 function mergeMetadataForVersion(
@@ -1309,17 +1329,22 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
           updatedAt: viewOnly ? base.updatedAt : new Date().toISOString(),
         });
       }
+      // mutationFn queues the save on the same test.
+      const queued = options?.serialize === true || Object.hasOwn(metadata, "background");
+      if (queued) countQueuedChatMetadataKeys(id, changedKeys, 1);
       return {
         previous,
         version,
         changedKeys,
         viewOnly,
+        queued,
         enablesBasicRecall,
         previousAdvancedStatus,
         optimisticAdvancedStatus,
       };
     },
     onError: (_error, variables, context) => {
+      if (context?.queued) countQueuedChatMetadataKeys(variables.id, context.changedKeys, -1);
       if (context?.previous) {
         const current = qc.getQueryData<Chat>(chatKeys.detail(variables.id)) ?? context.previous;
         syncCachedChat(qc, {
@@ -1357,6 +1382,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       }
     },
     onSuccess: (data, vars, context) => {
+      if (context?.queued) countQueuedChatMetadataKeys(vars.id, context.changedKeys, -1);
       if (data) {
         const existing = qc.getQueryData<Chat>(chatKeys.detail(vars.id));
         const base = existing ?? data;
@@ -2228,8 +2254,15 @@ export function useBulkExportChats() {
 export function useBranchChat() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ chatId, upToMessageId }: { chatId: string; upToMessageId?: string }) =>
-      api.post<Chat>(`/chats/${chatId}/branch`, { upToMessageId }),
+    mutationFn: ({
+      chatId,
+      upToMessageId,
+      branchName,
+    }: {
+      chatId: string;
+      upToMessageId?: string;
+      branchName?: string;
+    }) => api.post<Chat>(`/chats/${chatId}/branch`, { upToMessageId, branchName }),
     onSuccess: (newChat, { chatId }) => {
       if (newChat) {
         copyLocalSpriteVisualSettings(chatId, newChat.id);

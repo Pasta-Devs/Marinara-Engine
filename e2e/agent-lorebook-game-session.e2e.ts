@@ -4,6 +4,15 @@ import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+// Start session answers the client as an event stream (#10917): its result is the last event's data.
+const streamedResult = (body: string) =>
+  JSON.parse(
+    body
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .at(-1)!
+      .slice(6),
+  ).data;
 for (const theme of ["dark", "light"] as const) {
   for (const session of ["reused", "carried"] as const) {
     test(`agent reference survives ${session} Game session (${theme})`, async ({ page }, testInfo) => {
@@ -121,7 +130,7 @@ for (const theme of ["dark", "light"] as const) {
             expect(changed.ok()).toBeTruthy();
           }
           const response = await route.fetch();
-          const body = await response.json();
+          const body = streamedResult(await response.text());
           expect(response.ok()).toBeTruthy();
           expect(typeof body.sessionChat.metadata).toBe("string");
           expect(JSON.parse(body.sessionChat.metadata).agentLorebookAttachments["hierarchical-maps"]).toEqual({
@@ -157,7 +166,7 @@ for (const theme of ["dark", "light"] as const) {
           (response) => response.url().endsWith("/api/game/session/start") && response.request().method() === "POST",
         );
         await page.getByRole("button", { name: "New Session", exact: true }).click();
-        const body = await (await started).json();
+        const body = streamedResult(await (await started).text());
         expect(body.sessionChat.id === chatId).toBe(session === "reused");
         await openChatSettings(page);
         const drawer = drawerToggle(chatSettingsDrawer(page, "agents"));

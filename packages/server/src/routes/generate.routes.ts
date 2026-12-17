@@ -208,6 +208,8 @@ import {
   parseLorebookWriterOrder,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
+  resolveEffectiveChatSummaryIncludeHeaders,
+  resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   DEFAULT_AGENT_MAX_TOKENS,
@@ -690,6 +692,7 @@ import {
 import {
   buildIntentCooldownPatch,
   isExchangeIntent,
+  isExchangeReplyIntent,
   isMessageIntent,
 } from "../services/conversation/intent.service.js";
 import { buildImpersonateInstruction } from "../services/conversation/impersonate-prompt.js";
@@ -699,7 +702,6 @@ import {
 } from "../services/conversation/transcript-sanitize.js";
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../services/conversation/timezone.js";
 import { resolveStoryClockSource } from "../services/conversation/story-clock.js";
-import { countConversationMessagesAfterSummaryAnchor } from "../services/conversation/auto-summary.service.js";
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
 import { executeKnowledgeRouter } from "../services/agents/knowledge-router.js";
@@ -749,9 +751,10 @@ import {
   postProcessMessages,
   appendSeparateAgentInjectionMessage,
   capSummarizedHistory,
-  computeSummaryHideIds,
+  claimReclaimedSummaryHiding,
   computeSummaryMessageRange,
-  selectRollingSummaryMessages,
+  planSummaryEntryHiding,
+  selectAutomaticRoleplaySummary,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   getMessageConversationStartCharacterIds,
@@ -781,6 +784,7 @@ import {
   resolveRegenerationGameStateAnchor,
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
   resolveSummaryHistoryBudgetTokens,
   resolveUserRegenerationPersistentAttachments,
   resolveVisibleGameStateAnchor,
@@ -1002,7 +1006,6 @@ import {
 import {
   CONTINUE_ASSISTANT_MESSAGE_PROMPT,
   CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT,
-  clampRoleplaySummaryContextSize,
   clampRoleplaySummaryInterval,
   clampRoleplaySummaryMaxTokens,
   formatRoleplaySummaryChatLog,
@@ -1015,6 +1018,7 @@ import {
   withoutRetiredChatSummaryAgentIds,
 } from "../services/generation/roleplay-summary-runtime.js";
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
+import { formatRoleplaySummaryRequestContent } from "../services/generation/summary-context-sources.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -1134,6 +1138,13 @@ import {
   type ConversationContextMacroSlots,
   type ConversationRelocationMacroKey,
 } from "../services/generation/conversation-context-macros.js";
+import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  isOutletConditionOperand,
+  markConversationOutletImagesUsed,
+  type ConversationOutlets,
+} from "../services/generation/conversation-outlets.js";
 import {
   collectPastReasoningMetadata,
   limitPastReasoningMetadata,
@@ -1993,6 +2004,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
     const recordSavedAutonomousGeneration = async (characterId: string | null | undefined) => {
       if (!shouldAccountAutonomousGeneration || !characterId) return;
+      // The chain after the user's own message (#10936) uses no daily limit, but its replies count toward the cap.
+      if (input.autonomousIntentKey === "exchange_after_user") {
+        recordAutonomousExchangeTurn(input.chatId, true);
+        return;
+      }
       try {
         const updatedChat = await chats.patchMetadata(
           input.chatId,
@@ -2005,7 +2021,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }),
           { touchUpdatedAt: false },
         );
-        recordAutonomousExchangeTurn(input.chatId, input.autonomousIntentKey === "exchange_reply");
+        recordAutonomousExchangeTurn(input.chatId, isExchangeReplyIntent(input.autonomousIntentKey));
         if (updatedChat) {
           chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
@@ -3539,6 +3555,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let conversationCrossChatAwarenessEnabled = false;
         let conversationScopesAwarenessToResponder = false;
         let conversationLorebookBlockValue = "";
+        // The Conversation prompt's {{outlet::…}} placeholders, filled once its lorebook scan is known (#10934).
+        let conversationOutlets: ConversationOutlets | null = null;
+        let conversationOutletValues: Record<string, string> | undefined;
         let conversationMemoriesBlockValue = "";
         let conversationReplyRulesBlockValue = "";
         const buildConversationRelocationValues = (
@@ -3601,9 +3620,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatMetadata: chatMeta,
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
-        const activeChatSummary = advancedMemoryEnabled
-          ? null
-          : await resolveRoleplayChatSummaryForPrompt({
+        const activeChatSummarySource = advancedMemoryEnabled
+          ? { text: null, layout: null }
+          : await resolveRoleplayChatSummaryPromptSource({
+              includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
+                chatMeta,
+                await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+              ),
               chatMode,
               chatMetadata: chatMeta,
               messages: currentInputMessages(),
@@ -3615,6 +3638,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 signal: generationSignal,
               },
             });
+        const activeChatSummary = activeChatSummarySource.text;
         // Agents can run with narrower contextSize windows than the main prompt, so resolve their
         // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
         const agentChatSummary =
@@ -3739,6 +3763,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           promptGroupChatMode === "individual" &&
           (promptGroupResponseOrder !== "manual" || chatMode === "conversation") &&
           input.impersonate !== true;
+        // A decoded {{#if}} branch keeps {{char}} and the character fields for the per-responder pass, as the prompt
+        // render does, so an Individual responder never gets the shared context's character there (#10934).
+        const conversationDecodeCharacterOptions = deferCharacterMacros
+          ? { resolveOptions: { deferCharacterMacros: "all" as const } }
+          : {};
         const shouldPrefixGroupHistorySpeakers =
           characterIds.length > 1 &&
           chatMode !== "game" &&
@@ -4379,6 +4408,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             lorebookScanMessages: toLorebookScanMessages(),
             chatSummary: activeChatSummary,
             chatSummaryReaders,
+            chatSummaryLayout: activeChatSummarySource.layout,
             ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
             enableAgents: chatEnableAgents,
             activeAgentIds: chatActiveAgentIds,
@@ -4520,6 +4550,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             groupExchangeOpenerId,
             mentionedCharacterNames: input.mentionedCharacterNames,
             shouldAccountAutonomousGeneration,
+            skipDailyBudget: input.autonomousIntentKey === "exchange_after_user",
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
@@ -4693,13 +4724,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ? conversationPromptTemplate
               : conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList)
           ).replace(/\{\{userName\}\}/g, personaName);
+          // The lorebook scan runs after this render (per responder in Individual groups), so Outlets render as
+          // placeholders the lorebook injection below fills (#10934).
+          conversationOutlets = deferConversationOutlets(aliasedConversationPrompt);
           const renderedConversationPrompt = resolveMacros(
             aliasedConversationPrompt,
-            promptMacroContext,
+            conversationOutlets.macroContext(promptMacroContext),
             // Defer {{#if}} blocks that test a relocation macro — their value is
-            // filled in later; the decode pass below evaluates them (#3448).
+            // filled in later; the decode pass below evaluates them (#3448). An Outlet's value comes from the
+            // lorebook scan, so a block that tests one waits too (#10934).
             {
-              deferConditionalOperand: isRelocationConditionOperand,
+              deferConditionalOperand: (operand) =>
+                isRelocationConditionOperand(operand) || isOutletConditionOperand(operand),
               ...(deferCharacterMacros ? { deferCharacterMacros: "all" as const } : {}),
             },
           );
@@ -4966,6 +5002,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Lorebook injection for conversation mode
           {
             if (deferConversationLorebookScanToResponder) {
+              // No single responder's Outlets apply to the shared variables, so a {{setvar}} of one stays empty, as
+              // before Outlets were filled here. Settled now, so no placeholder can be saved with the chat (#10934).
+              conversationOutlets?.settleVariables(promptMacroContext, undefined);
               // Smart and Sequential Individual generations do not know the responder yet.
               // Preserve the requested prompt location and scan with only the target
               // character once each separate provider generation begins.
@@ -4974,8 +5013,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             } else {
               const lorebookResult = await scanConversationLorebooks(promptCharacterIds);
+              lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
               lorebookPromptScanResult = lorebookResult;
-              const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+              conversationOutletValues = lorebookResult.outlets;
+              conversationOutlets?.settleVariables(promptMacroContext, lorebookResult.outlets);
+              finalMessages = fillConversationOutletMessages(
+                finalMessages,
+                conversationOutlets,
+                lorebookResult.outlets,
+              );
+              // Outlet entries the prompt doesn't place join the Lore block instead of being lost.
+              // ponytail: an Outlet that only a deferred {{#if lorebook}} block reaches through a macro (such as
+              // {{personaDescription}}) is learnt after this, so it lands here and in that block; a dry render of the
+              // deferred branches first would fix it if anyone hits it.
+              const loreContent = [
+                lorebookResult.worldInfoBefore,
+                lorebookResult.worldInfoAfter,
+                conversationOutlets?.unplaced(lorebookResult.outlets),
+              ]
                 .filter(Boolean)
                 .join("\n");
               if (loreContent) {
@@ -5578,6 +5633,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             promptMacroContext,
             deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
             chatSummaryReaders,
+            activeChatSummarySource.layout,
           );
         }
 
@@ -6589,12 +6645,29 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // Every relocation value is now known: evaluate {{#if memories != ""}} /
         // {{#if lorebook contains "x"}} etc. and fill in their inner macros.
         if (chatMode === "conversation") {
+          // The scan has run unless each responder scans on its own. Then a block that tests the Lore or an Outlet
+          // waits for that responder, and an Outlet elsewhere keeps its placeholder (#10934).
           decodeDeferredRelocationConditionals(
             finalMessages,
             buildConversationRelocationValues(conversationLorebookBlockValue),
-            promptMacroContext,
-            deferConversationLorebookScanToResponder ? { preserveKeys: new Set(["lorebook"]) } : undefined,
+            (deferConversationLorebookScanToResponder
+              ? conversationOutlets?.macroContext(promptMacroContext)
+              : conversationOutlets?.scannedContext(promptMacroContext, conversationOutletValues)) ??
+              promptMacroContext,
+            {
+              ...(deferConversationLorebookScanToResponder
+                ? { preserveKeys: new Set(["lorebook"] as const), preserveOperand: isOutletConditionOperand }
+                : {}),
+              ...conversationDecodeCharacterOptions,
+            },
           );
+          if (!deferConversationLorebookScanToResponder) {
+            finalMessages = fillConversationOutletMessages(
+              finalMessages,
+              conversationOutlets,
+              conversationOutletValues,
+            );
+          }
         }
 
         if (
@@ -9452,19 +9525,36 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           targetCharId: string | null,
           messages: GenerationPromptMessage[],
         ): Promise<GenerationPromptMessage[]> => {
-          if (!deferConversationLorebookScanToResponder || !targetCharId) return messages;
+          if (!deferConversationLorebookScanToResponder) return messages;
+          if (!targetCharId) {
+            const unscanned = [...messages];
+            decodeDeferredRelocationConditionals(
+              unscanned,
+              buildConversationRelocationValues(""),
+              conversationOutlets?.scannedContext(promptMacroContext, undefined) ?? promptMacroContext,
+              conversationDecodeCharacterOptions,
+            );
+            return fillConversationOutletMessages(unscanned, conversationOutlets, undefined);
+          }
 
           const lorebookResult = await scanConversationLorebooks([targetCharId], { previewOnly: true });
+          lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
           conversationLorebookScansByResponder.set(targetCharId, lorebookResult);
 
-          const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+          const loreContent = [
+            lorebookResult.worldInfoBefore,
+            lorebookResult.worldInfoAfter,
+            conversationOutlets?.unplaced(lorebookResult.outlets),
+          ]
             .filter(Boolean)
             .join("\n");
           const loreBlock = loreContent ? wrapContent(loreContent, "Lore", wrapFormat) : "";
-          let prepared = messages.map((message) => ({
-            ...message,
-            content: message.content.split(INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN).join(loreBlock),
-          }));
+          let prepared = fillConversationOutletMessages(messages, conversationOutlets, lorebookResult.outlets).map(
+            (message) => ({
+              ...message,
+              content: message.content.split(INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN).join(loreBlock),
+            }),
+          );
 
           if (loreBlock && !conversationContextMacroSlots.lorebook) {
             const firstUserIdx = prepared.findIndex(
@@ -9482,9 +9572,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           decodeDeferredRelocationConditionals(
             prepared,
             buildConversationRelocationValues(loreBlock),
-            promptMacroContext,
+            conversationOutlets?.scannedContext(promptMacroContext, lorebookResult.outlets) ?? promptMacroContext,
+            conversationDecodeCharacterOptions,
           );
-          return prepared;
+          return fillConversationOutletMessages(prepared, conversationOutlets, lorebookResult.outlets);
         };
 
         // Only the outgoing prompt counts toward the memory cutoff: the first main-model input
@@ -13080,7 +13171,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               content: fullResponse,
             },
             {
-              autonomous: input.autonomous === true,
+              // The chain after the user's own message (#10936) is part of the chat they are in: notify it as a reply.
+              autonomous: input.autonomous === true && input.autonomousIntentKey !== "exchange_after_user",
               clientDisconnected: clientGoneAtDelivery,
               regenerate: Boolean(input.regenerateMessageId),
               impersonate: Boolean(input.impersonate),
@@ -14176,25 +14268,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (freshChat) {
             chatMeta = await withChatSummaryEntries(freshChat.metadata);
           }
-          const lastAutomaticSummaryMessageId =
-            typeof chatMeta.lastAutomaticSummaryMessageId === "string" && chatMeta.lastAutomaticSummaryMessageId.trim()
-              ? chatMeta.lastAutomaticSummaryMessageId.trim()
-              : null;
-          const messagesSinceLastSummary = countConversationMessagesAfterSummaryAnchor(
-            freshMessages,
-            lastAutomaticSummaryMessageId,
-          );
-          const interval = clampRoleplaySummaryInterval(chatMeta.summaryRunInterval);
-          if (messagesSinceLastSummary < interval) return;
-
-          const contextSize = clampRoleplaySummaryContextSize(chatMeta.summaryContextSize);
-          const summaryMaxTokens = clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens);
-          const selectedMessages = selectRollingSummaryMessages({
+          // Counts from the newest summarized message too, so Backfill and manual summaries move the
+          // countdown, and covers only what no summary covers yet.
+          const automaticPlan = selectAutomaticRoleplaySummary({
             messages: freshMessages,
-            contextSize,
             summaryEntries: chatMeta.summaryEntries as ChatSummaryEntry[] | undefined,
+            lastAutomaticSummaryMessageId:
+              typeof chatMeta.lastAutomaticSummaryMessageId === "string"
+                ? chatMeta.lastAutomaticSummaryMessageId
+                : null,
+            interval: clampRoleplaySummaryInterval(chatMeta.summaryRunInterval),
+            readBehind: chatMeta.summaryReadBehind,
           });
-          if (selectedMessages.length === 0) return;
+          if (!automaticPlan.due) return;
+          const processedSummaryMessageId = automaticPlan.processedMessageId;
+          const selectedMessages = automaticPlan.messages;
+          if (selectedMessages.length === 0) {
+            await chats.patchMetadata(input.chatId, { lastAutomaticSummaryMessageId: processedSummaryMessageId });
+            return;
+          }
+
+          const summaryMaxTokens = clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens);
 
           const resolvedSummaryConnection = await resolveChatSummaryConnection({
             chatConnectionId: chat.connectionId,
@@ -14243,6 +14337,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             rangeEndIndex: autoRangeEndIndex,
             macroSources: [rawSummaryPrompt],
             model: summaryModel,
+            contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
           });
           const chatLog = formatRoleplaySummaryChatLog(
             summaryContext.resolveHistoryMessages(selectedMessages),
@@ -14263,14 +14358,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const previousSummaryText = previousEntries
             .map((entry) => formatSummaryEntryForPrompt(entry, summaryContext.messageNumbers))
             .join("\n\n");
-          const previousSummaryLabel = previousEntries.length === 1 ? "Previous summary" : "Previous summaries";
           const summaryMessages: Array<{ role: "system" | "user"; content: string }> = [
             { role: "system", content: summaryPrompt },
             {
               role: "user",
-              content:
-                (previousSummaryText ? `${previousSummaryLabel}:\n${previousSummaryText}\n\n` : "") +
-                `Recent conversation:\n${chatLog}`,
+              content: formatRoleplaySummaryRequestContent({
+                contextBlock: summaryContext.contextBlock,
+                previousSummaryText,
+                previousSummaryCount: previousEntries.length,
+                chatLog,
+              }),
             },
           ];
           const summaryDebugMode = requestDebug || isDebugAgentsEnabled();
@@ -14287,38 +14384,63 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             signal: generationSignal,
           });
           if (generationSignal.aborted) return;
-          const parsedSummary = result.content ? parseChatSummaryResult(result.content) : { summary: "", title: "" };
+          const parsedSummary = result.content
+            ? parseChatSummaryResult(result.content)
+            : { summary: "", title: "", timeframe: "" };
           const newText = parsedSummary.summary;
 
           let createdEntry: ChatSummaryEntry | null = null;
           let summaryEntries: ChatSummaryEntry[] = [];
           const shouldReviewSummary = requireAgentWriteApproval && !!newText;
           let hiddenMessageIds: string[] = [];
+          let turnedOffDuringRun = false;
           const updatedChat = await withChatMetadataPatchQueue(input.chatId, async () => {
             const [latestChatBeforeSummaryHide, latestMessagesBeforeSummaryHide] = await Promise.all([
               chats.getById(input.chatId),
               chats.listMessages(input.chatId),
             ]);
             if (!latestChatBeforeSummaryHide) return null;
-            const latestMetaBeforeSummaryHide = parseExtra(latestChatBeforeSummaryHide.metadata) as Record<
-              string,
-              unknown
-            >;
-            const autoHideIds =
+            // Summary entries live beside the metadata (#10629); the catch-up hiding needs them.
+            const latestMetaBeforeSummaryHide = await withChatSummaryEntries(latestChatBeforeSummaryHide.metadata);
+            // Turned off while the model was answering: the user's newer choice wins, so nothing is saved or hidden
+            // and the setting is not switched back on.
+            if (!isAutomaticRoleplaySummaryEnabled(latestMetaBeforeSummaryHide)) {
+              turnedOffDuringRun = true;
+              return null;
+            }
+            const existingEntriesBeforeSummaryHide = normalizeChatSummaryEntries(
+              latestMetaBeforeSummaryHide.summaryEntries,
+              {
+                legacySummary:
+                  typeof latestMetaBeforeSummaryHide.summary === "string" ? latestMetaBeforeSummaryHide.summary : null,
+              },
+            );
+            const autoHidePlan =
               newText && !shouldReviewSummary && latestMetaBeforeSummaryHide.hideSummarisedMessages === true
-                ? computeSummaryHideIds({
+                ? planSummaryEntryHiding({
                     messages: latestMessagesBeforeSummaryHide,
+                    entries: existingEntriesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
                   })
-                : [];
-            if (autoHideIds.length > 0) {
+                : null;
+            if (autoHidePlan && autoHidePlan.allIds.length > 0) {
               try {
-                hiddenMessageIds = await chats.bulkSetHiddenFromAI(input.chatId, autoHideIds, true);
+                hiddenMessageIds = await chats.bulkSetHiddenFromAI(
+                  input.chatId,
+                  autoHidePlan.allIds,
+                  true,
+                  {},
+                  {
+                    respectManualIds: new Set(autoHidePlan.reclaimByEntry.flat()),
+                  },
+                );
               } catch (err) {
                 logger.error(err, "[chat-summary] Failed to auto-hide summarized roleplay messages");
               }
             }
+            const hiddenMessageIdSet = new Set(hiddenMessageIds);
+            const entryHiddenMessageIds = (autoHidePlan?.entryHideIds ?? []).filter((id) => hiddenMessageIdSet.has(id));
 
             try {
               const updated = await chats.patchMetadata(
@@ -14327,26 +14449,43 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const activeAgentIds = withoutRetiredChatSummaryAgentIds(currentMeta);
                   const basePatch: Record<string, unknown> = {
                     automaticSummaryEnabled: true,
-                    lastAutomaticSummaryMessageId: latestAssistantMessageId,
+                    lastAutomaticSummaryMessageId: processedSummaryMessageId,
                     ...(activeAgentIds ? { activeAgentIds } : {}),
                   };
                   if (!newText || shouldReviewSummary) return basePatch;
 
                   const now = new Date().toISOString();
+                  // Older entries take the messages hidden for them before the append prunes old automated
+                  // entries, so an entry that now owns a hidden message is kept.
+                  const claimedMeta = autoHidePlan
+                    ? {
+                        ...currentMeta,
+                        summaryEntries: claimReclaimedSummaryHiding(
+                          normalizeChatSummaryEntries(currentMeta.summaryEntries, {
+                            legacySummary: typeof currentMeta.summary === "string" ? currentMeta.summary : null,
+                          }),
+                          existingEntriesBeforeSummaryHide,
+                          autoHidePlan,
+                          hiddenMessageIds,
+                          now,
+                        ),
+                      }
+                    : currentMeta;
                   const appended = appendChatSummaryEntryToMetadata(
-                    currentMeta,
+                    claimedMeta,
                     {
                       kind: "rolling",
                       origin: "automated",
                       sourceMode: "agent",
                       ...(parsedSummary.title ? { title: parsedSummary.title } : {}),
+                      ...(parsedSummary.timeframe ? { timeframe: parsedSummary.timeframe } : {}),
                       content: newText,
                       enabled: true,
                       messageCount: selectedMessages.length,
                       rangeStartIndex: autoRangeStartIndex,
                       rangeEndIndex: autoRangeEndIndex,
                       messageIds: autoEntryMessageIds,
-                      ...(hiddenMessageIds.length > 0 ? { hiddenMessageIds } : {}),
+                      ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                       promptTemplateId:
                         typeof chatMeta.activeSummaryPromptTemplateId === "string"
                           ? chatMeta.activeSummaryPromptTemplateId
@@ -14358,7 +14497,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   );
                   createdEntry = appended.entry;
                   summaryEntries = appended.entries;
-                  return { ...basePatch, summary: appended.summary, summaryEntries: appended.entries };
+                  return {
+                    ...basePatch,
+                    summary: appended.summary,
+                    summaryEntries,
+                  };
                 },
                 { touchUpdatedAt: false, metadataQueueHeld: true, withSummaryEntries: true },
               );
@@ -14374,6 +14517,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           });
 
+          if (turnedOffDuringRun) return;
           if (updatedChat) {
             chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
@@ -14390,6 +14534,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messageIds: selectedMessages.map((message: any) => message.id),
                     messageCount: selectedMessages.length,
                     summaryTitle: parsedSummary.title,
+                    summaryTimeframe: parsedSummary.timeframe,
                     rangeStartIndex: autoRangeStartIndex,
                     rangeEndIndex: autoRangeEndIndex,
                     promptTemplateId:

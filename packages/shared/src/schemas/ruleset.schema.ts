@@ -10456,6 +10456,21 @@ const combatBehaviorSchema = z
   .refine((behavior) => Object.keys(behavior).length > 0, { message: "Say something about how it fights" });
 export type RulesetCombatBehavior = z.infer<typeof combatBehaviorSchema>;
 
+/** The lands of the Engine's world map a creature may live in (Capability API 1.863): the same names
+ *  the Engine's own bestiary files its families under. */
+export const RULESET_WILD_HABITATS = [
+  "grassland",
+  "forest",
+  "desert",
+  "snow",
+  "swamp",
+  "mountain",
+  "coast",
+  "ruins",
+  "underground",
+  "urban",
+] as const;
+
 const creatureFields = {
   health: creatureHealthSchema,
   defense: z.number().int().min(0).max(1000),
@@ -10702,6 +10717,18 @@ const creatureFields = {
   senses: z.record(sheetId, z.number().finite().gt(0).max(10000)).optional(),
   /** The rung of `combat.threat` it was filed under. */
   tier: sheetId,
+  /** Where it lives in the wild (Capability API 1.863), as the Engine's world map names its land: a game
+   *  with a world map meets it, at random, on the roads and in the wild of those lands only (and one with
+   *  none of these anywhere a creature that has them does not fit). */
+  habitats: z
+    .array(z.enum(RULESET_WILD_HABITATS))
+    .min(1)
+    .max(RULESET_WILD_HABITATS.length)
+    .refine((habitats) => new Set(habitats).size === habitats.length, { message: "Name each once" })
+    .optional(),
+  /** Never met at random on the world map (Capability API 1.863): a set-piece foe, a summoned creature, a
+   *  shape. One with legendary resistance or lair actions never is either. */
+  wild: z.literal(false).optional(),
   /** Short lines the Game Master is shown and the Engine never resolves: a trait is fiction here,
    *  not a rule, so anything with numbers in it belongs in an action. */
   traits: z
@@ -17175,7 +17202,18 @@ const combatObjectSchema = z
       )
       .optional(),
     threat: z
-      .object({ tiers: z.array(combatThreatTierSchema).min(1).max(40), budget: combatThreatBudgetSchema.optional() })
+      .object({
+        tiers: z.array(combatThreatTierSchema).min(1).max(40),
+        budget: combatThreatBudgetSchema.optional(),
+        /** The party levels the world map's land spans (Capability API 1.863), from the land a game starts
+         *  in to its most dangerous reaches: the Engine's level bands (1 to 30) are read on this scale to
+         *  pick the creatures met at random. Left out: the budget's lowest and highest `byLevel`, else 1
+         *  to 20. 5e: `[1, 20]`. */
+        wildLevels: z
+          .tuple([z.number().int().min(0).max(1000), z.number().int().min(0).max(1000)])
+          .refine(([low, high]) => low <= high, { message: "The lowest is above the highest" })
+          .optional(),
+      })
       .strict()
       .optional(),
     /** How much thought a combatant the Engine plays puts into a fight (Capability API 1.761), read

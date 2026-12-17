@@ -8,6 +8,7 @@ export const DEFAULT_CHAT_SUMMARY_PROMPT = `You are an Automatic Chat Summary. S
 Return only valid JSON:
 {
   "name": "short one-line title for this summary, or empty string",
+  "timeframe": "when in the story these events take place, such as Day 3, evening, or empty string if unclear",
   "summary": "new summary text to append, or empty string"
 }`;
 

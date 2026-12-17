@@ -9,6 +9,9 @@ import type { NarrationSegment } from "../../packages/client/src/components/game
 import { normalizeSpriteExpressionKey } from "../../packages/client/src/lib/sprite-expression-match.js";
 import { normalizeGameTtsEmotion } from "../../packages/client/src/lib/game-tts-emotion.js";
 import { trackChatMetadataSave } from "../../packages/client/src/lib/chat-metadata-save-barrier.js";
+import { chatKeys } from "../../packages/client/src/lib/chat-keys.js";
+import { parseChatMetadata } from "../../packages/client/src/lib/chat-display.js";
+import { patchChatMetadata } from "../../packages/client/src/lib/chat-metadata-patch.js";
 import {
   buildTTSVoiceRequests,
   extractDialogueUtterances,
@@ -583,7 +586,8 @@ const guardSideKey = (npc: GameNpc) =>
 assert.notEqual(guardSideKey(pickedGuard), guardSideKey(guardNpc), "a picked voice reads a cached side line again");
 
 // #10913: the Adventure Journal's voice pick, run as GameSurface defines it, saving through useUpdateChatMetadata's own
-// request code with the options GameSurface gives it. The server replaces the whole NPC list on each save.
+// request code with the options GameSurface gives it. The server replaces the whole NPC list on each save. GameSurface
+// callbacks the pick calls (saveGameNpcsChange, #10924) run from their own source too.
 const compile = (code: string) =>
   ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const surface = componentSource("GameSurface.tsx");
@@ -603,7 +607,9 @@ function findSurfaceHooks(node: ts.Node): void {
     ts.isIdentifier(node.initializer.expression)
   ) {
     const hook = node.initializer.expression.text;
-    if (hook === "useRef" || hook === "useUpdateChatMetadata") surfaceHooks.set(node.name.text, node.initializer);
+    if (["useRef", "useUpdateChatMetadata", "useCallback"].includes(hook)) {
+      surfaceHooks.set(node.name.text, node.initializer);
+    }
     const [callback] = node.initializer.arguments;
     if (node.name.text === "handleNpcVoiceChange" && callback && ts.isArrowFunction(callback))
       pickVoiceCallback = callback;
@@ -614,7 +620,13 @@ findSurfaceHooks(surfaceComponent.body);
 assert.ok(pickVoiceCallback, "GameSurface still saves an NPC's voice pick");
 const pickVoiceNames = new Set<string>();
 (function collectNames(node: ts.Node): void {
-  if (ts.isIdentifier(node)) pickVoiceNames.add(node.text);
+  if (ts.isIdentifier(node) && !pickVoiceNames.has(node.text)) {
+    pickVoiceNames.add(node.text);
+    const call = surfaceHooks.get(node.text);
+    if (call && (call.expression as ts.Identifier).text === "useCallback" && call.arguments[0]) {
+      collectNames(call.arguments[0]);
+    }
+  }
   ts.forEachChild(node, collectNames);
 })(pickVoiceCallback);
 
@@ -669,9 +681,18 @@ async function answerEveryHeldSave() {
 function journalVoicePicker(chatId: string, npcs: GameNpc[]) {
   const store = {
     npcs,
+    activeSessionChatId: chatId,
     setNpcs(next: GameNpc[]) {
       store.npcs = next;
     },
+  };
+  // The game's cached chat, which saves read when the game is no longer open.
+  const cache = new Map<string, unknown>([
+    [JSON.stringify(chatKeys.detail(chatId)), { id: chatId, metadata: { gameNpcs: npcs } }],
+  ]);
+  const queryClient = {
+    getQueryData: (key: readonly unknown[]) => cache.get(JSON.stringify(key)),
+    setQueryData: (key: readonly unknown[], value: unknown) => cache.set(JSON.stringify(key), value),
   };
   const toasts: string[] = [];
   const activeChatIdRef = { current: chatId };
@@ -683,7 +704,16 @@ function journalVoicePicker(chatId: string, npcs: GameNpc[]) {
     cleanGameNpcDisplayName: (name: string) => name,
     localizeUi: (key: string) => key,
     toastError: (_error: unknown, message: string) => toasts.push(message),
+    queryClient,
+    chatKeys,
+    parseChatMetadata,
+    patchChatMetadata,
+    trackChatMetadataSave,
+    claimChatMetadataFields: () => 0,
+    syncCachedChat: (client: typeof queryClient, chat: { id: string }) =>
+      client.setQueryData(chatKeys.detail(chat.id), chat),
   };
+  // In GameSurface's order, so a callback gets the refs and metadata saves declared before it.
   for (const [name, call] of surfaceHooks) {
     if (!pickVoiceNames.has(name) || Object.hasOwn(scope, name)) continue;
     const [initial] = call.arguments;
@@ -694,13 +724,21 @@ function journalVoicePicker(chatId: string, npcs: GameNpc[]) {
         )(...Object.values(scope))
       : undefined;
     const hook = (call.expression as ts.Identifier).text;
-    scope[name] = hook === "useRef" ? { current: value } : { mutateAsync: metadataRequest(value) };
+    scope[name] =
+      hook === "useRef" ? { current: value } : hook === "useCallback" ? value : { mutateAsync: metadataRequest(value) };
   }
   const pick = new Function(
     ...Object.keys(scope),
     `${compile(`const pick = ${pickVoiceCallback!.getText(surface)};`)}\nreturn pick;`,
   )(...Object.values(scope)) as (npcName: string, voice: GameNpcVoice | null) => Promise<void>;
-  return { pick, store, toasts, activeChatIdRef };
+  // GameSurface's own NPC list save, as a portrait upload makes it, and the list in the game's cached chat.
+  const saveNpcs = scope.saveGameNpcsChange as (
+    chatId: string,
+    change: (npcs: GameNpc[]) => GameNpc[],
+  ) => Promise<void>;
+  const cachedNpcs = () =>
+    (queryClient.getQueryData(chatKeys.detail(chatId)) as { metadata: { gameNpcs: GameNpc[] } }).metadata.gameNpcs;
+  return { pick, store, toasts, activeChatIdRef, saveNpcs, cachedNpcs };
 }
 const voiceA: GameNpcVoice = { id: "voice-a", source: "tts-source:elevenlabs" };
 const voiceB: GameNpcVoice = { id: "voice-b", source: "tts-source:elevenlabs" };
@@ -728,6 +766,7 @@ const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name =
   const pick = picker.pick("Fatui Guard", voiceA);
   await settle();
   picker.activeChatIdRef.current = "campaign-c";
+  picker.store.activeSessionChatId = "campaign-c";
   picker.store.npcs = [{ ...guardNpc, ttsVoice: voiceB }];
   heldSaves.pop()!.fail();
   await pick;
@@ -759,4 +798,32 @@ const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name =
   heldSaves.pop()!.fail();
   await pick;
   assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), "voice-a", "a failed pick goes back to the earlier voice");
+}
+
+// Two picks in a row whose saves both fail go back to the voice last saved (here the automatic one), not to the first
+// failed pick, on screen and in the cached chat. A portrait saved afterwards, with another game open, keeps that
+// voice (#10924).
+{
+  heldSaves = [];
+  const picker = journalVoicePicker("campaign-f", [guardNpc]);
+  const first = picker.pick("Fatui Guard", voiceA);
+  const second = picker.pick("Fatui Guard", voiceB);
+  await settle();
+  heldSaves.shift()!.fail();
+  await first;
+  await settle();
+  heldSaves.shift()!.fail();
+  await second;
+  assert.equal(voiceOf(picker.store.npcs, "Fatui Guard"), undefined, "two failed picks go back to the saved voice");
+  assert.equal(voiceOf(picker.cachedNpcs(), "Fatui Guard"), undefined, "the cached chat goes back to it too");
+  picker.store.activeSessionChatId = "campaign-g";
+  picker.store.npcs = [];
+  const portrait = picker.saveNpcs("campaign-f", (npcs) => npcs.map((npc) => ({ ...npc, avatarUrl: "/guard.png" })));
+  await answerEveryHeldSave();
+  await portrait;
+  assert.deepEqual(
+    savedNpcs.map((npc) => [npc.avatarUrl, npc.ttsVoice?.id]),
+    [["/guard.png", undefined]],
+    "a later portrait saves the voice last saved",
+  );
 }
