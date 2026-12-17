@@ -71,6 +71,15 @@ export function MultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?:
     metadata.multiplayer && typeof metadata.multiplayer === "object"
       ? (metadata.multiplayer as { role?: unknown }).role
       : null;
+  if (
+    role === "host" &&
+    chat.mode === "game" &&
+    chat.metadata.multiplayer?.status === "ended" &&
+    metadata.gameSessionStatus === "concluded" &&
+    !metadata.multiplayerGamePending &&
+    renderGame
+  )
+    return renderGame();
   return role === "guest" ? (
     <JoinedMultiplayerChat chat={chat} />
   ) : (
@@ -285,7 +294,9 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     setScreen("auto");
   }, [fighting]);
   const gameShown = gameOpenable && (screen === "game" || (screen === "auto" && fighting));
-  const gameMounted = fighting || gameShown;
+  // Once opened, keep the game's pending roll, challenge deadline and board until
+  // the session closes. In Room the hidden game has no turn sender.
+  const gameMounted = fighting || (gameOpenable && screen !== "auto");
   const [gameStart, setGameStart] = useState<MultiplayerGameStart | undefined>(() =>
     chat.metadata.gameSetupConfig && chat.metadata.multiplayerGameSetup
       ? { type: "startGame", config: chat.metadata.gameSetupConfig, ...chat.metadata.multiplayerGameSetup }
@@ -423,7 +434,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     useFloatingWindowStore.getState().dismissWindow(CHAT_SETTINGS_WINDOW_ID, options);
   };
   const openPlayers = () => openSettings("multiplayer");
-  if (status.isLoading || hostQuery.isLoading)
+  if (status.isLoading || hostQuery.isLoading || (!host && hostQuery.isFetching && cachedRoom?.status === "lobby"))
     return (
       <p role="status" className="p-4 text-sm">
         {t("multiplayer.loading")}

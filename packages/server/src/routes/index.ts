@@ -181,7 +181,7 @@ export async function registerRoutes(app: FastifyInstance) {
     prefix: "/api/game/combat/director",
     room: {
       absent: (chatId: string) => multiplayer.fightAbsent(chatId),
-      changed: (chatId: string) => multiplayer.fightChanged(chatId),
+      changed: (chatId: string) => multiplayer.gameChanged(chatId),
       ready: (bridge: RoomFightBridge) => multiplayer.setFightBridge(bridge),
     },
   });

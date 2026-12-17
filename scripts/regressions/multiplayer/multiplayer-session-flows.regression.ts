@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { promises as dns } from "node:dns";
+import { mock } from "node:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
@@ -43,6 +45,7 @@ const app = Fastify();
 app.decorate("db", hostDb);
 let runner: GenerationRunner | undefined;
 let gameRuntime: RoomGameRuntime | undefined;
+let failAfterCreate = false;
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (value) => {
@@ -51,7 +54,15 @@ await app.register(generateRoutes, {
 });
 await app.register(gameRoutes, {
   prefix: "/api/game",
-  roomSessions: { continueGameSession: (source, create) => services[0]!.continueGameSession(source, create) },
+  roomSessions: {
+    gameChanged: (id) => services[0]!.gameChanged(id),
+    continueGameSession: (source, create) =>
+      services[0]!.continueGameSession(source, async (db, lobby) => {
+        const session = await create(db, lobby);
+        if (failAfterCreate) throw new Error("Fixture rollback");
+        return session;
+      }),
+  },
   onRoomRuntimeReady: (value) => {
     gameRuntime = value;
   },
@@ -512,6 +523,25 @@ try {
       nextProviderReply = async () => JSON.stringify({ summary: "Luna and Rowan found a letter." });
       const concluded = await conclude();
       assert.equal(concluded.statusCode, 200, concluded.body);
+      const paused = await until(
+        () => guest.guestState(),
+        (value) => value?.state.snapshot?.status === "paused",
+      );
+      const pausedSnapshot = paused!.state.snapshot!;
+      assert.equal(pausedSnapshot.round!.id, finished!.snapshot.round!.id);
+      assert.ok(pausedSnapshot.revision > finished!.snapshot.revision);
+      for (const move of [{ type: "pass" }, { type: "submit-action", text: "Wait" }]) {
+        await assert.rejects(
+          guest.guestAction(
+            action(pausedSnapshot.nextSequence, {
+              ...move,
+              roundId: pausedSnapshot.round!.id,
+              submissionRevision: 0,
+            }),
+          ),
+          { code: "stale-action" },
+        );
+      }
       const solo = await chats.create({
         name: "Separate game",
         mode: "game",
@@ -525,6 +555,24 @@ try {
           url: "/api/game/session/start",
           payload: { gameId: source.groupId, sourceChatId },
         });
+      // Stop any webhook before it leaves the fixture. Rolling back a created room must not even queue a post.
+      const lookup = mock.method(dns, "lookup", async () => {
+        throw new Error("No external DNS");
+      });
+      try {
+        await chats.patchMetadata(source.id, {
+          discordWebhookUrl: "https://discord.com/api/webhooks/123456789/fixture",
+        });
+        failAfterCreate = true;
+        const failed = await start();
+        assert.equal(failed.statusCode, 500);
+        assert.equal((await host.hostState())!.chatId, source.id);
+        assert.equal(lookup.mock.callCount(), 0);
+      } finally {
+        failAfterCreate = false;
+        await chats.patchMetadata(source.id, { discordWebhookUrl: null });
+        lookup.mock.restore();
+      }
       let soloStart: Promise<string> | undefined;
       nextProviderReply = async () => {
         // Start from the other chat while the room's recap request is still in flight.
@@ -561,6 +609,16 @@ try {
       assert.equal(follower!.state.snapshot!.selfId, guestId);
       assert.equal(follower!.state.snapshot!.name, sessionChat.name);
       const carry = JSON.parse((await chats.getById(sessionChat.id))!.metadata);
+      // The room now outranks a newly concluded solo chat in this campaign. The solo player's next chat stays solo.
+      await chats.patchMetadata(solo!.id, {
+        gameSessionNumber: 1,
+        gameSessionStatus: "concluded",
+        gamePreviousSessionSummaries: [{ summary: "Alone at sea." }],
+      });
+      const soloSuccessor = (await start(solo!.id)).json().sessionChat;
+      assert.notEqual(soloSuccessor.id, sessionChat.id);
+      assert.equal(JSON.parse(soloSuccessor.metadata).multiplayer, undefined);
+      assert.equal((await start(solo!.id)).json().sessionChat.id, soloSuccessor.id);
       await host.hostAction({
         type: "startGame",
         config: parseRoomGameConfig(carry.gameSetupConfig),
@@ -591,8 +649,60 @@ try {
       assert.ok((await chats.listMessages(sessionChat.id)).some((message) => message.content === "I sail north."));
       assert.ok(!(await chats.listMessages(source.id)).some((message) => message.content === "I sail north."));
     }
+    // Keep the original third-person prompt check as well as the first-person attribution checks above.
+    const currentHost = (await host.hostState())!.snapshot;
+    const currentGuest = (await guest.guestState())!.state.snapshot!;
+    const move = currentHost.round
+      ? { type: "submit-action", roundId: currentHost.round.id, submissionRevision: 0 }
+      : { type: "message" };
+    await host.hostParticipantAction(action(currentHost.nextSequence, { ...move, text: "Luna inspects the letter." }));
+    await guest.guestAction(action(currentGuest.nextSequence, { ...move, text: "Rowan guards the doorway." }));
+    if (!currentHost.round)
+      await host.hostParticipantAction(action(currentHost.nextSequence + 1, { type: "request-response" }));
+    const resolved = await until(
+      () => host.hostState(),
+      (value) => value?.snapshot.generation === "idle",
+    );
+    assert.ok(
+      prompts.at(-1)!.includes("Luna inspects the letter.") && prompts.at(-1)!.includes("Rowan guards the doorway."),
+    );
+    if (mode === "game") {
+      const repaired = await app.inject({
+        method: "POST",
+        url: "/api/game/session/conclude/apply-json",
+        payload: { chatId: resolved!.chatId, rawJson: JSON.stringify({ summary: "The party sailed north." }) },
+      });
+      assert.equal(repaired.statusCode, 200, repaired.body);
+      await until(
+        () => guest.guestState(),
+        (value) => value?.state.snapshot?.status === "paused",
+      );
+    }
     await guest.leaveGuest();
     await host.hostAction({ type: "stop" });
+    if (mode === "game") {
+      const ended = (await chats.getById(resolved!.chatId))!;
+      const start = () =>
+        app.inject({
+          method: "POST",
+          url: "/api/game/session/start",
+          payload: { gameId: ended.groupId, sourceChatId: ended.id },
+        });
+      const { roomId, epoch } = JSON.parse(ended.metadata).multiplayer;
+      await chats.patchMetadata(ended.id, { multiplayerGamePending: { roomId, epoch, messageId: "unsettled" } });
+      assert.equal((await start()).statusCode, 409);
+      await chats.patchMetadata(ended.id, { multiplayerGamePending: null });
+      const resumed = await start();
+      assert.equal(resumed.statusCode, 200, resumed.body);
+      const { sessionChat, sessionNumber } = resumed.json();
+      assert.equal(sessionNumber, 3);
+      assert.equal((await start()).json().sessionChat.id, sessionChat.id);
+      const metadata = JSON.parse(sessionChat.metadata);
+      assert.deepEqual(
+        Object.keys(metadata).filter((key) => key.startsWith("multiplayer")),
+        [],
+      );
+    }
   }
   console.info(
     "multiplayer full sessions: real TLS admission plus registered Conversation, Roleplay and two-player Game generation passed",

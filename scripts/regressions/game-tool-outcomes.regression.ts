@@ -45,6 +45,7 @@ let expectedSuccess = true;
 let requestedLocation = "Harbor";
 let failBeforeSave = false;
 let lockBeforeSave = false;
+let timeAndItem = false;
 let emptyFollowup = false;
 let forceToolLimit = false;
 let omitFollowupUsage = false;
@@ -73,7 +74,12 @@ OpenAIProvider.prototype.chatComplete = async (messages, options) => {
   if (!result || (forceToolLimit && options.tools?.length))
     return {
       content: null,
-      toolCalls: [{ ...call("location_change", requestedLocation), id: `change-${messages.length}` }],
+      toolCalls: [
+        {
+          ...(timeAndItem ? call("time_advance", "18:00") : call("location_change", requestedLocation)),
+          id: `change-${messages.length}`,
+        },
+      ],
       finishReason: "tool_calls",
       usage: {
         promptTokens: 100,
@@ -96,10 +102,18 @@ OpenAIProvider.prototype.chatComplete = async (messages, options) => {
   if (lockBeforeSave) {
     const baseline = (await states.getForGeneration(activeChatId))!;
     lockedSnapshotId = baseline.id;
-    await states._applyUpdate(baseline, { fieldLocks: { [worldTrackerLockKey("location")]: true } });
+    await states._applyUpdate(baseline, {
+      fieldLocks: { [worldTrackerLockKey(timeAndItem ? "time" : "location")]: true },
+    });
   }
   return {
-    content: emptyFollowup ? "" : expectedSuccess ? "The party reaches the harbor." : "The location stays unchanged.",
+    content: timeAndItem
+      ? 'Night falls. [inventory: action="add" item="Lamp"]'
+      : emptyFollowup
+        ? ""
+        : expectedSuccess
+          ? "The party reaches the harbor."
+          : "The location stays unchanged.",
     toolCalls: [],
     finishReason: "stop",
     usage: omitFollowupUsage
@@ -434,7 +448,7 @@ try {
   assert.ok(runner);
   const claim = { roomId: "room_tracker", epoch: "epoch_tracker", operationId: "turn_tracker" };
   const host = { id: "host", displayName: "Kit", persona: { name: "Kit", description: "" }, isHost: true };
-  for (const outcome of ["visible", "hidden", "locked"]) {
+  for (const outcome of ["visible", "hidden", "locked", "time-locked"]) {
     const hidden = outcome === "hidden";
     const shared = (await chats.create({
       name: "Tracker party",
@@ -456,11 +470,16 @@ try {
         participants: [host],
       },
     });
-    await states.create({ ...baselineState, chatId: shared.id });
+    timeAndItem = outcome === "time-locked";
+    await states.create({
+      ...baselineState,
+      chatId: shared.id,
+      ...(timeAndItem ? { playerStats: { inventory: [] } as NonNullable<GameState["playerStats"]> } : {}),
+    });
     await chats.createMessage({ chatId: shared.id, role: "user", content: "Walk to the harbor." });
     emptyFollowup = hidden;
     activeChatId = shared.id;
-    lockBeforeSave = outcome === "locked";
+    lockBeforeSave = outcome === "locked" || timeAndItem;
     requestedLocation = "Harbor";
     const events: Record<string, unknown>[] = [];
     let snapshot: string | null | undefined;
@@ -487,10 +506,12 @@ try {
     } finally {
       db.transaction = transaction;
       lockBeforeSave = false;
+      timeAndItem = false;
       activeChatId = chat.id;
     }
     const last = (await chats.listMessages(shared.id)).at(-1)!;
-    if (outcome === "locked") {
+    if (outcome === "locked" || outcome === "time-locked") {
+      assert.equal((await states.getLatest(shared.id))?.time, "10:00");
       assert.equal(last.role, "user", "a refused tool update rolls the shared reply back");
       assert.equal(snapshot, undefined);
       assert.ok(!events.some((event) => event.type === "game_state_patch"));

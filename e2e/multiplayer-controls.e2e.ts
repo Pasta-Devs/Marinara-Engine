@@ -1619,7 +1619,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
   await page.route("**/api/multiplayer/host/action", (route) => {
     const action = route.request().postDataJSON();
     writes.push(action);
-    if (writes.length === 1) return route.fulfill({ status: 409, json: { error: "busy" } });
+    if (writes.length === 1 || writes.length === 4) return route.fulfill({ status: 409, json: { error: "busy" } });
     snapshot.revision++;
     snapshot.nextSequence++;
     snapshot.round!.submittedParticipantIds = [snapshot.selfId];
@@ -1649,6 +1649,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
     };
   };
   try {
+    await page.clock.install();
     await openGame(page, chat.id);
     const header = page.locator("[data-multiplayer-room-header]");
     await expect(header).toBeVisible({ timeout: 30_000 });
@@ -1660,6 +1661,20 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await expect(scene).toContainText("The tide is rising.", { timeout: 30_000 });
     const composer = page.locator("textarea[data-chat-composer]");
     const send = page.getByRole("button", { name: "Send game turn" });
+    // A structured move left by a solo map must not block a shared scene submission.
+    await page.evaluate(async (id) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setPendingSpatialTransition(id, {
+        transition: {
+          destinationId: "pier",
+          commandId: "move_pier",
+          expectedDefinitionRevision: 1,
+          expectedCurrentLocationId: "dock",
+        },
+        status: "ready",
+        destinationName: "Pier",
+      });
+    }, chat.id);
     await composer.fill("I inspect [combat_result] on the wall.");
     await send.click();
     await expect.poll(() => writes.length).toBe(1);
@@ -1691,11 +1706,64 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await expect(scene).toContainText("The chain snaps.");
     snapshot.status = "active";
     // No host interaction should be needed to see the next turn either.
-    await nextRound(2, 'The gate opens. [mrpg_join: character="Rin" level="3"]');
+    await nextRound(2, 'The gate opens. [mrpg_join: character="Rin" level="3"] [choices: Hide | Run]');
     await expect(scene).toContainText("The gate opens.");
+    const phone = (page.viewportSize()?.width ?? 1024) < 768;
+    if (phone) {
+      await page.evaluate(async () => {
+        const { useGameModeStore } = await import("/src/stores/game-mode.store.ts" as string);
+        useGameModeStore
+          .getState()
+          .setHudWidgets([{ id: "keys", label: "Keys", type: "counter", position: "hud_left", config: { count: 2 } }]);
+      });
+      await expect(page.locator('[data-component="GameSurface.MobileChoiceStage"]')).toBeVisible();
+    }
     await header.getByRole("button", { name: "Pass", exact: true }).click();
     await expect(header).toContainText("Pass submitted");
     expect(writes[2]).toMatchObject({ type: "pass", sequence: 1, roundId: "round_02", submissionRevision: 0 });
+    if (phone) {
+      await expect(page.locator('[data-component="GameSurface.MobileChoiceStage"]')).toHaveCount(0);
+      await expect(page.locator('[data-component="GameSurface.MobileWidgetTray"]')).toBeVisible();
+      await page.evaluate(async () => {
+        const { useGameModeStore } = await import("/src/stores/game-mode.store.ts" as string);
+        useGameModeStore.getState().setHudWidgets([]);
+      });
+    }
+    // A rejected roll keeps the same result and operation through a visit to Room.
+    let rolls = 0;
+    await page.route("**/api/game/dice/roll", (route) => {
+      rolls++;
+      return route.fulfill({ json: { result: { notation: "d20", rolls: [13], total: 13, modifier: 0 } } });
+    });
+    await nextRound(3, "The captain waves.");
+    await expect(scene).toContainText("The captain waves.");
+    await composer.fill("I climb.");
+    await page.getByTitle("Roll dice", { exact: true }).click();
+    await page.locator('[data-chat-input-popup="dice"]').getByRole("button", { name: /d20$/ }).click();
+    await send.click();
+    await expect.poll(() => writes.length).toBe(4);
+    await expect(composer).toHaveValue("I climb.");
+    await header.getByRole("button", { name: "Room", exact: true }).click();
+    await game.click();
+    await expect(page.getByTitle("Clear queued roll", { exact: true })).toBeVisible();
+    await send.click();
+    await expect(header).toContainText("Action submitted");
+    expect(writes[4]).toEqual(writes[3]);
+    expect(writes[4]?.text).toBe("I climb.\n[dice: d20 = 13]");
+    expect(rolls).toBe(1);
+    // The host cannot regain reaction time by switching views.
+    await nextRound(4, "A rope swings. [qte: Duck | Jump, timer: 30s]");
+    const qte = page.locator('[data-game-section="qte"]');
+    await expect(qte).toBeVisible();
+    await header.getByRole("button", { name: "Room", exact: true }).click();
+    await expect(qte).toBeHidden();
+    await page.clock.fastForward(31_000);
+    expect(writes).toHaveLength(5);
+    await game.click();
+    await expect(header).toContainText("Action submitted");
+    await expect(qte).toBeHidden();
+    expect(writes).toHaveLength(6);
+    expect(writes[5]?.text).toContain('[qte_result: status="fail" modifier="-5"]');
     // When combat starts the host can visit Room without unmounting the Game or losing its board.
     await header.getByRole("button", { name: "Room", exact: true }).click();
     await expect(game).toBeVisible();
@@ -1752,7 +1820,19 @@ test("the host plays and passes on the Game screen as the party advances togethe
           body: `data: ${JSON.stringify({ type: "done", data })}\n\n`,
         });
       });
+      // Selecting the new chat must not wait on a slow host refresh and steal later navigation.
+      let releaseHost!: () => void;
+      const waiting = new Promise<void>((resolve) => (releaseHost = resolve));
+      await page.route("**/api/multiplayer/host", async (route) => {
+        if (room.chatId === next.id) await waiting;
+        await route.fulfill({ json: room });
+      });
       await page.getByRole("button", { name: "New Session", exact: true }).click();
+      try {
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara-active-chat-id"))).toBe(next.id);
+      } finally {
+        releaseHost();
+      }
       await expect(page.getByRole("button", { name: "Start game", exact: true })).toBeEnabled();
       await expect(header).toBeVisible();
       expect(bypass).toEqual([]);

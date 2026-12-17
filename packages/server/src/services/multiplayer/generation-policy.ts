@@ -1,3 +1,4 @@
+import type { messages, messageSwipes, gameStateSnapshots } from "../../db/schema/index.js";
 import type { ChatUserIdentity } from "../chat-user-identity.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS, recordOrEmpty } from "@marinara-engine/shared";
@@ -39,6 +40,12 @@ export interface PendingGameReply {
   epoch: string;
   messageId: string;
   content: string;
+  /** Present on disk only while the chat, reply and game state are being flushed. */
+  writing?: {
+    message: typeof messages.$inferSelect;
+    swipe: typeof messageSwipes.$inferSelect;
+    state: typeof gameStateSnapshots.$inferSelect | null;
+  };
   players: Array<{ id: string; name: string; isHost: boolean; classic?: unknown }>;
 }
 

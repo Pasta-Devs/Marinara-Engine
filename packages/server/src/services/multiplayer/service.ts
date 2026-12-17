@@ -221,8 +221,8 @@ export class MultiplayerService {
         .map((s) => s.participant.id),
     );
   }
-  /** The hosted room's fight moved: every player waiting on the room is shown it now. */
-  fightChanged(chatId: string) {
+  /** A fight or session changed outside the room controls. Wake every waiting player. */
+  gameChanged(chatId: string) {
     if (this.host?.chatId === chatId) this.wake(this.host);
   }
 
@@ -655,7 +655,10 @@ export class MultiplayerService {
     if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience);
     try {
       return projectRoomSnapshot({
-        room,
+        room:
+          !forLocalHost && room.status === "active" && metadata.gameSessionStatus === "concluded"
+            ? { ...room, status: "paused" }
+            : room,
         chat,
         selfId: participantId,
         connected,

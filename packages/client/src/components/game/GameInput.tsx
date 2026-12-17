@@ -39,7 +39,7 @@ interface GameInputProps {
   ) => Promise<boolean | void> | boolean | void;
   onRollDice: (notation: string) => Promise<DiceRollResult | null>;
   /** Room turns only accept text. */
-  allowAttachments?: boolean;
+  hostedRoom?: boolean;
   /** When true, allow "Talk to Party" in the address selector. */
   hasPartyMembers?: boolean;
   /** Pending staged destination from the map UI. */
@@ -139,7 +139,7 @@ function isIllustrateSlashCommand(value: string): boolean {
 export function GameInput({
   onSend,
   onRollDice,
-  allowAttachments = true,
+  hostedRoom = false,
   hasPartyMembers,
   pendingMoveLabel,
   onClearPendingMove,
@@ -167,7 +167,7 @@ export function GameInput({
   const [text, setText] = useState(() => readGameInputDraft(storageKey));
   const [showDice, setShowDice] = useState(false);
   const [customDice, setCustomDice] = useState("");
-  const [queuedDice, setQueuedDice] = useState<string | null>(null);
+  const [queuedDice, setQueuedDice] = useState<{ notation: string; tag?: string } | null>(null);
   const [rollingQueuedDice, setRollingQueuedDice] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
@@ -182,7 +182,7 @@ export function GameInput({
   const addressMenuRef = useRef<HTMLDivElement>(null);
   const activeChat = useChatStore((s) => s.activeChat);
   const pendingSpatialTransition = useChatStore((s) =>
-    draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
+    !hostedRoom && draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
   );
   const canSubmitSpatialMove = pendingSpatialTransition?.status === "ready" && addressMode === "scene";
   const chatMetadata = useMemo(() => {
@@ -199,6 +199,7 @@ export function GameInput({
   useEffect(() => {
     const draft = readGameInputDraft(storageKey);
     setText(draft);
+    setQueuedDice(null);
     requestAnimationFrame(() => {
       if (!inputRef.current) return;
       resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
@@ -278,16 +279,18 @@ export function GameInput({
     const pendingAttachments =
       attachments.length > 0 ? attachments.map((a) => ({ type: a.type, data: a.data })) : undefined;
 
+    let diceTag = queuedDice?.tag;
     if (queuedDice) {
-      setRollingQueuedDice(true);
-      let diceResult: DiceRollResult | null;
-      try {
-        diceResult = await onRollDice(queuedDice);
-      } finally {
-        setRollingQueuedDice(false);
+      if (!diceTag) {
+        setRollingQueuedDice(true);
+        try {
+          const result = await onRollDice(queuedDice.notation);
+          if (!result) return;
+          diceTag = formatDiceResultTag(result);
+        } finally {
+          setRollingQueuedDice(false);
+        }
       }
-      if (!diceResult) return;
-      const diceTag = formatDiceResultTag(diceResult);
       body = body ? `${body}\n${diceTag}` : diceTag;
       setQueuedDice(null);
     }
@@ -315,6 +318,8 @@ export function GameInput({
       setText(submittedText);
       writeGameInputDraft(storageKey, submittedText);
       setAttachments(submittedAttachments);
+      // A lost acknowledgement must retry the exact roll and room operation.
+      if (hostedRoom && queuedDice && diceTag) setQueuedDice({ notation: queuedDice.notation, tag: diceTag });
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
         resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
@@ -353,7 +358,7 @@ export function GameInput({
   };
 
   const handleDiceRoll = (notation: string) => {
-    setQueuedDice(notation);
+    setQueuedDice({ notation });
     setShowDice(false);
   };
 
@@ -448,7 +453,7 @@ export function GameInput({
       className={cn(inline ? "" : "px-3 pt-2 pb-3")}
       style={inline ? undefined : { minHeight: 61 }}
     >
-      {spatialCapabilityEnabled && draftKey ? (
+      {!hostedRoom && spatialCapabilityEnabled && draftKey ? (
         <CapabilityElement
           packageId="hierarchical-maps"
           view="runtime"
@@ -588,7 +593,7 @@ export function GameInput({
         style={forceInterruptStyle}
       >
         {/* Left: Attach files + address selector */}
-        {allowAttachments && (
+        {!hostedRoom && (
           <>
             <input
               ref={fileInputRef}
@@ -730,7 +735,7 @@ export function GameInput({
 
         {queuedDice && (
           <div className="flex items-center self-stretch rounded-lg border border-foreground/10 bg-foreground/10 px-2 text-xs text-foreground/70">
-            🎲 {queuedDice}
+            🎲 {queuedDice.notation}
             <button
               type="button"
               onClick={() => setQueuedDice(null)}

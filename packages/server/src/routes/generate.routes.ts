@@ -305,6 +305,7 @@ import {
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
   applyGameInventoryTags,
+  rulesetCombatRoller,
   dropForgedStorySources,
   dropGameLootRepeats,
   applyGamePlaceTags,
@@ -477,6 +478,7 @@ import {
   gameRulesetLayerOptions,
   loadGameInventoryItemBook,
   passGameInventoryTime,
+  elapsedGameInventory,
 } from "../services/game/game-inventory.service.js";
 import { createCustomToolsStorage } from "../services/storage/custom-tools.storage.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
@@ -11614,6 +11616,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             telling: Parameters<typeof gameInventoryTellingStart>[2];
             party: { player?: string; members: string[] };
             tellsInventory: boolean;
+            advance?: (
+              stacks: ReturnType<typeof normalizeGameInventoryStacks>,
+            ) => ReturnType<typeof elapsedGameInventory>;
             stackIds: () => () => string;
             /** The ruleset's items, which a name the Game Master writes may be. */
             rules?: RulesetItemBook;
@@ -11845,11 +11850,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 typeof current?.metadata === "string"
                   ? (JSON.parse(current.metadata || "{}") as Record<string, unknown>)
                   : ((current?.metadata ?? {}) as Record<string, unknown>);
-              const plan = gameInventoryTellingStart(
-                readGameInventoryTurn(currentMeta.gameInventoryTurn),
-                normalizeGameInventoryStacks(currentMeta.gameInventory),
-                telling,
-              );
               // What a won fight already dropped is not added again by the reply to its recap.
               const recap = [...allChatMessages].reverse().find((message) => message.role === "user");
               const requested = dropGameLootRepeats(
@@ -11864,6 +11864,26 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       "game-master",
                     )
                   : undefined;
+              // The journey ages the bag the party left with, before any gifts on arrival.
+              const definition = turnGameRuleset?.status === "ok" ? turnGameRuleset.definition : null;
+              const elapsedSeed = roomPolicy && turnClockDays > 0 ? randomInt(0, 2 ** 31 - 1) : null;
+              const advance =
+                elapsedSeed !== null && definition && rules
+                  ? (stacks: ReturnType<typeof normalizeGameInventoryStacks>) =>
+                      elapsedGameInventory(
+                        stacks,
+                        definition,
+                        rules.itemOf,
+                        turnClockDays * 1440,
+                        rulesetCombatRoller(elapsedSeed, 0),
+                      )
+                  : undefined;
+              const currentStacks = normalizeGameInventoryStacks(currentMeta.gameInventory);
+              const plan = gameInventoryTellingStart(
+                readGameInventoryTurn(currentMeta.gameInventoryTurn),
+                advance?.(currentStacks).stacks ?? currentStacks,
+                telling,
+              );
               const uses =
                 rules && turnSheetContext && rulesetSheetTurn
                   ? {
@@ -11942,6 +11962,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 party,
                 tellsInventory,
                 stackIds,
+                advance,
                 ...(rules ? { rules } : {}),
                 ...(uses ? { uses } : {}),
                 ...(loot ? { loot } : {}),
@@ -12070,6 +12091,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             const event = { type: "game_state_patch", data: patch };
             if (tx) roomTrackerEvents.push(event);
             else sendSseEvent(reply, event);
+            return patch;
           };
 
           // Guard: don't save empty responses — the model returned nothing useful.
@@ -12279,9 +12301,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const inventoryChange =
             (pending: NonNullable<typeof inventoryTurn>, messageId: string, swipeIndex: number) =>
             (stacks: ReturnType<typeof normalizeGameInventoryStacks>, metadata: Record<string, unknown>) => {
+              const elapsed = pending.advance?.(stacks);
               const plan = gameInventoryTellingStart(
                 readGameInventoryTurn(metadata.gameInventoryTurn),
-                stacks,
+                elapsed?.stacks ?? stacks,
                 pending.telling,
               );
               const user =
@@ -12328,7 +12351,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               );
               return {
                 stacks: outcome.stacks,
-                journal: outcome.journal,
+                journal: elapsed ? [...elapsed.journal, ...outcome.journal] : outcome.journal,
+                events: elapsed?.events,
                 // What this telling left, remembered in the same write as the stacks, with any
                 // item its tags invented, so a stack never names an item the game does not keep.
                 // Only what the stacks or a remembered telling still hold is kept: a switch back
@@ -12368,20 +12392,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 { newMessageInTransaction: true },
               );
             }
+            // The tracker sees current locks before inventory can clone an older snapshot.
+            await persistGameStateToolCalls(messageId, swipeIndex, tx);
             if (inventoryTurn) {
+              const change = inventoryChange(inventoryTurn, messageId, swipeIndex);
               const committed = await applyGameInventoryChangeHeld(
                 tx,
                 input.chatId,
-                inventoryChange(inventoryTurn, messageId, swipeIndex),
+                async (stacks, metadata) => {
+                  const outcome = change(stacks, metadata);
+                  inventoryLive = outcome.value.live;
+                  // Touch damage is applied by the inventory writer. Start it from the sheet
+                  // that already paid for checks, GM commands and item uses this turn.
+                  const patch = await saveTurnRulesetState(messageId, swipeIndex, tx);
+                  return { ...outcome, value: { content: outcome.value.content, patch } };
+                },
                 { kind: "message", messageId, swipeIndex, baseSnapshot: baseGameStateSnapshot },
               );
               if (!committed || committed.value.content !== inventoryTurn.preview) {
                 throw new Error("The shared inventory changed before the Game Master reply could be saved.");
               }
-              inventoryLive = committed.value.live;
-            }
-            await persistGameStateToolCalls(messageId, swipeIndex, tx);
-            await saveTurnRulesetState(messageId, swipeIndex, tx);
+              // Publish the final sheet, including any damage or effects lost with worn items.
+              const { patch } = committed.value;
+              if (patch?.rulesetLive) {
+                const row = await createGameStateStorage(tx).getByChatAndMessage(input.chatId, messageId, swipeIndex);
+                patch.rulesetLive = parseStoredRulesetLive(row?.rulesetLive) ?? patch.rulesetLive;
+              }
+            } else await saveTurnRulesetState(messageId, swipeIndex, tx);
             return saved;
           };
           const savedReply = await saveRerollSwipe(
@@ -12452,7 +12489,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 );
               }
               // What waits on game time counts the days (1.556).
-              if (clock) await passGameInventoryTime(app.db, input.chatId, turnClockDays * 24 * 60);
+              if (clock && !inventoryTurn?.advance)
+                await passGameInventoryTime(app.db, input.chatId, turnClockDays * 24 * 60);
             } catch (err) {
               // The reply is saved either way: a failed write is logged, never the turn's failure.
               logger.error(err, "[generate] Overworld walk and clock update failed for chat %s", input.chatId);

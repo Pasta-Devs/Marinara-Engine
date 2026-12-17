@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync } from "node:fs";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
@@ -12,19 +12,20 @@ import type {
   MultiplayerAction,
 } from "../../../packages/shared/src/index.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-multiplayer-game-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const sandbox = makeTempStore("multiplayer-game");
+const dir = sandbox.dir;
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
-const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
+const { createChatsStorage, withChatMetadataPatchQueue } =
+  await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
@@ -36,6 +37,7 @@ app.decorate("db", db);
 let runner: GenerationRunner | undefined;
 let runtime: RoomGameRuntime | undefined;
 await app.register(chatsRoutes, { prefix: "/api/chats" });
+await app.register(gameInventoryRoutes, { prefix: "/api/game/inventory" });
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (value) => {
@@ -194,8 +196,17 @@ try {
     transaction(async (tx) => {
       const result = await operation(tx);
       if (!atReplyCommit) {
-        const saved = JSON.parse((await createChatsStorage(tx).getById(chat.id))!.metadata);
-        if (saved.multiplayerGamePending) atReplyCommit = saved.gameInventory ?? [];
+        const store = createChatsStorage(tx);
+        const intro = (await store.listMessages(chat.id)).find((message) => message.role === "assistant");
+        if (intro) {
+          const saved = JSON.parse((await store.getById(chat.id))!.metadata);
+          atReplyCommit = saved.gameInventory ?? [];
+          assert.equal(
+            saved.multiplayerGamePending?.messageId,
+            intro.id,
+            "the first reply commit includes its recovery record",
+          );
+        }
       }
       return result;
     });
@@ -266,6 +277,67 @@ try {
       await import("../../../packages/server/src/services/multiplayer/pending-game-reply.js");
     const { createMultiplayerRoomStore } =
       await import("../../../packages/server/src/services/multiplayer/room-store.js");
+    // Copy the real file store after the chat shard was replaced, just before
+    // the assistant message write. Reopen that exact intermediate state.
+    {
+      const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+      const originalDir = process.env.FILE_STORAGE_DIR!;
+      const primary = join(dir, "writer");
+      const interrupted = join(dir, "interrupted");
+      process.env.FILE_STORAGE_DIR = primary;
+      let captured = false;
+      const writer = await createFileNativeDB({
+        beforeTableWrite(table, text) {
+          if (captured || !table.startsWith("messages/") || !text.includes("last torch")) return;
+          cpSync(join(primary, "tables"), join(interrupted, "tables"), { recursive: true });
+          cpSync(join(primary, "manifest.json"), join(interrupted, "manifest.json"));
+          captured = true;
+        },
+      });
+      const writerChats = createChatsStorage(writer);
+      const fixture = (await writerChats.create({ name: "Interrupted write", mode: "game", characterIds: [] }))!;
+      const id = fixture.id;
+      const policy = resolveRoomGenerationPolicy(id, { multiplayer: room }, [], claim)!;
+      try {
+        await writerChats.patchMetadata(id, {
+          gameInventory: [{ id: "torch", name: "Torch", quantity: 1 }],
+          gameSessionStatus: "active",
+          gameCharacterCards: openingCards,
+          multiplayer: { ...room, revision: 1, generation: "running", round: null },
+        });
+        await writer._fileStore.flush();
+        await saveRoomGameReply(writer, policy, async (store) => {
+          const content = "The last torch burns out.";
+          const savedMsg = (await store.createMessage({ chatId: id, characterId: null, role: "assistant", content }))!;
+          await store.patchMetadata(id, { gameInventory: [] }, { metadataQueueHeld: true });
+          return { savedMsg, fullResponse: content };
+        });
+      } finally {
+        await writer._fileStore.close();
+        process.env.FILE_STORAGE_DIR = originalDir;
+      }
+      assert.ok(captured, "the recoverable write must flush before returning");
+      process.env.FILE_STORAGE_DIR = interrupted;
+      const reopened = await createFileNativeDB();
+      process.env.FILE_STORAGE_DIR = originalDir;
+      try {
+        const recovered = createChatsStorage(reopened);
+        const store = createMultiplayerRoomStore(reopened, id, room.roomId, room.epoch);
+        assert.equal((await recovered.listMessages(id)).length, 0);
+        assert.deepEqual((await store.read()).metadata.gameInventory, []);
+        await store.stop();
+        const restored = await recovered.listMessages(id);
+        assert.deepEqual(
+          restored.map((row) => row.content),
+          ["The last torch burns out."],
+        );
+        assert.equal((await recovered.getSwipes(restored[0]!.id)).length, 1);
+        assert.deepEqual((await store.read()).metadata.gameInventory, []);
+        assert.ok(!(await store.read()).metadata.multiplayerGamePending);
+      } finally {
+        await reopened._fileStore.close();
+      }
+    }
     for (const recovery of ["opening", "resume", "deleted", "stop", "invalid"] as const) {
       const fixture = await chats.create({ name: "Pending effects", mode: "game", characterIds: [] });
       assert.ok(fixture);
@@ -325,6 +397,50 @@ try {
       }))!;
       const remove = () => app.inject({ method: "DELETE", url: `/api/chats/${id}/messages/${savedMsg.id}` });
       if (recovery === "invalid") {
+        const changeMode = () =>
+          app.inject({ method: "PATCH", url: `/api/chats/${id}`, payload: { mode: "roleplay" } });
+        assert.equal((await changeMode()).statusCode, 409);
+        const gameStateUrl = `/api/chats/${id}/game-state`;
+        const seed = await app.inject({ method: "PATCH", url: gameStateUrl, payload: { weather: "rain" } });
+        assert.equal(seed.statusCode, 200, seed.body);
+        const checkpoint = await app.inject({
+          method: "POST",
+          url: "/api/game/checkpoint",
+          payload: { chatId: id, label: "Before the storm", triggerType: "manual" },
+        });
+        assert.equal(checkpoint.statusCode, 200, checkpoint.body);
+        // Model the last write of Stop while these requests are admitted against the live room.
+        // Nothing may change between saving the ended marker and retrying the pending effects.
+        const beforeStop = (await current()).multiplayer;
+        const writes = [
+          app.inject({
+            method: "POST",
+            url: "/api/game/checkpoint/load",
+            payload: { chatId: id, checkpointId: checkpoint.json().id },
+          }),
+          app.inject({
+            method: "POST",
+            url: "/api/game/inventory",
+            payload: { chatId: id, ops: [{ op: "add", name: "Rope", count: 1 }] },
+          }),
+          app.inject({ method: "PATCH", url: gameStateUrl, payload: { weather: "sunny" } }),
+          app.inject({ method: "DELETE", url: gameStateUrl }),
+        ];
+        const ending = withChatMetadataPatchQueue(id, async () => {
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          await chats.patchMetadata(
+            id,
+            { multiplayer: { ...beforeStop, status: "ended" } },
+            { metadataQueueHeld: true },
+          );
+        });
+        const refused = await Promise.all(writes);
+        await ending;
+        for (const result of refused) assert.equal(result.statusCode, 409, result.body);
+        assert.equal((await app.inject({ method: "GET", url: gameStateUrl })).json().weather, "rain");
+        assert.equal((await current()).gameInventory, undefined);
+        assert.equal(await chats.countMessages(id), 2, "a refused load cannot create a restore anchor");
+        await chats.patchMetadata(id, { multiplayer: beforeStop });
         await chats.patchMetadata(id, { gameNpcs: [null] });
         await store.stop();
         // The temporary fault is gone, but the next startup has not yet settled the reply.
@@ -351,7 +467,12 @@ try {
           app.inject({ method: "PATCH", url: `/api/chats/${id}/${path}`, payload });
         assert.equal((await patchChat("game-state", { weather: "sunny" })).statusCode, 409);
         assert.equal((await patchChat("metadata", { gameActiveState: "dialogue" })).statusCode, 409);
+        assert.equal((await changeMode()).statusCode, 409);
+        // A legacy save already changed to another mode must still protect the record.
+        await chats.update(id, { mode: "roleplay" });
         assert.equal((await patchChat("metadata", { multiplayerGamePending: null })).statusCode, 409);
+        assert.equal((await current()).multiplayerGamePending.messageId, savedMsg.id);
+        await chats.update(id, { mode: "game" });
         const unrelated = await patchChat("metadata", { unrelated: "still editable" });
         assert.equal(unrelated.statusCode, 200, unrelated.body);
         assert.equal((await remove()).statusCode, 409);
@@ -361,6 +482,7 @@ try {
         assert.equal((await chats.listMessages(id)).length, 2, "recovery must not replay narration");
         assert.equal((await transition()).statusCode, 200);
         assert.equal((await current()).gameActiveState, "dialogue");
+        assert.equal((await changeMode()).statusCode, 200);
       } else if (recovery === "stop") {
         const forbidden = await remove();
         assert.equal(forbidden.statusCode, 409);
@@ -786,7 +908,6 @@ try {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await sandbox.remove();
 }
 process.stdout.write("Multiplayer Game runtime regression passed.\n");

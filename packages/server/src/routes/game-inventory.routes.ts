@@ -58,6 +58,10 @@ const liveRequestSchema = z
     chatId: z.string().min(1).max(200),
     character: z.string().min(1).max(200),
     live: rulesetLiveStateSchema.nullable(),
+    room: z
+      .object({ roomId: z.string().min(1).max(200), expected: rulesetLiveStateSchema.nullable() })
+      .strict()
+      .optional(),
   })
   .strict();
 const lootRequestSchema = z
@@ -219,7 +223,7 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
   app.post("/live", async (req, reply) => {
     const input = parseBody(liveRequestSchema, req.body, reply, "Invalid sheet state");
     if (!input) return reply;
-    const set = await setGameRulesetLive(app.db, input.chatId, input.character, input.live);
+    const set = await setGameRulesetLive(app.db, input.chatId, input.character, input.live, input.room);
     if (!set.ok) return reply.status(set.status).send({ error: set.error });
     return { rulesetLive: set.rulesetLive };
   });

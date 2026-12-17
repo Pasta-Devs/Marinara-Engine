@@ -400,6 +400,7 @@ try {
     );
     assert.equal(meta.gameInventoryTurn, undefined, "the previous session's turn record stays behind");
     assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes("gameInventoryTurn"));
+    assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes("gameSoloOriginChatId"));
   }
 
   // ── A ruleset's items (#6795): the route and a turn read the game's ruleset ──
@@ -1335,6 +1336,11 @@ try {
     const kit = grave.catalogs.find((catalog: { id: string }) => catalog.id === "kit");
     const tonic = kit.entries.find((entry: { id: string }) => entry.id === "warming-tonic").item;
     grave.sheet.advancement = { fields: ["lantern"] };
+    kit.entries.push({
+      id: "hot-coal",
+      label: "Hot coal",
+      item: { category: tonic.category, touchHarms: [{ flat: 1, type: "burning" }] },
+    });
     tonic.stack = 1;
     delete tonic.use.consumes;
     tonic.use.charges = 1;
@@ -1525,6 +1531,56 @@ try {
     assert.match(spent.content, /op="spend".*result="ok" now="3\/4"/);
     assert.equal(resolveAtCommit, 3, "the spent pool must commit with its reply");
     assert.equal(patches.length, 1, "the sheet update is published once");
+
+    // A guest takes a harmful item and spends Resolve in the same reply.
+    const arrival = (await chats.create({
+      name: "Crossing",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    const { parseWorldKit, WORLD_STARTER_KITS, checkWorldBrief, WORLD_GENERATOR_VERSION } =
+      await import("../../packages/shared/src/index.js");
+    const worldKit = parseWorldKit(WORLD_STARTER_KITS.find((entry) => entry.id === "high_fantasy")!);
+    assert.ok(worldKit.ok);
+    const brief = checkWorldBrief(worldKit.kit, { briefVersion: 1, premise: "The river provinces quarrel." });
+    assert.ok(brief.ok);
+    await chats.patchMetadata(arrival.id, {
+      enableAgents: false,
+      enableTools: false,
+      multiplayer: {
+        ...room,
+        participants: [
+          ...room.participants,
+          { id: "guest_loot", displayName: "Bram", persona: { name: "Bram", description: "" }, isHost: false },
+        ],
+      },
+      gameRuleset: { id: "local/gravewatch-loot-turn", version: grave.version, packageId: null, options: {} },
+      gameCharacterCards: [{ name: "Ada" }, { name: "Bram" }],
+      gameWorldKit: worldKit.kit,
+      gameWorld: { seed: 7, generatorVersion: WORLD_GENERATOR_VERSION, grounding: "expand", brief: brief.brief },
+      gameInventory: [{ id: "old", name: "Fading lamp", quantity: 1, vanishesIn: 60 }],
+    });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "We travel for a day." });
+    reply =
+      'A day passes. [world: days="1"] [sheet: who="Bram" op="spend" pool="resolve" amount="1"] [inventory: action="add" item="Hot coal" who="Bram" lasts="1 hour"]';
+    await generate!(
+      { chatId: arrival.id, streaming: true },
+      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+      claim,
+    );
+    const replyOnArrival = (await chats.listMessages(arrival.id)).at(-1)!;
+    const finalBag = JSON.parse((await chats.getById(arrival.id))!.metadata).gameInventory;
+    assert.deepEqual(
+      finalBag.map((item: any) => [item.name, item.holder, item.vanishesIn]),
+      [["Hot coal", "Bram", 60]],
+      replyOnArrival.content,
+    );
+    const onArrival = await createGameStateStorage(db).getByChatAndMessage(arrival.id, replyOnArrival.id);
+    const bram = JSON.parse(onArrival!.rulesetLive!).bram;
+    assert.equal(bram.pools.resolve.value, 3, replyOnArrival.content);
+    assert.deepEqual(bram.wounds.harm.marks.filter(Boolean), ["knock"], replyOnArrival.content);
   }
 
   // ── Money (#6901): the Game Master pays and earns in the ruleset's coins, the layers' coins only ──

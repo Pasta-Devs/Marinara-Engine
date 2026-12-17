@@ -713,7 +713,7 @@ try {
       () => host.hostState(),
       (value) => value?.snapshot.generation === "failed",
     );
-    assert.equal(gameFinishCalls, 1, "the first attempt applies its effects once");
+    assert.equal(gameFinishCalls, 1);
     assert.equal(failedEffects!.snapshot.status, "paused");
     assert.equal(failedEffects!.snapshot.round!.id, lockedRoundId);
     const spent = failedEffects!.snapshot.usage.generations;

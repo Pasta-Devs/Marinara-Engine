@@ -32,6 +32,14 @@ assert.match(
   /collectPastReasoningMetadata\(\s*chatMessages,[\s\S]*scopedMessages[\s\S]*extra\.commandOnly === true/u,
 );
 
+const hiddenAnchorSource = readFileSync(
+  new URL("../../../packages/server/src/routes/generate/hidden-command-anchor.ts", import.meta.url),
+  "utf8",
+);
+assert.match(hiddenAnchorSource, /updateMessageExtra\(savedMsg\.id/u);
+assert.match(hiddenAnchorSource, /commandOnly: true/u);
+assert.match(hiddenAnchorSource, /encryptedReasoning: anchor\.encryptedReasoningItems\?\.length/u);
+
 // Exercise the command-only anchor directly as well as the generation route
 // covered by command-only-regenerate. Each swipe owns its encrypted reasoning.
 const store = makeTempStore("hidden-anchor");

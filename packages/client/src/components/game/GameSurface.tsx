@@ -3144,7 +3144,7 @@ function GameSurfaceComponent({
   }, [onCloseSettings, onSwitchChat]);
   const [activeChoices, setActiveChoices] = useState<string[] | null>(null);
   const [experienceChoiceSlotEl, setExperienceChoiceSlotEl] = useState<HTMLDivElement | null>(null);
-  const [activeQte, setActiveQte] = useState<{ actions: string[]; timer: number } | null>(null);
+  const [activeQte, setActiveQte] = useState<{ actions: string[]; timer: number; deadline: number } | null>(null);
   const [queuedQte, setQueuedQte] = useState<{ qte: { actions: string[]; timer: number }; messageId: string } | null>(
     null,
   );
@@ -10885,17 +10885,18 @@ function GameSurfaceComponent({
       setQueuedQte(null);
       return;
     }
-    if (activeQte) return;
+    if (activeQte || roomTurnBlocked) return;
     if (isStreaming || scenePreparing || assetGenerationBlocksScene || directionsPlaying) return;
     if (latestNarrationText && !narrationDone) return;
 
-    setActiveQte(queuedQte.qte);
+    setActiveQte({ ...queuedQte.qte, deadline: Date.now() + queuedQte.qte.timer * 1000 });
     setQueuedQte(null);
   }, [
     activeChatId,
     queuedQte,
     latestAssistantMsg?.id,
     activeQte,
+    roomTurnBlocked,
     isStreaming,
     scenePreparing,
     assetGenerationBlocksScene,
@@ -11541,8 +11542,9 @@ function GameSurfaceComponent({
     [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata],
   );
 
+  const liveRoomId = sheetBase?.roomId;
   const handleRulesetLiveChange = useCallback(
-    (cardTitle: string, next: RulesetLiveState) => {
+    (cardTitle: string, next: RulesetLiveState, expected?: RulesetLiveState) => {
       if (!activeChatId) return;
       const key = normalizeCharacterLookupName(cardTitle);
       if (!key) return;
@@ -11559,6 +11561,7 @@ function GameSurfaceComponent({
               chatId,
               character: cardTitle,
               live: Object.keys(next).length > 0 ? next : null,
+              ...(hostedRoom ? { room: { roomId: liveRoomId, expected: expected ?? null } } : {}),
             });
             const shown = useGameStateStore.getState().current;
             if (shown && shown.chatId !== chatId) return;
@@ -11576,7 +11579,7 @@ function GameSurfaceComponent({
       // entry per character forever.
       patchGameStateField("rulesetLive", Object.keys(next).length > 0 ? { ...others, [key]: next } : others);
     },
-    [activeChatId, hostedRoom, localizeUi, patchGameStateField, writeSheet],
+    [activeChatId, hostedRoom, liveRoomId, localizeUi, patchGameStateField, writeSheet],
   );
 
   /** A rest from the in-game sheet, in a game whose ruleset has items: the server takes it, so the
@@ -11674,7 +11677,8 @@ function GameSurfaceComponent({
       layerOptions: gameRuleset.layerOptions,
       envelope: envelope ?? undefined,
       live: gameSnapshot?.rulesetLive?.[normalizeCharacterLookupName(cardTitle)],
-      onLiveChange: (next) => handleRulesetLiveChange(cardTitle, next),
+      onLiveChange: (next) =>
+        handleRulesetLiveChange(cardTitle, next, gameSnapshot?.rulesetLive?.[normalizeCharacterLookupName(cardTitle)]),
       // Where the ruleset has items, a rest may bring charges back to what is carried.
       ...(inventoryItemBook
         ? {
@@ -12062,12 +12066,13 @@ function GameSurfaceComponent({
         typeof position === "string"
           ? viewedMap?.nodes?.find((node) => node.id === position)?.spatialLocationId
           : viewedMap?.cells?.find((cell) => cell.x === position.x && cell.y === position.y)?.spatialLocationId;
-      if (boundSpatialLocationId && activeSpatialContextLoading) {
+      // In a room even a bound destination is a proposed move in the party's round.
+      if (!hostedRoom && boundSpatialLocationId && activeSpatialContextLoading) {
         toast.info(localizeUi("ui.game.gamesurfacecomponent.storyLocationsAreStillLoadingTryThatMapPosition"));
         setPendingMapMove(null);
         return;
       }
-      if (boundSpatialLocationId && activeSpatialContext?.definition?.enabled) {
+      if (!hostedRoom && boundSpatialLocationId && activeSpatialContext?.definition?.enabled) {
         const spatial = activeSpatialContext;
         const definition = spatial.definition;
         if (!definition) return;
@@ -12113,6 +12118,7 @@ function GameSurfaceComponent({
     [
       activeChatId,
       currentMap?.partyPosition,
+      hostedRoom,
       describeMapPosition,
       isSameMapPosition,
       sessionInteractive,
@@ -12329,6 +12335,8 @@ function GameSurfaceComponent({
 
   // Room polling replaces the turn sender. Keep the timer running across those refreshes.
   const handleQteTimeout = useStableCallback(() => {
+    // Don't auto-submit an expired challenge again if the room rejects the turn.
+    setActiveQte(null);
     void sendQteResult('*hesitates too long* [qte_result: status="fail" modifier="-5"]');
   });
 
@@ -14522,14 +14530,17 @@ function GameSurfaceComponent({
 
                   {/* Game content — Combat UI / GameTravelView / Narration */}
                   {(() => {
-                    const choicesVisible = Boolean(activeChoices && narrationDone);
+                    const visibleChoices =
+                      narrationDone && !roomTurnBlocked && !activeExperienceChrome?.providesChoices
+                        ? activeChoices
+                        : null;
 
                     // Mobile widget slot — rendered inside GameNarration to sit above the narration box
                     const mobileWidgetSlot =
                       !combatUiActive &&
                       !experienceOwnsGame &&
                       hudWidgets.length > 0 &&
-                      !(compactHudWidgets && choicesVisible) ? (
+                      !(compactHudWidgets && visibleChoices) ? (
                         <div
                           data-component="GameSurface.MobileWidgetTray"
                           className={cn(
@@ -14546,78 +14557,69 @@ function GameSurfaceComponent({
                     // An experience that declares `providesChoices` is checked FIRST: it offers the turn's
                     // choices through its own menu, so the Classic cards would double up, and letting them
                     // win would unmount the anchor its menu is portaled into.
-                    const choicesSlot =
-                      activeChoices && narrationDone && !roomTurnBlocked && !activeExperienceChrome?.providesChoices ? (
-                        compactHudWidgets && !combatUiActive && !experienceOwnsGame && hudWidgets.length > 0 ? (
+                    const choicesSlot = visibleChoices ? (
+                      compactHudWidgets && !combatUiActive && !experienceOwnsGame && hudWidgets.length > 0 ? (
+                        <div
+                          data-component="GameSurface.MobileChoiceStage"
+                          className={cn(
+                            "pointer-events-auto mb-2 flex min-h-0 w-full shrink items-stretch gap-1.5 overflow-hidden",
+                            GAME_MOBILE_CHOICE_STAGE_HEIGHT,
+                          )}
+                        >
                           <div
-                            data-component="GameSurface.MobileChoiceStage"
-                            className={cn(
-                              "pointer-events-auto mb-2 flex min-h-0 w-full shrink items-stretch gap-1.5 overflow-hidden",
-                              GAME_MOBILE_CHOICE_STAGE_HEIGHT,
-                            )}
+                            data-component="GameSurface.MobileWidgetRailLeft"
+                            className="relative z-10 flex shrink-0 items-center"
                           >
-                            <div
-                              data-component="GameSurface.MobileWidgetRailLeft"
-                              className="relative z-10 flex shrink-0 items-center"
-                            >
-                              <MobileWidgetPanel
-                                widgets={normalizedWidgets}
-                                position="hud_left"
-                                chatId={activeChatId}
-                              />
-                            </div>
-                            <div
-                              data-component="GameSurface.MobileChoiceStack"
-                              className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
-                            >
-                              <GameChoiceCards
-                                choices={activeChoices}
-                                onSelect={handleChoiceSelect}
-                                onDismiss={handleDismissChoices}
-                                disabled={isStreaming || !sessionInteractive}
-                              />
-                            </div>
-                            <div
-                              data-component="GameSurface.MobileWidgetRailRight"
-                              className="relative z-10 flex shrink-0 items-center"
-                            >
-                              <MobileWidgetPanel
-                                widgets={normalizedWidgets}
-                                position="hud_right"
-                                chatId={activeChatId}
-                              />
-                            </div>
+                            <MobileWidgetPanel widgets={normalizedWidgets} position="hud_left" chatId={activeChatId} />
                           </div>
-                        ) : (
                           <div
                             data-component="GameSurface.MobileChoiceStack"
-                            className={cn(
-                              "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
-                              GAME_MOBILE_CHOICE_STAGE_HEIGHT,
-                            )}
+                            className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
                           >
                             <GameChoiceCards
-                              choices={activeChoices}
+                              choices={visibleChoices}
                               onSelect={handleChoiceSelect}
                               onDismiss={handleDismissChoices}
                               disabled={isStreaming || !sessionInteractive}
                             />
                           </div>
-                        )
-                      ) : // An in-flow anchor the experience portals its own choice menu into, so it lands
-                      // where the Classic cards go instead of floating over the narration. Collapses to zero
-                      // height when empty; Classic never takes this branch.
-                      experienceSurfaceActive && narrationDone ? (
+                          <div
+                            data-component="GameSurface.MobileWidgetRailRight"
+                            className="relative z-10 flex shrink-0 items-center"
+                          >
+                            <MobileWidgetPanel widgets={normalizedWidgets} position="hud_right" chatId={activeChatId} />
+                          </div>
+                        </div>
+                      ) : (
                         <div
-                          data-component="GameSurface.ExperienceChoiceSlot"
-                          ref={setExperienceChoiceSlotEl}
+                          data-component="GameSurface.MobileChoiceStack"
                           className={cn(
-                            // Mirrors the Classic choice wrapper, so a tall menu scrolls instead of overflowing.
                             "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
                             GAME_MOBILE_CHOICE_STAGE_HEIGHT,
                           )}
-                        />
-                      ) : undefined;
+                        >
+                          <GameChoiceCards
+                            choices={visibleChoices}
+                            onSelect={handleChoiceSelect}
+                            onDismiss={handleDismissChoices}
+                            disabled={isStreaming || !sessionInteractive}
+                          />
+                        </div>
+                      )
+                    ) : // An in-flow anchor the experience portals its own choice menu into, so it lands
+                    // where the Classic cards go instead of floating over the narration. Collapses to zero
+                    // height when empty; Classic never takes this branch.
+                    experienceSurfaceActive && narrationDone ? (
+                      <div
+                        data-component="GameSurface.ExperienceChoiceSlot"
+                        ref={setExperienceChoiceSlotEl}
+                        className={cn(
+                          // Mirrors the Classic choice wrapper, so a tall menu scrolls instead of overflowing.
+                          "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
+                          GAME_MOBILE_CHOICE_STAGE_HEIGHT,
+                        )}
+                      />
+                    ) : undefined;
 
                     const skillCheckSlot =
                       !diceRollResult && pendingSkillChecks[0] ? (
@@ -14924,7 +14926,7 @@ function GameSurfaceComponent({
                                   focusToken={gameInputFocusToken}
                                   sendToken={gameInputSendToken}
                                   onSendTokenUnsent={retryWithoutUnsentTurn}
-                                  allowAttachments={!hostedRoom}
+                                  hostedRoom={hostedRoom}
                                   onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                                   spatialCapabilityEnabled={hierarchicalMapsActive}
                                   interruptMode={pendingInterruptMode}
@@ -15034,7 +15036,7 @@ function GameSurfaceComponent({
                               focusToken={gameInputFocusToken}
                               sendToken={gameInputSendToken}
                               onSendTokenUnsent={retryWithoutUnsentTurn}
-                              allowAttachments={!hostedRoom}
+                              hostedRoom={hostedRoom}
                               onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                               spatialCapabilityEnabled={hierarchicalMapsActive}
                               interruptMode={pendingInterruptMode}
@@ -15056,6 +15058,7 @@ function GameSurfaceComponent({
                       <GameQteOverlay
                         actions={activeQte.actions.map((a) => ({ label: a }))}
                         timerSeconds={activeQte.timer}
+                        deadline={activeQte.deadline}
                         onSelect={handleQteSelect}
                         onTimeout={handleQteTimeout}
                         onDismiss={handleDismissQte}

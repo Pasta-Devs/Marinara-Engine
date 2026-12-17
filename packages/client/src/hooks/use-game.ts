@@ -383,22 +383,24 @@ export function useStartSession() {
         id: `game-session-start:${variables.gameId}`,
       });
     },
-    onSuccess: async (res, variables) => {
+    onSuccess: (res, variables) => {
       // The stream can return the storage row with JSON metadata. The lobby needs the saved setup on first mount.
       const sessionChat = patchChatMetadata(res.sessionChat, {})!;
       if (sessionChat.metadata.multiplayer?.role === "host") {
-        await qc.invalidateQueries({ queryKey: multiplayerKeys.host, exact: true });
+        void qc.invalidateQueries({ queryKey: multiplayerKeys.host, exact: true });
       }
-      useGameAssetStore.getState().resetPlaybackState();
-      store.getState().setActiveGame(variables.gameId, sessionChat.id, null);
-      store.getState().setSessionNumber(res.sessionNumber);
       // Deliberately unguarded (#5641): the session chat id is unknown until
       // the response arrives, and a chat being started/switched to has no
       // concurrent local metadata edits to protect.
       qc.setQueryData(chatKeys.detail(sessionChat.id), sessionChat);
       const chatStore = useChatStore.getState();
-      chatStore.setActiveChatId(sessionChat.id);
-      chatStore.setActiveChat(sessionChat);
+      if (chatStore.activeChatId === variables.sourceChatId) {
+        useGameAssetStore.getState().resetPlaybackState();
+        store.getState().setActiveGame(variables.gameId, sessionChat.id, null);
+        store.getState().setSessionNumber(res.sessionNumber);
+        chatStore.setActiveChatId(sessionChat.id);
+        chatStore.setActiveChat(sessionChat);
+      }
       toast.success(`Session ${res.sessionNumber} is ready.`, {
         id: `game-session-start:${variables.gameId}`,
       });

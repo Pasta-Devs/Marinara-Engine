@@ -7,6 +7,7 @@
 // forward, because what the newer version writes an older one may not read.
 import { rulesetRefSchema } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { assertSoloGameSettled } from "../multiplayer/generation-policy.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { loadRulesetRegistry } from "./ruleset-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -38,6 +39,7 @@ export async function moveGameRulesetVersion(
 
   let outcome: GameRulesetVersionOutcome | null = null;
   await chats.patchMetadata(input.chatId, (current) => {
+    assertSoloGameSettled(current);
     // Read again inside the queue: another move, or anything else that changed the pin, wins.
     const now = rulesetRefSchema.safeParse(current.gameRuleset);
     if (!now.success || now.data.id !== pin.data.id || now.data.packageId !== pin.data.packageId) {

@@ -2893,7 +2893,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
     partyNames.length > 0
       ? `Allowed partyArcs names: ${partyNames.join(", ")}`
       : `Allowed partyArcs names: none. Use an empty partyArcs array.`,
-    `Hard rule: characterCards are only for the player persona and the starting party members selected by the user. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
+    `Hard rule: characterCards are only for ${ctx.guestPlayerNames?.length ? "the host player, all guest players," : "the player persona"} and the starting party members selected by the user. Only those starting companions get partyArcs. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
     `</character_card_scope>`,
   );
   if (ctx.lorebookContext?.trim()) {

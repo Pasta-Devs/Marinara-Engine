@@ -444,6 +444,25 @@ try {
     }
     assert.equal(resolveRoomDispel(offered, zones[0]!), undefined, "a guessed raw target is refused");
     assert.equal(resolveRoomDispel(offered, { ...picks![0]!, actionId: "40" }), undefined);
+    // A usesChosen option may only be payable by an alternate pool. The zero base
+    // amount cannot be offered, but the rest of the guest's turn must stay playable.
+    const healing = projectMultiplayerFight(
+      "anchor_1",
+      view({
+        options: [
+          option({ id: "heal", targetIds: ["corwin"], amount: { max: 0 }, payWith: ["alternate"], upcastOnly: true }),
+          option({ id: "heal-paid", targetIds: ["corwin"], amount: { max: 3 } }),
+          option({ id: "attack", targetIds: ["hound"] }),
+        ],
+      }),
+    );
+    assert.deepEqual(
+      healing?.options.map(({ id, amount }) => [id, amount]),
+      [
+        ["heal-paid", 3],
+        ["attack", undefined],
+      ],
+    );
     const alternateTargets = view({
       options: [
         option({ id: "strike", walls: [{ x: 1, y: 0 }] }),
@@ -735,7 +754,11 @@ try {
       /\(!!host\.snapshot\.fight && !host\.snapshot\.fight\.over\)/u,
       "a fight still being set down opens it too, before the game says combat",
     );
-    // The browser round trip exercises keeping the board mounted through the HostGameTurn provider.
+    // The browser round trip also exercises keeping the board mounted through the HostGameTurn provider.
+    assert.match(
+      chat,
+      /\{gameMounted && \(\s*<div className=\{`[^`]*\$\{gameShown \? "flex" : "hidden"\}`\}>\s*<HostGameTurn value=\{canAct \? submitTurn : null\}>\{renderGame!\(\)\}<\/HostGameTurn>\s*<\/div>/u,
+    );
     // Outside a fight the host can open the Game screen for the party's sheets.
     assert.match(
       chat,
@@ -825,6 +848,15 @@ try {
     );
     const area = read("../../../packages/client/src/components/chat/ChatArea.tsx");
     assert.match(area, /<MultiplayerChat[\s\S]{0,200}renderGame=\{\(\) => \(\s*<LocalChatArea/u);
+    assert.match(
+      hostSurface,
+      /const sendCombatResult = useCallback\([\s\S]{0,100}dispatchCombatResult\(result, \{\s*hostedRoom,[\s\S]{0,150}post: api\.post/u,
+    );
+    assert.match(
+      read("../../../packages/client/src/features/multiplayer/host-game-turn.ts"),
+      /if \(!options\.hostedRoom\) return options\.sendMessage\(result\);[\s\S]{0,200}"\/multiplayer\/host\/actions", \{ type: "fight-result"/u,
+      "the fight's result goes to the room",
+    );
     const guestView = read("../../../packages/client/src/features/multiplayer/MultiplayerGuestView.tsx");
     assert.match(guestView, /<MultiplayerGuestFight[\s\S]{0,400}type: "fight-command"/u);
     const directed = read("../../../packages/client/src/hooks/use-directed-combat.ts");

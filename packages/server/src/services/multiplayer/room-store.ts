@@ -13,7 +13,7 @@ import { ItemUseRefused, useGameRulesetItemHeld } from "../game/game-item-use.se
 import { loadGameRulesetSheetContext } from "../game/ruleset-sheet-turn.service.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
+import { finishRoomReplyWrite, pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { record } from "./room-projection.js";
 import { roomPlayerCommand } from "./player-commands.js";
 import {
@@ -624,8 +624,9 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         change(async (room, chats, chat, tx) => {
           const metadata = record(chat.metadata);
           const pending = pendingGameReply(metadata);
-          if (pending && chat.mode === "game" && attemptedReply !== pending.messageId) {
+          if (pending && attemptedReply !== pending.messageId) {
             attemptedReply = pending.messageId;
+            await finishRoomReplyWrite(tx, chatId, pending);
             if (await savedGameMessage(chats, chatId, pending)) {
               const { applyRoomGameTurn } = await import("./game-runtime.js");
               await applyRoomGameTurn(

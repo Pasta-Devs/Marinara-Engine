@@ -1,4 +1,4 @@
-import { roomHostIdentity } from "../multiplayer/generation-policy.js";
+import { assertSoloGameSettled, roomHostIdentity } from "../multiplayer/generation-policy.js";
 // Saving a change to Game Mode's inventory.
 //
 // The stacks live in the chat's metadata, the journal beside them, and the detailed inventory on a
@@ -280,11 +280,38 @@ export async function gameRulesetTurnsNativeItemsOff(db: DB, metadata: Record<st
   return resolved.status === "ok" && resolved.definition.items?.native === false;
 }
 
-/**
- * Work a change out on the stacks as saved and write everything it touches. `change` runs with the
- * chat's metadata queue held, so nothing else can move the stacks between the read and the write;
- * it may throw to refuse the whole change. Null when the chat does not exist.
- */
+/** Preview and commit use the same starting bag and the same recharge rolls. */
+export function elapsedGameInventory(
+  current: GameInventoryStack[],
+  definition: Parameters<typeof passRulesetItemTime>[0]["definition"],
+  itemOf: RulesetItemBook["itemOf"],
+  minutes: number,
+  roll: (sides: number) => number,
+): GameInventoryChange<null> {
+  const passed = passRulesetItemTime({
+    definition,
+    itemOf,
+    stacks: current,
+    minutes,
+    roll,
+  });
+  const events = [
+    ...(passed.recharged.length > 0
+      ? [{ title: "Items recharged", content: rulesetItemRechargeLine(passed.recharged) }]
+      : []),
+    // What was made to last only so long (1.760): Creation's.
+    ...(passed.vanished.length > 0
+      ? [{ title: "Items vanished", content: rulesetItemVanishedLine(passed.vanished) }]
+      : []),
+  ];
+  return {
+    stacks: passed.changed ? passed.stacks : current,
+    journal: passed.vanished.map((one) => ({ item: one.name, action: "removed" as const, quantity: one.count })),
+    ...(events.length > 0 ? { events } : {}),
+    value: null,
+  };
+}
+
 /**
  * Game time passing on the chat's clock (Capability API 1.556): the items whose charges or uses come
  * back after a wait count it, and get them back once they have waited it all. Logged, never thrown:
@@ -308,35 +335,19 @@ export async function passGameInventoryTime(db: DB, chatId: string, minutes: num
     if (resolved.status !== "ok") return;
     const book = await loadGameInventoryItemBook(db, { metadata, resolved }, "player");
     if (!book) return;
-    await commitGameInventoryChange(db, chatId, (current) => {
-      const passed = passRulesetItemTime({
-        definition: resolved.definition,
-        itemOf: book.itemOf,
-        stacks: current,
-        minutes,
-        roll: rollDieSecurely,
-      });
-      const events = [
-        ...(passed.recharged.length > 0
-          ? [{ title: "Items recharged", content: rulesetItemRechargeLine(passed.recharged) }]
-          : []),
-        // What was made to last only so long (1.760): Creation's.
-        ...(passed.vanished.length > 0
-          ? [{ title: "Items vanished", content: rulesetItemVanishedLine(passed.vanished) }]
-          : []),
-      ];
-      return {
-        stacks: passed.changed ? passed.stacks : current,
-        journal: passed.vanished.map((one) => ({ item: one.name, action: "removed" as const, quantity: one.count })),
-        ...(events.length > 0 ? { events } : {}),
-        value: null,
-      };
-    });
+    await commitGameInventoryChange(db, chatId, (current) =>
+      elapsedGameInventory(current, resolved.definition, book.itemOf, minutes, rollDieSecurely),
+    );
   } catch (error) {
     logger.warn(error, "[game/inventory] Could not pass game time over the items in chat %s", chatId);
   }
 }
 
+/**
+ * Work a change out on the stacks as saved and write everything it touches. `change` runs with the
+ * chat's metadata queue held, so nothing else can move the stacks between the read and the write;
+ * it may throw to refuse the whole change. Null when the chat does not exist.
+ */
 export async function commitGameInventoryChange<T>(
   db: DB,
   chatId: string,
@@ -365,6 +376,7 @@ export async function applyGameInventoryChangeHeld<T>(
   const chat = await chats.getById(chatId);
   if (!chat) return null;
   const metadata = parseJsonRecord(chat.metadata);
+  assertSoloGameSettled(metadata);
   const before = normalizeGameInventoryStacks(metadata.gameInventory);
   const changed = await change(before, metadata);
   const guestKey = changed.guestHolder === undefined ? undefined : gameInventoryBagKey(changed.guestHolder);

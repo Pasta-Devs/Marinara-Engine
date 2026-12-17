@@ -29,7 +29,7 @@ import {
   setGameInventoryStackQuantity,
   type RulesetMaterialTaken,
 } from "@marinara-engine/shared";
-import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
+import { assertSoloGameSettled, hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import type { DB } from "../../db/connection.js";
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
@@ -410,6 +410,7 @@ export async function restGameRulesetCharacter(
         const stored: RulesetLiveStates = parseStoredRulesetLive(row?.rulesetLive) ?? {};
         // What they carry counts, as on their sheet: an Amulet of Health's hit points are healed to.
         const chat = await createChatsStorage(db).getById(chatId);
+        assertSoloGameSettled(parseJsonRecord(chat?.metadata));
         const held = book
           ? rulesetSheetItems(
               { itemOf: book.itemOf },
@@ -532,26 +533,42 @@ export async function setGameRulesetLive(
   chatId: string,
   character: string,
   live: RulesetLiveStates[string] | null,
+  room?: { roomId: string; expected: RulesetLiveStates[string] | null },
 ): Promise<{ ok: true; rulesetLive: RulesetLiveStates } | { ok: false; status: 404 | 409; error: string }> {
-  const context = await loadGameRulesetSheetContext(db, chatId);
-  if (!context) return { ok: false, status: 409, error: "This game has no ruleset" };
-  const found = cardAndBag(context, character);
-  if (!found) return { ok: false, status: 404, error: "No such character" };
-  const key = normalizeCharacterLookupName(found.card.name);
-  let result: RulesetLiveStates | null = null;
-  await withChatMetadataPatchQueue(chatId, () =>
-    db.transaction(async () => {
-      const states = createGameStateStorage(db);
-      const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
-      const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
-      const next: RulesetLiveStates = { ...(parseStoredRulesetLive(row?.rulesetLive) ?? {}) };
+  return withChatMetadataPatchQueue(chatId, () =>
+    db.transaction(async (tx) => {
+      const chats = createChatsStorage(tx);
+      const metadata = parseJsonRecord((await chats.getById(chatId))?.metadata);
+      assertSoloGameSettled(metadata);
+      const context = await loadGameRulesetSheetContext(tx, chatId);
+      if (!context) return { ok: false, status: 409, error: "This game has no ruleset" } as const;
+      const found = cardAndBag(context, character);
+      if (!found) return { ok: false, status: 404, error: "No such character" } as const;
+      const key = normalizeCharacterLookupName(found.card.name);
+      const visibleAnchor = resolveVisibleGameStateAnchor(await chats.listMessages(chatId));
+      const row = await createGameStateStorage(tx).getForGeneration(chatId, {
+        preferLatestVisible: true,
+        visibleAnchor,
+      });
+      const next = parseStoredRulesetLive(row?.rulesetLive) ?? {};
+      // A guest may have healed this same character since the host opened the sheet.
+      // Compare just the displayed entry, under the same queue as the guest's item use.
+      if (hostsLiveRoom(metadata) || room) {
+        if (
+          !room ||
+          !hostsLiveRoom(metadata) ||
+          parseJsonRecord(metadata.multiplayer).roomId !== room.roomId ||
+          JSON.stringify(next[key] ?? null) !== JSON.stringify(room.expected)
+        )
+          return { ok: false, status: 409, error: "The shared sheet changed" } as const;
+      }
       if (live && Object.keys(live).length > 0) next[key] = live;
       else delete next[key];
-      const written = await writeGameRulesetLive(db, chatId, visibleAnchor, next);
-      result = written ? (parseStoredRulesetLive(written.rulesetLive) ?? {}) : null;
+      const written = await writeGameRulesetLive(tx, chatId, visibleAnchor, next);
+      if (!written) return { ok: false, status: 404, error: "Chat not found" } as const;
+      return { ok: true, rulesetLive: parseStoredRulesetLive(written.rulesetLive) ?? {} } as const;
     }),
   );
-  return result ? { ok: true, rulesetLive: result } : { ok: false, status: 404, error: "Chat not found" };
 }
 
 /** A rest the sheet refused, so nothing it touched is written. */

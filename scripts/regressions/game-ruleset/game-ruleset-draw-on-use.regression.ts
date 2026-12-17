@@ -15,9 +15,7 @@
  *   - A ruleset without it is unchanged. Checked at import, and the install gate asks for 1.808.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -47,7 +45,7 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const emberText = readFileSync(
   fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
@@ -203,9 +201,7 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
   assert.ok(both && !("refused" in both));
   assert.deepEqual(worn(both.stacks), ["bow"]);
   assert.deepEqual(both.stowed, [names.axe, names.spear]);
-  const dataDir = mkdtempSync(join(tmpdir(), "marinara-draw-on-use-"));
-  process.env.DATA_DIR = dataDir;
-  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+  const store = makeTempStore("draw-on-use");
   try {
     // A draw inside an inventory use takes its new ID from the same reply as every other tag.
     const { gameInventoryItemUser } =
@@ -221,7 +217,7 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
     );
     assert.deepEqual(worn(tagged.stacks), ["drawn-knife"], tagged.content);
   } finally {
-    rmSync(dataDir, { recursive: true, force: true });
+    await store.remove();
   }
   // One of a larger stack is drawn into a stack of its own.
   const pair: GameInventoryStack[] = [{ id: "axes", name: names.axe!, item: refs.axe!, quantity: 2 }];
@@ -467,6 +463,7 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
   const gate =
     "A ruleset whose items are drawn as they are used (items.drawOnUse) requires schemaVersion 2 and capabilityApi 1.808 or newer";
   const withIt = ember({ categories: ["weapon"] });
+  const { getCapabilityPackageInstallIssue } = await import("../fixtures/ruleset-harness.js");
   assert.equal(getCapabilityPackageInstallIssue(manifest(807) as never, withIt), gate);
   assert.notEqual(getCapabilityPackageInstallIssue(manifest(808) as never, withIt), gate);
   assert.notEqual(getCapabilityPackageInstallIssue(manifest(807) as never, ember()), gate);

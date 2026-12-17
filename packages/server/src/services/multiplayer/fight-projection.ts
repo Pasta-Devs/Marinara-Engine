@@ -77,7 +77,12 @@ function optionPick(option: DirectedRulesetOption, visible: (id: string) => bool
     base.destinations = targetIds.map((id) => ({ id, cells: squares(option.movesTarget!.cells[id]) }));
     if (option.movesTarget.levels) base.rises = Math.min(option.movesTarget.levels, 100);
   }
-  if (option.amount) base.amount = Math.min(option.amount.max, 1000);
+  // An alternate pool can keep this option on the engine menu after the base pool runs
+  // out. The view supplies only the base maximum. Don't invalidate every other choice.
+  if (option.amount) {
+    if (!Number.isInteger(option.amount.max) || option.amount.max < 1) return null;
+    base.amount = Math.min(option.amount.max, 1000);
+  }
   if (option.payWith?.length)
     base.payWith = option.payWith.slice(0, 32).map((id) => ({
       id,

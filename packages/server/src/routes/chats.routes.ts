@@ -627,6 +627,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     const player = await playerCardWrite(app.db, req.body, playerCardId);
     if ("error" in player) return reply.status(400).send({ error: player.error });
     const data = { ...parsedData, ...player.fields };
+    const assertModeChangeAllowed = (chat: NonNullable<typeof existing>) => {
+      if (data.mode !== undefined && data.mode !== chat.mode && pendingGameReply(parseChatMetadata(chat.metadata)))
+        throw Object.assign(new Error("Finish the pending multiplayer Game turn before changing chat mode."), {
+          statusCode: 409,
+        });
+    };
+    assertModeChangeAllowed(existing);
     if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
       return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
@@ -779,7 +786,16 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaCharacterId: data.personaCharacterId || null,
           })
         : null;
-    let updated = await storage.update(req.params.id, data);
+    const update = () => storage.update(req.params.id, data);
+    let updated =
+      data.mode === undefined
+        ? await update()
+        : await withChatMetadataPatchQueue(req.params.id, async () => {
+            const current = await storage.getById(req.params.id);
+            if (!current) return null;
+            assertModeChangeAllowed(current);
+            return update();
+          });
     // Setting the Model this way picks the saved Model itself, so a per-chat catalog pick on it ends.
     if (updated && data.connectionId !== undefined && readChatModelOverride(existing)) {
       updated = (await storage.patchMetadata(req.params.id, { [CHAT_MODEL_OVERRIDE_KEY]: null })) ?? updated;
@@ -1157,9 +1173,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
     return withChatMetadataPatchQueue(req.params.id, async () => {
-      const editsGame =
-        chat.mode === "game" &&
-        Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
+      const editsGame = Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
       const currentGame = editsGame ? await storage.getById(req.params.id) : null;
       if (editsGame) {
         if (!currentGame) return notFound(reply, "Chat not found");
@@ -1174,7 +1188,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       // Check the fields the host is replacing under the same queue as guest edits. A room
       // revision also counts passes and misses a save from a second host tab.
       const submittedBase = Object.hasOwn(incoming, "multiplayerSheetBase");
-      if (submittedBase || (chat.mode === "game" && Object.hasOwn(incoming, "gameCharacterCards"))) {
+      if (submittedBase || (currentGame?.mode === "game" && Object.hasOwn(incoming, "gameCharacterCards"))) {
         const base = incoming.multiplayerSheetBase;
         delete incoming.multiplayerSheetBase;
         const freshChat = currentGame ?? (await storage.getById(req.params.id));
@@ -1880,15 +1894,17 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Create message
   app.post<{ Params: { id: string } }>("/:id/messages", async (req) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
-    assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
     const body = req.body as Record<string, unknown>;
-    const created = await storage.createMessage(
-      input,
-      normalizeTimestampOverrides({
-        createdAt: body.createdAt,
-        updatedAt: body.updatedAt,
-      }),
-    );
+    const created = await withChatMetadataPatchQueue(req.params.id, async () => {
+      assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
+      return storage.createMessage(
+        input,
+        normalizeTimestampOverrides({
+          createdAt: body.createdAt,
+          updatedAt: body.updatedAt,
+        }),
+      );
+    });
     if (created?.id && input.role === "user") {
       const { chat, saved } = await withAvatarFileLifecycleLock(async () => {
         const chat = await storage.getById(req.params.id);
@@ -2566,6 +2582,10 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Update game state fields for a chat
   app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
+    return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
+  });
+
+  async function updateGameState(req: { params: { id: string }; body: unknown }, reply: FastifyReply) {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     const body = req.body as Record<string, unknown>;
@@ -2767,14 +2787,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       },
       ownerSpatialProjection,
     );
-  });
+  }
 
   // Delete all game state for a chat
   app.delete<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
-    assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
-    await gameStateStore.deleteForChat(req.params.id);
+    await withChatMetadataPatchQueue(req.params.id, async () => {
+      assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
+      await gameStateStore.deleteForChat(req.params.id);
+    });
     return reply.status(204).send();
   });
 

@@ -11,6 +11,7 @@ import {
   type RulesetSheetEnvelope,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { assertSoloGameSettled } from "../multiplayer/generation-policy.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -59,6 +60,7 @@ export async function saveGamePartySheet(
 
   let outcome: GamePartySheetOutcome | null = null;
   await chats.patchMetadata(input.chatId, (current) => {
+    assertSoloGameSettled(current);
     const revision = gamePartySheetRevision(current);
     if (revision !== input.revision) {
       outcome = {

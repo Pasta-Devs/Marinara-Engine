@@ -782,15 +782,35 @@ try {
     assert.ok(live.juno.pools.grit.value > 0 && !live.dawn);
     // The host last saw Juno at zero. A live edit in the same round must merge only Dawn's pool.
     assert.equal(saved.room.round!.id, request.roundId);
+    // Before the next poll, even editing a different pool on Juno's sheet would replace
+    // her healed Grit. A stale base or missing base must leave her current sheet intact.
+    const expected = { pools: { grit: { value: 0 } } };
+    for (const base of [undefined, { roomId: room.roomId, expected }, { roomId: "old_room", expected: live.juno }]) {
+      const stale = await app.inject({
+        method: "POST",
+        url: "/game/inventory/live",
+        payload: { chatId, character: "Juno", room: base, live: { pools: { ...expected.pools, mana: { value: 5 } } } },
+      });
+      assert.equal(stale.statusCode, 409, stale.body);
+      assert.deepEqual(JSON.parse((await states.getLatest(chatId))!.rulesetLive as string), live);
+    }
     const dawn = { pools: { grit: { value: 1 } } };
     const edit = await app.inject({
       method: "POST",
       url: "/game/inventory/live",
-      payload: { chatId, character: "Dawn", live: dawn },
+      payload: { chatId, character: "Dawn", room: { roomId: room.roomId, expected: null }, live: dawn },
     });
     assert.equal(edit.statusCode, 200, edit.body);
     assert.deepEqual(edit.json().rulesetLive, { ...live, dawn });
     assert.deepEqual(JSON.parse((await states.getLatest(chatId))!.rulesetLive as string), { ...live, dawn });
+    const updated = { ...live.juno, pools: { ...live.juno.pools, mana: { value: 5 } } };
+    const refreshed = await app.inject({
+      method: "POST",
+      url: "/game/inventory/live",
+      payload: { chatId, character: "Juno", room: { roomId: room.roomId, expected: live.juno }, live: updated },
+    });
+    assert.equal(refreshed.statusCode, 200, refreshed.body);
+    assert.deepEqual(refreshed.json().rulesetLive, { juno: updated, dawn });
     assert.match(saved.room.round!.submissions[guest.id]!.itemResult!, /Juno uses Poultice/);
     await assert.rejects(
       store.action(guest.id, {
