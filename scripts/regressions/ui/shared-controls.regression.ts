@@ -3,6 +3,7 @@
 // classes and the same attributes as the hand-written markup it replaced.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { runNamedCases } from "../fixtures/named-cases";
 
 const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
 const React = requireClient("react");
@@ -32,80 +33,113 @@ function same(shared: unknown, handWritten: unknown) {
 
 const icon = h("svg", { width: 12 });
 
-same(
-  h(Button, { size: "small", className: "p-1.5", title: "Duplicate", "aria-label": "Duplicate preset" }, icon),
-  h(
-    "button",
-    {
-      type: "button",
-      className: "mari-chrome-control mari-chrome-control--small p-1.5",
-      title: "Duplicate",
-      "aria-label": "Duplicate preset",
-    },
-    icon,
-  ),
-);
-// Every modifier at once on a submit button.
-same(
-  h(Button, { variant: "danger", size: "compact", selected: true, type: "submit", className: "w-full" }, "Delete"),
-  h(
-    "button",
-    {
-      type: "submit",
-      className:
-        "mari-chrome-control mari-chrome-control--danger mari-chrome-control--compact w-full mari-chrome-control--selected",
-    },
-    "Delete",
-  ),
-);
-// A selected state that is off adds nothing.
-same(
-  h(Button, { variant: "primary", selected: false, disabled: true }, "Save"),
-  h(
-    "button",
-    { type: "button", className: "mari-chrome-control mari-chrome-control--primary", disabled: true },
-    "Save",
-  ),
-);
-// An icon button names itself and shows the same words as its tooltip.
-same(
-  h(IconButton, { label: "Edit regex", size: "small", className: "shrink-0 p-1" }, icon),
-  h(
-    "button",
-    {
-      type: "button",
-      className: "mari-chrome-control mari-chrome-control--small shrink-0 p-1",
-      title: "Edit regex",
-      "aria-label": "Edit regex",
-    },
-    icon,
-  ),
-);
-
-// Fields keep their own type, or none, and every attribute.
-same(
-  h(Input, { type: "password", value: "key", readOnly: true, className: "h-11 w-full px-3 text-xs md:h-9" }),
-  h("input", {
-    type: "password",
-    value: "key",
-    readOnly: true,
-    className: "mari-chrome-field h-11 w-full px-3 text-xs md:h-9",
-  }),
-);
-same(
-  h(Input, { compact: true, placeholder: "Folder name", className: "w-20 px-2 py-1 text-xs" }),
-  h("input", {
-    placeholder: "Folder name",
-    className: "mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs",
-  }),
-);
-same(
-  h(Textarea, { rows: 4, defaultValue: "{}", className: "min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs" }),
-  h("textarea", {
-    rows: 4,
-    defaultValue: "{}",
-    className: "mari-chrome-field min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
-  }),
-);
+await runNamedCases([
+  {
+    name: "a small button keeps its classes, title and label",
+    run: () =>
+      same(
+        h(Button, { size: "small", className: "p-1.5", title: "Duplicate", "aria-label": "Duplicate preset" }, icon),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "mari-chrome-control mari-chrome-control--small p-1.5",
+            title: "Duplicate",
+            "aria-label": "Duplicate preset",
+          },
+          icon,
+        ),
+      ),
+  },
+  {
+    name: "every modifier at once on a submit button",
+    run: () =>
+      same(
+        h(
+          Button,
+          { variant: "danger", size: "compact", selected: true, type: "submit", className: "w-full" },
+          "Delete",
+        ),
+        h(
+          "button",
+          {
+            type: "submit",
+            className:
+              "mari-chrome-control mari-chrome-control--danger mari-chrome-control--compact w-full mari-chrome-control--selected",
+          },
+          "Delete",
+        ),
+      ),
+  },
+  {
+    name: "a selected state that is off adds nothing",
+    run: () =>
+      same(
+        h(Button, { variant: "primary", selected: false, disabled: true }, "Save"),
+        h(
+          "button",
+          { type: "button", className: "mari-chrome-control mari-chrome-control--primary", disabled: true },
+          "Save",
+        ),
+      ),
+  },
+  {
+    name: "an icon button names itself and shows the same words as its tooltip",
+    run: () =>
+      same(
+        h(IconButton, { label: "Edit regex", size: "small", className: "shrink-0 p-1" }, icon),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "mari-chrome-control mari-chrome-control--small shrink-0 p-1",
+            title: "Edit regex",
+            "aria-label": "Edit regex",
+          },
+          icon,
+        ),
+      ),
+  },
+  {
+    name: "a password field keeps its type and every attribute",
+    run: () =>
+      same(
+        h(Input, { type: "password", value: "key", readOnly: true, className: "h-11 w-full px-3 text-xs md:h-9" }),
+        h("input", {
+          type: "password",
+          value: "key",
+          readOnly: true,
+          className: "mari-chrome-field h-11 w-full px-3 text-xs md:h-9",
+        }),
+      ),
+  },
+  {
+    name: "a compact field with no type keeps none",
+    run: () =>
+      same(
+        h(Input, { compact: true, placeholder: "Folder name", className: "w-20 px-2 py-1 text-xs" }),
+        h("input", {
+          placeholder: "Folder name",
+          className: "mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs",
+        }),
+      ),
+  },
+  {
+    name: "a textarea keeps its rows, value and classes",
+    run: () =>
+      same(
+        h(Textarea, {
+          rows: 4,
+          defaultValue: "{}",
+          className: "min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
+        }),
+        h("textarea", {
+          rows: 4,
+          defaultValue: "{}",
+          className: "mari-chrome-field min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
+        }),
+      ),
+  },
+]);
 
 console.log("Shared controls regression passed.");
