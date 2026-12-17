@@ -79,7 +79,8 @@ export function galleryPictureListLines(
 /**
  * Attach the Gallery picture a [gallery] command names to its reply. Only an id listed for one of the command's owners
  * counts (the character it is credited to, unless the command names others), and a reply gets one picture at most:
- * `sent` holds the replies that already have theirs. Returns whether a picture was attached.
+ * `sent` holds the replies that got theirs this turn, and a swipe that already shows one (a Continue) gets no other.
+ * A reply that was only the command stops being hidden for it. Returns whether a picture was attached.
  */
 export async function handleGalleryPictureCommand(args: {
   command: CharacterCommand;
@@ -90,11 +91,10 @@ export async function handleGalleryPictureCommand(args: {
   nameOf: (characterId: string) => string | undefined;
   gallery: GalleryPictureStore;
   chats: {
-    appendSwipeAttachment(messageId: string, swipeIndex: number, attachment: Record<string, unknown>): Promise<unknown>;
-    appendMessageAttachmentForActiveSwipe(
+    updateMessageExtraForSwipe(
       messageId: string,
       swipeIndex: number,
-      attachment: Record<string, unknown>,
+      update: (existing: Record<string, unknown>) => Record<string, unknown> | null,
     ): Promise<unknown>;
   };
 }): Promise<boolean> {
@@ -127,8 +127,21 @@ export async function handleGalleryPictureCommand(args: {
     characterGalleryImageId: row.id,
   };
   args.sent.add(args.messageId);
-  await args.chats.appendSwipeAttachment(args.messageId, args.swipeIndex, attachment);
-  await args.chats.appendMessageAttachmentForActiveSwipe(args.messageId, args.swipeIndex, attachment);
+  let attached = false;
+  // One write for the swipe and, while it is shown, its message, so switching swipes cannot drop the picture.
+  await args.chats.updateMessageExtraForSwipe(args.messageId, args.swipeIndex, (existing) => {
+    const saved = Array.isArray(existing.attachments) ? existing.attachments : [];
+    if (saved.some((item) => typeof item?.characterGalleryImageId === "string")) return null;
+    attached = true;
+    return {
+      attachments: [...saved, attachment],
+      ...(existing.commandOnly === true && existing.hiddenFromUser === true ? { hiddenFromUser: false } : {}),
+    };
+  });
+  if (!attached) {
+    logger.info("[commands] Ignored a [gallery] command: the reply already has a Gallery picture or is gone");
+    return false;
+  }
   logger.info("[commands] %s sent a Gallery picture", owner.name);
   return true;
 }

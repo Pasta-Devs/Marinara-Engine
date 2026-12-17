@@ -594,6 +594,14 @@ function stripVideoTags(content: string): string {
   return out + content.slice(from);
 }
 const GALLERY_RE = new RegExp(`\\[gallery:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
+/**
+ * A reply's text without its [gallery] tags, also those that name no picture, tidied as parseCharacterCommands does;
+ * a text without one comes back unchanged.
+ */
+export function stripGalleryTags(content: string): string {
+  const stripped = content.replace(GALLERY_RE, "");
+  return stripped === content ? content : stripped.replace(/\n{3,}/g, "\n\n").trim();
+}
 const MEMORY_RE = /\[memory:\s*target="([^"]+)"\s*,\s*summary="([^"]+)"\]/gi;
 const SCENE_RE = new RegExp(`\\[scene:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CALL_RE = new RegExp(`\\[call(?::\\s*(${QUOTED_PARAM_BLOCK}))?\\]`, "gi");

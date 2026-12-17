@@ -3528,11 +3528,15 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    /** Merge partial data into a specific swipe and mirror it to the message only if that swipe is active. */
+    /**
+     * Merge partial data into a specific swipe and mirror it to the message only if that swipe is active. A function
+     * builds the partial inside the message's patch queue from the swipe's extra as saved now (the message's while
+     * that swipe is shown); null writes nothing.
+     */
     async updateMessageExtraForSwipe(
       id: string,
       swipeIndex: number,
-      partial: Record<string, unknown>,
+      update: Record<string, unknown> | ((existing: Record<string, unknown>) => Record<string, unknown> | null),
       expectedContent?: string,
       opts: { messageQueueHeld?: boolean } = {},
     ) {
@@ -3550,6 +3554,10 @@ export function createChatsStorage(db: DB) {
           (targetSwipe.content !== expectedContent || swipeExtra.translationHidden === true)
         )
           return null;
+        const msgExtra = parseExtraRecord(msg.extra);
+        const partial =
+          typeof update === "function" ? update(msg.activeSwipeIndex === swipeIndex ? msgExtra : swipeExtra) : update;
+        if (!partial) return msg;
         await db
           .update(messageSwipes)
           .set({ extra: JSON.stringify({ ...swipeExtra, ...partial }) })
@@ -3557,7 +3565,6 @@ export function createChatsStorage(db: DB) {
         noteLorebookScanSaved(msg.chatId, id, msg.role, msg.createdAt, partial.lorebookScan);
 
         if (msg.activeSwipeIndex === swipeIndex) {
-          const msgExtra = parseExtraRecord(msg.extra);
           await db
             .update(messages)
             .set({ extra: JSON.stringify({ ...msgExtra, ...partial }) })

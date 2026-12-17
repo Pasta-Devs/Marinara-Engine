@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-gallery-picture-command-"));
@@ -14,6 +15,7 @@ process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
+process.env.MARINARA_LITE = "true";
 
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -29,6 +31,10 @@ const { parseConversationReplyCommands } =
   await import("../../../packages/server/src/routes/generate/reply-commands.js");
 const { appendSentMediaNotes } =
   await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+const { saveHiddenCommandAnchor } =
+  await import("../../../packages/server/src/routes/generate/hidden-command-anchor.js");
+const { handleGalleryPictureCommand } =
+  await import("../../../packages/server/src/services/generation/gallery-picture-command.js");
 
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -114,6 +120,26 @@ async function attachments(messageId: string) {
   return { message: extra.attachments ?? [], swipe: JSON.parse(String(swipe?.extra ?? "{}")).attachments ?? [] };
 }
 
+/** Alice sends `id` to swipe `swipeIndex` of a reply, in a pass of its own (as a Continue is). */
+function sendAs(messageId: string, id: string, o: { swipeIndex?: number; chats?: typeof chats } = {}) {
+  return handleGalleryPictureCommand({
+    command: { type: "gallery", id },
+    characterId: alice.id,
+    messageId,
+    swipeIndex: o.swipeIndex ?? 0,
+    sent: new Set(),
+    nameOf: (characterId) => ({ [alice.id]: "Alice", [bob.id]: "Bob" })[characterId],
+    gallery,
+    chats: o.chats ?? chats,
+  });
+}
+
+async function extras(messageId: string) {
+  const message = JSON.parse(String((await chats.getMessage(messageId))?.extra ?? "{}"));
+  const swipes = (await chats.getSwipes(messageId)).map((swipe) => JSON.parse(String(swipe.extra ?? "{}")));
+  return { message, swipes };
+}
+
 const cases: RegressionCase[] = [
   {
     name: "off by default: the Conversation commands prompt has no Gallery block",
@@ -150,6 +176,25 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a [gallery] that names no picture runs nothing but is still hidden; other tags that run nothing stay",
+    async run() {
+      const read = (text: string) =>
+        parseConversationReplyCommands(text, {
+          chatId: "chat-gallery",
+          chatMeta: { conversationCommandToggles: { gallery: true } },
+          charInfo: [{ id: alice.id, name: "Alice" }],
+          targetCharId: alice.id,
+          speakerAttribution: false,
+        });
+      const empty = read('Here [gallery: id=""]');
+      assert.deepEqual(empty.commands, []);
+      assert.equal(empty.text, "Here");
+      assert.equal(read('[gallery: id="  "]').text, "", "a blank id is rejected and hidden too");
+      for (const text of ['Look [navigate: panel=""]', "Hi\n\n\n\nthere  "])
+        assert.equal(read(text).text, text, "a reply without a [gallery] tag comes back as it was");
+    },
+  },
+  {
     name: "a reply's [gallery] is read and hidden only while the command is on",
     async run() {
       const read = (toggles: Record<string, boolean>) =>
@@ -169,8 +214,6 @@ const cases: RegressionCase[] = [
   {
     name: "the named picture is attached to the reply once; invalid and other characters' ids attach nothing",
     async run() {
-      const { handleGalleryPictureCommand } =
-        await import("../../../packages/server/src/services/generation/gallery-picture-command.js");
       const sent = new Set<string>();
       const send = (messageId: string, id: string, ownerIds?: string[]) =>
         handleGalleryPictureCommand({
@@ -207,6 +250,173 @@ const cases: RegressionCase[] = [
       const roleplay = await aliceMessage();
       assert.equal(await send(roleplay, handle(guitar), [alice.id, bob.id]), true);
       assert.equal((await attachments(roleplay)).message[0]?.characterGalleryImageId, guitar.id);
+    },
+  },
+  {
+    name: "a reply that was only a [gallery] shows once its picture is attached; a wrong id keeps it hidden",
+    async run() {
+      const chat = await chats.create({ name: "gallery only", mode: "conversation", characterIds: [alice.id] });
+      assert.ok(chat);
+      const anchor = async () => {
+        const saved = await saveHiddenCommandAnchor(chats, {
+          chatId: chat.id,
+          targetCharId: alice.id,
+          sceneRequest: null,
+          conversationCommandContent: `[gallery: id="${handle(beach)}"]`,
+          encryptedReasoningItems: undefined,
+        });
+        assert.ok(saved?.id);
+        return saved.id as string;
+      };
+
+      const shown = await anchor();
+      assert.equal((await extras(shown)).message.hiddenFromUser, true);
+      assert.equal(await sendAs(shown, handle(beach)), true);
+      const after = await extras(shown);
+      assert.equal(after.message.hiddenFromUser, false, "the reply is shown with its picture");
+      assert.equal(after.swipes[0].hiddenFromUser, false, "on its swipe too");
+      assert.equal(after.message.commandOnly, true, "its command text stays out of view");
+      assert.equal(after.message.attachments[0]?.characterGalleryImageId, beach.id);
+
+      const wrong = await anchor();
+      assert.equal(await sendAs(wrong, "nope00"), false);
+      const kept = await extras(wrong);
+      assert.equal(kept.message.hiddenFromUser, true, "nothing was sent, so the reply stays hidden");
+      assert.equal(kept.swipes[0].hiddenFromUser, true);
+    },
+  },
+  {
+    name: "Continue on a reply that already shows a Gallery picture adds no second one; other attachments stay",
+    async run() {
+      const messageId = await aliceMessage();
+      assert.equal(await sendAs(messageId, handle(beach)), true);
+      // Continue is a new pass over the same reply and swipe, with its own empty record of sent pictures.
+      assert.equal(await sendAs(messageId, handle(coat)), false, "one picture per reply across Continue");
+      const pictures = await attachments(messageId);
+      assert.deepEqual(
+        pictures.message.map((item: { characterGalleryImageId?: string }) => item.characterGalleryImageId),
+        [beach.id],
+      );
+      assert.deepEqual(pictures.swipe, pictures.message);
+
+      // A selfie is not a Gallery picture: the reply still gets one, and keeps the selfie.
+      const selfie = { type: "image", url: "/api/gallery/file/chat/selfie.png", galleryId: "selfie-1" };
+      const withSelfie = await aliceMessage();
+      await chats.appendSwipeAttachment(withSelfie, 0, selfie);
+      await chats.appendMessageAttachment(withSelfie, selfie);
+      assert.equal(await sendAs(withSelfie, handle(beach)), true);
+      const both = await attachments(withSelfie);
+      assert.deepEqual(both.message[0], selfie);
+      assert.equal(both.message[1]?.characterGalleryImageId, beach.id);
+      assert.deepEqual(both.swipe, both.message);
+    },
+  },
+  {
+    name: "the picture stays on its swipe when the player switches swipes as it is saved, and a hidden swipe gets it unseen",
+    async run() {
+      const messageId = await aliceMessage();
+      await chats.addSwipe(messageId, "Another take");
+      await chats.setActiveSwipe(messageId, 0);
+      // The player picks the other swipe right after the first write the command makes.
+      let switched = false;
+      const switching = new Proxy(chats, {
+        get(target, key, receiver) {
+          const value = Reflect.get(target, key, receiver);
+          if (typeof value !== "function") return value;
+          return async (...args: unknown[]) => {
+            const result = await value.apply(target, args);
+            if (!switched && !String(key).startsWith("get")) {
+              switched = true;
+              await target.setActiveSwipe(messageId, 1);
+            }
+            return result;
+          };
+        },
+      });
+      assert.equal(await sendAs(messageId, handle(beach), { chats: switching }), true);
+      assert.ok(switched);
+      const away = await extras(messageId);
+      assert.equal(away.swipes[0].attachments?.[0]?.characterGalleryImageId, beach.id, "swipe 0 keeps it");
+      assert.equal(away.message.attachments, undefined, "the shown swipe has none");
+      await chats.setActiveSwipe(messageId, 0);
+      assert.equal((await extras(messageId)).message.attachments?.[0]?.characterGalleryImageId, beach.id);
+
+      // Sent to a swipe that is not shown: that swipe gets it, and the shown swipe and its message are untouched.
+      const hidden = await aliceMessage();
+      await chats.addSwipe(hidden, "Shown take");
+      const before = await extras(hidden);
+      assert.equal(await sendAs(hidden, handle(beach), { swipeIndex: 0 }), true);
+      const later = await extras(hidden);
+      assert.equal((await chats.getMessage(hidden))?.activeSwipeIndex, 1, "the shown swipe is still the shown one");
+      assert.deepEqual(later.message, before.message);
+      assert.deepEqual(later.swipes[1], before.swipes[1]);
+      assert.equal(later.swipes[0].attachments?.[0]?.characterGalleryImageId, beach.id);
+    },
+  },
+  {
+    name: "Peek Prompt in a merged Roleplay offers only the active characters' Galleries, as generation does",
+    async run() {
+      const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+      const Fastify = requireServer("fastify") as typeof import("fastify").default;
+      const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+      const { createConnectionsStorage } =
+        await import("../../../packages/server/src/services/storage/connections.storage.js");
+      const app = Fastify();
+      app.decorate("db", db);
+      app.decorate("activeGenerations", new Map());
+      await app.register(generateRoutes, { prefix: "/api/generate" });
+      try {
+        const connection = await createConnectionsStorage(db).create({
+          name: "Gallery fixture",
+          provider: "custom",
+          model: "fixture",
+          apiKey: "fixture",
+          baseUrl: "http://127.0.0.1:9/v1",
+          maxContext: 32768,
+          maxTokensOverride: 256,
+        });
+        assert.ok(connection);
+        const chat = await chats.create({
+          name: "gallery roleplay",
+          mode: "roleplay",
+          characterIds: [alice.id, bob.id],
+          connectionId: connection.id,
+        });
+        assert.ok(chat);
+        await chats.patchMetadata(chat.id, {
+          enableAgents: false,
+          enableTools: false,
+          enableMemoryRecall: false,
+          groupChatMode: "merged",
+          roleplayCommandsEnabled: true,
+          roleplayCommandToggles: { gallery: true },
+        });
+        await chats.createMessage({
+          chatId: chat.id,
+          role: "assistant",
+          characterId: alice.id,
+          content: "Welcome in.",
+        });
+        const preview = async () => {
+          const response = await app.inject({
+            method: "POST",
+            url: "/api/generate/dryRun",
+            payload: { chatId: chat.id, returnPrompt: true },
+          });
+          assert.equal(response.statusCode, 200, response.body);
+          return JSON.stringify(response.json().prompt.messages);
+        };
+        const both = await preview();
+        assert.match(both, /Alice's Gallery:/u);
+        assert.match(both, /Bob's Gallery:/u);
+
+        await chats.patchMetadata(chat.id, { inactiveCharacterIds: [bob.id] });
+        const aliceOnly = await preview();
+        assert.match(aliceOnly, /Alice's Gallery:/u);
+        assert.doesNotMatch(aliceOnly, /Bob's Gallery|Bob holding a guitar/u, "Bob is not active this turn");
+      } finally {
+        await app.close();
+      }
     },
   },
   {

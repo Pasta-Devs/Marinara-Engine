@@ -2680,7 +2680,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             ? await loadGalleryPictureOffers(
                 createCharacterGalleryStorage(app.db),
                 personalCharacters.filter(
-                  (character) => !(allCharacterIds.length === 1 || individual) || character.id === target,
+                  (character) =>
+                    characterIds.includes(character.id) &&
+                    (!(allCharacterIds.length === 1 || individual) || character.id === target),
                 ),
               )
             : [],
