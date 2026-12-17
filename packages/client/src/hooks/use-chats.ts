@@ -1606,13 +1606,17 @@ export function useResummarizeSummaryEntry() {
       chatId,
       entryId,
       promptTemplateId,
+      handEditConfirmed,
     }: {
       chatId: string;
       entryId: string;
       promptTemplateId?: string | null;
+      /** The user said yes to replacing hand edits. Without it the server refuses an entry that may hold some. */
+      handEditConfirmed?: boolean;
     }) =>
       api.post<Chat>(`/chats/${chatId}/summary-entries/${entryId}/resummarize`, {
         promptTemplateId,
+        handEditConfirmed: handEditConfirmed === true,
         debugMode: useUIStore.getState().debugMode,
       }),
     onMutate: ({ chatId }) => ({ metadataVersion: captureChatMetadataVersion(chatId) }),
@@ -1624,6 +1628,10 @@ export function useResummarizeSummaryEntry() {
       }
       qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.chatId) });
       // The reply can land after a quicker summary edit made while the model wrote; a refetch settles on the newest.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+    },
+    // A refusal (edited meanwhile, or hand edits this copy didn't know of) means the cached entry is behind.
+    onError: (_error, vars) => {
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
     },
   });

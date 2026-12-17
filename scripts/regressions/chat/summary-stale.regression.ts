@@ -355,8 +355,12 @@ try {
   };
   const storyPatch = (body: Record<string, unknown>) =>
     app.inject({ method: "PATCH", url: `/api/chats/${story.id}/summary-entries`, payload: body });
-  const resummarize = (entryId: string) =>
-    app.inject({ method: "POST", url: `/api/chats/${story.id}/summary-entries/${entryId}/resummarize`, payload: {} });
+  const resummarize = (entryId: string, handEditConfirmed = false) =>
+    app.inject({
+      method: "POST",
+      url: `/api/chats/${story.id}/summary-entries/${entryId}/resummarize`,
+      payload: { handEditConfirmed },
+    });
 
   const opening = await summarizeStory(1, 4, "Opening text.");
   const middle = await summarizeStory(5, 6, "Middle text.");
@@ -378,6 +382,7 @@ try {
   await chats.updateMessageContent(lines[6]!, "Line 7, before tracking.");
   assert.deepEqual(await staleIds(story.id), []);
   assert.match((await storyEntry(ending.id))?.sourceFingerprint ?? "", /^v1:/u, "stamped on the first check");
+  assert.equal((await storyEntry(ending.id))?.editedByHand, true, "nobody knows how it was written: a hand edit");
   await chats.updateMessageContent(lines[6]!, "Line 7, after tracking.");
   assert.deepEqual(await staleIds(story.id), [ending.id]);
 
@@ -394,6 +399,12 @@ try {
     "Keep changes only the fingerprint",
   );
   assert.equal((await storyPatch({ operation: "keep", entryId: "missing" })).statusCode, 200, "a gone entry: no-op");
+  const legacyRedo = await resummarize(ending.id);
+  assert.deepEqual(
+    [legacyRedo.statusCode, (legacyRedo.json() as { code?: string }).code],
+    [409, "confirm"],
+    "an entry from before tracking: Re-summarize asks first",
+  );
 
   // Re-summarize writes the entry again from its own messages, hidden ones included, in its place.
   await chats.updateMessageContent(lines[5]!, "Line 6, rewritten.");
@@ -408,7 +419,12 @@ try {
   assert.equal(beforeRedo?.editedByHand, true);
   assert.deepEqual(beforeRedo?.hiddenMessageIds, lines.slice(4, 6));
   reply = JSON.stringify({ summary: "Middle, written again.", title: "Middle again" });
-  const redone = await resummarize(middle.id);
+  const promptBeforeAsking = lastPrompt;
+  const unconfirmed = await resummarize(middle.id);
+  assert.deepEqual([unconfirmed.statusCode, (unconfirmed.json() as { code?: string }).code], [409, "confirm"]);
+  assert.equal(lastPrompt, promptBeforeAsking, "it asks before the model runs");
+  assert.equal((await storyEntry(middle.id))?.content, "Middle, fixed by hand.");
+  const redone = await resummarize(middle.id, true);
   assert.equal(redone.statusCode, 200, redone.body);
   assert.match(lastPrompt, /Line 6, rewritten\./u, "the hidden, edited message is in the prompt");
   assert.match(lastPrompt, /Opening text\./u, "earlier summaries are in the prompt");
@@ -448,20 +464,22 @@ try {
   });
   assert.equal(withNotes.statusCode, 200, withNotes.body);
   reply = JSON.stringify({ summary: "Opening again.", title: "Opening" });
-  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  assert.equal((await resummarize(opening.id, true)).statusCode, 200);
   assert.deepEqual((await storyEntry(opening.id))?.privateNotes, notes, "notes off: kept");
+  assert.equal((await storyEntry(opening.id))?.editedByHand, true, "kept notes keep the hand-edit mark");
   await chats.patchMetadata(story.id, { summaryPrivateNotes: true });
   reply = JSON.stringify({
     summary: "Opening, third time.",
     title: "Opening",
     private: [{ characters: ["Ayla"], text: "Ayla burned the map." }],
   });
-  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  assert.equal((await resummarize(opening.id, true)).statusCode, 200);
   assert.deepEqual(
     (await storyEntry(opening.id))?.privateNotes,
     [{ characterIds: [ayla.id], text: "Ayla burned the map." }],
     "notes on: the new notes replace the old",
   );
+  assert.equal((await storyEntry(opening.id))?.editedByHand, undefined, "nothing by hand is left");
   await chats.patchMetadata(story.id, { summaryPrivateNotes: false });
 
   // Advanced Memory turned on while the model writes: the entry is left as it is.
@@ -485,6 +503,20 @@ try {
   assert.deepEqual(trimmed?.messageIds, lines.slice(1, 4));
   assert.deepEqual(trimmed?.hiddenMessageIds, lines.slice(1, 4));
   assert.deepEqual(await staleIds(story.id), []);
+
+  // A message hidden by hand stays out of the rewrite, as Generate leaves it out, and the entry stops covering it.
+  const hiddenByHand = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${story.id}/messages/${lines[1]}/extra`,
+    payload: { hiddenFromAI: true },
+  });
+  assert.equal(hiddenByHand.statusCode, 200, hiddenByHand.body);
+  assert.deepEqual((await storyEntry(opening.id))?.hiddenMessageIds, lines.slice(2, 4), "the summary let go of it");
+  reply = JSON.stringify({ summary: "Opening, lines 3 and 4.", title: "Opening" });
+  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  assert.doesNotMatch(lastPrompt, /Line 2\./u, "the hand-hidden message is not in the prompt");
+  assert.match(lastPrompt, /Line 3\./u);
+  assert.deepEqual((await storyEntry(opening.id))?.messageIds, lines.slice(2, 4));
 
   // Refused: an entry none of whose messages are left, an entry over 500 messages, a missing entry.
   await chats.patchMetadata(

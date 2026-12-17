@@ -230,6 +230,26 @@ function summaryErrorMessage(error: unknown, t: TFunction): string {
   return t("chat.summary.errors.generate");
 }
 
+/** The `code` a refused Re-summarize answers with. */
+function resummarizeRefusal(error: unknown): unknown {
+  return error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
+}
+
+function resummarizeErrorMessage(error: unknown, t: TFunction): string {
+  switch (resummarizeRefusal(error)) {
+    case "changed":
+      return t("ui.chat.summaryentryrow.resummarizeChanged");
+    case "unsupported":
+      return t("ui.chat.summaryentryrow.resummarizeUnsupported");
+    case "noMessages":
+      return t("ui.chat.summaryentryrow.resummarizeNoMessages");
+    case "tooLarge":
+      return t("ui.chat.summaryentryrow.resummarizeTooLarge");
+    default:
+      return summaryErrorMessage(error, t);
+  }
+}
+
 function summaryBatchRangeErrorMessage(error: ChatSummaryBatchRangeError, t: TFunction): string {
   switch (error) {
     case "missing":
@@ -1613,25 +1633,42 @@ export function ChatSummaryPanel({
   const handleResummarizeEntry = useCallback(
     async (entry: ChatSummaryEntry) => {
       // A hand edit is the one thing Re-summarize loses, so only then does it ask first.
-      if (entry.editedByHand) {
-        const confirmed = await showConfirmDialog({
+      const confirmReplacingHandEdits = () =>
+        showConfirmDialog({
           title: localizeUi("ui.chat.summaryentryrow.resummarizeEditedTitle", { title: entry.title }),
           message: localizeUi("ui.chat.summaryentryrow.resummarizeEditedMessage"),
           confirmLabel: localizeUi("ui.chat.summaryentryrow.resummarize"),
           cancelLabel: localizeUi("chat.delete.dialog.cancel"),
           tone: "destructive",
         });
-        if (!confirmed) return;
-      }
+      if (entry.editedByHand && !(await confirmReplacingHandEdits())) return;
       try {
         await persistSummaryMaxTokens(summaryMaxTokensDraft);
       } catch {
         return;
       }
-      resummarizeSummaryEntry.mutate(
-        { chatId, entryId: entry.id, promptTemplateId: normalizedActivePromptTemplateId },
-        { onError: (error) => toast.error(summaryErrorMessage(error, localizeUi)) },
-      );
+      const resummarize = (handEditConfirmed: boolean) =>
+        resummarizeSummaryEntry.mutateAsync({
+          chatId,
+          entryId: entry.id,
+          promptTemplateId: normalizedActivePromptTemplateId,
+          handEditConfirmed,
+        });
+      try {
+        await resummarize(entry.editedByHand === true);
+      } catch (error) {
+        // The server knows of hand edits this copy doesn't (another tab, or a summary from before tracking): ask now.
+        if (resummarizeRefusal(error) === "confirm" && !entry.editedByHand) {
+          if (!(await confirmReplacingHandEdits())) return;
+          try {
+            await resummarize(true);
+          } catch (retryError) {
+            toast.error(resummarizeErrorMessage(retryError, localizeUi));
+          }
+          return;
+        }
+        toast.error(resummarizeErrorMessage(error, localizeUi));
+      }
     },
     [
       chatId,

@@ -2639,11 +2639,15 @@ export async function chatsRoutes(app: FastifyInstance) {
       keepTexts = summarySourceTexts(await storage.listMessages(req.params.id));
     }
     let reorderConflict = false;
+    let keepRefused = false;
     const updated = await storage.patchMetadata(
       req.params.id,
       async (freshMeta) => {
         // Advanced Memory turned on since the check above: its entries stay as they are.
-        if (body.operation === "keep" && !summaryStalenessTracked(keepChatMode, freshMeta)) return {};
+        if (body.operation === "keep" && !summaryStalenessTracked(keepChatMode, freshMeta)) {
+          keepRefused = true;
+          return {};
+        }
         const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
           legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
         });
@@ -2717,6 +2721,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     if (reorderConflict) {
       return reply.status(409).send({ error: "Summary entries changed before they could be reordered" });
+    }
+    if (keepRefused) {
+      return reply
+        .status(409)
+        .send({ error: "Only Roleplay chats without Advanced Memory track changed messages", code: "unsupported" });
     }
     if (!updated) return notFound(reply, "Chat not found");
     return normalizeChatForResponse(await withSummaryEntries(updated));
@@ -7827,7 +7836,8 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   /**
    * The summary entries whose messages changed since they were written (#10996), for the panel's "Messages changed"
-   * badge. Entries written before fingerprints get one on this first check and count as current from then on. Only
+   * badge. Entries written before fingerprints get one on this first check and count as current from then on; nobody
+   * can tell whether they were edited by hand, so they count as that, and Re-summarize asks before it replaces them. Only
    * Roleplay chats with Advanced Memory off: Advanced Memory owns its summaries.
    */
   app.get<{ Params: { id: string } }>("/:id/summary-entries/stale", async (req, reply) => {
@@ -7849,7 +7859,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           }).map((entry) => {
             if (entry.sourceFingerprint || !entry.messageIds?.length) return entry;
             stamped = true;
-            return { ...entry, sourceFingerprint: summarySourceFingerprint(entry.messageIds, textById) };
+            return {
+              ...entry,
+              sourceFingerprint: summarySourceFingerprint(entry.messageIds, textById),
+              editedByHand: true,
+            };
           });
           entries = next;
           return stamped ? { summaryEntries: next } : {};
@@ -7864,7 +7878,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   /**
    * Write one summary entry again from its own messages (#10996), with the chat's current summary prompt and context
    * sources. The entry keeps its id, place, on/off state and the messages it hid; nothing new is hidden. With private
-   * notes on, the reply's notes replace the old ones; with them off, the stored notes stay.
+   * notes on, the reply's notes replace the old ones; with them off, the stored notes stay. An entry that may hold hand
+   * edits is replaced only with `handEditConfirmed`, so the user is asked even when the panel's copy is older.
    */
   app.post<{ Params: { id: string; entryId: string } }>(
     "/:id/summary-entries/:entryId/resummarize",
@@ -7878,24 +7893,37 @@ export async function chatsRoutes(app: FastifyInstance) {
           code: "unsupported",
         });
       }
-      const entry = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
+      const storedEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
         legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,
-      }).find((candidate) => candidate.id === req.params.entryId);
+      });
+      const entry = storedEntries.find((candidate) => candidate.id === req.params.entryId);
       if (!entry) return notFound(reply, "Summary entry not found");
       const allMessages = await storage.listMessages(req.params.id);
-      // The entry's own messages, hidden ones included: it hid most of them itself.
+      // The entry's own messages, the ones summaries hid included: it hid most of them itself. A message hidden by
+      // hand, which no summary claims, stays out, as Generate leaves it out.
       const covered = new Set(entry.messageIds ?? []);
-      const selectedMessages = allMessages.filter((message) => covered.has(message.id));
+      const summaryHidden = new Set(storedEntries.flatMap((candidate) => candidate.hiddenMessageIds ?? []));
+      const selectedMessages = allMessages.filter(
+        (message) => covered.has(message.id) && (!isMessageHiddenFromAI(message) || summaryHidden.has(message.id)),
+      );
       if (selectedMessages.length === 0) {
-        return reply.status(400).send({ error: "None of this summary's messages are left", code: "noMessages" });
+        return reply.status(400).send({
+          error: "None of this summary's messages are left, or all are hidden from the AI",
+          code: "noMessages",
+        });
       }
       if (selectedMessages.length > 500) {
         return reply
           .status(400)
           .send({ error: "Summaries of more than 500 messages can't be written again at once", code: "tooLarge" });
       }
-      const signal = createChatSummaryAbortTracker(reply);
       const body = (req.body ?? {}) as Record<string, unknown>;
+      // A hand edit is replaced only once the user said yes. The panel asks first, but its copy can be older than this
+      // one (another tab, or a summary from before tracking): then this answer makes it ask.
+      if (entry.editedByHand && body.handEditConfirmed !== true) {
+        return reply.status(409).send({ error: "This summary may hold edits made by hand", code: "confirm" });
+      }
+      const signal = createChatSummaryAbortTracker(reply);
       const promptTemplateId =
         typeof body.promptTemplateId === "string" && body.promptTemplateId.trim()
           ? body.promptTemplateId.trim()
@@ -7964,7 +7992,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               rangeEndIndex: range?.endIndex ?? current.rangeEndIndex,
               hiddenMessageIds: current.hiddenMessageIds?.filter((id) => surviving.has(id)),
               sourceFingerprint: fingerprintSummaryMessages(selectedMessages),
-              editedByHand: undefined,
+              // Notes kept from before (Private notes off) may hold a hand edit, so the mark stays with them.
+              editedByHand: !privateNotesOn && current.editedByHand && current.privateNotes?.length ? true : undefined,
               promptTemplateId,
               tokenEstimate: estimateChatSummaryTokens(summaryText),
               updatedAt: now,

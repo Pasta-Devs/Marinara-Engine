@@ -129,7 +129,7 @@ test("chat summary marks entries whose messages changed", async ({ page, request
     // The Chat Settings window is a dialog too, so the confirm is picked by its question.
     const dialog = page.getByRole("dialog").filter({ hasText: "Re-summarize “The market”?" });
     await expect(dialog.getByText("Re-summarize “The market”?", { exact: true })).toBeVisible();
-    await expect(dialog.getByText(/replaces your edits/u)).toBeVisible();
+    await expect(dialog.getByText(/edits made to it by hand are replaced/u)).toBeVisible();
     await page.screenshot({ path: info.outputPath("resummarize-confirm.png") });
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).toHaveCount(0);
