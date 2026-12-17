@@ -76,7 +76,7 @@ Conversation 使用聊天的图像连接，和自拍一样。Roleplay 使用 Ill
 | **Attach** | **Attach files or photos**、**Generate a picture** | **Attach files or photos**、**Generate a picture** |
 | **Fun**(娱乐) | **Selfie**、**Video message**、**Games**、**Roll dice** | **Illustrate**、**Video clip**、**Roll dice**、**Random event**、**HTML panel** |
 | **Reference**(引用) | **Link with @** | 无 |
-| **Chat**(聊天) | **Status**、**Remind me**、**New scene**、**Messages**、**Peek prompt**、**Help** | **Guide the reply**、**Impersonate**、**Speak as**、**New scene**、**Messages**、**Peek prompt**、**Help** |
+| **Chat**(聊天) | **Status**、**Remind me**、**New scene**、**Messages**、**Peek prompt**、**Help** | **Guide the reply**、**Impersonate**、**Speak as**、**Text a character**、**New scene**、**Messages**、**Peek prompt**、**Help** |
 
 - **Games**、**Random event**、**Peek prompt** 和 **Help** 会立即执行，分别相当于输入 `/games`、`/random`、`/prompt` 或 `/help`。输入框里的文字原样保留。**Peek prompt** 会打开[提示词预览](peek-prompt.md)。
 - 点击其他命令行会打开表单：电脑上是窗口，手机上则从屏幕底部滑出面板。表单会询问细节，并在 **Same as typing**(相当于输入) 下显示即将执行的命令。点主按钮执行命令，效果就像直接输入命令。输入框里原有的文字会保留。
@@ -87,6 +87,7 @@ Conversation 使用聊天的图像连接，和自拍一样。Roleplay 使用 Ill
   - **Remind me**(提醒我) 会询问等待时间（可用小时和分钟填写，也可以按 **15 min** 之类的按钮），以及提醒内容。
   - **Impersonate**(代写)（Roleplay）是个[子菜单](#submenus-and-more)。**Write it as a draft**(写成草稿) 会把回复放进消息框，方便你先修改。**Post it**(直接发送) 则会写完后立即发送。两者都可以补充代写方向，也可以留空。**Impersonate prompt**(代写提示词) 显示当前聊天用于代写的指令。你可以修改它，也可以用 **Reset to default** 恢复默认指令。见[引导生成和 Impersonate](guided-and-impersonate.md)。
   - **Speak as**(以角色身份发消息)（Roleplay）会询问谁来发言以及要发什么消息。输入框里附加的文件会和该角色的消息一起发出，和 `/as` 一样。消息留空且没有附加任何文件，就由该角色自己写回复。
+  - **Text a character**（Roleplay）会问你发给谁、发什么，连接了 Conversation 时还会问发到所连聊天还是私聊。见[在故事里给角色发文字消息](connected-chats.md#text-a-character-from-the-story)。
   - **New scene**(新场景) 会询问接下来发生什么，留空则延续之前的对话。它和 `/scene` 一样，从聊天分出一个 Roleplay 场景。
   - **HTML panel**(HTML 面板)（Roleplay）会询问面板要展示什么。可以从 **Map**(地图)、**Letter**(信件)、**Notice board**(公告栏) 和 **Character sheet**(角色表) 开始。面板绘制时不运行脚本，因此只是静态图片，无法在上面移动棋子。
   - **Messages**(消息) 是个子菜单，包含 **Hide messages**(隐藏消息)、**Unhide messages**(取消隐藏消息) 和 **Go to message**(跳转到消息)。前两项可以输入单条消息的编号，也可以输入范围的首尾编号，从聊天的第一条消息开始数。在 Roleplay 中，**Hide messages** 可以只对某个角色隐藏这些消息。**Go to message** 会询问一个编号，并滚动到那条消息。

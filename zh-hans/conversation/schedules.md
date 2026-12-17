@@ -155,11 +155,23 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 使用垃圾桶图标可以删除一个时段。要重新起草某一天，请在 **Guide Monday**(或你想要的那一天)中输入提示，然后点击 **Regenerate Monday**。
 
-在 **Offline** 时段内，角色绝不会先发消息。在 **Busy** 时段内，它等待的时间是平常的三倍。
+在 **Offline** 时段内，角色绝不会先发消息，也不回复你的消息。在 **Busy** 时段内，它等待的时间是平常的三倍。
 
 ### 在角色之间移动日程
 
 点击 **Export schedule**(导出日程)，把草稿下载为 JSON 文件（包括每周时段、摘要、健谈度、问候时机和时间设置）。在另一个角色的编辑器中，点击 **Import schedule**(导入日程) 加载该文件。Marinara 会检查文件，并把日程移到当前这一周。点击 **Save schedule** 之前，不会保存任何内容。
+
+## 角色离线时获得回复
+
+角色处于 **Offline** 时，你的消息得不到回复。消息下方有一行字，写着谁离线、在做什么，以及按日程他什么时候回来，例如“Mira is offline · sleeping · back around 7:00 AM”。这一行会一直留到有回复为止，重新加载聊天后也在。
+
+点击 **Get reply now**，角色就会照样回复。他会像看了一眼手机那样回复。
+
+开启自主消息时，这一行会多出“they'll reply when they're back”：角色按日程回来后会自己回复。关闭自主消息时，除非你点击 **Get reply now**，或在他回来后再发一条消息，否则没有人会回复。
+
+角色处于 **Busy** 或 **Away** 时，同一行会写明他回来后会回应，**Get reply now** 则会结束等待。在 **Trigger Response** 选择器里选一个角色，效果相同：他会立刻回复，即使他是 **Offline**。
+
+正在进行的场景里的角色，即使用 **Get reply now** 也无法回复。
 
 ## 用 /status 设置状态
 
