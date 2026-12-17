@@ -26,8 +26,8 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { characters } = await import("../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../packages/server/src/db/file-query.js");
 const { errorHandler } = await import("../../packages/server/src/middleware/error-handler.js");
-const { buildCompatibleCharacterExport, charactersRoutes } =
-  await import("../../packages/server/src/routes/characters.routes.js");
+const { charactersRoutes } = await import("../../packages/server/src/routes/characters.routes.js");
+const { buildCompatibleCharacterExport } = await import("../../packages/server/src/services/characters/card-export.js");
 const { backupRoutes } = await import("../../packages/server/src/routes/backup.routes.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createCharacterGalleryStorage } =

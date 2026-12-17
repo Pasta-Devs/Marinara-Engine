@@ -1,4 +1,8 @@
-import { selectEntityImageVersion, appendEntityImageVersion } from "../services/image/entity-image-variants.js";
+import {
+  selectEntityImageVersion,
+  appendEntityImageVersion,
+  resolveEntityImageGeneration,
+} from "../services/image/entity-image-variants.js";
 import type { FastifyInstance } from "fastify";
 import { sha256Hex } from "../utils/sha256.js";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
@@ -12,9 +16,6 @@ import {
   parseChatImageGenerationRecord,
   imageEditValidationError,
 } from "@marinara-engine/shared";
-import type { DB } from "../db/connection.js";
-import { inArray } from "../db/file-query.js";
-import { chatImages } from "../db/schema/index.js";
 import { resolveInside } from "../utils/security.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
@@ -47,41 +48,6 @@ import {
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { logger, logDebugOverride, debugJson } from "../lib/logger.js";
-
-/** A gallery owns its request even after its originating chat is removed. Older rows can still read that source. */
-export async function resolveEntityImageGeneration(
-  db: DB,
-  image: { generation?: string | null; sourceChatImageId?: string | null },
-  sources?: ReadonlyMap<string, string | null>,
-): Promise<string | null> {
-  const own = parseChatImageGenerationRecord(image.generation);
-  if (own) return JSON.stringify(own);
-  if (sources) return image.sourceChatImageId ? (sources.get(image.sourceChatImageId) ?? null) : null;
-  const source = image.sourceChatImageId ? await createGalleryStorage(db).getById(image.sourceChatImageId) : null;
-  const record = parseChatImageGenerationRecord(source?.generation);
-  return record ? JSON.stringify(record) : null;
-}
-
-/** Resolve legacy source records in one scan for a whole owner gallery. */
-export async function loadEntityImageGenerationSources(
-  db: DB,
-  images: readonly { generation?: string | null; sourceChatImageId?: string | null }[],
-): Promise<ReadonlyMap<string, string | null>> {
-  const ids = [
-    ...new Set(
-      images
-        .filter((image) => !parseChatImageGenerationRecord(image.generation))
-        .flatMap((image) => (image.sourceChatImageId ? [image.sourceChatImageId] : [])),
-    ),
-  ];
-  const rows = ids.length ? await db.select().from(chatImages).where(inArray(chatImages.id, ids)) : [];
-  return new Map(
-    rows.map((row) => {
-      const generation = parseChatImageGenerationRecord(row.generation);
-      return [row.id, generation ? JSON.stringify(generation) : null];
-    }),
-  );
-}
 
 function entityGalleryDirectory(folder: string, id: string): string {
   if (!id || id.includes("..") || id === "." || /[\\/\0]/.test(id)) throw new Error("Invalid gallery owner id");

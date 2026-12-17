@@ -30,6 +30,7 @@ packages/server/src/platform/backup/safety-copy-files.ts
 packages/server/src/platform/backup/stored-zip.ts
 packages/server/src/platform/bubblewrap-runtime.ts
 packages/server/src/platform/card-folder-moves.ts
+packages/server/src/platform/card-media-files.ts
 packages/server/src/platform/claude-code-cli.ts
 packages/server/src/platform/clear-data-files.ts
 packages/server/src/platform/client-static-config.ts
@@ -102,7 +103,6 @@ packages/server/src/routes/agents.routes.ts
 packages/server/src/routes/avatar-models.routes.ts
 packages/server/src/routes/avatars.routes.ts
 packages/server/src/routes/backgrounds.routes.ts
-packages/server/src/routes/characters.routes.ts
 packages/server/src/routes/chats.routes.ts
 packages/server/src/routes/connections.routes.ts
 packages/server/src/routes/custom-emojis-stickers.routes.ts

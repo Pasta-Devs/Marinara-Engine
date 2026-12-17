@@ -214,7 +214,7 @@ try {
   assert.ok(connection?.id);
 
   // A Natural language profile sends the built-in lead whole; Hybrid ("auto") and tag profiles distill it.
-  const previewPrompt = async (purpose: "avatar" | "outfit", styleProfileId = "realistic") => {
+  const previewPrompt = async (purpose: "avatar" | "outfit" | "character-sheet", styleProfileId = "realistic") => {
     const response = await app.inject({
       method: "POST",
       url: "/api/characters/avatar-generation/preview",
@@ -310,6 +310,21 @@ try {
       assert.equal(await previewPrompt(purpose, styleProfileId), before, `${label}: no override, the same prompt`);
     }
   }
+
+  // The character sheet sends its saved template too, and a reset brings the built-in prompt back.
+  const sheetBefore = await previewPrompt("character-sheet");
+  assert.equal(
+    (await save("characters.referenceSheet", "${name} sheet, ${appearance}, plain backdrop")).statusCode,
+    200,
+  );
+  const sheet = await previewPrompt("character-sheet");
+  assert.ok(
+    sheet.includes("Mira sheet, auburn braid, green coat, plain backdrop"),
+    `the saved sheet template: ${sheet}`,
+  );
+  const sheetReset = await app.inject({ method: "DELETE", url: "/api/prompt-overrides/characters.referenceSheet" });
+  assert.equal(sheetReset.statusCode, 204);
+  assert.equal(await previewPrompt("character-sheet"), sheetBefore, "reset brings back the built-in sheet prompt");
 
   const refused = await save("characters.referenceSheet", "   ");
   assert.equal(refused.statusCode, 400, "keys without allowEmpty still refuse a blank template");

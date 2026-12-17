@@ -28,7 +28,8 @@ const { buildChatImageGenerationRecord, parseChatImageGenerationRecord } =
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
 const { backupRoutes } = await import("../../packages/server/src/routes/backup.routes.js");
-const { resolveEntityImageGeneration } = await import("../../packages/server/src/routes/entity-image-edit.routes.js");
+const { resolveEntityImageGeneration } =
+  await import("../../packages/server/src/services/image/entity-image-variants.js");
 const { createCharacterGalleryStorage } =
   await import("../../packages/server/src/services/storage/character-gallery.storage.js");
 const { createPersonaGalleryStorage } =

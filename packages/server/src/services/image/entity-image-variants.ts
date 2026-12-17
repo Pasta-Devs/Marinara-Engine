@@ -235,3 +235,38 @@ export async function repairEntityImageVariants(db: DB, kind: EntityImageKind, o
     });
   }
 }
+
+/** A gallery owns its request even after its originating chat is removed. Older rows can still read that source. */
+export async function resolveEntityImageGeneration(
+  db: DB,
+  image: { generation?: string | null; sourceChatImageId?: string | null },
+  sources?: ReadonlyMap<string, string | null>,
+): Promise<string | null> {
+  const own = parseChatImageGenerationRecord(image.generation);
+  if (own) return JSON.stringify(own);
+  if (sources) return image.sourceChatImageId ? (sources.get(image.sourceChatImageId) ?? null) : null;
+  const source = image.sourceChatImageId ? await createGalleryStorage(db).getById(image.sourceChatImageId) : null;
+  const record = parseChatImageGenerationRecord(source?.generation);
+  return record ? JSON.stringify(record) : null;
+}
+
+/** Resolve legacy source records in one scan for a whole owner gallery. */
+export async function loadEntityImageGenerationSources(
+  db: DB,
+  images: readonly { generation?: string | null; sourceChatImageId?: string | null }[],
+): Promise<ReadonlyMap<string, string | null>> {
+  const ids = [
+    ...new Set(
+      images
+        .filter((image) => !parseChatImageGenerationRecord(image.generation))
+        .flatMap((image) => (image.sourceChatImageId ? [image.sourceChatImageId] : [])),
+    ),
+  ];
+  const rows = ids.length ? await db.select().from(chatImages).where(inArray(chatImages.id, ids)) : [];
+  return new Map(
+    rows.map((row) => {
+      const generation = parseChatImageGenerationRecord(row.generation);
+      return [row.id, generation ? JSON.stringify(generation) : null];
+    }),
+  );
+}
