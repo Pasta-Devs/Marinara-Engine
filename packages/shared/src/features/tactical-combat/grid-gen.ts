@@ -88,10 +88,6 @@ const BATTLEFIELD_SIZES: Record<TacticalBattlefieldSize, { width: number; height
 const FEATURE_PLACEMENTS = ["center", "north", "south", "east", "west"] as const;
 const FEATURE_SHAPES = ["patch", "barrier"] as const;
 
-function hasOwnKey(object: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(object, key);
-}
-
 export type TacticalBattlefieldBriefValidation =
   { ok: true; brief?: TacticalBattlefieldBrief } | { ok: false; error: string };
 
@@ -115,7 +111,10 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
     (typeof source.exposure !== "string" || !["exposed", "sheltered", "unknown"].includes(source.exposure))
   )
     return { ok: false, error: "Unknown battlefield exposure." };
-  if (source.size !== undefined && (typeof source.size !== "string" || !hasOwnKey(BATTLEFIELD_SIZES, source.size))) {
+  if (
+    source.size !== undefined &&
+    (typeof source.size !== "string" || !Object.hasOwn(BATTLEFIELD_SIZES, source.size))
+  ) {
     return { ok: false, error: "Unknown battlefield size." };
   }
   if (
@@ -131,7 +130,7 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
       typeof scatter !== "object" ||
       typeof scatter.terrain !== "string" ||
       scatter.terrain === "plains" ||
-      !hasOwnKey(TERRAIN_DATA, scatter.terrain) ||
+      !Object.hasOwn(TERRAIN_DATA, scatter.terrain) ||
       typeof scatter.share !== "number" ||
       !(scatter.share >= 0.05 && scatter.share <= 0.6))
   ) {
@@ -148,7 +147,7 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
     if (!rawFeature || typeof rawFeature !== "object" || Array.isArray(rawFeature))
       return { ok: false, error: "Invalid battlefield feature." };
     const feature = rawFeature as { terrain?: unknown; placement?: unknown; shape?: unknown };
-    if (!(typeof feature.terrain === "string" && hasOwnKey(TERRAIN_DATA, feature.terrain))) {
+    if (!(typeof feature.terrain === "string" && Object.hasOwn(TERRAIN_DATA, feature.terrain))) {
       return { ok: false, error: "Unknown battlefield terrain." };
     }
     if (!(
@@ -222,7 +221,7 @@ export function salvageTacticalBattlefieldBrief(value: unknown): TacticalBattlef
       typeof raw === "object" &&
       (raw as { shape?: unknown }).shape === "barrier" &&
       typeof (raw as { terrain?: unknown }).terrain === "string" &&
-      hasOwnKey(TERRAIN_DATA, (raw as { terrain: string }).terrain) &&
+      Object.hasOwn(TERRAIN_DATA, (raw as { terrain: string }).terrain) &&
       !TERRAIN_DATA[(raw as { terrain: TacticalTerrain }).terrain].impassable
         ? { ...(raw as object), terrain: "wall" }
         : raw;

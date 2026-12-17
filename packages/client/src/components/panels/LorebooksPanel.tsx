@@ -1094,16 +1094,15 @@ export function LorebooksPanel() {
         {PRIMARY_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
-            <button
+            <Button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]",
-                isActive && "mari-chrome-control--selected",
-              )}
+              size="small"
+              selected={isActive}
+              className="whitespace-nowrap text-[0.6875rem]"
             >
               {cat.label}
-            </button>
+            </Button>
           );
         })}
         {allTags.length > 0 && (
@@ -1552,26 +1551,28 @@ function LorebookRow({
           <ChatResourceActionButton
             payload={{ version: 1, kind: "lorebook", ids: [lorebook.id], label: lorebook.name }}
           />
-          <button
+          <Button
             onClick={(e) => {
               e.stopPropagation();
               onDuplicate();
             }}
-            className="mari-chrome-control mari-chrome-control--small p-1.5"
+            size="small"
+            className="p-1.5"
             title={localizeUi("lorebook.editor.batch.copy")}
           >
             <Copy size="0.75rem" />
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
-            className="mari-chrome-control mari-chrome-control--small p-1.5"
+            size="small"
+            className="p-1.5"
             title={localizeUi("lorebook.editor.batch.delete")}
           >
             <Trash2 size="0.75rem" />
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import { groupChatImageVariants, bytesToBase64 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
@@ -11,7 +10,8 @@ import { prepareChatGalleryImageDeletion } from "./chat-gallery-cascade-deletion
 import { newId } from "../../utils/id-generator.js";
 import { IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT, isSentSelfieAttachment } from "../generation/prompt-attachments.js";
 import { getSharp } from "../../utils/sharp.js";
-import { resolveGalleryImagePath } from "./gallery-image-path.js";
+import { findGalleryImageFile } from "./gallery-image-path.js";
+import { openMediaStore } from "../../platform/media-store.js";
 
 const PICTURE_MIME_TYPES: Record<string, string> = {
   png: "image/png",
@@ -55,10 +55,11 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
   let selectedPicture: Promise<{ type: string; data: string } | null> | null = null;
   const readSelectedPicture = () => {
     selectedPicture ??= (async () => {
-      const filePath = selected ? resolveGalleryImagePath(selected) : null;
-      const type = filePath ? PICTURE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()] : undefined;
-      if (!filePath || !type) return null;
-      const bytes = await readFile(filePath);
+      const file = selected ? findGalleryImageFile(selected) : null;
+      const type = file ? PICTURE_MIME_TYPES[extname(file).slice(1).toLowerCase()] : undefined;
+      if (!file || !type) return null;
+      const bytes = await openMediaStore("gallery").read(file);
+      if (!bytes) return null;
       // Chat providers read PNG, JPEG, WebP and GIF (Claude rejects AVIF), so an AVIF version is converted below.
       if (type !== "image/avif" && bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
         return { type, data: `data:${type};base64,${bytesToBase64(bytes)}` };

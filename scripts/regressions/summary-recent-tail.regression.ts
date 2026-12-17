@@ -24,6 +24,8 @@ const { createChatsStorage } = await import("../../packages/server/src/services/
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
+const { isSummaryEntryStale, summarySourceTexts } =
+  await import("../../packages/server/src/services/generation/summary-source-fingerprint.js");
 const { capSummarizedHistory, resolveSummaryHistoryBudgetTokens } =
   await import("../../packages/server/src/routes/generate/generate-route-utils.js");
 const { buildRoleplaySummaryHistoryContext, resolveRoleplayChatSummaryForPrompt } =
@@ -213,6 +215,23 @@ try {
     savedEntries.find((entry) => entry.id !== "backfilled")?.hiddenMessageIds,
     seedIds.slice(60, 62),
     "the first automatic summary owns Seeds 61-62",
+  );
+  // Each automatic summary stamps the messages it read (#10996), and hiding them afterwards is no change.
+  const automatic = (await chats.getSummaryEntries(chat.id)) as Array<{
+    id: string;
+    messageIds?: string[];
+    sourceFingerprint?: string;
+  }>;
+  const currentTexts = summarySourceTexts(await chats.listMessages(chat.id));
+  assert.deepEqual(
+    automatic
+      .filter((entry) => entry.id !== "backfilled")
+      .map((entry) => [/^v1:/u.test(entry.sourceFingerprint ?? ""), isSummaryEntryStale(entry, currentTexts)]),
+    [
+      [true, false],
+      [true, false],
+    ],
+    "automatic summaries carry a fingerprint and stay current",
   );
 
   // A chat no summary covers yet (#8831): the first automatic run covers only the newest messages, and the

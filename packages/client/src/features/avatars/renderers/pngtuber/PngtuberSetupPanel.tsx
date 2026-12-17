@@ -18,12 +18,7 @@ import {
 import { useAvatarModelActions } from "../../../../hooks/use-avatar-models";
 import { useCharacterSprites } from "../../../../hooks/use-characters";
 import { showConfirmDialog } from "../../../../lib/app-dialogs";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SettingsSection,
-  ToggleSetting,
-} from "../../../../components/panels/settings/SettingControls";
+import { SettingsSection, ToggleSetting, SettingsButton } from "../../../../components/panels/settings/SettingControls";
 import type { AvatarKindSetupPanelProps } from "../../contract";
 import { resolveAvatarImage } from "../../stage/avatar-stage-logic";
 import { AVATAR_FEELING_LABEL_KEYS, buildPngtuberLayersFromSprites, pngtuberFaceChoices } from "./pngtuber-layers";
@@ -360,40 +355,29 @@ export function PngtuberSetupPanel({ owner, config, onChanged }: AvatarKindSetup
 
       <div className="flex flex-wrap gap-1.5">
         {spritesApply && (
-          <button
-            type="button"
-            className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
+          <SettingsButton
+            variant="primary"
             disabled={busy}
             onClick={applySprites}
             title={t("avatars.pngtuber.useSpritesHelp")}
           >
             <Wand2 size="0.75rem" aria-hidden="true" />
             {stored ? t("avatars.pngtuber.updateFromSprites") : t("avatars.pngtuber.useSprites")}
-          </button>
+          </SettingsButton>
         )}
-        <button
-          type="button"
-          className={SETTINGS_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => pickFiles({ accept: ".save", onSelect: onFile })}
-        >
+        <SettingsButton disabled={busy} onClick={() => pickFiles({ accept: ".save", onSelect: onFile })}>
           {importFile.isPending ? (
             <Spinner size="sm" aria-hidden="true" />
           ) : (
             <Upload size="0.75rem" aria-hidden="true" />
           )}
           {importFile.isPending ? t("avatars.pngtuber.importing") : t("avatars.pngtuber.importSave")}
-        </button>
+        </SettingsButton>
         {stored && (
-          <button
-            type="button"
-            className={`${SETTINGS_BUTTON_CLASS} mari-chrome-control--danger`}
-            disabled={busy}
-            onClick={() => void onRemove()}
-          >
+          <SettingsButton variant="danger" disabled={busy} onClick={() => void onRemove()}>
             <Trash2 size="0.75rem" aria-hidden="true" />
             {t("avatars.pngtuber.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
 

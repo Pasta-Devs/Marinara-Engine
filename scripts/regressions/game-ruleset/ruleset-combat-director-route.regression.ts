@@ -44,8 +44,10 @@ const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
 const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE, proposedSheetLists } =
   await import("../../../packages/server/src/routes/combat-director.routes.js");
-const { buildInitPrompt, encounterBlueprintSchema, encounterRulesetBrief } =
-  await import("../../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt, encounterRulesetBrief } =
+  await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
+const { encounterBlueprintSchema } =
+  await import("../../../packages/server/src/services/game/combat-encounter-blueprint.js");
 
 const { buildRulesetCombatBossPrompt } =
   await import("../../../packages/server/src/services/game/combat-boss.service.js");

@@ -2173,59 +2173,55 @@ export function ConnectionEditor({
         {/* A chat Model of a Connection is tested on its card; only a Model with its own endpoint tests here. A
             Decision Model always does: only this Test reports an answer slower than its time limit. */}
         {(!accountLinked || hasOwnEndpoint || isDecisionProvider) && (
-          <button
-            onClick={handleTestConnection}
-            disabled={testConnection.isPending}
-            className="mari-chrome-control px-3"
-          >
+          <Button onClick={handleTestConnection} disabled={testConnection.isPending} className="px-3">
             {testConnection.isPending ? <Spinner size="sm" /> : <Wifi size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testConnection")}
-          </button>
+          </Button>
         )}
         {!isMediaGenerationProvider && (
-          <button
+          <Button
             onClick={testMessageStartedAt !== null ? cancelTestMessage : handleTestMessage}
             disabled={testMessageStartedAt === null && (testMessage.isPending || !canSendTestMessage)}
-            className="mari-chrome-control px-3"
+            className="px-3"
           >
             {testMessageStartedAt !== null ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
             {testMessageStartedAt !== null
               ? localizeUi("ui.connections.connectioneditor.cancelTestMessage", { seconds: testMessageElapsed })
               : localizeUi("ui.connections.connectioneditor.sendTestMessage")}
-          </button>
+          </Button>
         )}
         {localProvider === "image_generation" && (
-          <button
+          <Button
             onClick={handleTestImage}
             disabled={testImageGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestImageGeneration") : undefined}
           >
             {testImageGeneration.isPending ? <Spinner size="sm" /> : <ImageIcon size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testImage")}
-          </button>
+          </Button>
         )}
         {localProvider === "video_generation" && (
-          <button
+          <Button
             onClick={handleTestVideo}
             disabled={testVideoGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestVideoGeneration") : undefined}
           >
             {testVideoGeneration.isPending ? <Spinner size="sm" /> : <Film size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testVideo")}
-          </button>
+          </Button>
         )}
         {isClaudeSubscriptionProvider && (
-          <button
+          <Button
             onClick={handleDiagnoseClaudeSubscription}
             disabled={diagnoseClaudeSubscription.isPending || !localModel}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={localizeUi("ui.connections.connectioneditor.verifyWhichModelTheSdkActuallyBillsAgainstCatches")}
           >
             {diagnoseClaudeSubscription.isPending ? <Spinner size="sm" /> : <AlertCircle size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.diagnoseModelRouting")}
-          </button>
+          </Button>
         )}
       </div>
 

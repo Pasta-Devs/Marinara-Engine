@@ -4,6 +4,7 @@ import {
   appendChatSummaryEntryToMetadata,
   compileChatSummaryEntries,
   normalizeChatSummaryPrivateNotes,
+  normalizeChatSummaryTimeframe,
   createChatSummaryEntry,
   getChatSummaryMessageIdsToUnhideAfterDelete,
   normalizeChatSummaryEntries,
@@ -25,6 +26,15 @@ import {
 } from "../../routes/generate/generate-route-utils.js";
 import { ChatRequestError } from "../chats/chat-request-error.js";
 import { normalizeChatForResponse, type ChatsStorage } from "../chats/chat-records.js";
+import { normalizeChatSummaryTitle } from "../generation/roleplay-summary-runtime.js";
+import {
+  fingerprintSummaryMessages,
+  summaryEntryTextChanged,
+  summaryStalenessTracked,
+  summarySourceFingerprint,
+  summarySourceTexts,
+  isSummarySourceFingerprint,
+} from "../generation/summary-source-fingerprint.js";
 
 export function throwIfChatSummaryAborted(signal: AbortSignal): void {
   if (signal.aborted) {
@@ -36,7 +46,8 @@ export type SummaryEntriesPatchBody =
   | { operation: "replace"; entry: Partial<ChatSummaryEntry> & { id: string; content: string } }
   | { operation: "delete"; entryId?: string; entryIds?: string[] }
   | { operation: "toggle"; entryId?: string; entryIds?: string[]; enabled: boolean }
-  | { operation: "reorder"; entryIds: string[] };
+  | { operation: "reorder"; entryIds: string[] }
+  | { operation: "keep"; entryId: string };
 
 /** Summary-entry helpers bound to one chats storage, as the chat routes and services share them. */
 export function createChatSummaryEntries(storage: ChatsStorage) {
@@ -222,6 +233,10 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
     ) {
       throw new ChatRequestError(400, { error: "toggle requires entryId or unique entryIds and enabled" });
     }
+  } else if (body.operation === "keep") {
+    if (typeof body.entryId !== "string" || !body.entryId.trim()) {
+      throw new ChatRequestError(400, { error: "keep requires entryId" });
+    }
   } else if (body.operation === "reorder") {
     if (
       !Array.isArray(body.entryIds) ||
@@ -263,9 +278,17 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
         rangeEndIndex! - 1,
       );
       if ("error" in selection) throw new ChatRequestError(400, { error: selection.error, code: selection.code });
-      const { hiddenMessageIds: _hiddenMessageIds, ...entry } = rangeEntry;
+      const {
+        hiddenMessageIds: _hiddenMessageIds,
+        sourceFingerprint: _sourceFingerprint,
+        editedByHand: _editedByHand,
+        ...entry
+      } = rangeEntry;
       const { updatedChat } = await appendSummaryEntryHidingMessages(chatId, {
         ...entry,
+        // Written by hand for these messages as they read now (#10996).
+        editedByHand: true,
+        sourceFingerprint: fingerprintSummaryMessages(selection.messages),
         messageCount: selection.messages.length,
         rangeStartIndex: selection.rangeStartIndex,
         rangeEndIndex: selection.rangeEndIndex,
@@ -276,10 +299,32 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
     }
   }
 
+  // Keep as is: the entry takes a fingerprint of its messages as they read now (#10996).
+  let keepTexts: Map<string, string> | null = null;
+  let keepChatMode: string | null = null;
+  if (body.operation === "keep") {
+    const chat = await storage.getById(chatId);
+    if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+    keepChatMode = chat.mode;
+    // Advanced Memory owns its summaries: nothing is marked there, so Keep must not write to them either.
+    if (!summaryStalenessTracked(chat.mode, parseExtra(chat.metadata) as Record<string, unknown>)) {
+      throw new ChatRequestError(409, {
+        error: "Only Roleplay chats without Advanced Memory track changed messages",
+        code: "unsupported",
+      });
+    }
+    keepTexts = summarySourceTexts(await storage.listMessages(chatId));
+  }
   let reorderConflict = false;
+  let keepRefused = false;
   const updated = await storage.patchMetadata(
     chatId,
     async (freshMeta) => {
+      // Advanced Memory turned on since the check above: its entries stay as they are.
+      if (body.operation === "keep" && !summaryStalenessTracked(keepChatMode, freshMeta)) {
+        keepRefused = true;
+        return {};
+      }
       const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
         legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
       });
@@ -288,17 +333,22 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
       if (body.operation === "replace") {
         const now = new Date().toISOString();
         const existing = entries.find((entry) => entry.id === body.entry.id);
+        // The fingerprint and the hand-edit mark are the server's: a client copy never sets them (#10996).
+        const { sourceFingerprint: _sourceFingerprint, editedByHand: _editedByHand, ...edit } = body.entry;
         const replacement = createChatSummaryEntry(
           {
             ...existing,
-            ...body.entry,
+            ...edit,
             id: body.entry.id,
             content: body.entry.content,
+            sourceFingerprint: existing?.sourceFingerprint,
+            editedByHand: existing?.editedByHand,
             updatedAt: now,
             createdAt: existing?.createdAt ?? body.entry.createdAt ?? now,
           },
           { createId: newId, now },
         );
+        if (!existing || summaryEntryTextChanged(existing, replacement)) replacement.editedByHand = true;
         nextEntries = entries.some((entry) => entry.id === replacement.id)
           ? entries.map((entry) => (entry.id === replacement.id ? replacement : entry))
           : [...entries, replacement];
@@ -327,6 +377,18 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
         } else {
           nextEntries = body.entryIds.map((id) => entriesById.get(id)!);
         }
+      } else if (body.operation === "keep" && keepTexts) {
+        // Only the fingerprint changes: the text, and so its vector, stay as they are.
+        nextEntries = entries.map((entry) =>
+          entry.id === body.entryId && entry.messageIds?.length
+            ? {
+                ...entry,
+                sourceFingerprint: summarySourceFingerprint(entry.messageIds, keepTexts),
+                // Never checked before: nobody knows how it was written, so it counts as hand-edited, as the check marks it.
+                ...(entry.sourceFingerprint ? {} : { editedByHand: true as const }),
+              }
+            : entry,
+        );
       } else {
         nextEntries = entries;
       }
@@ -341,6 +403,12 @@ export async function patchChatSummaryEntries(storage: ChatsStorage, chatId: str
 
   if (reorderConflict) {
     throw new ChatRequestError(409, { error: "Summary entries changed before they could be reordered" });
+  }
+  if (keepRefused) {
+    throw new ChatRequestError(409, {
+      error: "Only Roleplay chats without Advanced Memory track changed messages",
+      code: "unsupported",
+    });
   }
   if (!updated) throw new ChatRequestError(404, { error: "Chat not found" });
   return normalizeChatForResponse(await withSummaryEntries(updated));
@@ -359,4 +427,89 @@ export async function chatSummaryBacklog(storage: ChatsStorage, chatId: string) 
   const history = messages.slice(Math.max(0, start)).filter((message) => !isMessageHiddenFromAI(message));
   chatMeta.summaryEntries = await storage.getSummaryEntries(chat.id, chat.metadata);
   return { backlog: capSummarizedHistory(history, chatMeta).backlog };
+}
+
+export async function commitChatSummaryApproval(
+  storage: ChatsStorage,
+  chatId: string,
+  text: string,
+  payload: Record<string, unknown>,
+) {
+  // Mapped to character ids when the proposal was made (#10960).
+  const summaryPrivateNotes = normalizeChatSummaryPrivateNotes(payload.privateNotes);
+  const messageIds = Array.isArray(payload.messageIds)
+    ? payload.messageIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+    : [];
+  const messageCount =
+    typeof payload.messageCount === "number" && Number.isFinite(payload.messageCount)
+      ? Math.max(1, Math.trunc(payload.messageCount))
+      : messageIds.length || undefined;
+  const promptTemplateId =
+    typeof payload.promptTemplateId === "string" && payload.promptTemplateId.trim()
+      ? payload.promptTemplateId.trim()
+      : null;
+  const summaryTitle = normalizeChatSummaryTitle(payload.summaryTitle);
+  const summaryTimeframe = normalizeChatSummaryTimeframe(payload.summaryTimeframe);
+  // Taken when the proposal was written, so an edit made before Accept still shows (#10996).
+  const sourceFingerprint =
+    messageIds.length > 0 && isSummarySourceFingerprint(payload.sourceFingerprint) ? payload.sourceFingerprint : "";
+  const rangeStartIndex =
+    typeof payload.rangeStartIndex === "number" &&
+    Number.isInteger(payload.rangeStartIndex) &&
+    payload.rangeStartIndex > 0
+      ? payload.rangeStartIndex
+      : undefined;
+  const rangeEndIndex =
+    typeof payload.rangeEndIndex === "number" && Number.isInteger(payload.rangeEndIndex) && payload.rangeEndIndex > 0
+      ? payload.rangeEndIndex
+      : undefined;
+  let combined: string | null = text;
+  let createdEntry: ChatSummaryEntry | null = null;
+  let summaryEntries: ChatSummaryEntry[] = [];
+  const updated = await storage.patchMetadata(
+    chatId,
+    (freshMeta) => {
+      const now = new Date().toISOString();
+      const result = appendChatSummaryEntryToMetadata(
+        freshMeta,
+        {
+          kind: "rolling",
+          origin: "automated",
+          sourceMode: "agent",
+          ...(summaryTitle ? { title: summaryTitle } : {}),
+          ...(summaryTimeframe ? { timeframe: summaryTimeframe } : {}),
+          content: text,
+          ...(summaryPrivateNotes.length > 0 ? { privateNotes: summaryPrivateNotes } : {}),
+          enabled: true,
+          ...(messageCount ? { messageCount } : {}),
+          ...(rangeStartIndex ? { rangeStartIndex } : {}),
+          ...(rangeEndIndex ? { rangeEndIndex } : {}),
+          ...(messageIds.length > 0 ? { messageIds } : {}),
+          ...(sourceFingerprint ? { sourceFingerprint } : {}),
+          ...(typeof payload.proposedText === "string" && payload.proposedText.trim() !== text
+            ? { editedByHand: true }
+            : {}),
+          promptTemplateId,
+          createdAt: now,
+          updatedAt: now,
+        },
+        { createId: newId, now },
+      );
+      combined = result.summary;
+      createdEntry = result.entry;
+      summaryEntries = result.entries;
+      return {
+        summary: result.summary,
+        summaryEntries: result.entries,
+      };
+    },
+    { withSummaryEntries: true },
+  );
+  if (!updated) throw new ChatRequestError(404, { error: "Chat not found" });
+  // Auto-hide is intentionally NOT applied on the approval-gated commit path:
+  // the proposal's messageIds/ordering are captured at proposal time but the
+  // entry commits later, so hiding here could target a drifted snapshot.
+  // Approval-gated chats hide via the manual popover toggle; only the inline
+  // auto-summary path (no approval delay) auto-hides.
+  return { ok: true, summary: combined, entry: createdEntry, entries: summaryEntries };
 }

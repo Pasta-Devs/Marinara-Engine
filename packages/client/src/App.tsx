@@ -16,7 +16,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Translation } from "react-i18next";
-import { APP_VERSION, escapeRegExp } from "@marinara-engine/shared";
+import { APP_VERSION, escapeRegExp, escapeXmlAttribute } from "@marinara-engine/shared";
 import { CustomThemeInjector } from "./components/layout/CustomThemeInjector";
 import { TapTimings } from "./components/layout/TapTimings";
 import { ServerConsoleHost } from "./components/layout/ServerConsoleHost";
@@ -257,10 +257,6 @@ function syncRangeSliderProgress(input: HTMLInputElement) {
   input.style.setProperty("--range-progress", `${Math.max(0, Math.min(100, percent))}%`);
 }
 
-function escapeSvgAttribute(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 let colorProbe: HTMLSpanElement | null = null;
 let cursorCanvasContext: CanvasRenderingContext2D | null | undefined;
 
@@ -355,7 +351,7 @@ function getAccentCursorColors(accent: string, theme: "dark" | "light") {
 }
 
 function getAccentCursorValue(fill: string, stroke: string) {
-  const svg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3L10 20L12 12L20 10L3 3Z" fill="${escapeSvgAttribute(fill)}" stroke="${stroke}" stroke-width="1"/></svg>`;
+  const svg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3L10 20L12 12L20 10L3 3Z" fill="${escapeXmlAttribute(fill)}" stroke="${stroke}" stroke-width="1"/></svg>`;
 
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 3 3`;
 }

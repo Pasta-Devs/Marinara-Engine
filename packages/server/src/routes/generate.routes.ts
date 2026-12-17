@@ -1037,6 +1037,7 @@ import {
   privateNotesAsked,
   withPrivateNotesInstruction,
 } from "../services/generation/summary-private-notes.js";
+import { fingerprintSummaryMessages } from "../services/generation/summary-source-fingerprint.js";
 import {
   GAME_TURN_MAX_TOOL_ROUNDS,
   getChatGenerationTimeoutMs,
@@ -14374,6 +14375,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const summaryTemperatureOptions = resolveChatSummaryTemperatureOptions(resolvedSummaryConnection);
 
           const autoEntryMessageIds = selectedMessages.map((message: any) => message.id);
+          // The messages as the model reads them, so an edit while it writes shows as changed (#10996).
+          const autoSourceFingerprint = fingerprintSummaryMessages(selectedMessages);
           const autoRange = computeSummaryMessageRange(freshMessages, selectedMessages);
           const autoRangeStartIndex = autoRange?.startIndex;
           const autoRangeEndIndex = autoRange?.endIndex;
@@ -14571,6 +14574,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       rangeStartIndex: autoRangeStartIndex,
                       rangeEndIndex: autoRangeEndIndex,
                       messageIds: autoEntryMessageIds,
+                      sourceFingerprint: autoSourceFingerprint,
                       ...(entryHiddenMessageIds.length > 0 ? { hiddenMessageIds: entryHiddenMessageIds } : {}),
                       promptTemplateId:
                         typeof chatMeta.activeSummaryPromptTemplateId === "string"
@@ -14619,6 +14623,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   payload: {
                     messageIds: selectedMessages.map((message: any) => message.id),
                     messageCount: selectedMessages.length,
+                    sourceFingerprint: autoSourceFingerprint,
+                    // Accept compares the text it gets with this, so a proposal edited before Accept counts as a hand edit.
+                    proposedText: newText,
                     summaryTitle: parsedSummary.title,
                     summaryTimeframe: parsedSummary.timeframe,
                     ...(autoPrivateNotes.length > 0 ? { privateNotes: autoPrivateNotes } : {}),

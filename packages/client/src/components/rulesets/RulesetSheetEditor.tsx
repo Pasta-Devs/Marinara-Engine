@@ -38,6 +38,7 @@ import {
   workOutRulesetListRow,
   listRulesetLivePools,
   rulesetTierRank,
+  clamp,
 } from "@marinara-engine/shared";
 import { RulesetCatalogPicker } from "./RulesetCatalogPicker";
 import { RulesetSheetBuilder } from "./RulesetSheetBuilder";
@@ -49,7 +50,7 @@ import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { RulesetTextContext, useRulesetText } from "../../lib/ruleset-text";
 import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { clamp, inputClass, labelClass, rulesetPickCount, TypedInput, type Scalar } from "./RulesetTypedInput";
+import { inputClass, labelClass, rulesetPickCount, TypedInput, type Scalar } from "./RulesetTypedInput";
 import { RollCellButton } from "./RulesetRollCellButton";
 import { Tabs } from "../ui/Tabs";
 import { Select } from "../ui/Select";

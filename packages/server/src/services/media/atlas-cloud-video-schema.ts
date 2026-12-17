@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
-import { bytesToBase64 } from "@marinara-engine/shared";
+import { bytesToBase64, finiteNumberOrNull } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
@@ -70,10 +70,6 @@ const ATLAS_CLOUD_MANAGED_KEYS: ReadonlySet<string> = new Set([
 
 const schemaCache = new Map<string, { schema: AtlasCloudModelInputSchema | null; expiresAt: number }>();
 
-function readFiniteNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelInputSchema | null {
   if (!isRecord(document)) return null;
   const components = isRecord(document.components) ? document.components : null;
@@ -91,8 +87,8 @@ export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelIn
     properties[name] = {
       type: typeof rawProperty.type === "string" ? rawProperty.type : null,
       enum: rawEnum.length > 0 ? rawEnum : null,
-      minimum: readFiniteNumber(rawProperty.minimum),
-      maximum: readFiniteNumber(rawProperty.maximum),
+      minimum: finiteNumberOrNull(rawProperty.minimum),
+      maximum: finiteNumberOrNull(rawProperty.maximum),
       default: rawProperty.default,
       description:
         typeof rawProperty.description === "string" && rawProperty.description.trim()

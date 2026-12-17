@@ -38,6 +38,7 @@ import {
   normalizeSceneSummaryPromptSettings,
   resolveSceneSummaryPrompt,
   SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
+  errorMessage,
 } from "@marinara-engine/shared";
 import type {
   SceneCreateRequest,
@@ -257,10 +258,6 @@ function parseMetadata(chat: { metadata?: string | Record<string, unknown> | nul
     logger.warn({ err: error }, "[scene] Ignoring malformed chat metadata");
     return {};
   }
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Normalize stored character IDs into a string array for copied roleplay chats. */
@@ -815,7 +812,7 @@ export async function sceneRoutes(app: FastifyInstance) {
         { err: error, sceneChatId, provider: conn.provider, model: conn.model },
         "[scene] Failed to generate scene summary",
       );
-      return reply.status(502).send({ error: `Scene summary failed: ${getErrorMessage(error)}` });
+      return reply.status(502).send({ error: `Scene summary failed: ${errorMessage(error)}` });
     }
 
     const summary = (result.content ?? "").trim();

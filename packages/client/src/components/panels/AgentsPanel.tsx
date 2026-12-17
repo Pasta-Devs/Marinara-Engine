@@ -2032,24 +2032,26 @@ export function AgentsPanel() {
                   </div>
                 </div>
                 {source ? (
-                  <button
-                    className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+                  <Button
+                    size="small"
+                    className="shrink-0 p-1.5"
                     title={localizeUi("game.ruleset.remove.confirm")}
                     aria-label={localizeUi("game.ruleset.remove.label", { name: definition.name })}
                     onClick={() => void confirmAndRemoveRuleset(definition.id, definition.name)}
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </Button>
                 ) : (
                   packageId && (
-                    <button
-                      className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+                    <Button
+                      size="small"
+                      className="shrink-0 p-1.5"
                       title={localizeUi("ui.agents.agentcatalogview.uninstall")}
                       aria-label={localizeUi("ui.panels.agentspanel.uninstallRuleset", { name: definition.name })}
                       onClick={() => void confirmAndUninstallRuleset(packageId, definition.name)}
                     >
                       <Trash2 size="0.75rem" />
-                    </button>
+                    </Button>
                   )
                 )}
               </div>
@@ -2537,30 +2539,30 @@ function renderAgentCard({
           )}
         >
           {custom && onDuplicate && (
-            <button
-              className="mari-chrome-control mari-chrome-control--small p-1.5"
-              title={localizeUi("ui.panels.agentcard.copyAgent")}
-              aria-label={localizeUi("ui.panels.agentcard.copyAgent")}
+            <IconButton
+              size="small"
+              className="p-1.5"
+              label={localizeUi("ui.panels.agentcard.copyAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 onDuplicate();
               }}
             >
               <Copy size="0.75rem" />
-            </button>
+            </IconButton>
           )}
           {onDelete && (
-            <button
-              className="mari-chrome-control mari-chrome-control--small p-1.5"
-              title={localizeUi("ui.panels.agentcard.deleteAgent")}
-              aria-label={localizeUi("ui.panels.agentcard.deleteAgent")}
+            <IconButton
+              size="small"
+              className="p-1.5"
+              label={localizeUi("ui.panels.agentcard.deleteAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 void onDelete();
               }}
             >
               <Trash2 size="0.75rem" />
-            </button>
+            </IconButton>
           )}
         </div>
       )}
@@ -2631,15 +2633,15 @@ function TilePacksSection() {
       title={t("game.tilePacks.title")}
       icon={<Grid3x3 size="0.8125rem" />}
       action={
-        <button
-          className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
-          title={t("game.tilePacks.import")}
-          aria-label={t("game.tilePacks.import")}
+        <IconButton
+          size="small"
+          className="shrink-0 p-1.5"
+          label={t("game.tilePacks.import")}
           disabled={importPack.isPending}
           onClick={() => pickFiles({ accept: ".json,application/json", onSelect: (files) => void onFile(files) })}
         >
           <Upload size="0.75rem" />
-        </button>
+        </IconButton>
       }
     >
       {families.map((family) => (
@@ -2682,22 +2684,24 @@ function TilePacksSection() {
               })}
             </div>
           </div>
-          <button
-            className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+          <Button
+            size="small"
+            className="shrink-0 p-1.5"
             title={t("game.tilePacks.export")}
             aria-label={t("game.tilePacks.exportNamed", { name: pack.name })}
             onClick={() => void onExport(pack.id, pack.name)}
           >
             <Download size="0.75rem" />
-          </button>
-          <button
-            className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+          </Button>
+          <Button
+            size="small"
+            className="shrink-0 p-1.5"
             title={t("game.tilePacks.remove")}
             aria-label={t("game.tilePacks.removeNamed", { name: pack.name })}
             onClick={() => void onRemove(pack.id, pack.name)}
           >
             <Trash2 size="0.75rem" />
-          </button>
+          </Button>
         </div>
       ))}
     </PanelSection>

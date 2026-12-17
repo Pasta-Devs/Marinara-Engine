@@ -35,6 +35,7 @@ import {
   type MusicPlayerSource as SharedMusicPlayerSource,
   trimmedStringOrEmpty,
   trimmedStringOrEmpty as normalizeChatWidgetColor,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -532,10 +533,6 @@ export function normalizeLorebookPanelSort(value: unknown): LorebookPanelSort {
   // The old Token Budget sort ("tokens") lands on the size sort that replaced it.
   if (value === "tokens") return "tokens-desc";
   return LOREBOOK_PANEL_SORT_OPTIONS.includes(value as LorebookPanelSort) ? (value as LorebookPanelSort) : "name-asc";
-}
-
-function normalizePanelText(value: unknown) {
-  return typeof value === "string" ? value : "";
 }
 
 export type SwitcherPaneMemory = { pane: string; drilled: boolean };
@@ -3933,7 +3930,7 @@ export const useUIStore = create<UIState>()(
         setCharacterLibrarySort: (sort) => set({ characterLibrarySort: normalizeCharacterLibrarySort(sort) }),
         setPersonaLibrarySort: (sort) => set({ personaLibrarySort: normalizeLibrarySort(sort) }),
         setLorebookLibrarySort: (sort) => set({ lorebookLibrarySort: normalizeLibrarySort(sort) }),
-        setCharacterPanelSearch: (search) => set({ characterPanelSearch: normalizePanelText(search) }),
+        setCharacterPanelSearch: (search) => set({ characterPanelSearch: stringOrEmpty(search) }),
         setCharacterPanelIncludedTags: (tags) => set({ characterPanelIncludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelExcludedTags: (tags) => set({ characterPanelExcludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelTagMode: (mode) => set({ characterPanelTagMode: mode === "any" ? "any" : "all" }),
@@ -3946,7 +3943,7 @@ export const useUIStore = create<UIState>()(
         setLorebookLibraryScrollTop: (scrollTop) => set({ lorebookLibraryScrollTop: normalizeScrollTop(scrollTop) }),
         setLorebookPanelCategory: (category) =>
           set({ lorebookPanelCategory: normalizeLorebookPanelCategory(category) }),
-        setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: normalizePanelText(search) }),
+        setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: stringOrEmpty(search) }),
         setLorebookPanelSort: (sort) => set({ lorebookPanelSort: normalizeLorebookPanelSort(sort) }),
         setLorebookPanelActiveTag: (tag) => set({ lorebookPanelActiveTag: tag ? tag.trim() || null : null }),
         setLorebookPanelIncludedTags: (tags) =>
@@ -5253,7 +5250,7 @@ export const useUIStore = create<UIState>()(
         persisted.botBrowserKind = persisted.botBrowserKind === "lorebooks" ? "lorebooks" : "cards";
         persisted.personaLibrarySort = normalizeLibrarySort(persisted.personaLibrarySort);
         persisted.lorebookLibrarySort = normalizeLibrarySort(persisted.lorebookLibrarySort);
-        persisted.characterPanelSearch = normalizePanelText(persisted.characterPanelSearch);
+        persisted.characterPanelSearch = stringOrEmpty(persisted.characterPanelSearch);
         persisted.characterPanelIncludedTags = normalizePanelStringArray(persisted.characterPanelIncludedTags);
         persisted.characterPanelExcludedTags = normalizePanelStringArray(persisted.characterPanelExcludedTags);
         persisted.characterPanelTagMode = persisted.characterPanelTagMode === "any" ? "any" : "all";
@@ -5266,7 +5263,7 @@ export const useUIStore = create<UIState>()(
         persisted.personaLibraryScrollTop = normalizeScrollTop(persisted.personaLibraryScrollTop);
         persisted.lorebookLibraryScrollTop = normalizeScrollTop(persisted.lorebookLibraryScrollTop);
         persisted.lorebookPanelCategory = normalizeLorebookPanelCategory(persisted.lorebookPanelCategory);
-        persisted.lorebookPanelSearch = normalizePanelText(persisted.lorebookPanelSearch);
+        persisted.lorebookPanelSearch = stringOrEmpty(persisted.lorebookPanelSearch);
         persisted.lorebookPanelSort = normalizeLorebookPanelSort(persisted.lorebookPanelSort);
         persisted.lorebookPanelActiveTag =
           typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()

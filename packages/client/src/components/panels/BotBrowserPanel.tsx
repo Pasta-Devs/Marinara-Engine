@@ -6,7 +6,7 @@ import { useCharacters, useDeleteCharacter } from "../../hooks/use-characters";
 import { useStartChatFromCharacter } from "../../hooks/use-start-chat-from-character";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
 import { User, Bot, Trash2, ArrowUpDown } from "lucide-react";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { getAvatarCropStyle } from "../../lib/utils";
 import { sortBasicPanelItems } from "../../lib/panel-sort";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { SearchInput } from "../ui/SearchInput";
@@ -16,7 +16,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
-import { IconButton } from "../ui/Button";
+import { IconButton, Button } from "../ui/Button";
 
 type CharacterRow = { id: string; data: string; avatarPath: string | null; createdAt: string; updatedAt: string };
 
@@ -130,16 +130,10 @@ export function BotBrowserPanel() {
   return (
     <div className="flex flex-col gap-2 p-3">
       {/* Download cards button */}
-      <button
-        onClick={openBotBrowser}
-        className={cn(
-          "mari-chrome-control mari-chrome-control--primary w-full text-xs",
-          botBrowserOpen && "mari-chrome-control--selected",
-        )}
-      >
+      <Button onClick={openBotBrowser} variant="primary" selected={botBrowserOpen} className="w-full text-xs">
         <Bot size="0.875rem" />
         {localizeUi("ui.panels.botbrowserpanel.downloadCards")}
-      </button>
+      </Button>
 
       {/* Search + Sort */}
       <div className="flex gap-1.5">

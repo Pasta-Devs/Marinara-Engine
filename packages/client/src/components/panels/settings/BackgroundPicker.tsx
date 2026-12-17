@@ -71,8 +71,9 @@ import { ChatResourceActionButton } from "../../chat/ChatResourceActionButton";
 import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
 import { Avatar } from "../../ui/Avatar";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "./SettingControls";
+import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS, SettingsButton } from "./SettingControls";
 import { Input } from "../../ui/Input";
+import { Button, IconButton } from "../../ui/Button";
 
 type BackgroundLibraryItem = {
   id: string;
@@ -182,9 +183,9 @@ function CardNameForm({
         className={CARD_TEXT_FIELD_CLASS}
         autoFocus
       />
-      <button type="submit" disabled={pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton type="submit" disabled={pending}>
         {saveLabel}
-      </button>
+      </SettingsButton>
     </form>
   );
 }
@@ -242,9 +243,9 @@ function CardTagInput({
           <option key={tag} value={tag} />
         ))}
       </datalist>
-      <button type="button" onClick={submit} disabled={!value.trim() || pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton onClick={submit} disabled={!value.trim() || pending}>
         {addLabel}
-      </button>
+      </SettingsButton>
     </div>
   );
 }
@@ -1052,55 +1053,55 @@ export function BackgroundPicker({
               payload={{ version: 1, kind: "background", ids: [background.url], label: title }}
               className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11")}
             />
-            <button
-              type="button"
+            <Button
               data-background-move
               onClick={() => void handleMoveBackground(background)}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+              size="icon"
+              className="max-sm:!hidden"
               title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
               aria-label={localizeUi("ui.panels.backgroundpicker.moveValue1ToAFolder", { value1: title })}
             >
               <FolderInput size="0.75rem" />
-            </button>
+            </Button>
             {isEditable && (
               <>
-                <button
-                  type="button"
+                <Button
                   onClick={() => {
                     cancelPendingClose();
                     setRenamingFile(background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.renameBackground")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.renameValue1", { value1: title })}
                 >
                   <Pencil size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   data-background-edit-tags
                   onClick={() => {
                     cancelPendingClose();
                     setEditingTags(isEditingTags ? null : background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.editTags")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.editTagsForValue1", { value1: title })}
                   aria-pressed={isEditingTags}
                 >
                   <Tag size="0.75rem" />
-                </button>
+                </Button>
               </>
             )}
             {showRoleplayDefault && (
-              <button
-                type="button"
+              <Button
                 data-background-default-toggle
                 onClick={() => {
                   cancelPendingClose();
                   onDefaultChange(isDefaultRoleplay ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url);
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                size="icon"
+                className="max-sm:!hidden"
                 title={
                   isDefaultRoleplay
                     ? localizeUi("ui.panels.backgroundpicker.removeAsRoleplayDefault")
@@ -1116,38 +1117,38 @@ export function BackgroundPicker({
                 aria-pressed={isDefaultRoleplay}
               >
                 <Pin size="0.75rem" />
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
               data-background-download
               onClick={() => {
                 cancelPendingClose();
                 void saveExportUrl(background.url, background.filename);
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+              size="icon"
+              className="max-sm:!hidden"
               title={localizeUi("ui.panels.backgroundpicker.downloadBackground")}
               aria-label={localizeUi("ui.panels.backgroundpicker.downloadValue1", { value1: title })}
             >
               <Download size="0.75rem" />
-            </button>
+            </Button>
             {background.deletable !== false && isEditable && (
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   cancelPendingClose();
                   void handleDeleteBackground(background);
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger max-sm:!hidden")}
+                variant="danger"
+                size="icon"
+                className="max-sm:!hidden"
                 title={localizeUi("ui.panels.backgroundpicker.deleteBackground")}
                 aria-label={localizeUi("ui.panels.botbrowserpanel.deleteValue1", { value1: title })}
               >
                 <Trash2 size="0.75rem" />
-              </button>
+              </Button>
             )}
             {/* Phones: one 44px menu button instead of a crowded row of small icons. */}
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 cancelPendingClose();
                 const items: ContextMenuItem[] = [
@@ -1196,12 +1197,12 @@ export function BackgroundPicker({
                 }
                 setCardMenu({ x: event.clientX, y: event.clientY, items });
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11 sm:!hidden")}
-              title={localizeUi("connections.accounts.header.more")}
-              aria-label={localizeUi("connections.accounts.header.more")}
+              size="icon"
+              className="max-sm:!size-11 sm:!hidden"
+              label={localizeUi("connections.accounts.header.more")}
             >
               <MoreHorizontal size="1rem" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
@@ -1229,17 +1230,16 @@ export function BackgroundPicker({
               {background.tags.map((tag) =>
                 // While editing, each tag is its own remove chip instead of a tiny X inside the pill.
                 isEditingTags ? (
-                  <button
+                  <SettingsButton
                     key={tag}
-                    type="button"
                     onClick={() => void removeTag(background.filename, background.tags, tag)}
                     disabled={updateTags.isPending}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
+                    className="max-w-full"
                     aria-label={localizeUi("ui.panels.backgroundpicker.removeTagValue1", { value1: tag })}
                   >
                     <span>{tag}</span>
                     <X size="0.75rem" />
-                  </button>
+                  </SettingsButton>
                 ) : (
                   <span
                     key={tag}
@@ -1361,15 +1361,14 @@ export function BackgroundPicker({
               <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
             </button>
             {selected && (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => onSelect(null)}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "!min-h-11 !min-w-11 shrink-0")}
-                aria-label={localizeUi("settings.backgroundPicker.resetToDefault")}
-                title={localizeUi("settings.backgroundPicker.resetToDefault")}
+                size="icon"
+                className="!min-h-11 !min-w-11 shrink-0"
+                label={localizeUi("settings.backgroundPicker.resetToDefault")}
               >
                 <RotateCcw size="0.875rem" aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
           </div>
           {choiceNote && (
@@ -1484,15 +1483,15 @@ export function BackgroundPicker({
                 className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
               />
               {searchQuery.trim() && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => setSearchQuery("")}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1.5 top-1/2 -translate-y-1/2")}
+                  size="icon"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2"
                   title={localizeUi("ui.noodle.noodlehome.clearSearch")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.clearBackgroundSearch")}
                 >
                   <X size="0.75rem" />
-                </button>
+                </Button>
               )}
             </div>
             <div className="relative shrink-0">
@@ -1554,16 +1553,15 @@ export function BackgroundPicker({
                 ["characters", localizeUi("ui.panels.backgroundpicker.characters")],
               ] as const
             ).map(([value, label]) => (
-              <button
+              <SettingsButton
                 key={value}
-                type="button"
                 onClick={() => setSourceFilter(value)}
-                className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                className="max-sm:!min-h-11 max-sm:!text-[13px]"
                 aria-pressed={sourceFilter === value}
               >
                 <span>{label}</span>
                 {sourceCounts[value] !== null && <span className="tabular-nums opacity-60">{sourceCounts[value]}</span>}
-              </button>
+              </SettingsButton>
             ))}
           </div>
 
@@ -1594,16 +1592,15 @@ export function BackgroundPicker({
                     ],
                   ] as const
                 ).map(([value, label, count]) => (
-                  <button
+                  <SettingsButton
                     key={value}
-                    type="button"
                     onClick={() => setFolderFilter(value)}
                     data-background-folder-filter-id={value}
                     {...(value === "unfiled" ? { "data-background-folder-root": "" } : {})}
                     // Only Unfiled is a drop target; All and Favorites are not folders.
                     onDragOver={value === "unfiled" ? allowFolderDrop : undefined}
                     onDrop={value === "unfiled" ? (event) => handleFolderDrop(event, null) : undefined}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    className="max-sm:!min-h-11 max-sm:!text-[13px]"
                     aria-pressed={folderFilter === value}
                   >
                     {value === "favorites" && (
@@ -1611,19 +1608,18 @@ export function BackgroundPicker({
                     )}
                     {label}
                     <span className="tabular-nums opacity-60">{count}</span>
-                  </button>
+                  </SettingsButton>
                 ))}
                 {folderDrag.orderItems(folders).map((folder) => (
-                  <button
+                  <SettingsButton
                     key={folder.id}
-                    type="button"
                     onClick={() => setFolderFilter(folder.id)}
                     {...folderDrag.bind(folder.id)}
                     data-background-folder-filter-id={folder.id}
                     data-background-folder-id={folder.id}
                     onDragOver={allowFolderDrop}
                     onDrop={(event) => handleFolderDrop(event, folder.id)}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    className="max-sm:!min-h-11 max-sm:!text-[13px]"
                     aria-pressed={folderFilter === folder.id}
                   >
                     <Folder size="0.75rem" />
@@ -1631,61 +1627,58 @@ export function BackgroundPicker({
                     <span className="tabular-nums opacity-60">
                       {backgrounds.filter((background) => background.folderId === folder.id).length}
                     </span>
-                  </button>
+                  </SettingsButton>
                 ))}
-                <button
-                  type="button"
+                <SettingsButton
                   onClick={() => void handleCreateFolder()}
                   disabled={createFolder.isPending}
-                  className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                  className="max-sm:!min-h-11 max-sm:!text-[13px]"
                   title={localizeUi("ui.panels.backgroundpicker.newFolder")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.newFolder")}
                 >
                   {createFolder.isPending ? <Spinner size="sm" /> : <FolderPlus size="0.75rem" />}
                   {localizeUi("ui.panels.backgroundpicker.newFolder")}
-                </button>
+                </SettingsButton>
                 {activeFolder && (
                   <>
-                    <button
-                      type="button"
+                    <Button
                       onClick={() => void handleRenameActiveFolder(activeFolder)}
-                      className={SETTINGS_ICON_BUTTON_CLASS}
+                      size="icon"
                       title={localizeUi("ui.panels.backgroundpicker.renameFolder")}
                       aria-label={localizeUi("ui.panels.backgroundpicker.renameFolderValue1", {
                         value1: activeFolder.name,
                       })}
                     >
                       <Pencil size="0.75rem" />
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
                       onClick={() =>
                         void handleDeleteFolder(
                           activeFolder,
                           backgrounds.filter((background) => background.folderId === activeFolder.id).length,
                         )
                       }
-                      className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
+                      variant="danger"
+                      size="icon"
                       title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
                       aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolderValue1", {
                         value1: activeFolder.name,
                       })}
                     >
                       <Trash2 size="0.75rem" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-1">
-                <button
-                  type="button"
+                <SettingsButton
                   onClick={() => handleTagFilterChange({ includedTags: [], excludedTags: [] })}
-                  className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                  className="max-sm:!min-h-11 max-sm:!text-[13px]"
                   aria-pressed={includedTagValues.length === 0 && excludedTagValues.length === 0}
                 >
                   {localizeUi("ui.noodle.stageprofilesourcepicker.all")}
-                </button>
+                </SettingsButton>
                 {allTags.length > 0 && (
                   <TagFilterPicker
                     tags={allTags}
@@ -1714,24 +1707,21 @@ export function BackgroundPicker({
                     {localizeUi("ui.panels.backgroundpicker.backgrounds")}
                   </span>
                   {hasVersions && (
-                    <button
-                      type="button"
+                    <SettingsButton
                       onClick={() => setShowVersions(!showVersions)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                      className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       aria-pressed={showVersions}
                       title={localizeUi("ui.panels.backgroundpicker.showVersionsHelp")}
                     >
                       <Layers size="0.75rem" />
                       <span>{localizeUi("ui.panels.backgroundpicker.showVersions")}</span>
-                    </button>
+                    </SettingsButton>
                   )}
                 </span>
                 {showRoleplayDefault && (
-                  <button
-                    type="button"
+                  <SettingsButton
                     onClick={() => onDefaultChange(DEFAULT_ROLEPLAY_BACKGROUND_URL)}
                     className={cn(
-                      SETTINGS_BUTTON_CLASS,
                       "max-sm:!min-h-11 max-sm:!text-[13px]",
                       defaultRoleplayBackground === DEFAULT_ROLEPLAY_BACKGROUND_URL && "invisible pointer-events-none",
                     )}
@@ -1740,7 +1730,7 @@ export function BackgroundPicker({
                   >
                     <Star size="0.75rem" />
                     {localizeUi("ui.panels.backgroundpicker.resetRoleplayDefault")}
-                  </button>
+                  </SettingsButton>
                 )}
               </div>
 
@@ -1770,16 +1760,15 @@ export function BackgroundPicker({
                       ],
                     ] as const
                   ).map(([value, label, count]) => (
-                    <button
+                    <SettingsButton
                       key={value}
-                      type="button"
                       onClick={() => setCharacterScope(value)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                      className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       aria-pressed={characterScope === value}
                     >
                       <span>{label}</span>
                       {count !== null && <span className="tabular-nums opacity-60">{count}</span>}
-                    </button>
+                    </SettingsButton>
                   ))}
                 </div>
               )}
@@ -1871,13 +1860,12 @@ export function BackgroundPicker({
                       </p>
                     )}
                     {!showAllCharacters && (
-                      <button
-                        type="button"
+                      <SettingsButton
                         onClick={() => setCharacterScope("all")}
-                        className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                        className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       >
                         {localizeUi("ui.panels.backgroundpicker.showAllCharacters")}
-                      </button>
+                      </SettingsButton>
                     )}
                   </div>
                 )}

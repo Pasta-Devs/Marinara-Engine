@@ -13,7 +13,6 @@
  * still gets the text alone. Each reference loads lazily, so a gate pays nothing for
  * pictures it was not asked to look at.
  */
-import { readFile, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
 import {
   MAX_DECISION_CLIPS,
@@ -26,6 +25,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { parseExtra, type PromptAttachment } from "../generation/prompt-attachments.js";
@@ -171,8 +171,8 @@ const IMAGE_MIME: Record<string, string> = {
 
 async function readAsDataUrl(path: string, mime: string, limit: number): Promise<string | null> {
   try {
-    if ((await stat(path)).size > limit) return null;
-    return `data:${mime};base64,${bytesToBase64(await readFile(path))}`;
+    if ((await fileInfo(path)).size > limit) return null;
+    return `data:${mime};base64,${bytesToBase64(await readFileBytes(path))}`;
   } catch {
     return null;
   }
