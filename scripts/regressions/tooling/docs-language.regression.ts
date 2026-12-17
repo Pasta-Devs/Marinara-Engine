@@ -34,17 +34,16 @@ const {
   phraseText,
   isDeveloperOnlyDoc,
   rankDocSearchResults,
-  resolvePhysical,
   supportedDocLanguages,
 } = await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
   docsPackManifestsMatch,
-  docsPackRoot,
   validateDocsPackManifest,
   validateDocsPackPath,
   verifyDocsPackHashes,
 } = await import("../../../packages/server/src/services/docs/docs-pack.service.ts");
+const { docsPackRoot, resolvePhysical } = await import("../../../packages/server/src/platform/docs-files.ts");
 
 const repoRoot = join(fileURLToPath(import.meta.url), "..", "..", "..", "..");
 
