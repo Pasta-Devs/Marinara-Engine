@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ContextMenuItem } from "../ui/ContextMenu";
 import { cn } from "../../lib/utils";
+import { useDismiss } from "../../hooks/use-dismiss";
 
 /**
  * Fixed-position dropdown menu rendered via portal.
  *
- * Closes automatically on outside click or window scroll.
+ * Closes on a press outside, Escape or a window scroll.
  * @param items - Menu items to display
  * @param x - Horizontal screen position (px)
  * @param y - Vertical screen position (px)
@@ -41,18 +42,13 @@ export function ActionDropdown({
     return () => window.removeEventListener("resize", applyClampedPosition);
   }, [x, y]);
 
+  // It never closed on the Back button, so it still doesn't.
+  useDismiss(ref, true, onClose, { back: false });
   useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
     const onScroll = () => onClose();
-    const raf = requestAnimationFrame(() => {
-      document.addEventListener("mousedown", handle);
-      window.addEventListener("scroll", onScroll, true);
-    });
+    const raf = requestAnimationFrame(() => window.addEventListener("scroll", onScroll, true));
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", handle);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [onClose]);
