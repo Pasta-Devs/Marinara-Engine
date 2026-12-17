@@ -156,11 +156,23 @@ Każdy dzień od poniedziałku do niedzieli ma własny wiersz. Pusty dzień poka
 
 Użyj ikony kosza, aby usunąć blok. Aby przepisać jeden dzień, wpisz wskazówkę w polu **Guide Monday** (albo innego dnia) i kliknij **Regenerate Monday**.
 
-Podczas bloku **Offline** postać nigdy nie pisze pierwsza. Podczas bloku **Busy** czeka trzy razy dłużej niż zwykle.
+Podczas bloku **Offline** postać nigdy nie pisze pierwsza i zostawia twoje wiadomości bez odpowiedzi. Podczas bloku **Busy** czeka trzy razy dłużej niż zwykle.
 
 ### Przenieś harmonogram między postaciami
 
 Kliknij **Export schedule**, aby pobrać szkic jako plik JSON (bloki tygodniowe, podsumowanie, gadatliwość, momenty odezwań i czasy). W edytorze innej postaci kliknij **Import schedule**, aby go wczytać. Aplikacja sprawdza plik i przenosi harmonogram na bieżący tydzień. Nic nie zostaje zapisane, dopóki nie klikniesz **Save schedule**.
+
+## Odpowiedź, gdy postać jest offline
+
+Gdy postać ma status **Offline**, twoja wiadomość zostaje bez odpowiedzi. Wiersz pod nią mówi, kto jest offline, co robi i kiedy według harmonogramu wróci, na przykład "Mira is offline · sleeping · back around 7:00 AM". Zostaje, dopóki nie przyjdzie odpowiedź, także po ponownym wczytaniu czatu.
+
+Kliknij **Get reply now** (odpowiedz teraz), aby postać mimo to odpowiedziała. Odpowiada tak, jakby zajrzała do telefonu.
+
+Przy włączonych wiadomościach autonomicznych wiersz dodaje "they'll reply when they're back": postać odpowie wtedy sama, gdy tylko harmonogram ją przywróci. Przy wyłączonych wiadomościach autonomicznych nikt nie odpowiada, dopóki nie klikniesz **Get reply now** albo nie wyślesz kolejnej wiadomości, gdy postać już wróci.
+
+Gdy postać ma status **Busy** lub **Away**, ten sam wiersz mówi, że odpowie, gdy wróci, a **Get reply now** kończy oczekiwanie. Wybranie postaci w oknie wyboru **Trigger Response** (wywołanie odpowiedzi) działa tak samo: odpowiada od razu, nawet gdy jest **Offline**.
+
+Postać, która jest w trakcie trwającej sceny, nie może odpowiedzieć, nawet po **Get reply now**.
 
 ## Ustaw status poleceniem /status
 
