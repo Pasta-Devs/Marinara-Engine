@@ -9961,7 +9961,7 @@ function strikeCut(
   const working = rulesetCombatant(ctx.state, actor.id)!;
   const holder = rulesetCombatant(ctx.state, offered.holderId)!;
   const action = working.actions.find((entry) => entry.id === option.id)!;
-  if (option.budget) spendBudget(ctx, working, option.budget, option.price);
+  if (option.budget) payForChoice(ctx, working, option.budget, option.price);
   countAttack(ctx, working, action);
   const paid = planRulesetCombatCost(definition, working, action, choice.payWith);
   if (!paid) return refusal(state, choice.actorId, "insufficient", option.id);
@@ -10061,7 +10061,7 @@ function strikeSection(
   const { ctx, finish } = begin(definition, combat, state, roller);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   const action = working.actions.find((entry) => entry.id === option.id)!;
-  if (option.budget) spendBudget(ctx, working, option.budget, option.price);
+  if (option.budget) payForChoice(ctx, working, option.budget, option.price);
   countAttack(ctx, working, action);
   const paid = planRulesetCombatCost(definition, working, action, choice.payWith);
   if (!paid) return refusal(state, choice.actorId, "insufficient", option.id);

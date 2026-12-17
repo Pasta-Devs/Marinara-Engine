@@ -3841,6 +3841,27 @@ try {
           assert.equal(actionsLeft(off.state), 0);
         }
 
+        // A strike at what holds them, instead of at a creature, ends what is left of the walk too.
+        {
+          const rule = accepted(
+            costs((document) => {
+              document.combat.conditions.push({ condition: "netted", cutFree: { defense: 5, health: 50 } });
+              document.sheet.live.conditions.push({ id: "netted", label: "Netted" });
+            }),
+          );
+          const state = walk(turn(rule), 2, rule).state;
+          who(state, "hero").tracked.push({ condition: "netted", rounds: null } as never);
+          const cut = play(
+            rule,
+            state,
+            { actorId: "hero", optionId: "sword", targetIds: [], cut: { holderId: "hero", condition: "netted" } },
+            12,
+          );
+          assert.ok(cut.events.some((event) => event.type === "cut"));
+          assert.equal(actionsLeft(cut.state), 1);
+          assert.equal(who(cut.state, "hero").movementLeft, 0);
+        }
+
         // Without the price, the same turn walks on its allowance and the strike leaves the rest alone.
         {
           const first = walk(turn(free), 2, free);
