@@ -12,6 +12,9 @@ const controlIds = (results: SettingsSearchResult[]) =>
   results.flatMap((result) => (result.type === "control" ? [result.control.id] : []));
 
 assert.deepEqual(search("   "), []);
+const party = search("party")[0];
+assert.ok(party?.type === "section" && party.section.id === "multiplayer", "party finds Multiplayer settings");
+assert.ok(!search("wip").some((result) => result.type === "section" && result.section.id === "multiplayer"));
 const font = search("Chat Font Size")[0];
 assert.equal(font?.type, "control");
 assert.ok(
