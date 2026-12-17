@@ -103,9 +103,9 @@ Une entrée **Outlet** n'apparaît qu'à l'endroit où tu places une macro.
 
 1. Règle **Position** sur **Outlet**. Un champ **Outlet name** (nom de l'outlet) apparaît.
 2. Saisis un nom exact, sensible à la casse, par exemple `character_rules`.
-3. Place `{{outlet::character_rules}}` dans une section de prompt de ton [preset](../prompts/presets.md), un modèle de prompt enregistré.
+3. Place `{{outlet::character_rules}}` dans une section de prompt de ton [preset](../prompts/presets.md), un modèle de prompt enregistré, ou dans le prompt d'un [chat Conversation](../prompts/presets.md#conversation-and-game-chats).
 
-Les entrées qui partagent un même nom sont réunies dans l'ordre défini par **Order**, séparées par des sauts de ligne. Les macros outlet fonctionnent dans les sections de prompt des chats Conversation, Roleplay et Game. Seules les entrées activées pour cette réponse apparaissent. Elles suivent toujours les clés, la probabilité, les filtres, le déclenchement, **Entry Limit** (limite d'entrées) et **Token Budget** (budget de tokens). Sans entrée active, la macro n'ajoute rien. Une entrée Outlet ne peut pas appeler une autre macro outlet. Pour la macro, voir [les macros](../prompts/macros.md).
+Les entrées qui partagent un même nom sont réunies dans l'ordre défini par **Order**, séparées par des sauts de ligne. Les macros outlet fonctionnent dans les sections de prompt des presets et dans le prompt Conversation. Les chats Game les laissent vides. Dans un chat Conversation, une entrée Outlet dont le nom n'est jamais utilisé par le prompt va dans le bloc du lorebook avec les autres entrées, et atteint donc quand même le modèle. Seules les entrées activées pour cette réponse apparaissent. Elles suivent toujours les clés, la probabilité, les filtres, le déclenchement, **Entry Limit** (limite d'entrées) et **Token Budget** (budget de tokens). Sans entrée active, la macro n'ajoute rien. Une entrée Outlet ne peut pas appeler une autre macro outlet. Pour la macro, voir [les macros](../prompts/macros.md).
 
 ## Probabilité et déclenchement
 
