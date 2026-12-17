@@ -97,7 +97,8 @@ interface ComposerCommandFormProps {
   busy?: boolean;
   /** Files attached in the box are still being read, and this form's command takes them (Speak as): it waits too. */
   readingFiles?: boolean;
-  onRun: (commandLine: string) => void;
+  /** Resolves false when the command failed: the form's values are then kept for the next opening. */
+  onRun: (commandLine: string) => void | Promise<boolean | void>;
   onClose: () => void;
   /** Where focus goes when the form closes on a computer: the message box. A phone keeps its keyboard shut. */
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -197,10 +198,12 @@ function ComposerCommandFormDialog({
       return;
     }
     ranRef.current = true;
-    savedForms.delete(savedKey);
     // The form closes first: the command can take minutes (a picture, a clip), and its feedback shows in the composer.
     onClose();
-    onRun(buildComposerCommandLine(spec, current, context));
+    // The values stay saved until the command has run: a failed one opens the form again as it was.
+    void Promise.resolve(onRun(buildComposerCommandLine(spec, current, context))).then((ok) => {
+      if (ok !== false) savedForms.delete(savedKey);
+    });
   };
 
   const field = (
@@ -503,6 +506,7 @@ function ComposerCommandFormDialog({
               aria-invalid={invalid || undefined}
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
+              maxLength={text.maxLength}
               rows={3}
               className={cn(COMPOSER_FORM_FIELD, "resize-y leading-relaxed")}
             />

@@ -439,6 +439,89 @@ try {
   assert.equal((await del(copy.id, copiedCard.id)).statusCode, 200);
   assert.ok((await ids(conversation.id)).includes(original.textId), "the original's text stays");
   assert.ok((await ids(roleplay.id)).includes(original.cardId), "the original's card stays");
+
+  // The paired delete goes through the partner chat's own delete path: deleting the text drops the Roleplay's
+  // automatic-summary anchor that pointed at its card, which only Advanced Memory's trim does (a raw row delete doesn't).
+  const summarized = await pair("Five");
+  await chats.patchMetadata(roleplay.id, { lastAutomaticSummaryMessageId: summarized.cardId });
+  assert.equal((await del(conversation.id, summarized.textId)).statusCode, 200);
+  assert.ok(!(await ids(roleplay.id)).includes(summarized.cardId), "the card goes with its text");
+  assert.equal(
+    readExtra((await chats.getById(roleplay.id))!.metadata).lastAutomaticSummaryMessageId ?? null,
+    null,
+    "the summary anchor on the deleted card is trimmed",
+  );
+
+  // Longer than 4000 characters: refused with nothing written, not cut.
+  const beforeLong = { linked: (await ids(conversation.id)).length, story: (await ids(roleplay.id)).length };
+  const tooLong = await send({ characterId: raven.id, message: "x".repeat(4001) });
+  assert.equal(tooLong.statusCode, 400, tooLong.body);
+  assert.equal((await ids(conversation.id)).length, beforeLong.linked);
+  assert.equal((await ids(roleplay.id)).length, beforeLong.story);
+  assert.equal((await send({ characterId: raven.id, message: "y".repeat(4000) })).statusCode, 200, "4000 still fits");
+
+  // A failed or empty receipt write takes the text, its story card and a chat this send created back out.
+  const newbie = await characters.create(characterDataSchema.parse({ name: "Newbie" }));
+  assert.ok(newbie);
+  await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id, newbie.id] });
+  const failingReceipt = (mode: "throw" | "empty") =>
+    new Proxy(chats, {
+      get(target, key) {
+        const value = Reflect.get(target, key);
+        if (key === "createMessage") {
+          return async (message: { role: string; extra?: unknown }) => {
+            if (message.role === "system" && "roleplayPersonaDm" in ((message.extra as object | undefined) ?? {})) {
+              if (mode === "throw") throw new Error("disk full");
+              return null;
+            }
+            return value.call(target, message);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as typeof chats;
+  const receiptSend = (store: typeof chats, characterId: string, name: string, privateText: boolean) =>
+    sendPersonaRoleplayDm({
+      chats: store,
+      roleplayChatId: roleplay.id,
+      characterId,
+      characterName: name,
+      personaName: "Ylli",
+      message: "Receipt trouble.",
+      private: privateText,
+    });
+  for (const mode of ["throw", "empty"] as const) {
+    const linkedBefore = await ids(conversation.id);
+    const storyBefore = await ids(roleplay.id);
+    await assert.rejects(
+      receiptSend(failingReceipt(mode), raven.id, "Raven", false),
+      mode === "throw" ? /disk full/ : /Failed to save/,
+    );
+    assert.deepEqual(await ids(conversation.id), linkedBefore, `${mode}: no text and no card left in the chat`);
+    assert.deepEqual(await ids(roleplay.id), storyBefore, `${mode}: nothing new in the Roleplay`);
+    const chatsBefore = (await chats.list()).length;
+    await assert.rejects(receiptSend(failingReceipt(mode), newbie.id, "Newbie", true));
+    assert.equal((await chats.list()).length, chatsBefore, `${mode}: the chat this send created is removed`);
+  }
+
+  // A stale link: the Conversation was relinked to another Roleplay, but this one still points at it. It isn't this
+  // story's chat anymore, so a text from here goes private and the Conversation gets nothing.
+  const otherStory = await chats.create({
+    name: "Other RP",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(otherStory);
+  await chats.connectChats(otherStory.id, conversation.id);
+  assert.equal((await chats.getById(roleplay.id))!.connectedChatId, conversation.id, "the pointer is stale");
+  const linkedRowsNow = await ids(conversation.id);
+  const stale = await send({ characterId: raven.id, message: "Still linked?" });
+  assert.equal(stale.statusCode, 200, stale.body);
+  assert.equal((stale.json() as Record<string, unknown>).linked, false);
+  assert.notEqual((stale.json() as Record<string, unknown>).chatId, conversation.id);
+  assert.deepEqual(await ids(conversation.id), linkedRowsNow, "the other story's chat got nothing");
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

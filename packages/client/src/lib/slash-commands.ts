@@ -913,8 +913,8 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "dm",
     aliases: ["text"],
-    description: "Text a character from the story, in the linked chat or with to=private in a 1:1 chat",
-    usage: "/dm [to=private|to=everyone] [name] [message]",
+    description: "Text a character from the story, in the linked chat or with private in a 1:1 chat",
+    usage: "/dm [private|group] [name] [message]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
@@ -922,17 +922,13 @@ const COMMANDS: SlashCommand[] = [
       if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
       let rest = args.trim();
       let isPrivate = false;
-      // `to=linked` named on purpose: a text with no character name goes to everyone in the linked chat.
-      // `to=everyone` (what the form writes) skips the name lookup, so a text that starts with a name stays a text.
-      let explicitLinked = false;
+      // `group` (what the form writes for everyone) skips the name lookup, so a text that starts with a name stays a text.
       let everyone = false;
-      const target = /^to\s*=\s*["']?(private|linked|everyone)["']?(?=\s|$)/iu.exec(rest);
-      if (target) {
-        const kind = target[1]!.toLowerCase();
-        isPrivate = kind === "private";
-        explicitLinked = kind !== "private";
-        everyone = kind === "everyone";
-        rest = rest.slice(target[0].length).trim();
+      const keyword = /^(private|group)(?=\s|$)/iu.exec(rest);
+      if (keyword) {
+        isPrivate = keyword[1]!.toLowerCase() === "private";
+        everyone = !isPrivate;
+        rest = rest.slice(keyword[0].length).trim();
       }
       if (!rest) return usage();
       const send = async (input: { characterId?: string; message: string }) => {
@@ -954,8 +950,7 @@ const COMMANDS: SlashCommand[] = [
         (ctx.characters ?? []).map(({ id, name }) => ({ id, name })),
       );
       if (!who?.id) {
-        // Without `to=linked` an unknown name stays an error: a typo must not post to the group.
-        if (explicitLinked) return send({ message: rest });
+        // An unknown name stays an error: a typo must not post to the group.
         return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
       }
       if (!message.trim()) return usage();

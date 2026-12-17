@@ -186,7 +186,8 @@ async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): 
   const roleplay = await chats.getById(roleplayChatId);
   const connectedId = typeof roleplay?.connectedChatId === "string" ? roleplay.connectedChatId : null;
   const connected = connectedId ? await chats.getById(connectedId) : null;
-  return connected?.mode === "conversation" ? connected : null;
+  // A stale pointer: the Conversation was relinked to another Roleplay since, so it isn't this story's chat anymore.
+  return connected?.mode === "conversation" && connected.connectedChatId === roleplayChatId ? connected : null;
 }
 
 /** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
@@ -225,6 +226,9 @@ async function findOrCreateRoleplayDmChat(
 
 export class PersonaDmError extends Error {}
 
+/** The longest text a player can send with /dm; longer is refused rather than cut. */
+export const PERSONA_DM_MAX_LENGTH = 4000;
+
 /**
  * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation, or with
  * `private` (or no linked chat) to a 1:1 chat with the character, after a "From <roleplay>" card with the latest
@@ -243,8 +247,9 @@ export async function sendPersonaRoleplayDm(args: {
   /** Who sent it, as user messages keep it (`personaSnapshot`), so a later persona change doesn't rename it. */
   personaSnapshot?: Record<string, unknown> | null;
 }) {
-  const text = stripConversationPromptTimestamps(args.message).trim().slice(0, 4000);
+  const text = stripConversationPromptTimestamps(args.message).trim();
   if (!text) throw new PersonaDmError("message is required");
+  if (text.length > PERSONA_DM_MAX_LENGTH) throw new PersonaDmError("message is too long");
   const roleplayChat = await args.chats.getById(args.roleplayChatId);
   if (!roleplayChat || roleplayChat.mode !== "roleplay") throw new PersonaDmError("Roleplay chat not found");
 
@@ -349,21 +354,37 @@ export async function sendPersonaRoleplayDm(args: {
   if (typeof sent?.id !== "string") throw new Error("Failed to save the DM");
   recordUserActivity(targetChat.id);
 
-  const storyRow = await args.chats.createMessage({
-    chatId: roleplayChat.id,
-    role: "system",
-    characterId: null,
-    content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
-    extra: {
-      roleplayPersonaDm: {
-        chatId: targetChat.id,
-        messageId: sent.id,
-        characterId,
-        characterName: args.characterName,
-        private: isPrivate,
+  // The text and the card are one send: without the card the player can't see or delete the text from the story, so a
+  // failed card takes the text (and what this send added with it) back out.
+  let storyRow: Awaited<ReturnType<ChatsStore["createMessage"]>> = null;
+  let receiptError: unknown = null;
+  try {
+    storyRow = await args.chats.createMessage({
+      chatId: roleplayChat.id,
+      role: "system",
+      characterId: null,
+      content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
+      extra: {
+        roleplayPersonaDm: {
+          chatId: targetChat.id,
+          messageId: sent.id,
+          characterId,
+          characterName: args.characterName,
+          private: isPrivate,
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    receiptError = error;
+  }
+  if (typeof storyRow?.id !== "string") {
+    if (created) await args.chats.remove(targetChat.id).catch(() => undefined);
+    else {
+      await args.chats.removeMessage(sent.id).catch(() => undefined);
+      if (typeof newCard?.id === "string") await args.chats.removeMessage(newCard.id).catch(() => undefined);
+    }
+    throw receiptError ?? new Error("Failed to save the DM");
+  }
   logger.info(
     "[commands] Persona DM to %s posted to %s chat %s from roleplay %s",
     args.characterName,
@@ -382,7 +403,7 @@ export async function sendPersonaRoleplayDm(args: {
     linked: !isPrivate,
     replyFor: characterId === null || (severalInChat && !individual) ? null : characterId,
     messageId: sent.id,
-    storyMessageId: typeof storyRow?.id === "string" ? storyRow.id : null,
+    storyMessageId: storyRow.id,
   };
 }
 
@@ -393,15 +414,17 @@ export function isPersonaDmPairRow(extraValue: unknown): boolean {
 }
 
 /**
+
  * Deleting one half of a persona DM (#10937) deletes the other: the "You texted" card in the Roleplay and the text in
- * the chat it went to. Character replies and "From" story cards stay. Returns the chats that changed.
+ * the chat it went to. Character replies and "From" story cards stay. Returns the partner rows to delete, which the
+ * caller removes through each chat's own delete path (Advanced Memory trims a Roleplay's summaries with it).
  */
-export async function cleanupDeletedPersonaDms(
+export async function findPersonaDmPartners(
   chats: ChatsStore,
   chatId: string,
   deleted: Array<{ id: string; extra: unknown }>,
-): Promise<string[]> {
-  const affected = new Set<string>();
+): Promise<Array<{ chatId: string; messageId: string }>> {
+  const partners = new Map<string, { chatId: string; messageId: string }>();
   for (const row of deleted) {
     const extra = parseExtra(row.extra) as Record<string, unknown>;
     const receipt = getRoleplayPersonaDm(extra);
@@ -410,8 +433,7 @@ export async function cleanupDeletedPersonaDms(
       const origin = parseExtra(parseExtra(targetRow?.extra).roleplayDmOrigin) as Record<string, unknown>;
       // A branched copy of the Roleplay points at the original's text: that one is not this chat's to delete.
       if (targetRow && origin.fromPersona === true && origin.sourceChatId === chatId) {
-        await chats.removeMessage(receipt.messageId);
-        affected.add(receipt.chatId);
+        partners.set(receipt.messageId, { chatId: receipt.chatId, messageId: receipt.messageId });
       }
     }
     const origin = parseExtra(extra.roleplayDmOrigin) as Record<string, unknown>;
@@ -421,12 +443,11 @@ export async function cleanupDeletedPersonaDms(
         return found?.messageId === row.id && found.chatId === chatId;
       });
       if (typeof card?.id === "string") {
-        await chats.removeMessage(card.id);
-        affected.add(origin.sourceChatId);
+        partners.set(card.id, { chatId: origin.sourceChatId, messageId: card.id });
       }
     }
   }
-  return [...affected];
+  return [...partners.values()];
 }
 
 async function runRoleplayDmCommand(

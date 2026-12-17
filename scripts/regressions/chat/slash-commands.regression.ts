@@ -178,7 +178,7 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   assert.equal(textOnly.posted[0].extra?.attachments, undefined, "no files, none stored");
 }
 
-// /dm texts a character from a Roleplay (#10937): `to=private` first, then the name and the text.
+// /dm texts a character from a Roleplay (#10937): `private` or `group` first, then the name and the text.
 {
   const sent: Array<{ characterId?: string; message: string; private: boolean }> = [];
   const ctx = {
@@ -200,7 +200,7 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   };
   assert.equal(matchSlashCommand("/dm Raven hi", { mode: "conversation" }), null, "Roleplay only");
   await dm('/dm Raven "Where are you?"');
-  await dm('/dm to=private "Mari Lou" Just us.');
+  await dm('/dm private "Mari Lou" Just us.');
   assert.deepEqual(sent, [
     { characterId: "raven", message: "Where are you?", private: false },
     { characterId: "mari", message: "Just us.", private: true },
@@ -209,16 +209,17 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
   assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
-  // Everyone in the linked chat: `to=linked` with no name that matches (a typo alone stays an error, above).
-  await dm("/dm to=linked Who wants to hang out?");
-  await dm("/dm to=linked Raven hi there");
-  await dm("/dm to=everyone Raven is late again");
+  // Everyone in the linked chat: `group` skips the name lookup (a typo alone stays an error, above).
+  await dm("/dm group Who wants to hang out?");
+  await dm("/dm group Raven is late again");
   assert.deepEqual(sent.slice(2), [
     { message: "Who wants to hang out?", private: false },
-    { characterId: "raven", message: "hi there", private: false },
     { message: "Raven is late again", private: false },
   ]);
-  assert.equal((await dm("/dm to=linked")).feedback, "chat.slash.dm.usage");
+  assert.equal((await dm("/dm group")).feedback, "chat.slash.dm.usage");
+  assert.equal((await dm("/dm private")).feedback, "chat.slash.dm.usage");
+  // The old `to=` words are no longer read: they are just a name that doesn't exist.
+  assert.equal((await dm("/dm to=private Raven hi")).feedback, "chat.slash.dm.notFound");
   // A failed send throws, so the composer gives the typed line back.
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;

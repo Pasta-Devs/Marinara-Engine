@@ -110,6 +110,8 @@ export interface ComposerFormSpec {
     placeholderKey: string;
     required?: boolean;
     multiline?: boolean;
+    /** The longest text the command takes (the field stops there). */
+    maxLength?: number;
     hintKey?: string;
     /** The error for an empty required field; the default is `errors.<command>Text`. */
     errorKey?: string;
@@ -317,6 +319,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
         placeholderKey: `${KEY}.dm.placeholder`,
         required: true,
         multiline: true,
+        maxLength: 4000,
       },
     },
     scene: SCENE_FORM,
@@ -715,11 +718,11 @@ export function buildComposerCommandLine(
       // escaped) to come back as written: "Hello there." stays in quotes.
       return line(name ? quotedName(name) : null, /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text);
     case "dm":
-      // Everyone: `to=everyone` takes the text as it is, so a text that starts with a name isn't read as texting them.
-      if (shownFields.includes("who") && whoHasAnyoneRow(spec, context) && !who) return line("to=everyone", text);
+      // Everyone: `group` takes the text as it is, so a text that starts with a name isn't read as texting them.
+      if (shownFields.includes("who") && whoHasAnyoneRow(spec, context) && !who) return line("group", text);
       // Read as /as reads it: a quoted name, then the text, which keeps a quote mark it starts with.
       return line(
-        values.dmPrivate && shownFields.includes("where") ? "to=private" : null,
+        values.dmPrivate && shownFields.includes("where") ? "private" : null,
         name ? quotedName(name) : null,
         /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text,
       );

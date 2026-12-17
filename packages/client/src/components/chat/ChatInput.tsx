@@ -1161,8 +1161,9 @@ export const ChatInput = memo(function ChatInput({
         } catch (error) {
           if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
           toastError(error, fallbackError);
+          return false;
         }
-        return;
+        return true;
       }
 
       const previousDraft = textareaRef.current?.value ?? "";
@@ -1238,8 +1239,7 @@ export const ChatInput = memo(function ChatInput({
   );
   const closeCommandForm = useCallback(() => setCommandForm(null), []);
   const runCommandFormLine = useCallback(
-    (commandLine: string) =>
-      void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+    (commandLine: string) => runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
     [runQuickSlashCommand, t],
   );
 

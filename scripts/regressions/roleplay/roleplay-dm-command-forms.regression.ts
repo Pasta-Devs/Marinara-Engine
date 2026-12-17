@@ -170,7 +170,7 @@ console.log("roleplay-dm-command-forms: ok");
   type Row = { id: string; role: string; content: string; characterId: string | null; extra: Record<string, unknown> };
   const chatsById: Record<string, Record<string, unknown>> = {
     rp: { id: "rp", name: "Story clock test RP", mode: "roleplay", connectedChatId: "convo" },
-    convo: { id: "convo", name: "Story clock test DMs", mode: "conversation" },
+    convo: { id: "convo", name: "Story clock test DMs", mode: "conversation", connectedChatId: "rp" },
   };
   const rows: Row[] = [];
   let nextId = 0;

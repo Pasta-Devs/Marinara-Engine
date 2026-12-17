@@ -326,7 +326,8 @@ import {
 import { buildRoleplaySummaryPromptContext } from "../services/generation/roleplay-summary-prompt.js";
 import {
   PersonaDmError,
-  cleanupDeletedPersonaDms,
+  findPersonaDmPartners,
+  PERSONA_DM_MAX_LENGTH,
   isPersonaDmPairRow,
   sendPersonaRoleplayDm,
 } from "../services/generation/roleplay-dm-command-runtime.js";
@@ -2914,6 +2915,25 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { connected: true, chatId: req.params.id, targetChatId };
   });
 
+  // The other half of a deleted persona DM goes through its own chat's delete path, so a Roleplay's summaries and
+  // memory are trimmed with it. After the first delete: a failure here leaves that one partner row behind (the
+  // user can delete it) and never undoes the delete that was asked for. Returns the chats that changed.
+  type PersonaDmPartner = { chatId: string; messageId: string };
+  const deletePersonaDmPartners = async (partners: PersonaDmPartner[]): Promise<string[]> => {
+    const changed: string[] = [];
+    for (const partner of partners) {
+      try {
+        await createAdvancedMemoryService(app.db).deleteMessages(partner.chatId, () =>
+          storage.removeMessage(partner.messageId),
+        );
+        changed.push(partner.chatId);
+      } catch (error) {
+        logger.warn(error, "[chats] Could not delete persona DM partner message %s", partner.messageId);
+      }
+    }
+    return changed;
+  };
+
   // The player texts a character from a Roleplay (/dm, #10937). The client asks for the reply afterwards.
   app.post<{ Params: { id: string } }>("/:id/persona-dm", async (req, reply) => {
     const body = (req.body ?? {}) as { characterId?: unknown; message?: unknown; private?: unknown };
@@ -2927,6 +2947,9 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (typeof body.message !== "string" || !body.message.trim()) {
       return reply.status(400).send({ error: "message is required" });
+    }
+    if (body.message.length > PERSONA_DM_MAX_LENGTH) {
+      return reply.status(400).send({ error: `message is longer than ${PERSONA_DM_MAX_LENGTH} characters` });
     }
     const chat = await storage.getById(req.params.id);
     if (!chat || chat.mode !== "roleplay") return notFound(reply, "Roleplay chat not found");
@@ -3492,6 +3515,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     // Run influence cleanup inside the delete callback (after AM's pre-delete read succeeds, before row removal)
     // so an AM failure never mutates the linked chat and a cleanup failure leaves the message retryable.
     let affectedChatIds: string[] = [];
+    let personaDmPartners: PersonaDmPartner[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, [
         {
@@ -3501,12 +3525,9 @@ export async function chatsRoutes(app: FastifyInstance) {
           sentTargetChatIds: sentTargetsByMessage.get(message.id) ?? [],
         },
       ]);
-      affectedChatIds = [
-        ...new Set([
-          ...affectedChatIds,
-          ...(await cleanupDeletedPersonaDms(storage, req.params.chatId, [{ id: message.id, extra: message.extra }])),
-        ]),
-      ];
+      personaDmPartners = await findPersonaDmPartners(storage, req.params.chatId, [
+        { id: message.id, extra: message.extra },
+      ]);
       const trashed =
         req.query.trash === "false" || isStoryInfluence || !(await chatUsesMessageTrash(req.params.chatId))
           ? []
@@ -3514,6 +3535,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
       return trashed;
     });
+    affectedChatIds = [...new Set([...affectedChatIds, ...(await deletePersonaDmPartners(personaDmPartners))])];
     return reply.send({
       trashed: trashed.length > 0,
       trashedCount: trashed.length,
@@ -3549,14 +3571,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     const normalIds = ids.filter((id) => !storyInfluenceIdSet.has(id));
 
     let affectedChatIds: string[] = [];
+    let personaDmPartners: PersonaDmPartner[] = [];
     const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
       affectedChatIds = await cleanupDeletedMessagesInfluences(storage, req.params.chatId, deletedSnapshots);
-      affectedChatIds = [
-        ...new Set([
-          ...affectedChatIds,
-          ...(await cleanupDeletedPersonaDms(storage, req.params.chatId, deletedSnapshots)),
-        ]),
-      ];
+      personaDmPartners = await findPersonaDmPartners(storage, req.params.chatId, deletedSnapshots);
       if (storyInfluenceIds.length > 0) {
         await storage.removeMessages(storyInfluenceIds, req.params.chatId);
       }
@@ -3567,6 +3585,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (trashed.length === 0) await storage.removeMessages(normalIds, req.params.chatId);
       return trashed;
     });
+    affectedChatIds = [...new Set([...affectedChatIds, ...(await deletePersonaDmPartners(personaDmPartners))])];
     return reply.send({
       trashed: trashed.length > 0,
       trashedCount: trashed.length,

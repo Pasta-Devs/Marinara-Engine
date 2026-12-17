@@ -952,7 +952,7 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.equal(buildComposerCommandLine(dmSpec, values, linked), `/dm "${who.name}" On my way`);
   assert.equal(
     buildComposerCommandLine(dmSpec, { ...values, dmPrivate: true }, linked),
-    `/dm to=private "${who.name}" On my way`,
+    `/dm private "${who.name}" On my way`,
   );
   // No linked chat: the choice isn't shown, and the command falls back to the private chat on its own.
   assert.equal(buildComposerCommandLine(dmSpec, { ...values, dmPrivate: true }, alone), `/dm "${who.name}" On my way`);
@@ -968,13 +968,13 @@ async function runTyped(line: string): Promise<FormRun> {
     ["chat.input.forms.errors.dmText", "chat.input.forms.errors.dmWho"],
   );
   // With a linked chat the list also has "Everyone" (who null): it starts on the first character, and picking it
-  // writes `to=everyone` with the text as it is, with no Send to choice.
+  // writes `group` with the text as it is, with no Send to choice.
   assert.equal(whoHasAnyoneRow(dmSpec, linked), true);
   assert.equal(whoHasAnyoneRow(dmSpec, alone), false);
   assert.equal(initialComposerFormValues(dmSpec, linked).who, who.id, "starts on the first character");
   const everyone = { ...values, who: null, dmPrivate: true, text: ` ${who.name} is late ` };
   assert.equal(currentWho(dmSpec, null, linked), null);
-  assert.equal(buildComposerCommandLine(dmSpec, everyone, linked), `/dm to=everyone ${who.name} is late`);
+  assert.equal(buildComposerCommandLine(dmSpec, everyone, linked), `/dm group ${who.name} is late`);
   assert.deepEqual(
     composerFormErrors(dmSpec, everyone, linked).map((error) => error.key),
     [],
