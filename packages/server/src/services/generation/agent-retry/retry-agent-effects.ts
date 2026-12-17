@@ -1452,10 +1452,11 @@ export async function applyRetryResultEffects(args: {
             for (const show of pictureShows.splice(0)) {
               await show().catch((err) => logger.warn(err, "[retry-agents] Could not show a picture"));
             }
-            logger.info(
-              "[retry-agents] Illustrator generated %d image(s): %s...",
-              imageResults.length,
-              (illData.reason as string | undefined)?.slice(0, 80) ?? imagePrompt.slice(0, 80),
+            logger.info("[retry-agents] Illustrator generated %d image(s)", imageResults.length);
+            logDebugOverride(
+              debugMode || isDebugAgentsEnabled(),
+              "[debug/retry-agents/illustrator] image reason: %s",
+              (illData.reason as string | undefined) ?? imagePrompt,
             );
             if (retryMessageId) {
               try {

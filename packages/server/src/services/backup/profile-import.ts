@@ -716,7 +716,9 @@ export async function importProfile(
         safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(db));
       } catch (err) {
         const reason = getBackupErrorMessage(err, "The safety copy could not be written.");
-        throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`);
+        throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`, {
+          cause: err,
+        });
       }
     }
     const writes: ProfileImportWrites = { rows: {}, files: [] };

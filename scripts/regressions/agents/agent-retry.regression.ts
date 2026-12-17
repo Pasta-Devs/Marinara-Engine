@@ -387,6 +387,40 @@ try {
   assert.equal(plainRetry.statusCode, 200, plainRetry.body);
   assert.equal(prompts.length, 1);
   assert.doesNotMatch(prompts[0]!, /cyoa_guidance/u, "blank guidance is a plain re-roll");
+
+  // Case 4: a tracker retry in a chat with no assistant reply yet still saves to the chat's latest snapshot.
+  const unanchoredChat = await chats.create({
+    name: "Tracker retry without a reply",
+    mode: "roleplay",
+    characterIds: [char.id],
+    connectionId: connection.id,
+  });
+  assert(unanchoredChat);
+  await chats.patchMetadata(unanchoredChat.id, {
+    enableAgents: true,
+    enableTools: false,
+    activeAgentIds: ["character-tracker"],
+  });
+  await chats.createMessage({ chatId: unanchoredChat.id, role: "user", content: "Alice waves from the doorway." });
+  prompts.length = 0;
+  nextAgentResponse = JSON.stringify({ presentCharacters: [{ name: "Alice", mood: "bright" }] });
+  const unanchoredRetry = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: unanchoredChat.id, agentTypes: ["character-tracker"] },
+  });
+  assert.equal(unanchoredRetry.statusCode, 200, unanchoredRetry.body);
+  assert(!unanchoredRetry.body.includes('"type":"error"'), unanchoredRetry.body);
+  assert.equal(prompts.length, 1);
+  const unanchoredSnapshot = await gameStates.getLatest(unanchoredChat.id);
+  const unanchoredCharacters = JSON.parse(String(unanchoredSnapshot?.presentCharacters ?? "[]")) as Array<
+    Record<string, unknown>
+  >;
+  assert.equal(
+    unanchoredCharacters.find((entry) => entry.name === "Alice")?.mood,
+    "bright",
+    "a tracker retry without an assistant reply must still save its characters",
+  );
 } finally {
   await app.close();
   await closeDB();
