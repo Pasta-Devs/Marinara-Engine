@@ -172,6 +172,18 @@ assert.equal(
   "",
   "an all-private macro summary embeds nothing",
 );
+assert.equal(
+  summaryEmbeddingText({
+    content: 'Open. {{#if char == "Ayla"}}SECRET{{else if user == "Mari"}}Shared{{else}}Others{{/if}}',
+  }),
+  'Open. {{#if char == "Ayla"}}{{else if user == "Mari"}}Shared{{else}}{{/if}}',
+  "a chain mixing character and other conditions keeps only the other branches' text",
+);
+assert.equal(
+  summaryEmbeddingText({ content: '{{#if user == "Mari"}}Hi.{{else}}Bye.{{/if}}' }),
+  '{{#if user == "Mari"}}Hi.{{else}}Bye.{{/if}}',
+  "a chain without character conditions stays whole",
+);
 for (const operand of ["char", "speaker", "character"]) {
   assert.equal(
     summaryEmbeddingText({

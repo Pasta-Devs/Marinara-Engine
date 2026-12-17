@@ -84,7 +84,8 @@ type PrivateNoteGroup = { names: string[]; lines: string[] };
 
 /** Text a summary is built from must not open or close a macro, so a note can't break out of its condition. */
 function inertBraces(text: string): string {
-  return text.replace(/\{\{/gu, "{ {").replace(/\}\}/gu, "} }");
+  // Every brace followed by another gets a space, so `{{{` can't leave a working `{{` behind.
+  return text.replace(/\{(?=\{)/gu, "{ ").replace(/\}(?=\})/gu, "} ");
 }
 
 /**

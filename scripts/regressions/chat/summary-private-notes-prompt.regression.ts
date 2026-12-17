@@ -199,6 +199,23 @@ try {
   assert.ok(bracketMerged.includes("[Known only to Maukie: first [ secret\n- []"), bracketMerged);
   assert.ok(bracketMerged.includes("[Known only to Pantalone: Pantalone's own.]"), bracketMerged);
 
+  // Overlapping braces can't leave a working `{{` that breaks the note out of its condition.
+  const braced = buildChatSummaryPromptLayout(
+    [
+      createChatSummaryEntry({
+        id: "braces",
+        title: "Braces",
+        content: "Shared.",
+        privateNotes: [{ characterIds: [maukie.id], text: "{{{#if true}}}SECRET" }],
+      }),
+    ],
+    { includeHeaders: false, characterNames: names },
+  )!;
+  const bracedLater = await render(pantalone.id, { defer: true, layout: braced });
+  assert.ok(!resolveDeferredCharacterMacros(bracedLater, profiles.get(cara.id)!).includes("SECRET"), bracedLater);
+  assert.ok(resolveDeferredCharacterMacros(bracedLater, profiles.get(maukie.id)!).includes("SECRET"), bracedLater);
+  assert.ok(!(await render(cara.id, { layout: braced })).includes("SECRET"));
+
   // With Semantic retrieval on, entries of notes alone still go through the selection: only the newest is kept.
   const notesOnlyEntries = [1, 2, 3].map((n) =>
     createChatSummaryEntry({

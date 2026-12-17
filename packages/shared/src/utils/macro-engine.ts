@@ -2959,10 +2959,16 @@ export function stripCharacterConditions(input: string, depth = 0): string {
     if (!start || !block) return result + input.slice(cursor);
     result += input.slice(cursor, start.start);
     if (!block.branches.every(({ condition }) => characterOnlyCondition(condition))) {
+      // In a chain that also asks about the character, its character branches (an `else` after one included)
+      // lose their text; the other branches keep theirs.
+      const asksCharacter = block.branches.some(
+        ({ condition }) => condition !== null && characterOnlyCondition(condition),
+      );
       let tag = start.start;
       for (const branch of block.branches) {
         result += input.slice(tag, branch.contentStart);
-        result += stripCharacterConditions(input.slice(branch.contentStart, branch.contentEnd), depth + 1);
+        if (!asksCharacter || !characterOnlyCondition(branch.condition))
+          result += stripCharacterConditions(input.slice(branch.contentStart, branch.contentEnd), depth + 1);
         tag = branch.contentEnd;
       }
       result += input.slice(tag, block.endEnd);
