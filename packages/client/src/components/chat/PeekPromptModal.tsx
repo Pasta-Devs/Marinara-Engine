@@ -24,6 +24,7 @@ import {
 } from "@marinara-engine/shared";
 import { DecisionDebugPanel } from "./DecisionDebugPanel";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
+import { Button } from "../ui/Button";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -930,13 +931,14 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             >
               <Copy size="1rem" />
             </button>
-            <button
+            <Button
               onClick={onClose}
-              className="mari-chat-style-control mari-chrome-control mari-chrome-control--small p-1.5"
+              size="small"
+              className="mari-chat-style-control p-1.5"
               aria-label={localizeUi("ui.chat.peekpromptmodal.closeAssembledPrompt")}
             >
               <X size="1rem" />
-            </button>
+            </Button>
           </div>
         </div>
         <div data-phone-toast-header className={cn(NEUTRAL_PANEL_HEADER, "shrink-0 px-4 py-2")}>

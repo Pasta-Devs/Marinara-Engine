@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { REQUEST_TIMEOUTS, type RequestTimeoutSettings as Values } from "@marinara-engine/shared";
 import { api, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
-import { SETTINGS_PRIMARY_FULL_BUTTON_CLASS } from "./SettingControls";
+import { SettingsPrimaryButton } from "./SettingControls";
 
 const queryKey = ["request-timeouts"];
 export function RequestTimeoutSettings() {
@@ -51,15 +51,10 @@ export function RequestTimeoutSettings() {
         );
       })}
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("settings.timeouts.restart")}</p>
-      <button
-        type="button"
-        disabled={!draft || save.isPending}
-        onClick={() => save.mutate(values)}
-        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-      >
+      <SettingsPrimaryButton disabled={!draft || save.isPending} onClick={() => save.mutate(values)} className="w-full">
         <Save size="0.8125rem" />
         {t("settings.timeouts.save")}
-      </button>
+      </SettingsPrimaryButton>
     </div>
   );
 }

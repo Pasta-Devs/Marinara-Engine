@@ -30,7 +30,7 @@ import {
   normalizeMaybeJsonStringArray,
 } from "../../../features/tracker-panel/lib/tracker-metadata";
 import { TrackerCardColorControls, type TrackerCardColorEntityLabel } from "../../ui/TrackerCardColorControls";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS } from "./SettingControls";
+import { SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../../ui/Select";
 import { Spinner } from "../../ui/Spinner";
@@ -431,9 +431,7 @@ export function TrackerCardColorSettings() {
       ) : gameStateLoadStatus === "error" ? (
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-md bg-[var(--secondary)]/42 px-2 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
           <span>{localizeUi("ui.chat.agentsuitemodal.couldNotLoadTrackerData")}</span>
-          <button type="button" onClick={retryGameState} className={SETTINGS_BUTTON_CLASS}>
-            {localizeUi("capabilities.actions.tryAgain")}
-          </button>
+          <SettingsButton onClick={retryGameState}>{localizeUi("capabilities.actions.tryAgain")}</SettingsButton>
         </div>
       ) : gameStateLoadStatus === "loading" ? (
         <p className="mari-chrome-text-muted rounded-md bg-[var(--secondary)]/42 px-2 py-2 text-[0.625rem] leading-relaxed">
@@ -468,25 +466,22 @@ export function TrackerCardColorSettings() {
 
           {selectedTarget && (
             <div className="flex min-w-0 items-center justify-end gap-1 px-0.5">
-              <button
-                type="button"
+              <SettingsButton
                 onClick={handleRevert}
                 disabled={!hasUnsavedChanges || saveState === "saving"}
                 title={localizeUi("ui.panels.trackercardcolorsettings.revertToPreviousSave")}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 <RotateCcw size="0.75rem" />
                 <span>{localizeUi("ui.panels.trackercardcolorsettings.revert")}</span>
-              </button>
-              <button
-                type="button"
+              </SettingsButton>
+              <SettingsButton
                 onClick={() => void handleSave()}
                 disabled={!hasUnsavedChanges || saveState === "saving"}
-                className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
+                variant="primary"
               >
                 {saveState === "saving" ? <Spinner size="sm" /> : <Save size="0.75rem" />}
                 <span>{localizeUi("ui.noodle.noodlehome.save")}</span>
-              </button>
+              </SettingsButton>
             </div>
           )}
 

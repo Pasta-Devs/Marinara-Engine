@@ -4,17 +4,22 @@ import { cn } from "../../lib/utils";
 const VARIANT_CLASS = {
   primary: "mari-chrome-control--primary",
   danger: "mari-chrome-control--danger",
+  card: "mari-chrome-control--card",
 } as const;
 
 const SIZE_CLASS = {
   compact: "mari-chrome-control--compact",
   small: "mari-chrome-control--small",
+  icon: "mari-chrome-control--small mari-chrome-control--icon",
 } as const;
 
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
-  /** `primary` for a panel's main action, `danger` for a destructive one. Leave it out for the plain control. */
+  /**
+   * `primary` for a panel's main action, `danger` for a destructive one, `card` for a one-of-N choice card (title,
+   * description, optional preview; `aria-pressed` gives the chosen look). Leave it out for the plain control.
+   */
   variant?: keyof typeof VARIANT_CLASS;
-  /** The shorter chrome heights. Leave it out for the regular height. */
+  /** The shorter chrome heights, or `icon` for a square at the small height. Leave it out for the regular height. */
   size?: keyof typeof SIZE_CLASS;
   /** The pressed look of a chosen option or an open toggle. */
   selected?: boolean;

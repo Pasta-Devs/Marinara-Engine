@@ -1867,14 +1867,15 @@ export function ChatSidebar() {
                 <PictureInPicture2 size="0.875rem" />
               </IconButton>
             )}
-            <button
+            <Button
               onClick={closeSidebarByHand}
-              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+              size="small"
+              className="mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
               title={localize("Close")}
               aria-label={localize("Close chats")}
             >
               <X size="0.875rem" />
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -1916,16 +1917,12 @@ export function ChatSidebar() {
 
       {/* Add and Import / Export: two equal halves aligned with LibraryToolbar's action row. */}
       <div ref={chatActionsRef} className="flex gap-2 px-3 pt-2">
-        <button
+        <IconButton
           onClick={handleNewChatFromTab}
           disabled={createChat.isPending}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--primary mari-chat-mode-action",
-            ACTION_BUTTON_LAYOUT,
-            activeModeConfig.logoModeClass,
-          )}
-          title={t(`navigation.chatSidebar.new.${activeTab}`)}
-          aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
+          variant="primary"
+          className={cn("mari-chat-mode-action", ACTION_BUTTON_LAYOUT, activeModeConfig.logoModeClass)}
+          label={t(`navigation.chatSidebar.new.${activeTab}`)}
         >
           <ActionContent
             icon={Plus}
@@ -1933,7 +1930,7 @@ export function ChatSidebar() {
             showIcon={chatActionIcons}
             iconClassName="mari-rgb-static-icon"
           />
-        </button>
+        </IconButton>
         <IconButton
           onClick={() => setChatImportExportOpen(true)}
           disabled={isImportingChat}
@@ -2135,17 +2132,15 @@ export function ChatSidebar() {
               `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
             )}
             action={
-              <button
+              <Button
                 onClick={handleNewChatFromTab}
                 disabled={createChat.isPending}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
-                  activeModeConfig.logoModeClass,
-                )}
+                size="compact"
+                className={cn("mari-chat-mode-action mt-1", activeModeConfig.logoModeClass)}
               >
                 <span>+</span>
                 {t(`navigation.chatSidebar.new.${activeTab}`)}
-              </button>
+              </Button>
             }
           />
         )}
@@ -2153,13 +2148,14 @@ export function ChatSidebar() {
         <div className="stagger-children flex flex-col gap-0.5 px-1">
           {activeModeHasChats && (
             <div className="flex items-center gap-1">
-              <button
+              <Button
                 onClick={() => void handleCreateFolder()}
-                className="mari-chrome-control mari-chrome-control--small flex-1 justify-center text-[0.6875rem]"
+                size="small"
+                className="flex-1 justify-center text-[0.6875rem]"
               >
                 <FolderPlus size="0.75rem" />
                 {localize("New Folder")}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -2839,36 +2835,35 @@ function UserStatusFooter({
       {open && (
         <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
           {STATUS_OPTIONS.map((opt) => (
-            <button
+            <Button
               key={opt.value}
               onClick={() => {
                 setUserStatusManual(opt.value);
                 setOpen(false);
               }}
-              className={cn(
-                "mari-chrome-control w-full justify-start px-2.5 py-2 text-left",
-                userStatus === opt.value && "mari-chrome-control--selected",
-              )}
+              selected={userStatus === opt.value}
+              className="w-full justify-start px-2.5 py-2 text-left"
             >
               <span className={`h-2 w-2 rounded-full ${opt.color}`} />
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-medium text-[var(--foreground)]">{opt.label}</div>
                 <div className="text-[0.625rem] text-[var(--muted-foreground)]">{opt.description}</div>
               </div>
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <div className="flex min-w-0 items-center gap-1.5">
-        <button
+        <Button
           onClick={() => setOpen((v) => !v)}
-          className="mari-chrome-control mari-chrome-control--small min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
+          size="small"
+          className="min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
           title={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
           <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
-        </button>
+        </Button>
         <div
           className="flex min-w-0 flex-1"
           onBlur={(event) => {

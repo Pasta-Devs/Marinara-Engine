@@ -202,16 +202,14 @@ import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
 import {
   ConversationSoundSetting,
   SETTINGS_BUTTON_CLASS,
-  SETTINGS_CHOICE_CARD_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   SettingsFocusContext,
   SettingsTopic,
   SettingsSection,
   SettingsSwitch,
   ToggleSetting,
+  SettingsButton,
+  SettingsPrimaryButton,
 } from "./settings/SettingControls";
 import { TrackerCardColorSettings } from "./settings/TrackerCardColorSettings";
 import { PushNotificationSettings } from "./settings/PushNotificationSettings";
@@ -249,6 +247,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 import { Input } from "../ui/Input";
+import { Button, IconButton } from "../ui/Button";
 
 type CustomFontFace = {
   filename: string;
@@ -390,14 +389,13 @@ function AndroidStatusBarSetting() {
         disabled={!supported}
       />
       {typeof getMarinaraAndroidBridge()?.openLauncher === "function" && (
-        <button
-          type="button"
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+        <SettingsPrimaryButton
+          className="w-full"
           onClick={() => getMarinaraAndroidBridge()?.openLauncher?.(getAndroidBridgeToken() ?? undefined)}
         >
           <ExternalLink size="0.8125rem" />
           {t("settings.application.androidLauncher")}
-        </button>
+        </SettingsPrimaryButton>
       )}
     </>
   );
@@ -906,23 +904,22 @@ function ImageStyleProfilesEditor({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={cloneSelected} className={SETTINGS_BUTTON_CLASS}>
+          <SettingsButton onClick={cloneSelected}>
             <Plus size="0.75rem" />
             {localizeUi("ui.panels.imagestyleprofileseditor.clone")}
-          </button>
-          <button type="button" onClick={resetSelected} disabled={!selected.builtIn} className={SETTINGS_BUTTON_CLASS}>
+          </SettingsButton>
+          <SettingsButton onClick={resetSelected} disabled={!selected.builtIn}>
             <RotateCcw size="0.75rem" />
             {localizeUi("ui.panels.imagestyleprofileseditor.reset")}
-          </button>
-          <button
-            type="button"
+          </SettingsButton>
+          <SettingsButton
             onClick={deleteSelected}
             disabled={selected.builtIn || settings.profiles.length <= 1}
-            className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger")}
+            variant="danger"
           >
             <Trash2 size="0.75rem" />
             {localizeUi("lorebook.editor.batch.delete")}
-          </button>
+          </SettingsButton>
         </div>
       </div>
 
@@ -1123,16 +1120,14 @@ function TrackerPanelCardOrderSetting() {
         <HelpTooltip
           text={localizeUi("ui.panels.trackerpanelcardordersetting.controlsTheTopToBottomOrderOfTrackerCards")}
         />
-        <button
-          type="button"
+        <IconButton
           onClick={() => setTrackerPanelSectionOrder([...TRACKER_DATA_PANEL_SECTIONS])}
           disabled={isDefaultOrder}
-          title={localizeUi("settings.actions.resetTrackerOrder")}
-          aria-label={localizeUi("settings.actions.resetTrackerOrder")}
-          className={SETTINGS_ICON_BUTTON_CLASS}
+          label={localizeUi("settings.actions.resetTrackerOrder")}
+          size="icon"
         >
           <RotateCcw size="0.75rem" />
-        </button>
+        </IconButton>
       </div>
       {orderOpen && (
         <div id={orderId} className="grid gap-0.5">
@@ -1150,37 +1145,29 @@ function TrackerPanelCardOrderSetting() {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => moveCard(section, -1)}
                     disabled={index === 0 || (section === "custom" && orderedSections[index - 1] === "inventory")}
-                    title={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
+                    label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
                       value1: localizeUi(option.label),
                     })}
-                    aria-label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
-                      value1: localizeUi(option.label),
-                    })}
-                    className={SETTINGS_ICON_BUTTON_CLASS}
+                    size="icon"
                   >
                     <ArrowUp size="0.75rem" />
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     onClick={() => moveCard(section, 1)}
                     disabled={
                       index === orderedSections.length - 1 ||
                       (section === "inventory" && orderedSections[index + 1] === "custom")
                     }
-                    title={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
+                    label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
                       value1: localizeUi(option.label),
                     })}
-                    aria-label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
-                      value1: localizeUi(option.label),
-                    })}
-                    className={SETTINGS_ICON_BUTTON_CLASS}
+                    size="icon"
                   >
                     <ArrowDown size="0.75rem" />
-                  </button>
+                  </IconButton>
                 </div>
               </div>
             );
@@ -1308,15 +1295,14 @@ function TrackerPanelAppearanceDrawer() {
             {TRACKER_PANEL_SIZE_PROFILE_OPTIONS.map((opt) => {
               const selected = trackerPanelSizeProfile === opt.id;
               return (
-                <button
+                <SettingsButton
                   key={opt.id}
-                  type="button"
                   onClick={() => setTrackerPanelSizeProfile(opt.id)}
                   aria-pressed={selected}
                   title={localizeUi("ui.panels.appearancesettings.value1Px", {
                     value1: getTrackerPanelWidthForProfile(opt.id),
                   })}
-                  className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                  className="flex-auto"
                 >
                   <span className="inline-flex items-center gap-1">
                     <span className="inline-flex">
@@ -1324,7 +1310,7 @@ function TrackerPanelAppearanceDrawer() {
                     </span>
                     {opt.label}
                   </span>
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -1343,18 +1329,16 @@ function TrackerPanelAppearanceDrawer() {
               const selected = trackerPanelThoughtBubbleDisplay === opt.id;
               const Icon = opt.id === "inline" ? Dock : MessageCircle;
               return (
-                <button
+                <SettingsButton
                   key={opt.id}
-                  type="button"
                   onClick={() => setTrackerPanelThoughtBubbleDisplay(opt.id)}
                   aria-pressed={selected}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Icon size="0.75rem" />
                     {opt.label}
                   </span>
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -1378,19 +1362,17 @@ function TrackerPanelAppearanceDrawer() {
                   : "ui.panels.trackerpanelappearancedrawer.gaugesDescription",
               );
               return (
-                <button
+                <SettingsButton
                   key={option}
-                  type="button"
                   onClick={() => setTrackerStatDisplayMode(option)}
                   aria-pressed={selected}
                   title={description}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Icon size="0.75rem" />
                     {label}
                   </span>
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -1433,16 +1415,14 @@ function TrackerPanelAppearanceDrawer() {
                 },
               ] as const
             ).map((option) => (
-              <button
+              <SettingsButton
                 key={option.unit}
-                type="button"
                 aria-pressed={trackerTemperatureUnit === option.unit}
                 title={option.title}
                 onClick={() => setTrackerTemperatureUnit(option.unit)}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {option.label}
-              </button>
+              </SettingsButton>
             ))}
           </div>
         </div>
@@ -1663,18 +1643,18 @@ export function SettingsPanel() {
             className="h-10 w-full rounded-lg pl-9 pr-9 text-xs"
           />
           {settingsSearch && (
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setSettingsSearch("");
                 searchInputRef.current?.focus();
                 setSearchOpen(false);
               }}
               aria-label={localize("Clear settings search")}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1 top-1/2 -translate-y-1/2")}
+              size="icon"
+              className="absolute right-1 top-1/2 -translate-y-1/2"
             >
               <X size="0.75rem" />
-            </button>
+            </Button>
           )}
         </label>
       </div>
@@ -1760,8 +1740,7 @@ export function SettingsPanel() {
         <>
           <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
             {focusedSection && (
-              <button
-                type="button"
+              <Button
                 aria-label={t(
                   backToResults
                     ? "settings.navigation.backToResults"
@@ -1781,10 +1760,11 @@ export function SettingsPanel() {
                     target?.focus();
                   });
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "min-h-9 min-w-9")}
+                size="icon"
+                className="min-h-9 min-w-9"
               >
                 <ChevronLeft size="0.875rem" />
-              </button>
+              </Button>
             )}
             <div className="min-w-0 flex-1">
               <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">{t(activeTab.labelKey)}</span>
@@ -1983,17 +1963,17 @@ function CustomQuickReplyIconButton({
 
   return (
     <>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
         onClick={() => setOpen((current) => !current)}
-        className={cn(SETTINGS_ICON_BUTTON_CLASS, "text-xs")}
+        size="icon"
+        className="text-xs"
         title={localize("Choose quick reply icon")}
         aria-label={localize("Choose quick reply icon")}
         aria-expanded={open}
       >
         {icon?.trim() || "✨"}
-      </button>
+      </Button>
       <EmojiPicker
         open={open}
         onClose={() => setOpen(false)}
@@ -2020,15 +2000,10 @@ function CustomQuickRepliesManager() {
         <span className="min-w-0 truncate text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
           {localize("Custom quick replies")}
         </span>
-        <button
-          type="button"
-          onClick={() => addCustomQuickReply("", "")}
-          className={SETTINGS_BUTTON_CLASS}
-          title={localize("Add a custom quick reply")}
-        >
+        <SettingsButton onClick={() => addCustomQuickReply("", "")} title={localize("Add a custom quick reply")}>
           <Plus size="0.75rem" aria-hidden="true" />
           {localize("Add")}
-        </button>
+        </SettingsButton>
       </div>
       {customQuickReplies.length > 0 && (
         <div className="grid min-w-0 max-w-full gap-1.5">
@@ -2048,15 +2023,14 @@ function CustomQuickRepliesManager() {
                   placeholder={localize("Button label")}
                   className="min-w-0 flex-1 rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
                 />
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => removeCustomQuickReply(entry.id)}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  title={localize("Remove quick reply")}
-                  aria-label={localize("Remove quick reply")}
+                  variant="danger"
+                  size="icon"
+                  label={localize("Remove quick reply")}
                 >
                   <Trash2 size="0.75rem" aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
               <textarea
                 value={entry.content}
@@ -2172,11 +2146,10 @@ function DocsLanguageSetting() {
         </p>
       ) : null}
       {pendingSwitch ? (
-        <button
-          type="button"
+        <SettingsPrimaryButton
           onClick={() => void handleSwitch()}
           disabled={setDocsLanguage.isPending}
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          className="w-full"
         >
           {setDocsLanguage.isPending ? (
             <>
@@ -2198,7 +2171,7 @@ function DocsLanguageSetting() {
                   })}
             </>
           )}
-        </button>
+        </SettingsPrimaryButton>
       ) : null}
       {!integrityOk ? (
         <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/60 p-2 ring-1 ring-[var(--border)]">
@@ -2208,11 +2181,10 @@ function DocsLanguageSetting() {
               {localizeUi("settings.application.docsLanguage.fixNeeded")}
             </span>
           </div>
-          <button
-            type="button"
+          <SettingsPrimaryButton
             onClick={() => void handleFix()}
             disabled={fixDocsLanguage.isPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className="w-full"
           >
             {fixDocsLanguage.isPending ? (
               <>
@@ -2225,7 +2197,7 @@ function DocsLanguageSetting() {
                 {localizeUi("settings.application.docsLanguage.fix")}
               </>
             )}
-          </button>
+          </SettingsPrimaryButton>
         </div>
       ) : null}
     </div>
@@ -2240,14 +2212,10 @@ function SearchAndMariSettingsTopic() {
       title={localize(SETTINGS_SECTION_BY_ID.get("omnibar")!.label)}
       anchorId={getSettingsSectionAnchorId("omnibar")}
     >
-      <button
-        type="button"
-        onClick={() => useUIStore.getState().openOmnibarSettings(null, true)}
-        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-      >
+      <SettingsPrimaryButton onClick={() => useUIStore.getState().openOmnibarSettings(null, true)} className="w-full">
         {t("settings.navigation.openSearchAndMari")}
         <ChevronRight size="0.875rem" />
-      </button>
+      </SettingsPrimaryButton>
     </SettingsSection>
   );
 }
@@ -2494,30 +2462,15 @@ function GeneralSettings() {
               <HelpTooltip text={localizeUi("settings.controls.sendOnEnter.help")} />
             </div>
             <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setEnterToSendRP(!enterToSendRP)}
-                aria-pressed={enterToSendRP}
-                className={SETTINGS_BUTTON_CLASS}
-              >
+              <SettingsButton onClick={() => setEnterToSendRP(!enterToSendRP)} aria-pressed={enterToSendRP}>
                 {localizeUi("settings.modes.roleplay")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEnterToSendConvo(!enterToSendConvo)}
-                aria-pressed={enterToSendConvo}
-                className={SETTINGS_BUTTON_CLASS}
-              >
+              </SettingsButton>
+              <SettingsButton onClick={() => setEnterToSendConvo(!enterToSendConvo)} aria-pressed={enterToSendConvo}>
                 {localizeUi("settings.modes.conversations")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEnterToSendGame(!enterToSendGame)}
-                aria-pressed={enterToSendGame}
-                className={SETTINGS_BUTTON_CLASS}
-              >
+              </SettingsButton>
+              <SettingsButton onClick={() => setEnterToSendGame(!enterToSendGame)} aria-pressed={enterToSendGame}>
                 {localizeUi("settings.modes.game")}
-              </button>
+              </SettingsButton>
             </div>
           </div>
 
@@ -2592,33 +2545,27 @@ function GeneralSettings() {
               help={localizeUi("settings.controls.contextMenus.help")}
             />
             <div className="flex flex-wrap items-center gap-1 px-1">
-              <button
-                type="button"
+              <SettingsButton
                 disabled={!contextMenusEnabled}
                 onClick={() => setContextMenuSurfaceEnabled("library", !contextMenuSurfaces.library)}
                 aria-pressed={contextMenusEnabled && contextMenuSurfaces.library}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {localizeUi("settings.controls.contextMenus.surface.library")}
-              </button>
-              <button
-                type="button"
+              </SettingsButton>
+              <SettingsButton
                 disabled={!contextMenusEnabled}
                 onClick={() => setContextMenuSurfaceEnabled("chat", !contextMenuSurfaces.chat)}
                 aria-pressed={contextMenusEnabled && contextMenuSurfaces.chat}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {localizeUi("settings.controls.contextMenus.surface.chat")}
-              </button>
-              <button
-                type="button"
+              </SettingsButton>
+              <SettingsButton
                 disabled={!contextMenusEnabled}
                 onClick={() => setContextMenuSurfaceEnabled("chatBackground", !contextMenuSurfaces.chatBackground)}
                 aria-pressed={contextMenusEnabled && contextMenuSurfaces.chatBackground}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {localizeUi("settings.controls.contextMenus.surface.chatBackground")}
-              </button>
+              </SettingsButton>
             </div>
           </div>
         </div>
@@ -2744,10 +2691,10 @@ function ImageGenerationSettings() {
     >
       <div className="flex flex-col gap-2.5">
         {!isLoading && !illustratorInstalled && (
-          <button type="button" onClick={openDownloadAgents} className={SETTINGS_BUTTON_CLASS}>
+          <SettingsButton onClick={openDownloadAgents}>
             <Download size="0.75rem" />
             {localizeUi("ui.panels.generationssettings.downloadIllustratorAgent")}
-          </button>
+          </SettingsButton>
         )}
         <ToggleSetting
           label={localizeUi("settings.controls.autoSaveGeneratedImagesToGalleries.label")}
@@ -3191,28 +3138,26 @@ function GameAssetsSettings() {
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2">
-          <button
-            type="button"
+          <SettingsPrimaryButton
             onClick={openGameAssetsBrowser}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className="w-full"
             title={localizeUi("settings.actions.openAssetBrowser")}
           >
             <Image size="0.8125rem" />
             {localizeUi("ui.panels.gameassetssettings.assetBrowser")}
-          </button>
-          <button
-            type="button"
+          </SettingsPrimaryButton>
+          <SettingsButton
             onClick={() => {
               rescanGameAssets
                 .mutateAsync()
                 .then(() => toast.success(localizeUi("ui.panels.gameassetssettings.gameAssetsRescanned")))
                 .catch(() => toast.error(localizeUi("ui.panels.gameassetssettings.failedToRescanGameAssets")));
             }}
-            className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+            className="w-full"
           >
             <RefreshCw size="0.75rem" />
             {localizeUi("ui.panels.gameassetssettings.rescan")}
-          </button>
+          </SettingsButton>
         </div>
 
         <SettingsSwitch
@@ -3233,15 +3178,10 @@ function GameAssetsSettings() {
 
         <div className="flex flex-wrap items-center gap-2">
           {GAME_ASSET_CATEGORIES.map((folder) => (
-            <button
-              key={folder.id}
-              type="button"
-              onClick={() => handleOpenGameAssetFolder(folder.id)}
-              className={cn(SETTINGS_BUTTON_CLASS, "capitalize")}
-            >
+            <SettingsButton key={folder.id} onClick={() => handleOpenGameAssetFolder(folder.id)} className="capitalize">
               <FolderOpen size="0.75rem" />
               {folder.id}
-            </button>
+            </SettingsButton>
           ))}
         </div>
 
@@ -3291,19 +3231,14 @@ function GameAssetsSettings() {
             className="hidden"
             onChange={(e) => setAssetFiles(Array.from(e.target.files ?? []))}
           />
-          <button type="button" onClick={() => assetFileRef.current?.click()} className={SETTINGS_BUTTON_CLASS}>
+          <SettingsButton onClick={() => assetFileRef.current?.click()}>
             <Upload size="0.75rem" />
             {localizeUi("ui.panels.gameassetssettings.chooseFiles")}
-          </button>
-          <button
-            type="button"
-            onClick={handleGameAssetUpload}
-            disabled={assetUploading || assetFiles.length === 0}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          </SettingsButton>
+          <SettingsButton onClick={handleGameAssetUpload} disabled={assetUploading || assetFiles.length === 0}>
             {assetUploading ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
             {localizeUi("ui.panels.gameassetssettings.uploadToServer")}
-          </button>
+          </SettingsButton>
           {assetFiles.length > 0 && (
             <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {assetFiles.length === 1
@@ -3756,16 +3691,14 @@ function AppearanceSettings() {
       >
         <div className="flex flex-col gap-3">
           <div className="flex justify-start">
-            <button
-              type="button"
+            <SettingsButton
               onClick={handleResetAppearance}
               disabled={setActiveSyncedTheme.isPending}
-              className={SETTINGS_BUTTON_CLASS}
               title={localizeUi("settings.actions.resetAppearance")}
             >
               {setActiveSyncedTheme.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
               {localizeUi("ui.panels.appearancesettings.resetAppearance")}
-            </button>
+            </SettingsButton>
           </div>
           {/* Visual Style */}
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
@@ -3789,16 +3722,14 @@ function AppearanceSettings() {
               <output className="shrink-0 text-xs tabular-nums">
                 {localizeUi("ui.panels.appearancesettings.value1Px", { value1: sharedSidebarWidth })}
               </output>
-              <button
-                type="button"
-                className={SETTINGS_BUTTON_CLASS}
+              <SettingsButton
                 onClick={() => {
                   setSidebarWidth(320);
                   setRightPanelWidth(320);
                 }}
               >
                 {localizeUi("settings.appearance.resetSidebarWidth")}
-              </button>
+              </SettingsButton>
             </span>
           </div>
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-side")}>
@@ -3812,18 +3743,16 @@ function AppearanceSettings() {
               className="grid grid-cols-2 gap-1"
             >
               {SIDEBAR_SIDES.map((side) => (
-                <button
+                <SettingsButton
                   key={side}
-                  type="button"
                   onClick={() => setSidebarSide(side)}
                   // An unknown synced value shows as Right, which is how the shell treats it.
                   aria-pressed={normalizeSidebarSide(sidebarSide) === side}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   {localizeUi(
                     side === "left" ? "settings.appearance.sidebarSideLeft" : "settings.appearance.sidebarSideRight",
                   )}
-                </button>
+                </SettingsButton>
               ))}
             </div>
           </div>
@@ -3868,18 +3797,18 @@ function AppearanceSettings() {
                   },
                 ] as const
               ).map((opt) => (
-                <button
+                <Button
                   key={opt.id}
-                  type="button"
                   aria-pressed={visualTheme === opt.id}
                   onClick={() => setVisualTheme(opt.id)}
-                  className={SETTINGS_CHOICE_CARD_CLASS}
+                  variant="card"
+                  className="text-xs"
                 >
                   <span className="font-semibold">{opt.label}</span>
                   <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">
                     {localizeUi(opt.descriptionKey)}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -4008,15 +3937,15 @@ function AppearanceSettings() {
                 const selected = chatWidgetPreset === preset.id;
                 const descriptionId = `chat-widget-preset-${preset.id}-description`;
                 return (
-                  <button
+                  <Button
                     key={preset.id}
-                    type="button"
                     data-chat-widget-preset-option={preset.id}
                     aria-label={localizeUi(preset.labelKey)}
                     aria-describedby={descriptionId}
                     aria-pressed={selected}
                     onClick={() => setChatWidgetPreset(preset.id)}
-                    className={SETTINGS_CHOICE_CARD_CLASS}
+                    variant="card"
+                    className="text-xs"
                   >
                     <span className="font-semibold">{localizeUi(preset.labelKey)}</span>
                     <ChatWidgetStylePreview
@@ -4039,7 +3968,7 @@ function AppearanceSettings() {
                     >
                       {localizeUi(preset.descriptionKey)}
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -4116,15 +4045,13 @@ function AppearanceSettings() {
                   placeholder={localizeUi("settings.controls.chatWidgetButtonSize.default")}
                   className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]"
                 />
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => setChatWidgetButtonSize(null)}
-                  aria-label={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
-                  title={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
+                  label={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
+                  size="icon"
                 >
                   <RotateCcw size="0.75rem" />
-                </button>
+                </IconButton>
               </div>
             </div>
             <div className="mt-4 flex flex-col gap-4">
@@ -4222,14 +4149,10 @@ function AppearanceSettings() {
               label={localizeUi("ui.panels.appearancesettings.font")}
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />
-            <button
-              type="button"
-              onClick={handleOpenFontsFolder}
-              className={cn(SETTINGS_BUTTON_CLASS, "mt-1 self-start")}
-            >
+            <SettingsButton onClick={handleOpenFontsFolder} className="mt-1 self-start">
               <FolderOpen size="0.75rem" />
               {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
-            </button>
+            </SettingsButton>
           </div>
 
           <div id={getSettingsControlAnchorId("google-fonts")} className="flex scroll-mt-3 flex-col gap-1.5">
@@ -4252,17 +4175,15 @@ function AppearanceSettings() {
                 placeholder={localizeUi("settings.placeholders.fontFamily")}
                 className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
               />
-              <button
-                type="button"
+              <SettingsButton
                 onClick={() => googleFontMutation.mutate(googleFontName.trim())}
                 disabled={!googleFontName.trim() || googleFontMutation.isPending}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
                 {googleFontMutation.isPending
                   ? localizeUi("ui.panels.appearancesettings.downloading")
                   : localizeUi("ui.panels.appearancesettings.add")}
-              </button>
+              </SettingsButton>
             </div>
             <a
               href="https://fonts.google.com"
@@ -4404,16 +4325,15 @@ function AppearanceSettings() {
                 }
               />
             </label>
-            <button
-              type="button"
+            <SettingsButton
               onClick={() => {
                 setTextStrokeWidth(0.5);
                 setTextStrokeColor("#000000");
               }}
-              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+              className="self-start"
             >
               {localizeUi("ui.panels.appearancesettings.resetToDefault")}
-            </button>
+            </SettingsButton>
           </div>
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("bold-dialogue")}
@@ -4448,16 +4368,16 @@ function AppearanceSettings() {
               {QUOTE_FORMAT_OPTIONS.map((option) => {
                 const active = quoteFormat === option.id;
                 return (
-                  <button
+                  <Button
                     key={option.id}
-                    type="button"
                     aria-pressed={active}
                     onClick={() => setQuoteFormat(option.id)}
-                    className={SETTINGS_CHOICE_CARD_CLASS}
+                    variant="card"
+                    className="text-xs"
                   >
                     <span className="font-semibold">{localize(option.label)}</span>
                     <span className="text-[0.625rem] opacity-80">{option.sample}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -4570,16 +4490,16 @@ function AppearanceSettings() {
                   { id: "bubble" as ConversationMessageStyle, label: "Bubbles", desc: "Messenger-style bubbles" },
                 ] as const
               ).map((opt) => (
-                <button
+                <Button
                   key={opt.id}
-                  type="button"
                   onClick={() => setConversationMessageStyle(opt.id)}
-                  className={SETTINGS_CHOICE_CARD_CLASS}
+                  variant="card"
+                  className="text-xs"
                   aria-pressed={conversationMessageStyle === opt.id}
                 >
                   <span className="font-semibold">{opt.label}</span>
                   <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
-                </button>
+                </Button>
               ))}
             </div>
             <div className="rounded-lg border border-[var(--border)]/60 bg-[var(--background)]/35 p-2.5 text-[0.6875rem]">
@@ -4713,11 +4633,9 @@ function AppearanceSettings() {
                   },
                 ] as const
               ).map((option) => (
-                <button
+                <SettingsButton
                   key={option.id}
-                  type="button"
                   onClick={() => setConversationAvatarShape(option.id)}
-                  className={SETTINGS_BUTTON_CLASS}
                   aria-pressed={conversationAvatarShape === option.id}
                 >
                   <span
@@ -4725,7 +4643,7 @@ function AppearanceSettings() {
                     data-avatar-shape-preview={option.id}
                   />
                   {option.label}
-                </button>
+                </SettingsButton>
               ))}
             </div>
           </div>
@@ -4762,22 +4680,18 @@ function AppearanceSettings() {
               </div>
               {/* Scheme tabs */}
               <div className="flex gap-1">
-                <button
-                  type="button"
+                <SettingsButton
                   onClick={() => setActiveGradientScheme("dark")}
                   aria-pressed={activeGradientScheme === "dark"}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   {localizeUi("ui.panels.appearancesettings.dark")}
-                </button>
-                <button
-                  type="button"
+                </SettingsButton>
+                <SettingsButton
                   onClick={() => setActiveGradientScheme("light")}
                   aria-pressed={activeGradientScheme === "light"}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   {localizeUi("ui.panels.appearancesettings.light")}
-                </button>
+                </SettingsButton>
               </div>
             </div>
             {/* Preview */}
@@ -4797,8 +4711,7 @@ function AppearanceSettings() {
                 label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 2 })}
               />
             </div>
-            <button
-              type="button"
+            <SettingsButton
               onClick={() => {
                 const defaults =
                   activeGradientScheme === "dark"
@@ -4807,14 +4720,14 @@ function AppearanceSettings() {
                 commitConvoGradientField(activeGradientScheme, "from", defaults.from);
                 commitConvoGradientField(activeGradientScheme, "to", defaults.to);
               }}
-              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+              className="self-start"
             >
               {localizeUi("ui.panels.imagestyleprofileseditor.reset")}{" "}
               {activeGradientScheme === "dark"
                 ? localizeUi("ui.panels.appearancesettings.dark")
                 : localizeUi("ui.panels.appearancesettings.light")}{" "}
               {localizeUi("ui.panels.appearancesettings.toDefault")}
-            </button>
+            </SettingsButton>
           </SearchableSettingTarget>
         </div>
       </SettingsSection>
@@ -4840,15 +4753,13 @@ function AppearanceSettings() {
                   position ===
                   (ROLEPLAY_CHAT_POSITIONS.includes(roleplayChatPosition) ? roleplayChatPosition : "center");
                 return (
-                  <button
+                  <SettingsButton
                     key={position}
-                    type="button"
                     onClick={() => setRoleplayChatPosition(position)}
                     aria-pressed={selected}
-                    className={SETTINGS_BUTTON_CLASS}
                   >
                     {localizeUi(`settings.controls.roleplayChatPosition.${position}`)}
-                  </button>
+                  </SettingsButton>
                 );
               })}
             </div>
@@ -4981,14 +4892,13 @@ function AppearanceSettings() {
               readoutClassName="w-8"
               readout={`${chatFontOpacity}%`}
             />
-            <button
-              type="button"
+            <SettingsButton
               onClick={() => setChatFontOpacity(90)}
               disabled={chatFontOpacity === 90}
-              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+              className="self-start"
             >
               {localizeUi("ui.panels.appearancesettings.resetOpacityToDefault")}
-            </button>
+            </SettingsButton>
             <span className="text-xs text-[var(--muted-foreground)]">
               {localizeUi("settings.controls.roleplayMessageOpacity.help")}
             </span>
@@ -5059,12 +4969,12 @@ function AppearanceSettings() {
               className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
             >
               {ROLEPLAY_AVATAR_STYLE_OPTIONS.map((opt) => (
-                <button
+                <Button
                   key={opt.id}
-                  type="button"
                   aria-pressed={roleplayAvatarStyle === opt.id}
                   onClick={() => setRoleplayAvatarStyle(opt.id)}
-                  className={SETTINGS_CHOICE_CARD_CLASS}
+                  variant="card"
+                  className="text-xs"
                 >
                   <div className="w-full overflow-hidden rounded-md bg-[var(--secondary)]/80 ring-1 ring-[var(--border)]/70">
                     {opt.id === "none" ? (
@@ -5108,7 +5018,7 @@ function AppearanceSettings() {
                     )}
                   </div>
                   <span className="font-semibold">{opt.label}</span>
-                </button>
+                </Button>
               ))}
             </div>
             <div className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/45 p-3">
@@ -5280,15 +5190,15 @@ function AppearanceSettings() {
               className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
             >
               {GAME_DIALOGUE_DISPLAY_OPTIONS.map((opt) => (
-                <button
+                <Button
                   key={opt.id}
-                  type="button"
                   aria-pressed={gameDialogueDisplayMode === opt.id}
                   onClick={() => setGameDialogueDisplayMode(opt.id)}
-                  className={SETTINGS_CHOICE_CARD_CLASS}
+                  variant="card"
+                  className="text-xs"
                 >
                   <span className="font-semibold">{opt.label}</span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -5599,15 +5509,13 @@ function ThemesSettings() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <IconButton
               onClick={() => setEditorOpen(false)}
-              aria-label={localizeUi("settings.actions.closeThemeEditor")}
-              title={localizeUi("settings.actions.closeThemeEditor")}
-              className={SETTINGS_ICON_BUTTON_CLASS}
+              label={localizeUi("settings.actions.closeThemeEditor")}
+              size="icon"
             >
               <X size="0.75rem" />
-            </button>
+            </IconButton>
             <span className="text-xs font-semibold">
               {editingId
                 ? localizeUi("ui.panels.themessettings.editTheme")
@@ -5615,11 +5523,9 @@ function ThemesSettings() {
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <SettingsButton
               onClick={() => setLivePreview(!livePreview)}
               aria-pressed={livePreview}
-              className={SETTINGS_BUTTON_CLASS}
               title={
                 livePreview
                   ? localizeUi("ui.panels.themessettings.disableLivePreview")
@@ -5628,18 +5534,13 @@ function ThemesSettings() {
             >
               {livePreview ? <Eye size="0.75rem" /> : <EyeOff size="0.75rem" />}
               {localizeUi("settings.notifications.customSound.actions.preview")}
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSavingTheme}
-              className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
-            >
+            </SettingsButton>
+            <SettingsButton onClick={handleSave} disabled={isSavingTheme} variant="primary">
               {isSavingTheme ? <Spinner size="sm" /> : <Save size="0.75rem" />}
               {isSavingTheme
                 ? localizeUi("ui.noodle.stageprofileform.saving")
                 : localizeUi("ui.noodle.noodlehome.save")}
-            </button>
+            </SettingsButton>
           </div>
         </div>
 
@@ -5725,12 +5626,11 @@ function ThemesSettings() {
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
+          <SettingsButton onClick={openNewTheme} className="flex-1">
             <Plus size="0.75rem" />
             {localizeUi("ui.panels.themessettings.createTheme")}
-          </button>
-          <button
-            type="button"
+          </SettingsButton>
+          <SettingsButton
             onClick={() => {
               pickFiles({
                 accept: ".css,.json",
@@ -5740,11 +5640,11 @@ function ThemesSettings() {
                 },
               });
             }}
-            className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}
+            className="flex-1"
           >
             <Download size="0.75rem" />
             {localizeUi("ui.panels.themessettings.importFile")}
-          </button>
+          </SettingsButton>
         </div>
 
         {/* Active theme: None option */}
@@ -5802,17 +5702,14 @@ function ThemesSettings() {
                   <Check size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
                 )}
               </button>
-              <button
-                type="button"
+              <IconButton
                 onClick={() => openEditTheme(t)}
-                className={SETTINGS_ICON_BUTTON_CLASS}
-                title={localizeUi("settings.actions.editThemeCss")}
-                aria-label={localizeUi("settings.actions.editThemeCss")}
+                size="icon"
+                label={localizeUi("settings.actions.editThemeCss")}
               >
                 <Code size="0.75rem" />
-              </button>
-              <button
-                type="button"
+              </IconButton>
+              <IconButton
                 onClick={() => {
                   downloadJsonFile(
                     {
@@ -5833,14 +5730,12 @@ function ThemesSettings() {
                     `${sanitizeExportFilenamePart(t.name, "theme")}.json`,
                   );
                 }}
-                className={SETTINGS_ICON_BUTTON_CLASS}
-                title={localizeUi("settings.actions.exportTheme")}
-                aria-label={localizeUi("settings.actions.exportTheme")}
+                size="icon"
+                label={localizeUi("settings.actions.exportTheme")}
               >
                 <Upload size="0.75rem" />
-              </button>
-              <button
-                type="button"
+              </IconButton>
+              <IconButton
                 onClick={() => {
                   void (async () => {
                     const confirmed = await showConfirmDialog({
@@ -5862,12 +5757,12 @@ function ThemesSettings() {
                     }
                   })();
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                title={localizeUi("settings.actions.removeTheme")}
-                aria-label={localizeUi("settings.actions.removeTheme")}
+                variant="danger"
+                size="icon"
+                label={localizeUi("settings.actions.removeTheme")}
               >
                 <Trash2 size="0.75rem" />
-              </button>
+              </IconButton>
             </div>
           ))}
 
@@ -6606,11 +6501,10 @@ function ProfileImportSettings() {
         help={localizeUi("ui.panels.importsettings.keepCurrentVersionsHelp")}
         disabled={profileImportBusy}
       />
-      <button
-        type="button"
+      <SettingsPrimaryButton
         onClick={() => profileImportInputRef.current?.click()}
         disabled={profileImportBusy}
-        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+        className="w-full"
       >
         {profileImportBusy && !profileUndoRunning ? <Spinner size="sm" /> : <Download size="0.8125rem" />}
         {profileImportBusy && !profileUndoRunning
@@ -6618,7 +6512,7 @@ function ProfileImportSettings() {
             ? localizeUi("ui.panels.importsettings.scanningProfile")
             : localizeUi("ui.panels.importsettings.importingProfile")
           : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
-      </button>
+      </SettingsPrimaryButton>
       <input
         ref={profileImportInputRef}
         type="file"
@@ -6632,27 +6526,26 @@ function ProfileImportSettings() {
       {safetyCopySavedAt && (
         <div className="flex flex-col gap-1">
           {undoSavedAt && (
-            <button
-              type="button"
+            <SettingsButton
               onClick={() => void handleUndoProfileImport()}
               disabled={profileImportBusy}
-              className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+              className="w-full"
             >
               {profileUndoRunning ? <Spinner size="sm" /> : <RotateCcw size="0.8125rem" />}
               {profileUndoRunning
                 ? localizeUi("ui.panels.importsettings.undoingLastImport")
                 : localizeUi("ui.panels.importsettings.undoLastImport")}
-            </button>
+            </SettingsButton>
           )}
-          <button
-            type="button"
+          <SettingsButton
             onClick={() => void handleDeleteSafetyCopy()}
             disabled={profileImportBusy}
-            className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
+            variant="danger"
+            className="w-full"
           >
             <Trash2 size="0.8125rem" />
             {localizeUi("ui.panels.importsettings.deleteSafetyCopy")}
-          </button>
+          </SettingsButton>
           <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
               savedAt: new Date(safetyCopySavedAt).toLocaleString(),
@@ -6761,21 +6654,17 @@ function ImportSettings() {
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
         <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={() => openModal("st-bulk-import")}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
+          <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
             <Download size="0.8125rem" />
             {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
-          </button>
+          </SettingsPrimaryButton>
 
           <div className="flex flex-col gap-2">
             {/* Character, preset and lorebook open the same windows as their own Import buttons, with the same
                 choices, report and list refresh. The chat file imports here and opens. */}
-            <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => openModal("import-character")}>
+            <SettingsButton onClick={() => openModal("import-character")}>
               {localizeUi("settings.transfer.importCharacter")}
-            </button>
+            </SettingsButton>
             <ImportButton
               label={localizeUi("settings.transfer.importChat")}
               accept=".jsonl"
@@ -6792,12 +6681,12 @@ function ImportSettings() {
                 if (data.chatId) setActiveChatId(data.chatId);
               }}
             />
-            <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => openModal("import-preset")}>
+            <SettingsButton onClick={() => openModal("import-preset")}>
               {localizeUi("settings.transfer.importPreset")}
-            </button>
-            <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => openModal("import-lorebook")}>
+            </SettingsButton>
+            <SettingsButton onClick={() => openModal("import-lorebook")}>
               {localizeUi("settings.transfer.importLorebook")}
-            </button>
+            </SettingsButton>
           </div>
         </div>
       </SettingsSection>
@@ -6877,15 +6766,10 @@ function ManualUpdateCommand({ command }: { command: string }) {
         <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.manualupdatecommand.manualUpdate")}
         </span>
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className={SETTINGS_BUTTON_CLASS}
-          aria-label={localizeUi("settings.actions.copyUpdateCommand")}
-        >
+        <SettingsButton onClick={() => void handleCopy()} aria-label={localizeUi("settings.actions.copyUpdateCommand")}>
           {copied ? <Check size="0.75rem" /> : <Copy size="0.75rem" />}
           {copied ? localizeUi("ui.panels.manualupdatecommand.copied") : localizeUi("lorebook.editor.batch.copy")}
-        </button>
+        </SettingsButton>
       </div>
       <code className="block max-w-full overflow-x-auto whitespace-pre rounded bg-[var(--background)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)]">
         {command}
@@ -7056,12 +6940,7 @@ function BackupRestoreSettings() {
         {...getSettingsSectionAnchorProps("backup-export")}
       >
         <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={handleCreateBackup}
-            disabled={creatingBackup}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
+          <SettingsPrimaryButton onClick={handleCreateBackup} disabled={creatingBackup} className="w-full">
             {creatingBackup ? (
               <>
                 <Spinner size="sm" />
@@ -7073,12 +6952,11 @@ function BackupRestoreSettings() {
                 {localizeUi("ui.panels.advancedsettings.downloadBackup")}
               </>
             )}
-          </button>
-          <button
-            type="button"
+          </SettingsPrimaryButton>
+          <SettingsPrimaryButton
             onClick={() => setExportProfileDialogOpen(true)}
             disabled={exportingProfile}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className="w-full"
           >
             {exportingProfile ? (
               <>
@@ -7091,7 +6969,7 @@ function BackupRestoreSettings() {
                 {localizeUi("settings.transfer.exportProfile.title")}
               </>
             )}
-          </button>
+          </SettingsPrimaryButton>
           <ProfileImportSettings />
           {automaticBackupQuery.data && (
             <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5">
@@ -7104,16 +6982,14 @@ function BackupRestoreSettings() {
               />
               <div className="mt-2 grid grid-cols-3 gap-1">
                 {(["daily", "weekly", "monthly"] as const).map((frequency) => (
-                  <button
+                  <SettingsButton
                     key={frequency}
-                    type="button"
                     onClick={() => updateAutomaticBackup({ frequency })}
                     disabled={automaticBackupMutation.isPending}
                     aria-pressed={automaticBackupQuery.data.frequency === frequency}
-                    className={SETTINGS_BUTTON_CLASS}
                   >
                     {localizeUi(`ui.panels.advancedsettings.automaticBackupFrequency.${frequency}`)}
-                  </button>
+                  </SettingsButton>
                 ))}
               </div>
               <div
@@ -7178,8 +7054,7 @@ function BackupRestoreSettings() {
                       {new Date(b.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <button
-                    type="button"
+                  <IconButton
                     disabled={deleteBackupMutation.isPending}
                     onClick={async () => {
                       if (
@@ -7193,12 +7068,13 @@ function BackupRestoreSettings() {
                         deleteBackupMutation.mutate(b.name);
                       }
                     }}
-                    aria-label={localizeUi("settings.actions.deleteBackup")}
-                    title={localizeUi("settings.actions.deleteBackup")}
-                    className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger ml-2")}
+                    label={localizeUi("settings.actions.deleteBackup")}
+                    variant="danger"
+                    size="icon"
+                    className="ml-2"
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
             </div>
@@ -7261,17 +7137,16 @@ function StorageOptimizationSettings() {
       >
         <SearchableSettingTarget controlId="avatar-storage-optimization" className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <SettingsPrimaryButton
               onClick={() => scanAvatarStorage.mutate()}
               disabled={scanAvatarStorage.isPending || cleanAvatarStorage.isPending}
-              className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+              className="min-w-0 flex-1"
             >
               {scanAvatarStorage.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
               {scanAvatarStorage.isPending
                 ? localizeUi("settings.storageOptimization.scanning")
                 : localizeUi("settings.storageOptimization.action.check")}
-            </button>
+            </SettingsPrimaryButton>
             <HelpTooltip text={localizeUi("settings.storageOptimization.description")} />
           </div>
           {avatarStorageSummary && (
@@ -7768,15 +7643,14 @@ function AdvancedSettings() {
               placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
               className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
             />
-            <button
-              type="button"
+            <SettingsPrimaryButton
               onClick={() => saveAdminSecret.mutate(adminSecret)}
               disabled={saveAdminSecret.isPending}
-              className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
+              className="w-full whitespace-nowrap"
             >
               <Save size="0.8125rem" />
               {localizeUi("ui.noodle.noodlehome.save")}
-            </button>
+            </SettingsPrimaryButton>
             {saveAdminSecret.isError && (
               <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
                 {saveAdminSecret.error instanceof ApiError
@@ -7806,11 +7680,10 @@ function AdvancedSettings() {
                 className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
               />
             </div>
-            <button
-              type="button"
+            <SettingsPrimaryButton
               onClick={() => updateCheck.refetch()}
               disabled={updateCheck.isFetching}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              className="w-full"
             >
               {updateCheck.isFetching ? (
                 <>
@@ -7823,7 +7696,7 @@ function AdvancedSettings() {
                   {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
                 </>
               )}
-            </button>
+            </SettingsPrimaryButton>
             <div className="flex flex-col px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>
                 {localizeUi("ui.panels.advancedsettings.release")} {currentReleaseLabel}
@@ -7905,11 +7778,10 @@ function AdvancedSettings() {
                 </p>
               )}
               {updateCheck.data.applyAvailable ? (
-                <button
-                  type="button"
+                <SettingsPrimaryButton
                   onClick={() => applyUpdate.mutate()}
                   disabled={applyUpdate.isPending}
-                  className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                  className="w-full"
                 >
                   {applyUpdate.isPending ? (
                     <>
@@ -7928,7 +7800,7 @@ function AdvancedSettings() {
                         : localizeUi("ui.panels.advancedsettings.applyUpdate")}
                     </>
                   )}
-                </button>
+                </SettingsPrimaryButton>
               ) : (
                 <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/60 p-2 ring-1 ring-[var(--border)]">
                   <div className="flex items-start gap-1.5">
@@ -7986,11 +7858,10 @@ function AdvancedSettings() {
           )}
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <SettingsPrimaryButton
               onClick={() => void handleForceRefreshSpa()}
               disabled={refreshingSpa}
-              className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "flex-1")}
+              className="flex-1"
             >
               {refreshingSpa ? (
                 <>
@@ -8003,7 +7874,7 @@ function AdvancedSettings() {
                   {localizeUi("ui.panels.advancedsettings.refreshApp")}
                 </>
               )}
-            </button>
+            </SettingsPrimaryButton>
             <HelpTooltip
               side="bottom"
               text={localizeUi("ui.panels.advancedsettings.manualRefreshUnregistersTheActiveServiceWorkerAndClears")}
@@ -8011,17 +7882,16 @@ function AdvancedSettings() {
           </div>
           <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <SettingsPrimaryButton
                 onClick={() => void handleRestartServer()}
                 disabled={restartServer.isPending || !canRestartServer}
-                className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+                className="min-w-0 flex-1"
               >
                 {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
                 {restartServer.isPending
                   ? localizeUi("settings.serverRestart.restarting")
                   : localizeUi("settings.serverRestart.action")}
-              </button>
+              </SettingsPrimaryButton>
               {canRestartServer && <HelpTooltip text={localizeUi("settings.serverRestart.description")} />}
             </div>
             {!canRestartServer && (
@@ -8041,15 +7911,14 @@ function AdvancedSettings() {
         <div className="flex flex-col gap-2.5">
           <SearchableSettingTarget controlId="copy-support-diagnostics" className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <button
-                type="button"
+              <SettingsPrimaryButton
                 onClick={() => void handleCopySupportDiagnostics()}
                 disabled={supportDiagnosticsPending}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                className="w-full"
               >
                 <Copy size="0.8125rem" />
                 {localizeUi("ui.panels.advancedsettings.copySupportDiagnostics")}
-              </button>
+              </SettingsPrimaryButton>
             </div>
             <HelpTooltip text={localizeUi("ui.panels.advancedsettings.supportDiagnosticsDescription")} />
           </SearchableSettingTarget>
@@ -8069,15 +7938,14 @@ function AdvancedSettings() {
           />
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <button
-                type="button"
+              <SettingsPrimaryButton
                 data-window-opener={SERVER_CONSOLE_WINDOW_ID}
                 onClick={handleOpenConsole}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                className="w-full"
               >
                 <Terminal size="0.8125rem" className="shrink-0" />
                 <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
-              </button>
+              </SettingsPrimaryButton>
             </div>
             <HelpTooltip side="bottom" text={consoleHelp} />
           </div>
@@ -8212,37 +8080,36 @@ function AdvancedSettings() {
             })}
           </div>
           <div className="flex flex-col gap-2">
-            <button
-              type="button"
+            <SettingsButton
               onClick={() =>
                 setSelectedScopes(isAllScopesSelected ? [] : EXPUNGE_SCOPE_OPTIONS.map((scope) => scope.id))
               }
               disabled={isClearing}
-              className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+              className="w-full"
             >
               {isAllScopesSelected
                 ? localizeUi("ui.panels.advancedsettings.clearSelection")
                 : localizeUi("ui.panels.advancedsettings.selectAll")}
-            </button>
-            <button
-              type="button"
+            </SettingsButton>
+            <SettingsButton
               onClick={() => setConfirmAction("selected")}
               disabled={selectedScopes.length === 0 || isClearing}
               // Accent, not red: these only open the confirm step below, whose Confirm Delete stays red.
-              className={cn(SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, "w-full")}
+              variant="primary"
+              className="w-full"
             >
               <Trash2 size="0.75rem" />
               {localizeUi("ui.panels.advancedsettings.clearSelectedData")}
-            </button>
-            <button
-              type="button"
+            </SettingsButton>
+            <SettingsButton
               onClick={() => setConfirmAction("all")}
               disabled={isClearing}
-              className={cn(SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, "w-full")}
+              variant="primary"
+              className="w-full"
             >
               <Trash2 size="0.75rem" />
               {localizeUi("ui.panels.advancedsettings.clearAllData")}
-            </button>
+            </SettingsButton>
           </div>
           {confirmAction && !isClearing && (
             <div className="flex flex-col gap-2 rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]">
@@ -8258,23 +8125,18 @@ function AdvancedSettings() {
                     })}
               </div>
               <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmAction(null)}
-                  disabled={isClearing}
-                  className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
-                >
+                <SettingsButton onClick={() => setConfirmAction(null)} disabled={isClearing} className="w-full">
                   {localizeUi("chat.delete.dialog.cancel")}
-                </button>
-                <button
-                  type="button"
+                </SettingsButton>
+                <SettingsButton
                   onClick={() => void runExpunge(confirmAction)}
                   disabled={isClearing}
-                  className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
+                  variant="danger"
+                  className="w-full"
                 >
                   {isClearing ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
                   {localizeUi("ui.panels.advancedsettings.confirmDelete")}
-                </button>
+                </SettingsButton>
               </div>
               <label className="flex cursor-pointer items-start gap-2 text-[0.6875rem] text-[var(--marinara-chat-chrome-panel-text)]">
                 <Checkbox
@@ -8347,17 +8209,17 @@ function AdvancedSettings() {
                   scopes: interruptedExpunge.scopes.map((scope) => expungeStepLabel(scope)).join(", "),
                 })}
               </div>
-              <button
-                type="button"
+              <SettingsButton
                 onClick={() => {
                   setSelectedScopes(interruptedExpunge.scopes);
                   setConfirmAction("selected");
                 }}
-                className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
+                variant="danger"
+                className="w-full"
               >
                 <Trash2 size="0.75rem" />
                 {localizeUi("ui.panels.advancedsettings.expungeFinishClearing")}
-              </button>
+              </SettingsButton>
             </div>
           )}
           <div className="mt-2 flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/45 p-2.5">

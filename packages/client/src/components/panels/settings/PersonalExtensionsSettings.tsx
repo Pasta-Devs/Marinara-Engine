@@ -70,17 +70,16 @@ import {
   createPersonalExtensionPackageFiles,
 } from "../../../lib/personal-extension-transfer";
 import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   SettingsSection,
   SettingsTopic,
   useSettingsTopicHidden,
+  SettingsButton,
+  SettingsPrimaryButton,
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
 import { Select } from "../../ui/Select";
+import { IconButton } from "../../ui/Button";
 
 type EditorDraft = PersonalExtensionImportDraft;
 
@@ -628,12 +627,12 @@ function ExtensionSettings({
       <SettingsTopic sectionId={sectionId} className="flex flex-col gap-3">
         {/* Pinned while the editor scrolls: -top-3 cancels the scroller's p-3 so it sits flush, and the row must stay a direct child of this root. */}
         <div className="sticky -top-3 z-10 -mb-2 -mt-1.5 bg-[var(--background)] pb-1 pt-1.5">
-          <button type="button" onClick={closeEditor} className={cn(SETTINGS_BUTTON_CLASS, "self-start")}>
+          <SettingsButton onClick={closeEditor} className="self-start">
             <ChevronLeft size="0.75rem" />
             {isExternal
               ? t("settings.externalExtensions.title")
               : localizeUi("settings.sections.personalExtensions.title")}
-          </button>
+          </SettingsButton>
         </div>
         <div className="flex flex-col gap-2">
           <div
@@ -644,8 +643,7 @@ function ExtensionSettings({
           >
             {current && (
               <>
-                <button
-                  type="button"
+                <SettingsButton
                   onClick={() => void (current.enabled ? disableExtension(current) : runExtension(current))}
                   disabled={busy}
                   aria-label={
@@ -658,7 +656,7 @@ function ExtensionSettings({
                       ? localizeUi("ui.panels.extensionsettings.disable")
                       : localizeUi("ui.panels.extensionsettings.enableAction")
                   }
-                  className={current.enabled ? SETTINGS_BUTTON_CLASS : SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
+                  variant={current.enabled ? undefined : "primary"}
                 >
                   {current.enabled ? (
                     <Power size="0.75rem" className="shrink-0" />
@@ -670,9 +668,8 @@ function ExtensionSettings({
                       ? localizeUi("ui.panels.extensionsettings.disable")
                       : localizeUi("ui.panels.extensionsettings.enableAction")}
                   </span>
-                </button>
-                <button
-                  type="button"
+                </SettingsButton>
+                <SettingsButton
                   onClick={() =>
                     downloadZipFile(
                       createPersonalExtensionPackageFiles(current),
@@ -681,25 +678,23 @@ function ExtensionSettings({
                   }
                   aria-label={localizeUi("ui.panels.extensionsettings.exportLocalPackage")}
                   title={localizeUi("ui.panels.extensionsettings.exportLocalPackage")}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   <Upload size="0.75rem" className="shrink-0" />
                   <span className="truncate">{localizeUi("ui.panels.extensionsettings.exportAction")}</span>
-                </button>
+                </SettingsButton>
               </>
             )}
             {isExternal && (
-              <button
-                type="button"
+              <SettingsButton
                 onClick={() => void saveDraft()}
                 disabled={busy}
                 aria-label={localizeUi("ui.panels.extensionsettings.saveDraft")}
                 title={localizeUi("ui.panels.extensionsettings.saveDraft")}
-                className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
+                variant="primary"
               >
                 {busy ? <Spinner size="sm" /> : <Save size="0.75rem" />}
                 <span className="truncate">{localizeUi("ui.panels.extensionsettings.saveAction")}</span>
-              </button>
+              </SettingsButton>
             )}
           </div>
         </div>
@@ -948,15 +943,14 @@ function ExtensionSettings({
                       ? localizeUi("ui.panels.extensionsettings.vValue1", { value1: revision.version })
                       : ""}
                   </span>
-                  <button
-                    type="button"
+                  <SettingsButton
                     onClick={() => void restoreRevision(current, revision.contentHash)}
                     disabled={busy}
-                    className={cn(SETTINGS_BUTTON_CLASS, "ml-auto")}
+                    className="ml-auto"
                   >
                     <RotateCcw size="0.75rem" />
                     {localizeUi("ui.panels.extensionsettings.restoreDraft")}
-                  </button>
+                  </SettingsButton>
                 </div>
               ))}
             </div>
@@ -978,8 +972,7 @@ function ExtensionSettings({
         <div className="flex flex-col gap-3">
           {isExternal && (
             <div className="grid gap-2">
-              <button
-                type="button"
+              <SettingsPrimaryButton
                 onClick={() =>
                   pickFiles({
                     accept:
@@ -991,13 +984,12 @@ function ExtensionSettings({
                   })
                 }
                 disabled={busy}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                className="w-full"
               >
                 {importing ? <Spinner size="sm" /> : <FileArchive size="0.8125rem" />}
                 {t("settings.externalExtensions.import.file")}
-              </button>
-              <button
-                type="button"
+              </SettingsPrimaryButton>
+              <SettingsPrimaryButton
                 onClick={() =>
                   pickFiles({
                     multiple: true,
@@ -1006,11 +998,11 @@ function ExtensionSettings({
                   })
                 }
                 disabled={busy}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                className="w-full"
               >
                 <FolderOpen size="0.8125rem" />
                 {t("settings.externalExtensions.import.folder")}
-              </button>
+              </SettingsPrimaryButton>
             </div>
           )}
 
@@ -1087,35 +1079,28 @@ function ExtensionSettings({
                       role="group"
                       aria-label={extension.name}
                     >
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={() => void (extension.enabled ? disableExtension(extension) : runExtension(extension))}
                         disabled={busy}
                         aria-pressed={extension.enabled}
-                        aria-label={
+                        label={
                           extension.enabled
                             ? localizeUi("ui.panels.extensionsettings.disable")
                             : localizeUi("ui.panels.extensionsettings.reviewAndRun_c0b4a0e")
                         }
-                        className={SETTINGS_ICON_BUTTON_CLASS}
-                        title={
-                          extension.enabled
-                            ? localizeUi("ui.panels.extensionsettings.disable")
-                            : localizeUi("ui.panels.extensionsettings.reviewAndRun_c0b4a0e")
-                        }
+                        size="icon"
                       >
                         {extension.enabled ? <Power size="0.75rem" /> : <PowerOff size="0.75rem" />}
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
                         onClick={() => void removeExtension(extension)}
                         disabled={busy}
-                        aria-label={localizeUi("lorebook.editor.batch.delete")}
-                        className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                        title={localizeUi("lorebook.editor.batch.delete")}
+                        label={localizeUi("lorebook.editor.batch.delete")}
+                        variant="danger"
+                        size="icon"
                       >
                         <Trash2 size="0.75rem" />
-                      </button>
+                      </IconButton>
                     </div>
                     <button
                       type="button"
