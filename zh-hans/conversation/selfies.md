@@ -11,11 +11,11 @@
 1. 打开一个 Conversation 聊天，然后打开 **Chat Settings**(聊天设置)。
 2. 找到 **Agents**(智能体) 部分，然后打开 **Illustrator Settings**(Illustrator 设置)。
 3. 开启 **Generated Selfies**(生成自拍)。自拍设置会出现在它下方。
-4. 在 **Selfie model**(自拍模型) 中选择你的图像账号。
+4. 在 **Selfie model**(自拍模型) 中选择一个图像账号，或者留空，改用你的默认 Images 模型，它在 **Connections → Jobs**(连接 → 分工) 中设置。
 
 开启 **Generated Selfies** 也会打开本聊天的总开关 **Commands**(命令)。
 
-只有设置了 **Selfie model** 之后，角色才会发送自拍。在此之前，聊天中会显示 “Choose a Selfie Provider to let characters generate selfie images.”
+只有存在图像模型时，角色才会发送自拍：要么设置了 **Selfie model**，要么有你的默认 Images 模型。两者都没有时，设置中会显示 “Choose a Selfie Provider to let characters generate selfie images.”
 
 如果没有成功：只有安装了 Illustrator，**Illustrator Settings** 才会显示。自拍还需要开启 **Selfies**(自拍) 命令（参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)）。
 
@@ -23,11 +23,11 @@
 
 以下设置都位于 **Illustrator Settings** 中，且只对当前聊天生效。
 
-- **Selfie model**：负责绘制图片的图像账号。默认值为 **None (selfies disabled)**。
+- **Selfie model**：负责绘制图片的图像账号。默认值为 **Default Images model**，即 **Connections → Jobs** 中的默认 Images 模型。该字段会显示实际将使用的模型。没有默认 Images 模型时，显示 **None (no default Images model)**。
 - **Prompt Model**：撰写图片描述的文本模型。默认值为 **Agent default**(智能体默认值)：优先用 Illustrator 自己的模型，否则用 Agents 模型，再否则用聊天的模型。该字段会显示实际将使用的模型。
 - **Image Style**：一组保存好的画风词，例如 “anime”。默认值为高级设置中风格方案的默认风格。参见[图像风格方案](../media/style-profiles.md)。
 - **Images Per Generation**：每次生成时，为每张插图或自拍制作多少个变体。
-- **Resolution**：图片尺寸。只有设置了 **Selfie model** 之后才会显示。默认值为 896x1152。
+- **Resolution**：图片尺寸。自拍有图像模型时才会显示。默认值为 896x1152。
 - **Send Avatar References**：把角色的头像或立绘作为参考图发送。默认关闭。只有图像服务接受参考图时才有效。
 - **Attach Card Appearance**：把每个被点名角色卡片上的 **Appearance**(外观) 文字加入提示词。默认关闭。
 
@@ -81,7 +81,7 @@
 
 在群聊中开启 **Character Exchanges**（**Chat Settings → Autonomous Messaging**）后，角色也可以与同一聊天中的其他角色一起自拍。在标记里写上这些人的名字，他们都会出现在照片里。如果关闭了 **Character Exchanges**，或者写的名字不属于当前聊天中的角色，照片只会展示发送自拍的角色。如果是角色自己请求 “group selfie with everyone”，也只有发送角色入镜。你自己输入同样的请求时，它仍表示让整个聊天中的人物一起入镜。
 
-如果没有成功：如果消息中直接显示 `[selfie...]` 文字，请检查聊天是否处于 Conversation 模式，**Commands** 和 **Selfies** 是否已开启，**Generated Selfies** 是否已开启，以及 **Selfie model** 是否已设置。如果生成已开始但失败，请阅读有关图像账号的错误信息。
+如果没有成功：如果消息中直接显示 `[selfie...]` 文字，请检查聊天是否处于 Conversation 模式，**Commands** 和 **Selfies** 是否已开启，**Generated Selfies** 是否已开启，以及 **Selfie model** 或默认 Images 模型是否已设置。如果生成已开始但失败，请阅读有关图像账号的错误信息。
 
 ## 重新生成自拍
 
@@ -114,8 +114,8 @@
 
 **First frame** 的选项：
 
-- **New selfie, or the avatar if no selfie provider**(默认)：自拍已开启且设置了 **Selfie model** 时拍一张新自拍，否则使用头像。
-- **New selfie, then animate it**：总是先拍一张新自拍，并同时保存到 Gallery。需要开启自拍并设置 **Selfie model**。
+- **New selfie, or the avatar if no selfie provider**(默认)：自拍已开启且有图像模型时拍一张新自拍，否则使用头像。
+- **New selfie, then animate it**：总是先拍一张新自拍，并同时保存到 Gallery。需要开启自拍并有图像模型。
 - **Avatar or sprite**：使用头像；没有头像时使用全身立绘。
 - **Prompt only (no picture)**：不使用图片。有些 ComfyUI 工作流没有图片就会失败。如果 **Send Avatar References** 包含视频，此选项会显示为 **Prompt only (avatar from Send Avatar References)**，并从头像开始。
 
