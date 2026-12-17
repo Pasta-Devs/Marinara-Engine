@@ -661,12 +661,16 @@ globalThis.__e2eMountTabs = (dir, scale) => {
       expect(state).toMatchObject({ sheetTop: 0, pageTop: 0 });
       expect(dir === "ltr" ? state.rowLeft > 0 : state.rowLeft < 0).toBe(true);
       // The arrows follow the new scroll. At the row's end only the arrow on its start side shows (the right one in a
-      // right-to-left row, whose scrollLeft runs negative), and it scrolls the row 70% of its width back.
+      // right-to-left row, whose scrollLeft runs negative), and it scrolls the row 70% of its width (168px) back.
+      // scrollLeft counts whole pixels, and the smooth scroll can stop one short of 168: desktop Chromium on Linux
+      // stopped a right-to-left row at -167.
       const [startSide, endSide] = dir === "ltr" ? ["left", "right"] : ["right", "left"];
       await expect.poll(async () => (await read()).arrows).toEqual([startSide]);
       // A dispatched click, as a real one would first scroll the sheet to the arrow.
       await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
-      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeLessThan(Math.abs(state.rowLeft) - 167);
+      await expect
+        .poll(async () => Math.abs((await read()).rowLeft))
+        .toBeLessThanOrEqual(Math.abs(state.rowLeft) - 167);
       await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
 
       // A new value from outside the row brings its tab in the same way.
@@ -677,7 +681,7 @@ globalThis.__e2eMountTabs = (dir, scale) => {
       // At the start only the arrow on the end side shows, and it scrolls the row toward its end.
       await expect.poll(async () => (await read()).arrows).toEqual([endSide]);
       await sheet.locator('button[aria-hidden="true"]').dispatchEvent("click");
-      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeGreaterThan(167);
+      await expect.poll(async () => Math.abs((await read()).rowLeft)).toBeGreaterThanOrEqual(167);
       await expect.poll(async () => (await read()).arrows).toEqual(["left", "right"]);
     });
   }
