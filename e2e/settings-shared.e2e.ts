@@ -205,9 +205,14 @@ test("Edits are shared through General, Search and Mari and the model picker rem
   await expect(picker).toBeVisible();
   if (isMobile) await picker.getByRole("button", { name: "All connections", exact: true }).click();
   await expect(picker.getByText("Same as Prof. Mari (Language fixture)", { exact: true })).toBeVisible();
+  // Escape goes where focus is. Focus leaves the sheet for the picker, and comes back once it closes, a frame later;
+  // an Escape pressed while focus is still in the sheet closes the sheet, as a slow CI frame did in the nightly run.
+  const focusInSheet = () => general.evaluate((sheet) => sheet.contains(document.activeElement));
+  await expect.poll(focusInSheet).toBe(false);
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
   await expect(general).toBeVisible();
+  await expect.poll(focusInSheet).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-component="GlobalOmnibar"]')).toHaveCount(0);
   await expect(page.locator("#settings-topic-omnibar")).toBeFocused();
