@@ -25,7 +25,6 @@
 // row. The pre-#5612 scan only avoided that by loading every unit —
 // the exact behavior this fix removes.
 import { logger } from "../../lib/logger.js";
-import { join, extname } from "node:path";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
@@ -33,6 +32,7 @@ import { chatImages, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { extname } from "../../utils/posix-path.js";
 import { fileInfoSync, listFolderSync, listSubfoldersSync, pathExists } from "../../platform/files.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -108,7 +108,8 @@ async function knownFilePathsFor(
 }
 
 export async function recoverGalleryImages(db: DB) {
-  const galleryDir = dataPath(getDataDir(), "gallery");
+  const dataDir = getDataDir();
+  const galleryDir = dataPath(dataDir, "gallery");
   if (!pathExists(galleryDir)) return;
 
   const chatIds = listSubfoldersSync(galleryDir);
@@ -125,10 +126,9 @@ export async function recoverGalleryImages(db: DB) {
 
       // Scan image files on disk before touching chat_images at all: a
       // directory with nothing recoverable costs no storage access.
-      const chatGalleryDir = join(galleryDir, chatId);
-      const files = listFolderSync(chatGalleryDir).filter((f) => {
+      const files = listFolderSync(dataPath(dataDir, "gallery", chatId)).filter((f) => {
         const ext = extname(f).toLowerCase();
-        return IMAGE_EXTS.has(ext) && fileInfoSync(join(chatGalleryDir, f)).isFile;
+        return IMAGE_EXTS.has(ext) && fileInfoSync(dataPath(dataDir, "gallery", chatId, f)).isFile;
       });
       if (files.length === 0) continue;
 

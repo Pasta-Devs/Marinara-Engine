@@ -1,4 +1,4 @@
-import { basename, extname } from "node:path";
+import { basename, extname } from "../../utils/posix-path.js";
 import { groupChatImageVariants, bytesToBase64 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

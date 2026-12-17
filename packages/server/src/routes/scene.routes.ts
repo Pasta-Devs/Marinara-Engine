@@ -7,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
-import { extname } from "node:path";
+import { extname } from "../utils/posix-path.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { parseExtra } from "../services/generation/prompt-attachments.js";

@@ -1,6 +1,6 @@
 // PMX models and VMD motions stay local: only checked archive resources reach the avatar file route.
 import { sha256Hex } from "../../../utils/sha256.js";
-import { posix } from "node:path";
+import * as posix from "../../../utils/posix-path.js";
 import { Parser } from "mmd-parser";
 import {
   AVATAR_IMPORT_EXTENSIONS,

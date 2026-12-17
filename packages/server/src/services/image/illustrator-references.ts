@@ -10,7 +10,7 @@ import {
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
