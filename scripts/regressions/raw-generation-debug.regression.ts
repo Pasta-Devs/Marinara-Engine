@@ -5,16 +5,13 @@
 //
 // Project imports are dynamic, after the env assignments, so nothing opens a real data folder.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-raw-generation-debug-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
+const store = makeTempStore("raw-generation-debug");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -22,10 +19,8 @@ delete process.env.DEBUG_AGENTS;
 
 let hungRequestClosed = false;
 let hungRequestArrived: () => void = () => {};
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_request, response, rawBody) => {
+  const body = JSON.parse(rawBody);
   if (JSON.stringify(body.messages).includes("Hang.")) {
     // Never answers: only the Engine dropping the upstream request ends it.
     response.on("close", () => {
@@ -72,15 +67,12 @@ app.setErrorHandler(errorHandler);
 await app.register(registerRawRoute, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Raw fixture",
     provider: "custom",
     model: "fixture-model",
     apiKey: "fixture-secret-key",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
   });
   assert(connection);
   const raw = (body: Record<string, unknown>) =>
@@ -165,6 +157,6 @@ try {
   console.log("raw generation debug regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

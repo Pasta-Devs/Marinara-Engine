@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 type Input = Record<string, unknown>;
 type Body = { input: Input[]; stream?: boolean; model: string };
@@ -12,10 +12,8 @@ const rejected = reasoning("rs_rejected");
 const fresh = reasoning("rs_fresh");
 let rejection: "index" | "id" | "unspecified" | "server" | "none" = "index";
 let failEveryRequest = false;
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Body;
+const server = await startFakeProvider((_request, response, raw) => {
+  const body = JSON.parse(raw) as Body;
   requests.push(body);
   const rejectedIndex = body.input.findIndex((item) => item.id === rejected.id);
   if (failEveryRequest || (rejection !== "none" && rejectedIndex >= 0)) {
@@ -51,11 +49,8 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(result));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const createProvider = () => new OpenAIProvider(`http://127.0.0.1:${address.port}/v1`, "synthetic");
+  const createProvider = () => new OpenAIProvider(`${server.origin}/v1`, "synthetic");
   const history: ChatMessage[] = [
     { role: "user", content: "Earlier turn" },
     { role: "assistant", content: "Earlier answer", providerMetadata: { encryptedReasoning: [valid, rejected] } },
@@ -159,6 +154,6 @@ try {
     "Cache eviction must not retain rejected items in the immediate retry",
   );
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Responses rejected reasoning regression passed");

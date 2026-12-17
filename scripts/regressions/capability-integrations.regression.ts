@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-host-integrations-"));
 process.env.DATA_DIR = dataDir;
 process.env.IMAGE_LOCAL_URLS_ENABLED = "false";
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const requests: Array<{ path: string; body: Record<string, unknown>; headers: Record<string, unknown> }> = [];
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw || "{}");
   requests.push({ path: request.url!, body, headers: request.headers });
   response.setHeader("content-type", "application/json");
@@ -42,11 +40,8 @@ const server = createServer(async (request, response) => {
     );
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = server.origin;
   const { createCapabilityIntegrationHost } =
     await import("../../packages/server/src/services/capability-packages/capability-integrations.service.js");
   const denied = createCapabilityIntegrationHost([]);
@@ -163,8 +158,7 @@ try {
   assert.equal(existsSync(join(dataDir, "gallery", staged.filePath)), false);
   assert.throws(() => host.images.save("../../outside", png, "png"), /path|directory|outside|escape/i);
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
   rmSync(dataDir, { recursive: true, force: true });
 }
 console.info(

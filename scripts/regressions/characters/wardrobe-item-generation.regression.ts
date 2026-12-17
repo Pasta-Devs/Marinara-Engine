@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +8,7 @@ import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
   WARDROBE_ITEM_NAME_MAX,
 } from "../../../packages/shared/src/schemas/wardrobe.schema.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 // The wardrobe item wand (#10461): one route per editor, the summary connection, a lenient JSON answer.
 const directory = mkdtempSync(join(tmpdir(), "marinara-wardrobe-item-"));
@@ -34,10 +34,8 @@ const app = Fastify();
 const requests: Array<Record<string, any>> = [];
 let output = "";
 let finishReason = "stop";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const provider = await startFakeProvider((_request, response, raw) => {
+  requests.push(JSON.parse(raw));
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ choices: [{ message: { content: output }, finish_reason: finishReason }] }));
 });
@@ -57,9 +55,6 @@ const item = {
 try {
   app.decorate("db", db);
   await app.register(charactersRoutes, { prefix: "/api/characters" });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
   const characters = createCharactersStorage(db);
   const character = await characters.create(characterDataSchema.parse({ name: "Saved Wren" }));
   const persona = await characters.createPersona({ persona: { name: "Saved persona", description: "Saved" } });
@@ -87,7 +82,7 @@ try {
   await createConnectionsStorage(db).create({
     name: "Default",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "",
     model: "default-model",
     isDefault: true,
@@ -165,9 +160,8 @@ try {
 
   console.log("wardrobe-item-generation: route, prompt, parsing and error checks passed");
 } finally {
-  provider.closeAllConnections();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
   if (previousStorage === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousStorage;

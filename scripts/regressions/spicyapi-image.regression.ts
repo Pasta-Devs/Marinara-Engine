@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +11,7 @@ import { generateImage } from "../../packages/server/src/services/image/image-ge
 import { resolveConnectionImageDefaults } from "../../packages/server/src/services/image/image-generation-defaults.js";
 import { buildSpicyApiUrl } from "../../packages/server/src/services/image/spicyapi-image.js";
 import { getSharp } from "../../packages/server/src/utils/sharp.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const key = "sk-spicy-fixture-key";
@@ -43,10 +43,7 @@ let mode = "sync";
 let polls = 0;
 let creates = 0;
 const envelope = (data: unknown, code = 200, msg = "success") => JSON.stringify({ code, msg, data, request_id: "r" });
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString();
+const provider = await startFakeProvider((request, response, raw) => {
   const url = new URL(request.url!, baseUrl);
   requests.push({
     method: request.method!,
@@ -153,10 +150,7 @@ let db:
   | Awaited<ReturnType<typeof import("../../packages/server/src/db/file-backed-store.js").createFileNativeDB>>
   | undefined;
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  baseUrl = provider.origin;
 
   for (const spelling of ["https://api.spicyapi.ai", "https://api.spicyapi.ai/v1/", "https://api.spicyapi.ai/api/v1"]) {
     assert.equal(buildSpicyApiUrl(spelling, "jobs/createTask"), "https://api.spicyapi.ai/api/v1/jobs/createTask");
@@ -325,8 +319,7 @@ try {
   logger.warn = priorWarn;
   logger.level = priorLevel;
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db?._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousDirectory;
