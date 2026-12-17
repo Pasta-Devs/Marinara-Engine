@@ -112,19 +112,13 @@ import {
 
 // The table lists, cascades and row logic live in file-table-rows.ts (#10605); these names stay importable from here.
 export {
-  CASCADE_DANGLING_EXEMPT_PREFIXES,
-  CASCADES,
   FILE_BACKED_TABLES,
   getFileTableShardStrategy,
-  getRegisteredFileTable,
   IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
-  RETIRED_FILE_BACKED_TABLES,
   SHARDED_TABLES,
-  type FileTableShardStrategy,
 } from "./file-table-rows.js";
 
-// The durable-file and writer-lease code lives in platform/ (#10605); these names stay importable from here.
-export type { QuarantinedStorageTable } from "../platform/durable-file.js";
+// The writer-lease code lives in platform/ (#10605); these names stay importable from here.
 export {
   linuxProcessStartTimeMs,
   STORAGE_WRITER_LEASE_FILENAME,

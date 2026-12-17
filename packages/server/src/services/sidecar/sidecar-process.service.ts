@@ -103,10 +103,6 @@ class SidecarProcessService {
     return this.child?.pid ?? null;
   }
 
-  getBaseUrl(): string | null {
-    return this.baseUrl;
-  }
-
   getStartupError(): string | null {
     return this.startupError;
   }

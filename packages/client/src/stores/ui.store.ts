@@ -148,7 +148,6 @@ export const LOREBOOK_PANEL_SORT_OPTIONS = [
 ] as const;
 export type LorebookPanelSort = (typeof LOREBOOK_PANEL_SORT_OPTIONS)[number];
 export type ResourcePanelSort = BasicPanelSort;
-export type { LibrarySort };
 export type ConnectionPanelSort = BasicPanelSort | "custom";
 type FontSize = 12 | 14 | 16 | 17 | 19 | 22 | 26 | 30 | 34;
 export type VisualTheme = "default" | "sillytavern";
@@ -236,9 +235,6 @@ export function normalizeOmnibarWindowHeightRem(value: unknown): number | null {
     ? Math.max(OMNIBAR_WINDOW_HEIGHT_MIN_REM, Math.min(OMNIBAR_WINDOW_HEIGHT_MAX_REM, Math.round(value)))
     : null;
 }
-
-// The companion's width bounds live with its layout (lib/mari-companion-layout), which a Node regression imports.
-export { MARI_COMPANION_WIDTH_MIN_REM, MARI_COMPANION_WIDTH_DEFAULT_REM, MARI_COMPANION_WIDTH_MAX_REM };
 
 export function normalizeMariCompanionWidthRem(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)

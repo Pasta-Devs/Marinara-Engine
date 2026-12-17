@@ -670,10 +670,6 @@ export async function buildNpcPortraitProviderPrompt(req: NpcPortraitRequest): P
   );
 }
 
-export async function buildNpcPortraitImagePrompt(req: NpcPortraitRequest): Promise<string> {
-  return (await buildNpcPortraitProviderPrompt(req)).prompt;
-}
-
 function compileGameImagePrompt(
   req: Pick<
     NpcPortraitRequest | BackgroundGenRequest | SceneIllustrationGenRequest,
@@ -1145,10 +1141,6 @@ export async function buildBackgroundProviderPrompt(req: BackgroundGenRequest): 
   );
 }
 
-export async function buildBackgroundImagePrompt(req: BackgroundGenRequest): Promise<string> {
-  return (await buildBackgroundProviderPrompt(req)).prompt;
-}
-
 function buildSceneIllustrationAppearanceNotes(characterDescriptions: string[] | undefined): string {
   const header = "Character appearance notes:\n";
   const lines = Array.from(
@@ -1300,10 +1292,6 @@ export async function buildSceneIllustrationProviderPrompt(
     rewritten ?? sourcePrompt,
     GAME_ILLUSTRATION_NEGATIVE_PROMPT,
   );
-}
-
-export async function buildSceneIllustrationImagePrompt(req: SceneIllustrationGenRequest): Promise<string> {
-  return (await buildSceneIllustrationProviderPrompt(req)).prompt;
 }
 
 /**

@@ -569,10 +569,6 @@ class SidecarModelService {
     return this.getModelFilePathForConfig();
   }
 
-  getModelRelativePath(): string | null {
-    return this.getModelFilePath() ? this.config.modelPath : null;
-  }
-
   isReady(): boolean {
     return this.status === "ready" || this.status === "downloaded" || this.status === "starting_server";
   }

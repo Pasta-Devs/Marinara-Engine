@@ -33,14 +33,6 @@ import {
   type Reader,
 } from "./decision-systemone-letters.js";
 
-export {
-  letterOptions,
-  letterPrompt,
-  pythonJsonDumps,
-  readLetters,
-  spreadLetters,
-} from "./decision-systemone-letters.js";
-
 export type DecisionShimMode =
   { kind: "letters"; temperature: number; knockoutTemperature: number } | { kind: "text-state" };
 

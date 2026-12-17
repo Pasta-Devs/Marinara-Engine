@@ -296,13 +296,6 @@ class ButtplugService {
     }
   }
 
-  /** Execute multiple commands in sequence (e.g. from agent output). */
-  async executeCommands(commands: HapticDeviceCommand[]): Promise<void> {
-    for (const cmd of commands) {
-      await this.executeCommand(cmd);
-    }
-  }
-
   private resolveTargets(deviceIndex: number | "all"): ButtplugClientDevice[] {
     const all = devicesArray(this.client);
     if (deviceIndex === "all") return all;

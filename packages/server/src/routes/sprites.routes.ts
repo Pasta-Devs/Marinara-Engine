@@ -62,12 +62,9 @@ export {
   spriteBackgroundNegatives,
   TALKING_HEAD_FACE_LOOKS,
   withTalkingHeadFaceContract,
-  withTalkingHeadSetContract,
   buildFullBodyReferenceContract,
 } from "../services/sprites/sprite-prompts.js";
-export type { FullBodyReferenceRole, SpriteTransparencyConnection } from "../services/sprites/sprite-prompts.js";
-export { drawTalkingHeadSet, fitSpriteToSize, talkingHeadSetPrompt } from "../services/sprites/sprite-generation.js";
-export type { TalkingHeadSetConnection } from "../services/sprites/sprite-generation.js";
+export { fitSpriteToSize } from "../services/sprites/sprite-generation.js";
 
 /** A refusal a sprite service raises; the route answers it with the service's status and `{ error }`. */
 function sendSpriteError(reply: FastifyReply, error: unknown) {

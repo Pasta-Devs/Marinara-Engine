@@ -9,16 +9,13 @@ import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import {
   CONVERSATION_SCHEDULE_DAYS,
   getAdjacentScheduleBlocks,
-  getActiveStatusOverride,
   getCurrentStatus,
   getEffectiveCurrentStatus,
   MAX_SHARED_PLANS,
   normalizeSharedPlans,
   type CharacterSchedules,
   type ConversationSharedPlan,
-  type ConversationMessageIntent,
   type ConversationPresenceStatus,
-  type CurrentConversationStatus,
   type DaySchedule,
   type ScheduleBlock,
   type WeekSchedule,
@@ -28,20 +25,8 @@ import {
 // live in @marinara-engine/shared so the client presence dots derive status the
 // same way the server does. Re-export them here so existing server imports from
 // "./schedule.service.js" keep resolving unchanged.
-export {
-  getActiveStatusOverride,
-  getAdjacentScheduleBlocks as getAdjacentBlocks,
-  getCurrentStatus,
-  getEffectiveCurrentStatus,
-};
-export type {
-  CharacterSchedules,
-  ConversationMessageIntent,
-  CurrentConversationStatus,
-  DaySchedule,
-  ScheduleBlock,
-  WeekSchedule,
-};
+export { getAdjacentScheduleBlocks as getAdjacentBlocks, getCurrentStatus, getEffectiveCurrentStatus };
+export type { CharacterSchedules, ScheduleBlock, WeekSchedule };
 
 // Constants
 

@@ -43,12 +43,7 @@ import {
   updateTimingStatesForScan,
 } from "./keyword-scanner.js";
 import type { LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
-import {
-  applyTokenBudget,
-  estimateLorebookEntryTokens,
-  fitLorebookEntryToBudget,
-  processActivatedEntries,
-} from "./prompt-injector.js";
+import { estimateLorebookEntryTokens, fitLorebookEntryToBudget, processActivatedEntries } from "./prompt-injector.js";
 import { parseJsonOrNull } from "../../utils/large-json.js";
 import { chatPlayerCardId, lorebookLinkedToCards, readPersonaFields } from "@marinara-engine/shared";
 
@@ -563,21 +558,6 @@ export function serializeTimingStateMap(
   return record;
 }
 
-export function enforceMaxActivatedEntries(
-  activatedEntries: ActivatedEntry[],
-  maxEntries: number = LIMITS.MAX_LOREBOOK_ENTRIES,
-): ActivatedEntry[] {
-  if (maxEntries <= 0 || activatedEntries.length <= maxEntries) return activatedEntries;
-  return [...activatedEntries]
-    .sort((a, b) => {
-      if (a.entry.constant && !b.entry.constant) return -1;
-      if (!a.entry.constant && b.entry.constant) return 1;
-      return a.injectionOrder - b.injectionOrder;
-    })
-    .slice(0, maxEntries)
-    .sort((a, b) => a.injectionOrder - b.injectionOrder);
-}
-
 export function applyLorebookDefaults(
   entries: LorebookEntry[],
   lorebooksById: ReadonlyMap<string, Pick<Lorebook, "scanDepth">>,
@@ -593,28 +573,6 @@ export function applyLorebookDefaults(
   });
 }
 
-export function applyPerLorebookTokenBudgets(
-  activatedEntries: ActivatedEntry[],
-  lorebooksById: ReadonlyMap<string, Pick<Lorebook, "tokenBudget">>,
-): ActivatedEntry[] {
-  if (activatedEntries.length === 0) return [];
-
-  const grouped = new Map<string, ActivatedEntry[]>();
-  for (const entry of activatedEntries) {
-    const list = grouped.get(entry.entry.lorebookId) ?? [];
-    list.push(entry);
-    grouped.set(entry.entry.lorebookId, list);
-  }
-
-  const budgeted: ActivatedEntry[] = [];
-  for (const [lorebookId, group] of grouped) {
-    const budget = lorebooksById.get(lorebookId)?.tokenBudget ?? 0;
-    budgeted.push(...applyTokenBudget(group, budget));
-  }
-
-  return budgeted.sort((a, b) => a.injectionOrder - b.injectionOrder);
-}
-
 export interface LorebookContentResolution {
   content: string;
   /** The same resolution with its card ID macros as written, for a prompt that adds the cards it references. */
@@ -627,22 +585,6 @@ export type LorebookFinalContentResolver = (
   value: string,
   lorebookEntryCounts?: Readonly<Record<string, number>>,
 ) => string | LorebookContentResolution;
-
-export function resolveActivatedLorebookEntryContent(
-  activatedEntries: ActivatedEntry[],
-  resolveContent?: (value: string) => string,
-  options: { useRawContent?: boolean } = {},
-): ActivatedEntry[] {
-  if (!resolveContent) return activatedEntries;
-  return activatedEntries.map((entry) => ({
-    ...entry,
-    rawContent: entry.rawContent ?? entry.entry.content,
-    entry: {
-      ...entry.entry,
-      content: resolveContent(options.useRawContent ? (entry.rawContent ?? entry.entry.content) : entry.entry.content),
-    },
-  }));
-}
 
 function resolveFinalLorebookContent(
   activatedEntry: ActivatedEntry,

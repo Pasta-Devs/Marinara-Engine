@@ -49,13 +49,7 @@ import {
 } from "./custom-agent-repository-changes.js";
 
 // The logic that needs no Node moved to custom-agent-repository-changes.ts; importers keep this path.
-export {
-  buildRepositoryAgentInput,
-  classifyRepositoryRulesets,
-  type CustomAgentRepositoryContents,
-  type RepositoryRulesetCandidate,
-  type RepositoryRulesetFile,
-} from "./custom-agent-repository-changes.js";
+export { buildRepositoryAgentInput, classifyRepositoryRulesets } from "./custom-agent-repository-changes.js";
 
 const REGISTRY_FILE = dataPath(DATA_DIR, "agents", "custom-repositories.json");
 const MAX_ARCHIVE_BYTES = 10 * 1024 * 1024;
