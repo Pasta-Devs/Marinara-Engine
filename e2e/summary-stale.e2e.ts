@@ -110,17 +110,20 @@ test("chat summary marks entries whose messages changed", async ({ page, request
     let resummarizeRequests = 0;
     await page.route(`**/api/chats/${id}/summary-entries/market/resummarize`, async (route) => {
       resummarizeRequests += 1;
-      // Stands in for the model: the server's own Keep makes the entry current, and the reply carries the new text.
+      // Stands in for the model: Keep makes the entry current on the server, then the new text is saved there too,
+      // so the chat refetch after Re-summarize reads what the reply said.
       expect(
         (
           await request.patch(`/api/chats/${id}/summary-entries`, { data: { operation: "keep", entryId: "market" } })
         ).ok(),
       ).toBeTruthy();
-      const chat = await (await request.get(`/api/chats/${id}`)).json();
-      chat.metadata.summaryEntries = (chat.metadata.summaryEntries as ChatSummaryEntry[]).map((entry) =>
+      const rewritten = (await readEntries()).map((entry) =>
         entry.id === "market" ? { ...entry, content: "Maukie steals the rope.", editedByHand: undefined } : entry,
       );
-      await route.fulfill({ json: chat });
+      expect(
+        (await request.patch(`/api/chats/${id}/metadata`, { data: { summaryEntries: rewritten } })).ok(),
+      ).toBeTruthy();
+      await route.fulfill({ json: await (await request.get(`/api/chats/${id}`)).json() });
     });
     await resummarizeMarket.click();
     // The Chat Settings window is a dialog too, so the confirm is picked by its question.

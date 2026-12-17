@@ -1623,6 +1623,8 @@ export function useResummarizeSummaryEntry() {
         qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
       }
       qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.chatId) });
+      // The reply can land after a quicker summary edit made while the model wrote; a refetch settles on the newest.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
     },
   });
 }

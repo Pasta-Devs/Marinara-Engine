@@ -3722,7 +3722,7 @@ function SummaryEntryRow({
             {stale && (
               <span
                 data-summary-entry-stale-badge
-                className="shrink-0 rounded bg-amber-500/15 px-1.5 py-px text-[0.5625rem] font-semibold text-amber-700 dark:text-amber-400"
+                className="shrink-0 rounded bg-[var(--warning)]/15 px-1.5 py-px text-[0.5625rem] font-semibold text-[var(--warning)]"
               >
                 {localizeUi("ui.chat.summaryentryrow.messagesChanged")}
               </span>
@@ -3778,7 +3778,7 @@ function SummaryEntryRow({
           data-summary-entry-stale
           className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border)]/60 px-2.5 py-1.5"
         >
-          <div className="flex min-w-48 flex-1 items-start gap-1.5 text-[0.625rem] leading-snug text-amber-700 dark:text-amber-400">
+          <div className="flex min-w-48 flex-1 items-start gap-1.5 text-[0.625rem] leading-snug text-[var(--warning)]">
             <AlertTriangle size="0.75rem" className="mt-0.5 shrink-0" aria-hidden="true" />
             <p className="min-w-0">{localizeUi("ui.chat.summaryentryrow.messagesChangedHint")}</p>
           </div>
