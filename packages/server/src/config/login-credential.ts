@@ -9,9 +9,9 @@
 // an .env edit.
 
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { logger } from "../lib/logger.js";
+import { fileInfoSync, makeFolderSync, readTextFileSync, removeFileSync } from "../platform/files.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { getAdminSecret, getBasicAuthConfig } from "./runtime-config.js";
 import { writeFileAtomicSync } from "../utils/atomic-write.js";
@@ -53,7 +53,7 @@ function watchedFile<T>(file: string, read: () => T, missing: T) {
       if (state && Math.abs(now - state.checkedAt) < RECHECK_MS) return state.value;
       let stamp = "";
       try {
-        const stats = statSync(file);
+        const stats = fileInfoSync(file);
         stamp = `${stats.ino}:${stats.size}:${stats.mtimeMs}`;
       } catch {
         // Missing.
@@ -82,13 +82,13 @@ function watchedFile<T>(file: string, read: () => T, missing: T) {
 
 /** Owner-only (0600) and atomic: a crash leaves the old file or the new one, never half of it. */
 function writePrivateFile(file: string, value: unknown) {
-  mkdirSync(DATA_DIR, { recursive: true });
+  makeFolderSync(DATA_DIR);
   writeFileAtomicSync(file, `${JSON.stringify(value)}\n`, { mode: 0o600 });
 }
 
 function removeFile(file: string) {
   try {
-    unlinkSync(file);
+    removeFileSync(file);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
@@ -139,7 +139,7 @@ function isStoredLogin(value: unknown): value is StoredLogin {
 }
 
 function readLoginFile(): LoginConfig | null {
-  const text = readFileSync(LOGIN_FILE, "utf8");
+  const text = readTextFileSync(LOGIN_FILE);
   try {
     const { user, salt, hash, N, r, p } = JSON.parse(text) as StoredLogin;
     const login = { user, salt, hash, N, r, p };
@@ -269,7 +269,7 @@ function isSession(value: unknown): value is RemoteSession {
 }
 
 function readSessionsFile(): SessionsFile | null {
-  const text = readFileSync(SESSIONS_FILE, "utf8");
+  const text = readTextFileSync(SESSIONS_FILE);
   try {
     const { login, sessions } = JSON.parse(text) as Partial<SessionsFile>;
     if (typeof login === "string" && Array.isArray(sessions) && sessions.every(isSession)) return { login, sessions };
@@ -396,7 +396,7 @@ const ADMIN_SECRET_LENGTH = 24; // 24 symbols of 31 ≈ 119 bits
 
 function readAdminSecretFile(): Buffer | null {
   try {
-    const { hash } = JSON.parse(readFileSync(ADMIN_SECRET_FILE, "utf8")) as { hash?: unknown };
+    const { hash } = JSON.parse(readTextFileSync(ADMIN_SECRET_FILE)) as { hash?: unknown };
     if (typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) return Buffer.from(hash, "hex");
   } catch {
     // Reported below.

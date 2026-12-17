@@ -18,7 +18,6 @@ import {
   type AgentResult,
   type GameNpc,
 } from "@marinara-engine/shared";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { logger } from "../../../lib/logger.js";
 import {
@@ -33,6 +32,7 @@ import {
 } from "../../../routes/generate/generate-route-utils.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
 import { dataPath } from "../../../platform/data-layout.js";
+import { pathExists } from "../../../platform/files.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
@@ -375,7 +375,7 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
       continue;
     }
     const safeName = npcAvatarSlug(name);
-    if (safeName && existsSync(join(npcAvatarDir, deps.chatId, `${safeName}.png`))) {
+    if (safeName && pathExists(join(npcAvatarDir, deps.chatId, `${safeName}.png`))) {
       character.avatarPath = `/api/avatars/npc/${deps.chatId}/${safeName}.png`;
     }
   }

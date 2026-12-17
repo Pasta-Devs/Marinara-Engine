@@ -7,7 +7,6 @@ import type { FastifyInstance } from "fastify";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
-import { readdirSync, existsSync } from "node:fs";
 import { extname } from "node:path";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
@@ -25,6 +24,7 @@ import { createReplyFallbackNotifier } from "./generate/fallback-notification.js
 import { stripConversationPromptTimestamps } from "../services/conversation/transcript-sanitize.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
+import { listFolderSync, pathExists } from "../platform/files.js";
 import type { ChatCompletionResult, ChatMessage } from "../services/llm/base-provider.js";
 import {
   chatPresetVariablesFor,
@@ -242,8 +242,8 @@ async function getCharacterName(
 
 /** List available background filenames. */
 function listAvailableBackgrounds(): string[] {
-  if (!existsSync(BG_DIR)) return [];
-  return readdirSync(BG_DIR).filter((f) => ALLOWED_BG_EXTS.has(extname(f).toLowerCase()));
+  if (!pathExists(BG_DIR)) return [];
+  return listFolderSync(BG_DIR).filter((f) => ALLOWED_BG_EXTS.has(extname(f).toLowerCase()));
 }
 
 /** Parse chat metadata regardless of whether storage returned JSON text or an object. */
