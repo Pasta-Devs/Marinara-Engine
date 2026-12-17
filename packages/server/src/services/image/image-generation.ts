@@ -63,6 +63,7 @@ import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
   normalizeLoopbackUrl,
   parseImageDataUrl,
+  resolveInside,
   safeFetch,
   type SafeFetchOptions,
   validateOutboundUrl,
@@ -759,7 +760,10 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   const relativePath = `${chatId}/${filename}`;
   // Refuses a chat id that leads out of the gallery before anything is written.
   gallery.pathOf(relativePath);
-  const stagedPath = `${NOODLE_STAGING_FOLDER}/${filename}.${process.pid}.${Date.now()}.tmp`;
+  const stagedName = `${filename}.${process.pid}.${Date.now()}.tmp`;
+  // Refuses an extension that leads out of the staging folder, where the startup sweep could not reclaim the file.
+  resolveInside(gallery.pathOf(NOODLE_STAGING_FOLDER), stagedName);
+  const stagedPath = `${NOODLE_STAGING_FOLDER}/${stagedName}`;
   try {
     gallery.writeSync(stagedPath, Buffer.from(base64, "base64"));
   } catch (error) {
