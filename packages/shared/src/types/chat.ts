@@ -358,6 +358,13 @@ export interface ChatSummaryEntry {
    * Absent on entries created before this field or when nothing was hidden.
    */
   hiddenMessageIds?: string[];
+  /**
+   * Fingerprint of the covered messages' text when the summary was written (#10996). The entry counts as stale once
+   * the messages no longer match it. Absent on entries written before it and on entries without messages.
+   */
+  sourceFingerprint?: string;
+  /** Set once the entry's title, timeframe, text or notes were written or changed by hand; Re-summarize clears it. */
+  editedByHand?: boolean;
   promptTemplateId?: string | null;
   tokenEstimate: number;
   createdAt: string;

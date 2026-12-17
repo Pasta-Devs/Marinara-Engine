@@ -83,6 +83,9 @@ export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPri
   return notes;
 }
 
+/** Longest source fingerprint an entry keeps (#10996); the server writes `v1:` plus 64 hex characters. */
+const CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH = 128;
+
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
   const text = trimString(value);
   return text && !Number.isNaN(Date.parse(text)) ? text : fallback;
@@ -185,6 +188,9 @@ export function normalizeChatSummaryEntry(
   if (messageIds) base.messageIds = messageIds;
   const hiddenMessageIds = normalizeMessageIds(value.hiddenMessageIds);
   if (hiddenMessageIds) base.hiddenMessageIds = hiddenMessageIds;
+  const sourceFingerprint = trimString(value.sourceFingerprint).slice(0, CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH);
+  if (sourceFingerprint) base.sourceFingerprint = sourceFingerprint;
+  if (value.editedByHand === true) base.editedByHand = true;
   if (typeof value.promptTemplateId === "string") {
     base.promptTemplateId = value.promptTemplateId.trim() || null;
   } else if (value.promptTemplateId === null) {
