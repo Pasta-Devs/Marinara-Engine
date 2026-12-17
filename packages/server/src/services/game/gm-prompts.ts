@@ -2787,6 +2787,8 @@ export interface SetupPromptContext {
   playerName?: string | null;
   /** Full party member card texts */
   partyCards?: string[];
+  /** Other human players need cards too, but the GM does not write companion arcs for them. */
+  guestPlayerNames?: string[];
   /** Exact starting party member names selected by the user */
   partyNames?: string[];
   /** GM character card text (if using a character as GM) */
@@ -2856,7 +2858,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
   const normalizedLanguage = normalizePromptLanguage(ctx.language);
   const playerName = ctx.playerName?.trim() || (ctx.personaCard ? "the player character named in <user_player>" : null);
   const partyNames = (ctx.partyNames ?? []).map((name) => name.trim()).filter((name) => name.length > 0);
-  const characterCardTargets = [...(playerName ? [playerName] : []), ...partyNames];
+  const characterCardTargets = [...(playerName ? [playerName] : []), ...(ctx.guestPlayerNames ?? []), ...partyNames];
   const ratingBlock = [
     `<rating>`,
     resolveGameRatingGuidelines({

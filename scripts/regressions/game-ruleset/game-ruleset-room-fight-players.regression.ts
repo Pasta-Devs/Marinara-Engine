@@ -403,6 +403,41 @@ try {
     assert.ok(changed.includes(late.chat.id), "the room is told a fight began");
     absent = new Set();
 
+    // Classic and tactical fights have no per-player controls. A guest who knows the
+    // battle identifiers cannot change even a companion the host could control.
+    for (const style of ["classic", "tactical"]) {
+      const solo = await newRoomGame({ gameRuleset: null });
+      const opened = await post("/combat/start", { ...body, style, chatId: solo.chat.id, anchor: solo.anchor.id });
+      assert.equal(opened.statusCode, 200, opened.body);
+      const view = opened.json().session as DirectedCombatView;
+      const control = {
+        anchor: solo.anchor.id,
+        id: view.id,
+        instanceId: view.instanceId!,
+        revision: view.revision,
+        command: { type: "control", unitId: "dace", controller: "manual" } as const,
+      };
+      assert.deepEqual(await bridge.command(solo.chat.id, control, guest), { ok: false, stale: false }, style);
+      assert.deepEqual(await bridge.command(solo.chat.id, control, RULESET_ROOM_HOST), { ok: true }, style);
+    }
+
+    // If no player matches the encounter, the host keeps control of the whole party.
+    await chats.patchMetadata(late.chat.id, { multiplayer: { ...room(true), participants: [] } });
+    assert.deepEqual(
+      await bridge.command(
+        late.chat.id,
+        {
+          anchor: late.anchor.id,
+          id: lateView.id,
+          instanceId: lateView.instanceId!,
+          revision: lateView.revision,
+          command: { type: "control", unitId: "corwin", controller: "manual" },
+        },
+        guest,
+      ),
+      { ok: false, stale: false },
+    );
+
     const fresh = await newRoomGame();
     const opened = await post("/combat/start", {
       ...body,
@@ -477,6 +512,13 @@ try {
       .session;
     assert.equal(hostView.party.find((member) => member.id === "corwin")?.controller, "ai");
     absent = new Set();
+
+    // An old command must neither play an earlier encounter nor put it back on the board.
+    const next = await chats.createMessage({ chatId: fresh.chat.id, role: "assistant", content: "[state: combat]" });
+    const another = await post("/combat/start", { ...body, chatId: fresh.chat.id, anchor: next.id });
+    assert.equal(another.statusCode, 200, another.body);
+    assert.deepEqual(await send({ type: "control", unitId: "corwin", controller: "ai" }), { ok: false, stale: true });
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, next.id);
   }
 
   console.log("game-ruleset-room-fight-players: ok");

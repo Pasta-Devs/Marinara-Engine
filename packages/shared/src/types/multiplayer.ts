@@ -20,7 +20,7 @@ export interface MultiplayerHostState {
     displayName: string;
     character: MultiplayerPersona & { role: "character" | "gm" };
   }>;
-  invite: { code: string; expiresAt: string } | null;
+  invite: { code: string; expiresAt: string; fingerprint?: string } | null;
 }
 
 export interface MultiplayerGuestSession {

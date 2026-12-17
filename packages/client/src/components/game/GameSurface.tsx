@@ -66,6 +66,7 @@ import {
 } from "./combat-styles";
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -169,7 +170,9 @@ import {
   useCapabilityClientModuleState,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
+import { HostGameTurn } from "../../features/multiplayer/host-game-turn";
 import { useGenerate } from "../../hooks/use-generate";
+import { useStableCallback } from "../../hooks/use-stable-callback";
 import { isVisibleGameMessage } from "../../lib/chat-message-visibility";
 import { useBackdropDismiss } from "../../hooks/use-backdrop-dismiss";
 import { useGenerateSpatialMapDraft, useSpatialContext } from "../../hooks/use-spatial-context";
@@ -2421,9 +2424,18 @@ function GameSurfaceComponent({
   isMessagesLoading,
   avatarStage,
 }: GameSurfaceProps) {
-  // A room the host shares plays the host as their room persona and lists every player's character,
-  // each on the card the room made for them (the host's Game screen showed
-  // "Player" and no guest, so neither sheet could be built).
+  // A shared room this Engine hosts and has not ended.
+  const hostedRoom = (() => {
+    const room = chatMeta.multiplayer;
+    if (!room || typeof room !== "object") return false;
+    const { role, status } = room as { role?: unknown; status?: unknown };
+    return role === "host" && status !== "ended";
+  })();
+  const submitRoomTurn = useContext(HostGameTurn);
+  const roomTurnBlocked = hostedRoom && !submitRoomTurn;
+  const room = chat.metadata?.multiplayer;
+  const roomRoundId = hostedRoom && room?.role === "host" ? room.round?.id : undefined;
+  // List each player's room persona on their own card, including the host.
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
   const personaInfo = useMemo<PersonaInfo | undefined>(() => {
     const own = roomHumans?.host;
@@ -2734,19 +2746,21 @@ function GameSurfaceComponent({
     });
   }, [gameTimeMeta]);
 
-  // Fetch game state on mount (WeatherEffects needs weather/time from the DB)
+  // A guest can finish a round without a local generation stream to deliver the new tracker snapshot.
   useEffect(() => {
     const existing = useGameStateStore.getState().current;
-    if (existing?.chatId === activeChatId) return;
+    if (!roomRoundId && existing?.chatId === activeChatId) return;
+    const controller = new AbortController();
     api
-      .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`)
+      .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
+        signal: controller.signal,
+      })
       .then((gs) => {
-        if (gs) {
-          useGameStateStore.getState().setGameState(gs);
-        }
+        if (gs && !controller.signal.aborted) useGameStateStore.getState().setGameState(gs);
       })
       .catch(() => {});
-  }, [activeChatId]);
+    return () => controller.abort();
+  }, [activeChatId, roomRoundId]);
 
   // Patch game state snapshot with chatMeta weather/time when the snapshot is missing them
   // This handles: (a) server snapshot has no weather/time, (b) chatMeta loaded after the fetch,
@@ -3604,7 +3618,7 @@ function GameSurfaceComponent({
   );
   const narrationAutoPlayBlocked =
     !!activeReadable ||
-    !!activeQte ||
+    (!!activeQte && !roomTurnBlocked) ||
     sessionWindowRestored ||
     assetsWindowRestored ||
     galleryDrawerOpen ||
@@ -3640,7 +3654,8 @@ function GameSurfaceComponent({
       hasAdvancedNarrationProgress = savedAdvanced || serverAdvanced;
     }
     setIntroPresented(
-      chatMeta.gameIntroPresented === true ||
+      !!roomRoundId ||
+        chatMeta.gameIntroPresented === true ||
         readIntroPresentedFlag(introPresentationStorageKey) ||
         hasAdvancedNarrationProgress ||
         assistantTurnCount > 1,
@@ -3648,6 +3663,7 @@ function GameSurfaceComponent({
   }, [
     activeChatId,
     assistantTurnCount,
+    roomRoundId,
     chatMeta.gameIntroPresented,
     chatMeta.gameNarrationIndex,
     chatMeta.gameNarrationMessageId,
@@ -4668,7 +4684,7 @@ function GameSurfaceComponent({
     });
   }, []);
 
-  const canRetryTurn = !!latestAssistantMsg?.id && !isStreaming;
+  const canRetryTurn = !hostedRoom && !!latestAssistantMsg?.id && !isStreaming;
   const canRetryScene =
     sceneAnalysisEnabled && !!latestAssistantMsg?.content && !isStreaming && !sceneAnalysis.isPending;
   const canRetryAssets = !!retryableAssetGeneration && (assetGenerationFailed || !pendingAssetGeneration);
@@ -5350,7 +5366,7 @@ function GameSurfaceComponent({
   useEffect(() => {
     if (!latestAssistantMsg?.content || isStreaming) return;
     if (latestAssistantDirectAddressMode) return;
-    if (weatherMsgRef.current === latestAssistantMsg.id) return;
+    if (hostedRoom || weatherMsgRef.current === latestAssistantMsg.id) return;
     const action = resolveMessageWeatherAction(gameState, latestAssistantMsg.content);
     if (!action) return;
     weatherMsgRef.current = latestAssistantMsg.id;
@@ -5361,6 +5377,7 @@ function GameSurfaceComponent({
     latestAssistantDirectAddressMode,
     isStreaming,
     activeChatId,
+    hostedRoom,
     updateWeather,
     gameState,
     gameSnapshot?.location,
@@ -5405,6 +5422,7 @@ function GameSurfaceComponent({
     setSceneAnalysisFailed(false);
     setPartyDialogue([]);
     setPartyChatMessageId(null);
+    if (hostedRoom) setActiveQte(null);
     setQueuedQte(null);
     setQueuedEncounter(null);
     setQueuedCombatGeneration(null);
@@ -5493,7 +5511,8 @@ function GameSurfaceComponent({
             sc.resolvedResult ??
             // A check the Engine settled as not attempted untrained is owed nothing, and one with no
             // difficulty (a push that found nothing to push, 1.826) has nothing to be rolled against.
-            (isEngineRollableSkillCheckTag(sc) &&
+            (!hostedRoom &&
+            isEngineRollableSkillCheckTag(sc) &&
             !sc.reason &&
             !poolModeActive &&
             !sc.push &&
@@ -5598,9 +5617,10 @@ function GameSurfaceComponent({
     }
 
     // Scene wrap-up: handle bg, music, sfx, ambient, widgets, state changes
-    // Widget updates always come from the GM model (not sidecar), apply them immediately
+    // In a room the server committed widgets, state, reputation and party changes once for the round.
+    // Replaying them on each host tab would award the same effects again.
     let nextWidgetState: HudWidget[] | null = null;
-    for (const wu of tags.widgetUpdates) {
+    for (const wu of hostedRoom ? [] : tags.widgetUpdates) {
       nextWidgetState = applyWidgetUpdate(wu);
     }
     if (nextWidgetState) {
@@ -5610,7 +5630,7 @@ function GameSurfaceComponent({
     // State change tags always come from the GM model — transition via server so
     // the new state is validated, persisted to chatMeta (survives refetch/refresh),
     // and triggers side effects (combat checkpoint, OOC influence).
-    if (tags.stateChange) {
+    if (!hostedRoom && tags.stateChange) {
       const next = sceneAnalysisState;
       const deferCombatTransition = next === "combat";
       if (deferCombatTransition) {
@@ -5630,7 +5650,7 @@ function GameSurfaceComponent({
     if (refusedSheetCommands) toast.warning(refusedSheetCommands);
 
     // NPC reputation actions from inline [reputation:] tags
-    if (tags.reputationActions.length > 0) {
+    if (!hostedRoom && tags.reputationActions.length > 0) {
       const repActions = tags.reputationActions.map((ra) => ({
         npcId: ra.id ?? ra.npcName,
         action: ra.action,
@@ -5651,12 +5671,12 @@ function GameSurfaceComponent({
       }
     }
 
-    if (tags.partyChanges.length > 0) {
+    if (!hostedRoom && tags.partyChanges.length > 0) {
       handlePartyChangeCommands(msg.id, tags.partyChanges);
     }
 
     // A room player brought into an MRPG game under way at the level the Game Master gave them.
-    for (const join of tags.mrpgJoins) {
+    for (const join of hostedRoom ? [] : tags.mrpgJoins) {
       const name = join.characterName.trim();
       const commandKey = `${msg.id}:mrpg_join:${normalizeTextForMatch(name)}`;
       if (!name || processedPartyChangeCommandsRef.current.has(commandKey)) continue;
@@ -6155,7 +6175,7 @@ function GameSurfaceComponent({
     // The mutations below also persist to DB, but may race with snapshot creation.
     // If no snapshot exists yet (first turn), create a minimal one.
     const currentGS = useGameStateStore.getState().current;
-    if (result.weather || result.timeOfDay) {
+    if (!hostedRoom && (result.weather || result.timeOfDay)) {
       const base = currentGS ?? {
         id: "",
         chatId: activeChatId,
@@ -6179,7 +6199,7 @@ function GameSurfaceComponent({
       });
     }
 
-    if (result.weather) {
+    if (!hostedRoom && result.weather) {
       updateWeather.mutate({
         chatId: activeChatId,
         action: "set",
@@ -6188,10 +6208,10 @@ function GameSurfaceComponent({
       });
     }
 
-    if (result.timeOfDay) {
+    if (!hostedRoom && result.timeOfDay) {
       _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay });
     }
-    if (result.reputationChanges?.length) {
+    if (!hostedRoom && result.reputationChanges?.length) {
       const repActions = result.reputationChanges.map((rc) => ({
         npcId: rc.npcName,
         action: rc.action,
@@ -7473,13 +7493,6 @@ function GameSurfaceComponent({
     localizeUi,
   ]);
 
-  // A shared room this Engine hosts and has not ended.
-  const hostedRoom = (() => {
-    const room = chatMeta.multiplayer;
-    if (!room || typeof room !== "object") return false;
-    const { role, status } = room as { role?: unknown; status?: unknown };
-    return role === "host" && status !== "ended";
-  })();
   const sendMessage = useCallback(
     async (
       message: string,
@@ -7487,21 +7500,9 @@ function GameSurfaceComponent({
       pendingSpatialTransition?: PendingSpatialTransition,
     ) => {
       if ((chatMeta.gameSessionStatus as string) === "concluded") return false;
-      // A room this Engine hosts has its own Game Master: what a fight played on this screen
-      // came to goes to the room as the host's turn, and the round closes on it. Every other turn is
-      // written in the room's own action box.
       if (hostedRoom) {
-        if (!message.includes("[combat_result]")) {
-          toast.info(localizeUi("game.room.turnsInRoom"));
-          return false;
-        }
-        try {
-          await api.post("/multiplayer/host/actions", { type: "fight-result", text: message.slice(0, 8000) });
-          return true;
-        } catch {
-          toast.error(localizeUi("game.room.fightResultFailed"));
-          return false;
-        }
+        if (!submitRoomTurn || attachments?.length || pendingSpatialTransition) return false;
+        return submitRoomTurn(message);
       }
       let userMessage = formatTextQuotes(message, quoteFormat);
       // A turn is stored with its macros filled in, as a Roleplay or Conversation send is (#7585), so the Game
@@ -7541,7 +7542,24 @@ function GameSurfaceComponent({
         ...(pendingSpatialTransition ? { pendingSpatialTransition } : {}),
       });
     },
-    [activeChatId, chatMeta.gameSessionStatus, generate, hostedRoom, localizeUi, queryClient, quoteFormat],
+    [activeChatId, chatMeta.gameSessionStatus, generate, hostedRoom, submitRoomTurn, queryClient, quoteFormat],
+  );
+
+  // Only a completed fight can close a round on the party's behalf. Text typed into the composer
+  // (even a pasted combat tag) always goes through the host's own participant action.
+  const sendCombatResult = useCallback(
+    async (result: string) => {
+      if (!hostedRoom) return sendMessage(result);
+      if (chatMeta.gameSessionStatus === "concluded") return false;
+      try {
+        await api.post("/multiplayer/host/actions", { type: "fight-result", text: result.slice(0, 8000) });
+        return true;
+      } catch {
+        toast.error(localizeUi("game.room.fightResultFailed"));
+        return false;
+      }
+    },
+    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage],
   );
 
   // Background seam: the experience pushes a background and we render it behind the narration, so it
@@ -11921,6 +11939,12 @@ function GameSurfaceComponent({
       if (!sessionInteractive) return;
       const selectedChoice = choice.trim().replace(/\s+/g, " ");
       if (!selectedChoice) return;
+      if (hostedRoom) {
+        void sendMessage(`[choice: ${selectedChoice}]`).then((accepted) => {
+          if (accepted) setActiveChoices(null);
+        });
+        return;
+      }
       setActiveChoices(null);
       const pendingSpatialTransition = useChatStore.getState().pendingSpatialTransitions.get(activeChatId);
       sendMessage(
@@ -11929,7 +11953,7 @@ function GameSurfaceComponent({
         pendingSpatialTransition?.status === "ready" ? pendingSpatialTransition.transition : undefined,
       );
     },
-    [activeChatId, sendMessage, sessionInteractive],
+    [activeChatId, hostedRoom, sendMessage, sessionInteractive],
   );
 
   const handleDismissChoices = useCallback(() => {
@@ -12074,6 +12098,16 @@ function GameSurfaceComponent({
     ) => {
       if (!sessionInteractive) return false;
       audioManager.unlock();
+      // A shared move is a proposal until all players have acted. Do not edit the transcript,
+      // advance the map or add a system message as a side effect of submitting it.
+      if (hostedRoom) {
+        const accepted = await sendMessage(message, attachments, options?.pendingSpatialTransition);
+        if (accepted) {
+          setActiveChoices(null);
+          if (options?.commitPendingMove) setPendingMapMove(null);
+        }
+        return accepted;
+      }
       // The overworld's real time so far goes on the clock with the turn. Not awaited: the send must stay
       // synchronous up to the generation (a yield here broke the native dice turn), and the few minutes it
       // carries need not land before the Game Master reads the clock.
@@ -12142,6 +12176,7 @@ function GameSurfaceComponent({
       activeMapId,
       clearPendingInteractiveCommands,
       createMessage,
+      hostedRoom,
       moveOnMap,
       pendingInterrupt,
       pendingMapMove,
@@ -12240,21 +12275,28 @@ function GameSurfaceComponent({
     }
   }, [sessionStatus]);
 
-  const handleQteSelect = useCallback(
-    (action: string, timeRemaining: number) => {
-      if (!sessionInteractive) return;
-      setActiveQte(null);
-      const bonus = Math.min(5, Math.ceil(timeRemaining));
-      sendMessage(`*${action}* [qte_result: status="success" modifier="+${bonus}"]`);
+  const sendQteResult = useCallback(
+    async (message: string) => {
+      if (!sessionInteractive || roomTurnBlocked) return;
+      if (!hostedRoom) setActiveQte(null);
+      const accepted = await sendMessage(message);
+      if (hostedRoom && accepted) setActiveQte((current) => (current === activeQte ? null : current));
     },
-    [sendMessage, sessionInteractive],
+    [activeQte, hostedRoom, roomTurnBlocked, sendMessage, sessionInteractive],
   );
 
-  const handleQteTimeout = useCallback(() => {
-    if (!sessionInteractive) return;
-    setActiveQte(null);
-    sendMessage('*hesitates too long* [qte_result: status="fail" modifier="-5"]');
-  }, [sendMessage, sessionInteractive]);
+  const handleQteSelect = useCallback(
+    (action: string, timeRemaining: number) => {
+      const bonus = Math.min(5, Math.ceil(timeRemaining));
+      void sendQteResult(`*${action}* [qte_result: status="success" modifier="+${bonus}"]`);
+    },
+    [sendQteResult],
+  );
+
+  // Room polling replaces the turn sender. Keep the timer running across those refreshes.
+  const handleQteTimeout = useStableCallback(() => {
+    void sendQteResult('*hesitates too long* [qte_result: status="fail" modifier="-5"]');
+  });
 
   const handleDismissQte = useCallback(() => {
     setActiveQte(null);
@@ -12522,7 +12564,7 @@ function GameSurfaceComponent({
             if (settled) return;
             settled = true;
             window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
-            sendMessage(result);
+            sendCombatResult(result);
           };
           const loaded = () => {
             settled = true;
@@ -12545,7 +12587,7 @@ function GameSurfaceComponent({
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
-        } else sendMessage(result);
+        } else sendCombatResult(result);
 
         // Journal: record combat outcome. The server's addCombatEntry only persists
         // (description, outcome) into JournalEntry.content, so fold the structured recap
@@ -12569,13 +12611,13 @@ function GameSurfaceComponent({
           })
           .catch(() => {});
       };
-      // The recap belongs to the chat the fight ended in, whichever one is open by then (`sendMessage`
+      // The recap belongs to the chat the fight ended in, whichever one is open by then (`sendCombatResult`
       // keeps that chat): without it the Game Master never learns the outcome, and reopening the chat
       // would start the same fight again.
       void looted.then(tellCombatEnd);
     },
     [
-      sendMessage,
+      sendCombatResult,
       activeChatId,
       combatStartMessageId,
       sendInventory,
@@ -13424,7 +13466,8 @@ function GameSurfaceComponent({
   // Don't auto-dismiss: wait for user to click Continue after typewriter finishes.
 
   const awaitingFirstTurn = sessionStatus === "active" && !introPresented;
-  const initialTurnFailed = generationFailed && !hasEverHadPlayableContent && !isStreaming && !startGame.isPending;
+  const initialTurnFailed =
+    !hostedRoom && generationFailed && !hasEverHadPlayableContent && !isStreaming && !startGame.isPending;
   if (
     (sessionStatus === "ready" && !introPresented) ||
     startGame.isPending ||
@@ -14454,7 +14497,7 @@ function GameSurfaceComponent({
                     // choices through its own menu, so the Classic cards would double up, and letting them
                     // win would unmount the anchor its menu is portaled into.
                     const choicesSlot =
-                      activeChoices && narrationDone && !activeExperienceChrome?.providesChoices ? (
+                      activeChoices && narrationDone && !roomTurnBlocked && !activeExperienceChrome?.providesChoices ? (
                         compactHudWidgets && !combatUiActive && !experienceOwnsGame && hudWidgets.length > 0 ? (
                           <div
                             data-component="GameSurface.MobileChoiceStage"
@@ -14586,7 +14629,7 @@ function GameSurfaceComponent({
                           <button
                             type="button"
                             onClick={handleReturnToPreCombatTurn}
-                            disabled={!latestAssistantMsg?.id}
+                            disabled={hostedRoom || !latestAssistantMsg?.id}
                             className="mari-chat-style-control mari-game-scene-control mari-game-scene-control--amber flex items-center gap-1.5 rounded-lg border border-[var(--marinara-app-accent-static)]/25 bg-[var(--marinara-app-accent-static)]/20 px-3 py-1.5 text-xs font-semibold text-[var(--marinara-app-accent-static)] shadow-lg backdrop-blur-md transition-colors hover:bg-[var(--marinara-app-accent-static)]/30 disabled:opacity-50"
                             title={localizeUi("ui.game.gamesurfacecomponent.exitCombatAndRemoveTheTurnThatStartedIt")}
                           >
@@ -14759,8 +14802,8 @@ function GameSurfaceComponent({
                             onRetryScene={retrySceneAnalysis}
                             onSkipScene={skipSceneAnalysis}
                             generationFailed={generationFailed}
-                            onRetryGeneration={retryGeneration}
-                            onRetryTurn={handleRetryTurn}
+                            onRetryGeneration={hostedRoom ? undefined : retryGeneration}
+                            onRetryTurn={hostedRoom ? undefined : handleRetryTurn}
                             hasStoredNarrationPosition={restoredNarrationState.hasStoredPosition}
                             restoredSegmentIndex={restoredSegmentIndex}
                             onSegmentChange={handleSegmentChange}
@@ -14797,7 +14840,7 @@ function GameSurfaceComponent({
                             segmentEdits={segmentEdits}
                             segmentDeletes={segmentDeletes}
                             onEditSegment={handleEditSegment}
-                            onInterruptRequest={handleInterruptRequest}
+                            onInterruptRequest={hostedRoom ? undefined : handleInterruptRequest}
                             onInterruptCancel={handleInterruptCancel}
                             interruptPending={interruptPending}
                             interruptCommitted={interruptCommitted}
@@ -14819,7 +14862,10 @@ function GameSurfaceComponent({
                                   pendingMoveLabel={pendingMapMove?.label ?? null}
                                   onClearPendingMove={() => setPendingMapMove(null)}
                                   disabled={
-                                    gameInputGenerationBlocked || sequentialGameMediaPending || !sessionInteractive
+                                    gameInputGenerationBlocked ||
+                                    sequentialGameMediaPending ||
+                                    !sessionInteractive ||
+                                    roomTurnBlocked
                                   }
                                   draftDisabled={!sessionInteractive}
                                   isStreaming={gameInputGenerationBlocked}
@@ -14828,7 +14874,8 @@ function GameSurfaceComponent({
                                   focusToken={gameInputFocusToken}
                                   sendToken={gameInputSendToken}
                                   onSendTokenUnsent={retryWithoutUnsentTurn}
-                                  onIllustrate={handleManualSceneIllustration}
+                                  allowAttachments={!hostedRoom}
+                                  onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                                   spatialCapabilityEnabled={hierarchicalMapsActive}
                                   interruptMode={pendingInterruptMode}
                                   sessionConcluded={!sessionInteractive}
@@ -14863,8 +14910,8 @@ function GameSurfaceComponent({
                         onRetryScene={retrySceneAnalysis}
                         onSkipScene={skipSceneAnalysis}
                         generationFailed={generationFailed}
-                        onRetryGeneration={retryGeneration}
-                        onRetryTurn={handleRetryTurn}
+                        onRetryGeneration={hostedRoom ? undefined : retryGeneration}
+                        onRetryTurn={hostedRoom ? undefined : handleRetryTurn}
                         hasStoredNarrationPosition={restoredNarrationState.hasStoredPosition}
                         restoredSegmentIndex={restoredSegmentIndex}
                         onSegmentChange={handleSegmentChange}
@@ -14901,7 +14948,7 @@ function GameSurfaceComponent({
                         segmentEdits={segmentEdits}
                         segmentDeletes={segmentDeletes}
                         onEditSegment={handleEditSegment}
-                        onInterruptRequest={handleInterruptRequest}
+                        onInterruptRequest={hostedRoom ? undefined : handleInterruptRequest}
                         onInterruptCancel={handleInterruptCancel}
                         interruptPending={interruptPending}
                         interruptCommitted={interruptCommitted}
@@ -14924,7 +14971,12 @@ function GameSurfaceComponent({
                               hasPartyMembers={partyMembers.length > 0}
                               pendingMoveLabel={pendingMapMove?.label ?? null}
                               onClearPendingMove={() => setPendingMapMove(null)}
-                              disabled={gameInputGenerationBlocked || sequentialGameMediaPending || !sessionInteractive}
+                              disabled={
+                                gameInputGenerationBlocked ||
+                                sequentialGameMediaPending ||
+                                !sessionInteractive ||
+                                roomTurnBlocked
+                              }
                               draftDisabled={!sessionInteractive}
                               isStreaming={gameInputGenerationBlocked}
                               inline
@@ -14932,7 +14984,8 @@ function GameSurfaceComponent({
                               focusToken={gameInputFocusToken}
                               sendToken={gameInputSendToken}
                               onSendTokenUnsent={retryWithoutUnsentTurn}
-                              onIllustrate={handleManualSceneIllustration}
+                              allowAttachments={!hostedRoom}
+                              onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                               spatialCapabilityEnabled={hierarchicalMapsActive}
                               interruptMode={pendingInterruptMode}
                               sessionConcluded={!sessionInteractive}
@@ -14948,7 +15001,7 @@ function GameSurfaceComponent({
                   {!replayActive && renderStoryboardInlineViewer()}
 
                   {/* QTE overlay — absolute, centered */}
-                  {!replayActive && activeQte && sessionInteractive && (
+                  {!replayActive && activeQte && sessionInteractive && !roomTurnBlocked && (
                     <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center">
                       <GameQteOverlay
                         actions={activeQte.actions.map((a) => ({ label: a }))}
@@ -15092,7 +15145,7 @@ function GameSurfaceComponent({
                   onMergeItems={handleMergeInventoryStacks}
                   onGiveItem={handleGiveInventoryStack}
                   onSwapItems={handleSwapInventoryStacks}
-                  canInteract={sessionInteractive && narrationDone && !isStreaming}
+                  canInteract={sessionInteractive && narrationDone && !isStreaming && !roomTurnBlocked}
                   onUseItem={handleUseInventoryStack}
                   onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
                   startingGear={inventoryStartingGear}

@@ -42,6 +42,7 @@ export async function requestMultiplayerPeer(
           "content-length": Buffer.byteLength(body),
           accept: "application/json",
           "accept-encoding": "identity",
+          "x-marinara-adventure": "1",
           ...(options.session ? { authorization: `Bearer ${options.session}` } : {}),
         },
         checkServerIdentity(hostname, cert) {

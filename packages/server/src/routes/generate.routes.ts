@@ -1047,6 +1047,7 @@ import {
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
 import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
+  formatConversationPromptTurn,
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
   addGenerationUsage,
@@ -4156,6 +4157,22 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             ...message,
             content: roleplayAgentText(message.content, lorebookKeeperSources[index], agentWhisperNames),
           }));
+          // A room stores each player's original words separately. Even with a single AI (or just
+          // a GM), the model needs to know which human wrote each one. Keep Game address tags first.
+          if (roomPolicy && chatMode !== "conversation" && !shouldPrefixGroupHistorySpeakers) {
+            for (const message of mappedMessages) {
+              if (message.role !== "user" || !message.personaSnapshotName) continue;
+              const address =
+                chatMode === "game" ? (message.content.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
+              message.content =
+                address +
+                formatConversationPromptTurn(
+                  message.content.slice(address.length),
+                  "user",
+                  message.personaSnapshotName,
+                );
+            }
+          }
           if (shouldPrefixGroupHistorySpeakers && !deferGroupPromptRegex) {
             const characterNamesById = await getGroupHistoryCharacterNamesById();
             mappedMessages.splice(
@@ -6881,16 +6898,19 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         const recentMsgs = agentSlice.map((m: any, index: number) => {
           const resolved = resolvedAgentSlice[index];
-          const speakerName = agentHistoryCharacterNamesById
-            ? resolveGroupIndividualHistorySpeaker(
-                {
-                  role: m.role,
-                  characterId: m.characterId,
-                  personaSnapshotName: m.role === "user" ? readPersonaSnapshotName(m.extra) : null,
-                },
-                { personaName, characterNamesById: agentHistoryCharacterNamesById },
-              )
-            : null;
+          const speakerName =
+            roomPolicy && m.role === "user"
+              ? readPersonaSnapshotName(m.extra)
+              : agentHistoryCharacterNamesById
+                ? resolveGroupIndividualHistorySpeaker(
+                    {
+                      role: m.role,
+                      characterId: m.characterId,
+                      personaSnapshotName: m.role === "user" ? readPersonaSnapshotName(m.extra) : null,
+                    },
+                    { personaName, characterNamesById: agentHistoryCharacterNamesById },
+                  )
+                : null;
           const msg: AgentContext["recentMessages"][number] = {
             id: typeof m.id === "string" ? m.id : undefined,
             role: m.role as string,
@@ -11453,6 +11473,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
+          // The GM can give a guest an item without being allowed to speak for them. Speaker
+          // matching stays limited to AI companions, but equipment and bags include every seat.
+          const inventoryParty = {
+            player: gameStandIn ?? (personaName || undefined),
+            members: roomPolicy
+              ? [
+                  ...canonicalGamePartyNames,
+                  ...roomPolicy.participants.filter((p) => !p.isHost).map((p) => p.persona.name),
+                ]
+              : canonicalGamePartyNames,
+          };
           // Ruleset sheet commands (Game mode)
           // After every rewrite above, so only the commands of the reply that is actually saved
           // apply. They are measured against the live state this turn STARTED with: the row of
@@ -11475,7 +11506,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 // What the reply puts on counts on the sheets its commands read.
                 {
                   content: fullResponse,
-                  party: { player: gameStandIn ?? (personaName || undefined), members: canonicalGamePartyNames },
+                  party: inventoryParty,
                 },
               );
               turnSheetContext = sheetContext;
@@ -11757,7 +11788,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             (tellsInventory || retellsInventoryTurn || turnRests.length > 0 || turnMaterials.length > 0)
           ) {
             try {
-              const party = { player: gameStandIn ?? (personaName || undefined), members: canonicalGamePartyNames };
+              const party = inventoryParty;
               const retoldId = input.regenerateMessageId ?? input.continueMessageId ?? null;
               const retold = retoldId ? await chats.getMessage(retoldId) : null;
               const telling = retold

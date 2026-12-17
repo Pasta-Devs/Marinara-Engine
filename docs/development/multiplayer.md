@@ -1,6 +1,6 @@
 # Optional multiplayer
 
-Implementation tracking: [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790).
+Track the original room work in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
 This document records the implementation boundary and proof requirements. It is
 not a claim that multiplayer is available or that a platform has passed testing.
 
@@ -25,8 +25,7 @@ The guest's own trusted Engine connects to the host. TLS must pass certificate
 chain and hostname validation; the invitation additionally pins the host's
 certificate fingerprint. Verify that binding before sending a password or persona.
 Do not follow redirects, fall back to HTTP, disable certificate validation, or
-automatically configure router forwarding. The host configures an HTTPS address
-and certificate using the existing TLS facilities.
+automatically configure router forwarding. The host can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room. When both are empty, the listener uses the existing `SSL_CERT` and `SSL_KEY` pair. A partial override blocks hosting. See [HTTPS setup](../CONFIGURATION.md#prepare-the-hosts-https-address).
 
 The guest view is trusted bundled code in an opaque-origin sandbox, with no
 network, downloads, navigation, storage, native bridge or administrative hooks.
@@ -105,14 +104,14 @@ command is explained in the composer; it is never executed by the guest.
 | Cross-chat scenes and browser reminders | Restricted because their ordinary flow creates/navigates linked private chats or uses a browser-local timer. | Describe a scene in the shared transcript; use host-coordinated Conversation schedules for autonomous messages. No received command creates a private chat or local reminder. |
 | Lorebooks and memories | Host-reviewed attached/room-owned books and room-local conversation memories. | Prompt context only, not library exports. Implicit global books, linked private chats and global card memories are excluded. |
 | Engine trackers, dice, state, summaries and variables | Explicit allowlists at the real tool/agent executor, not only in model prompts. | Safe public fields may be projected; raw agent output, hidden reasoning, debug prompts and private GM fields are withheld. Game effects stay behind the round claim. |
-| Game actions, choices, checks, inventory and sheets | Host Game setup/start and existing generation mechanics; deterministic post-turn effects commit once. | Human action ownership comes from the authenticated participant. Choices fill a draft; they never bypass submission readiness. |
+| Game actions, choices, checks, inventory and sheets | Host Game setup/start and existing generation mechanics; deterministic post-turn effects commit once. | The host can submit from the Game screen or the room. Guests see their own stats and bag, public quests, discovered places and choices visible to them. Choosing an item, ability, destination or suggestion fills the draft. The server still waits for each required action or pass. |
+| Ruleset combat | The host runs the fight. Each guest commands the character tied to their seat in the active room fight. | The guest sees the board and legal moves for their character. Classic and Tactical combat controls stay on the host. |
+| Suggested replies and dice | In Conversation and Roleplay, a guest can select a suggested reply. The dice picker works in all three modes. | Both controls prepare text for the player to review before sending. |
 | Media, custom/package tools, Game Experiences and device integrations | Unavailable to room generation. | No peer files, images, audio, video, remote styles, downloads, native commands or package-provided guest UI. These require a separate security increment. |
 
-The initial shared Game is the synchronized narrated/action flow. Client-only
-tactical/minigame surfaces, custom Game Experiences and scene/media presentation
-are not advertised as guest capabilities. The standard Game setup is reused with
-those options explicitly restricted. No host-provided renderer is loaded to fill
-a compatibility gap.
+Player names travel with their messages in model history. The host binds player sheets to participant IDs during setup. If setup produces two unassigned sheets with the same player name, a retry rebuilds the ambiguous entries and keeps assigned sheets. The host applies inventory, party and tracker changes during the claimed turn even when the Game screen is closed.
+
+Version 1 guests that support the extended view send `X-Marinara-Adventure: 1`. The host omits `game.adventure` and `suggestions` from responses to older guests because they reject unknown fields. The header only selects the response shape. The same visibility and ownership checks apply to both.
 
 ## Recovery and limits
 
@@ -141,9 +140,7 @@ Game saves required participants, each submission revision, and a unique
 resolution claim in existing chat metadata. Submission collection and attributed
 message commits use the existing metadata queue followed by the storage
 transaction. Provider work runs outside that transaction. Stop cancels the trusted
-operation signal; delayed room writes must still match its live claim. Interrupted
-turns are not automatically retried. Explicit resume moves to the next collection
-boundary without replaying already committed effects. Failed setup stays in the
+operation signal; delayed room writes must still match its live claim. An interrupted turn waits for the host. **Try the round again** reuses the submitted actions when the GM has written no reply. **Resume session** starts the next round without repeating committed effects. Failed setup stays in the
 lobby for explicit inspection/restart.
 
 There is no fixed human or AI roster cap. Protocol version 1 limits each action to

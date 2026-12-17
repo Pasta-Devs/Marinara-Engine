@@ -1,8 +1,10 @@
 import {
   applyGameWidgetUpdate,
   applyTrackerFieldLocksToGameStatePatch,
+  gameRouteMarinaraJoinBodySchema,
   normalizeCharacterLookupName,
   parseGmTags,
+  readMarinaraCardClassic,
   resolveMessageWeatherAction,
   type GameActiveState,
   type GameNpc,
@@ -18,6 +20,8 @@ import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
+import { buildPartyNpcId } from "../generation/game-party-utils.js";
+import { marinaraJoinPatch } from "../game/marinara-card-classic.service.js";
 import { processReputationActions } from "../game/reputation.service.js";
 import { generateWeather, inferBiome, shouldWeatherChange } from "../game/weather.service.js";
 import { validateTransition } from "../game/state-machine.service.js";
@@ -92,7 +96,7 @@ export function createRoomGameRuntime(db: DB, operations: GameOperations) {
           const chat = await store.getById(chatId);
           if (!chat) throw new Error("The shared Game no longer exists.");
           const metadata = record(chat.metadata);
-          resolveRoomGenerationPolicy(chatId, metadata, [], claim);
+          const live = resolveRoomGenerationPolicy(chatId, metadata, [], claim)!;
           signal?.throwIfAborted();
           const messages = await store.listMessages(chatId);
           const message = [...messages].reverse().find((item) => item.role === "assistant" && item.content.trim());
@@ -112,23 +116,34 @@ export function createRoomGameRuntime(db: DB, operations: GameOperations) {
             npcs,
             tags.reputationActions.map((action) => ({ npcId: action.id ?? action.npcName, action: action.action })),
           );
-          let widgets = Array.isArray(metadata.gameWidgetState) ? (metadata.gameWidgetState as HudWidget[]) : [];
+          const widgetState = metadata.gameWidgetState ?? record(metadata.gameBlueprint).hudWidgets;
+          let widgets = Array.isArray(widgetState) ? (widgetState as HudWidget[]) : [];
           for (const update of tags.widgetUpdates) widgets = applyGameWidgetUpdate(widgets, update);
 
-          // Only already approved AI cards can be recruited. A generated name never imports a library card.
-          let partyIds = filterRoomGamePartyCharacterIds(metadata, policy.characterIds);
+          // Tracked NPCs belong to the game. A generated name never authorizes a library lookup.
+          let partyIds = filterRoomGamePartyCharacterIds(metadata, live.characterIds);
           const cards = createCharactersStorage(tx);
-          const approvedCards = await Promise.all(policy.characterIds.map((id) => cards.getById(id)));
+          const approvedCards = tags.partyChanges.length ? await cards.getByIds([...live.characterIds]) : [];
+          const companions = [
+            ...approvedCards.map((card) => ({ id: card.id, name: String(record(card.data).name ?? "") })),
+            ...npcs
+              .filter((npc) => typeof npc.name === "string" && npc.name.trim())
+              .map((npc) => ({ id: buildPartyNpcId(npc.name), name: npc.name })),
+          ];
           for (const change of tags.partyChanges) {
             const wantedName = normalizeCharacterLookupName(change.characterName);
-            const matches = approvedCards.filter(
-              (card) =>
-                card &&
-                normalizeCharacterLookupName(String(record(card.data).name ?? "")) === wantedName &&
-                card.id !== metadata.gameGmCharacterId,
+            if (
+              !wantedName ||
+              live.participants.some((p) => normalizeCharacterLookupName(p.persona.name) === wantedName)
+            )
+              continue;
+            const matches = companions.filter(
+              (candidate) => normalizeCharacterLookupName(candidate.name) === wantedName,
             );
             if (matches.length !== 1) continue;
             const id = matches[0]!.id;
+            if (id === metadata.gameGmCharacterId || companions.filter((other) => other.id === id).length !== 1)
+              continue;
             partyIds =
               change.change === "add" ? [...new Set([...partyIds, id])] : partyIds.filter((partyId) => partyId !== id);
           }
@@ -146,6 +161,24 @@ export function createRoomGameRuntime(db: DB, operations: GameOperations) {
               combatEncounter: tags.combatEncounter,
             },
           };
+          // The host may never mount GameSurface for this turn. Apply a welcome once, under
+          // the round claim, only to the card of a seated guest who played this round.
+          for (const join of tags.mrpgJoins) {
+            const parsed = gameRouteMarinaraJoinBodySchema.safeParse({ ...join, name: join.characterName, chatId });
+            if (!parsed.success) continue;
+            const key = normalizeCharacterLookupName(parsed.data.name);
+            const guest = live.participants.find(
+              (p) => !p.isHost && normalizeCharacterLookupName(p.character ?? p.persona.name) === key,
+            );
+            if (!guest) continue;
+            const result = marinaraJoinPatch(
+              { ...metadata, ...patch },
+              parsed.data,
+              readMarinaraCardClassic(guest.persona.classic),
+              guest.id,
+            );
+            if (result.patch) Object.assign(patch, result.patch);
+          }
           const states = createGameStateStorage(tx);
           const latest = await states.getLatest(chatId);
           const weatherAction = resolveMessageWeatherAction(previousState, message.content);

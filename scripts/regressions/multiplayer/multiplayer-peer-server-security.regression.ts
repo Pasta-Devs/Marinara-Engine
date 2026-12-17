@@ -199,6 +199,26 @@ try {
     "snapshot-too-large",
     "A valid but oversized snapshot is withheld",
   );
+  const snapshot = (output as { state: { snapshot: Record<string, unknown> } }).state.snapshot;
+  snapshot.messages = [];
+  snapshot.suggestions = ["Follow the river"];
+  snapshot.game = {
+    state: "exploration",
+    location: null,
+    weather: null,
+    time: null,
+    choices: [],
+    rolls: [],
+    trackers: [],
+    adventure: { date: null, temperature: null, places: ["Bridge"], quests: [] },
+  };
+  const legacy = (await post(listener.port)).data.state.snapshot;
+  assert.equal(legacy.game.adventure, undefined);
+  assert.equal(legacy.suggestions, undefined);
+  const updated = (await post(listener.port, message, { headers: { "x-marinara-adventure": "1" } })).data.state
+    .snapshot;
+  assert.deepEqual(updated.game.adventure.places, ["Bridge"]);
+  assert.deepEqual(updated.suggestions, ["Follow the river"]);
   output = valid;
   enabled = false;
   const disabledCalls = calls;

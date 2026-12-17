@@ -150,6 +150,18 @@ export async function ensureRoomHumanGameCards(
     const matches = cards.filter(
       (card) => card.multiplayerParticipantId === participant.id || nameKey(card.name) === key,
     );
+    // A model can return two spellings for one player at setup. Neither unbound row
+    // establishes ownership. Give the player the same fresh card as an omitted row.
+    if (
+      matches.length > 1 &&
+      room.status === "active" &&
+      !room.round &&
+      current.metadata.gameSessionStatus === "ready" &&
+      matches.every((card) => !card.multiplayerParticipantId)
+    ) {
+      for (const duplicate of matches) cards.splice(cards.indexOf(duplicate), 1);
+      matches.length = 0;
+    }
     if (
       matches.length > 1 ||
       (matches[0]?.multiplayerParticipantId &&

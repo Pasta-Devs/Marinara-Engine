@@ -95,6 +95,36 @@ export const multiplayerGameStateSchema = z
     weather: z.string().max(200).nullable(),
     time: z.string().max(200).nullable(),
     choices: z.array(z.string().min(1).max(300)).max(8),
+    /** Only discovered places, visible quest rows and the viewing player's class and abilities. */
+    adventure: z
+      .object({
+        date: z.string().max(200).nullable(),
+        temperature: z.string().max(200).nullable(),
+        places: z.array(z.string().min(1).max(120)).max(32),
+        quests: z
+          .array(
+            z
+              .object({
+                name: z.string().min(1).max(120),
+                completed: z.boolean(),
+                objectives: z
+                  .array(z.object({ text: z.string().min(1).max(200), completed: z.boolean() }).strict())
+                  .max(8),
+              })
+              .strict(),
+          )
+          .max(12),
+        sheet: z
+          .object({
+            className: z.string().max(80),
+            level: z.number().int().min(1).max(1000).optional(),
+            abilities: z.array(z.string().min(1).max(100)).max(16),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
     rolls: z
       .array(
         z
@@ -269,6 +299,7 @@ export const multiplayerSnapshotSchema = z
     messages: z.array(multiplayerMessageSchema).max(MULTIPLAYER_LIMITS.messages),
     round: multiplayerRoundSchema.nullable(),
     game: multiplayerGameStateSchema.nullable().optional(),
+    suggestions: z.array(z.string().min(1).max(300)).max(8).optional(),
     fight: multiplayerFightSchema.nullable().optional(),
   })
   .strict();
@@ -346,6 +377,7 @@ export const multiplayerInviteSchema = z
           const url = new URL(value);
           return (
             url.protocol === "https:" &&
+            url.port !== "0" &&
             !url.username &&
             !url.password &&
             url.pathname === "/" &&

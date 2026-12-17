@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Bot, Check, LogOut, Send, Users, X } from "lucide-react";
+import { BookOpen, Bot, Check, Circle, Dices, LogOut, MapPin, Send, Users, X } from "lucide-react";
 import { MULTIPLAYER_LIMITS, type MultiplayerAction, type MultiplayerGuestState } from "@marinara-engine/shared";
 import { ChatModeIcon } from "../../components/chat/ChatModeIcon";
 import { getChatInputShellClass } from "../../components/chat/chat-input-styles";
@@ -25,6 +25,7 @@ function formatLabel(template: string, values: Record<string, string | number>) 
 /** Peer content is rendered only as React text; no rich renderer or local capabilities. */
 export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }: MultiplayerGuestViewProps) {
   const [draft, setDraft] = useState("");
+  const [diceOpen, setDiceOpen] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -39,12 +40,16 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   const round = snapshot?.round;
   const game = snapshot?.game;
   const isGame = snapshot?.mode === "game";
+  const fighting = isGame && snapshot.fight && !snapshot.fight.over;
+  const adventure = game?.adventure;
+  const choices = isGame ? game?.choices : snapshot?.suggestions;
   const connected = state.phase === "connected" && snapshot?.status !== "ended";
   const canAct = connected && snapshot?.status === "active";
   const ownSubmission = round?.ownSubmission;
   const editing = round?.id === editingRoundId;
   const canSubmitRound =
     canAct &&
+    !fighting &&
     round?.phase === "collecting" &&
     round.requiredParticipantIds.includes(snapshot.selfId) &&
     (!ownSubmission || editing);
@@ -126,6 +131,26 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
     }
   };
 
+  // A suggestion can only extend an editable draft. Never turn peer text into a slash command.
+  const draftButton = (text: string, label: string, key: number) => (
+    <button
+      key={key}
+      type="button"
+      className={cn(BUTTON_CLASS, "!shrink max-w-full whitespace-normal text-left [overflow-wrap:anywhere]")}
+      aria-label={formatLabel(labels.gameAddChoice, { choice: text })}
+      disabled={
+        !canSend ||
+        pending ||
+        text.trimStart().startsWith("/") ||
+        draft.trimStart().startsWith("/") ||
+        draft.length + text.length + (draft ? 1 : 0) > MULTIPLAYER_LIMITS.text
+      }
+      onClick={() => setDraft((current) => (current ? `${current}\n${text}` : text))}
+    >
+      {label}
+    </button>
+  );
+
   const leave = async () => {
     // Leaving must remain possible while a send is pending or transport is down.
     try {
@@ -199,12 +224,19 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
       </div>
 
       {isGame && game && !playersOpen && (
-        <details className="shrink-0 border-b border-[var(--border)] px-3 text-xs">
-          <summary className="cursor-pointer py-3 font-medium">
+        <details className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 text-xs">
+          <summary className="cursor-pointer truncate py-3 font-semibold focus-visible:outline-[var(--ring)]">
+            <BookOpen size={15} className="mr-2 inline" aria-hidden="true" />
             {labels.gameStatus}
-            {game.location && <> · {game.location}</>}
+            {game.location && (
+              <span className="ml-3 font-normal">
+                <MapPin size={14} className="mr-1 inline" aria-hidden="true" />
+                {game.location}
+              </span>
+            )}
+            {game.time && <span className="ml-2 font-normal text-[var(--muted-foreground)]">{game.time}</span>}
           </summary>
-          <div className="max-h-[30dvh] space-y-3 overflow-y-auto pb-3">
+          <div className="max-h-[36dvh] space-y-3 overflow-y-auto overscroll-contain pb-3 [overflow-wrap:anywhere]">
             <p className="font-medium">
               {
                 {
@@ -221,6 +253,8 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                   [labels.gameLocation, game.location],
                   [labels.gameWeather, game.weather],
                   [labels.gameTime, game.time],
+                  [labels.gameDate, adventure?.date],
+                  [labels.gameTemperature, adventure?.temperature],
                 ] as const
               ).map(
                 ([label, value], index) =>
@@ -232,6 +266,19 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                   ),
               )}
             </dl>
+            {adventure?.sheet && (
+              <section className="space-y-2" aria-label={labels.gameAbilities}>
+                <h2 className="font-semibold">
+                  {ownPlayer?.personaName} · {adventure.sheet.className || labels.gameAbilities}
+                  {adventure.sheet.level && <> · {formatLabel(labels.gameLevel, { level: adventure.sheet.level })}</>}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {adventure.sheet.abilities.map((skill, i) =>
+                    draftButton(formatLabel(labels.gameUse, { item: skill }), skill, i),
+                  )}
+                </div>
+              </section>
+            )}
             {game.rolls.length > 0 && (
               <section aria-label={labels.gameRolls}>
                 <h2 className="mb-1 font-semibold">{labels.gameRolls}</h2>
@@ -264,34 +311,52 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
             {game.bag.length > 0 && (
               <section aria-label={labels.bag} data-own-bag>
                 <h2 className="mb-1 font-semibold">{labels.bag}</h2>
-                <ul className="space-y-1">
-                  {game.bag.map((item, index) => (
-                    <li key={index} className="break-words">
-                      {item.name}
-                      {item.quantity > 1 && <> ×{item.quantity}</>}
-                      {item.equipped && <span className="text-[var(--muted-foreground)]"> · {labels.bagEquipped}</span>}
+                <div className="flex flex-wrap gap-2">
+                  {game.bag.map((item, index) =>
+                    draftButton(
+                      formatLabel(labels.gameUse, { item: item.name }),
+                      [item.name, item.quantity > 1 && `×${item.quantity}`, item.equipped && labels.bagEquipped]
+                        .filter(Boolean)
+                        .join(" "),
+                      index,
+                    ),
+                  )}
+                </div>
+              </section>
+            )}
+            {!!adventure?.quests.length && (
+              <section aria-label={labels.gameQuests}>
+                <h2 className="mb-1 font-semibold">{labels.gameQuests}</h2>
+                <ul className="space-y-2">
+                  {adventure.quests.map((quest, i) => (
+                    <li key={i}>
+                      <p className="font-medium">
+                        {quest.name}
+                        {quest.completed && <> · {labels.gameCompleted}</>}
+                      </p>
+                      <ul className="mt-1 space-y-1 text-[var(--muted-foreground)]">
+                        {quest.objectives.map((objective, j) => (
+                          <li key={j} className="flex gap-2">
+                            {objective.completed ? (
+                              <Check size={14} className="shrink-0" aria-label={labels.gameCompleted} />
+                            ) : (
+                              <Circle size={12} className="shrink-0" aria-hidden="true" />
+                            )}
+                            {objective.text}
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
-            {game.choices.length > 0 && (
-              <section aria-label={labels.gameChoices} className="space-y-2">
-                <h2 className="font-semibold">{labels.gameChoices}</h2>
-                {game.choices.map((choice, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    className={cn(BUTTON_CLASS, "w-full !justify-start whitespace-normal break-words text-left")}
-                    aria-label={formatLabel(labels.gameAddChoice, { choice })}
-                    disabled={
-                      !canSend || pending || draft.length + choice.length + (draft ? 1 : 0) > MULTIPLAYER_LIMITS.text
-                    }
-                    onClick={() => setDraft((current) => (current ? `${current}\n${choice}` : choice))}
-                  >
-                    {choice}
-                  </button>
-                ))}
+            {!!adventure?.places.length && (
+              <section aria-label={labels.gamePlaces}>
+                <h2 className="mb-1 font-semibold">{labels.gamePlaces}</h2>
+                <div className="flex flex-wrap gap-2">
+                  {adventure.places.map((place, i) => draftButton(formatLabel(labels.gameTravel, { place }), place, i))}
+                </div>
               </section>
             )}
           </div>
@@ -383,7 +448,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
               {snapshot ? labels.emptyMessages : phaseText}
             </p>
           )}
-          <ol className="space-y-4">
+          <ol className={cn("space-y-4", isGame && "mx-auto max-w-prose")}>
             {snapshot?.messages.map((message) => {
               const isSelf = message.actorId === snapshot.selfId;
               // The server sets the host flag, so a look-alike persona name cannot borrow it.
@@ -415,6 +480,11 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                           {eventLabels[message.event.type]}
                           {message.event.targetName && <> · {message.event.targetName}</>}
                         </>
+                      ) : isGame && (message.kind === "narrator" || message.kind === "assistant") ? (
+                        message.text.replace(
+                          /^\[([^\]\n]+)\][ \t]*\[(?:main|side|extra|action)\][ \t]*(?:(?:\[[^\]\n]+\][ \t]*)?:[ \t]*)?/gimu,
+                          (_, name: string) => (/^narrator$/iu.test(name) ? "" : `${name}: `),
+                        )
                       ) : (
                         message.text
                       )}
@@ -445,6 +515,14 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
               );
             })}
           </ol>
+          {!!choices?.length && !fighting && (
+            <section aria-label={labels.gameChoices} className="mx-auto mt-5 max-w-prose">
+              <h2 className="mb-2 text-xs font-medium text-[var(--muted-foreground)]">{labels.gameChoices}</h2>
+              <div className="flex flex-wrap gap-2">
+                {choices.map((choice, index) => draftButton(choice, choice, index))}
+              </div>
+            </section>
+          )}
         </section>
       )}
 
@@ -452,7 +530,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
         <div className="shrink-0 border-t border-[var(--border)] p-2 pb-[calc(0.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-3">
           {isGame && round && (
             <div role="status" aria-live="polite" className="mb-2 space-y-1 text-xs">
-              <p>
+              <p className="font-semibold">
                 {formatLabel(labels.roundStatus, {
                   round: round.number,
                   ready: round.submittedParticipantIds.length,
@@ -460,28 +538,58 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                 })}
               </p>
               <p className="max-h-16 overflow-y-auto break-words text-[var(--muted-foreground)]">
-                {round.phase === "resolving"
-                  ? labels.resolving
-                  : round.phase === "interrupted"
-                    ? labels.interrupted
-                    : ownPlayer?.joinsNextRound
-                      ? labels.nextRound
-                      : waitingPlayers?.length
-                        ? formatLabel(labels.waitingFor, {
-                            names: waitingPlayers.map((player) => player.displayName).join(", "),
-                          })
-                        : labels.ready}
+                {fighting
+                  ? labels.gameFighting
+                  : round.phase === "resolving"
+                    ? labels.resolving
+                    : round.phase === "interrupted"
+                      ? labels.interrupted
+                      : ownPlayer?.joinsNextRound
+                        ? labels.nextRound
+                        : waitingPlayers?.length
+                          ? formatLabel(labels.waitingFor, {
+                              names: waitingPlayers.map((player) => player.displayName).join(", "),
+                            })
+                          : labels.ready}
               </p>
+              {!fighting && round.phase === "collecting" && (
+                <ul aria-label={labels.gameParty} className="flex gap-2 overflow-x-auto py-1">
+                  {snapshot.players.map((player) => (
+                    <li
+                      key={player.id}
+                      className="flex max-w-48 shrink-0 items-center gap-1.5 rounded-md bg-[var(--secondary)] px-2 py-1.5"
+                    >
+                      {player.ready && <Check size={14} className="shrink-0" aria-hidden="true" />}
+                      <span className="truncate font-medium">{player.personaName || player.displayName}</span>
+                      <span className="text-[var(--muted-foreground)]">
+                        {player.joinsNextRound
+                          ? labels.nextRound
+                          : player.ready
+                            ? labels.ready
+                            : !player.connected
+                              ? labels.offline
+                              : labels.waiting}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {ownSubmission && !editing && (
                 <div className="flex items-center gap-2">
                   <Check size={14} />
-                  <span className="min-w-0 flex-1">
-                    {ownSubmission.pass ? labels.passSubmitted : labels.actionSubmitted}
+                  <span className="min-w-0 flex-1 truncate">
+                    {ownSubmission.pass ? (
+                      labels.passSubmitted
+                    ) : (
+                      <>
+                        {labels.actionSubmitted} · {ownSubmission.text}
+                      </>
+                    )}
                   </span>
                   <button
                     type="button"
                     className={BUTTON_CLASS}
-                    disabled={!canAct || round.phase !== "collecting" || pending}
+                    disabled={!canAct || !!fighting || round.phase !== "collecting" || pending}
                     onClick={() => {
                       setDraft(ownSubmission.pass ? "" : ownSubmission.text);
                       setEditingRoundId(round.id);
@@ -492,6 +600,29 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                 </div>
               )}
             </div>
+          )}
+          {diceOpen && (
+            <section className="mb-2 space-y-2" aria-label={labels.dice}>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {draft.trim() ? labels.diceDraft : labels.diceHelp}
+              </p>
+              <div className="flex gap-2 overflow-x-auto">
+                {["d4", "d6", "d8", "d10", "d12", "d20", "d100"].map((die) => (
+                  <button
+                    type="button"
+                    key={die}
+                    className={BUTTON_CLASS}
+                    disabled={!!draft.trim() || !canSend || pending}
+                    onClick={() => {
+                      setDraft(`/roll 1${die}`);
+                      setDiceOpen(false);
+                    }}
+                  >
+                    {die}
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
           <div className={getChatInputShellClass({ layout: snapshot.mode, hasContent: Boolean(draft) })}>
             <label htmlFor={composerId} className="sr-only">
@@ -556,12 +687,21 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                 {labels.requestResponse}
               </button>
             ) : null}
-            <p className="min-w-0 flex-1 text-xs text-[var(--muted-foreground)]">{labels.textOnly}</p>
+            <button
+              type="button"
+              className={BUTTON_CLASS}
+              aria-expanded={diceOpen}
+              onClick={() => setDiceOpen(!diceOpen)}
+            >
+              <Dices size={16} aria-hidden="true" />
+              {labels.dice}
+            </button>
+            <details className="min-w-0 flex-1 text-xs text-[var(--muted-foreground)] open:basis-full">
+              <summary className="cursor-pointer py-2">{labels.commands}</summary>
+              <p className="leading-relaxed">{labels.commandsHelp}</p>
+              <p className="mt-1 leading-relaxed">{labels.textOnly}</p>
+            </details>
           </div>
-          <details className="mt-2 text-xs text-[var(--muted-foreground)]">
-            <summary className="cursor-pointer py-1">{labels.commands}</summary>
-            <p className="mt-1 leading-relaxed">{labels.commandsHelp}</p>
-          </details>
         </div>
       )}
     </main>

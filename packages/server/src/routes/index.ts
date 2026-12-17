@@ -83,7 +83,7 @@ import { androidLocalAuthRoutes } from "../middleware/android-local-auth.js";
 import { loginRoutes } from "../middleware/basic-auth.js";
 import { multiplayerRoutes } from "./multiplayer.routes.js";
 import { MultiplayerService, type MultiplayerGameRuntime } from "../services/multiplayer/service.js";
-import { loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { loadMultiplayerTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
 import { getHostCapabilities } from "../platform/host.js";
 
 export async function registerRoutes(app: FastifyInstance) {
@@ -93,7 +93,7 @@ export async function registerRoutes(app: FastifyInstance) {
   const multiplayer = new MultiplayerService({
     db: app.db,
     available: multiplayerAvailable,
-    tls: loadTlsOptions,
+    tls: loadMultiplayerTlsOptions,
     abortGeneration: (chatId) => {
       const active = (
         app as unknown as {

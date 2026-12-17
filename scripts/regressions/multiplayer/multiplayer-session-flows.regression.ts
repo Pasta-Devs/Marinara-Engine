@@ -30,7 +30,8 @@ const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/serv
 const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { newId } = await import("../../../packages/server/src/utils/id-generator.js");
 const hostDb = await getDB();
@@ -76,7 +77,7 @@ const provider = createServer(async (request, response) => {
           characterCards: [{ name: "Luna" }, { name: "Rowan" }],
         })
       : mode === "game"
-        ? `[Narrator][main]Shared Game result ${prompts.length}.\n[state: dialogue]\n[choices: Inspect the letter | Visit the docks]`
+        ? `[Narrator][main]Shared Game result ${prompts.length}.\n[state: dialogue]\n[choices: Inspect the letter | Visit the docks]\n[inventory: action="add" item="Brass key" who="Rowan"]`
         : `Shared ${mode} result ${prompts.length}.`;
   response.writeHead(200, { "content-type": input.stream ? "text/event-stream" : "application/json" });
   if (input.stream)
@@ -236,7 +237,7 @@ try {
       );
       const roundId = started!.snapshot.round!.id;
       await host.hostParticipantAction(
-        action(0, { type: "submit-action", roundId, submissionRevision: 0, text: "Luna inspects the letter." }),
+        action(0, { type: "submit-action", roundId, submissionRevision: 0, text: "I inspect the letter." }),
       );
       assert.equal(prompts.length, beforeGeneration + 2, "one human action cannot resolve a two-player Game round");
       assert.equal((await chats.listMessages(prepared.chatId)).filter((item) => item.role === "user").length, 0);
@@ -244,7 +245,7 @@ try {
         type: "submit-action",
         roundId,
         submissionRevision: 0,
-        text: "Rowan guards the doorway.",
+        text: "I guard the doorway.",
       });
       await guest.guestAction(lastAction);
       await guest.guestAction(lastAction);
@@ -261,8 +262,8 @@ try {
       await host.hostAction({ type: "pause" });
       await host.hostAction({ type: "configure", automaticReplies: false, maxGenerations: 10 });
       await host.hostAction({ type: "resume" });
-      await host.hostParticipantAction(action(0, { type: "message", text: "Luna inspects the letter." }));
-      await guest.guestAction(action(0, { type: "message", text: "Rowan guards the doorway." }));
+      await host.hostParticipantAction(action(0, { type: "message", text: "I inspect the letter." }));
+      await guest.guestAction(action(0, { type: "message", text: "I guard the doorway." }));
       assert.equal(prompts.length, beforeGeneration);
       await host.hostParticipantAction(action(1, { type: "request-response" }));
       await until(
@@ -281,6 +282,19 @@ try {
       finalGuest!.state.snapshot!.messages,
       finalHost.snapshot.messages,
       "both participants receive the same public result from the real generation pipeline",
+    );
+    const lastPrompt = prompts.at(-1)!;
+    if (mode === "game") {
+      assert.deepEqual(
+        finalGuest!.state.snapshot!.game?.bag,
+        [{ name: "Brass key", quantity: 2, equipped: false }],
+        "the GM can add items to a guest's empty bag, once per turn",
+      );
+      assert.deepEqual(finalHost.snapshot.game?.bag, [], "the guest's inventory stays out of the host's bag");
+    }
+    assert.ok(
+      lastPrompt.includes("Luna: I inspect the letter.") && lastPrompt.includes("Rowan: I guard the doorway."),
+      `${mode} identifies every player's action for the model`,
     );
     for (const key of [hostApiKey, guestApiKey]) {
       assert.ok(!JSON.stringify(finalHost).includes(key), "room controls never expose either side's API keys");
@@ -306,8 +320,10 @@ try {
         [guestId, "Rowan"],
       ],
     );
-    assert.ok(
-      prompts.at(-1)!.includes("Luna inspects the letter.") && prompts.at(-1)!.includes("Rowan guards the doorway."),
+    assert.deepEqual(
+      userMessages.map((message) => message.text).sort(),
+      ["I guard the doorway.", "I inspect the letter."],
+      "model speaker labels leave player messages unchanged",
     );
     assert.ok(
       prompts.slice(beforeGeneration).every((prompt) => prompt.includes("Luna") && prompt.includes("Rowan")),

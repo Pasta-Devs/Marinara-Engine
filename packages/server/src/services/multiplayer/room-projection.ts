@@ -85,6 +85,7 @@ export function projectRoomSnapshot(input: {
   const self = room.participants.find((p) => p.id === selfId);
   if (!self) throw new Error("Participant is not admitted");
   const messages: MultiplayerMessage[] = [];
+  let suggestions: string[] = [];
   for (const row of input.messages.slice(-MULTIPLAYER_LIMITS.messages)) {
     const extra = record(row.extra);
     if (row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true) continue;
@@ -104,8 +105,10 @@ export function projectRoomSnapshot(input: {
         ? (storedActor as { id: string | null; name: string; role: "character" | "gm" })
         : character;
     const actorId =
-      row.role === "user" && typeof attribution.participantId === "string"
-        ? attribution.participantId
+      row.role === "user"
+        ? typeof attribution.participantId === "string"
+          ? attribution.participantId
+          : null
         : (actor?.id ?? null);
     // Reject unattributed user messages: ordinary/private history is never made public by a room flag.
     if (row.role === "user" && !actorId) continue;
@@ -121,6 +124,18 @@ export function projectRoomSnapshot(input: {
       for (const { command } of whispers) text += `\n\n${command.text}`;
     }
     if (!text.trim()) continue;
+    if (chat.mode !== "game" && !event.success) {
+      suggestions =
+        row.role === "assistant" && Array.isArray(extra.cyoaChoices)
+          ? extra.cyoaChoices
+              .slice(0, 8)
+              .map((value) => record(value).text)
+              .filter(
+                (text): text is string =>
+                  typeof text === "string" && !!text.trim() && !text.trimStart().startsWith("/") && text.length <= 300,
+              )
+          : [];
+    }
     const reactions = (Array.isArray(extra.reactions) ? extra.reactions : []).slice(0, 12).flatMap((value) => {
       const reaction = record(value);
       if (typeof reaction.emoji !== "string" || !reaction.emoji || reaction.emoji.length > 64) return [];
@@ -178,6 +193,7 @@ export function projectRoomSnapshot(input: {
     characters: room.characters,
     messages,
     game: input.game ?? null,
+    ...(suggestions.length ? { suggestions } : {}),
     ...(input.fight ? { fight: input.fight } : {}),
     round: round
       ? {

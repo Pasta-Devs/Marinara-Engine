@@ -7,7 +7,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { setTimeout as delay } from "node:timers/promises";
-import type { MultiplayerAction, MultiplayerGuestState, MultiplayerStoredRoom } from "@marinara-engine/shared";
+import type {
+  DirectedCombatView,
+  MultiplayerAction,
+  MultiplayerGuestState,
+  MultiplayerStoredRoom,
+} from "@marinara-engine/shared";
+import {
+  getServerProtocol,
+  loadMultiplayerTlsOptions,
+  loadTlsOptions,
+} from "../../../packages/server/src/config/runtime-config.js";
 import {
   MultiplayerService,
   decodeMultiplayerInvite,
@@ -86,10 +96,26 @@ try {
     ],
     { cwd: directory, stdio: "ignore" },
   );
-  const tls = { cert: readFileSync(join(directory, "host.pem")), key: readFileSync(join(directory, "host.key")) };
+  const cert = join(directory, "host.pem");
+  const key = join(directory, "host.key");
+  Object.assign(process.env, { SSL_CERT: "", SSL_KEY: "", MULTIPLAYER_SSL_CERT: cert, MULTIPLAYER_SSL_KEY: key });
+  const tls = loadMultiplayerTlsOptions();
+  assert.ok(tls, "the room has HTTPS while the local Engine stays on HTTP");
+  assert.equal(getServerProtocol(), "http");
+  assert.equal(loadTlsOptions(), null);
+  assert.deepEqual(tls, { cert: readFileSync(cert), key: readFileSync(key) });
+  Object.assign(process.env, { SSL_CERT: cert, SSL_KEY: key, MULTIPLAYER_SSL_CERT: "", MULTIPLAYER_SSL_KEY: "" });
+  assert.deepEqual(loadMultiplayerTlsOptions(), tls, "existing HTTPS hosts can reuse their Engine certificate");
+  process.env.MULTIPLAYER_SSL_CERT = cert;
+  assert.equal(loadMultiplayerTlsOptions(), null, "an incomplete room key pair cannot borrow the Engine key");
+  process.env.MULTIPLAYER_SSL_KEY = cert;
+  assert.throws(loadMultiplayerTlsOptions, "an unusable room key cannot fall back to the Engine certificate");
+  process.env.MULTIPLAYER_SSL_KEY = join(directory, "missing.key");
+  assert.throws(loadMultiplayerTlsOptions, "a missing room key cannot fall back to the Engine certificate");
+  Object.assign(process.env, { SSL_CERT: "", SSL_KEY: "", MULTIPLAYER_SSL_KEY: key });
   setDefaultCACertificates([tls.cert.toString("utf8")]);
   const createService = (db: typeof hostDb, available = true) => {
-    const service = new MultiplayerService({ db, available, tls: () => tls, abortGeneration() {} });
+    const service = new MultiplayerService({ db, available, tls: loadMultiplayerTlsOptions, abortGeneration() {} });
     services.push(service);
     return service;
   };
@@ -160,6 +186,7 @@ try {
   const invite = decodeMultiplayerInvite(started.invite.code);
   const preview = await guest.preview(started.invite.code);
   assert.equal(preview.name, "Private source");
+  assert.equal(preview.fingerprint, started.invite.fingerprint, "host and guest can compare fingerprints");
   assert.ok(!JSON.stringify(preview).includes("PRIVATE"), "preview discloses no transcript or metadata");
   await assert.rejects(
     guest.join({
@@ -605,6 +632,36 @@ try {
   });
   try {
     const lockedRoundId = startedGame!.snapshot.round!.id;
+    let inCombat = true;
+    host.setFightBridge({
+      async view() {
+        if (!inCombat) return null;
+        return {
+          anchor: "shared_fight",
+          view: {
+            style: "ruleset",
+            id: "shared_fight",
+            instanceId: "fight_row",
+            revision: 1,
+            party: [],
+            ruleset: { round: 1, combatants: [], events: [] },
+          } as unknown as DirectedCombatView,
+        };
+      },
+      async command() {
+        return { ok: false, stale: true };
+      },
+    });
+    const pass = action(0, { type: "pass", roundId: lockedRoundId, submissionRevision: 0 });
+    await assert.rejects(guest.guestAction(pass), expectCode("busy"), "a stale guest cannot pass during combat");
+    await assert.rejects(host.hostAction({ type: "pass", participantId: gameGuestId }), expectCode("busy"));
+    await assert.rejects(
+      host.hostParticipantAction(
+        action(0, { type: "submit-action", roundId: lockedRoundId, submissionRevision: 0, text: "Wait" }),
+      ),
+      expectCode("busy"),
+    );
+    inCombat = false;
     await host.hostParticipantAction(
       action(0, {
         type: "submit-action",

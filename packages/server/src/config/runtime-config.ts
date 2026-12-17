@@ -19,6 +19,7 @@ export {
   getMonorepoRoot,
   getServerRoot,
   getTlsFilePaths,
+  loadMultiplayerTlsOptions,
   loadRuntimeEnv,
   loadTlsOptions,
   reloadRuntimeEnv,

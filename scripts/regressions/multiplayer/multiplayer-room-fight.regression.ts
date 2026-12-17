@@ -521,23 +521,13 @@ try {
   // ── Wiring ──
   {
     const chat = read("../../../packages/client/src/features/multiplayer/MultiplayerChat.tsx");
-    assert.match(chat, /host\.snapshot\.game\?\.state === "combat"/u, "a room fight opens the host's Game screen");
+    // e2e/multiplayer-controls.e2e.ts exercises opening the Game, switching back to Room and
+    // keeping the combat screen mounted. A typed combat tag must stay an ordinary turn.
     assert.match(
       chat,
       /\(!!host\.snapshot\.fight && !host\.snapshot\.fight\.over\)/u,
       "a fight still being set down opens it too, before the game says combat",
     );
-    // Kept mounted while the room is shown, so going back finds the board as it was.
-    assert.match(
-      chat,
-      /\{gameMounted && \(\s*<div className=\{`[^`]*\$\{gameShown \? "flex" : "hidden"\}`\}>\{renderGame!\(\)\}<\/div>/u,
-    );
-    // Outside a fight the host can open the Game screen for the party's sheets.
-    assert.match(
-      chat,
-      /const gameShown = gameOpenable && \(screen === "game" \|\| \(screen === "auto" && fighting\)\);/u,
-    );
-    assert.match(chat, /"multiplayer\.host\.showGame"/u);
     // A round waiting on a player who is not here offers Pass and Remove; blank sheets are named before a fight.
     assert.match(chat, /<MultiplayerAwayPlayers host=\{host\} \/>/u);
     const controls = read("../../../packages/client/src/features/multiplayer/MultiplayerHostControls.tsx");
@@ -618,14 +608,6 @@ try {
     assert.match(
       snapshotting,
       /fight = projected && \(!projected\.over \|\| game\.state === "combat"\) \? projected : null;/u,
-    );
-    const area = read("../../../packages/client/src/components/chat/ChatArea.tsx");
-    assert.match(area, /<MultiplayerChat[\s\S]{0,200}renderGame=\{\(\) => \(\s*<LocalChatArea/u);
-    const surface = read("../../../packages/client/src/components/game/GameSurface.tsx");
-    assert.match(
-      surface,
-      /if \(hostedRoom\) \{[\s\S]{0,400}"\/multiplayer\/host\/actions", \{ type: "fight-result"/u,
-      "the fight's result goes to the room",
     );
     const guestView = read("../../../packages/client/src/features/multiplayer/MultiplayerGuestView.tsx");
     assert.match(guestView, /<MultiplayerGuestFight[\s\S]{0,400}type: "fight-command"/u);

@@ -1,5 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { MultiplayerHostState } from "@marinara-engine/shared";
+import { openGame } from "./game-ruleset-fight-fixture.js";
+import { openChatTool } from "./chat-settings-tools.js";
 import { chooseCharacter } from "./character-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies";
 import { seedUIState } from "./ui-state-fixture";
@@ -217,6 +219,8 @@ test("multiplayer requires separate consent and reviews only selected persona te
       enabled = request.postDataJSON().enabled;
       return route.fulfill({ json: { available: true, enabled, hosting: false, joined: false, tlsAvailable: true } });
     }
+    if (path === "/api/multiplayer/preview" && request.postDataJSON().inviteCode === "expired-code")
+      return route.fulfill({ status: 400, json: { error: "expired-invite" } });
     if (path === "/api/multiplayer/preview")
       return route.fulfill({
         json: {
@@ -281,6 +285,9 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await page.getByRole("button", { name: "Join session", exact: true }).click();
   const invite = page.getByLabel("Invite code", { exact: true });
   const reviewInvite = page.getByRole("button", { name: "Review invitation" });
+  await invite.fill("  expired-code\n");
+  await reviewInvite.click();
+  await expect(page.getByRole("alert")).toContainText("This invitation has expired");
   await invite.fill("game-fixture-code");
   await reviewInvite.click();
   await expect(page.getByText("Moonlit Harbor <img src=x>", { exact: false })).toBeVisible();
@@ -291,7 +298,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await expect(page.getByLabel("Description to share")).toHaveValue("An astronomer.");
   const concept = page.getByLabel("Character concept for the Game Master");
   await concept.fill("A private Game draft");
-  await invite.fill("fixture-code");
+  await invite.fill(" fixture-code\n");
   await reviewInvite.click();
   await expect(
     page.getByText("Shares only the name and description shown here. Review them before continuing.", {
@@ -301,9 +308,14 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await expect(concept).toHaveCount(0);
   const join = page.getByRole("button", { name: "Request to join" });
   await expect(join).toBeDisabled();
+  const password = page.getByLabel("Room password (at least 12 characters)");
+  await expect(password).toHaveValue("");
   await page
     .getByLabel("I verified the host and agree to share only the display name and persona text shown above.")
     .check();
+  await password.fill("short       ");
+  await expect(join).toBeDisabled();
+  await password.fill("separate-password");
   await noHorizontalOverflow(page);
   await page.screenshot({ path: info.outputPath("multiplayer-settings-join.png") });
   await join.click();
@@ -324,6 +336,72 @@ test("multiplayer requires separate consent and reviews only selected persona te
     page.getByRole("checkbox", { name: "I understand the risks and want to enable optional multiplayer." }),
   ).not.toBeChecked();
   await expect(page.getByRole("switch", { name: "Enable multiplayer", exact: true })).toBeDisabled();
+});
+
+test("hosting explains how to set up room HTTPS and catches invalid addresses before starting", async ({
+  page,
+}, info) => {
+  let tlsAvailable = false;
+  const starts: string[] = [];
+  await page.route("**/api/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/multiplayer/status")
+      return route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable } });
+    if (path === "/api/chats/shared_chat_123")
+      return route.fulfill({
+        json: {
+          id: "shared_chat_123",
+          name: "Moonlit Harbor",
+          mode: tlsAvailable ? "game" : "roleplay",
+          characterIds: [],
+          metadata: { multiplayerSetup: true, multiplayerSetupComplete: true },
+        },
+      });
+    if (path === "/api/multiplayer/host") {
+      starts.push(request.postDataJSON().publicOrigin);
+      return route.fulfill({ status: 400, json: { error: "identity-conflict" } });
+    }
+    if (path === "/api/characters")
+      return route.fulfill({ json: { items: [], limit: 100, offset: 0, hasMore: false } });
+    return route.fulfill({ json: [] });
+  });
+  await mountControls(page, info, "lobby");
+  const start = page.getByRole("button", { name: "Start hosting" });
+  await expect(start).toBeDisabled();
+  await page.getByText("How to host with HTTPS or Tailscale").click();
+  await expect(page.getByText("MULTIPLAYER_SSL_CERT=", { exact: false })).toBeVisible();
+  const steps = page.getByText("After you start hosting", { exact: false });
+  await steps.scrollIntoViewIfNeeded();
+  await expect(steps).toBeInViewport();
+  await noHorizontalOverflow(page);
+  await page.screenshot({ path: info.outputPath("multiplayer-room-https.png"), scale: "css" });
+  tlsAvailable = true;
+  await mountControls(page, info, "lobby");
+  await expect(page.getByText("The Game Master narrates for the party.", { exact: false })).toBeVisible();
+  const address = page.getByLabel("Your multiplayer HTTPS address");
+  const password = page.getByLabel("Room password (at least 12 characters)");
+  await page.getByLabel("Your display name").fill("Mari");
+  await page.getByLabel("Character name", { exact: true }).fill("Mira");
+  await page.getByLabel("I reviewed the shared setup", { exact: false }).check();
+  await password.fill("a room password");
+  for (const invalid of [
+    "http://room.example.org:7861",
+    "https://room.example.org:7861/admin",
+    "https://room.example.org:0",
+  ]) {
+    await address.fill(invalid);
+    await expect(address).toHaveAttribute("aria-invalid", "true");
+    await expect(start).toBeDisabled();
+  }
+  await address.fill("https://room.example.org:7861");
+  await password.fill("short       ");
+  await expect(start).toBeDisabled();
+  await password.fill("a room password");
+  await start.click();
+  await expect(page.getByRole("alert")).toContainText("This character name is already in use");
+  expect(starts).toEqual(["https://room.example.org:7861"]);
+  await noHorizontalOverflow(page);
 });
 
 test("multiplayer stays inaccessible without the environment gate and native guests stay disabled", async ({
@@ -608,7 +686,16 @@ test("Players reuses chat settings for invitations, approval, AI proposals and g
       round: null,
     },
     pendingRequests: [
-      { id: "request_123", displayName: "Rose", persona: { name: "Lily", description: "A curious traveler." } },
+      {
+        id: "request_123",
+        displayName: "Rose",
+        persona: {
+          name: "Lily",
+          description: "A curious traveler.",
+          concept: "Seeking the lost charts.",
+          classic: { tree: "blade", strong: ["speed", "magic"], weak: "luck" },
+        },
+      },
     ],
     proposals: [
       {
@@ -618,7 +705,11 @@ test("Players reuses chat settings for invitations, approval, AI proposals and g
         character: { name: "Guide", description: "Knows the harbor.", role: "character" },
       },
     ],
-    invite: { code: "fixture-invitation-code", expiresAt: new Date(Date.now() + 600_000).toISOString() },
+    invite: {
+      code: "fixture-invitation-code",
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      fingerprint: "a".repeat(64),
+    },
   };
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -651,6 +742,11 @@ test("Players reuses chat settings for invitations, approval, AI proposals and g
   await expect(page.getByTestId("approved-library")).toHaveText("gm_12345678");
   await expect(page.getByRole("button", { name: "Start game", exact: true })).toBeDisabled();
   await expect(page.getByText("Rose · Lily", { exact: true })).toBeVisible();
+  await expect(page.getByText("Seeking the lost charts.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tree · Blade", { exact: true })).toBeVisible();
+  await expect(page.getByText("Strong in · Speed, Magic", { exact: true })).toBeVisible();
+  await expect(page.getByText("Weak in · Luck", { exact: true })).toBeVisible();
+  await expect(page.getByText("a".repeat(64), { exact: true })).toBeVisible();
   await noHorizontalOverflow(page);
   await page.screenshot({ path: info.outputPath("multiplayer-players-top.png") });
   const stop = page.getByRole("button", { name: "Stop hosting", exact: true });
@@ -1227,4 +1323,162 @@ test("joining while another shared chat is open says to leave it first", async (
     page.getByText("Leave your current shared chat before joining or hosting another one.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Could not join.", { exact: false })).toHaveCount(0);
+});
+
+test("the host plays and passes on the Game screen as the party advances together", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const created = await request.post("/api/chats", {
+    data: { name: "Moonlit Harbor", mode: "game", characterIds: [] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const chat = await created.json();
+  const players = ["Mira", "Rin"].map((name, index) => ({
+    id: `player_0${index}`,
+    displayName: name,
+    personaName: name,
+    connected: true,
+    ready: false,
+    joinsNextRound: false,
+    isHost: index === 0,
+  }));
+  const snapshot: MultiplayerHostState["snapshot"] = {
+    version: 1,
+    roomId: "room_harbor",
+    revision: 1,
+    selfId: players[0]!.id,
+    nextSequence: 0,
+    name: chat.name,
+    mode: "game",
+    status: "active",
+    generation: "running",
+    usage: { generations: 1, maxGenerations: 100, automaticReplies: true },
+    players,
+    characters: [],
+    messages: [],
+    round: null,
+  };
+  const writes: Array<Record<string, unknown>> = [];
+  const room = { chatId: chat.id, snapshot, pendingRequests: [], proposals: [], invite: null };
+  await page.route("**/api/multiplayer/status", (route) =>
+    route.fulfill({ json: { available: true, enabled: true, hosting: true, joined: false, tlsAvailable: true } }),
+  );
+  await page.route("**/api/multiplayer/host", (route) => route.fulfill({ json: room }));
+  await page.route(`**/api/chats/${chat.id}`, (route) =>
+    route.fulfill({
+      json: {
+        ...chat,
+        metadata: {
+          ...chat.metadata,
+          summaryEntries: [],
+          multiplayerSetupComplete: true,
+          multiplayer: {
+            version: 1,
+            role: "host",
+            status: "active",
+            roomId: snapshot.roomId,
+            revision: snapshot.revision,
+            round: snapshot.round,
+            participants: players.map((player) => ({ ...player, persona: { name: player.personaName } })),
+          },
+          ...(snapshot.round ? { gameId: "harbor_game", gameSessionStatus: "active" } : {}),
+        },
+      },
+    }),
+  );
+  await page.route("**/api/multiplayer/host/action", (route) => {
+    const action = route.request().postDataJSON();
+    writes.push(action);
+    if (writes.length === 1) return route.fulfill({ status: 409, json: { error: "busy" } });
+    snapshot.revision++;
+    snapshot.nextSequence++;
+    snapshot.round!.submittedParticipantIds = [snapshot.selfId];
+    snapshot.round!.ownSubmission = { revision: 0, text: action.text ?? "", pass: action.type === "pass" };
+    return route.fulfill({ json: room });
+  });
+  const bypass: string[] = [];
+  page.on("request", (req) => {
+    if (
+      req.method() === "POST" &&
+      /\/api\/(?:generate|multiplayer\/host\/actions|game\/marinara\/join)$/.test(new URL(req.url()).pathname)
+    )
+      bypass.push(req.url());
+  });
+  const nextRound = async (number: number, content: string) => {
+    const seeded = await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content } });
+    expect(seeded.ok()).toBeTruthy();
+    snapshot.revision++;
+    snapshot.generation = "idle";
+    snapshot.round = {
+      id: `round_0${number}`,
+      number,
+      phase: "collecting",
+      requiredParticipantIds: players.map((p) => p.id),
+      submittedParticipantIds: [],
+      ownSubmission: null,
+    };
+  };
+  try {
+    await openGame(page, chat.id);
+    const header = page.locator("[data-multiplayer-room-header]");
+    await expect(header).toBeVisible({ timeout: 30_000 });
+    const game = header.getByRole("button", { name: "Game screen", exact: true });
+    await expect(game).toHaveCount(0);
+    await nextRound(1, "The tide is rising.");
+    await game.click();
+    const scene = page.locator('[data-component="GameNarration.ActivePanel"]');
+    await expect(scene).toContainText("The tide is rising.", { timeout: 30_000 });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const send = page.getByRole("button", { name: "Send game turn" });
+    await composer.fill("I inspect [combat_result] on the wall.");
+    await send.click();
+    await expect.poll(() => writes.length).toBe(1);
+    await expect(composer).toHaveValue("I inspect [combat_result] on the wall.");
+    await send.click();
+    await expect(header).toContainText("Action submitted");
+    expect(writes[1]).toEqual(writes[0]);
+    expect(writes[1]).toMatchObject({
+      type: "submit-action",
+      sequence: 0,
+      roundId: "round_01",
+      submissionRevision: 0,
+      text: "I inspect [combat_result] on the wall.",
+    });
+    await expect(header).toContainText("1/2 ready");
+    // A party turn cannot be regenerated using the solo Game controls.
+    const controls = await openChatTool(page, "control:game");
+    await expect(controls.getByRole("button", { name: "Retry turn", exact: true })).toBeDisabled();
+    await controls.locator('[data-window-control="close"]').click();
+    await page.screenshot({ path: info.outputPath("host-party-game.png") });
+    // The guest finishes this round. No host interaction should be needed to see the new turn.
+    await nextRound(2, 'The gate opens. [mrpg_join: character="Rin" level="3"]');
+    await expect(scene).toContainText("The gate opens.");
+    await header.getByRole("button", { name: "Pass", exact: true }).click();
+    await expect(header).toContainText("Pass submitted");
+    expect(writes[2]).toMatchObject({ type: "pass", sequence: 1, roundId: "round_02", submissionRevision: 0 });
+    // When combat starts the host can visit Room without unmounting the Game or losing its board.
+    await header.getByRole("button", { name: "Room", exact: true }).click();
+    await expect(game).toBeVisible();
+    snapshot.revision++;
+    snapshot.game = {
+      state: "combat",
+      location: null,
+      time: null,
+      weather: null,
+      choices: [],
+      rolls: [],
+      ownRolls: [],
+      trackers: [],
+      bag: [],
+    };
+    await expect(scene).toBeVisible();
+    await header.getByRole("button", { name: "Room", exact: true }).click();
+    await expect(scene).toBeHidden();
+    await expect(scene).toBeAttached();
+    await header.getByRole("button", { name: "Back to the fight" }).click();
+    await expect(scene).toBeVisible();
+    expect(bypass).toEqual([]);
+    await noHorizontalOverflow(page);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
 });

@@ -106,7 +106,7 @@ test.beforeAll(async () => {
         const root=createRoot(document.getElementById('root'));
         let state=${JSON.stringify(initialState)};
         const labels=${JSON.stringify(labels)};
-        const theme={mode:'dark',accent:'#c084fc'};
+        const theme={mode:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',accent:'#c084fc'};
         window.proof={actions:[],errors:0,accept:true,holdActions:false,releases:[],setState(next){state=next;render()},labels};
         function render(){root.render(<MultiplayerGuestFrame state={state} labels={labels} theme={theme} title="Shared room" onAction={async action=>{window.proof.actions.push(action);if(window.proof.holdActions)await new Promise(resolve=>window.proof.releases.push(resolve));return window.proof.accept}} onProtocolError={()=>window.proof.errors++}/>)}
         if(location.search==='?manual'){
@@ -741,4 +741,120 @@ test("only the real host's messages carry the Host badge, whatever the persona n
   const lookalike = guest.locator("article").filter({ hasText: "Sent by a look-alike." });
   await expect(lookalike).toBeVisible();
   await expect(lookalike.getByText("Host", { exact: true })).toHaveCount(0);
+});
+
+test("party progress, inventory and skills follow the room without submitting a turn", async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: info.project.name === "mobile-webkit" ? "light" : "dark" });
+  const guest = await openGuest(page);
+  const state: MultiplayerGuestState = {
+    ...initialState,
+    snapshot: {
+      ...initialState.snapshot!,
+      revision: 2,
+      name: "The lantern keepers",
+      mode: "game",
+      players: initialState.snapshot!.players.map((player) => ({
+        ...player,
+        displayName: player.isHost ? "Mari" : "Alex",
+        personaName: player.isHost ? "Luna" : "Rowan",
+        ready: player.isHost,
+      })),
+      round: {
+        id: "round_123456",
+        number: 3,
+        phase: "collecting",
+        requiredParticipantIds: ["host_123456", "guest_123456"],
+        submittedParticipantIds: ["host_123456"],
+        ownSubmission: null,
+      },
+      messages: [
+        {
+          id: "message_234567",
+          actorId: "host_123456",
+          actorName: "Luna",
+          kind: "user",
+          text: "I raise the lantern and wave to the ferryman.",
+          createdAt: "2026-09-29T10:00:00.000Z",
+        },
+        {
+          id: "message_345678",
+          actorId: null,
+          actorName: "Game Master",
+          kind: "narrator",
+          text: "[Narrator][main]A bell rings across the water. You recognize the crest of the old guard.\n[Ferryman] [side] [smiling]: Welcome aboard.",
+          createdAt: "2026-09-29T10:00:01.000Z",
+        },
+      ],
+      game: {
+        state: "exploration",
+        location: "North dock",
+        weather: "Mist",
+        time: "06:30",
+        choices: ["Signal the boat", "Hide behind the barrels"],
+        rolls: [],
+        ownRolls: [],
+        trackers: [{ ownerId: "guest_123456", name: "Rowan", values: [{ label: "HP", value: "12 / 15" }] }],
+        bag: [{ name: "Brass key", quantity: 2, equipped: false }],
+        adventure: {
+          date: "Monday",
+          temperature: "10°C",
+          places: ["Beacon Hill"],
+          quests: [
+            { name: "Find the ferryman", completed: false, objectives: [{ text: "Reach the docks", completed: true }] },
+          ],
+          sheet: { className: "Scout", level: 3, abilities: ["Eagle Eye"] },
+        },
+      },
+    },
+  };
+  await page.evaluate((value) => (window as any).proof.setState(value), state);
+  const party = guest.getByRole("list", { name: "Party" });
+  await expect(party).toContainText("Luna");
+  await expect(party).toContainText("Rowan");
+  await expect(guest.getByText(/A bell rings across the water/)).toContainText("Ferryman: Welcome aboard.");
+  await expect(guest.getByText(/\[Narrator\]/)).toHaveCount(0);
+  const input = guest.getByRole("textbox");
+  await expect(input).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("party-round.png") });
+  await guest.getByRole("button", { name: "Add to your draft: Signal the boat" }).click();
+  const status = guest.locator("summary").filter({ hasText: "Game status" });
+  await status.click();
+  await expect(guest.getByText("Rowan · Scout · Level 3")).toBeVisible();
+  await expect(guest.getByRole("region", { name: "Party quests" })).toContainText("Reach the docks");
+  for (const action of ["Use Eagle Eye.", "Use Brass key.", "Travel to Beacon Hill."]) {
+    await guest.getByRole("button", { name: "Add to your draft: " + action }).click();
+  }
+  await expect(input).toHaveValue("Signal the boat\nUse Eagle Eye.\nUse Brass key.\nTravel to Beacon Hill.");
+  await page.screenshot({ path: info.outputPath("party-status.png") });
+  await status.click();
+  await guest.getByRole("button", { name: "Roll dice" }).click();
+  const die = guest.getByRole("button", { name: "d20", exact: true });
+  await expect(die).toBeDisabled();
+  await input.fill("");
+  await die.click();
+  await expect(input).toHaveValue("/roll 1d20");
+  expect(await page.evaluate(() => (window as any).proof.actions)).toEqual([]);
+  await guest.getByRole("button", { name: "Submit action" }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).proof.actions))
+    .toMatchObject([{ type: "submit-action", roundId: "round_123456", text: "/roll 1d20", submissionRevision: 0 }]);
+  await page.evaluate(
+    (value) =>
+      (window as any).proof.setState({
+        ...value,
+        snapshot: {
+          ...value.snapshot,
+          revision: 3,
+          mode: "roleplay",
+          game: null,
+          round: null,
+          suggestions: ["Question the guard", "/trigger"],
+        },
+      }),
+    state,
+  );
+  await expect(guest.getByRole("button", { name: "Add to your draft: /trigger" })).toBeDisabled();
+  await guest.getByRole("button", { name: "Add to your draft: Question the guard" }).click();
+  await expect(input).toHaveValue("Question the guard");
+  expect(await page.evaluate(() => (window as any).proof.actions.length)).toBe(1);
 });

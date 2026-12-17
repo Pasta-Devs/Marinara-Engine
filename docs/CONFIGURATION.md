@@ -215,28 +215,75 @@ To find the notices server, and the proxy when an [outbound proxy](#outbound-htt
 
 ## Optional multiplayer
 
-Multiplayer is off by default. It lets people share a private Conversation, Roleplay or Game room with no fixed roster cap. Each guest uses their own trusted Marinara. Guests need no AI account. The host provides the AI accounts and can read and keep shared content. While either gate is off, Marinara makes no background session, certificate or peer checks.
+Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI account for replies. An existing chat can supply the setup, but its messages, notes and memories stay private.
 
-1. Set `MULTIPLAYER_ENABLED=true` in the `.env` of each participating Marinara and restart it. Only the exact value `true` works, and hot reload does not apply it.
-2. Open **Settings → Advanced → Multiplayer**, read the warning and turn on the setting. This does not start a listener or join a room.
-3. To host, use **Create shared session** or **Play together** in the mode or setup flow. Review the setup, your display name and the persona text you share. An existing chat shares only its setup choices, never its transcript, notes or memories.
-4. On the host, set `SSL_CERT` and `SSL_KEY` for a certificate valid for the room hostname and trusted by guests. Choose a separate HTTPS room address and port, such as `https://room.example.org:7861`. The Host action opens that port. Route only the room port through your firewall or router. Do not expose the normal Marinara API. No port forwarding, relay or certificate bypass is set up for you.
-5. Set a room password of at least 12 characters, different from your admin credentials. Send the expiring invitation and the password separately to people you trust. The guest checks the hostname fingerprint, room name and persona text, then requests entry. The host approves each request in **Players** before any history is sent.
+> **Warning:** Play only with people you trust. The host can see your network address, keep what you share and send it to their AI services. Never share login details, API keys or personal information, or install a file, extension or client from a host.
 
-Limits and behavior:
+### Turn on multiplayer
 
-- TLS checks the certificate chain and hostname, and the invitation's certificate fingerprint, before a password is sent. Self-signed certificates are not accepted silently. A renewed certificate needs a new invitation.
-- Invitations expire after 30 minutes. Admitted sessions last at most 12 hours. Replace or revoke stops unused invitations. **Kick** removes an admitted guest.
-- The host controls automatic or manual replies, **Pause**/**Resume** and **Stop**. The default allowance is 100 coordinated generation turns per hosting session. A group turn or Game setup can make more than one model call. It is a turn limit, not a price estimate.
-- In Game, review the party before **Start Game**. Each required player submits an action or passes, and the GM resolves when all are ready. A disconnected player stays required until they return or the host passes or removes them. Paused or interrupted rounds never repeat a paid request or committed world effects on their own.
-- **Stop**, **Leave**, turning off the setting and a server restart end the live session. A restart never hosts or joins by itself.
-- Custom and package tools and unsafe commands stay unavailable in rooms. Guests never run a scheduler or local commands from received text. Conversation schedules use the host scheduler.
-- New players and persona changes take effect at the next round.
-- Rooms carry bounded text only. There is no file, media, extension or package transfer. The Android native wrapper cannot join.
+1. Set `MULTIPLAYER_ENABLED=true` in each player's Marinara `.env` file. Only the exact value `true` works.
+2. Restart each Marinara.
+3. Open **Settings → Advanced → Multiplayer**. Read the warning and select **Enable multiplayer**.
 
-> **Warning:** Connect only to people you trust, and use your own Marinara client. Never install a host-provided client, extension or file. The host can read what you share, and shared content may go to their AI services. Direct connections reveal network addresses. Do not share passwords, API keys or personal information. Leave at once if anything seems wrong.
+Multiplayer is off by default. These steps make the controls available. No one connects until you host or join.
 
-For exact restrictions and tested platforms, see the [compatibility and verification record](development/multiplayer.md). For problems, see [Troubleshooting](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems).
+### Prepare the host's HTTPS address
+
+Choose a name your guests' Engines can reach and a separate room port, such as `7861`. Allow your players to reach that port through your firewall. Keep the normal Marinara port private. Marinara does not forward ports for you.
+
+The host needs a certificate for that name from an authority the guests' Engines trust. If your existing `SSL_CERT` and `SSL_KEY` already meet both requirements, skip to [Host a room](#host-a-room).
+
+For example, if you use Tailscale, connect all the computers running Marinara to the same private Tailscale network. Enable MagicDNS and HTTPS in [Tailscale's DNS settings](https://tailscale.com/docs/how-to/set-up-https-certificates). Issuing a certificate puts the host's full device name in a public log.
+
+1. Open a terminal in a private folder on the host. Replace `host.example.ts.net` with the host's full Tailscale name and run the [certificate command](https://tailscale.com/docs/reference/tailscale-cli#cert).
+
+   ```bash
+   tailscale cert --cert-file=room.crt --key-file=room.key host.example.ts.net
+   ```
+
+2. Set both paths in the host's `.env` file. Replace the examples with the full paths to your files. Keep the private key on the host.
+
+   ```text
+   MULTIPLAYER_SSL_CERT=/path/to/room.crt
+   MULTIPLAYER_SSL_KEY=/path/to/room.key
+   ```
+
+3. Restart the host's Marinara. Use the same full name in the room address, for example `https://host.example.ts.net:7861`.
+
+These two settings apply only to the room. Renew the certificate before it expires. Restart Marinara and send a new invitation when the certificate changes.
+
+### Host a room
+
+1. Select **Create shared session** or **Play together**. Review the setup, your display name and the persona text you share.
+2. Enter **Your multiplayer HTTPS address** and a separate room password. Use at least 12 characters. Spaces at the start and end do not count.
+3. Select **Start hosting**. This opens the room port.
+4. Open **Players** and select **Copy invite code**. Send the code to your guests. Send the password separately.
+5. Check each request in **Players**. Review the player's character and select **Approve** to share the room history.
+
+Invitations expire after 30 minutes. **Replace invitation** and **Revoke invitation** stop new guests from using the old code. To disconnect an admitted guest, select **Remove player**. A guest session lasts up to 12 hours.
+
+### Join a room
+
+1. Open **Join session** in your own Marinara. Paste the code into **Invite code** and select **Review invitation**.
+2. Check the room name. Compare **Host fingerprint** with the host over a trusted channel. Marinara checks the certificate chain, hostname and fingerprint before sending your password.
+3. Enter the room password and review the display name and persona text you share.
+4. Select **Request to join**. The room opens when the host approves you.
+
+If the invitation fails, check the [room address and certificate](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). The native Android app cannot join as a guest.
+
+### Play Game Mode as a party
+
+1. As host, review the party in **Players** and select **Start game**. AI companions are optional.
+2. As a guest, open **Game status** to check your character, bag, party quests and discovered places. Select an item, ability, destination or suggested action to add it to your draft. **Roll dice** starts an editable roll in an empty draft.
+3. Choose **Submit action** or **Pass**. The host can also play from **Game screen**. Use **Edit action** to change your move while the party is still deciding.
+
+The Game Master resolves the round when everyone is ready. New players and persona changes take effect next round. If someone disconnects, the host can wait, choose **Record pass** for that player or choose **Remove player**.
+
+The host controls automatic replies, **Pause session** and **Resume session**. The default limit is 100 generation turns per hosting session. A group turn or game setup can make several calls to the model.
+
+Choose **Leave** to disconnect as a guest or **Stop hosting** to end the room for everyone. Turning off multiplayer or restarting your Engine ends its live connection. Marinara never reconnects automatically after a restart.
+
+Rooms share text only. The host runs Conversation schedules. Some commands, tools and game controls stay local. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility) for the full list.
 
 ## Agents and extensions
 

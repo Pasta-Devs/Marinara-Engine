@@ -9,6 +9,9 @@ import {
   personaStatTrackerLockKey,
   multiplayerGameStateSchema,
   worldTrackerLockKey,
+  createMarinaraProgression,
+  questTrackerLockKey,
+  questObjectiveTrackerLockKey,
   type MultiplayerStoredRoom,
 } from "../../../packages/shared/src/index.js";
 const room = {
@@ -40,6 +43,39 @@ assert.ok(
   ),
 );
 assert.equal(gameNarrationForParticipant("[Guide][thought: truncated secret", room, "host_fixture"), "");
+const publicLine = 'A sigh (thought so). [Guide] [main]: "Come on." [choices: Speech | Thought | Exit]';
+assert.equal(gameNarrationForParticipant(publicLine, room, null), publicLine);
+for (const privateLine of [
+  "Outside. [Guide] [whisper:Rowan]: Open it.",
+  "[Guide](/whisper:Rowan) [main] [smiling]: Open it.",
+  "[Guide] [whisper:Rowan|smiling]: Open it.",
+]) {
+  const mixed = `${privateLine}\n[choices: Open the box | Wait]\n[Narrator][main]Sunrise.`;
+  const forPlayer = (id: string) => gameNarrationForParticipant(mixed, room, id, audience);
+  assert.match(forPlayer("guest_fixture"), /Open it/);
+  assert.doesNotMatch(forPlayer("host_fixture"), /Open it|Open the box/);
+  assert.match(forPlayer("host_fixture"), /Sunrise/);
+  if (mixed.startsWith("Outside")) assert.match(forPlayer("host_fixture"), /Outside/);
+  const view = (viewerId: string) =>
+    projectMultiplayerGame({
+      room,
+      viewerId,
+      metadata: {},
+      messages: [{ role: "assistant", content: mixed, extra: { multiplayerGameAudience: audience } }],
+    });
+  assert.deepEqual(view("guest_fixture").choices, ["Open the box", "Wait"]);
+  assert.deepEqual(view("host_fixture").choices, []);
+}
+for (const privateLine of [
+  "Outside. [Guide] [thought]: Secret",
+  "[Guide] [main]: Story. [whisper:Rowan] Secret",
+  "[Guide] [whisper:Rowan]Hello. [Guide] [whisper:Mari]Secret",
+  "[Guide] [main] [thought]: Secret",
+]) {
+  const mixed = `${privateLine}\nSecret continuation\n[Narrator][main]Sunrise.`;
+  for (const id of ["guest_fixture", "host_fixture", null])
+    assert.doesNotMatch(gameNarrationForParticipant(mixed, room, id, audience), /Secret/);
+}
 
 const renamedRoom = {
   ...room,
@@ -103,6 +139,14 @@ const formerAiSnapshot = projectRoomSnapshot({
   connected: new Set(),
   messages: [
     {
+      id: "private_history",
+      role: "user",
+      characterId: "character_fixture",
+      content: "Ordinary chat history must never follow a character into a room.",
+      extra: { multiplayerActor: { id: "character_fixture", name: "Original Guide", role: "character" } },
+      createdAt: "2026-09-29T11:59:59.000Z",
+    },
+    {
       id: "old_character",
       role: "assistant",
       characterId: "character_fixture",
@@ -115,11 +159,20 @@ const formerAiSnapshot = projectRoomSnapshot({
       role: "assistant",
       characterId: "gm_fixture",
       content: "The scene opens.",
-      extra: { multiplayerActor: { id: "gm_fixture", name: "Original Narrator", role: "gm" } },
+      extra: {
+        multiplayerActor: { id: "gm_fixture", name: "Original Narrator", role: "gm" },
+        cyoaChoices: [
+          { label: "SECRET label", text: "Ask for the map." },
+          { text: " /trigger" },
+          { text: "x".repeat(301) },
+        ],
+      },
       createdAt: "2026-09-29T12:00:01.000Z",
     },
   ],
 });
+assert.equal(formerAiSnapshot.messages.length, 2, "an AI identity cannot authorize a private user message");
+assert.deepEqual(formerAiSnapshot.suggestions, ["Ask for the map."]);
 assert.equal(formerAiSnapshot.messages[0]?.actorName, "Original Guide");
 assert.equal(formerAiSnapshot.messages[0]?.actorId, "character_fixture");
 assert.equal(formerAiSnapshot.messages[0]?.kind, "assistant");
@@ -274,6 +327,76 @@ assert.equal(
     projectMultiplayerGame({ ...whispered({}), viewerId: "guest_fixture" }).ownRolls,
     [],
     "a whisper with no saved audience stays private",
+  );
+}
+{
+  const quest = {
+    questEntryId: "quest-1",
+    name: "Find the ferryman",
+    completed: false,
+    objectives: [
+      { text: "Reach the pier", completed: true },
+      { text: "PRIVATE OBJECTIVE", completed: false },
+    ],
+  };
+  const secret = { ...quest, questEntryId: "second", name: "SECRET QUEST" };
+  const party = {
+    ...base,
+    metadata: {
+      ...base.metadata,
+      gameMap: {
+        type: "node",
+        nodes: [
+          { label: "Pier", discovered: true, description: "PRIVATE HINT" },
+          { label: "SECRET PASSAGE", discovered: false },
+        ],
+      },
+      gameCharacterCards: [
+        { name: "Luna", multiplayerParticipantId: "host_fixture", class: "PRIVATE CLASS" },
+        {
+          name: "Rowan",
+          multiplayerParticipantId: "guest_fixture",
+          marinara: createMarinaraProgression({ primary: "guard", temperament: "protective", seed: "test" }),
+        },
+      ],
+    },
+    state: {
+      ...base.state,
+      date: "Monday",
+      temperature: "SECRET TEMPERATURE",
+      playerStats: JSON.stringify({ activeQuests: [quest, secret], inventory: ["PRIVATE INVENTORY"] }),
+      hiddenTrackerFields: JSON.stringify({
+        [worldTrackerLockKey("temperature")]: true,
+        [questTrackerLockKey(secret, 1, "name")]: true,
+        [questObjectiveTrackerLockKey(quest, 0, quest.objectives[1], "completed", 1)]: true,
+      }),
+    },
+    messages: [
+      {
+        role: "assistant",
+        content: "[Guide][whisper:Rowan]Open it.\n[choices: Open the box | Wait]",
+        extra: { multiplayerGameAudience: audience },
+      },
+    ],
+  };
+  const view = projectMultiplayerGame({ ...party, viewerId: "guest_fixture" });
+  assert.deepEqual(view.choices, ["Open the box", "Wait"], "an addressed player gets their own choices");
+  assert.deepEqual(projectMultiplayerGame({ ...party, viewerId: "host_fixture" }).choices, []);
+  assert.equal(view.adventure?.sheet?.level, 1);
+  assert.equal(view.adventure?.date, "Monday");
+  assert.deepEqual(view.adventure?.places, ["Pier"]);
+  assert.deepEqual(view.adventure?.quests, [{ name: quest.name, completed: false, objectives: [quest.objectives[0]] }]);
+  assert.doesNotMatch(JSON.stringify(view), /SECRET|PRIVATE|aptitudes|questEntryId/);
+  const hidden = projectMultiplayerGame({
+    ...party,
+    state: { ...party.state, hiddenTrackerFields: { [worldTrackerLockKey("location")]: true } },
+    metadata: { ...party.metadata, gameMap: { type: "grid", cells: [{ label: "Pier", discovered: true }] } },
+  });
+  assert.deepEqual(hidden.adventure?.places, []);
+  assert.equal(hidden.adventure?.sheet, undefined);
+  assert.equal(
+    multiplayerGameStateSchema.safeParse({ ...view, adventure: { ...view.adventure, privateNotes: "unsafe" } }).success,
+    false,
   );
 }
 process.stdout.write("Multiplayer Game projection regression passed.\n");

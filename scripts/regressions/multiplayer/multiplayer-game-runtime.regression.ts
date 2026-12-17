@@ -19,7 +19,8 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { resolveRoomGenerationPolicy, runWithRoomGeneration } =
   await import("../../../packages/server/src/services/multiplayer/generation-policy.js");
@@ -60,9 +61,21 @@ const provider = createServer(async (req, res) => {
         worldOverview: "A harbor town.",
         plotTwists: ["A sealed letter."],
         startingNpcs: [{ name: "Harbormaster", reputation: 0 }],
-        characterCards: [{ name: "Reviewed Host" }, { name: "Rowan" }],
+        characterCards: [{ name: "Reviewed Host" }, { name: "Rowan" }, { name: "Rówan" }],
+        blueprint: {
+          hudWidgets: [{ id: "keys", label: "Keys", type: "counter", position: "hud_left", config: { count: 0 } }],
+        },
       })
-    : "[Narrator][main]The harbor opens before both travellers.\n[reputation: Harbormaster, helped]\n[state: dialogue]\n[choices: Ask about the letter | Visit the docks]";
+    : [
+        "[Narrator][main]The harbor opens before both travellers.",
+        '[mrpg_join: character="Rowan" level="7" sister="hexer" stats="luck+4"]',
+        '[mrpg_join: character="Reviewed Host" level="8"]',
+        '[mrpg_join: character="Rowan" level="9" stats="luck+6"]',
+        "[reputation: Harbormaster, helped]",
+        "[state: dialogue]",
+        "[widget: keys, count: 1]",
+        "[choices: Ask about the letter | Visit the docks]",
+      ].join("\n");
   res.writeHead(200, { "content-type": input.stream ? "text/event-stream" : "application/json" });
   if (input.stream)
     res.end(
@@ -117,7 +130,7 @@ try {
       {
         id: "guest_fixture",
         displayName: "Alex",
-        persona: { name: "Rowan", description: "A traveller." },
+        persona: { name: "Rowan", description: "A traveller.", classic: { tree: "marksman" } },
         isHost: false,
       },
     ],
@@ -181,6 +194,23 @@ try {
   const meta = () => chats.getById(chat.id).then((row) => JSON.parse(row!.metadata));
   assert.equal((await meta()).gameSessionStatus, "active");
   assert.equal((await meta()).gameActiveState, "dialogue");
+  assert.ok(
+    prompts[0]!.includes("Allowed characterCards names: Reviewed Host, Rowan"),
+    "the setup card scope includes human players",
+  );
+  const openingCards = (await meta()).gameCharacterCards as Array<Record<string, any>>;
+  assert.equal(openingCards.length, 2, "duplicate setup rows cannot strand the room at ready");
+  assert.equal((await meta()).gameWidgetState[0]?.config.count, 1, "the first turn updates a generated widget");
+  const guestCard = openingCards.find((card) => card.multiplayerParticipantId === "guest_fixture");
+  assert.ok(guestCard);
+  assert.equal(guestCard.marinara?.level, 1, "the guest starts at level one without opening the host Game screen");
+  assert.equal(guestCard.marinara.primary, "marksman", "the player chooses their starting tree");
+  assert.equal(guestCard.temperament, "cruel", "the GM chooses the guest's sister tree");
+  assert.deepEqual(guestCard.marinara.statBonus, { luck: 4 }, "a duplicate tag cannot replace their build");
+  assert.ok(
+    !openingCards.find((card) => card.multiplayerParticipantId === "host_fixture")?.marinara,
+    "a guest welcome cannot assign the host a level",
+  );
   assert.equal((await meta()).unrelated, "changed during setup");
   assert.equal(
     (await meta()).concurrentMarker,
@@ -229,7 +259,8 @@ try {
   await runtime.runGameStart({ chatId: chat.id, config }, claim, runner);
   assert.equal(prompts.length, 2, "a late startup call cannot regenerate the intro");
   assert.deepEqual(await runtime.finishGameTurn(chat.id, claim), { applied: false });
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
   const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
   const characters = createCharactersStorage(db);
   const companion = await characters.create(characterDataSchema.parse({ name: "Élodie" }));
@@ -258,6 +289,24 @@ try {
     ["npc:harbormaster", companion.id],
     "party matching retains tracked NPCs and normalized approved cards, but excludes the GM and unapproved IDs",
   );
+  await chats.createMessage({
+    chatId: chat.id,
+    role: "assistant",
+    content: '[party_change: character="Harbormaster" change="remove"]',
+  });
+  await runtime.finishGameTurn(chat.id, claim);
+  assert.deepEqual((await meta()).gamePartyCharacterIds, [companion.id], "a tracked NPC can leave the party");
+  await chats.createMessage({
+    chatId: chat.id,
+    role: "assistant",
+    content: "[party_add: Harbormaster]\n[party_add: Unknown]",
+  });
+  await runtime.finishGameTurn(chat.id, claim);
+  assert.deepEqual(
+    (await meta()).gamePartyCharacterIds,
+    [companion.id, "npc:harbormaster"],
+    "a tracked NPC can rejoin without any unapproved card",
+  );
   const ambiguousCompanion = await characters.create(characterDataSchema.parse({ name: "Elodie" }));
   assert.ok(ambiguousCompanion);
   await chats.patchMetadata(chat.id, {
@@ -277,6 +326,12 @@ try {
     [],
     "a library rename cannot recruit an ambiguous normalized name",
   );
+  const directJoin = await app.inject({
+    method: "POST",
+    url: "/api/game/marinara/join",
+    payload: { chatId: chat.id, name: "Rowan" },
+  });
+  assert.equal(directJoin.statusCode, 409, "a second screen cannot replay a welcome outside the room claim");
   for (const route of ["start", "setup"]) {
     const denied = await app.inject({ method: "POST", url: `/api/game/${route}`, payload: { chatId: chat.id } });
     assert.equal(denied.statusCode, 409, "live room Games cannot be driven by the single-player controller");

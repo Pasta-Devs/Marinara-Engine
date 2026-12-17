@@ -2,10 +2,19 @@ import {
   characterStatTrackerLockKey,
   personaStatTrackerLockKey,
   worldTrackerLockKey,
+  questTrackerLockKey,
+  questObjectivesTrackerLockPrefix,
+  questObjectiveTrackerLockKey,
+  readMarinaraCardProgression,
+  marinaraClass,
+  marinaraUsableSkills,
+  MARINARA_STATS,
   parseTrackerHiddenFields,
   parseGmTags,
   multiplayerGameStateSchema,
   normalizeCharacterLookupName,
+  normalizeInlineVnDialogueLines,
+  repairGameSpeakerLine,
   normalizeGameInventoryStacks,
   gameInventoryBagKey,
   gameInventoryStackLabel,
@@ -44,6 +53,10 @@ export function gameNarrationForParticipant(
   selfId: string | null,
   audienceSnapshot?: unknown,
 ): string {
+  // Match the Game reader's inline dialogue, merged slots, and link-shaped speakers.
+  // Keep plain turns byte-for-byte unchanged for the public dice check below.
+  const privateMarker = /(?:\[(?:[^[\]:\n]*\|)?\s*|\]\([\s/]*)(?:thought|whisper)\b/iu;
+  if (!privateMarker.test(content)) return content;
   // A name can be reassigned after a persona change. Only the audience bound when this message
   // was committed can authorize a whisper; old/unbound messages expose public narration only.
   const audience = record(audienceSnapshot);
@@ -62,24 +75,56 @@ export function gameNarrationForParticipant(
       ? entries
       : [];
   let privateBlock = false;
-  return content
+  return normalizeInlineVnDialogueLines(content)
     .split(/\r?\n/u)
     .filter((line) => {
-      const speaker = /^\s*\[[^\]]+\]\s*\[(main|side|extra|action|thought|whisper(?::([^\]]+))?)\]/iu.exec(line);
-      if (speaker) {
-        const recipientName = speaker[2] ? normalizeCharacterLookupName(speaker[2]) : "";
-        const recipients = recipientName
-          ? participants.filter((p) => normalizeCharacterLookupName(p.name as string) === recipientName)
+      const marker = privateMarker.exec(line);
+      if (marker) {
+        // A malformed or second private slot on the same line has no reliable audience.
+        const ambiguous = privateMarker.test(line.slice(marker.index + marker[0].length));
+        const target = /^\s*\[[^[\]]+\]\s*\[whisper:([^[\]]+)\]/iu.exec(repairGameSpeakerLine(line.trim()))?.[1];
+        const name = !ambiguous && target ? normalizeCharacterLookupName(target) : "";
+        const recipients = name
+          ? participants.filter((p) => normalizeCharacterLookupName(p.name as string) === name)
           : [];
-        privateBlock =
-          speaker[1]!.toLowerCase() === "thought" ||
-          (speaker[1]!.toLowerCase().startsWith("whisper") &&
-            (recipients.length !== 1 || recipients[0]!.id !== selfId));
-      } else if (/^\s*(?:\[[^\]]+\]\s*)?\[(?:thought|whisper)\b/iu.test(line)) privateBlock = true;
-      else if (/^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line)) privateBlock = false;
+        privateBlock = recipients.length !== 1 || recipients[0]!.id !== selfId;
+      } else if (
+        /^\s*\[[^[\]]+\]\s*\[(?:main|side|extra|action)\]/iu.test(line) ||
+        /^\s*\[(?:narrator|narration|scene|party-turn|party-chat)\]/iu.test(line)
+      )
+        privateBlock = false;
       return !privateBlock;
     })
     .join("\n");
+}
+
+type Adventure = NonNullable<MultiplayerGameState["adventure"]>;
+
+function visibleQuests(playerStats: unknown, hidden: Record<string, boolean>): Adventure["quests"] {
+  const visible: Adventure["quests"] = [];
+  for (const [index, raw] of array(record(playerStats).activeQuests).entries()) {
+    const quest = record(raw);
+    if (typeof quest.name !== "string" || !quest.name.trim() || /\p{Surrogate}/u.test(quest.name)) continue;
+    const questEntryId = typeof quest.questEntryId === "string" ? quest.questEntryId : "";
+    if (/\p{Surrogate}/u.test(questEntryId)) continue;
+    const key = { name: quest.name, questEntryId };
+    if (hidden[questTrackerLockKey(key, index, "name")] || hidden[questTrackerLockKey(key, index, "completed")])
+      continue;
+    const objectives: Adventure["quests"][number]["objectives"] = [];
+    for (const [i, entry] of array(quest.objectives).entries()) {
+      const { text, completed } = record(entry);
+      if (typeof text !== "string" || !text.trim() || /\p{Surrogate}/u.test(text)) continue;
+      const hiddenObjective = (field: "text" | "completed") =>
+        hidden[questObjectiveTrackerLockKey(key, index, { text }, field, i)] ||
+        hidden[`${questObjectivesTrackerLockPrefix(key, index)}.${i}.${field}`];
+      if (hiddenObjective("text") || hiddenObjective("completed")) continue;
+      objectives.push({ text: text.trim().slice(0, 200), completed: completed === true });
+      if (objectives.length === 8) break;
+    }
+    visible.push({ name: quest.name.trim().slice(0, 120), completed: quest.completed === true, objectives });
+    if (visible.length === 12) break;
+  }
+  return visible;
 }
 
 /** Only known public fields are copied; model-authored records are never serialized wholesale. */
@@ -135,15 +180,37 @@ export function projectMultiplayerGame(input: {
   const cards = array(meta.gameCharacterCards).map(record);
   const present = array(state.presentCharacters).map(record);
   const trackers: MultiplayerGameState["trackers"] = [];
+  let sheet: Adventure["sheet"];
+  let choices = tags.choices;
   for (const owner of owners) {
     const ownerKey = owner.name.trim().toLocaleLowerCase();
     if (owners.filter((candidate) => candidate.name.trim().toLocaleLowerCase() === ownerKey).length !== 1) continue;
+    const matches = cards.filter((card) => shortText(card.name, 80).trim().toLocaleLowerCase() === ownerKey);
+    const card = matches.length === 1 ? matches[0] : undefined;
+    const classic = readMarinaraCardProgression(card?.marinara);
+    if (card && owner.id === input.viewerId && card.multiplayerParticipantId === owner.id) {
+      const className = marinaraClass(classic?.activeClass ?? "")?.label ?? shortText(card.class, 80);
+      const skills =
+        classic?.classLevels && Array.isArray(classic.carried)
+          ? marinaraUsableSkills(classic).map((skill) => skill.label)
+          : array(card.abilities);
+      const abilities = skills
+        .map((skill) => shortText(skill, 100).trim())
+        .filter(Boolean)
+        .slice(0, 16);
+      if (className || abilities.length) {
+        sheet = { className, abilities };
+        if (classic && Number.isInteger(classic.level) && classic.level >= 1 && classic.level <= 1000)
+          sheet.level = classic.level;
+      }
+    }
     const values: MultiplayerGameState["trackers"][number]["values"] = [];
     const addStat = (value: unknown, hiddenKey: (label: string, field: "name" | "value" | "max") => string) => {
       const stat = record(value);
       const rawName = typeof stat.name === "string" ? stat.name : "";
       const label = rawName.slice(0, 80);
       if (
+        /\p{Surrogate}/u.test(rawName) ||
         !label ||
         !numeric(stat.value) ||
         ["name", "value", "max"].some((field) => hidden[hiddenKey(rawName, field as "name" | "value" | "max")])
@@ -157,6 +224,8 @@ export function projectMultiplayerGame(input: {
     );
     if (rowIndex >= 0) {
       const row = present[rowIndex]!;
+      if ([row.name, row.characterId].some((value) => typeof value === "string" && /\p{Surrogate}/u.test(value)))
+        continue;
       for (const [statIndex, stat] of array(row.stats).entries())
         addStat(stat, (label, field) =>
           characterStatTrackerLockKey(
@@ -176,9 +245,13 @@ export function projectMultiplayerGame(input: {
         addStat(stat, (label, field) => personaStatTrackerLockKey({ name: label }, field, statIndex));
     // Starting sheet numbers are room-local and public. Never copy descriptions, inventories or arbitrary extra fields.
     if (rowIndex < 0 && !(owner.isHost && array(state.personaStats).length) && Object.keys(hidden).length === 0) {
-      const matches = cards.filter((card) => shortText(card.name, 80).trim().toLocaleLowerCase() === ownerKey);
-      if (matches.length === 1) {
-        const rpg = record(matches[0]!.rpgStats);
+      if (classic) {
+        for (const stat of MARINARA_STATS) {
+          if (numeric(classic.stats[stat]))
+            values.push({ label: stat === "hp" ? "HP" : stat, value: String(classic.stats[stat]) });
+        }
+      } else if (card) {
+        const rpg = record(card.rpgStats);
         const hp = record(rpg.hp);
         if (numeric(hp.value) && numeric(hp.max)) values.push({ label: "HP", value: `${hp.value} / ${hp.max}` });
         for (const stat of array(rpg.attributes).slice(0, 12)) {
@@ -212,7 +285,9 @@ export function projectMultiplayerGame(input: {
       viewer.id,
       record(latest?.extra).multiplayerGameAudience,
     );
-    for (const check of parseGmTags(seen).skillChecks) {
+    const personal = seen === publicContent ? tags : parseGmTags(seen);
+    choices = [...new Set([...(tags.choices ?? []), ...(personal.choices ?? [])])];
+    for (const check of personal.skillChecks) {
       const result = check.resolvedResult;
       const mine = check.who ? names.has(normalizeCharacterLookupName(check.who)) : viewer.isHost;
       if (!mine || !result || !numeric(result.total) || !numeric(result.dc) || ownRolls.length >= 8) continue;
@@ -235,8 +310,25 @@ export function projectMultiplayerGame(input: {
       });
     }
   }
-  const field = (name: "location" | "weather" | "time") =>
+  const field = (name: "location" | "weather" | "time" | "date" | "temperature") =>
     hidden[worldTrackerLockKey(name)] ? null : shortText(state[name], 200) || null;
+  const map = record(meta.gameMap);
+  const places = new Set<string>();
+  if (!hidden[worldTrackerLockKey("location")]) {
+    for (const raw of array(map.type === "node" ? map.nodes : map.type === "grid" ? map.cells : [])) {
+      const point = record(raw);
+      const label = shortText(point.label, 120).trim();
+      if (label && point.discovered === true) places.add(label);
+      if (places.size === 32) break;
+    }
+  }
+  const adventure: Adventure = {
+    places: [...places],
+    quests: visibleQuests(state.playerStats, hidden),
+    date: field("date"),
+    temperature: field("temperature"),
+    ...(sheet ? { sheet } : {}),
+  };
   return multiplayerGameStateSchema.parse({
     state: ["exploration", "dialogue", "combat", "travel_rest"].includes(String(meta.gameActiveState))
       ? meta.gameActiveState
@@ -244,7 +336,8 @@ export function projectMultiplayerGame(input: {
     location: field("location"),
     weather: field("weather"),
     time: field("time"),
-    choices: (tags.choices ?? [])
+    adventure,
+    choices: (choices ?? [])
       .map((choice) => choice.slice(0, 300))
       .filter(Boolean)
       .slice(0, 8),

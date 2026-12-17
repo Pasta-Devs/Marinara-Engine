@@ -38,6 +38,8 @@ interface GameInputProps {
     options?: { commitPendingMove?: boolean; pendingSpatialTransition?: PendingSpatialTransition },
   ) => Promise<boolean | void> | boolean | void;
   onRollDice: (notation: string) => Promise<DiceRollResult | null>;
+  /** Room turns only accept text. */
+  allowAttachments?: boolean;
   /** When true, allow "Talk to Party" in the address selector. */
   hasPartyMembers?: boolean;
   /** Pending staged destination from the map UI. */
@@ -137,6 +139,7 @@ function isIllustrateSlashCommand(value: string): boolean {
 export function GameInput({
   onSend,
   onRollDice,
+  allowAttachments = true,
   hasPartyMembers,
   pendingMoveLabel,
   onClearPendingMove,
@@ -585,27 +588,31 @@ export function GameInput({
         style={forceInterruptStyle}
       >
         {/* Left: Attach files + address selector */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv"
-          multiple
-          className="hidden"
-          onChange={handleFileUpload}
-        />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          aria-label={localizeUi("chat.input.attachFiles")}
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
-            attachments.length
-              ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
-              : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-          )}
-          title={localizeUi("chat.input.attachFiles")}
-        >
-          <Paperclip size={18} />
-        </button>
+        {allowAttachments && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv"
+              multiple
+              className="hidden"
+              onChange={handleFileUpload}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={localizeUi("chat.input.attachFiles")}
+              className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
+                attachments.length
+                  ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
+                  : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
+              )}
+              title={localizeUi("chat.input.attachFiles")}
+            >
+              <Paperclip size={18} />
+            </button>
+          </>
+        )}
 
         <div className="relative shrink-0">
           {addressMenuOpen && (

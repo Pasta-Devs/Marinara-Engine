@@ -570,7 +570,11 @@ export class MultiplayerService {
       proposals: host.proposals,
       invite:
         host.invite && Date.parse(host.invite.expiresAt) > Date.now()
-          ? { code: encodeMultiplayerInvite(host.invite), expiresAt: host.invite.expiresAt }
+          ? {
+              code: encodeMultiplayerInvite(host.invite),
+              fingerprint: host.invite.fingerprint,
+              expiresAt: host.invite.expiresAt,
+            }
           : null,
     };
   }
@@ -737,6 +741,12 @@ export class MultiplayerService {
       return this.controls(() => this.commitParticipantAction(host, participantId, action, signal, isActive));
     return this.commitParticipantAction(host, participantId, action, signal, isActive);
   }
+  // The fight result closes this round. A player with an older room view cannot end it early.
+  private async playingFight(host: Host) {
+    const current = await this.fights?.view(host.chatId, { host: true });
+    const view = current?.view;
+    return !!view?.ruleset && !view.outcome && !view.ruleset.summary;
+  }
   private async commitParticipantAction(
     host: Host,
     participantId: string,
@@ -745,7 +755,10 @@ export class MultiplayerService {
     isActive?: () => boolean,
   ) {
     this.live(host);
-    if (action.type === "propose-character" && host.proposals.length >= 8) {
+    if (
+      (action.type === "propose-character" && host.proposals.length >= 8) ||
+      ((action.type === "submit-action" || action.type === "pass") && (await this.playingFight(host)))
+    ) {
       const { room } = await host.store.read();
       if (!room.receipts.some((r) => r.operationId === action.operationId && r.participantId === participantId))
         throw new MultiplayerError("busy");
@@ -836,6 +849,7 @@ export class MultiplayerService {
           if (session.participant.id === action.participantId) session.status = "revoked";
         if (claim) this.launch(host, claim);
       } else if (action.type === "pass") {
+        if (await this.playingFight(host)) throw new MultiplayerError("busy");
         const claim = await host.store.hostPass(action.participantId);
         if (claim) this.launch(host, claim);
       } else if (action.type === "pause") {

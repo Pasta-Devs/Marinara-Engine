@@ -1775,6 +1775,8 @@ export async function combatDirectorRoutes(
     let ordered: { unitId: string; orders: CombatOrders | null } | undefined;
     try {
       const result = await serialized(input.chatId, async () => {
+        // Loading a fight puts it on the room's board. A guest cannot switch fights with an old command.
+        if (!commander.host && roomFights.get(input.chatId) !== input.anchor) return { session: null, stale: true };
         const found = await load(input.chatId, input.anchor);
         if (!found) throw new Error("Battle not found.");
         const { row, state } = found;
@@ -1788,6 +1790,15 @@ export async function combatDirectorRoutes(
           return { session: sessionView(state, session, commander), stale: true };
         if (state.requests.includes(input.requestId)) return { session: sessionView(state, session, commander) };
         if (state.revision !== input.revision) return { session: sessionView(state, session, commander), stale: true };
+        // Only a ruleset fight seats guests. Without a seat, command checks would fall back to solo play.
+        if (
+          !commander.host &&
+          (!ruleset ||
+            !Object.values(state.rulesetFight?.players ?? {}).some(
+              (player) => !player.host && player.participantId === commander.participantId,
+            ))
+        )
+          return { refusal: { code: "ruleset_combat_not_yours", error: "You have no character in this fight." } };
         // A fight whose rules are gone changes nothing at all: it is already finished, and the view
         // says why.
         if (state.style === "ruleset" && !ruleset) return { session: sessionView(state, session, commander) };

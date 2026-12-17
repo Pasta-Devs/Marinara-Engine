@@ -144,9 +144,7 @@ import { gameDataEditRequestSchema, type GameDataEditIssue } from "@marinara-eng
 import { normalizeGameInventoryStacks } from "@marinara-engine/shared";
 import {
   createMarinaraJoinerProgression,
-  marinaraTemperamentForSister,
   partyTemperamentFallback,
-  readMarinaraCardProgression,
   readMarinaraStatAmounts,
   type MarinaraPartyTemperament,
 } from "@marinara-engine/shared";
@@ -230,6 +228,7 @@ import {
 } from "../services/game/marinara-legacy-upgrade.service.js";
 import {
   marinaraCardClassicByName as legacyUpgradeClassicPicks,
+  marinaraJoinPatch,
   partyLibraryDescriptions,
 } from "../services/game/marinara-card-classic.service.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
@@ -7899,6 +7898,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           contentBoundaries: resolveGameContentBoundaries(setupConfig),
           personaCard: personaCard || null,
           playerName: personaName,
+          guestPlayerNames: currentRoomGeneration()
+            ?.participants.filter((p) => !p.isHost)
+            .map((p) => p.persona.name),
           partyCards: partyCards.length > 0 ? partyCards : undefined,
           partyNames,
           gmCharacterCard: gmCharacterCard || null,
@@ -10128,67 +10130,18 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const chats = createChatsStorage(app.db);
     const chat = await chats.getById(input.chatId);
     if (!chat) return reply.code(404).send({ error: "Chat not found" });
+    assertRoomGameOperation(chat);
     const classicPicks = await legacyUpgradeClassicPicks(app.db, chat);
     let refusal: string | null = null;
     let joined: { name: string; level: number } | null = null;
     await chats.patchMetadata(input.chatId, (current) => {
-      const setup = (current.gameSetupConfig ?? null) as { marinaraClasses?: unknown } | null;
-      if (setup?.marinaraClasses !== true || current.gameRuleset != null) {
-        refusal = "This game doesn't use MRPG classes.";
+      const result = marinaraJoinPatch(current, input, classicPicks.get(normalizeCharacterLookupName(input.name)));
+      if (result.refusal !== undefined) {
+        refusal = result.refusal;
         return {};
       }
-      const cards = Array.isArray(current.gameCharacterCards)
-        ? (current.gameCharacterCards as Array<Record<string, unknown>>)
-        : [];
-      const key = normalizeCharacterLookupName(input.name);
-      const index = cards.findIndex(
-        (card) => typeof card.name === "string" && normalizeCharacterLookupName(card.name) === key,
-      );
-      if (index < 0) {
-        refusal = "No party member has that name.";
-        return {};
-      }
-      const card = cards[index]!;
-      if (readMarinaraCardProgression(card.marinara)) {
-        refusal = "They already have their MRPG level.";
-        return {};
-      }
-      const name = String(card.name);
-      const growths = readMarinaraStatAmounts(input.growths);
-      const stats = readMarinaraStatAmounts(input.stats);
-      const had = (gameCardTemperament(card)?.initial ??
-        partyTemperamentFallback(input.chatId, name)) as MarinaraPartyTemperament;
-      // The GM picks a room guest's sister tree, through the temperament that opens it.
-      const temperament = marinaraTemperamentForSister(input.sister, had) ?? had;
-      // A new game starts everyone at level 1; the GM's level counts once the party is under way.
-      const underWay = cards.some((one) => {
-        const progression = readMarinaraCardProgression(one.marinara);
-        return !!progression && (progression.level > 1 || progression.xp > 0);
-      });
-      const progression = createMarinaraJoinerProgression({
-        gameId: input.chatId,
-        card: card as unknown as Parameters<typeof createMarinaraJoinerProgression>[0]["card"],
-        temperament,
-        ...(classicPicks.get(key) ? { classic: classicPicks.get(key)! } : {}),
-        terms: {
-          ...(input.level && underWay ? { level: input.level } : {}),
-          ...(growths ? { growths } : {}),
-          ...(stats ? { stats } : {}),
-        },
-      });
-      joined = { name, level: progression.level };
-      const sisterSet = temperament !== had || !gameCardTemperament(card);
-      return {
-        gameCharacterCards: cards.map((one, i) =>
-          i === index
-            ? {
-                ...one,
-                marinara: progression,
-                ...(sisterSet ? { temperament, temperamentInitial: temperament } : {}),
-              }
-            : one,
-        ),
-      };
+      joined = result.joined;
+      return result.patch;
     });
     if (refusal) return reply.code(409).send({ error: refusal });
     return { joined };

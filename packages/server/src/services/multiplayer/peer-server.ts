@@ -175,7 +175,14 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
             cancelled,
           ]);
           if (!available() || abort.signal.aborted) return error(reply, "disabled");
-          const json = JSON.stringify(multiplayerPeerResponseSchema.parse(output));
+          const response = multiplayerPeerResponseSchema.parse(output);
+          // Earlier version 1 guests reject unknown fields, including on an action receipt or a stale-action error.
+          const snapshot = "state" in response && response.state?.snapshot;
+          if (snapshot && request.headers["x-marinara-adventure"] !== "1") {
+            delete snapshot.suggestions;
+            if (snapshot.game) delete snapshot.game.adventure;
+          }
+          const json = JSON.stringify(response);
           if (Buffer.byteLength(json) > MULTIPLAYER_LIMITS.snapshotBytes) return error(reply, "snapshot-too-large");
           reply.writeHead(200, {
             "content-type": "application/json",
