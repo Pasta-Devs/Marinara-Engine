@@ -113,7 +113,12 @@ await app.register(chatsRoutes, { prefix: "/api/chats" });
 let reply = "";
 /** Runs while the model "thinks", before it replies. */
 let beforeReply: (() => Promise<void>) | null = null;
-const provider = await startFakeProvider((_request, response) => {
+/** The last prompt the model was sent, as one text. */
+let lastPrompt = "";
+const provider = await startFakeProvider((_request, response, body) => {
+  lastPrompt = (JSON.parse(body) as { messages: Array<{ content: string }> }).messages
+    .map((message) => message.content)
+    .join("\n");
   void Promise.resolve(beforeReply?.()).then(() => {
     response.setHeader("content-type", "application/json");
     response.end(
@@ -285,6 +290,269 @@ try {
   const fromStale = await combine([first.id, raced.id]);
   assert.equal(fromStale.sourceFingerprint, STALE_SUMMARY_SOURCE_FINGERPRINT);
   assert.equal(await stale(fromStale), true, "a combine does not make a stale summary current");
+
+  // --- Routes: the panel's status check, Keep as is, Re-summarize --------------------------------------------------
+  const staleIds = async (chatId: string) => {
+    const response = await app.inject({ method: "GET", url: `/api/chats/${chatId}/summary-entries/stale` });
+    assert.equal(response.statusCode, 200, response.body);
+    return (response.json() as { staleEntryIds: string[] }).staleEntryIds;
+  };
+  const listed = await staleIds(chat.id);
+  assert(listed.includes(fromStale.id) && !listed.includes(fresh.id), "the status check lists the stale entries");
+
+  const story = await chats.create({
+    name: "Re-summarize",
+    mode: "roleplay",
+    characterIds: [ayla.id],
+    connectionId: connection.id,
+  });
+  assert(story);
+  await chats.patchMetadata(story.id, {
+    automaticSummaryEnabled: false,
+    hideSummarisedMessages: true,
+    summaryPreviousCount: 3,
+  });
+  const lines: string[] = [];
+  for (let turn = 1; turn <= 8; turn++) {
+    const message = await chats.createMessage({
+      chatId: story.id,
+      role: turn % 2 ? "user" : "assistant",
+      characterId: turn % 2 ? null : ayla.id,
+      content: `Line ${turn}.`,
+    });
+    assert(message);
+    lines.push(message.id);
+  }
+  // Later turns, so the entries below are out of the recent messages that summaries leave visible.
+  for (let turn = 9; turn <= 30; turn++) {
+    const message = await chats.createMessage({
+      chatId: story.id,
+      role: "user",
+      characterId: null,
+      content: `Later ${turn}.`,
+    });
+    assert(message);
+  }
+  const storyEntries = async () => (await chats.getSummaryEntries(story.id)) as StoredEntry[];
+  const storyEntry = async (id: string) => (await storyEntries()).find((candidate) => candidate.id === id);
+  const summarizeStory = async (rangeStartIndex: number, rangeEndIndex: number, text: string) => {
+    reply = JSON.stringify({ summary: text, title: text });
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/chats/${story.id}/generate-summary`,
+      payload: { rangeStartIndex, rangeEndIndex },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return (response.json() as { entry: StoredEntry }).entry;
+  };
+  const storyPatch = (body: Record<string, unknown>) =>
+    app.inject({ method: "PATCH", url: `/api/chats/${story.id}/summary-entries`, payload: body });
+  const resummarize = (entryId: string) =>
+    app.inject({ method: "POST", url: `/api/chats/${story.id}/summary-entries/${entryId}/resummarize`, payload: {} });
+
+  const opening = await summarizeStory(1, 4, "Opening text.");
+  const middle = await summarizeStory(5, 6, "Middle text.");
+  const ending = await summarizeStory(7, 8, "Ending text.");
+  assert.deepEqual(await staleIds(story.id), [], "hidden by their own summaries, nothing changed");
+
+  // Entries from before fingerprints get one on the first check: tracking starts there, so an edit made before it
+  // doesn't show, and one made after it does.
+  await chats.patchMetadata(
+    story.id,
+    (meta) => ({
+      summaryEntries: (meta.summaryEntries as StoredEntry[]).map(({ sourceFingerprint: _print, ...rest }) =>
+        rest.id === ending.id ? rest : { ...rest, sourceFingerprint: _print },
+      ),
+    }),
+    { withSummaryEntries: true },
+  );
+  assert.equal((await storyEntry(ending.id))?.sourceFingerprint, undefined);
+  await chats.updateMessageContent(lines[6]!, "Line 7, before tracking.");
+  assert.deepEqual(await staleIds(story.id), []);
+  assert.match((await storyEntry(ending.id))?.sourceFingerprint ?? "", /^v1:/u, "stamped on the first check");
+  await chats.updateMessageContent(lines[6]!, "Line 7, after tracking.");
+  assert.deepEqual(await staleIds(story.id), [ending.id]);
+
+  // Keep as is: the entry takes the messages as they read now; its text and its date stay.
+  const beforeKeep = await storyEntry(ending.id);
+  const kept = await storyPatch({ operation: "keep", entryId: ending.id });
+  assert.equal(kept.statusCode, 200, kept.body);
+  const afterKeep = await storyEntry(ending.id);
+  assert.deepEqual(await staleIds(story.id), []);
+  assert.notEqual(afterKeep?.sourceFingerprint, beforeKeep?.sourceFingerprint);
+  assert.deepEqual(
+    { ...afterKeep, sourceFingerprint: undefined },
+    { ...beforeKeep, sourceFingerprint: undefined },
+    "Keep changes only the fingerprint",
+  );
+  assert.equal((await storyPatch({ operation: "keep", entryId: "missing" })).statusCode, 200, "a gone entry: no-op");
+
+  // Re-summarize writes the entry again from its own messages, hidden ones included, in its place.
+  await chats.updateMessageContent(lines[5]!, "Line 6, rewritten.");
+  assert.deepEqual(await staleIds(story.id), [middle.id]);
+  assert.equal((await storyPatch({ operation: "toggle", entryId: middle.id, enabled: false })).statusCode, 200);
+  const handEdited = await storyPatch({
+    operation: "replace",
+    entry: { id: middle.id, title: middle.title, content: "Middle, fixed by hand." },
+  });
+  assert.equal(handEdited.statusCode, 200, handEdited.body);
+  const beforeRedo = await storyEntry(middle.id);
+  assert.equal(beforeRedo?.editedByHand, true);
+  assert.deepEqual(beforeRedo?.hiddenMessageIds, lines.slice(4, 6));
+  reply = JSON.stringify({ summary: "Middle, written again.", title: "Middle again" });
+  const redone = await resummarize(middle.id);
+  assert.equal(redone.statusCode, 200, redone.body);
+  assert.match(lastPrompt, /Line 6, rewritten\./u, "the hidden, edited message is in the prompt");
+  assert.match(lastPrompt, /Opening text\./u, "earlier summaries are in the prompt");
+  assert.doesNotMatch(lastPrompt, /Middle, fixed by hand\./u, "the entry itself is not one of them");
+  const order = (await storyEntries()).map((candidate) => candidate.id);
+  assert.deepEqual(order, [opening.id, middle.id, ending.id], "same id, same place");
+  const afterRedo = await storyEntry(middle.id);
+  assert.equal(afterRedo?.content, "Middle, written again.");
+  assert.equal(afterRedo?.title, "Middle again");
+  assert.equal(afterRedo?.enabled, false, "still off");
+  assert.deepEqual(afterRedo?.hiddenMessageIds, beforeRedo?.hiddenMessageIds, "its hidden messages stay");
+  assert.equal(afterRedo?.editedByHand, undefined, "no longer a hand edit");
+  assert.deepEqual(await staleIds(story.id), []);
+  const redoneChat = redone.json() as { metadata?: unknown };
+  assert(redoneChat.metadata !== undefined, "answers with the chat");
+
+  // An edit to the entry while the model writes wins: the new text is not saved over it.
+  reply = JSON.stringify({ summary: "Lost.", title: "Lost" });
+  beforeReply = async () => {
+    const response = await storyPatch({
+      operation: "replace",
+      entry: { id: opening.id, title: opening.title, content: "Opening, edited meanwhile." },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  };
+  const raceRedo = await resummarize(opening.id);
+  beforeReply = null;
+  assert.equal(raceRedo.statusCode, 409, raceRedo.body);
+  assert.equal((raceRedo.json() as { code?: string }).code, "changed");
+  assert.equal((await storyEntry(opening.id))?.content, "Opening, edited meanwhile.");
+
+  // Private notes: with the setting off the stored notes stay; with it on the new ones replace them.
+  const notes = [{ characterIds: [ayla.id], text: "Ayla kept the map." }];
+  const withNotes = await storyPatch({
+    operation: "replace",
+    entry: { id: opening.id, title: opening.title, content: "Opening, edited meanwhile.", privateNotes: notes },
+  });
+  assert.equal(withNotes.statusCode, 200, withNotes.body);
+  reply = JSON.stringify({ summary: "Opening again.", title: "Opening" });
+  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  assert.deepEqual((await storyEntry(opening.id))?.privateNotes, notes, "notes off: kept");
+  await chats.patchMetadata(story.id, { summaryPrivateNotes: true });
+  reply = JSON.stringify({
+    summary: "Opening, third time.",
+    title: "Opening",
+    private: [{ characters: ["Ayla"], text: "Ayla burned the map." }],
+  });
+  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  assert.deepEqual(
+    (await storyEntry(opening.id))?.privateNotes,
+    [{ characterIds: [ayla.id], text: "Ayla burned the map." }],
+    "notes on: the new notes replace the old",
+  );
+  await chats.patchMetadata(story.id, { summaryPrivateNotes: false });
+
+  // A deleted message makes the entry stale; Re-summarize then covers the messages that are left.
+  await chats.removeMessage(lines[0]!);
+  assert.deepEqual(await staleIds(story.id), [opening.id]);
+  reply = JSON.stringify({ summary: "Opening, without line 1.", title: "Opening" });
+  assert.equal((await resummarize(opening.id)).statusCode, 200);
+  const trimmed = await storyEntry(opening.id);
+  assert.deepEqual(trimmed?.messageIds, lines.slice(1, 4));
+  assert.deepEqual(trimmed?.hiddenMessageIds, lines.slice(1, 4));
+  assert.deepEqual(await staleIds(story.id), []);
+
+  // Refused: an entry none of whose messages are left, an entry over 500 messages, a missing entry.
+  await chats.patchMetadata(
+    story.id,
+    (meta) => ({
+      summaryEntries: [
+        ...(meta.summaryEntries as StoredEntry[]),
+        { id: "orphan", kind: "rolling", title: "Orphan", content: "Gone.", enabled: true, messageIds: ["gone"] },
+        {
+          id: "huge",
+          kind: "rolling",
+          title: "Huge",
+          content: "Huge.",
+          enabled: true,
+          messageIds: Array.from({ length: 501 }, (_, index) => `m${index}`),
+        },
+      ],
+    }),
+    { withSummaryEntries: true },
+  );
+  const orphan = await resummarize("orphan");
+  assert.deepEqual([orphan.statusCode, (orphan.json() as { code?: string }).code], [400, "noMessages"]);
+  assert.equal((await resummarize("missing")).statusCode, 404);
+  const bulk = await Promise.all(
+    Array.from({ length: 501 }, (_, index) =>
+      chats.createMessage({ chatId: story.id, role: "user", characterId: null, content: `Bulk ${index}.` }),
+    ),
+  );
+  await chats.patchMetadata(
+    story.id,
+    (meta) => ({
+      summaryEntries: (meta.summaryEntries as StoredEntry[]).map((candidate) =>
+        candidate.id === "huge" ? { ...candidate, messageIds: bulk.map((message) => message!.id) } : candidate,
+      ),
+    }),
+    { withSummaryEntries: true },
+  );
+  const huge = await resummarize("huge");
+  assert.deepEqual([huge.statusCode, (huge.json() as { code?: string }).code], [400, "tooLarge"]);
+
+  // Advanced Memory owns its summaries: nothing is listed, stamped, kept or written again there.
+  const memoryChat = await chats.create({
+    name: "Advanced Memory",
+    mode: "roleplay",
+    characterIds: [ayla.id],
+    connectionId: connection.id,
+  });
+  assert(memoryChat);
+  const memoryMessage = await chats.createMessage({
+    chatId: memoryChat.id,
+    role: "user",
+    characterId: null,
+    content: "Remembered.",
+  });
+  assert(memoryMessage);
+  await chats.patchMetadata(
+    memoryChat.id,
+    () => ({
+      advancedMemory: { enabled: true },
+      summaryEntries: [
+        {
+          id: "amr",
+          kind: "rolling",
+          title: "AMR",
+          content: "Kept by AMR.",
+          enabled: true,
+          messageIds: [memoryMessage.id],
+        },
+      ],
+    }),
+    { withSummaryEntries: true },
+  );
+  const memoryBefore = JSON.stringify(await chats.getSummaryEntries(memoryChat.id));
+  const memoryStale = await app.inject({ method: "GET", url: `/api/chats/${memoryChat.id}/summary-entries/stale` });
+  assert.deepEqual(memoryStale.json(), { staleEntryIds: [] });
+  const memoryKeep = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${memoryChat.id}/summary-entries`,
+    payload: { operation: "keep", entryId: "amr" },
+  });
+  assert.equal(memoryKeep.statusCode, 409, memoryKeep.body);
+  const memoryRedo = await app.inject({
+    method: "POST",
+    url: `/api/chats/${memoryChat.id}/summary-entries/amr/resummarize`,
+    payload: {},
+  });
+  assert.equal(memoryRedo.statusCode, 409, memoryRedo.body);
+  assert.equal(JSON.stringify(await chats.getSummaryEntries(memoryChat.id)), memoryBefore, "AMR entries untouched");
 } finally {
   await app.close();
   await provider.close();

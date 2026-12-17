@@ -1,4 +1,4 @@
-import type { ChatSummaryEntry } from "@marinara-engine/shared";
+import { normalizeAdvancedMemorySettings, type ChatSummaryEntry } from "@marinara-engine/shared";
 import { sha256Hex } from "../../utils/sha256.js";
 
 /** What a fingerprint reads of a message: its id, to find it, and the text it shows (its active swipe). */
@@ -58,4 +58,15 @@ export function summaryEntryTextChanged(
     before.content !== after.content ||
     JSON.stringify(before.privateNotes ?? []) !== JSON.stringify(after.privateNotes ?? [])
   );
+}
+
+/**
+ * Whether a chat shows summaries whose messages changed: Roleplay chats with Advanced Memory off. Advanced Memory owns
+ * its summaries and rewrites them on its own, so they are never marked or stamped.
+ */
+export function summaryStalenessTracked(
+  chatMode: string | null | undefined,
+  chatMeta: Record<string, unknown>,
+): boolean {
+  return chatMode === "roleplay" && !normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled;
 }
