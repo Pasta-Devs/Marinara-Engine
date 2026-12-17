@@ -87,6 +87,7 @@ import {
   connectionGroupFolder,
   groupModelsByAccount,
   orderAccountGroups,
+  pickKeepsHost,
   roleBadges,
   viaName,
 } from "../../lib/connection-groups";
@@ -542,6 +543,8 @@ export function ConnectionSwitcherBody({
     /** The unset state is its own row, not the Main model. */ own?: boolean;
     /** The Model the unset state runs on when it is not Main (a job that follows the Agents default). */
     rowId?: string;
+    /** A pick of the Model the unset state runs becomes the host's own choice (Chat Settings, #10933). */
+    pins?: boolean;
   };
   /** The slot's saved Model kind; without it the picker lists chat Models. */
   kind?: ConnectionPickerKind;
@@ -809,7 +812,7 @@ export function ConnectionSwitcherBody({
     if (entry.group && unavailableOf(entry.group)) return fix(entry.group);
     setBusy(true);
     try {
-      const keeps = isNow(entry) || sameChoice(entry.choice, current);
+      const keeps = pickKeepsHost(isNow(entry), { current, followDefault });
       let applied: void | false = undefined;
       if (!keeps || (confirmCurrent && current)) applied = await onApply(entry.choice);
       // While the host follows its default, the current value is that default.
@@ -1445,7 +1448,8 @@ export function ConnectionSwitcherBody({
           // While ordering, a tap on the row doesn't pick it: a missed grip shouldn't switch the model.
           if (ordering) return;
           if (unavailable && group) return fix(group);
-          if (now && !confirmCurrent) return onDone();
+          // Tapping Now closes the list, but in Chat Settings it also saves the Main model the chat follows (#10933).
+          if (now && !confirmCurrent && pickKeepsHost(true, { current, followDefault })) return onDone();
           void apply(entry);
         }}
         onMouseEnter={index !== undefined ? () => setHighlight(index) : undefined}
