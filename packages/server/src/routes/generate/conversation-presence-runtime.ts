@@ -26,6 +26,8 @@ export type ConversationPromptCharacterInfo = {
   activity: string;
   /** The status was set by hand (`/status`, the presence card), not by the schedule. */
   manualStatus: boolean;
+  /** The activity was set by hand too; a status set by hand with no activity shows the schedule's. */
+  manualActivity: boolean;
   todaySchedule: string;
   /** Conversation schedule talkativeness (0–100), used by Smart group response selection. */
   talkativeness: number;
@@ -89,6 +91,8 @@ export async function resolveConversationPresenceRuntime(args: {
   regenerateMessageId?: string | null;
   impersonate?: boolean;
   skipPresenceDelay?: boolean;
+  /** The user message this turn saved, which an offline drop marks for Get reply now (#10980). */
+  turnUserMessageId?: string | null;
   /** Get reply now and texts from a Roleplay: offline characters answer too, without the wait (#10980). */
   presenceBypass?: "reply-now" | "story" | null;
   /** Reply now and Reply all end this generation's wait early (#10413). */
@@ -250,17 +254,21 @@ export async function resolveConversationPresenceRuntime(args: {
     if (sceneNames.length) args.writeSse({ type: "offline", reason: "scene_busy", characters: sceneNames });
     if (offlineNames.length) {
       // The user's message stays unanswered: mark it, so the chat offers Get reply now under it until a reply comes,
-      // after a reload too (#10980). Saved before the event, so the client's refetch already sees it.
-      const unanswered = args.chatMessages.at(-1);
+      // after a reload too (#10980). The mark goes on this turn's own message; a turn that sent none (a text from a
+      // Roleplay) answers the trailing one. The event names the mark only once it is saved, so a failed write leaves
+      // the toast.
+      const trailing = args.chatMessages.at(-1);
+      const candidateId =
+        args.turnUserMessageId ?? (trailing?.role === "user" && typeof trailing.id === "string" ? trailing.id : null);
       const characterIds = offlineCharacters.map((character) => character.charId);
-      const unansweredMessageId =
-        unanswered?.role === "user" && typeof unanswered.id === "string" && args.chats.updateMessageExtra
-          ? unanswered.id
-          : null;
-      if (unansweredMessageId) {
-        await args.chats
-          .updateMessageExtra?.(unansweredMessageId, { presenceUnanswered: characterIds })
-          ?.catch(() => {});
+      let unansweredMessageId: string | null = null;
+      if (candidateId && args.chats.updateMessageExtra) {
+        try {
+          await args.chats.updateMessageExtra(candidateId, { presenceUnanswered: characterIds });
+          unansweredMessageId = candidateId;
+        } catch {
+          unansweredMessageId = null;
+        }
       }
       args.writeSse({
         type: "offline",
@@ -454,6 +462,7 @@ async function resolveConversationPromptCharacters(args: {
     let status = fallback.status;
     let activity = fallback.activity;
     let manualStatus = !!fallback.override;
+    let manualActivity = typeof fallback.override?.activity === "string";
     let todaySchedule = "";
     let talkativeness = 50;
     const schedule = args.schedules[cid];
@@ -462,6 +471,7 @@ async function resolveConversationPromptCharacters(args: {
       status = derived.status;
       activity = derived.activity;
       manualStatus = !!derived.override;
+      manualActivity = typeof derived.override?.activity === "string";
       todaySchedule = getTodaySchedule(schedule, args.promptNow);
       talkativeness = schedule.talkativeness;
     }
@@ -478,6 +488,7 @@ async function resolveConversationPromptCharacters(args: {
       status,
       activity,
       manualStatus,
+      manualActivity,
       todaySchedule,
       talkativeness,
     });

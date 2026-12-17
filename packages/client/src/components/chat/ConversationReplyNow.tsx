@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   getActiveStatusOverride,
+  getCurrentStatus,
   getScheduledOfflineEnd,
   toConversationScheduleWallClockDate,
   type Message,
@@ -99,12 +100,14 @@ export function ConversationOfflineReplyRow({
   const replyNow = async () => {
     setPending(true);
     try {
-      // ponytail: several marked characters are all asked, as the turn asked them; one is targeted alone.
+      // One marked character is targeted alone; several are named, so the reply goes to the ones the turn asked.
       const produced = await generate({
         chatId,
         connectionId: null,
         presenceBypass: "reply-now",
-        ...(characterIds.length === 1 && { forCharacterId: characterIds[0] }),
+        ...(characterIds.length === 1
+          ? { forCharacterId: characterIds[0] }
+          : { mentionedCharacterNames: characterIds.map((id) => characterMap.get(id)?.name ?? "").filter(Boolean) }),
       });
       if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
     } finally {
@@ -115,25 +118,32 @@ export function ConversationOfflineReplyRow({
   return <ConversationReplyNowRow text={parts.join(" · ")} pending={pending} onReplyNow={() => void replyNow()} />;
 }
 
-/** When a character's current Offline ends: a status set by hand ends when it expires, a schedule at its stretch's end. */
+/**
+ * When a character's current Offline ends: a status set by hand when it expires, unless the schedule is Offline then
+ * too; a schedule at its stretch's end.
+ */
 function offlineEnd(
   entry: ConversationStatusEntry | undefined,
   chatMeta: Record<string, any>,
   locale: string,
 ): string | null {
   if (!entry) return null;
+  const timeZone = conversationScheduleTimeZone(chatMeta);
+  const scheduleEnd = (at: Date) => {
+    if (!entry.schedule) return null;
+    const end = getScheduledOfflineEnd(entry.schedule, toConversationScheduleWallClockDate(at, timeZone));
+    return end ? formatScheduleClock(end, locale) : null;
+  };
   const now = new Date();
   const override = getActiveStatusOverride(entry.override, now);
-  if (override) {
-    const expiresAt = override.expiresAt ? new Date(override.expiresAt) : null;
-    return expiresAt && Number.isFinite(expiresAt.getTime())
-      ? new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(expiresAt)
-      : null;
-  }
-  if (!entry.schedule) return null;
-  const end = getScheduledOfflineEnd(
-    entry.schedule,
-    toConversationScheduleWallClockDate(now, conversationScheduleTimeZone(chatMeta)),
-  );
-  return end ? formatScheduleClock(end, locale) : null;
+  if (!override) return scheduleEnd(now);
+  const expiresAt = override.expiresAt ? new Date(override.expiresAt) : null;
+  if (!expiresAt || !Number.isFinite(expiresAt.getTime())) return null;
+  // The override hands back to the schedule; if that is Offline too, they're back when it ends.
+  if (
+    entry.schedule &&
+    getCurrentStatus(entry.schedule, toConversationScheduleWallClockDate(expiresAt, timeZone)).status === "offline"
+  )
+    return scheduleEnd(expiresAt);
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(expiresAt);
 }

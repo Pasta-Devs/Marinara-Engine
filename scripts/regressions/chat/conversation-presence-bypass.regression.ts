@@ -52,6 +52,16 @@ assert.equal(
   null,
   "Offline around the clock has no end",
 );
+// Overlapping blocks: the one that starts last wins, as for the status itself.
+const overlap = {
+  ...everyDay([]),
+  days: {
+    ...everyDay([]).days,
+    Sunday: [{ time: "23:00-07:00", activity: "sleeping", status: "offline" }],
+    Monday: [{ time: "00:00-08:00", activity: "sleeping in", status: "offline" }],
+  },
+};
+assert.equal(getScheduledOfflineEnd(overlap, monday(1)), "08:00", "an overlapping later block runs the stretch on");
 
 const requests: string[] = [];
 const provider = await startFakeProvider(async (_request, response, raw) => {
@@ -103,7 +113,17 @@ try {
       },
     }),
   );
-  assert(jubilee && nadia);
+  // Busy by hand with no activity of its own: the schedule's activity shows through it.
+  const ivy = await characters.create(
+    characterDataSchema.parse({
+      name: "Ivy",
+      extensions: {
+        conversationSchedule: asleepAllDay,
+        conversationStatusOverride: { status: "dnd", createdAt: new Date().toISOString() },
+      },
+    }),
+  );
+  assert(jubilee && nadia && ivy);
 
   const conversation = async (characterId: string) => {
     const chat = await chats.create({
@@ -135,6 +155,7 @@ try {
       delayed: events.filter((event) => event.type === "delayed"),
       prompt: requests[0] ?? null,
       last: messages.at(-1),
+      chatId,
     };
   };
 
@@ -158,6 +179,10 @@ try {
   assert.match(replyNow.prompt, /You were offline \(sleeping\), but you checked your phone anyway/u);
   assert.equal(replyNow.last?.role, "assistant");
   assert.equal(replyNow.last?.content, "Reply 0.");
+  // Regenerating that reply asks the same way again.
+  const replyNowAgain = await turn(plain, { regenerateMessageId: replyNow.last?.id });
+  assert(replyNowAgain.prompt, "a regenerated Get reply now answer asks the model");
+  assert.match(replyNowAgain.prompt, /checked your phone anyway/u, "regenerating keeps Get reply now");
 
   // ── A text from a Roleplay ───────────────────────────────────────────────────
   const story = await turn(await conversation(jubilee.id), {
@@ -172,6 +197,19 @@ try {
   assert.doesNotMatch(story.prompt, /checked your phone/u, "only Get reply now says they checked their phone");
   assert.doesNotMatch(story.prompt, /The current time and date/u, "the real clock stays out of a story text");
   assert.equal(story.last?.role, "assistant");
+  // Regenerating a story text's answer keeps the story prompt.
+  const storyAgain = await turn(story.chatId, { regenerateMessageId: story.last?.id });
+  assert(storyAgain.prompt, "a regenerated story text asks the model");
+  assert.doesNotMatch(
+    storyAgain.prompt,
+    /schedule today|The current time and date/u,
+    "regenerating keeps the story prompt",
+  );
+
+  // A status set by hand stays in a story text; the schedule's activity under it doesn't.
+  const busy = await turn(await conversation(ivy.id), { userMessage: "Lunch?", presenceBypass: "story" });
+  assert(busy.prompt, "busy by hand still answers a text from a Roleplay");
+  assert.doesNotMatch(busy.prompt, /sleeping/u, "the schedule's activity stays out under a status set by hand");
 
   // Offline set by hand still holds a text from a Roleplay back; Get reply now still answers.
   const manualChat = await conversation(nadia.id);

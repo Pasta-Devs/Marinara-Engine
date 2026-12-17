@@ -206,16 +206,20 @@ function scheduleBlocksAround(
  */
 export function getScheduledOfflineEnd(schedule: WeekSchedule, now: Date = new Date()): string | null {
   const { candidates, currentMinutes } = scheduleBlocksAround(schedule, now);
-  const current = candidates.find(({ start, end }) => start <= currentMinutes && currentMinutes < end);
-  if (current?.block.status !== "offline") return null;
-  let end = current.end;
-  for (;;) {
-    const next = candidates.find((candidate) => candidate.start === end && candidate.end > end);
-    if (next?.block.status !== "offline") break;
-    end = next.end;
-    if (end - currentMinutes >= 1440) return null;
-  }
-  if (end - currentMinutes >= 1440) return null;
+  // The same precedence as getCurrentStatus: of the blocks covering a minute, the one that starts last wins.
+  const statusAt = (minute: number) => {
+    let status: ConversationPresenceStatus = "online";
+    for (const { block, start, end } of candidates) if (start <= minute && minute < end) status = block.status;
+    return status;
+  };
+  if (statusAt(currentMinutes) !== "offline") return null;
+  // The status only changes where a block starts or ends: the first such minute that isn't Offline ends the stretch.
+  const end = candidates
+    .flatMap(({ start, end }) => [start, end])
+    .filter((minute) => minute > currentMinutes && minute - currentMinutes < 1440)
+    .sort((a, b) => a - b)
+    .find((minute) => statusAt(minute) !== "offline");
+  if (end === undefined) return null;
   const minutes = end % 1440;
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }

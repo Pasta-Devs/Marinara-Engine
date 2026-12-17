@@ -4568,6 +4568,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
             presenceBypass: input.presenceBypass,
+            turnUserMessageId: currentTurnUserMessageId,
             presenceSkips,
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,

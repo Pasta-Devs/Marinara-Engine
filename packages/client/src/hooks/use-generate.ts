@@ -764,6 +764,30 @@ function withoutDeletedMessages(qc: QueryClient, chatId: string, messages: Messa
   return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
 }
 
+/** Put the server's Get reply now mark on a cached message (#10980). False when the message isn't cached. */
+function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId: string, characterIds: unknown) {
+  if (!Array.isArray(characterIds)) return false;
+  let found = false;
+  qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) => {
+    if (!old?.pages) return old;
+    return {
+      ...old,
+      pages: old.pages.map((page) =>
+        page.map((message) => {
+          if (message.id !== messageId) return message;
+          found = true;
+          const presenceUnanswered = characterIds.filter((id): id is string => typeof id === "string");
+          const extra = { ...parseMessageExtraRecord(message.extra), presenceUnanswered };
+          // Saved messages carry extra as JSON text; keep the shape the cache has.
+          const next = typeof message.extra === "string" ? JSON.stringify(extra) : extra;
+          return { ...message, extra: next as Message["extra"] };
+        }),
+      ),
+    };
+  });
+  return found;
+}
+
 export function upsertPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {
   const incoming = withoutDeletedMessages(qc, chatId, saved);
   if (incoming.length === 0) return;
@@ -3482,10 +3506,17 @@ export function useGenerate() {
               const sceneBusy = (event as any).reason === "scene_busy";
               // The server marked the unanswered message: this chat shows Get reply now under it in place of the toast,
               // once the messages are read again (#10980). The toast stays for a chat you are not looking at.
-              const markedUnanswered = !sceneBusy && typeof (event as any).unansweredMessageId === "string";
-              if (markedUnanswered) {
-                if (!isActiveChat()) qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
-                else if (invalidateCurrentMessagesIfSafe()) {
+              const unansweredMessageId = sceneBusy ? null : (event as any).unansweredMessageId;
+              if (typeof unansweredMessageId === "string") {
+                // The server saved the mark: put it on the cached message too, so the Get reply now row shows at
+                // once, without waiting on a refetch that may fail. In the active chat the row replaces the toast.
+                const marked = markMessageUnansweredInCache(
+                  qc,
+                  params.chatId,
+                  unansweredMessageId,
+                  (event as any).characterIds,
+                );
+                if (marked && isActiveChat()) {
                   setProcessingRun(agentProcessingRunId, false, params.chatId);
                   break;
                 }

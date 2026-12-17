@@ -21,6 +21,8 @@ type ConversationContextCharacter = {
   activity: string;
   /** Set by hand rather than by the schedule: a text from a Roleplay keeps it (#10980). */
   manualStatus?: boolean;
+  /** The activity was set by hand too, rather than taken from the schedule. */
+  manualActivity?: boolean;
   todaySchedule?: string | null;
 };
 
@@ -65,7 +67,8 @@ export function buildConversationCurrentContextBlock(args: {
       ? args.convoCharInfo.map((character) => ({
           ...character,
           todaySchedule: "",
-          ...(!character.manualStatus && { status: "online", activity: "" }),
+          ...(!character.manualStatus && { status: "online" }),
+          ...(!character.manualActivity && { activity: "" }),
         }))
       : args.convoCharInfo;
   const scheduleLines: string[] = [];
