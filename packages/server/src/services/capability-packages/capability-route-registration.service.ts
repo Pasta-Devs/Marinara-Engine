@@ -10,7 +10,7 @@ import type { InjectOptions } from "fastify";
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../../middleware/privileged-gate.js";
 import { notFound } from "../../utils/not-found.js";
-import { safeCompareString } from "../../utils/security.js";
+import { safeCompareString } from "../../platform/safe-compare.js";
 
 type Cleanup = () => void;
 type RouteMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";

@@ -96,6 +96,7 @@ packages/server/src/platform/personal-extension-sandbox.ts
 packages/server/src/platform/process.ts
 packages/server/src/platform/profile-import-staging.ts
 packages/server/src/platform/runtime-memory.ts
+packages/server/src/platform/safe-compare.ts
 packages/server/src/platform/seed-backgrounds.ts
 packages/server/src/platform/seed-game-assets.ts
 packages/server/src/platform/session-postmortem.ts
