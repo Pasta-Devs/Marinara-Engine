@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
-import { isDockerRuntime } from "../../config/runtime-config.js";
+import { isDockerRuntime } from "../config/runtime-config.js";
 
 export type BubblewrapRuntimeStatus =
   { available: true; executable: string } | { available: false; executable: null; reason: string };

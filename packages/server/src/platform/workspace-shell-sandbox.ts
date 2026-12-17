@@ -6,7 +6,7 @@ import type { Stats } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { sha256Hex } from "../../utils/sha256.js";
+import { sha256Hex } from "../utils/sha256.js";
 import { readFile } from "node:fs/promises";
 import {
   MARI_WRITABLE_DATA_FOLDERS,
@@ -15,10 +15,10 @@ import {
   isBuildOutputPath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
-} from "./workspace-change-review.service.js";
-import { getBubblewrapRuntimeStatus } from "../sandbox/bubblewrap-runtime.js";
-import { getDataDir, getFileStorageDir } from "../../config/runtime-config.js";
-import { logger } from "../../lib/logger.js";
+} from "../services/professor-mari/workspace-change-review.service.js";
+import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
+import { logger } from "../lib/logger.js";
 
 export type WorkspaceShellSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 export type WorkspaceProcessIsolationBackend = WorkspaceShellSandboxBackend | "node-permission-opt-in";

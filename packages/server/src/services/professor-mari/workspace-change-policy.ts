@@ -1,7 +1,7 @@
 // Professor Mari's change review without the files or processes: which file names are secret or sensitive, the data
 // folders she may add files to, the shell-command checks for writes to sensitive paths and build output, package names
 // and versions, the diff a review card shows, and what of a pending review the client sees. Nothing here reads a path
-// from the disk; workspace-change-review.service.ts does that and re-exports these.
+// from the disk; platform/workspace-change-files.ts does that, and workspace-change-review.service.ts re-exports these.
 import type { MariDependencyInstallApproval, MariSensitiveFileApproval } from "@marinara-engine/shared";
 import { escapeRegExp, utf8ByteLength } from "@marinara-engine/shared";
 

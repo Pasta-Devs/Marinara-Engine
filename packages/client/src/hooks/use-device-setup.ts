@@ -6,11 +6,10 @@ import { useInstalledCapabilityPackages } from "./use-capability-packages";
 import { useSpeechToTextConfig } from "./use-speech-to-text";
 import { useTTSConfig } from "./use-tts";
 import { useSidecarStore } from "../stores/sidecar.store";
+import { IS_LITE_BUILD } from "../lib/build-flags";
 
 export type DeviceItem = "local-model" | "tts" | "stt" | "builtin-tts" | "emotions";
 export type DeviceItemState = { available: boolean; setUp: boolean };
-
-const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
 
 export function useDeviceSetup(): Record<DeviceItem, DeviceItemState> {
   const modelDownloaded = useSidecarStore((s) => s.modelDownloaded);
@@ -23,17 +22,17 @@ export function useDeviceSetup(): Record<DeviceItem, DeviceItemState> {
   const { data: stt } = useSpeechToTextConfig(callsInstalled);
 
   useEffect(() => {
-    if (!isLite) void useSidecarStore.getState().fetchStatus();
+    if (!IS_LITE_BUILD) void useSidecarStore.getState().fetchStatus();
   }, []);
 
   return useMemo(
     () => ({
-      "local-model": { available: !isLite, setUp: !isLite && modelDownloaded },
+      "local-model": { available: !IS_LITE_BUILD, setUp: !IS_LITE_BUILD && modelDownloaded },
       tts: { available: true, setUp: !!tts?.enabled },
       stt: { available: callsInstalled, setUp: callsInstalled && !!stt?.enabled && !!stt.baseUrl?.trim() },
       // Their own pages say whether they are downloaded; both run only outside Lite.
-      "builtin-tts": { available: !isLite, setUp: false },
-      emotions: { available: !isLite, setUp: false },
+      "builtin-tts": { available: !IS_LITE_BUILD, setUp: false },
+      emotions: { available: !IS_LITE_BUILD, setUp: false },
     }),
     [callsInstalled, modelDownloaded, stt?.baseUrl, stt?.enabled, tts?.enabled],
   );

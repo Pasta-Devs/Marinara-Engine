@@ -14,12 +14,12 @@ import {
   customTools,
 } from "../../../packages/server/src/db/schema/index.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
-import { runMariTransformSandbox } from "../../../packages/server/src/services/mari-db/mari-transform-sandbox.js";
+import { runMariTransformSandbox } from "../../../packages/server/src/platform/mari-transform-sandbox.js";
 import { createMariWherePredicate } from "../../../packages/server/src/services/mari-db/mari-where-expression.js";
 import {
   getWorkspaceShellSandboxStatus,
   spawnWorkspaceSandboxedProcess,
-} from "../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.js";
+} from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 import { ENCRYPTED_WEBHOOK_PREFIX } from "../../../packages/server/src/utils/custom-tool-webhook.js";
 
 const rows = [
@@ -81,7 +81,7 @@ const dbSource = readFileSync(
   "utf8",
 );
 const transformSource = readFileSync(
-  new URL("../../../packages/server/src/services/mari-db/mari-transform-sandbox.ts", import.meta.url),
+  new URL("../../../packages/server/src/platform/mari-transform-sandbox.ts", import.meta.url),
   "utf8",
 );
 assert.doesNotMatch(dbSource, /new Function/u, "mari db filtering must never evaluate JavaScript");

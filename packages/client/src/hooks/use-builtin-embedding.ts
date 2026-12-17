@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BuiltinEmbeddingDevice, BuiltinEmbeddingModelId, BuiltinEmbeddingStatus } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { invalidateEmbeddingDefault } from "./use-connections";
+import { IS_LITE_BUILD } from "../lib/build-flags";
 
 export const builtinEmbeddingKey = ["builtin-embedding", "status"] as const;
 const BASE = "/builtin-embedding";
-const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
 
 /** Status; polled while a download or a start is in progress, and now and then while it runs (memory, idle stop). */
 export function useBuiltinEmbedding(enabled = true) {
@@ -20,7 +20,7 @@ export function useBuiltinEmbedding(enabled = true) {
       if (before && before.activeModelId !== status.activeModelId) void invalidateEmbeddingDefault(qc);
       return status;
     },
-    enabled: enabled && !isLite,
+    enabled: enabled && !IS_LITE_BUILD,
     staleTime: 5_000,
     refetchInterval: (query) => {
       const data = query.state.data;

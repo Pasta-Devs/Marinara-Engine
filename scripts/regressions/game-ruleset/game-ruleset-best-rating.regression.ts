@@ -1,27 +1,21 @@
 /** Capability API 1.217: a row or entry applied to a roll that throws the character's best skill
  *  rating in place of the one asked for, as Blades' Rook's Gambit does, on a highest-die check. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
-  type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-best-rating-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-best-rating");
 
 try {
-  const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { getCapabilityPackageInstallIssue }] =
-    await Promise.all([
-      import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-      import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-    ]);
+  const { buildSkillCheckRulesetContext, resolveSkillCheckWithContext } =
+    await import("../../../packages/server/src/services/game/skill-check-resolution.service.js");
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
     "utf8",
@@ -65,11 +59,6 @@ try {
     });
     edit?.(document);
     return document;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(doc());
   const blank = defaultRulesetSheetBuild(definition);
@@ -138,7 +127,5 @@ try {
   assert.equal(getCapabilityPackageInstallIssue(manifest(217) as any, doc()), null);
   console.log("game-ruleset-best-rating: passed");
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

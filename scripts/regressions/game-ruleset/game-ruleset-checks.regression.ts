@@ -4,9 +4,7 @@
  * untouched, prompt and result alike.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
@@ -19,11 +17,10 @@ import {
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-checks-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-checks");
 
 try {
   const [
@@ -375,7 +372,8 @@ try {
 
   // ── The sighted pool rolls for the named party member too ──
   {
-    const { createGameDicePoolSession } = await import("../../../packages/server/src/services/game/dice-pool.service.js");
+    const { createGameDicePoolSession } =
+      await import("../../../packages/server/src/services/game/dice-pool.service.js");
     const { createGameDicePool, DEFAULT_GAME_DICE_POOL_WINDOW, DEFAULT_GAME_DICE_POOL_AGE_TURNS } =
       await import("../../../packages/shared/src/index.js");
     const pool = createGameDicePool(() => 1);
@@ -452,7 +450,8 @@ try {
 
   // ── A failed load on the pool path still saves the ask with its name ──
   {
-    const { createGameDicePoolSession } = await import("../../../packages/server/src/services/game/dice-pool.service.js");
+    const { createGameDicePoolSession } =
+      await import("../../../packages/server/src/services/game/dice-pool.service.js");
     const { createGameDicePool, DEFAULT_GAME_DICE_POOL_WINDOW, DEFAULT_GAME_DICE_POOL_AGE_TURNS } =
       await import("../../../packages/shared/src/index.js");
     const pool = createGameDicePool(() => 1);
@@ -584,7 +583,5 @@ try {
 
   console.info("game ruleset check regressions passed.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  await store.remove();
 }

@@ -16,6 +16,7 @@ import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
 import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
 import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
+import { BUILD_COMMIT } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -23,7 +24,7 @@ import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
 // client is imported.
 Object.assign(globalThis, { React, ReactDOM });
 
-registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__));
+registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, BUILD_COMMIT));
 // Prevent Chrome/Edge from sleeping this tab
 startKeepAlive();
 installCsrfFetchShim();
@@ -67,18 +68,16 @@ function registerServiceWorker() {
           onNeedRefresh() {
             // The page already runs what the server serves (loaded after a restart): the new worker
             // takes over quietly, with nothing to refresh.
-            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__)).then(
-              (served) => {
-                if (served) {
-                  void updateSW(false);
-                  return;
-                }
-                showAppUpdatePrompt(() => {
-                  recordClientReload("service-worker-update");
-                  return updateSW(true);
-                });
-              },
-            );
+            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, BUILD_COMMIT)).then((served) => {
+              if (served) {
+                void updateSW(false);
+                return;
+              }
+              showAppUpdatePrompt(() => {
+                recordClientReload("service-worker-update");
+                return updateSW(true);
+              });
+            });
           },
           onRegisteredSW(_swUrl: string, registration?: ServiceWorkerRegistration) {
             if (!registration) {
