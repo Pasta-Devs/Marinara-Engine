@@ -792,6 +792,22 @@ Game Master 创作敌人时，Engine 会在任何投骰发生前，将提案拉�
 
 你自己的生物图鉴永远不会被限幅。那是你编写的数据，所以 Engine 按原样采用。
 
+#### 野外遇到的生物
+
+Capability API 1.863 为游戏世界地图上的野外遭遇战新增了三个键，队伍会在道路上和野外随机遇到当地的生物。Engine 导入规则集时会检查这些键。读取它们的野外遭遇战尚未在此版本中实现，因此目前这些键只是让生物图鉴为此做好准备。使用其中任何一个键的规则集都须声明 1.863。
+
+世界地图为每片土地赋予 1 到 30 的危险等级：游戏起点附近较低，越往偏远险恶的地方越高。`combat.threat.wildLevels` 指定这个范围对应队伍的哪些等级，写作 `[lowest, highest]`。5e 规则集会写 `[1, 20]`。省略时，Engine 会使用遭遇战额度中最低和最高的 `byLevel`；没有额度时则使用 1 到 20。
+
+每个生物都可以指定自己的栖息地：
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+土地类型有 `grassland`、`forest`、`desert`、`snow`、`swamp`、`mountain`、`coast`、`ruins`、`underground` 和 `urban`。带有 `habitats` 的生物只会在相应土地上遇到。未指定的生物，则会在没有任何生物将其指定为栖息地的土地上遇到。
+
+对于绝不应随机遇到的生物，例如为特定场景设计的反派，或法术将人变成的形态，在其上写 `"wild": false`。带有 `legendaryResistance`、`lairInitiative` 或 `signaturePoints` 的生物算作首领，同样绝不会随机遇到。
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### 位置：棋盘上的战斗

@@ -797,6 +797,22 @@ Danach werden beide auf ihre Stufe begrenzt:
 
 Dein eigenes Bestiarium wird niemals begrenzt. Seine Daten stammen von dir; die Engine übernimmt sie so, wie du sie geschrieben hast.
 
+#### Kreaturen in der Wildnis
+
+Capability API 1.863 ergänzt drei Schlüssel für Begegnungen in der Wildnis auf der Weltkarte eines Spiels, bei denen die Gruppe unterwegs auf Straßen und in der Wildnis zufällig auf die Kreaturen des Landes trifft. Die Engine prüft diese Schlüssel beim Import deines Regelsatzes. Die Begegnungen in der Wildnis, die sie lesen, sind in dieser Version noch nicht enthalten; vorerst bereiten die Schlüssel dein Bestiarium nur darauf vor. Ein Regelsatz, der einen davon nutzt, deklariert 1.863.
+
+Die Weltkarte gibt jedem Landstrich eine Gefahrenstufe von 1 bis 30: niedrig dort, wo ein Spiel beginnt, höher in seinen rauen, entlegenen Gegenden. `combat.threat.wildLevels` gibt als `[lowest, highest]` an, welche Stufen deiner Gruppe dieser Bereich abdeckt. Ein 5e-Regelsatz würde `[1, 20]` schreiben. Ohne diese Angabe verwendet die Engine das niedrigste und höchste `byLevel` deines Begegnungsbudgets oder 1 bis 20, wenn du kein Budget hast.
+
+Jede Kreatur kann angeben, wo sie lebt:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Die Landschaften sind `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground` und `urban`. Eine Kreatur mit `habitats` wird nur in der angegebenen Landschaft angetroffen. Eine Kreatur ohne diese Angabe wird überall dort angetroffen, wo keine Kreatur lebt, die diese Landschaft nennt.
+
+Schreib `"wild": false` bei einer Kreatur, die nie zufällig angetroffen werden soll, etwa einem für eine bestimmte Szene vorgesehenen Schurken oder einer Gestalt, in die ein Zauber jemanden verwandelt. Eine Kreatur mit `legendaryResistance`, `lairInitiative` oder `signaturePoints` zählt als Boss und wird ebenfalls nie zufällig angetroffen.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### Positionen: Ein Kampf auf einem Brett

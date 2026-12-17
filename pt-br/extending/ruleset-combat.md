@@ -794,6 +794,22 @@ Depois, ambos ficam limitados ao seu nível:
 
 Seu próprio bestiário nunca é limitado. São dados que você escreveu, portanto o Engine os aceita como estão.
 
+#### Criaturas encontradas na natureza
+
+A Capability API 1.863 acrescenta três chaves para encontros na natureza no mapa-múndi de uma partida, onde o grupo encontra as criaturas da região ao acaso nas estradas e na natureza. O Engine verifica essas chaves ao importar seu conjunto de regras. Os encontros na natureza que as leem ainda não estão nesta versão, então, por enquanto, as chaves apenas deixam seu bestiário pronto para eles. Um conjunto de regras que usa qualquer uma delas declara 1.863.
+
+O mapa-múndi dá a cada trecho de terra um nível de perigo de 1 a 30: baixo onde uma partida começa, mais alto nas regiões distantes e inóspitas. `combat.threat.wildLevels` diz quais níveis do seu grupo essa faixa cobre, como `[lowest, highest]`. Um conjunto de regras de 5e escreveria `[1, 20]`. Sem essa chave, o Engine usará o menor e o maior `byLevel` do seu orçamento de encontro, ou 1 a 20 se você não tiver orçamento.
+
+Cada criatura pode dizer onde vive:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Os terrenos são `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground` e `urban`. Uma criatura com `habitats` só será encontrada nesses terrenos. Uma criatura sem eles será encontrada onde não vive nenhuma que nomeie o terreno.
+
+Escreva `"wild": false` numa criatura que nunca deve ser encontrada ao acaso, como um vilão de uma cena planejada ou uma forma em que uma magia transforma alguém. Uma criatura com `legendaryResistance`, `lairInitiative` ou `signaturePoints` conta como chefe e também nunca é encontrada ao acaso.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### Posições: um combate no tabuleiro

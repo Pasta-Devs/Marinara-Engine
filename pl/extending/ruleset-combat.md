@@ -793,6 +793,34 @@ Następnie oba warianty są ograniczane do swojego poziomu:
 
 Twój własny bestiariusz nigdy nie jest ograniczany. To napisane przez ciebie dane, więc Engine przyjmuje je w zapisanej postaci.
 
+#### Stworzenia spotykane w dziczy
+
+Capability API 1.863 dodaje trzy klucze dla losowych spotkań na mapie świata gry, podczas których drużyna
+napotyka stworzenia danej krainy na drogach i w dziczy. Engine sprawdza te klucze przy imporcie zestawu
+zasad. Losowych spotkań, które je odczytują, nie ma jeszcze w tej wersji, więc na razie klucze tylko
+przygotowują na nie twój bestiariusz. Zestaw zasad używający któregokolwiek z nich deklaruje 1.863.
+
+Mapa świata nadaje każdemu obszarowi poziom niebezpieczeństwa od 1 do 30: niski tam, gdzie zaczyna się
+gra, wyższy w jej surowych, odległych zakątkach. `combat.threat.wildLevels` określa, którym poziomom
+twojej drużyny odpowiada ten zakres, jako `[lowest, highest]`. Zestaw zasad 5e zapisałby `[1, 20]`.
+Bez tego klucza Engine użyje najniższego i najwyższego `byLevel` z twojego budżetu spotkania albo
+zakresu od 1 do 20, jeśli nie masz budżetu.
+
+Każde stworzenie może wskazać, gdzie żyje:
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Krainy to `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`,
+`underground` i `urban`. Stworzenie z `habitats` będzie spotykane tylko w podanych krainach. Stworzenie
+bez nich będzie spotykane wszędzie tam, gdzie nie żyje żadne stworzenie wskazujące daną krainę.
+
+Zapisz `"wild": false` przy stworzeniu, które nigdy nie powinno być spotykane losowo, takim jak
+złoczyńca przygotowany na konkretną scenę lub postać, w którą zaklęcie kogoś przemienia. Stworzenie
+z `legendaryResistance`, `lairInitiative` lub `signaturePoints` liczy się jako boss i również nigdy
+nie jest spotykane losowo.
+
 <a id="positions-a-fight-on-a-board"></a>
 
 ### Pozycje: walka na planszy
