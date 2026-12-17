@@ -179,7 +179,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
   /** Whether `destination` holds anything, the Engine's own folder aside. */
   async function holdsFiles(destination: string): Promise<boolean> {
     const entries = await readdir(destination).catch((error: unknown) => {
-      if (isMissing(error)) return [];
+      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return [];
       throw error;
     });
     return entries.some((name) => destination !== root || name !== ENGINE_FOLDER);
@@ -197,7 +197,9 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     if (sourceSegments.some((segment) => !SEGMENT.test(segment) || segment === "." || segment === "..")) {
       throw invalidPath(folder, "is not a folder inside the data folder");
     }
-    const destination = into ? (await locate(into)).absolute : root;
+    const { absolute: destination, stats: destinationStats } = into
+      ? await locate(into)
+      : { absolute: root, stats: null };
     await assertNoLinks(dataDir, rootSegments, packageId);
     const records = await readAdoptions();
     const record = records[folder];
@@ -218,6 +220,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       return { status: "nothing-to-copy", files: 0, bytes: 0, skipped: [] };
     }
     if (!sourceStats.isDirectory()) throw invalidPath(folder, "is not a folder");
+    if (destinationStats && !destinationStats.isDirectory()) throw invalidPath(into, "is a file; adopt into a folder");
     if (await holdsFiles(destination)) {
       throw new Error(
         `Package ${packageId} already keeps files in ${into || "its folder"}; adopt into an empty folder`,
@@ -247,8 +250,9 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     } catch (error) {
       // Leave everything as it was: no copy, no record, and the old folder untouched. Should this cleanup fail, the
       // record stays at "copying" and the next call removes the copy before it starts again.
-      await clear(destination).catch(() => undefined);
-      await writeAdoptions(remaining).catch(() => undefined);
+      await clear(destination)
+        .then(() => writeAdoptions(remaining))
+        .catch(() => undefined);
       throw error;
     }
   }

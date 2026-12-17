@@ -12,9 +12,11 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
+import fsPromises from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 // #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
@@ -288,6 +290,64 @@ try {
           chmodSync(join(legacy, "b.json"), 0o600);
         }
         assert.equal((await files.adoptLegacyFolder("slurp-checkpoints")).files, 2);
+      },
+    },
+    {
+      name: "adopting into a path that is a file refuses and keeps the file",
+      async run() {
+        const dataDir = newDataDir();
+        mkdirSync(join(dataDir, "call-sounds"));
+        writeFileSync(join(dataDir, "call-sounds", "ring.ogg"), "old ring");
+        const calls = filesFor(dataDir, installed("calls", { legacyDataFolders: ["call-sounds"] }));
+        await calls.write("sounds", "the package's own file");
+        const refusal = await calls
+          .adoptLegacyFolder("call-sounds", { into: "sounds" })
+          .catch((error: unknown) => error);
+        assert.equal(await calls.readText("sounds"), "the package's own file", "the package's file is kept");
+        assert.match(String(refusal), /"sounds" is a file/u, "the error names the file in the way");
+        assert.equal(existsSync(join(dataDir, "package-data", "calls", ".marinara")), false, "no record is written");
+        assert.equal(readFileSync(join(dataDir, "call-sounds", "ring.ogg"), "utf8"), "old ring");
+      },
+    },
+    {
+      name: "when removing a failed copy fails, the record stays and the next call removes the copy and adopts",
+      async run() {
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "slurp-checkpoints");
+        mkdirSync(legacy);
+        writeFileSync(join(legacy, "a.json"), "a");
+        writeFileSync(join(legacy, "b.json"), "b");
+        const files = filesFor(dataDir, installed("slurp2", { legacyDataFolders: ["slurp-checkpoints"] }));
+        const store = join(dataDir, "package-data", "slurp2");
+        // The first file is copied, then the copy and its removal each fail once, as a locked file on Windows would.
+        const copyFails = mock.method(fsPromises, "utimes", async () => {
+          throw Object.assign(new Error("Fixture copy failure"), { code: "EIO" });
+        });
+        const removalFails = mock.method(fsPromises, "rm", async () => {
+          throw Object.assign(new Error("Fixture removal failure"), { code: "EBUSY" });
+        });
+        syncBuiltinESMExports();
+        try {
+          await assert.rejects(
+            () => files.adoptLegacyFolder("slurp-checkpoints", { into: "checkpoints" }),
+            /copy failure/u,
+          );
+        } finally {
+          copyFails.mock.restore();
+          removalFails.mock.restore();
+          syncBuiltinESMExports();
+        }
+        assert.equal(readdirSync(join(store, "checkpoints")).length, 1, "the partial copy is still there");
+        assert.deepEqual(JSON.parse(readFileSync(join(store, ".marinara", "legacy-folders.json"), "utf8")), {
+          "slurp-checkpoints": { state: "copying", into: "checkpoints" },
+        });
+        const adopted = await files.adoptLegacyFolder("slurp-checkpoints", { into: "checkpoints" });
+        assert.equal(adopted.status, "copied");
+        assert.equal(adopted.files, 2);
+        assert.deepEqual(
+          (await files.list()).map((file) => file.path),
+          ["checkpoints/a.json", "checkpoints/b.json"],
+        );
       },
     },
     {
