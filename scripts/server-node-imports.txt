@@ -4,7 +4,6 @@ packages/server/src/assets/personal-extension-runner.mjs
 packages/server/src/bin/mari.ts
 packages/server/src/config/build-info.ts
 packages/server/src/config/login-credential.ts
-packages/server/src/db/file-backed-store.ts
 packages/server/src/db/migration-free-space.ts
 packages/server/src/db/seed.ts
 packages/server/src/index.ts
@@ -22,6 +21,7 @@ packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
+packages/server/src/platform/async-context.ts
 packages/server/src/platform/background-library-organization-file.ts
 packages/server/src/platform/card-folder-moves.ts
 packages/server/src/platform/client-static-config.ts
@@ -30,6 +30,7 @@ packages/server/src/platform/data-layout.ts
 packages/server/src/platform/durable-file.ts
 packages/server/src/platform/env-file-watcher.ts
 packages/server/src/platform/env.ts
+packages/server/src/platform/file-table-disk.ts
 packages/server/src/platform/game-scene-video-files.ts
 packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/http-client.ts
