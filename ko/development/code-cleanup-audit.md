@@ -164,7 +164,6 @@ TypeScript 미사용 검사를 강제로 켜자 **서버 진단 57건**과 **클
 - `services/prompt/assembler.ts`: 쓰이지 않는 `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder`, `chatHistoryEndIdx`
 - `services/sidecar/scene-analyzer.ts`: 쓰이지 않는 `widgetUpdateHint`, `widgetStateSummary` 헬퍼
 - `services/sidecar/scene-postprocess.ts`: 쓰이지 않는 `normalizeExpression` 헬퍼
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt`에 값을 넣기만 하고 읽지 않습니다.
 - `services/storage/noodle.storage.ts`: 쓰이지 않는 `NoodlerStageProfile`
 - `services/storage/prompts.storage.ts`: `reorderVariables`의 쓰이지 않는 `presetId` 매개변수. 시그니처를 바꾸기 전에 호출부와 저장 순서 규칙을 확인하세요.
 

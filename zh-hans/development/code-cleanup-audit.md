@@ -164,7 +164,6 @@
 - `services/prompt/assembler.ts`：未使用的 `PromptPreset`、`PromptSection`、`PromptGroup`、`groupOrder` 和 `chatHistoryEndIdx`。
 - `services/sidecar/scene-analyzer.ts`：无用的辅助函数 `widgetUpdateHint` 和 `widgetStateSummary`。
 - `services/sidecar/scene-postprocess.ts`：无用的辅助函数 `normalizeExpression`。
-- `services/sidecar/sidecar-process.service.ts`：`lastReadyAt` 只被赋值，从来没有被读取。
 - `services/storage/noodle.storage.ts`：未使用的 `NoodlerStageProfile`。
 - `services/storage/prompts.storage.ts`：`reorderVariables` 里未使用的参数 `presetId`；改签名之前先核对调用方和存储层的排序语义。
 

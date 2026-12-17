@@ -87,7 +87,8 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 - `services/prompt`：非 Game Mode 生成路径共用的提示词组装逻辑。
 - `services/conversation`：日程、自主消息、感知、conversation 个人资料、conversation 命令处理。
 - `services/game`：GM 提示词、骰子、战斗、状态机、队伍提示词、地图、天气、时间、会话、检查点、声望、素材。
-- `services/sidecar`：本地运行时、模型管理、场景分析、场景后处理。
+- `services/sidecar`：模型管理、场景分析、场景后处理。
+- `platform/local-models`：本地运行时（模型下载、运行时安装、模型进程和工作线程）。
 - `services/agents`：智能体执行与知识路由。
 - 功能基础层：`services/import`、`services/lorebook`、`services/image`、`services/haptic`、`services/tools`、`services/regex`、`services/professor-mari`、`services/mari-db`、`services/turn-games`、`services/spotify`、`services/video`、`services/generation`、`services/chat-summary`、`services/achievements`、`services/prompt-overrides`、`services/setup`、`services/noodle`、`services/memory-recall`、`services/avatars`(虚拟形象智能体的虚拟形象模型存储、生成和情绪分类器)、`speech-to-text.service.ts`，以及 `discord-webhook.ts`。
 - `bin/mari.ts`：与正在运行的本地服务器通信的 `mari` 命令行工具，是软件包唯一的 `bin` 条目。

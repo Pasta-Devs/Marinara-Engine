@@ -164,7 +164,6 @@ Wymuszenie kontroli nieużywanego kodu w TypeScripcie dało **57 diagnostyk serw
 - `services/prompt/assembler.ts`: nieużywane `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder` i `chatHistoryEndIdx`.
 - `services/sidecar/scene-analyzer.ts`: martwe funkcje pomocnicze `widgetUpdateHint` i `widgetStateSummary`.
 - `services/sidecar/scene-postprocess.ts`: martwa funkcja pomocnicza `normalizeExpression`.
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt` jest przypisywane, ale nigdy odczytywane.
 - `services/storage/noodle.storage.ts`: nieużywany `NoodlerStageProfile`.
 - `services/storage/prompts.storage.ts`: nieużywany parametr `presetId` w `reorderVariables`; przed zmianą sygnatury sprawdź wywołania i zasady kolejności w magazynie danych.
 

@@ -164,7 +164,6 @@ Forzar las comprobaciones de código sin uso de TypeScript produjo **57 diagnós
 - `services/prompt/assembler.ts`: `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder` y `chatHistoryEndIdx` sin uso.
 - `services/sidecar/scene-analyzer.ts`: ayudantes muertos `widgetUpdateHint` y `widgetStateSummary`.
 - `services/sidecar/scene-postprocess.ts`: ayudante muerto `normalizeExpression`.
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt` se asigna pero nunca se lee.
 - `services/storage/noodle.storage.ts`: `NoodlerStageProfile` sin uso.
 - `services/storage/prompts.storage.ts`: parámetro `presetId` sin uso en `reorderVariables`; verifica los llamadores y la semántica de ordenamiento del almacenamiento antes de cambiar la firma.
 

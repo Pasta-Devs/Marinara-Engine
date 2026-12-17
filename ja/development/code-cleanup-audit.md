@@ -164,7 +164,6 @@ TypeScriptの未使用チェックを強制すると、**サーバーで57件**�
 - `services/prompt/assembler.ts`: 未使用の`PromptPreset`、`PromptSection`、`PromptGroup`、`groupOrder`、`chatHistoryEndIdx`。
 - `services/sidecar/scene-analyzer.ts`: 使われていないヘルパー`widgetUpdateHint`と`widgetStateSummary`。
 - `services/sidecar/scene-postprocess.ts`: 使われていないヘルパー`normalizeExpression`。
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt`は代入されるだけで読み出されません。
 - `services/storage/noodle.storage.ts`: 未使用の`NoodlerStageProfile`。
 - `services/storage/prompts.storage.ts`: `reorderVariables`の未使用パラメーター`presetId`。シグネチャを変える前に、呼び出し側と保存時の並び順の扱いを確認します。
 

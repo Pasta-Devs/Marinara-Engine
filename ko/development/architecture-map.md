@@ -87,7 +87,8 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 - `services/prompt`: 게임 외 생성에 쓰는 공통 프롬프트 조립.
 - `services/conversation`: 스케줄, 자율 메시지, 인식, conversation 프로필, conversation 명령 처리.
 - `services/game`: GM 프롬프트, 주사위, 전투, 상태 머신, 파티 프롬프트, 지도, 날씨, 시간, 세션, 체크포인트, 평판, 에셋.
-- `services/sidecar`: 로컬 런타임, 모델 관리, 장면 분석, 장면 후처리.
+- `services/sidecar`: 모델 관리, 장면 분석, 장면 후처리.
+- `platform/local-models`: 로컬 런타임(모델 다운로드, 런타임 설치, 모델 프로세스, 워커 스레드).
 - `services/agents`: 에이전트 실행과 지식 라우팅.
 - 기능 기반: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars`(아바타 에이전트용 아바타 모델 저장, 생성, 감정 분류기), `speech-to-text.service.ts`, `discord-webhook.ts`.
 - `bin/mari.ts`: 실행 중인 로컬 서버와 통신하는 `mari` 명령줄 도구로, 패키지의 유일한 `bin` 항목입니다.

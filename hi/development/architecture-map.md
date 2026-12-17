@@ -87,7 +87,8 @@ Fastify API, फ़ाइल-नेटिव स्टोरेज और प्
 - `services/prompt`: Game Mode के बाहर की जेनरेशन के लिए साझा प्रॉम्प्ट असेंबली।
 - `services/conversation`: शेड्यूल, ऑटोनॉमस संदेश, अवेयरनेस, conversation प्रोफ़ाइल, Conversation के कमांड संभालना।
 - `services/game`: GM प्रॉम्प्ट, डाइस, कॉम्बैट, स्टेट मशीन, पार्टी प्रॉम्प्ट, मैप, मौसम, समय, सेशन, चेकपॉइंट, रेप्युटेशन, असेट।
-- `services/sidecar`: लोकल रनटाइम, मॉडल मैनेजमेंट, सीन एनालिसिस, सीन पोस्टप्रोसेसिंग।
+- `services/sidecar`: मॉडल मैनेजमेंट, सीन एनालिसिस, सीन पोस्टप्रोसेसिंग।
+- `platform/local-models`: लोकल रनटाइम, जिसमें मॉडल डाउनलोड, रनटाइम इंस्टॉल, मॉडल प्रोसेस और वर्कर थ्रेड आते हैं।
 - `services/agents`: एजेंट एक्ज़ीक्यूशन और नॉलेज रूटिंग।
 - फ़ीचर की नींव: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (अवतार एजेंट के लिए अवतार मॉडल का स्टोरेज, जेनरेशन और भाव पहचानने वाला क्लासिफ़ायर), `speech-to-text.service.ts` और `discord-webhook.ts`।
 - `db/schema`: `DATA_DIR/storage` के नीचे सेव होने वाले डेटा की फ़ाइल-टेबल परिभाषाएँ।

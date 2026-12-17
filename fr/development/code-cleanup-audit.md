@@ -164,7 +164,6 @@ Forcer les vérifications de code inutilisé de TypeScript a produit **57 diagno
 - `services/prompt/assembler.ts` : `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder` et `chatHistoryEndIdx` inutilisés.
 - `services/sidecar/scene-analyzer.ts` : fonctions utilitaires mortes `widgetUpdateHint` et `widgetStateSummary`.
 - `services/sidecar/scene-postprocess.ts` : fonction utilitaire morte `normalizeExpression`.
-- `services/sidecar/sidecar-process.service.ts` : `lastReadyAt` est affecté mais jamais lu.
 - `services/storage/noodle.storage.ts` : `NoodlerStageProfile` inutilisé.
 - `services/storage/prompts.storage.ts` : paramètre `presetId` inutilisé dans `reorderVariables` ; vérifie les appelants et la sémantique d'ordre du stockage avant de toucher à la signature.
 

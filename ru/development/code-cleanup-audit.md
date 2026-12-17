@@ -164,7 +164,6 @@
 - `services/prompt/assembler.ts`: неиспользуемые `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder` и `chatHistoryEndIdx`.
 - `services/sidecar/scene-analyzer.ts`: мертвые вспомогательные функции `widgetUpdateHint` и `widgetStateSummary`.
 - `services/sidecar/scene-postprocess.ts`: мертвая вспомогательная функция `normalizeExpression`.
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt` присваивается, но никогда не читается.
 - `services/storage/noodle.storage.ts`: неиспользуемый `NoodlerStageProfile`.
 - `services/storage/prompts.storage.ts`: неиспользуемый параметр `presetId` в `reorderVariables`; перед изменением сигнатуры проверьте вызовы и то, как хранилище задает порядок.
 

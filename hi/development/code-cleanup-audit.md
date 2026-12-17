@@ -164,7 +164,6 @@ TypeScript की अनयूज़्ड जाँचें ज़बरदस
 - `services/prompt/assembler.ts`: अनयूज़्ड `PromptPreset`, `PromptSection`, `PromptGroup`, `groupOrder`, और `chatHistoryEndIdx`।
 - `services/sidecar/scene-analyzer.ts`: बेकार पड़े `widgetUpdateHint` और `widgetStateSummary` हेल्पर।
 - `services/sidecar/scene-postprocess.ts`: बेकार पड़ा `normalizeExpression` हेल्पर।
-- `services/sidecar/sidecar-process.service.ts`: `lastReadyAt` असाइन तो होता है, पर कभी पढ़ा नहीं जाता।
 - `services/storage/noodle.storage.ts`: अनयूज़्ड `NoodlerStageProfile`।
 - `services/storage/prompts.storage.ts`: `reorderVariables` में अनयूज़्ड `presetId` पैरामीटर; सिग्नेचर बदलने से पहले कॉलर और स्टोरेज के क्रम की समझ जाँच लें।
 
