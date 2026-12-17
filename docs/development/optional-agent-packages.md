@@ -990,7 +990,7 @@ The calls make the checks the Engine's own file routes make. With links followed
 
 #### Save a picture as a chat's avatar
 
-`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to show it as the persona's avatar. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. A chat id with `/`, `\` or `..` throws.
+`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to show it as the persona's avatar. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. The call throws for a chat id with `/`, `\` or `..`.
 
 The Engine keeps these pictures until the package removes them. `api.media.removeChatAvatar(url)` deletes a picture the package saved and returns `false` when it is already gone. It throws for any other picture, so a package cannot delete the Engine's portraits or another package's pictures. Both calls need the `storage` permission, like `api.runtime.integrations.images.save`.
 
