@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "767a067cb712dc0276250c509aecf27cb49b80afafaa04ae9e5ebb3d6de27282",
-      "bytes": 92688
+      "sha256": "fcdab8a0daa5957d0b28db5d61e415b59c94d3930de55bf3e37bcf0b43621da8",
+      "bytes": 102983
     },
     {
       "path": "agents/noodle-settings.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "9d6a7b9278a76d60cad867a64d548ba0a414fbfd4fccbc9807a75594bf03ba24",
-      "bytes": 8072
+      "sha256": "5db4d46117ccfb882a1153fc3c085173c3a96d221ccba2bdbfa42d2eb8aae61b",
+      "bytes": 21442
     },
     {
       "path": "chats/export-import.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "fe5fc208c83795b2341ee578d05aad8c91c800a975b7e0b9ec5c294a6b868052",
-      "bytes": 23627
+      "sha256": "257d66d5c7995f53ecc2098304a07d9b017ae57a404abf46209d2a38e4f777f3",
+      "bytes": 26863
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "f575801495e9d287d1bd6ff0196a7c013e8f96d9882456511eeda6216e52dbf2",
-      "bytes": 30079
+      "sha256": "b4712ac2c216121b4532f90bf22f538ecb4d8228436ea71545bb093537eac88f",
+      "bytes": 30476
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "57b74157abd5be4b75416317e6ef47f879aa1dc76cf7f7ffd59a7b05a6e68abe",
-      "bytes": 22983
+      "sha256": "597e9540e5d1fa1d38af45aa46d42278fd15a546342afde705193f4be91bcc68",
+      "bytes": 23657
     },
     {
       "path": "configuration/features.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "0e6e87ec30a2bea77de7aa2375bc702b1bbad1a90db6b1137c7694c5f6b7875a",
-      "bytes": 22559
+      "sha256": "85318455290b96b0cb0ae0e5a412e1f3bd1c51f6fe3c3ef2d5341dddd8b30fc9",
+      "bytes": 23728
     },
     {
       "path": "connections/providers-reference.md",
@@ -284,13 +284,13 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "12d15287e5081a2100e2e4ec2cbfef6b9dbed44330034436ae2198a5233b8d6e",
-      "bytes": 25665
+      "sha256": "205acddd26536b0269032bb1ee1bc806423482f5b49db33b3b5aea245ba59223",
+      "bytes": 28961
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "bd37d78d15831ac2b22584e3c071e2875170a245cb3abcb49d517810ebfcf023",
-      "bytes": 21411
+      "sha256": "24cb5f9482f0979f6f6df92257b341f871bb09ee2311210a31739222148f211d",
+      "bytes": 22172
     },
     {
       "path": "conversation/table-games.md",
@@ -619,8 +619,8 @@
     },
     {
       "path": "lorebooks/entries.md",
-      "sha256": "594cec0b7f176382c098ef9a1862e2030207d729726bc92f1b54c8b81813eafb",
-      "bytes": 37708
+      "sha256": "3379a8de770c9432711a56c06c5820c3222068cb91318a07012c868670373446",
+      "bytes": 38142
     },
     {
       "path": "lorebooks/import-export.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "8d1c2fcda9925d3cfdce4b27a4c1f30cb27ed2dbffdb650633d07b09b90ddf2d",
-      "bytes": 47386
+      "sha256": "9bc36d1f40fa1ddbf4213ab8e54954bdf2c0300cfc7502765e5468a9adc7daeb",
+      "bytes": 47740
     },
     {
       "path": "prompts/preset-variables.md",

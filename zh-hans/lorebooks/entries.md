@@ -103,9 +103,9 @@
 
 1. 把 **Position** 设为 **Outlet**，会出现 **Outlet name**(Outlet 名称) 字段。
 2. 填一个精确、区分大小写的名称，例如 `character_rules`。
-3. 在[预设](../prompts/presets.md)的某个提示词分区里写上 `{{outlet::character_rules}}`。
+3. 在[预设](../prompts/presets.md)的某个提示词分区里，或者在 [Conversation(对话模式) 聊天](../prompts/presets.md#conversation-and-game-chats)的提示词里，写上 `{{outlet::character_rules}}`。
 
-同名的条目按 **Order** 顺序拼接，中间用换行分隔。Outlet 宏在 Conversation(对话模式)、Roleplay(角色扮演) 和 Game(游戏模式) 聊天的提示词分区里都能用。只有本次回复激活的条目才会出现。它们仍然遵守关键词、概率、筛选、时机、**Entry Limit**(条目上限) 和 **Token Budget**(Token 预算) 的规则。没有激活条目时，这个宏什么也不添加。Outlet 条目里不能再调用另一个 Outlet 宏。这个宏的用法见[宏](../prompts/macros.md)。
+同名的条目按 **Order** 顺序拼接，中间用换行分隔。Outlet 宏可以用在预设的提示词分区和 Conversation 的提示词里。Game(游戏模式) 聊天会让它们保持为空。在 Conversation 聊天里，名称没有被提示词用到的 Outlet 条目，会和其他条目一起进入世界书区块，所以仍会送到模型那里。只有本次回复激活的条目才会出现。它们仍然遵守关键词、概率、筛选、时机、**Entry Limit**(条目上限) 和 **Token Budget**(Token 预算) 的规则。没有激活条目时，这个宏什么也不添加。Outlet 条目里不能再调用另一个 Outlet 宏。这个宏的用法见[宏](../prompts/macros.md)。
 
 ## 概率与时机
 

@@ -91,12 +91,16 @@ Sur un ordinateur, les réglages d'un modèle s'ouvrent dans une fenêtre flotta
 
 ## Dossiers
 
-Les dossiers regroupent tes modèles, par exemple **RP** et **Work**. Choisis **Group by folder** dans **More actions** pour les afficher. Un modèle se trouve dans un seul dossier.
+Les dossiers regroupent tes comptes et tes modèles, par exemple **RP** et **Work**. Choisis **Group by folder** dans **More actions** pour les afficher.
+
+Pour ranger un compte entier, fais glisser sa carte sur un dossier, ou clique sur **⋯** sur le compte et choisis **Folder**. Ses modèles le suivent, et les modèles que tu y ajoutes plus tard atterrissent dans le même dossier. Un compte qui n'a pas encore de modèles peut aussi aller dans un dossier.
+
+Un modèle peut aussi se trouver dans un dossier à lui, à part de son compte. Ce dossier affiche alors une deuxième carte du compte avec seulement ce modèle, et le sélecteur de modèle du chat le liste lui aussi là. Déplacer le compte plus tard le laisse où il est. Pour le remettre sur la carte principale, choisis pour lui le dossier du compte, ou fais glisser sa carte sur ce dossier.
 
 1. Clique sur **⋯** sur un modèle et choisis **Folder**.
 2. Choisis un dossier, ou clique sur **New folder…** (nouveau dossier…), tape un nom et clique sur **Create** (créer).
 
-Un dossier peut avoir une icône et une couleur. Pour renommer ou supprimer un dossier, ouvre son menu **⋯**. Le même menu propose **New subfolder** (nouveau sous-dossier) et **Move folder** (déplacer le dossier) : un dossier peut contenir d'autres dossiers, voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders). Supprimer un dossier garde ses modèles : ils passent dans le dossier parent, ou sous **Not in a folder** (hors dossier).
+Un dossier peut avoir une icône et une couleur. Pour renommer ou supprimer un dossier, ouvre son menu **⋯**. Le même menu propose **New subfolder** (nouveau sous-dossier) et **Move folder** (déplacer le dossier) : un dossier peut contenir d'autres dossiers, voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders). Supprimer un dossier garde ses comptes et ses modèles : ils passent dans le dossier parent, ou sous **Not in a folder** (hors dossier).
 
 ## Shuffle
 

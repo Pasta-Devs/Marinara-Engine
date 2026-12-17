@@ -103,9 +103,9 @@ Wpis z pozycją **Outlet** pojawia się tylko tam, gdzie umieścisz makro.
 
 1. Ustaw **Position** na **Outlet**. Pojawia się pole **Outlet name** (nazwa outletu).
 2. Wpisz dokładną nazwę, z uwzględnieniem wielkości liter, na przykład `character_rules`.
-3. Umieść `{{outlet::character_rules}}` w sekcji promptu swojego [presetu](../prompts/presets.md).
+3. Umieść `{{outlet::character_rules}}` w sekcji promptu swojego [presetu](../prompts/presets.md) albo w prompcie [czatu Conversation](../prompts/presets.md#conversation-and-game-chats).
 
-Wpisy o tej samej nazwie łączą się w kolejności **Order**, rozdzielone znakami nowej linii. Makra outletu działają w sekcjach promptu czatów w trybach Conversation, Roleplay i Game. Pojawiają się tylko wpisy aktywowane dla tej odpowiedzi. Nadal podlegają słowom kluczowym, prawdopodobieństwu, filtrom, czasowi działania oraz ustawieniom **Entry Limit** (limit wpisów) i **Token Budget** (limit tokenów). Bez aktywnych wpisów makro nic nie dodaje. Wpis Outlet nie może wywołać innego makra outletu. Samo makro opisuje przewodnik [Makra promptów](../prompts/macros.md).
+Wpisy o tej samej nazwie łączą się w kolejności **Order**, rozdzielone znakami nowej linii. Makra outletu działają w sekcjach promptu presetów i w prompcie Conversation. Czaty Game zostawiają je puste. W czacie Conversation wpis Outlet, którego nazwy prompt nigdy nie używa, trafia do bloku lorebooka razem z pozostałymi wpisami, więc i tak dociera do modelu. Pojawiają się tylko wpisy aktywowane dla tej odpowiedzi. Nadal podlegają słowom kluczowym, prawdopodobieństwu, filtrom, czasowi działania oraz ustawieniom **Entry Limit** (limit wpisów) i **Token Budget** (limit tokenów). Bez aktywnych wpisów makro nic nie dodaje. Wpis Outlet nie może wywołać innego makra outletu. Samo makro opisuje przewodnik [Makra promptów](../prompts/macros.md).
 
 ## Prawdopodobieństwo i czas działania
 

@@ -11,11 +11,11 @@ Les selfies viennent du package facultatif **Illustrator** et utilisent la gén�
 1. Ouvre un chat Conversation, puis ouvre **Chat Settings** (réglages du chat).
 2. Trouve la section **Agents** et ouvre **Illustrator Settings**.
 3. Active **Generated Selfies**. Les réglages de selfie apparaissent en dessous.
-4. Dans **Selfie model**, choisis ton compte d'image.
+4. Dans **Selfie model**, choisis un compte d'image, ou laisse le champ vide pour utiliser ton modèle d'images par défaut (**Connections → Jobs**).
 
 Activer **Generated Selfies** active aussi l'interrupteur principal **Commands** du chat.
 
-Les personnages envoient des selfies seulement une fois **Selfie model** défini. Jusque-là, le chat affiche "Choose a Selfie Provider to let characters generate selfie images."
+Les personnages envoient des selfies seulement quand il existe un modèle d'images : **Selfie model** ou ton modèle d'images par défaut. Sans aucun des deux, les réglages affichent "Choose a Selfie Provider to let characters generate selfie images."
 
 Si ça n'a pas marché : **Illustrator Settings** s'affiche seulement quand Illustrator est installé. Un selfie a aussi besoin de la commande **Selfies** activée (voir [Choisir quelles Commands un personnage peut utiliser](getting-started.md#choose-which-commands-a-character-can-use)).
 
@@ -23,11 +23,11 @@ Si ça n'a pas marché : **Illustrator Settings** s'affiche seulement quand Illu
 
 Tous ces réglages sont dans **Illustrator Settings** et s'appliquent seulement au chat actuel.
 
-- **Selfie model** : le compte d'image qui dessine l'image. La valeur par défaut est **None (selfies disabled)**.
+- **Selfie model** : le compte d'image qui dessine l'image. La valeur par défaut est **Default Images model** : ton modèle d'images par défaut, dans **Connections → Jobs**. Le champ indique le modèle qu'il va utiliser. Sans modèle d'images par défaut, il affiche **None (no default Images model)**.
 - **Prompt Model** : le modèle de texte qui écrit la description de l'image. La valeur par défaut est **Agent default** (valeur par défaut de l'agent) : le modèle propre à l'Illustrator, sinon ton modèle Agents, sinon le modèle du chat. Le champ indique le modèle qu'il va utiliser.
 - **Image Style** : un ensemble enregistré de mots de style artistique, comme "anime". La valeur par défaut est le style par défaut des Style Profiles dans Advanced settings. Voir [Profils de style d'image](../media/style-profiles.md).
 - **Images Per Generation** : combien de variantes faire pour chaque illustration ou selfie.
-- **Resolution** : la taille de l'image. Il s'affiche seulement après que tu as défini **Selfie model**. La valeur par défaut est 896x1152.
+- **Resolution** : la taille de l'image. Il s'affiche dès que les selfies ont un modèle d'images. La valeur par défaut est 896x1152.
 - **Send Avatar References** : envoie l'avatar ou le sprite du personnage comme image de référence. Désactivé par défaut. Il fonctionne seulement si le service d'image accepte des images de référence.
 - **Attach Card Appearance** : ajoute au prompt le texte **Appearance** de la fiche de chaque personnage nommé. Désactivé par défaut.
 
@@ -81,7 +81,7 @@ Un personnage décide seul quand envoyer un selfie. Tu n'as rien à taper. Marin
 
 Dans un chat de groupe, si **Character Exchanges** est activé (**Chat Settings → Autonomous Messaging**), un personnage peut aussi prendre un selfie avec d'autres personnages du chat. Le tag les nomme et ils figurent tous sur l'image. Si **Character Exchanges** est désactivé ou si un nom ne correspond à aucun personnage du chat, le selfie montre seulement le personnage qui l'a envoyé. Il en va de même si un personnage demande lui-même un "group selfie with everyone". Quand tu le demandes à la main, ces mots incluent toujours tout le chat.
 
-Si ça n'a pas marché : quand tu vois le texte littéral `[selfie...]` dans un message, vérifie que le chat est en mode Conversation, que **Commands** et **Selfies** sont activés, que **Generated Selfies** est activé et que **Selfie model** est défini. Si la génération démarre mais échoue, lis l'erreur à propos du compte d'image.
+Si ça n'a pas marché : quand tu vois le texte littéral `[selfie...]` dans un message, vérifie que le chat est en mode Conversation, que **Commands** et **Selfies** sont activés, que **Generated Selfies** est activé, et que **Selfie model** ou ton modèle d'images par défaut est défini. Si la génération démarre mais échoue, lis l'erreur à propos du compte d'image.
 
 ## Refaire un selfie
 
@@ -115,8 +115,8 @@ Ouvre **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 
 Options de **First frame** :
 
-- **New selfie, or the avatar if no selfie provider** (par défaut) : un nouveau selfie quand les selfies sont activés et que **Selfie model** est défini, sinon l'avatar.
-- **New selfie, then animate it** : toujours un nouveau selfie, aussi enregistré dans la Gallery. Il a besoin des selfies activés et de **Selfie model**.
+- **New selfie, or the avatar if no selfie provider** (par défaut) : un nouveau selfie quand les selfies sont activés et ont un modèle d'images, sinon l'avatar.
+- **New selfie, then animate it** : toujours un nouveau selfie, aussi enregistré dans la Gallery. Il a besoin des selfies activés et d'un modèle d'images.
 - **Avatar or sprite** : l'avatar, ou un sprite en pied s'il n'y a pas d'avatar.
 - **Prompt only (no picture)** : certains workflows ComfyUI échouent sans image. Si **Send Avatar References** inclut les vidéos, cela lit **Prompt only** (avatar de Send Avatar References) et démarre depuis l'avatar.
 

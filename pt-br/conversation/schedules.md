@@ -51,7 +51,9 @@ Antes de começar: ative **Autonomous Messages**.
 
 Uma agenda pertence ao personagem e é reutilizada em todo chat de Conversation. Desativar **Schedules** em um chat mantém a opção desativada ali e mantém a agenda.
 
-A renovação semanal automática fica desativada, a menos que você ative **Renew weekly** para esse personagem no **Character Schedule Manager**. Abra-o com o botão de calendário no rodapé de **Chats**, na aba **CONVO**, ao lado da caixa de status.
+Toda requisição de agenda usa o modelo da tarefa **Schedules** em **Connections → Jobs**. Enquanto essa tarefa não tiver modelo, ela usa o modelo do chat, ou o Main quando nenhum chat está aberto. O modelo **If it fails** da tarefa responde uma vez quando o primeiro retorna um erro. O **Character Schedule Manager** (gerenciador de agendas de personagens) e o editor de agenda têm, cada um, uma lista **Generation model** que substitui a tarefa só para aquela janela; essa escolha não é salva. As renovações e os outros lugares que geram agendas usam a tarefa.
+
+A renovação semanal automática fica desativada, a menos que você ative **Renew weekly** (renovar toda semana) para esse personagem no **Character Schedule Manager**. Abra-o com o botão de calendário no rodapé de **Chats**, na aba **CONVO**, ao lado da caixa de status.
 
 O Marinara tenta uma renovação uma vez por chat a cada vez que a página do aplicativo carrega. Se ela falhar, ele não tenta de novo até você recarregar a página. Clique em **Generate** para tentar de novo.
 
@@ -65,7 +67,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 O título do editor mostra **Edit**, o nome do personagem e **Schedule**.
 
-No topo, **Routine profile** mostra um resumo da semana em linguagem simples. Clique em **Generate summary** para criá-lo, ou em **Refresh summary** para atualizá-lo. Depois que você muda a agenda, aparece **Summary may be stale**. **Generation model** escolhe o modelo que escreve as agendas.
+No topo, **Routine profile** mostra um resumo da semana em linguagem simples. Clique em **Generate summary** para criá-lo, ou em **Refresh summary** para atualizá-lo. Depois que você muda a agenda, aparece **Summary may be stale**. **Generation model** escolhe o modelo que escreve as agendas. Ele começa em **Schedules job (→ model)**, o modelo da tarefa **Schedules** em **Connections → Jobs**; escolha outro modelo ali para usá-lo só neste editor.
 
 ### Tuning
 
@@ -143,7 +145,7 @@ Abra **Schedule AI** para fazer o modelo reescrever a agenda. Escolha uma **Week
 4. Clique no botão que tem o nome da sua ação, como **Rewrite week**.
 5. Clique em **Save schedule** para manter o resultado. Até lá, ele é só um rascunho (**Unsaved draft**).
 
-Se não funcionou: o seu rascunho é mantido. Uma chamada que falhou não é repetida, então clique no botão de novo. Clique em **Stop** ou feche o editor para cancelar uma requisição em andamento. Se o editor mostrar **Edit generated schedule JSON**, o modelo devolveu um texto que não pôde ser lido. Corrija o texto ali e clique em **Apply to draft**.
+Se não funcionou: o seu rascunho é mantido. Se a chamada continuar falhando depois do modelo **If it fails**, clique no botão de novo. Uma resposta que o modelo escreveu no formato errado não é enviada ao modelo **If it fails**. Clique em **Stop** ou feche o editor para cancelar uma requisição em andamento. Se o editor mostrar **Edit generated schedule JSON**, o modelo devolveu um texto que não pôde ser lido. Corrija o texto ali e clique em **Apply to draft**.
 
 ### Blocos diários
 
@@ -156,11 +158,23 @@ Cada dia, de segunda a domingo, tem a sua própria linha. Um dia vazio mostra **
 
 Use o ícone de lixeira para remover um bloco. Para refazer um dia, digite uma dica em **Guide Monday** (ou no dia que você quer) e clique em **Regenerate Monday**.
 
-Durante um bloco **Offline**, o personagem nunca envia mensagem primeiro. Durante um bloco **Busy**, ele espera três vezes mais que o normal.
+Durante um bloco **Offline**, o personagem nunca envia mensagem primeiro e deixa as suas mensagens sem resposta. Durante um bloco **Busy**, ele espera três vezes mais que o normal.
 
 ### Mova uma agenda entre personagens
 
 Clique em **Export schedule** para baixar o rascunho como um arquivo JSON (blocos semanais, resumo, loquacidade, momentos de check-in e tempos). No editor de outro personagem, clique em **Import schedule** para carregá-lo. O Marinara confere o arquivo e move a agenda para a semana atual. Nada é salvo até você clicar em **Save schedule**.
+
+## Receber uma resposta quando um personagem está offline
+
+Quando um personagem está **Offline**, a sua mensagem fica sem resposta. Uma linha embaixo diz quem está offline, o que está fazendo e quando a agenda o traz de volta, por exemplo "Mira is offline · sleeping · back around 7:00 AM". Ela fica até chegar uma resposta, também depois de recarregar o chat.
+
+Clique em **Get reply now** (obter resposta agora) para o personagem responder mesmo assim. Ele responde como se tivesse olhado o celular.
+
+Com as mensagens autônomas ativadas, a linha acrescenta "they'll reply when they're back": o personagem então responde por conta própria assim que a agenda o traz de volta. Com as mensagens autônomas desativadas, ninguém responde até você clicar em **Get reply now** ou enviar outra mensagem quando o personagem já tiver voltado.
+
+Quando um personagem está **Busy** ou **Away**, a mesma linha diz que ele responde quando voltar, e **Get reply now** encerra a espera. Escolher um personagem no seletor **Trigger Response** (acionar resposta) funciona do mesmo jeito: ele responde na hora, mesmo estando **Offline**.
+
+Um personagem que está dentro de uma cena em andamento não pode responder, nem com **Get reply now**.
 
 ## Defina um status com /status
 

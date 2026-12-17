@@ -91,12 +91,16 @@ En una computadora, los ajustes de un modelo se abren en una ventana flotante, s
 
 ## Carpetas
 
-Las carpetas agrupan tus modelos, por ejemplo **RP** y **Work**. Elige **Group by folder** en **More actions** para mostrarlas. Un modelo está en una sola carpeta.
+Las carpetas agrupan tus cuentas y modelos, por ejemplo **RP** y **Work**. Elige **Group by folder** en **More actions** para mostrarlas.
+
+Para poner una cuenta entera en una carpeta, arrastra su tarjeta a esa carpeta, o haz clic en **⋯** en la cuenta y elige **Folder**. Sus modelos van con ella, y los modelos que le añadas después quedan en la misma carpeta. También puedes poner en una carpeta una cuenta que aún no tiene modelos.
+
+Un modelo también puede estar en una carpeta propia, aparte de su cuenta. Esa carpeta muestra entonces una segunda tarjeta de la cuenta con solo ese modelo, y el selector de modelos del chat también lo lista allí. Mover la cuenta más tarde lo deja donde está. Para devolverlo a la tarjeta principal, elige para él la carpeta de la cuenta, o arrastra su tarjeta a esa carpeta.
 
 1. Haz clic en **⋯** en un modelo y elige **Folder**.
 2. Elige una carpeta, o haz clic en **New folder…** (Nueva carpeta…), escribe un nombre y haz clic en **Create** (Crear).
 
-Una carpeta puede tener un icono y un color. Para cambiar el nombre de una carpeta o borrarla, abre su menú **⋯**. El mismo menú tiene **New subfolder** (Nueva subcarpeta) y **Move folder** (Mover carpeta): las carpetas pueden contener carpetas, consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders). Borrar una carpeta conserva sus modelos: pasan a la carpeta que la contenía, o a **Not in a folder** (Sin carpeta).
+Una carpeta puede tener un icono y un color. Para cambiar el nombre de una carpeta o borrarla, abre su menú **⋯**. El mismo menú tiene **New subfolder** (Nueva subcarpeta) y **Move folder** (Mover carpeta): las carpetas pueden contener carpetas, consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders). Borrar una carpeta conserva sus cuentas y modelos: pasan a la carpeta que la contenía, o a **Not in a folder** (Sin carpeta).
 
 ## Shuffle
 

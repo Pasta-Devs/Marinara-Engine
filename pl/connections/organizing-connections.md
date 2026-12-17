@@ -91,12 +91,16 @@ Na komputerze ustawienia modelu otwierają się w pływającym oknie, zamiast na
 
 ## Foldery
 
-Foldery grupują twoje modele, na przykład **RP** i **Work**. Żeby je pokazać, wybierz **Group by folder** w **More actions**. Model należy do jednego folderu.
+Foldery grupują twoje konta i modele, na przykład **RP** i **Work**. Żeby je pokazać, wybierz **Group by folder** w **More actions**.
+
+Żeby włożyć do folderu całe konto, przeciągnij jego kartę na folder albo kliknij **⋯** przy koncie i wybierz **Folder**. Jego modele idą razem z nim, a modele, które dodasz do niego później, trafiają do tego samego folderu. Do folderu można włożyć też konto, które nie ma jeszcze modeli.
+
+Model może też leżeć we własnym folderze, osobno od swojego konta. Ten folder pokazuje wtedy drugą kartę konta z samym tym modelem, a selektor modeli czatu też wymienia go tam. Późniejsze przeniesienie konta zostawia go tam, gdzie jest. Żeby przywrócić go na główną kartę, wybierz dla niego folder konta albo przeciągnij jego kartę na ten folder.
 
 1. Kliknij **⋯** na modelu i wybierz **Folder**.
 2. Wybierz folder albo kliknij **New folder…** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
 
-Folder może mieć ikonę i kolor. Żeby zmienić nazwę folderu albo go usunąć, otwórz jego menu **⋯**. W tym samym menu są **New subfolder** (nowy podfolder) i **Move folder** (przeniesienie folderu): foldery mogą zawierać inne foldery, zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders). Usunięcie folderu zachowuje jego modele: trafiają do folderu nadrzędnego albo do grupy **Not in a folder** (poza folderem).
+Folder może mieć ikonę i kolor. Żeby zmienić nazwę folderu albo go usunąć, otwórz jego menu **⋯**. W tym samym menu są **New subfolder** (nowy podfolder) i **Move folder** (przeniesienie folderu): foldery mogą zawierać inne foldery, zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders). Usunięcie folderu zachowuje jego konta i modele: trafiają do folderu nadrzędnego albo do grupy **Not in a folder** (poza folderem).
 
 <a id="shuffle"></a>
 

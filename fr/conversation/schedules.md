@@ -51,7 +51,9 @@ Un personnage peut aussi avoir sa propre **Daily safety limit** (définie dans s
 
 Un emploi du temps appartient au personnage et sert dans chaque chat Conversation. Désactiver **Schedules** dans un chat le garde désactivé là et garde l'emploi du temps.
 
-Le renouvellement hebdomadaire automatique est désactivé, sauf si tu actives **Renouveler chaque semaine** pour ce personnage dans le **Gestionnaire des emplois du temps des personnages**. Ouvre-le avec le bouton calendrier en bas de **Chats**, dans l'onglet **CONVO**, à côté de la zone de statut.
+Chaque requête d'emploi du temps utilise le modèle de la tâche **Schedules** dans **Connections → Jobs**. Tant que cette tâche n'a pas de modèle, elle utilise le modèle du chat, ou Main quand aucun chat n'est ouvert. Le modèle **If it fails** de la tâche répond une fois quand le premier renvoie une erreur. Le **Character Schedule Manager** (gestionnaire des emplois du temps des personnages) et l'éditeur d'emploi du temps ont chacun une liste **Generation model** qui remplace la tâche pour cette fenêtre seulement ; ce choix n'est pas enregistré. Les renouvellements et les autres endroits qui génèrent des emplois du temps utilisent la tâche.
+
+Le renouvellement hebdomadaire automatique est désactivé, sauf si tu actives **Renew weekly** (renouveler chaque semaine) pour ce personnage dans le **Character Schedule Manager**. Ouvre-le avec le bouton calendrier en bas de **Chats**, dans l'onglet **CONVO**, à côté de la zone de statut.
 
 Marinara tente un renouvellement une fois pour chaque chat à chaque chargement de la page de l'application. S'il échoue, il ne réessaie pas avant que tu recharges la page. Clique sur **Generate** pour réessayer.
 
@@ -65,7 +67,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 Le titre de l'éditeur affiche **Edit**, plus le nom du personnage et **Schedule**.
 
-En haut, **Routine profile** montre un résumé de la semaine en langage simple. Clique sur **Generate summary** pour le créer, ou sur **Refresh summary** pour le mettre à jour. Après une modification de l'emploi du temps, **Summary may be stale** apparaît. **Generation model** choisit le modèle qui écrit les emplois du temps.
+En haut, **Routine profile** montre un résumé de la semaine en langage simple. Clique sur **Generate summary** pour le créer, ou sur **Refresh summary** pour le mettre à jour. Après une modification de l'emploi du temps, **Summary may be stale** apparaît. **Generation model** choisit le modèle qui écrit les emplois du temps. Il démarre sur **Schedules job (→ model)**, le modèle de la tâche **Schedules** dans **Connections → Jobs** ; choisis un autre modèle dans cette liste pour l'utiliser dans cet éditeur seulement.
 
 ### Réglages fins
 
@@ -149,7 +151,7 @@ Ouvre **Schedule AI** pour que le modèle réécrive l'emploi du temps. Choisis 
 4. Clique sur le bouton qui nomme ton action, comme **Rewrite week**.
 5. Clique sur **Save schedule** pour garder le résultat. Jusque-là, c'est un brouillon (**Unsaved draft**).
 
-Si ça n'a pas marché : ton brouillon est conservé. Un appel échoué n'est pas relancé, donc clique à nouveau sur le bouton. Clique sur **Stop** ou ferme l'éditeur pour annuler une requête en cours. Si l'éditeur affiche **Edit generated schedule JSON**, le modèle a renvoyé un texte illisible. Corrige le texte là et clique sur **Apply to draft**.
+Si ça n'a pas marché : ton brouillon est conservé. Si l'appel échoue encore après le modèle **If it fails**, clique à nouveau sur le bouton. Une réponse que le modèle a écrite dans le mauvais format n'est pas envoyée au modèle **If it fails**. Clique sur **Stop** ou ferme l'éditeur pour annuler une requête en cours. Si l'éditeur affiche **Edit generated schedule JSON**, le modèle a renvoyé un texte illisible. Corrige le texte là et clique sur **Apply to draft**.
 
 ### Blocs quotidiens
 
@@ -162,11 +164,23 @@ Chaque jour, du lundi au dimanche, a sa propre ligne. Un jour vide affiche **No 
 
 Utilise l'icône de corbeille pour supprimer un bloc. Pour réécrire un seul jour, saisis une indication dans **Guide Monday** (ou le jour voulu) et clique sur **Regenerate Monday**.
 
-Pendant un bloc **Offline**, le personnage n'écrit jamais en premier. Pendant un bloc **Busy**, il attend trois fois plus longtemps que d'habitude.
+Pendant un bloc **Offline**, le personnage n'écrit jamais en premier et laisse tes messages sans réponse. Pendant un bloc **Busy**, il attend trois fois plus longtemps que d'habitude.
 
 ### Déplacer un emploi du temps entre des personnages
 
 Clique sur **Export schedule** pour télécharger le brouillon comme fichier JSON (blocs hebdomadaires, résumé, sociabilité, moments de check-in et délais). Dans l'éditeur d'un autre personnage, clique sur **Import schedule** pour le charger. Marinara vérifie le fichier et déplace l'emploi du temps vers la semaine en cours. Rien n'est enregistré avant que tu cliques sur **Save schedule**.
+
+## Obtenir une réponse quand un personnage est hors ligne
+
+Quand un personnage est **Offline**, ton message reste sans réponse. Une ligne en dessous dit qui est hors ligne, ce qu'il fait et quand il est de retour selon son emploi du temps, par exemple "Mira is offline · sleeping · back around 7:00 AM". Elle reste jusqu'à l'arrivée d'une réponse, même après un rechargement du chat.
+
+Clique sur **Get reply now** (obtenir une réponse maintenant) pour que le personnage réponde quand même. Il répond comme s'il avait regardé son téléphone.
+
+Quand les messages autonomes sont activés, la ligne ajoute "they'll reply when they're back" : le personnage répond alors de lui-même dès qu'il est de retour selon son emploi du temps. Quand les messages autonomes sont désactivés, personne ne répond tant que tu n'as pas cliqué sur **Get reply now** ou envoyé un autre message une fois le personnage de retour.
+
+Quand un personnage est **Busy** ou **Away**, la même ligne dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger Response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
+
+Un personnage qui se trouve dans une scène en cours ne peut pas répondre, même avec **Get reply now**.
 
 ## Définir un statut avec /status
 

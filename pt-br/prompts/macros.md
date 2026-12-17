@@ -158,9 +158,9 @@ O próprio tipo de um agente só insere a última saída dele quando **Previous 
 
 A macro `{{outlet::name}}` insere o conteúdo das entradas de lorebook cujo campo **Position** está em **Outlet** e cujo campo **Outlet name** é exatamente igual a `name`. Nos nomes de outlet, maiúsculas e minúsculas fazem diferença. Por exemplo, `{{outlet::character_rules}}` não corresponde a um outlet chamado `Character_Rules`.
 
-As entradas de outlet continuam usando a ativação normal do lorebook. Palavras-chave, modo Constant, probabilidade, filtros, momento de acionar, limites de entrada e orçamentos de tokens decidem se uma entrada está ativa na geração atual. As entradas ativas com o mesmo nome de outlet são unidas na ordem do campo **Order**, separadas por quebras de linha. Elas entram só na macro, e não também em uma posição normal de lorebook.
+As entradas de outlet continuam usando a ativação normal do lorebook. Palavras-chave, modo Constant, probabilidade, filtros, momento de acionar, limites de entrada e orçamentos de tokens decidem se uma entrada está ativa na geração atual. As entradas ativas com o mesmo nome de outlet são unidas na ordem do campo **Order**, separadas por quebras de linha. Elas entram só na macro, e não também em uma posição normal de lorebook. Um chat de Conversation é a exceção: um outlet que o prompt dele nunca usa entra no bloco do lorebook em vez de ser ignorado.
 
-Use as macros de outlet em seções de prompt nos modos Conversation, Roleplay ou Game. A macro funciona mesmo quando aparece antes do marcador de lorebook do preset, e o preset não precisa de um marcador de lorebook quando usa apenas entradas de outlet. Um outlet desconhecido ou inativo resulta em nada. Uma entrada de outlet não expande outra macro de outlet, então não há recursão entre outlets.
+Use as macros de outlet em seções de prompt de presets e no prompt de um chat de Conversation (o prompt **Conversation Mode** do preset ou a edição própria do chat). Os chats de Game não as preenchem. A macro funciona mesmo quando aparece antes do marcador de lorebook do preset, e o preset não precisa de um marcador de lorebook quando usa apenas entradas de outlet. Um outlet desconhecido ou inativo resulta em nada. Uma entrada de outlet não expande outra macro de outlet, então não há recursão entre outlets.
 
 ## Macro de tamanho do lorebook
 

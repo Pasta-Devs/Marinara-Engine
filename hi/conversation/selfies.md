@@ -11,11 +11,11 @@
 1. कोई Conversation चैट खोलें, फिर **Chat Settings** (चैट सेटिंग्स) खोलें।
 2. **Agents** सेक्शन ढूँढें और **Illustrator Settings** खोलें।
 3. **Generated Selfies** चालू करें। सेल्फ़ी की सेटिंग्स उसके नीचे दिखती हैं।
-4. **Selfie model** में अपना इमेज अकाउंट चुनें।
+4. **Selfie model** में कोई इमेज अकाउंट चुनें, या उसे खाली छोड़ दें ताकि आपका डिफ़ॉल्ट Images मॉडल (**Connections → Jobs** (कनेक्शन → काम)) इस्तेमाल हो।
 
 **Generated Selfies** चालू करने से उस चैट का मास्टर **Commands** स्विच भी चालू हो जाता है।
 
-कैरेक्टर तभी सेल्फ़ी भेजते हैं जब **Selfie model** सेट हो। तब तक चैट में "Choose a Selfie Provider to let characters generate selfie images." दिखता है।
+कैरेक्टर तभी सेल्फ़ी भेजते हैं जब कोई इमेज मॉडल हो: **Selfie model**, या आपका डिफ़ॉल्ट Images मॉडल। दोनों में से कुछ भी न हो, तो सेटिंग्स में "Choose a Selfie Provider to let characters generate selfie images." दिखता है।
 
 अगर यह काम नहीं किया: **Illustrator Settings** तभी दिखता है जब Illustrator इंस्टॉल हो। सेल्फ़ी के लिए **Selfies** कमांड भी चालू होना चाहिए ([तय करें कि कैरेक्टर कौन से Commands इस्तेमाल कर सकता है](getting-started.md#choose-which-commands-a-character-can-use) देखें)।
 
@@ -23,11 +23,11 @@
 
 ये सब **Illustrator Settings** में हैं और सिर्फ़ मौजूदा चैट पर लागू होती हैं।
 
-- **Selfie model**: वह इमेज अकाउंट जो तस्वीर बनाता है। डिफ़ॉल्ट **None (selfies disabled)** है।
+- **Selfie model**: वह इमेज अकाउंट जो तस्वीर बनाता है। डिफ़ॉल्ट **Default Images model** है: **Connections → Jobs** से आपका डिफ़ॉल्ट Images मॉडल। फ़ील्ड बताता है कि कौन-सा मॉडल इस्तेमाल होगा। डिफ़ॉल्ट Images मॉडल न हो, तो यह **None (no default Images model)** दिखाता है।
 - **Prompt Model**: वह टेक्स्ट मॉडल जो तस्वीर का विवरण लिखता है। डिफ़ॉल्ट **Agent default** (एजेंट डिफ़ॉल्ट) है: Illustrator का अपना मॉडल, नहीं तो आपका Agents मॉडल, नहीं तो चैट का मॉडल। यह फ़ील्ड बताता है कि कौन-सा मॉडल इस्तेमाल होगा।
 - **Image Style**: कला-शैली के शब्दों का सेव किया हुआ सेट, जैसे "anime"। डिफ़ॉल्ट वह स्टाइल है जो Advanced सेटिंग्स में Style Profiles से डिफ़ॉल्ट रखी गई है। [इमेज स्टाइल प्रोफ़ाइल](../media/style-profiles.md) देखें।
 - **Images Per Generation**: हर इलस्ट्रेशन या सेल्फ़ी के लिए कितने वेरिएंट बनें।
-- **Resolution**: इमेज का साइज़। यह तभी दिखता है जब आप **Selfie model** सेट कर दें। डिफ़ॉल्ट 896x1152 है।
+- **Resolution**: इमेज का साइज़। यह तब दिखता है जब सेल्फ़ी के पास कोई इमेज मॉडल हो। डिफ़ॉल्ट 896x1152 है।
 - **Send Avatar References**: कैरेक्टर का अवतार या स्प्राइट रेफ़रेंस तस्वीर के रूप में भेजता है। डिफ़ॉल्ट रूप से बंद। यह तभी काम करता है जब इमेज सेवा रेफ़रेंस तस्वीरें लेती हो।
 - **Attach Card Appearance**: नाम वाले हर कैरेक्टर के कार्ड का **Appearance** टेक्स्ट प्रॉम्प्ट में जोड़ता है। डिफ़ॉल्ट रूप से बंद।
 
@@ -81,7 +81,7 @@ Gallery से सेल्फ़ी लेने के लिए:
 
 ग्रुप चैट में **Character Exchanges** चालू हो (**Chat Settings → Autonomous Messaging**), तो कोई कैरेक्टर चैट के दूसरे कैरेक्टर के साथ भी सेल्फ़ी ले सकता है। उनके नाम टैग में होते हैं और तस्वीर में वे सभी दिखते हैं। **Character Exchanges** बंद हो या नाम इस चैट के किसी कैरेक्टर का न हो, तो सेल्फ़ी में सिर्फ़ उसे भेजने वाला कैरेक्टर दिखता है। कोई कैरेक्टर खुद "group selfie with everyone" माँगे तो भी यही होता है। आप हाथ से यही लिखें तो इसका मतलब अब भी पूरी चैट है।
 
-अगर यह काम नहीं किया: किसी संदेश में अक्षरशः `[selfie...]` टेक्स्ट दिखे तो जाँचें कि चैट Conversation मोड में है, **Commands** और **Selfies** चालू हैं, **Generated Selfies** चालू है और **Selfie model** सेट है। जेनरेशन शुरू होकर फ़ेल हो जाए तो इमेज अकाउंट के बारे में आई एरर पढ़ें।
+अगर यह काम नहीं किया: किसी संदेश में अक्षरशः `[selfie...]` टेक्स्ट दिखे तो जाँचें कि चैट Conversation मोड में है, **Commands** और **Selfies** चालू हैं, **Generated Selfies** चालू है, और **Selfie model** या आपका डिफ़ॉल्ट Images मॉडल सेट है। जेनरेशन शुरू होकर फ़ेल हो जाए तो इमेज अकाउंट के बारे में आई एरर पढ़ें।
 
 ## सेल्फ़ी दोबारा बनाना
 
@@ -115,8 +115,8 @@ Gallery से सेल्फ़ी लेने के लिए:
 
 **First frame** के विकल्प:
 
-- **New selfie, or the avatar if no selfie provider** (डिफ़ॉल्ट): सेल्फ़ी चालू हों और **Selfie model** सेट हो तो नई सेल्फ़ी, वरना अवतार।
-- **New selfie, then animate it**: हमेशा नई सेल्फ़ी, जो Gallery में भी सेव होती है। इसके लिए सेल्फ़ी चालू और **Selfie model** चाहिए।
+- **New selfie, or the avatar if no selfie provider** (डिफ़ॉल्ट): सेल्फ़ी चालू हों और उनके पास कोई इमेज मॉडल हो तो नई सेल्फ़ी, वरना अवतार।
+- **New selfie, then animate it**: हमेशा नई सेल्फ़ी, जो Gallery में भी सेव होती है। इसके लिए सेल्फ़ी चालू और कोई इमेज मॉडल चाहिए।
 - **Avatar or sprite**: अवतार, या अवतार न हो तो पूरे शरीर वाला स्प्राइट।
 - **Prompt only (no picture)**: कोई तस्वीर नहीं। कुछ ComfyUI वर्कफ़्लो इसके बिना फ़ेल हो जाते हैं। **Send Avatar References** में वीडियो शामिल हों तो यह **Prompt only (avatar from Send Avatar References)** दिखाता है और अवतार से शुरू होता है।
 

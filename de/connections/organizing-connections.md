@@ -91,12 +91,16 @@ Am Computer öffnen sich die Einstellungen eines Modells in einem schwebenden Fe
 
 ## Ordner
 
-Ordner gruppieren deine Modelle, zum Beispiel **RP** und **Work**. Damit sie erscheinen, wähl unter **More actions** die Option **Group by folder** (nach Ordner gruppieren). Ein Modell liegt jeweils in nur einem Ordner.
+Ordner gruppieren deine Konten und Modelle, zum Beispiel **RP** und **Work**. Damit sie erscheinen, wähl unter **More actions** die Option **Group by folder** (nach Ordner gruppieren).
+
+Um ein ganzes Konto abzulegen, zieh seine Karte auf einen Ordner oder klick am Konto auf **⋯** und wähl **Folder**. Seine Modelle ziehen mit, und Modelle, die du später hinzufügst, landen im selben Ordner. Auch ein Konto ohne Modelle kann in einen Ordner.
+
+Ein Modell kann auch in einem eigenen Ordner liegen, getrennt von seinem Konto. Dieser Ordner zeigt dann eine zweite Karte des Kontos mit nur diesem Modell, und die Modellauswahl des Chats listet es dort ebenfalls auf. Verschiebst du das Konto später, bleibt das Modell, wo es ist. Um es zurück auf die Hauptkarte zu holen, wähl den Ordner des Kontos für das Modell oder zieh seine Karte auf diesen Ordner.
 
 1. Klick an einem Modell auf **⋯** und wähl **Folder** (Ordner).
 2. Wähl einen Ordner, oder klick auf **New folder…** (neuer Ordner), tipp einen Namen ein und klick auf **Create** (Erstellen).
 
-Ein Ordner kann ein Symbol und eine Farbe haben. Um einen Ordner umzubenennen oder zu löschen, öffne sein Menü **⋯**. Im selben Menü stehen **New subfolder** (Neuer Unterordner) und **Move folder** (Ordner verschieben): Ordner können weitere Ordner enthalten, siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders). Löschst du einen Ordner, bleiben seine Modelle erhalten und landen im Ordner darüber oder unter **Not in a folder**.
+Ein Ordner kann ein Symbol und eine Farbe haben. Um einen Ordner umzubenennen oder zu löschen, öffne sein Menü **⋯**. Im selben Menü stehen **New subfolder** (Neuer Unterordner) und **Move folder** (Ordner verschieben): Ordner können weitere Ordner enthalten, siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders). Löschst du einen Ordner, bleiben seine Konten und Modelle erhalten und landen im Ordner darüber oder unter **Not in a folder**.
 
 ## Shuffle
 

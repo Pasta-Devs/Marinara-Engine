@@ -7,7 +7,7 @@
 1. チャット下部のメッセージ入力欄にコマンドを入力します。
 2. **Send**(送信)をクリックします。そのチャットモードで**Send on Enter**(Enterで送信)がオンなら、<kbd>Enter</kbd>を押しても送信できます。[メッセージの送信とストリーミング](sending-and-streaming.md#send-on-enter)を参照してください。
 
-`/`を入力するとすぐに、一致するコマンドのメニューが入力欄の上に表示されます。各行には書式と短い説明があります。行をクリックするとコマンドが入力欄に入ります。必要な文字を足して送信します。コマンド名の後にスペースを入れても行が表示されるので、書式を確認できます。そのとき最初の<kbd>Enter</kbd>はメニューを閉じるだけです。入力欄のヒントにも案内があります。Roleplayでは**Write your response, / for commands**、Conversationでは「Message @Alice, / for commands」と表示されます。入力欄の横にあるプラスメニューにはよく使うコマンドが並び、ほとんどの行でコマンドを入力するフォームを開けます。[プラスメニュー](sending-and-streaming.md#the-plus-menu)を参照してください。 どちらのモードでも`/hide`、`/unhide`、`/goto`、`/scene`、`/prompt`を使えます。Roleplayでは`/as`、`/html`、`/impersonate`の各コマンドもあります。
+`/`を入力するとすぐに、一致するコマンドのメニューが入力欄の上に表示されます。各行には書式と短い説明があります。行をクリックするとコマンドが入力欄に入ります。必要な文字を足して送信します。コマンド名の後にスペースを入れても行が表示されるので、書式を確認できます。そのとき最初の<kbd>Enter</kbd>はメニューを閉じるだけです。入力欄のヒントにも案内があります。Roleplayでは**Write your response, / for commands**、Conversationでは「Message @Alice, / for commands」と表示されます。入力欄の横にあるプラスメニューにはよく使うコマンドが並び、ほとんどの行でコマンドを入力するフォームを開けます。[プラスメニュー](sending-and-streaming.md#the-plus-menu)を参照してください。 どちらのモードでも`/hide`、`/unhide`、`/goto`、`/scene`、`/prompt`を使えます。Roleplayでは`/as`、`/dm`、`/html`、`/impersonate`の各コマンドもあります。
 
 表では、各コマンドの書式をその行に記載しています。`[name]`や`[range]`など、角括弧で囲まれたラベルは実際の値に置き換えてください。角括弧自体は入力しません。`(optional)`と記された入力は省略できます。`|`は選択肢の区切りです。多くのコマンドには、`/continue`に対する`/cont`のような短い別名があります。アプリ内のすべてのコマンドを見るには、次のように入力します。
 
@@ -66,6 +66,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | --- | --- |
 | `/guided` | 次の返信を誘導します。別名は`/narrator`、`/narrate`、`/nar`です。書式は`/guided [direction]`です。 |
 | `/as` | キャラクターとしてメッセージを投稿するか、そのキャラクターに返信させます。入力欄に添付したファイルは、キャラクターのメッセージと一緒に投稿されます。別名は`/respond`です。書式は`/as [name] [message (optional)]`です。 |
+| `/dm` | Roleplay専用です。物語のキャラクターにテキストメッセージを送ります。送り先は、リンクしたConversation、または`private`を付けたときはそのキャラクターとのプライベートチャットです。`group`を付けると、キャラクターを選ばずにリンクしたConversationの全員に送られます。キャラクターはそこで返信し、Roleplayは返信しません。別名は`/text`です。[物語からキャラクターにテキストメッセージを送る](connected-chats.md#text-a-character-from-the-story)を参照してください。書式は`/dm [name] [message]`、`/dm private [name] [message]`、`/dm group [message]`(名前なし)です。 |
 | `/emote` | スプライトの表情を一覧表示するか、切り替えます。別名は`/emotion`、`/sprite`です。書式は`/emote [expression]`です。 |
 | `/roll` | ダイスを振って結果を投稿します。別名は`/r`、`/dice`です。書式は`/roll [dice (optional)]`です。 |
 | `/random` | 予想外の出来事を加えるよう、モデルに頼みます。別名は`/rand`、`/event`です。 |
@@ -73,9 +74,9 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`です。 |
 | `/html` | Roleplay専用です。最新の返信の末尾に、`a spellbook page`のような作中世界のアーティファクトを1つ作ります。書式は`/html [what you want]`です。 |
 | `/video` | Roleplay専用です。最新の返信、または指定した内容の短いクリップを、その返信の下に作ります。Illustratorの**First frame**(開始フレーム)設定に従います。Illustratorが必要です。書式は`/video [description]`です。 |
-| `/impersonate` | ペルソナとして返答を書きます。通常は投稿し、チャット設定の**結果の送り先**が**メッセージの下書き**ならメッセージ欄に下書きを作成します。別名`/imp`。書式：`/impersonate [direction (optional)]`。 |
-| `/impersonate_draft` | 送信前に編集できるよう、ペルソナの返答をメッセージ欄に書きます。投稿はしません。別名`/impd`、`/imp_draft`。書式：`/impersonate_draft [direction (optional)]`。 |
-| `/impersonate_post` | **結果の送り先**に関係なく、ペルソナの返答をすぐに書いて投稿します。別名`/impp`、`/imp_post`。書式：`/impersonate_post [direction (optional)]`。 |
+| `/impersonate` | ペルソナとして返信を書きます。通常は投稿し、Chat Settingsの**Result goes to**(結果の送り先)が**Message draft**(メッセージの下書き)ならメッセージ入力欄に下書きを作成します。別名は`/imp`です。書式は`/impersonate [direction (optional)]`です。 |
+| `/impersonate_draft` | 送信前に編集できるよう、ペルソナの返信をメッセージ入力欄に書きます。投稿はしません。別名は`/impd`、`/imp_draft`です。書式は`/impersonate_draft [direction (optional)]`です。 |
+| `/impersonate_post` | **Result goes to**に関係なく、ペルソナの返信をすぐに書いて投稿します。別名は`/impp`、`/imp_post`です。書式は`/impersonate_post [direction (optional)]`です。 |
 | `/impersonate_prompt` | このチャットで`/impersonate`が使う指示を設定します。別名は`/imp_prompt`です。書式は`/impersonate_prompt [prompt or reset]`です。 |
 
 ほとんどのコマンドは、Roleplayで使うのに向いています。`/scene`はConversationから実行します。`/impersonate`と`/impersonate_prompt`は、Conversationでは使えません。
@@ -117,7 +118,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 
 ### イラストとアーティファクトを作る
 
-`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced Memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`と`characters=`のどちらも付けない場合、入力したプロンプトは書いたとおりに使われます。
+`/illustrate range=12`は、メッセージ12を描きます。`/illustrate range=12-18`は、メッセージ12から18をIllustratorに送ります。`/goto`と同じメッセージ番号を昇順で使い、最大200件まで指定できます。隠したメッセージは除外されます。画像は、範囲内で最後に表示されているメッセージに添付されます。Advanced Memoryがオンでも、以前のメッセージを引き続き使えます。`range=`を付けない場合、コマンドは現在のシーンを対象にします。`template=`を付けない場合、入力したプロンプトは書いたとおりに使われます。
 
 `template=`は、Illustratorの**Prompt Mode**(プロンプトモード)の選択肢にある別の画風で、絵を1枚描きます。チャット自身の**Prompt Mode**は変わりません。画風の名前は、選択肢に表示されるとおりに入力してください。大文字と小文字は区別しません。空白、`-`、`_`は同じものとみなされ、空白を含む名前は引用符で囲みます。`template=default`は**Illustration**(イラスト)です。
 

@@ -50,7 +50,9 @@
 
 日程属于角色，会在每个 Conversation 聊天中复用。在某个聊天中关闭 **Schedules**，只会让该聊天中的日程保持关闭，日程本身会保留。
 
-除非你在 **Character Schedule Manager**(角色日程管理器) 中为该角色开启 **Renew weekly**(每周更新)，否则自动每周更新默认关闭。点击 **Chats**(聊天) 的 **CONVO** 选项卡底部状态框旁边的日历按钮即可打开它。
+每个日程请求都使用 **Connections → Jobs**(连接 → 分工) 中 **Schedules** 工作所用的模型。该工作没有设置模型时，会用聊天的模型；没有打开任何聊天时用 Main。该工作的 **If it fails**(失败时) 模型，会在第一个模型返回错误时回答一次。**Character Schedule Manager**(角色日程管理器) 和日程编辑器各有一个 **Generation model**(生成模型) 列表，仅在当前窗口覆盖该工作，且这项选择不会保存。更新以及其他生成日程的地方都使用该工作。
+
+除非你在 **Character Schedule Manager** 中为该角色开启 **Renew weekly**(每周更新)，否则自动每周更新默认关闭。点击 **Chats**(聊天) 的 **CONVO** 选项卡底部状态框旁边的日历按钮即可打开它。
 
 每次加载应用页面时，Marinara 会对每个聊天尝试一次更新。如果失败，在你重新加载页面之前不会再次尝试。点击 **Generate** 即可重试。
 
@@ -64,7 +66,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 编辑器的标题由 **Edit**、角色名和 **Schedule** 组成。
 
-编辑器顶部的 **Routine profile**(作息概况) 用通俗的语言概括一周的安排。点击 **Generate summary**(生成摘要) 即可生成它，点击 **Refresh summary**(刷新摘要) 即可更新它。修改日程后，会出现 **Summary may be stale**(摘要可能已过时) 提示。**Generation model**(生成模型) 用来选择负责编写日程的模型。
+编辑器顶部的 **Routine profile**(作息概况) 用通俗的语言概括一周的安排。点击 **Generate summary**(生成摘要) 即可生成它，点击 **Refresh summary**(刷新摘要) 即可更新它。修改日程后，会出现 **Summary may be stale**(摘要可能已过时) 提示。**Generation model** 用来选择负责编写日程的模型。它一开始是 **Schedules job (→ model)**，即 **Connections → Jobs** 里 **Schedules** 工作所用的模型；在那里选另一个模型，就只对这个编辑器使用它。
 
 ### 调节
 
@@ -142,7 +144,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 4. 点击写有你所选操作的按钮，例如 **Rewrite week**(重写整周)。
 5. 点击 **Save schedule**(保存日程) 保留结果。在此之前，它只是草稿（**Unsaved draft**(未保存的草稿)）。
 
-如果没有成功：草稿会保留。失败的调用不会自动重试，因此请再次点击按钮。点击 **Stop**(停止) 或关闭编辑器，即可取消正在运行的请求。如果编辑器显示 **Edit generated schedule JSON**，表示模型返回了它无法读取的文本。请在那里修正文本，然后点击 **Apply to draft**(应用到草稿)。
+如果没有成功：草稿会保留。如果调用在 **If it fails** 模型之后仍然失败，请再次点击按钮。模型写出的格式不对的回复，不会再发给 **If it fails** 模型。点击 **Stop**(停止) 或关闭编辑器，即可取消正在运行的请求。如果编辑器显示 **Edit generated schedule JSON**，表示模型返回了它无法读取的文本。请在那里修正文本，然后点击 **Apply to draft**(应用到草稿)。
 
 ### 每日时段
 
@@ -155,11 +157,23 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 使用垃圾桶图标可以删除一个时段。要重新起草某一天，请在 **Guide Monday**(或你想要的那一天)中输入提示，然后点击 **Regenerate Monday**。
 
-在 **Offline** 时段内，角色绝不会先发消息。在 **Busy** 时段内，它等待的时间是平常的三倍。
+在 **Offline** 时段内，角色绝不会先发消息，也不回复你的消息。在 **Busy** 时段内，它等待的时间是平常的三倍。
 
 ### 在角色之间移动日程
 
 点击 **Export schedule**(导出日程)，把草稿下载为 JSON 文件（包括每周时段、摘要、健谈度、问候时机和时间设置）。在另一个角色的编辑器中，点击 **Import schedule**(导入日程) 加载该文件。Marinara 会检查文件，并把日程移到当前这一周。点击 **Save schedule** 之前，不会保存任何内容。
+
+## 角色离线时获得回复
+
+角色处于 **Offline** 时，你的消息得不到回复。消息下方有一行字，写着谁离线、在做什么，以及按日程它什么时候回来，例如“Mira is offline · sleeping · back around 7:00 AM”。这一行会一直留到有回复为止，重新加载聊天后也在。
+
+点击 **Get reply now**，角色就会照样回复。它会像看了一眼手机那样回复。
+
+开启自主消息时，这一行会多出“they'll reply when they're back”：角色按日程回来后会自己回复。关闭自主消息时，除非你点击 **Get reply now**，或在它回来后再发一条消息，否则没有人会回复。
+
+角色处于 **Busy** 或 **Away** 时，同一行会写明它回来后会回应，**Get reply now** 则会结束等待。在 **Trigger Response** 选择器里选一个角色，效果相同：它会立刻回复，即使它处于 **Offline**。
+
+正在进行的场景里的角色，即使用 **Get reply now** 也无法回复。
 
 ## 用 /status 设置状态
 

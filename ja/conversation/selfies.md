@@ -11,11 +11,11 @@
 1. Conversationのチャットを開き、**Chat Settings**を開きます。
 2. **Agents**セクションを探し、**Illustrator Settings**を開きます。
 3. **Generated Selfies**をオンにします。自撮り写真の設定が、その下に表示されます。
-4. **Selfie model**で、画像アカウントを選びます。
+4. **Selfie model**で、画像アカウントを選ぶか、空のままにしてデフォルトのImagesモデル(**Connections → Jobs**(接続 → 役割))を使います。
 
 **Generated Selfies**をオンにすると、そのチャットのマスターの**Commands**スイッチもオンになります。
 
-キャラクターが自撮り写真を送るのは、**Selfie model**を設定した後だけです。それまでは、チャットに「Choose a Selfie Provider to let characters generate selfie images.」と表示されます。
+キャラクターが自撮り写真を送るのは、画像モデルがある場合だけです。**Selfie model**か、デフォルトのImagesモデルのどちらかが必要です。どちらもない場合、設定には「Choose a Selfie Provider to let characters generate selfie images.」と表示されます。
 
 うまくいかなかった場合: **Illustrator Settings**は、Illustratorをインストールしたときだけ表示されます。自撮り写真には、**Commands**の**Selfies**コマンドもオンである必要があります([キャラクターが使えるCommandsの選択](getting-started.md#choose-which-commands-a-character-can-use)を参照)。
 
@@ -23,11 +23,11 @@
 
 これらはすべて**Illustrator Settings**にあり、現在のチャットだけに適用されます。
 
-- **Selfie model**: 絵を描く画像アカウントです。デフォルトは**None (selfies disabled)**です。
+- **Selfie model**: 絵を描く画像アカウントです。デフォルトは**Default Images model**で、**Connections → Jobs**にあるデフォルトのImagesモデルを使います。この欄には実際に使われるモデルが表示されます。デフォルトのImagesモデルがない場合は、**None (no default Images model)**と表示されます。
 - **Prompt Model**: 画像の説明を書くテキストモデルです。デフォルトは**Agent default**(エージェントのデフォルト)で、Illustrator専用のモデル、なければAgentsのモデル、それもなければチャットのモデルを使います。この欄には実際に使われるモデルが表示されます。
 - **Image Style**: 「anime」のような、絵のスタイルを表す言葉を保存したものです。デフォルトは、詳細設定のスタイルプロファイルにあるデフォルトのスタイルです。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
 - **Images Per Generation**: イラストや自撮り写真1回で作るバリエーションの数です。
-- **Resolution**: 画像のサイズです。**Selfie model**を設定した後にだけ表示されます。デフォルトは896x1152です。
+- **Resolution**: 画像のサイズです。自撮り写真に画像モデルがある場合に表示されます。デフォルトは896x1152です。
 - **Send Avatar References**: キャラクターのアバターまたはスプライトを、参照画像として送ります。デフォルトはオフです。画像サービスが参照画像に対応している場合にだけ働きます。
 - **Attach Card Appearance**: 名前を挙げた各キャラクターのカードの**Appearance**テキストを、プロンプトに追加します。デフォルトはオフです。
 
@@ -81,7 +81,7 @@
 
 グループチャットで**Character Exchanges**がオンの場合(**Chat Settings → Autonomous Messaging**)、キャラクターはそのチャットのほかのキャラクターと一緒に自撮りできます。タグに人物名を書き、写真にはその全員が写ります。**Character Exchanges**がオフの場合や、その名前の人物がチャットのキャラクターにいない場合は、送ったキャラクター1人だけが写ります。キャラクター自身が「group selfie with everyone」と頼んだ場合も同じです。手動で同じ文言を使う場合は、引き続きチャットの全員が写ります。
 
-うまくいかなかった場合: メッセージにそのままの文字列`[selfie...]`が表示されたら、チャットがConversationモードで、**Commands**と**Selfies**がオンで、**Generated Selfies**がオンで、**Selfie model**が設定されているかを確認してください。生成が始まっても失敗する場合は、画像アカウントについてのエラーを読んでください。
+うまくいかなかった場合: メッセージにそのままの文字列`[selfie...]`が表示されたら、チャットがConversationモードで、**Commands**と**Selfies**がオンで、**Generated Selfies**がオンで、**Selfie model**かデフォルトのImagesモデルが設定されているかを確認してください。生成が始まっても失敗する場合は、画像アカウントについてのエラーを読んでください。
 
 ## 自撮り写真を作り直す
 
@@ -115,8 +115,8 @@
 
 **First frame**の選択肢は次のとおりです。
 
-- **New selfie, or the avatar if no selfie provider**(デフォルト): 自撮り写真がオンで**Selfie model**が設定されていれば新しい自撮り写真、そうでなければアバターを使います。
-- **New selfie, then animate it**: 常に新しい自撮り写真を作り、ギャラリーにも保存します。自撮り写真がオンで、**Selfie model**が必要です。
+- **New selfie, or the avatar if no selfie provider**(デフォルト): 自撮り写真がオンで画像モデルがあれば新しい自撮り写真、そうでなければアバターを使います。
+- **New selfie, then animate it**: 常に新しい自撮り写真を作り、ギャラリーにも保存します。自撮り写真がオンで、画像モデルが必要です。
 - **Avatar or sprite**: アバター。アバターがなければ、全身のスプライトを使います。
 - **Prompt only (no picture)**: 画像なしです。ComfyUIのワークフローには、これがないと失敗するものがあります。**Send Avatar References**に動画が含まれている場合は、**Prompt only (avatar from Send Avatar References)**と読み替えて、アバターから始めます。
 

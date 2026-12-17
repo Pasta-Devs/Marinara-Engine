@@ -8,7 +8,7 @@
 
 一条连接把一个 Conversation 和一个 Roleplay 或 Game 聊天绑在一起。每个聊天同一时间只能有一条连接。
 
-- Conversation 每一轮都会自动读取所连故事聊天的最近消息。
+- Conversation 每一轮都会自动读取所连故事聊天的最近消息，还有它在 World State 追踪器里的当前场景（地点、时间、日期、天气）。
 - 故事聊天不会反过来读取 Conversation。往反方向传信息，靠角色使用标签，具体见下文。
 
 ## 把 Conversation 连接到 Roleplay 或 Game 聊天
@@ -30,9 +30,42 @@
 
 打开 **Chat Settings → Connected Chats**，点击解除连接按钮（标签是 **Disconnect**）。这样还会清掉这条连接上待生效的影响和已保存的笔记。删除聊天同样会解除它的连接。
 
+<a id="follow-roleplay-time"></a>
+
+## Follow roleplay time
+
+**Follow roleplay time** 是连接到 Roleplay 或 Game 聊天的 Conversation 在 **Connected Chats** 区域里的一个开关。被 Roleplay 角色用私聊开启的 Conversation 里也会显示它，这时它会跟随那个 Roleplay。它默认关闭，所以用来聊戏外话题的连接仍和以前一样。
+
+开启后，你在所连聊天里和角色相处的时间，也算作在 Conversation 里和他们相处的时间：
+
+- 你在玩所连聊天时，自主消息会等待。那边出现新的一轮，就会结束正在进行的一连串追加消息，就像在 Conversation 里回复一样。时机、冷却和每日上限都不变。
+- 自主消息不再告诉角色你一直没出声或不在。
+- 在线状态卡片上的 **Last contact** 也会计入角色在所连聊天里发的消息。
+- 这条连接会成为故事的一部分。见[连接成为故事一部分时](#when-the-link-is-part-of-the-story)。
+
+<a id="when-the-link-is-part-of-the-story"></a>
+
+## 连接成为故事一部分时
+
+当 Conversation 里开启了 **Follow roleplay time**，或 Roleplay 里开启了 **Allow character DMs** 时，Conversation 和 Roleplay 之间的连接就算作故事的一部分。这时 Conversation 就是你和故事角色之间的文字消息，而不是从故事之外谈论故事的聊天：
+
+- Roleplay 收到 Conversation 传来的内容时，会把它当作角色们知道的文字消息，而不是戏外 OOC 笔记。
+- Roleplay 不再向它的角色提供 `<ooc>` 标签。
+- Conversation 里的角色用 `<influence>` 传递内容时，会被告知他们的文字消息是故事的一部分。
+
+由 Roleplay 开启的私聊（见[在故事里给角色发文字消息](#text-a-character-from-the-story)）始终算作故事的一部分。
+
+<a id="what-the-other-chat-knows"></a>
+
+## 另一个聊天知道什么
+
+所连的 Conversation，或从 Roleplay 开启的私聊，每次回复前都会读取 Roleplay 的最近 20 条消息。它把这些消息当作事件来读：旁白的文字（旁白发出的文字消息嵌在其中），以及用来代替卡片的“Ylli texted Raven privately”这类行。故事旁白会送达每一个这样的聊天。文字消息、回复或传递的内容，只会送达其中有角色发出或收到它的聊天，所以发给 Raven 的私下文字消息，不会出现在 Raven 不在的群聊里。**Peek Prompt** 显示的就是回复拿到的同一段文本。
+
 ## Cross-Chat Awareness
 
 **Cross-Chat Awareness** 是 Conversation 聊天 **Connected Chats** 区域里的一个开关，说明文字是“Characters know what happens in their other chats”。当一个角色出现在多个 Conversation 聊天里时，它能记住并提起其他聊天里发生过的事。Marinara 判断这些聊天的依据是共用角色，而不是共用用户。这个开关默认开启，不需要连接。
+
+每一行都会写明是谁说的。Merged 群聊里的一条回复会按角色拆成一行一行，来自 Roleplay 的 **From** 卡片会被当作故事说的话，而一条回复用 `<influence>` 传递的内容会被当作传递过来的内容。对某个角色隐藏的消息，在它的其他聊天里也同样保持隐藏。
 
 ## 跨连接传递信息
 
@@ -40,9 +73,44 @@
 
 | 标签 | 作用 |
 | --- | --- |
-| `<influence>` | 从 Conversation 送进所连故事聊天的一次性引导。它只影响所连聊天的下一轮，用过即失效。 |
-| `<note>` | 把一条长期有效的事实从 Conversation 存进故事聊天。在你清除之前，它每一轮都留在故事聊天的提示词里。 |
+| `<influence>` | 从 Conversation 送进所连故事聊天，或从私聊送进开启它的 Roleplay 的一次性引导。故事的下一条回复会用到它。Roleplay 会把它留在那条回复的历史里，所以之后的轮次仍然知道它；重新生成那条回复时会再次用到它，回复失败的话，则由下一条回复拿到。Game 只在下一条回复开始时用一次。 |
+| `<note>` | 把一条长期有效的事实从 Conversation 或私聊存进故事聊天。在你清除之前，它每一轮都留在故事聊天的提示词里。 |
 | `<ooc>` | 让 Roleplay 角色跳出故事，回复所连的 Conversation。Marinara 会把这段文字发到那里。 |
+
+<a id="seeing-what-crossed-the-link"></a>
+
+### 查看跨连接传了什么
+
+卡片会显示从一个聊天传到另一个聊天的内容。每张卡片都有通向另一个聊天的 **Open chat** 按钮，长文本还有 **Show all**。另一个聊天被删除后，卡片会作为记录保留，但没有按钮。
+
+- Roleplay 回复里的 **Text from Raven**：旁白发出的私聊，带着 Raven 的头像，显示在故事里写下它的位置。
+- Conversation 里私聊上方的 **From** 加 Roleplay 的名称：这条私聊所回应的 Roleplay 消息。
+- Conversation 回复下方的 **Passed to** 加 Roleplay 的名称：那条回复用 `<influence>` 传递的内容。
+- 你发出文字消息的那个 Roleplay 里的 **You texted Raven**：你在故事里用 **Text a character** 或 `/dm` 发出的文字消息。私聊会写 **privately**，否则会写它发往的聊天的名称。
+- 你的文字消息之后，Roleplay 里的 **Text from Raven**：Raven 对它的第一条回复。重新生成那条回复，卡片会更新。
+- Conversation 里那条文字消息上方的 **Texted from** 加 Roleplay 的名称：你从哪里发出的，用 **Open chat** 可以回去。
+- 旁白最后一条回复之后，Roleplay 里紧接着出现的 **From your texts with Raven**：Conversation 传来的内容。Merged 群聊会显示群聊的名称，而不是回复的那个角色。它在发出后立刻出现。你的下一条 Roleplay 回复会用到它，也能看到引出它的最近几条文字消息，如果它是在回答某条私聊，则一直回溯到 Raven 的那条私聊。
+
+<a id="text-a-character-from-the-story"></a>
+
+### 在故事里给角色发文字消息
+
+想不离开 Roleplay 就给角色发文字消息，打开消息框旁边的加号菜单，选择 **Text a character**，或输入 `/dm`。选好要发给谁，再写文字。如果连接了 Conversation，列表开头还会有 **Everyone in the linked chat**：文字会像普通消息一样发出，群聊照常回复。如果你选了一个角色，而所连聊天里有好几个角色，文字会以 `@Name` 开头，让那个角色来回复。连接了 Conversation 时，可以在 **Send to** 里选 **Linked chat** 或 **Private chat**。没有连接，或者那个角色不在所连聊天里，文字就会发到和该角色的私聊里，第一次由 Marinara 创建。
+
+- 文字会作为你的消息出现在那个聊天里，上方有一张 **From** 卡片，写着 Roleplay 的名称和故事目前的进展。
+- 角色会立刻回复，即使按日程正忙或不在线。故事有自己的时间，所以回复里不会带上角色的真实时间日程以及由它得出的状态。你用 `/status` 把该角色设为 **Offline**，它也会回复，就像看了一眼手机。在群聊 Conversation 里，由你选的角色回复：`@Name` 会指定该角色来回复。发给 **Everyone in the linked chat** 的文字，则由通常的发言者回复。
+- Roleplay 不会回复。它会显示一张 **You texted** 卡片，旁白在下一轮读到这条文字消息。
+- 角色的第一条回复会作为 **Text from** 卡片回到 Roleplay。在那之前，旁白会在接下来的两条回复里被告知这个角色还没有回复，以免它自己替角色写回复。
+- 私聊读取 Roleplay 最近的消息和场景的方式，和所连的 Conversation 一样。它的角色可以用 `<influence>` 和 `<note>` 把内容传回那个 Roleplay，而且只传给它，卡片和所连聊天里的一样。
+- 删除 **You texted** 卡片会删除聊天里的那条文字消息，删除文字消息也会删除这张卡片。角色的回复和 **From** 卡片会保留，但那条回复的 **Text from** 卡片会消失。删除回复会删除它的 **Text from** 卡片；删除那张卡片则会保留回复。
+
+```text
+/dm Raven "Running late, save me the window seat."
+/dm private Raven Just between us.
+/dm group Who wants to come hang out?
+```
+
+用 `group` 时，文字会发给所连聊天里的所有人，不指定角色。
 
 ### Conversation Notes
 
@@ -60,4 +128,6 @@
 
 - **Discord webhook URL**：一个没有标签的输入框，只有一段以 `https://discord.com/api/webhooks/` 开头的占位文字。粘贴 webhook URL，就能把这个聊天的消息镜像到 Discord 频道。它另有专门的指南。
 - **Allow Noodle references**(允许引用 Noodle)：让 Noodle 时间线拉取这个聊天的最近消息。它默认关闭，只有安装了 Noodle 才会显示。
-- **Allow character DMs**(允许角色发私聊)（Roleplay）：让 Roleplay 角色在故事里主动给你开一条新的 Conversation 私聊。它默认关闭，即使没有连接也能用。
+- **Allow character DMs**(允许角色发私聊)（Roleplay）：让 Roleplay 角色在故事里主动给你开一条新的 Conversation 私聊。它默认关闭，即使没有连接也能用。如果 Roleplay 连接了 Conversation，消息会发到 Conversation 里。消息上方有一张写着 Roleplay 名称的 **From** 卡片，显示这条私聊所回应的 Roleplay 消息。角色把这张卡片当作来自故事的上下文来读，而不是你在私聊里写的话。Roleplay 回复里，在私聊发出的位置会显示一张 **Text from** 卡片，旁白在之后的轮次里会记得它。旁白也可以把私聊消息发到和该角色的私聊里，而不是所连的那个聊天。
+
+你回复角色的私聊时，Conversation 会被告知这是在发文字消息，而与那个角色当面见面的情节会在 Roleplay 里继续。`<influence>` 开启时，它会用 `<influence>` 传递这一点，而不是用 `[scene]` 开始一个场景。和同一聊天里其他角色的约定，仍然可以开始场景。

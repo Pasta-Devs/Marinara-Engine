@@ -51,7 +51,9 @@ Bevor du anfängst: Schalte **Autonomous Messages** an.
 
 Ein Zeitplan gehört dem Charakter und wird in jedem Conversation-Chat wiederverwendet. Schaltest du **Schedules** in einem Chat aus, bleibt er dort erhalten, und der Zeitplan bleibt gespeichert.
 
-Die automatische wöchentliche Erneuerung ist aus, solange du nicht **Wöchentlich erneuern** für diesen Charakter im **Zeitplan-Manager für Charaktere** einschaltest. Öffne ihn über die Kalenderschaltfläche unten in **Chats** im Tab **CONVO**, neben dem Statusfeld.
+Jede Zeitplan-Anfrage nutzt das Modell der Aufgabe **Schedules** unter **Connections → Jobs**. Hat diese Aufgabe kein Modell, nutzt sie das Modell des Chats oder Main, wenn kein Chat geöffnet ist. Das **If it fails**-Modell der Aufgabe antwortet einmal, wenn das erste Modell einen Fehler zurückgibt. Der **Character Schedule Manager** (Zeitplan-Manager für Charaktere) und der Zeitplan-Editor haben jeweils eine Liste **Generation model**, die die Aufgabe nur für dieses Fenster überschreibt; diese Auswahl wird nicht gespeichert. Erneuerungen und die anderen Stellen, die Zeitpläne generieren, nutzen die Aufgabe.
+
+Die automatische wöchentliche Erneuerung ist aus, solange du nicht **Renew weekly** (wöchentlich erneuern) für diesen Charakter im **Character Schedule Manager** einschaltest. Öffne ihn über die Kalenderschaltfläche unten in **Chats** im Tab **CONVO**, neben dem Statusfeld.
 
 Marinara versucht bei jedem Laden der App einmal pro Chat eine Erneuerung. Schlägt sie fehl, versucht es Marinara erst nach einem Neuladen der Seite wieder. Klicke auf **Generate**, um es erneut zu versuchen.
 
@@ -65,7 +67,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 Der Titel des Editors lautet **Edit** plus Charaktername und **Schedule**.
 
-Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprache. Klicke auf **Generate summary**, um sie zu erstellen, oder auf **Refresh summary**, um sie zu aktualisieren. Nach einer Änderung des Zeitplans erscheint **Summary may be stale**. **Generation model** wählt das Modell, das Zeitpläne schreibt.
+Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprache. Klicke auf **Generate summary**, um sie zu erstellen, oder auf **Refresh summary**, um sie zu aktualisieren. Nach einer Änderung des Zeitplans erscheint **Summary may be stale**. **Generation model** wählt das Modell, das Zeitpläne schreibt. Es steht zunächst auf **Schedules job (→ model)**, dem Modell der Aufgabe **Schedules** unter **Connections → Jobs**; wähle dort ein anderes Modell, um es nur für diesen Editor zu nutzen.
 
 ### Tuning
 
@@ -149,7 +151,7 @@ Wenn du einen geänderten Zeitplan speicherst, nach dem sich andere Charaktere r
 4. Klicke auf die Schaltfläche mit dem Namen deiner Aktion, etwa **Rewrite week**.
 5. Klicke auf **Save schedule**, um das Ergebnis zu behalten. Bis dahin ist es nur ein Entwurf (**Unsaved draft**).
 
-Wenn es nicht funktioniert hat: Dein Entwurf bleibt erhalten. Ein fehlgeschlagener Aufruf wird nicht wiederholt, also klicke erneut auf die Schaltfläche. Klicke auf **Stop** oder schließe den Editor, um eine laufende Anfrage abzubrechen. Wenn der Editor unter **Edit generated schedule JSON** Text zeigt, den das Modell zurückgab und den er nicht lesen konnte, korrigiere den Text und klicke auf **Apply to draft**.
+Wenn es nicht funktioniert hat: Dein Entwurf bleibt erhalten. Schlägt der Aufruf auch nach dem **If it fails**-Modell noch fehl, klicke erneut auf die Schaltfläche. Eine Antwort, die das Modell im falschen Format geschrieben hat, geht nicht an das **If it fails**-Modell. Klicke auf **Stop** oder schließe den Editor, um eine laufende Anfrage abzubrechen. Wenn der Editor unter **Edit generated schedule JSON** Text zeigt, den das Modell zurückgab und den er nicht lesen konnte, korrigiere den Text und klicke auf **Apply to draft**.
 
 ### Tagesblöcke
 
@@ -162,11 +164,23 @@ Jeder Tag von Montag bis Sonntag hat eine eigene Zeile. Ein leerer Tag zeigt **N
 
 Nutze das Papierkorbsymbol, um einen Block zu entfernen. Um einen Tag neu zu entwerfen, tippe einen Hinweis in **Guide Monday** (oder den Tag deiner Wahl) und klicke auf **Regenerate Monday**.
 
-Während eines **Offline**-Blocks schreibt der Charakter nie zuerst. Während eines **Busy**-Blocks wartet er dreimal so lange wie sonst.
+Während eines **Offline**-Blocks schreibt der Charakter nie zuerst und lässt deine Nachrichten unbeantwortet. Während eines **Busy**-Blocks wartet er dreimal so lange wie sonst.
 
 ### Einen Zeitplan zwischen Charakteren verschieben
 
 Klicke auf **Export schedule**, um den Entwurf als JSON-Datei herunterzuladen (Blöcke der Woche, Zusammenfassung, Gesprächigkeit, Check-in-Momente und Timing). Klicke im Editor eines anderen Charakters auf **Import schedule**, um sie zu laden. Marinara prüft die Datei und verschiebt den Zeitplan auf die aktuelle Woche. Nichts wird gespeichert, bis du auf **Save schedule** klickst.
+
+## Eine Antwort bekommen, wenn ein Charakter offline ist
+
+Ist ein Charakter **Offline**, bleibt deine Nachricht unbeantwortet. Eine Zeile darunter sagt, wer offline ist, was er gerade tut und wann er laut Zeitplan wieder da ist, zum Beispiel „Mira is offline · sleeping · back around 7:00 AM“. Sie bleibt, bis eine Antwort kommt, auch nach dem Neuladen des Chats.
+
+Klicke auf **Get reply now** (jetzt Antwort erhalten), damit der Charakter trotzdem antwortet. Er antwortet, als hätte er auf sein Handy geschaut.
+
+Sind autonome Nachrichten an, ergänzt die Zeile „they'll reply when they're back“: Der Charakter antwortet dann von allein, sobald er laut Zeitplan wieder da ist. Sind autonome Nachrichten aus, antwortet niemand, bis du auf **Get reply now** klickst oder eine weitere Nachricht schickst, sobald der Charakter zurück ist.
+
+Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Zeile, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger Response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
+
+Ein Charakter, der mitten in einer laufenden Szene steckt, kann nicht antworten, auch nicht mit **Get reply now**.
 
 ## Einen Status mit /status setzen
 

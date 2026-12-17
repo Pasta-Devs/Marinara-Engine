@@ -98,7 +98,15 @@ No modo Individual de Conversation, cada turno também deixa de fora o texto mar
 
 ### Character Exchanges (Conversation)
 
-Ative **Character Exchanges** (trocas entre personagens) em **Chat Settings → Autonomous Messaging** para os personagens conversarem entre si enquanto você está longe. Ela vem desativada por padrão e só aparece em um chat em grupo. Ela só roda enquanto Marinara está aberto no navegador, e compartilha o limite diário de mensagens das mensagens autônomas. Funciona com ou sem as agendas de personagem. Em um grupo no modo **Individual**, as trocas e as respostas a `@mention` nunca gastam o último contato do dia do grupo.
+Ative **Character Exchanges** (trocas entre personagens) em **Chat Settings → Autonomous Messaging** para os personagens conversarem entre si, e não só com você. Ela vem desativada por padrão e só aparece em um chat em grupo. Funciona com ou sem as agendas de personagem.
+
+- **Depois da sua mensagem.** Em um chat **Individual**, depois que os personagens respondem a você, outro personagem responde ao último após uma pequena pausa. Quanto mais falante é um personagem, maior a chance de ser ele quem responde. Até duas respostas a mais podem vir, cada uma conforme a loquacidade do personagem que responde. Enviar uma mensagem nova ou clicar em **Stop** encerra isso. Funciona com **Autonomous Messages** ativado ou desativado, roda só no chat que você tem aberto e não conta para o limite diário de mensagens. Em um chat **Grouped**, os personagens já conversam entre si dentro da única resposta.
+- **Por conta própria.** Só enquanto **Autonomous Messages** também está ativado. Quando o chat ficou em silêncio durante a espera de check-in de um personagem, esse personagem pode começar uma conversa com os outros. Personagens mais falantes começam com mais frequência. Um personagem que está offline, ocupado, pausado no grupo ou em uma cena não participa. Os personagens só começam depois que você escreve uma vez no chat.
+- **Como soa.** Em um chat **Grouped**, o personagem que abre e os outros falam em uma só resposta. Em um chat **Individual**, os outros respondem um de cada vez, até três respostas por troca. Depois de um check-in, os outros ainda podem respondê-lo do mesmo jeito.
+- **Quando faz uma pausa.** Depois de duas trocas que você não viu, os personagens esperam até você abrir o chat. Depois de seis trocas desde a sua última mensagem, esperam até você escrever algo, quer tenha lido as trocas ou não. Cada troca sem resposta sua também faz a próxima esperar um pouco mais.
+- **Limites.** As trocas que começam por conta própria e as respostas a um check-in compartilham o limite diário de mensagens das mensagens autônomas. Em um grupo no modo **Individual**, as trocas e as respostas a `@mention` nunca gastam o último check-in do dia do grupo.
+- **Onde roda.** As trocas que começam por conta própria rodam enquanto Marinara está aberto, neste chat ou em segundo plano, e no servidor enquanto nenhum navegador tem Marinara aberto.
+- **Com um Roleplay ligado.** Quando o chat acompanha o tempo do Roleplay dele, os personagens não começam uma troca enquanto você joga esse Roleplay.
 
 ## Configurações e padrões
 
