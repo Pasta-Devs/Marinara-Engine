@@ -1425,14 +1425,15 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               }}
             />
           )}
-          <button
+          <Button
             onClick={() => void handleRefreshVoices()}
             disabled={fetchingVoices || !canRefreshVoices}
-            className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
+            size="small"
+            className="shrink-0 text-xs"
             title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
           >
             <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
-          </button>
+          </Button>
         </div>
       </FieldRow>
 

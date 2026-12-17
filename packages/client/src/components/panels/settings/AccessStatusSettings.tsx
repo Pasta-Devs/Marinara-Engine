@@ -11,7 +11,7 @@ import { useAccessStatus, visiblePasswordlessPeers } from "../../diagnostics/use
 import { useLoginSetupCode } from "../../../hooks/use-remote-login";
 import { Popover } from "../../ui/Popover";
 import { LOGIN_USER_INPUT_ID, RemoteLoginSettings, SetupCodeLoginForm } from "./RemoteLoginSettings";
-import { SETTINGS_BUTTON_CLASS, SettingsSection } from "./SettingControls";
+import { SettingsSection, SettingsButton } from "./SettingControls";
 
 const LINK_BUTTON_CLASS =
   "inline-flex min-h-11 items-center text-left font-semibold text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--ring)]";
@@ -242,14 +242,9 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
       <div className="flex flex-col gap-2 text-xs text-[var(--muted-foreground)]">
         <p>{t("settings.sections.adminAccess.storedUnused")}</p>
         <div>
-          <button
-            type="button"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton disabled={remove.isPending} onClick={() => remove.mutate()}>
             {t("settings.sections.adminAccess.remove")}
-          </button>
+          </SettingsButton>
         </div>
       </div>
     );
@@ -279,23 +274,16 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
+        <SettingsButton
           disabled={busy}
           onClick={() => (fromApp ? void confirmThen("replace", () => make.mutate()) : make.mutate())}
-          className={SETTINGS_BUTTON_CLASS}
         >
           {t(fromApp ? "settings.sections.adminAccess.replace" : "settings.sections.adminAccess.make")}
-        </button>
+        </SettingsButton>
         {fromApp && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void confirmThen("remove", () => remove.mutate())}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton disabled={busy} onClick={() => void confirmThen("remove", () => remove.mutate())}>
             {t("settings.sections.adminAccess.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
     </div>

@@ -92,9 +92,7 @@ interface LibraryToolbarProps {
 // (which .mari-panel-gradient-button does not, so Add alone would shrink) and the unlayered .mari-chrome-control--primary
 // and .mari-panel-gradient-button padding beat plain utilities.
 export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-1 !shrink !px-2 text-xs";
-const ACTION_CONTROL = "mari-chrome-control mari-chrome-control--primary";
-const SECONDARY_BUTTON = `${ACTION_CONTROL} ${ACTION_BUTTON_LAYOUT}`;
-const FOLDER_BUTTON = "mari-chrome-control mari-chrome-control--small flex-1 justify-start text-[0.6875rem]";
+const FOLDER_BUTTON_LAYOUT = "flex-1 justify-start text-[0.6875rem]";
 const SEGMENTED_BUTTON =
   "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.6875rem] leading-normal";
 
@@ -456,8 +454,7 @@ export function LibraryToolbar({
         >
           <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
         </button>
-        <button
-          type="button"
+        <Button
           onClick={() => {
             // aria-disabled, not disabled: the title stays reachable, and the click still reaches the panel's
             // handler so it can say why (Agents shows a toast, the only explanation on touch screens).
@@ -465,13 +462,14 @@ export function LibraryToolbar({
             else importAction.onClick();
           }}
           data-library-toolbar-secondary=""
-          className={cn(SECONDARY_BUTTON, importBlocked && "cursor-not-allowed grayscale opacity-45")}
+          variant="primary"
+          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && "cursor-not-allowed grayscale opacity-45")}
           aria-label={importAction.label}
           aria-disabled={importBlocked || undefined}
           title={importAction.disabledReason ?? importAction.title}
         >
           <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
-        </button>
+        </Button>
         {"onChange" in importAction && (
           <input
             ref={importInputRef}
@@ -560,20 +558,21 @@ export function LibraryToolbar({
       {folder && (
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-1">
-            <button type="button" onClick={folder.onCreate} disabled={folder.disabled} className={FOLDER_BUTTON}>
+            <Button size="small" onClick={folder.onCreate} disabled={folder.disabled} className={FOLDER_BUTTON_LAYOUT}>
               <FolderPlus size="0.75rem" />
               {folder.label}
-            </button>
+            </Button>
             {folder.toggle && (
-              <button
-                type="button"
+              <Button
+                size="small"
+                selected={folder.toggle.active}
                 aria-pressed={folder.toggle.active}
                 onClick={folder.toggle.onToggle}
-                className={cn(FOLDER_BUTTON, folder.toggle.active && "mari-chrome-control--selected")}
+                className={FOLDER_BUTTON_LAYOUT}
               >
                 <ArrowUpDown size="0.75rem" />
                 {folder.toggle.label}
-              </button>
+              </Button>
             )}
           </div>
           {folder.helper && <p className="mari-folder-helper">{folder.helper}</p>}

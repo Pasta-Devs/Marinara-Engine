@@ -1,6 +1,7 @@
 // #10605: Button, IconButton, Input and Textarea replace hand-written `.mari-chrome-control` buttons and
-// `.mari-chrome-field` fields. Moving a site onto them must not change what it renders: the same element, the same
-// classes and the same attributes as the hand-written markup it replaced.
+// `.mari-chrome-field` fields, and SettingsButton and SettingsPrimaryButton the Settings button class constants.
+// Moving a site onto them must not change what it renders: the same element, the same classes and the same attributes
+// as the hand-written markup it replaced.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { runNamedCases } from "../fixtures/named-cases";
@@ -12,6 +13,8 @@ const { renderToStaticMarkup } = requireClient("react-dom/server");
 (globalThis as { React?: unknown }).React = React;
 const { Button, IconButton } = await import("../../../packages/client/src/components/ui/Button.js");
 const { Input, Textarea } = await import("../../../packages/client/src/components/ui/Input.js");
+const { Slider } = await import("../../../packages/client/src/components/ui/Slider.js");
+const settings = await import("../../../packages/client/src/components/panels/settings/SettingControls.js");
 
 const h = React.createElement;
 
@@ -98,6 +101,104 @@ await runNamedCases([
           },
           icon,
         ),
+      ),
+  },
+  {
+    name: "a square icon button is the small height with the icon modifier",
+    run: () =>
+      same(
+        h(IconButton, { label: "Remove", size: "icon", variant: "danger" }, icon),
+        h(
+          "button",
+          {
+            type: "button",
+            className: `${settings.SETTINGS_ICON_BUTTON_CLASS} mari-chrome-control--danger`,
+            title: "Remove",
+            "aria-label": "Remove",
+          },
+          icon,
+        ),
+      ),
+  },
+  {
+    name: "a Settings button draws SETTINGS_BUTTON_CLASS and keeps the site's layout classes",
+    run: () => {
+      same(
+        h(settings.SettingsButton, { className: "max-sm:!min-h-11 max-sm:!text-[13px]" }, "Unfiled"),
+        h(
+          "button",
+          { type: "button", className: `${settings.SETTINGS_BUTTON_CLASS} max-sm:!min-h-11 max-sm:!text-[13px]` },
+          "Unfiled",
+        ),
+      );
+      same(
+        h(settings.SettingsButton, { variant: "danger", className: "w-full" }, "Delete"),
+        h(
+          "button",
+          { type: "button", className: `${settings.SETTINGS_BUTTON_CLASS} mari-chrome-control--danger w-full` },
+          "Delete",
+        ),
+      );
+    },
+  },
+  {
+    name: "a primary Settings button at the small size is the old compact primary",
+    run: () =>
+      same(
+        h(settings.SettingsButton, { variant: "primary" }, "Save"),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "mari-chrome-control mari-chrome-control--primary mari-chrome-control--small text-[0.6875rem]",
+          },
+          "Save",
+        ),
+      ),
+  },
+  {
+    name: "a Settings primary button keeps a submit type and draws the full-width class",
+    run: () =>
+      same(
+        h(settings.SettingsPrimaryButton, { type: "submit", className: "w-full" }, "Sign in"),
+        h("button", { type: "submit", className: settings.SETTINGS_PRIMARY_FULL_BUTTON_CLASS }, "Sign in"),
+      ),
+  },
+  {
+    name: "a choice card keeps aria-pressed for its chosen look",
+    run: () =>
+      same(
+        h(Button, { variant: "card", className: "text-xs", "aria-pressed": true }, "Bubbles"),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "mari-chrome-control mari-chrome-control--card text-xs",
+            "aria-pressed": true,
+          },
+          "Bubbles",
+        ),
+      ),
+  },
+  {
+    name: "a slider with its own accent keeps only that accent",
+    run: () =>
+      same(
+        h(Slider, {
+          min: 0,
+          max: 100,
+          value: 40,
+          onChange: () => {},
+          className: "h-1.5 w-full cursor-pointer accent-[var(--foreground)]",
+        }),
+        h("input", {
+          type: "range",
+          min: 0,
+          max: 100,
+          value: 40,
+          onChange: () => {},
+          className: "h-1.5 w-full cursor-pointer accent-[var(--foreground)]",
+        }),
       ),
   },
   {
