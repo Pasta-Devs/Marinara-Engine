@@ -13784,6 +13784,8 @@
   "ui.chat.summarypopover.privateNotes": "Private notes",
   "ui.chat.summarypopover.privateNotesBypassedByAdvancedMemory": "Advanced Memory is on, so summaries and their private notes don't go into replies in this chat.",
   "ui.chat.summarypopover.privateNotesHelp": "Lets a summary keep facts only some characters know, such as a secret. Each note reaches only the characters it names. In a merged group reply, the characters answering together share one prompt, so a note there is marked with who knows it.",
+  "ui.chat.summarypopover.privateNotesPrompt": "Private notes prompt",
+  "ui.chat.summarypopover.privateNotesPromptHelp": "What counts as private and how each note is written, such as a recollection in the character's own voice. Edit it in place. The reply format is added after it, and the Long-term memory import prompt never gets it.",
   "ui.chat.summarypopover.promptInstructionsForSummaryGeneration": "Prompt instructions for summary generation...",
   "ui.chat.summarypopover.range": "Range",
   "ui.chat.summarypopover.readBehind": "Read behind",

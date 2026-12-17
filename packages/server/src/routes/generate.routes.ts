@@ -210,6 +210,7 @@ import {
   normalizeChatSummaryEntries,
   resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPrivateNotes,
+  resolveChatSummaryPrivateNotesPrompt,
   resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
@@ -14382,6 +14383,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
             rawSummaryPrompt,
             privateNotesOn,
+            resolveSummaryPromptWithMacros(
+              resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings),
+              summaryContext.macroContext,
+            ),
           );
           const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,

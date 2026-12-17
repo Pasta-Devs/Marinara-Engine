@@ -121,6 +121,30 @@ test("chat summary shows, edits and toggles private notes", async ({ page, reque
     await expect
       .poll(async () => (await (await request.get(`/api/chats/${id}`)).json()).metadata.summaryPrivateNotes ?? null)
       .toBeNull();
+
+    // With notes on, the Summary Prompt card shows their prompt: edited in place, then reset to the built-in text.
+    const readNotesPrompt = async () => {
+      const resp = await request.get("/api/app-settings/chat-summary-prompts");
+      return JSON.parse((await resp.json()).value).privateNotesPrompt ?? "";
+    };
+    const notesTab = panel.getByRole("tab", { name: "Private notes", exact: true });
+    await notesTab.scrollIntoViewIfNeeded();
+    await notesTab.click();
+    await expect(panel.getByText("Using built-in default", { exact: true })).toBeVisible();
+    await expect(panel.getByText(/Private notes: some events in the log/u)).toBeVisible();
+    await notesTab
+      .locator("xpath=ancestor::div[.//button[normalize-space()='Edit']][1]")
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    const promptField = panel.getByLabel("Private notes prompt", { exact: true });
+    await promptField.fill("Write each note as the knower's own first-person recollection.");
+    await panel.getByRole("button", { name: "Done", exact: true }).click();
+    await expect.poll(readNotesPrompt).toBe("Write each note as the knower's own first-person recollection.");
+    await expect(panel.getByText("Custom override", { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath("private-notes-prompt.png") });
+    await panel.getByRole("button", { name: "Reset to default", exact: true }).click();
+    await expect.poll(readNotesPrompt).toBe("");
+    await expect(panel.getByText("Using built-in default", { exact: true })).toBeVisible();
   } finally {
     await request.put("/api/app-settings/chat-summary-prompts", { data: { value: priorGlobalValue } });
     await request.delete(`/api/chats/${id}?force=true`);

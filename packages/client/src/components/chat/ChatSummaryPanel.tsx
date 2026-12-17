@@ -34,6 +34,8 @@ import { useRollingBackfillStore } from "../../stores/backfill.store";
 import {
   Check,
   CheckCheck,
+  FileText,
+  RotateCcw,
   ArrowDown,
   ArrowUp,
   AlertTriangle,
@@ -62,6 +64,7 @@ import {
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
   CHAT_SUMMARY_OUTPUT_TOKENS,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
+  DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
   DEFAULT_CHAT_SUMMARY_PROMPT,
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
@@ -158,7 +161,7 @@ interface ChatSummaryPanelProps {
 }
 
 type SummarySourceMode = "last" | "range";
-type SummaryPromptView = "summary" | "combine";
+type SummaryPromptView = "summary" | "combine" | "notes";
 type SummaryBatchRangeStatus = "pending" | "running" | "success" | "failed" | "cancelled";
 type SummaryBatchRangeRow = ChatSummaryBatchRangeDraft & {
   status: SummaryBatchRangeStatus;
@@ -401,6 +404,9 @@ export function ChatSummaryPanel({
   const [templateNameDraft, setTemplateNameDraft] = useState("");
   const [templatePromptDraft, setTemplatePromptDraft] = useState("");
   const [combinePromptDraft, setCombinePromptDraft] = useState(DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT);
+  const [privateNotesPromptEditorOpen, setPrivateNotesPromptEditorOpen] = useState(false);
+  // The private-notes prompt as shown: the saved text, or the built-in default, edited in place (#10960).
+  const [privateNotesPromptDraft, setPrivateNotesPromptDraft] = useState(DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT);
   const [promptSettingsSaveLocked, setPromptSettingsSaveLocked] = useState(false);
   const summaryPopoverSettings = useUIStore((s) => s.summaryPopoverSettings);
   const setSummaryPopoverSettings = useUIStore((s) => s.setSummaryPopoverSettings);
@@ -442,6 +448,8 @@ export function ChatSummaryPanel({
   const readBehindFocused = useRef(false);
   const summaryMaxTokensFocused = useRef(false);
   const combinePromptFocused = useRef(false);
+  const privateNotesPromptFocused = useRef(false);
+  const privateNotesPromptDraftRef = useRef(DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT);
   const combinePromptDraftRef = useRef(DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT);
   const combinePromptSaveRef = useRef<{ prompt: string; promise: Promise<boolean> } | null>(null);
   const promptSettingsSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -637,8 +645,12 @@ export function ChatSummaryPanel({
     ? summaryIncludeHeaders === true
     : globalIncludeSummaryHeaders;
   const globalPrivateNotes = globalPromptSettings.data?.privateNotes === true;
+  const globalPrivateNotesPrompt = globalPromptSettings.data?.privateNotesPrompt ?? "";
   const hasChatPrivateNotesOverride = typeof summaryPrivateNotes === "boolean";
   const effectivePrivateNotes = hasChatPrivateNotesOverride ? summaryPrivateNotes === true : globalPrivateNotes;
+  // With notes off their tab is gone, so the card falls back to the summary prompt.
+  const visibleSummaryPromptView: SummaryPromptView =
+    summaryPromptView === "notes" && !effectivePrivateNotes ? "summary" : summaryPromptView;
   const globalContextSources = globalPromptSettings.data?.contextSources ?? DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES;
   const hasChatContextSourcesOverride =
     !!summaryContextSources && typeof summaryContextSources === "object" && !Array.isArray(summaryContextSources);
@@ -695,6 +707,7 @@ export function ChatSummaryPanel({
         includeSummaryHeaders: cached.includeSummaryHeaders === true,
         contextSources: normalizeChatSummaryContextSources(cached.contextSources),
         privateNotes: cached.privateNotes === true,
+        privateNotesPrompt: cached.privateNotesPrompt ?? "",
       };
     }
     return {
@@ -704,12 +717,14 @@ export function ChatSummaryPanel({
       includeSummaryHeaders: globalIncludeSummaryHeaders,
       contextSources: globalContextSources,
       privateNotes: globalPrivateNotes,
+      privateNotesPrompt: globalPrivateNotesPrompt,
     };
   }, [
     cleanedPromptTemplates,
     globalContextSources,
     globalIncludeSummaryHeaders,
     globalPrivateNotes,
+    globalPrivateNotesPrompt,
     globalPreviousSummaryCount,
     normalizedActivePromptTemplateId,
     queryClient,
@@ -721,6 +736,13 @@ export function ChatSummaryPanel({
       setCombinePromptDraft(globalCombinePrompt);
     }
   }, [globalCombinePrompt]);
+  useEffect(() => {
+    if (!privateNotesPromptFocused.current) {
+      const shown = globalPrivateNotesPrompt || DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT;
+      privateNotesPromptDraftRef.current = shown;
+      setPrivateNotesPromptDraft(shown);
+    }
+  }, [globalPrivateNotesPrompt]);
   const isEditingExistingTemplate = !!editingTemplateId;
   const hasTemplateDraft = templateNameDraft.trim().length > 0 && templatePromptDraft.trim().length > 0;
   const displayEntries = useMemo(
@@ -1588,7 +1610,7 @@ export function ChatSummaryPanel({
       defaults: Partial<
         Pick<
           ChatSummaryPromptSettings,
-          "previousSummaryCount" | "includeSummaryHeaders" | "contextSources" | "privateNotes"
+          "previousSummaryCount" | "includeSummaryHeaders" | "contextSources" | "privateNotes" | "privateNotesPrompt"
         >
       > = {},
     ): Promise<boolean> => {
@@ -1612,6 +1634,7 @@ export function ChatSummaryPanel({
             includeSummaryHeaders: defaults.includeSummaryHeaders ?? current.includeSummaryHeaders,
             contextSources: defaults.contextSources ?? current.contextSources,
             privateNotes: defaults.privateNotes ?? current.privateNotes,
+            privateNotesPrompt: defaults.privateNotesPrompt ?? current.privateNotesPrompt,
           });
           return true;
         } catch {
@@ -1757,6 +1780,28 @@ export function ChatSummaryPanel({
     await commitCombinePromptDraft();
   }, [commitCombinePromptDraft]);
 
+  /** Saves the private-notes prompt; the built-in text, or nothing, is stored as empty so it follows the app. */
+  const commitPrivateNotesPrompt = useCallback(
+    async (text: string): Promise<boolean> => {
+      privateNotesPromptFocused.current = false;
+      if (promptSettingsSaveLockedRef.current) await promptSettingsSaveQueueRef.current;
+      const prompt = text.trim().slice(0, CHAT_SUMMARY_PROMPT_MAX_LENGTH);
+      const stored = prompt === DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT ? "" : prompt;
+      const shown = stored || DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT;
+      privateNotesPromptDraftRef.current = shown;
+      setPrivateNotesPromptDraft(shown);
+      const currentSettings = readCurrentPromptSettings();
+      if (stored === currentSettings.privateNotesPrompt) return true;
+      return persistPromptTemplates(
+        currentSettings.templates,
+        currentSettings.activeTemplateId,
+        combinePromptDraftRef.current,
+        { privateNotesPrompt: stored },
+      );
+    },
+    [persistPromptTemplates, readCurrentPromptSettings],
+  );
+
   // Collapsing the drawer or closing Chat Settings unmounts the panel: a batch run stops and is
   // discarded, and an unsaved Combine prompt draft is still saved.
   const commitCombinePromptDraftRef = useRef(commitCombinePromptDraft);
@@ -1831,26 +1876,46 @@ export function ChatSummaryPanel({
   }, [activePromptTemplate, handleDuplicatePromptTemplate, handleEditPromptTemplate]);
 
   const handleEditVisiblePrompt = useCallback(() => {
-    if (summaryPromptView === "combine") {
+    if (visibleSummaryPromptView === "notes") {
+      setPrivateNotesPromptEditorOpen(true);
+      return;
+    }
+    if (visibleSummaryPromptView === "combine") {
       if (!combinePromptEditorOpen) setCombinePromptEditorOpen(true);
       return;
     }
     if (!templateEditorOpen) handleEditActivePrompt();
-  }, [combinePromptEditorOpen, handleEditActivePrompt, summaryPromptView, templateEditorOpen]);
+  }, [combinePromptEditorOpen, handleEditActivePrompt, visibleSummaryPromptView, templateEditorOpen]);
 
-  const visiblePromptEditorOpen = summaryPromptView === "combine" ? combinePromptEditorOpen : templateEditorOpen;
+  const visiblePromptEditorOpen =
+    visibleSummaryPromptView === "notes"
+      ? privateNotesPromptEditorOpen
+      : visibleSummaryPromptView === "combine"
+        ? combinePromptEditorOpen
+        : templateEditorOpen;
   const handleToggleVisiblePromptEditor = useCallback(async () => {
     if (!visiblePromptEditorOpen) {
       handleEditVisiblePrompt();
       return;
     }
-    if (summaryPromptView === "combine") {
+    if (visibleSummaryPromptView === "notes") {
+      const saved = await commitPrivateNotesPrompt(privateNotesPromptDraftRef.current);
+      if (saved) setPrivateNotesPromptEditorOpen(false);
+      return;
+    }
+    if (visibleSummaryPromptView === "combine") {
       const saved = await commitCombinePromptDraft();
       if (saved) setCombinePromptEditorOpen(false);
       return;
     }
     setTemplateEditorOpen(false);
-  }, [commitCombinePromptDraft, handleEditVisiblePrompt, summaryPromptView, visiblePromptEditorOpen]);
+  }, [
+    commitCombinePromptDraft,
+    commitPrivateNotesPrompt,
+    handleEditVisiblePrompt,
+    visibleSummaryPromptView,
+    visiblePromptEditorOpen,
+  ]);
 
   const handleSavePromptTemplate = useCallback(async () => {
     if (!hasTemplateDraft) return;
@@ -2355,14 +2420,18 @@ export function ChatSummaryPanel({
                 items={[
                   { id: "summary", label: localizeUi("ui.chat.summarypopover.chatSummaryPrompt") },
                   { id: "combine", label: localizeUi("ui.chat.summarypopover.combinePrompt") },
+                  // The private-notes prompt shows while notes are on, as an agent's toggle shows its prompt.
+                  ...(effectivePrivateNotes
+                    ? [{ id: "notes" as const, label: localizeUi("ui.chat.summarypopover.privateNotes") }]
+                    : []),
                 ]}
-                value={summaryPromptView}
+                value={visibleSummaryPromptView}
                 onChange={setSummaryPromptView}
                 variant="pill"
                 label={localizeUi("ui.chat.summarypopover.summaryPromptView")}
               />
 
-              {summaryPromptView === "summary" ? (
+              {visibleSummaryPromptView === "summary" ? (
                 <div className="h-48 space-y-2 overflow-y-auto pr-0.5">
                   <div className="grid grid-cols-1 gap-1">
                     {/* The shared Select (#9468): its picker window, not a list drawn inside the panel. */}
@@ -2496,6 +2565,60 @@ export function ChatSummaryPanel({
                       )}
                     </div>
                   )}
+                </div>
+              ) : visibleSummaryPromptView === "notes" ? (
+                <div className="h-48 space-y-1 overflow-y-auto pr-0.5">
+                  {/* Chip and Reset copied from the agent editor's prompt template (AgentEditor.tsx). */}
+                  <div className="flex items-center gap-1">
+                    {globalPrivateNotesPrompt ? (
+                      <span className="flex items-center gap-1 rounded-lg bg-amber-400/10 px-2.5 py-1 text-[0.625rem] font-medium text-amber-400">
+                        <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 rounded-lg bg-emerald-400/10 px-2.5 py-1 text-[0.625rem] font-medium text-emerald-400">
+                        <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
+                      </span>
+                    )}
+                    <div className="flex-1" />
+                    {globalPrivateNotesPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => void commitPrivateNotesPrompt("")}
+                        disabled={!globalPromptSettingsReady || promptSettingsSaveLocked}
+                        className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
+                      </button>
+                    )}
+                  </div>
+                  {privateNotesPromptEditorOpen ? (
+                    <MacroTextarea
+                      value={privateNotesPromptDraft}
+                      onFocus={() => {
+                        privateNotesPromptFocused.current = true;
+                      }}
+                      onChange={(value) => {
+                        const nextValue = value.slice(0, CHAT_SUMMARY_PROMPT_MAX_LENGTH);
+                        privateNotesPromptDraftRef.current = nextValue;
+                        setPrivateNotesPromptDraft(nextValue);
+                      }}
+                      onBlur={() => void commitPrivateNotesPrompt(privateNotesPromptDraftRef.current)}
+                      onExpandedClose={() => void commitPrivateNotesPrompt(privateNotesPromptDraftRef.current)}
+                      rows={5}
+                      title={localizeUi("ui.chat.summarypopover.privateNotes")}
+                      ariaLabel={localizeUi("ui.chat.summarypopover.privateNotesPrompt")}
+                      readOnly={!globalPromptSettingsReady || promptSettingsSaveLocked}
+                      wrapperClassName="min-w-0"
+                      className="mari-chrome-field h-28 resize-none !rounded-md bg-[var(--card)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed read-only:cursor-not-allowed read-only:opacity-50"
+                    />
+                  ) : (
+                    <div className="h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                      {privateNotesPromptDraft}
+                    </div>
+                  )}
+                  <span className="block text-[0.5625rem] leading-snug text-[var(--muted-foreground)]">
+                    {localizeUi("ui.chat.summarypopover.privateNotesPromptHelp")}
+                  </span>
                 </div>
               ) : (
                 <div className="h-48 space-y-1 overflow-y-auto pr-0.5">

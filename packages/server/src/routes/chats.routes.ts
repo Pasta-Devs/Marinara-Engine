@@ -63,6 +63,7 @@ import {
   normalizeAdvancedMemorySettings,
   resolveEffectiveChatSummaryIncludeHeaders,
   resolveEffectiveChatSummaryPrivateNotes,
+  resolveChatSummaryPrivateNotesPrompt,
   normalizeChatSummaryContextSources,
   resolveEffectiveChatSummaryContextSources,
   resolveEffectiveChatSummaryPreviousCount,
@@ -7468,6 +7469,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
       rawSummaryPrompt,
       privateNotesOn,
+      resolveSummaryPromptWithMacros(
+        resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings),
+        summaryContext.macroContext,
+      ),
     );
 
     const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {

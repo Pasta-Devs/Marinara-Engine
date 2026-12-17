@@ -28,11 +28,13 @@ const {
   compileChatSummaryEntries,
   normalizeChatSummaryEntry,
   normalizeChatSummaryPromptSettings,
+  resolveChatSummaryPrivateNotesPrompt,
   resolveEffectiveChatSummaryPrivateNotes,
+  DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
 } = shared;
 const notesModule = await import("../../../packages/server/src/services/generation/summary-private-notes.js");
 const {
-  CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION,
+  CHAT_SUMMARY_PRIVATE_NOTES_FORMAT,
   mapPrivateNotesToCharacters,
   summaryEmbeddingText,
   withPrivateNotesInstruction,
@@ -98,7 +100,24 @@ assert.equal(resolveEffectiveChatSummaryPrivateNotes({ summaryPrivateNotes: true
 assert.equal(withPrivateNotesInstruction("Prompt", "Prompt", false), "Prompt", "off: the prompt is unchanged");
 assert.equal(
   withPrivateNotesInstruction("Prompt", "Prompt", true),
-  `Prompt\n\n${CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION}`,
+  `Prompt\n\n${DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT}\n\n${CHAT_SUMMARY_PRIVATE_NOTES_FORMAT}`,
+);
+assert.equal(
+  withPrivateNotesInstruction("Prompt", "Prompt", true, "  Write recollections.  "),
+  `Prompt\n\nWrite recollections.\n\n${CHAT_SUMMARY_PRIVATE_NOTES_FORMAT}`,
+  "a custom private-notes prompt replaces the built-in one, and the reply format still follows",
+);
+assert.equal(resolveChatSummaryPrivateNotesPrompt(undefined), DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT);
+assert.equal(
+  resolveChatSummaryPrivateNotesPrompt({ privateNotesPrompt: "   " }),
+  DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
+);
+assert.equal(resolveChatSummaryPrivateNotesPrompt({ privateNotesPrompt: " Mine. " }), "Mine.");
+assert.equal(
+  normalizeChatSummaryPromptSettings({ privateNotesPrompt: DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT })
+    .privateNotesPrompt,
+  "",
+  "saving the built-in text stores nothing, so the default can change with the app",
 );
 assert.equal(
   withPrivateNotesInstruction("LTM", DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT, true),
@@ -311,6 +330,56 @@ try {
   });
   assert.equal(importDeleted.statusCode, 200, importDeleted.body);
   await chats.patchMetadata(chat.id, { enableAgents: false, activeAgentIds: [] });
+
+  // A custom private-notes prompt (macros resolved) replaces the built-in one; the reply format still follows.
+  await appSettings.set(
+    CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
+    JSON.stringify({ privateNotes: true, privateNotesPrompt: "Recollections for {{user}}: one memory per knower." }),
+  );
+  reply = JSON.stringify({ summary: "Custom.", private: [{ characters: ["Ayla"], text: "I remember the stairs." }] });
+  const custom = await summarize(7, 8);
+  assert.match(seen.at(-1)!.system, /Recollections for (?!\{\{)\S+: one memory per knower\.\n\nReturn private notes/u);
+  assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
+  assert.deepEqual(custom.entry.privateNotes, [{ characterIds: [ayla.id], text: "I remember the stairs." }]);
+  const customDeleted = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.id}/summary-entries`,
+    payload: { operation: "delete", entryId: custom.entry.id },
+  });
+  assert.equal(customDeleted.statusCode, 200, customDeleted.body);
+  await appSettings.set(CHAT_SUMMARY_PROMPT_SETTINGS_KEY, JSON.stringify({ privateNotes: true }));
+
+  // A chat with one character gets notes too, such as a recollection only that character keeps.
+  const solo = await chats.create({
+    name: "One character",
+    mode: "roleplay",
+    characterIds: [ayla.id],
+    connectionId: connection.id,
+  });
+  assert(solo);
+  await chats.patchMetadata(solo.id, { automaticSummaryEnabled: false });
+  for (let turn = 1; turn <= 2; turn++) {
+    const message = await chats.createMessage({
+      chatId: solo.id,
+      role: turn % 2 ? "user" : "assistant",
+      characterId: turn % 2 ? null : ayla.id,
+      content: `Solo ${turn}.`,
+    });
+    assert(message);
+  }
+  reply = JSON.stringify({
+    summary: "They talked.",
+    private: [{ characters: ["Ayla"], text: 'Ayla: "I never liked boats."' }],
+  });
+  const soloSummary = await app.inject({
+    method: "POST",
+    url: `/api/chats/${solo.id}/generate-summary`,
+    payload: { rangeStartIndex: 1, rangeEndIndex: 2 },
+  });
+  assert.equal(soloSummary.statusCode, 200, soloSummary.body);
+  assert.deepEqual(soloSummary.json().entry.privateNotes, [
+    { characterIds: [ayla.id], text: 'Ayla: "I never liked boats."' },
+  ]);
 
   // An empty summary with no usable note is still an error.
   reply = JSON.stringify({ summary: "", private: [{ characters: ["Stranger"], text: "x" }] });

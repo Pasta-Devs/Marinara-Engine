@@ -281,6 +281,11 @@ export interface ChatSummaryPromptSettings {
    * instead of handwritten `{{#if char == …}}` conditions (#10960). Off by default.
    */
   privateNotes?: boolean;
+  /**
+   * What a summary request asks of private notes: what counts as private and how a note is written. Empty uses
+   * `DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT`, so the built-in text can change with the app.
+   */
+  privateNotesPrompt?: string;
   /** What the summary model is given besides the prompt and the chat log (#10946). */
   contextSources?: ChatSummaryContextSources;
 }

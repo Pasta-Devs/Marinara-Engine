@@ -86,6 +86,7 @@ const cases: RegressionCase[] = [
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
         privateNotes: false,
+        privateNotesPrompt: "",
         contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       };
       assert.deepEqual(normalizeChatSummaryPromptSettings("{not json"), emptySettings);
@@ -117,6 +118,7 @@ const cases: RegressionCase[] = [
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
           privateNotes: false,
+          privateNotesPrompt: "",
           contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );
@@ -127,6 +129,7 @@ const cases: RegressionCase[] = [
         previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
         includeSummaryHeaders: false,
         privateNotes: false,
+        privateNotesPrompt: "",
         contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
       });
       assert.deepEqual(
@@ -138,6 +141,7 @@ const cases: RegressionCase[] = [
           previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
           includeSummaryHeaders: false,
           privateNotes: false,
+          privateNotesPrompt: "",
           contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
         },
       );

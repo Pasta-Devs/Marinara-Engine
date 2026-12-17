@@ -199,6 +199,28 @@ try {
   assert.ok(bracketMerged.includes("[Known only to Maukie: first [ secret\n- []"), bracketMerged);
   assert.ok(bracketMerged.includes("[Known only to Pantalone: Pantalone's own.]"), bracketMerged);
 
+  // A chat with one character: its own note reaches it, labelled like any other.
+  const solo = buildChatSummaryPromptLayout(
+    [
+      createChatSummaryEntry({
+        id: "solo",
+        title: "Solo",
+        content: "They talked.",
+        privateNotes: [{ characterIds: [maukie.id], text: 'Maukie: "I never liked boats."' }],
+      }),
+    ],
+    { includeHeaders: false, characterNames: names },
+  )!;
+  const soloCtx = await buildPromptMacroContext({
+    db,
+    characterIds: [maukie.id],
+    groupCharacterIds: [maukie.id],
+    personaName: "Mari",
+  });
+  const soloPrompt = appendFallbackChatSummaryToSystemPrompt([], null, "none", soloCtx, undefined, undefined, solo)[0]!
+    .content;
+  assert.match(soloPrompt, /They talked\.\n\n\[Known only to Maukie: Maukie: "I never liked boats\."\]/u, soloPrompt);
+
   // Overlapping braces can't leave a working `{{` that breaks the note out of its condition.
   const braced = buildChatSummaryPromptLayout(
     [

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
   DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT,
   normalizeChatSummaryPrivateNotes,
   scopeCharacterSummary,
@@ -12,14 +13,16 @@ import {
  * shared summary instead of handwritten `{{#if char == …}}` conditions, and stored on the summary entry.
  */
 
-/** What a summary request adds to the system prompt while private notes are on. */
-export const CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION = `Private notes: some events in the log are known only to some characters, such as messages marked "[Message visibility: only [...] can know this message.]", whispers, or scenes other characters were not present for. Keep those facts out of "summary" and add them to the JSON object as:
+/**
+ * The reply format a summary request appends after the private-notes prompt, which users can't change: the
+ * parser needs it, and its last rules keep notes (earlier ones included) out of the shared text.
+ */
+export const CHAT_SUMMARY_PRIVATE_NOTES_FORMAT = `Return private notes in the JSON object as:
 "private": [{ "characters": ["Exact character name"], "text": "..." }]
-- "summary" holds only what every character in the scene could know. Leave private events out of it completely: do not mention or hint at them ("hid something", "spoke to him privately"). Leave it empty when nothing was shared.
-- Each note is one self-contained fact in the third person that names who did what, so it makes sense on its own long after. Do not write a character's inner reaction or a first-person memory.
-- "characters" lists everyone who knows the fact, with names written exactly as the chat log or the character list writes them.
+- "characters" lists everyone who knows the note, with names written exactly as the chat log or the character list writes them.
+- Never repeat a private note's text, or one from an earlier summary, in "summary".
 - Do not write {{#if}} conditions or any other macros; private notes replace them.
-- Use an empty list when nothing is private.`;
+- Use an empty list when there are no private notes.`;
 
 /**
  * Whether a summary request asks for private notes: the setting is on and the prompt isn't Long-term memory's,
@@ -30,10 +33,18 @@ export function privateNotesAsked(rawPrompt: string, enabled: boolean): boolean 
   return enabled && rawPrompt.trim() !== DEFAULT_LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT.trim();
 }
 
-/** The summary prompt with the private-notes instruction, unless notes are off or the LTM import prompt is used. */
-export function withPrivateNotesInstruction(summaryPrompt: string, rawPrompt: string, enabled: boolean): string {
+/**
+ * The summary prompt with the private-notes prompt (`guidance`, macros already resolved) and the fixed reply
+ * format, unless notes are off or the LTM import prompt is used.
+ */
+export function withPrivateNotesInstruction(
+  summaryPrompt: string,
+  rawPrompt: string,
+  enabled: boolean,
+  guidance: string = DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
+): string {
   if (!privateNotesAsked(rawPrompt, enabled)) return summaryPrompt;
-  return `${summaryPrompt.trimEnd()}\n\n${CHAT_SUMMARY_PRIVATE_NOTES_INSTRUCTION}`;
+  return [summaryPrompt.trimEnd(), guidance.trim(), CHAT_SUMMARY_PRIVATE_NOTES_FORMAT].filter(Boolean).join("\n\n");
 }
 
 /** The notes a summary model returned, as written: names and text, nothing checked yet. */
