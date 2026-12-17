@@ -103,9 +103,9 @@ Ein **Outlet**-Eintrag erscheint nur dort, wo du ein Makro platzierst.
 
 1. Stell **Position** auf **Outlet**. Ein Feld **Outlet name** (Outlet-Name) erscheint.
 2. Gib einen exakten Namen ein, etwa `character_rules`; Groß- und Kleinschreibung zählt.
-3. Setz `{{outlet::character_rules}}` in einen Prompt-Abschnitt deines [Presets](../prompts/presets.md).
+3. Setz `{{outlet::character_rules}}` in einen Prompt-Abschnitt deines [Presets](../prompts/presets.md) oder in den Prompt eines [Conversation-Chats](../prompts/presets.md#conversation-and-game-chats).
 
-Einträge mit demselben Namen hängt Marinara in der Reihenfolge von **Order** aneinander, getrennt durch Zeilenumbrüche. Outlet-Makros funktionieren in Prompt-Abschnitten von Conversation-, Roleplay- und Game-Chats. Es erscheinen nur Einträge, die für diese Antwort aktiviert wurden. Sie unterliegen weiterhin den Regeln für Schlüsselwörter, Wahrscheinlichkeit, Filter, Timing, **Entry Limit** und **Token Budget**. Ohne aktive Einträge fügt das Makro nichts ein. Ein Outlet-Eintrag kann kein weiteres Outlet-Makro aufrufen. Zum Makro selbst siehe [Makros](../prompts/macros.md).
+Einträge mit demselben Namen hängt Marinara in der Reihenfolge von **Order** aneinander, getrennt durch Zeilenumbrüche. Outlet-Makros funktionieren in Prompt-Abschnitten von Presets und im Conversation-Prompt. Game-Chats lassen sie leer. In einem Conversation-Chat kommt ein Outlet-Eintrag, dessen Namen der Prompt nie verwendet, mit den anderen Einträgen in den Lorebook-Block und erreicht das Modell so trotzdem. Es erscheinen nur Einträge, die für diese Antwort aktiviert wurden. Sie unterliegen weiterhin den Regeln für Schlüsselwörter, Wahrscheinlichkeit, Filter, Timing, **Entry Limit** und **Token Budget**. Ohne aktive Einträge fügt das Makro nichts ein. Ein Outlet-Eintrag kann kein weiteres Outlet-Makro aufrufen. Zum Makro selbst siehe [Makros](../prompts/macros.md).
 
 ## Wahrscheinlichkeit und Timing
 
