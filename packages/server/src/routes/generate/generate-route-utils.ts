@@ -4,6 +4,7 @@ import type { ChatMessage } from "../../services/llm/base-provider.js";
 import {
   GENERATION_PARAMETER_SEND_KEYS,
   SUMMARY_TAIL_MESSAGES,
+  normalizeSummaryReadBehind,
   compileChatSummaryEntries,
   normalizeChatSummaryEntries,
   type ChatSummaryEntry,
@@ -37,6 +38,8 @@ import {
   withTrackerIdAlias,
   type CharacterCardCastSource,
   type CharacterMacroProfile,
+  normalizeAdvancedMemorySettings,
+  normalizeHistoryDropStep,
   normalizeSummaryTailMessages,
   normalizeWorldCustomFields,
   isTrackerRowsUpdate,
@@ -88,7 +91,9 @@ export {
 export {
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummary,
+  buildChatSummaryPromptLayout,
   resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 import {
   mergeModelContextLimit,
@@ -1006,6 +1011,19 @@ export function isRoleplaySummaryMode(chatMode: string): boolean {
 }
 
 /**
+ * The chat's drop step as generation uses it: Advanced Memory Recall sizes the history by scenes and ignores a
+ * saved step (its control is hidden then), so summary hiding and Memory Recall storing must ignore it too.
+ */
+export function chatHistoryDropStep(chatMeta: Record<string, unknown>, chatMode = "roleplay"): number {
+  if (
+    (chatMode === "roleplay" || chatMode === "game") &&
+    normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
+  )
+    return 1;
+  return normalizeHistoryDropStep(chatMeta.historyDropStep);
+}
+
+/**
  * Resolve the roleplay summary tail (how many recent messages stay visible when
  * the auto-summary hides the rest) from the chat's `summaryTailMessages` value.
  * `DEFAULT` only when the value is genuinely unset; an explicit `MIN` (0) means
@@ -1027,17 +1045,179 @@ export function computeSummaryHideIds(args: {
   messages: Array<{ id: string; extra?: unknown }>;
   entryMessageIds: string[];
   tail: number;
+  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
+  steppedTailCovered?: ReadonlySet<string>;
 }): string[] {
   const { messages, entryMessageIds, tail } = args;
   if (entryMessageIds.length === 0) return [];
-  const { MIN } = SUMMARY_TAIL_MESSAGES;
-  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
-  const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
+  const tailIdSet = summaryTailIds(messages, tail, args.steppedTailCovered);
   const entryIdSet = new Set(entryMessageIds);
   return messages
     .filter((message) => entryIdSet.has(message.id) && !tailIdSet.has(message.id))
     .map((message) => message.id);
+}
+
+/**
+ * The ids of the newest `tail` visible messages, which "Hide summarised messages" keeps word for word. With
+ * `steppedCovered` ("Drop Old Messages in Steps" on), the tail counts back from the newest visible message those ids
+ * cover and keeps every message after it, as `capSummarizedHistory` does, so a save never hides what the prompt keeps.
+ */
+function summaryTailIds(
+  messages: ReadonlyArray<{ id: string; extra?: unknown }>,
+  tail: number,
+  steppedCovered?: ReadonlySet<string>,
+): Set<string> {
+  const { MIN } = SUMMARY_TAIL_MESSAGES;
+  const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
+  const visible = messages.filter((message) => !isMessageHiddenFromAI(message));
+  if (steppedCovered) {
+    let newestCovered = -1;
+    visible.forEach((message, index) => {
+      if (steppedCovered.has(message.id)) newestCovered = index;
+    });
+    if (newestCovered >= 0) {
+      return new Set(visible.slice(Math.max(0, newestCovered + 1 - clampedTail)).map((message) => message.id));
+    }
+  }
+  if (clampedTail <= 0) return new Set();
+  return new Set(visible.slice(-clampedTail).map((message) => message.id));
+}
+
+/** Every message an enabled summary entry covers, plus `extra` (a summary being saved). */
+export function enabledSummaryCoverage(
+  entries: readonly ChatSummaryEntry[],
+  extra: readonly string[] = [],
+): Set<string> {
+  return new Set([...entries.filter((entry) => entry.enabled).flatMap((entry) => entry.messageIds ?? []), ...extra]);
+}
+
+/**
+ * For each summary entry, the chat-ordered ids of its messages that "Hide summarised messages" should hide:
+ * an enabled entry's messages outside the recent tail. `skipShown` also leaves out messages that are
+ * already hidden or that the user showed again by hand, which a save's catch-up must never hide again.
+ */
+export function summaryEntryHideCandidates(args: {
+  messages: ReadonlyArray<{ id: string; extra?: unknown }>;
+  entries: readonly ChatSummaryEntry[];
+  tail: number;
+  skipShown?: boolean;
+  /** "Drop Old Messages in Steps": the tail ends at the newest message these cover (see `summaryTailIds`). */
+  steppedTailCovered?: ReadonlySet<string>;
+}): string[][] {
+  const tailIdSet = summaryTailIds(args.messages, args.tail, args.steppedTailCovered);
+  const byId = new Map(args.messages.map((message, index) => [message.id, { message, index }]));
+  return args.entries.map((entry) => {
+    if (!entry.enabled || !entry.messageIds?.length) return [];
+    return Array.from(new Set(entry.messageIds))
+      .filter((id) => {
+        const found = byId.get(id);
+        if (!found || tailIdSet.has(id)) return false;
+        if (!args.skipShown) return true;
+        return !isMessageHiddenFromAI(found.message) && parseExtra(found.message.extra).visibilityManual !== true;
+      })
+      .sort((left, right) => byId.get(left)!.index - byId.get(right)!.index);
+  });
+}
+
+/**
+ * Record which entry hid each flipped message: the first entry (in order) whose candidates name it owns
+ * it in `hiddenMessageIds`, so deleting or turning off that entry shows it again. Entries that own nothing
+ * new are returned unchanged.
+ */
+/**
+ * A by-hand "Hide from AI" makes the hide the user's: the messages leave every summary's `hiddenMessageIds`, so
+ * deleting a summary or turning hiding off no longer shows them. Returns null when no summary owned any of them.
+ * Only for the global flag; a per-character choice leaves the summary's hide alone.
+ */
+export function releaseSummaryHideOwnership(
+  entries: readonly ChatSummaryEntry[],
+  messageIds: Iterable<string>,
+  now: string,
+): ChatSummaryEntry[] | null {
+  const ids = new Set(messageIds);
+  let changed = false;
+  const next = entries.map((entry) => {
+    if (!entry.hiddenMessageIds?.some((id) => ids.has(id))) return entry;
+    changed = true;
+    return { ...entry, hiddenMessageIds: entry.hiddenMessageIds.filter((id) => !ids.has(id)), updatedAt: now };
+  });
+  return changed ? next : null;
+}
+
+export function claimHiddenSummaryMessages(
+  entries: readonly ChatSummaryEntry[],
+  candidatesByEntry: readonly string[][],
+  flippedIds: readonly string[],
+  now: string,
+): ChatSummaryEntry[] {
+  const unclaimed = new Set(flippedIds);
+  return entries.map((entry, index) => {
+    const newlyOwned = (candidatesByEntry[index] ?? []).filter((id) => unclaimed.delete(id));
+    if (newlyOwned.length === 0) return entry;
+    return {
+      ...entry,
+      hiddenMessageIds: Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...newlyOwned])),
+      updatedAt: now,
+    };
+  });
+}
+
+/**
+ * What a new summary entry hides when "Hide summarised messages" is on: its own messages outside the recent
+ * tail (`entryHideIds`), plus older summarized messages that have since aged out of the tail
+ * (`reclaimByEntry`, per existing entry). Without the catch-up, a message that was in the tail when its
+ * summary was written stayed visible for good, because hiding only ran when a summary covering it was saved.
+ * Messages the user showed again by hand stay shown.
+ */
+export function planSummaryEntryHiding(args: {
+  messages: ReadonlyArray<{ id: string; extra?: unknown }>;
+  entries: readonly ChatSummaryEntry[];
+  entryMessageIds: readonly string[];
+  tail: number;
+  /** The chat's `historyDropStep`: with steps on, the tail ends at the newest summarised message. */
+  historyDropStep?: unknown;
+}): { entryHideIds: string[]; reclaimByEntry: string[][]; allIds: string[] } {
+  const steppedTailCovered =
+    normalizeHistoryDropStep(args.historyDropStep) > 1
+      ? enabledSummaryCoverage(args.entries, args.entryMessageIds)
+      : undefined;
+  const entryHideIds = computeSummaryHideIds({
+    messages: [...args.messages],
+    entryMessageIds: [...args.entryMessageIds],
+    tail: args.tail,
+    steppedTailCovered,
+  });
+  const taken = new Set(entryHideIds);
+  const reclaimByEntry = summaryEntryHideCandidates({
+    messages: args.messages,
+    entries: args.entries,
+    tail: args.tail,
+    skipShown: true,
+    steppedTailCovered,
+  }).map((ids) => ids.filter((id) => !taken.has(id)));
+  return { entryHideIds, reclaimByEntry, allIds: Array.from(new Set([...entryHideIds, ...reclaimByEntry.flat()])) };
+}
+
+/**
+ * After a new entry is saved, let the entries that existed when `plan` was made own the aged-out messages
+ * the save hid for them (`flippedIds` is everything the save hid). Matched by entry id, since the saved
+ * list may have changed in between.
+ */
+export function claimReclaimedSummaryHiding(
+  entries: readonly ChatSummaryEntry[],
+  plannedEntries: readonly ChatSummaryEntry[],
+  plan: { entryHideIds: string[]; reclaimByEntry: string[][] },
+  flippedIds: readonly string[],
+  now: string,
+): ChatSummaryEntry[] {
+  const reclaimById = new Map(plannedEntries.map((entry, index) => [entry.id, plan.reclaimByEntry[index] ?? []]));
+  const entryHideIds = new Set(plan.entryHideIds);
+  return claimHiddenSummaryMessages(
+    entries,
+    entries.map((entry) => reclaimById.get(entry.id) ?? []),
+    flippedIds.filter((id) => !entryHideIds.has(id)),
+    now,
+  );
 }
 
 /**
@@ -1104,20 +1284,43 @@ export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
     ),
   );
   const summarized = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
-  const cut = messages.length - resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
+  const tail = resolveRoleplaySummaryTail(chatMeta.summaryTailMessages);
+  // With "Drop in steps of" on, the tail is counted back from the newest message a summary covers, not from
+  // the newest message: summarised messages then leave only on the turn a new summary is saved, the turn the
+  // Past Events block changes anyway, and the history start holds still in between.
+  const plainCut = messages.length - tail;
+  let cut = plainCut;
+  if (chatHistoryDropStep(chatMeta) > 1) {
+    let newestCovered = -1;
+    messages.forEach((message, index) => {
+      if (covered.has(message.id)) newestCovered = index;
+    });
+    cut = newestCovered + 1 - tail;
+  }
   let backlog = 0;
   const kept = messages.filter((message, index) => {
+    // The backlog (unsummarised messages past the tail) does not depend on where steps put the cut.
+    if (index < plainCut && !covered.has(message.id) && !summarized.has(message.id)) backlog++;
     if (index >= cut) return true;
     if (covered.has(message.id)) return parseExtra(message.extra).visibilityManual === true;
-    if (!summarized.has(message.id)) backlog++;
     return true;
   });
   return { messages: kept, backlog };
 }
 
 /**
+ * Whether `next` changes which summarised messages are hidden: "Hide summarised messages" turns on or off, or,
+ * while it stays on, steps turn on or off (the tail then counts back from a different message).
+ */
+export function summaryHidingChanges(current: Record<string, unknown>, next: Record<string, unknown>): boolean {
+  const hide = next.hideSummarisedMessages === true;
+  if ((current.hideSummarisedMessages === true) !== hide) return true;
+  return hide && chatHistoryDropStep(current) > 1 !== chatHistoryDropStep(next) > 1;
+}
+
+/**
  * Hide or show a chat's summarised messages when `next` turns "Hide summarised messages" on or off
- * compared with `current`. Turning it on hides each enabled entry's messages, except the recent tail,
+ * compared with `current`, or turns steps on or off while it stays on (the hidden set is then worked out again). Turning it on hides each enabled entry's messages, except the recent tail,
  * and records them in the entry's `hiddenMessageIds`; turning it off shows only those again. Returns
  * the summary keys to save with `next`, or nothing when the setting does not change. The caller holds
  * the chat's metadata queue and saves the result in the same write.
@@ -1131,59 +1334,54 @@ export async function summaryHidingPatch(
   current: Record<string, unknown>,
   next: Record<string, unknown>,
 ): Promise<{ summaryEntries?: ChatSummaryEntry[]; summary?: string | null }> {
+  if (!summaryHidingChanges(current, next)) return {};
   const hide = next.hideSummarisedMessages === true;
-  if ((current.hideSummarisedMessages === true) === hide) return {};
 
-  const entries = normalizeChatSummaryEntries(next.summaryEntries, {
+  let entries = normalizeChatSummaryEntries(next.summaryEntries, {
     legacySummary: typeof next.summary === "string" ? next.summary : null,
   });
   const now = new Date().toISOString();
   let nextEntries: ChatSummaryEntry[];
 
+  // Steps changed while hiding stays on: show what the summaries hid, then hide again with the new tail. Messages the
+  // user showed or hid by hand keep their choice.
+  const recompute = hide && current.hideSummarisedMessages === true;
+  if (recompute) entries = await showSummaryHiddenMessages(storage, chatId, entries, now);
   if (hide) {
     const allMessages = await storage.listMessages(chatId);
-    const tail = resolveRoleplaySummaryTail(next.summaryTailMessages);
-    const { MIN } = SUMMARY_TAIL_MESSAGES;
-    const clampedTail = Number.isFinite(tail) ? Math.max(MIN, Math.floor(tail)) : MIN;
-    const visible = allMessages.filter((message) => !isMessageHiddenFromAI(message));
-    const tailIdSet = new Set(clampedTail > 0 ? visible.slice(-clampedTail).map((message) => message.id) : []);
-    const messagePosition = new Map(allMessages.map((message, index) => [message.id, index]));
-
-    const eligibleByEntry = entries.map((entry) => {
-      if (!entry.enabled || !entry.messageIds?.length) return [];
-      return Array.from(new Set(entry.messageIds))
-        .filter((id) => messagePosition.has(id) && !tailIdSet.has(id))
-        .sort((left, right) => (messagePosition.get(left) ?? 0) - (messagePosition.get(right) ?? 0));
+    const eligibleByEntry = summaryEntryHideCandidates({
+      messages: allMessages,
+      entries,
+      tail: resolveRoleplaySummaryTail(next.summaryTailMessages),
+      steppedTailCovered: chatHistoryDropStep(next) > 1 ? enabledSummaryCoverage(entries) : undefined,
+      skipShown: recompute,
     });
     const allEligibleIds = Array.from(new Set(eligibleByEntry.flat()));
     const flippedIds = allEligibleIds.length > 0 ? await storage.bulkSetHiddenFromAI(chatId, allEligibleIds, true) : [];
-    const unclaimedFlipped = new Set(flippedIds);
-
-    nextEntries = entries.map((entry, index) => {
-      const eligible = eligibleByEntry[index]!;
-      if (eligible.length === 0) return entry;
-      const newlyOwned: string[] = [];
-      for (const id of eligible) {
-        if (unclaimedFlipped.delete(id)) newlyOwned.push(id);
-      }
-      const ownedHiddenMessageIds = Array.from(new Set([...(entry.hiddenMessageIds ?? []), ...newlyOwned]));
-      return ownedHiddenMessageIds.length > 0
-        ? { ...entry, hiddenMessageIds: ownedHiddenMessageIds, updatedAt: now }
-        : entry;
-    });
+    nextEntries = claimHiddenSummaryMessages(entries, eligibleByEntry, flippedIds, now);
   } else {
-    const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
-    if (summaryOwnedHiddenIds.length > 0) {
-      await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
-    }
-    nextEntries = entries.map((entry) => {
-      if (!entry.hiddenMessageIds?.length) return entry;
-      const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
-      return { ...rest, updatedAt: now };
-    });
+    nextEntries = await showSummaryHiddenMessages(storage, chatId, entries, now);
   }
 
   return { summaryEntries: nextEntries, summary: compileChatSummaryEntries(nextEntries) };
+}
+
+/** Show again only the messages the summaries hid, and forget them on the entries. */
+async function showSummaryHiddenMessages(
+  storage: { bulkSetHiddenFromAI(chatId: string, messageIds: string[], hidden: boolean): Promise<string[]> },
+  chatId: string,
+  entries: ChatSummaryEntry[],
+  now: string,
+): Promise<ChatSummaryEntry[]> {
+  const summaryOwnedHiddenIds = Array.from(new Set(entries.flatMap((entry) => entry.hiddenMessageIds ?? [])));
+  if (summaryOwnedHiddenIds.length > 0) {
+    await storage.bulkSetHiddenFromAI(chatId, summaryOwnedHiddenIds, false);
+  }
+  return entries.map((entry) => {
+    if (!entry.hiddenMessageIds?.length) return entry;
+    const { hiddenMessageIds: _hiddenMessageIds, ...rest } = entry;
+    return { ...rest, updatedAt: now };
+  });
 }
 
 /** Return the one-based range covered by selected messages in the full chat order. */
@@ -1290,6 +1488,89 @@ export function selectRollingSummaryMessages<T extends { id: string; extra?: unk
     .slice(lastBoundaryIndex + 1)
     .filter((message) => !isMessageHiddenFromAI(message)).length;
   return visible.slice(-Math.max(size, sinceBoundary));
+}
+
+/** Most messages one automatic summary run covers, matching the summary range limit. */
+const MAX_AUTOMATIC_SUMMARY_MESSAGES = 500;
+
+/**
+ * Decide whether an automatic Roleplay summary is due and which messages it covers.
+ *
+ * - **Read behind:** the newest `readBehind` assistant replies (and anything after them) wait, like Lorebook
+ *   Keeper's Read Behind, so a swipe never replaces a reply a fresh summary covers.
+ * - **Anchor:** the later of the last automatic run (`lastAutomaticSummaryMessageId`) and the newest message
+ *   any summary entry covers, enabled or not (as Backfill counts them). Backfill, range and manual summaries
+ *   therefore move the countdown too, instead of the next turn firing a summary of what they already cover.
+ * - **Due** once `interval` user and assistant messages follow the anchor.
+ * - **Covers** the visible messages after the anchor (the newest 500 at most), never
+ *   what a summary already covers. With no anchor at all (nothing summarized yet), only the newest `interval`
+ *   messages, from the start of their user turn; the older history is left to Backfill.
+ *
+ * `processedMessageId` is the last message this run counted up to, saved as the new
+ * `lastAutomaticSummaryMessageId` even when the summary comes back empty or waits for approval.
+ * Pure: `messages` must be chat-ordered (ascending).
+ */
+export function selectAutomaticRoleplaySummary<T extends { id: string; role: string; extra?: unknown }>(args: {
+  messages: readonly T[];
+  /** Every entry counts as covering its messages, turned off or not. */
+  summaryEntries?: ReadonlyArray<{ enabled?: boolean; messageIds?: string[]; hiddenMessageIds?: string[] }>;
+  lastAutomaticSummaryMessageId?: string | null;
+  interval: number;
+  readBehind: unknown;
+}): { due: false } | { due: true; messages: T[]; processedMessageId: string } {
+  const readBehind = normalizeSummaryReadBehind(args.readBehind);
+  let end = args.messages.length;
+  if (readBehind > 0) {
+    let waiting = 0;
+    end = 0;
+    for (let index = args.messages.length - 1; index >= 0; index--) {
+      if (args.messages[index]!.role === "assistant" && ++waiting === readBehind) {
+        end = index;
+        break;
+      }
+    }
+  }
+  const eligible = args.messages.slice(0, end);
+  if (eligible.length === 0) return { due: false };
+
+  const covered = new Set<string>();
+  for (const entry of args.summaryEntries ?? []) {
+    for (const id of entry?.messageIds ?? []) covered.add(id);
+    for (const id of entry?.hiddenMessageIds ?? []) covered.add(id);
+  }
+  const lastAutomatic = args.lastAutomaticSummaryMessageId?.trim() || null;
+  // A last run or a summary past the read-behind cutoff (Read behind was raised, or a manual summary took the
+  // newest messages) leaves nothing eligible to summarize after it.
+  if (args.messages.slice(end).some((message) => message.id === lastAutomatic || covered.has(message.id))) {
+    return { due: false };
+  }
+  let anchorIndex = -1;
+  for (let index = eligible.length - 1; index >= 0; index--) {
+    const id = eligible[index]!.id;
+    if (covered.has(id) || id === lastAutomatic) {
+      anchorIndex = index;
+      break;
+    }
+  }
+  const after = eligible.slice(anchorIndex + 1);
+  const interval = Math.max(1, Math.floor(args.interval));
+  const counted = after.filter((message) => message.role === "user" || message.role === "assistant").length;
+  if (counted < interval) return { due: false };
+
+  let selected = after.filter((message) => !isMessageHiddenFromAI(message));
+  if (anchorIndex < 0) {
+    // Back to the start of that user turn, but no further than one more interval: a long run of replies with
+    // no user message must not turn the newest interval into the whole history.
+    let start = Math.max(0, selected.length - interval);
+    const floor = Math.max(0, start - interval);
+    while (start > floor && selected[start]!.role !== "user") start--;
+    selected = selected.slice(start).slice(-MAX_AUTOMATIC_SUMMARY_MESSAGES);
+  } else if (selected.length > MAX_AUTOMATIC_SUMMARY_MESSAGES) {
+    // The oldest pending batch first; the marker stops after it, so the next run picks up the rest.
+    selected = selected.slice(0, MAX_AUTOMATIC_SUMMARY_MESSAGES);
+    return { due: true, messages: selected, processedMessageId: selected.at(-1)!.id };
+  }
+  return { due: true, messages: selected, processedMessageId: eligible.at(-1)!.id };
 }
 
 function escapeRegex(value: string): string {

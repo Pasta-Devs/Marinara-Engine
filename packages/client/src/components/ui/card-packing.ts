@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import { floatRemPx } from "./use-snap-float";
 
 /**
  * Two columns of cards in a grid of 1px rows, each card spanning its own height (#10004). The DOM order stays as it
@@ -56,13 +57,16 @@ function pageKey(grid: HTMLElement, isCard: (child: HTMLElement) => boolean): st
     .join(",");
 }
 
-/** Flow order: the first column takes the cards up to the split that leaves the two columns most even. */
-function flowColumns(spans: number[]): Column[] {
+/**
+ * Flow order: the first column takes the cards up to the split that leaves the two columns most even. It never stays
+ * empty: a lone card goes in the first column, not the second (#10904).
+ */
+export function flowColumns(spans: number[]): Column[] {
   const total = spans.reduce((sum, span) => sum + span, 0);
   let split = 0;
   let best = Infinity;
-  let above = 0;
-  for (let index = 0; index <= spans.length; index++) {
+  let above = spans[0] ?? 0;
+  for (let index = 1; index <= spans.length; index++) {
     const taller = Math.max(above, total - above);
     if (taller < best) {
       best = taller;
@@ -71,6 +75,28 @@ function flowColumns(spans: number[]): Column[] {
     above += spans[index] ?? 0;
   }
   return spans.map((_, index) => (index < split ? 0 : 1));
+}
+
+/** Two columns of cards from this much room: two of about the sidebar's width each (#10124). */
+export const CARD_COLUMNS_MIN_REM = 44;
+
+/**
+ * Whether `rootRef` is wide enough for two columns of cards, followed as it is resized or docked. `active` says when
+ * the root is on screen (a dialog's content mounts when it opens). Inactive, it keeps its last answer, so a dialog
+ * fading out keeps its columns.
+ */
+export function useCardColumns(rootRef: RefObject<HTMLElement | null>, active = true): boolean {
+  const [columns, setColumns] = useState(false);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!active || !root) return;
+    const measure = () => setColumns(root.clientWidth >= CARD_COLUMNS_MIN_REM * floatRemPx());
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [rootRef, active]);
+  return columns;
 }
 
 export function useCardPacking(

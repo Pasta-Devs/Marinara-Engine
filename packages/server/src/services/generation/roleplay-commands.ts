@@ -962,7 +962,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (enabled("dm"))
     lines.push(
-      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration.`,
+      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration. Add to="private" for a private 1:1 chat with that character instead of the shared one.`,
     );
   if (!lines.length) return "";
   const body = [

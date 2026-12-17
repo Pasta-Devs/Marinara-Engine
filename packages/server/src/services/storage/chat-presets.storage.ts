@@ -8,7 +8,7 @@ import { characters, chats, chatPresets, lorebooks } from "../../db/schema/index
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage, takeSummaryEntries, withChatMetadataPatchQueue } from "./chats.storage.js";
-import { summaryHidingPatch } from "../../routes/generate/generate-route-utils.js";
+import { summaryHidingChanges, summaryHidingPatch } from "../../routes/generate/generate-route-utils.js";
 import { parsePromptPresetChoices } from "../generation/conversation-context-utils.js";
 import {
   CHAT_FOLLOWS_MAIN_KEY,
@@ -531,8 +531,8 @@ export function createChatPresetsStorage(db: DB) {
         const chatsStorage = createChatsStorage(db);
         const leftSummaryEntries = takeSummaryEntries(newMetadata);
         let hiddenSummaryEntries: unknown[] | null | undefined;
-        // A profile that turns "Hide summarised messages" on or off hides or shows those messages too.
-        if ((currentMetadata.hideSummarisedMessages === true) !== (newMetadata.hideSummarisedMessages === true)) {
+        // A profile that turns "Hide summarised messages" (or, with it on, steps) on or off hides or shows those messages too.
+        if (summaryHidingChanges(currentMetadata, newMetadata)) {
           const hiding = await summaryHidingPatch(chatsStorage, chatId, currentMetadata, {
             ...newMetadata,
             summaryEntries: await chatsStorage.getSummaryEntries(chatId, chatRow.metadata),

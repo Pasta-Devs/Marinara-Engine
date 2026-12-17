@@ -1,8 +1,10 @@
 // Chats and messages as the app loads them: older messages hydrated, chats normalized for the response, chats sorted
-// by recent activity, generation waiting for pending chat metadata saves, message page cursors, and a chat's newest
-// page loading while the store is still writing to disk.
+// by recent activity, generation waiting for pending chat metadata saves, a queued metadata save kept in the cached
+// chat until its own answer, message page cursors, and a chat's newest page loading while the store is still writing
+// to disk.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Message } from "../../../packages/shared/src/types/chat.js";
@@ -107,6 +109,94 @@ assert.equal(metadataWaitFinished, false, "swipe generation should remain blocke
 releaseFirstMetadataSave();
 await Promise.all([firstMetadataSave, secondMetadataSave, pendingMetadataWait]);
 assert.deepEqual(metadataSaveOrder, ["first", "second"]);
+
+{
+  // #10944: a queued metadata save's change stays in the cached chat while it waits. Game NPC saves take their place in
+  // the queue first and their version only when sent, so a window layout queued behind them has an older version
+  // than their answers, which do not have the layout yet.
+  const stored = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
+    },
+  });
+  const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = requireClient("react");
+  const { renderToStaticMarkup } = requireClient("react-dom/server");
+  const { QueryClient, QueryClientProvider } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { chatKeys, useUpdateChatMetadata } = await import("../../../packages/client/src/hooks/use-chats.js");
+  const { api } = await import("../../../packages/client/src/lib/api-client.js");
+  const queryClient = new QueryClient();
+  let npcSave!: ReturnType<typeof useUpdateChatMetadata>;
+  let layoutSave!: ReturnType<typeof useUpdateChatMetadata>;
+  function Probe() {
+    npcSave = useUpdateChatMetadata();
+    layoutSave = useUpdateChatMetadata({ serialize: true });
+    return null;
+  }
+  renderToStaticMarkup(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(Probe)));
+  // The server, which answers each save with every key it has saved so far.
+  const chatId = "game-layout-queue";
+  const saved: Record<string, unknown> = { windowLayout: null, gameNpcs: [] };
+  const sent: Array<{ body: Record<string, unknown>; answer: () => void }> = [];
+  api.patch = ((_path: string, body: Record<string, unknown>) =>
+    new Promise((resolve) => {
+      sent.push({
+        body,
+        answer: () => {
+          Object.assign(saved, body);
+          resolve({ id: chatId, metadata: { ...saved }, updatedAt: "2026-12-16T00:00:00.000Z" });
+        },
+      });
+    })) as typeof api.patch;
+  queryClient.setQueryData(chatKeys.detail(chatId), {
+    id: chatId,
+    metadata: { ...saved },
+    updatedAt: "2026-12-16T00:00:00.000Z",
+  });
+  const cachedMetadata = () =>
+    (queryClient.getQueryData(chatKeys.detail(chatId)) as { metadata: Record<string, unknown> }).metadata;
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const answerNext = async () => {
+    await settle();
+    sent.shift()!.answer();
+    await settle();
+  };
+
+  const layout = { version: 1, windows: { "control:session": { minimized: false } } };
+  const firstNpc = trackChatMetadataSave(chatId, () => npcSave.mutateAsync({ id: chatId, gameNpcs: ["Mira"] }));
+  const secondNpc = trackChatMetadataSave(chatId, () =>
+    npcSave.mutateAsync({ id: chatId, gameNpcs: ["Mira", "Oren"] }),
+  );
+  const layoutSaved = layoutSave.mutateAsync({ id: chatId, windowLayout: layout });
+  await settle();
+  assert.deepEqual(cachedMetadata().windowLayout, layout, "the layout shows while its save waits");
+  await answerNext();
+  await answerNext();
+  assert.deepEqual(sent[0]?.body, { windowLayout: layout }, "the layout save is sent after both NPC saves");
+  assert.deepEqual(
+    cachedMetadata().windowLayout,
+    layout,
+    "NPC saves answered before the layout is saved leave the waiting layout in the cached chat",
+  );
+  assert.deepEqual(cachedMetadata().gameNpcs, ["Mira", "Oren"], "the NPC saves' own answers still land");
+  await answerNext();
+  await Promise.all([firstNpc, secondNpc, layoutSaved]);
+  assert.deepEqual(cachedMetadata(), { windowLayout: layout, gameNpcs: ["Mira", "Oren"] });
+
+  // Once the layout is saved, an answer sets it again: a newer copy from the server replaces the cached one.
+  const movedLayout = { version: 1, windows: { "control:session": { minimized: true } } };
+  const npcAfter = npcSave.mutateAsync({ id: chatId, gameNpcs: ["Mira"] });
+  await settle();
+  saved.windowLayout = movedLayout;
+  await answerNext();
+  await npcAfter;
+  assert.deepEqual(cachedMetadata().windowLayout, movedLayout, "an answer sets a key no save is waiting to change");
+}
 
 {
   const { parseMessageCursor } = await import("../../../packages/server/src/services/storage/chats.storage.js");

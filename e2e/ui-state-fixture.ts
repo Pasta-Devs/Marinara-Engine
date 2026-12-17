@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import {
@@ -9,6 +9,13 @@ import {
 type PersistedUIState = ReturnType<typeof pickPersistedUIState>;
 
 const silencedContexts = new WeakSet<BrowserContext>();
+const isolatedContexts = new WeakSet<BrowserContext>();
+const syncedContexts = new WeakSet<BrowserContext>();
+
+const UI_SETTINGS_URL = "**/api/app-settings/ui";
+// One handler for every context, so syncUISettingsWithServer can remove it. A test's own page route still answers
+// first: Playwright tries page routes before context routes.
+const serveNoSavedUISettings = (route: Route) => route.fulfill({ json: { value: "" } });
 
 /**
  * Runs before the app in every page of a seeded context, so a local run stays quiet on WebKit too (it has no mute
@@ -64,7 +71,12 @@ function keepAudioSilent() {
   } as typeof AudioNode.prototype.connect;
 }
 
-/** Seed current persisted preferences. Migration tests should keep their explicit legacy payloads. */
+/**
+ * Seed current persisted preferences. Migration tests should keep their explicit legacy payloads.
+ *
+ * The whole browser context is also kept off the UI settings saved on the shared e2e server, as
+ * isolateSyncedUISettings does for one page: a test about settings sync calls syncUISettingsWithServer.
+ */
 export async function seedUIState(
   page: Page | BrowserContext,
   state: Partial<PersistedUIState>,
@@ -75,6 +87,13 @@ export async function seedUIState(
   if (!silencedContexts.has(context)) {
     silencedContexts.add(context);
     await context.addInitScript(keepAudioSilent);
+  }
+  // ponytail: covers only contexts a test seeds, and it answers before a context route the test added earlier. A
+  // custom `test` with a context fixture would cover every page; until then an unseeded page calls
+  // isolateSyncedUISettings.
+  if (!isolatedContexts.has(context) && !syncedContexts.has(context)) {
+    isolatedContexts.add(context);
+    await context.route(UI_SETTINGS_URL, serveNoSavedUISettings);
   }
   await page.addInitScript(
     ({ name, version, state, mode }) => {
@@ -117,9 +136,21 @@ export async function seedUIState(
  * Keep this page off the UI settings saved on the shared e2e server. Every test in a shard talks to one
  * server, so settings an earlier test synced (onboarding, Mari packs, accent) would otherwise override
  * what this test seeded. The app finds nothing saved, and its own write-back goes nowhere.
+ * seedUIState already does this for its whole context; this is for a page that opens the app unseeded.
  */
 export async function isolateSyncedUISettings(page: Page | BrowserContext) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route(UI_SETTINGS_URL, serveNoSavedUISettings);
+}
+
+/**
+ * For a test about settings sync: this page's context reads and saves the shared server's UI settings, or what a
+ * context route the test adds serves, despite seedUIState (called before or after). Call it before the app opens,
+ * and clear what earlier tests saved there first.
+ */
+export async function syncUISettingsWithServer(page: Page | BrowserContext) {
+  const context = "context" in page ? page.context() : page;
+  syncedContexts.add(context);
+  if (isolatedContexts.delete(context)) await context.unroute(UI_SETTINGS_URL, serveNoSavedUISettings);
 }
 
 /** Keep access notices from obscuring controls in specs unrelated to access configuration. */

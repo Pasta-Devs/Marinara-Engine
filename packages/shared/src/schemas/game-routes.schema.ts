@@ -64,6 +64,8 @@ export const gameRouteSetupSchema = z.object({
   preferences: z.string().max(5000).default(""),
   streaming: z.boolean().optional().default(true),
   debugMode: z.boolean().optional().default(false),
+  /** #10955: the id the setup's Stop sends, as a generation request's `stopId`. */
+  stopId: z.string().min(1).max(100).optional(),
 });
 
 export const gameRouteGameStartSchema = z.object({

@@ -99,7 +99,16 @@ const ROWS = {
   roleplay: {
     attach: ["Attach files or photos", "Generate a picture"],
     fun: ["Illustrate", "Video clip", "Roll dice", "Random event", "HTML panel"],
-    chat: ["Guide the reply", "Impersonate", "Speak as", "New scene", "Messages", "Peek prompt", "Help"],
+    chat: [
+      "Guide the reply",
+      "Impersonate",
+      "Speak as",
+      "Text a character",
+      "New scene",
+      "Messages",
+      "Peek prompt",
+      "Help",
+    ],
   },
 } as const;
 /** The rows that open a form, which say they open a dialog. Only a submenu row shows a chevron. */
@@ -113,6 +122,7 @@ const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
     "HTML panel",
     "Guide the reply",
     "Speak as",
+    "Text a character",
     "New scene",
   ],
 };

@@ -206,10 +206,22 @@ export interface GameNpc {
   notes: string[];
   /** Optional avatar URL (generated or uploaded) */
   avatarUrl?: string | null;
+  /** The player's own look for this NPC, set in the Journal. Portraits and scene illustrations use it in place of
+   *  the description, as a card's Image Appearance replaces its appearance. Nothing automatic writes it; absent or
+   *  empty means the description is used. */
+  imageAppearance?: string;
   /** The world's id for this person, when the game's world drew them. */
   worldId?: string;
   /** What they do, for a person the world drew. */
   role?: string;
+  /** The voice the player picked for this NPC in the Adventure Journal (#10907). Absent is the automatic voice. */
+  ttsVoice?: GameNpcVoice | null;
+}
+
+/** A text to speech voice picked for one NPC, and the voice source it belongs to (`getTTSVoiceSourceKey`). */
+export interface GameNpcVoice {
+  id: string;
+  source: string;
 }
 
 // Sessions

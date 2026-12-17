@@ -96,8 +96,8 @@ for (let index = 0; index < 64; index += 1) {
 }
 
 /** Decodes base64 or base64url as leniently as `Buffer.from(text, "base64")`: whitespace and characters outside both
- *  alphabets are skipped, padding may be missing, and decoding stops at the first "=". Like Buffer, it reads each
- *  UTF-16 unit by its low byte, so "ŁŁ" (U+0141) reads as "AA". */
+ *  alphabets are skipped, padding may be missing, and decoding stops at the first "=". A UTF-16 unit above 0xFF is
+ *  skipped too, as Buffer skips it from Node 24.24; older Node read it by its low byte, so "ŁŁ" (U+0141) read as "AA". */
 export function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
   const buffer = nodeBuffer();
   if (buffer) return buffer.from(text, "base64");
@@ -106,9 +106,9 @@ export function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
   let group = 0;
   let count = 0;
   for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index) & 0xff;
+    const code = text.charCodeAt(index);
     if (code === 0x3d) break;
-    const value = DECODE[code]!;
+    const value = code > 0xff ? -1 : DECODE[code]!;
     if (value < 0) continue;
     group = (group << 6) | value;
     count += 1;

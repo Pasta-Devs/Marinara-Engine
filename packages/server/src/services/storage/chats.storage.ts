@@ -115,6 +115,17 @@ export type MetadataUpdater = (current: MetadataPatch) => MetadataPatch | Promis
 
 const SUMMARY_ENTRIES_KEY = "summaryEntries";
 
+/** Told the chat id after a write changed its summary entries (#10957: vectorize on save). Must not throw or wait. */
+const summaryEntriesListeners = new Set<(chatId: string) => void>();
+export function onSummaryEntriesChanged(listener: (chatId: string) => void): () => void {
+  summaryEntriesListeners.add(listener);
+  return () => summaryEntriesListeners.delete(listener);
+}
+/** Call once the transaction that changed a chat's summary entries has committed. */
+export function notifySummaryEntriesChanged(chatId: string): void {
+  for (const listener of summaryEntriesListeners) listener(chatId);
+}
+
 /**
  * Remove `summaryEntries` from a metadata object (mutates it). Returns the entries it carried, `null` to clear them,
  * or `undefined` when it carried no key (or `undefined`), which leaves the stored rows alone.
@@ -407,7 +418,7 @@ function mergeConversationStatusOverrides(current: unknown, incoming: unknown): 
   return incoming;
 }
 
-function exclusiveMemoryRecallPatch(current: MetadataPatch, patch: MetadataPatch): MetadataPatch {
+export function exclusiveMemoryRecallPatch(current: MetadataPatch, patch: MetadataPatch): MetadataPatch {
   // Explicit enables switch modes in the same queued write. Unrelated saves and
   // disables preserve the other mode, and switching never discards prepared memory.
   // A bulk patch enabling both retains generation's existing Advanced precedence.
@@ -1936,15 +1947,18 @@ export function createChatsStorage(db: DB) {
       return Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored;
     },
 
-    /** Replace a chat's summary entries (#10629). Writes nothing when they are unchanged. */
-    async replaceSummaryEntries(chatId: string, entries: readonly unknown[], conn: DB = db) {
+    /**
+     * Replace a chat's summary entries (#10629). Writes nothing when they are unchanged. Resolves to whether it wrote;
+     * the caller notifies listeners once its transaction has committed (`notifySummaryEntriesChanged`).
+     */
+    async replaceSummaryEntries(chatId: string, entries: readonly unknown[], conn: DB = db): Promise<boolean> {
       const next = entries.filter((entry) => entry !== undefined).map((entry) => JSON.stringify(entry));
       const rows = await conn
         .select({ position: chatSummaryEntries.position, entry: chatSummaryEntries.entry })
         .from(chatSummaryEntries)
         .where(eq(chatSummaryEntries.chatId, chatId));
       rows.sort((a, b) => a.position - b.position);
-      if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return;
+      if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return false;
       // One transaction: a failed insert puts the old rows back, and two replacements never leave two lists.
       await conn.transaction(async () => {
         await conn.delete(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId));
@@ -1954,6 +1968,7 @@ export function createChatsStorage(db: DB) {
             .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
         }
       });
+      return true;
     },
 
     /**
@@ -1965,10 +1980,11 @@ export function createChatsStorage(db: DB) {
       chatId: string,
       incoming: unknown[] | null | undefined,
       left: unknown[] | null | undefined,
-    ) {
+    ): Promise<boolean> {
       if (incoming !== undefined) return this.replaceSummaryEntries(chatId, incoming ?? []);
       if (left?.length)
         return this.replaceSummaryEntries(chatId, mergeSummaryEntryLists(await this.getSummaryEntries(chatId), left));
+      return false;
     },
 
     /**
@@ -1986,11 +2002,14 @@ export function createChatsStorage(db: DB) {
       writeRow: () => PromiseLike<T>,
     ): Promise<T> {
       if (incoming === undefined && !rowHeldEntries) return writeRow();
-      return db.transaction(async () => {
+      let changed = false;
+      const result = await db.transaction(async () => {
         const [row] = await db.select({ metadata: chats.metadata }).from(chats).where(eq(chats.id, chatId));
-        await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
+        changed = await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
         return writeRow();
       });
+      if (changed) notifySummaryEntriesChanged(chatId);
+      return result;
     },
 
     async create(
@@ -3619,6 +3638,11 @@ export function createChatsStorage(db: DB) {
       hidden: boolean,
       /** Extra fields saved with the flag, e.g. a user's `visibilityManual` choice (#7192). */
       extra: Record<string, unknown> = {},
+      /**
+       * When hiding, these messages stay shown if the user showed them by hand (`visibilityManual`), checked
+       * under the write lock so a choice made after the caller planned still wins.
+       */
+      options: { respectManualIds?: ReadonlySet<string> } = {},
     ): Promise<string[]> {
       if (messageIds.length === 0) return [];
       const uniqueIds = Array.from(new Set(messageIds));
@@ -3646,6 +3670,14 @@ export function createChatsStorage(db: DB) {
             .update(messages)
             .set((row: Readonly<Record<string, unknown>>) => {
               const id = typeof row.id === "string" ? row.id : "";
+              if (
+                hidden &&
+                id &&
+                options.respectManualIds?.has(id) &&
+                parseExtraRecord(row.extra).visibilityManual === true
+              ) {
+                return null;
+              }
               if (id) matchedIds.push(id);
               const patched = patchExtraJson(row.extra);
               if (!patched) return null;

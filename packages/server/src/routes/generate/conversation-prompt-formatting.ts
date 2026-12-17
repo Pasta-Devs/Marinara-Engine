@@ -1,10 +1,12 @@
 import {
   getRoleplayArtifacts,
+  getConversationSentInfluences,
   getRoleplayConnectedInfluences,
   getRoleplayDocuments,
   getRoleplayCommandContentOffset,
   getRoleplayDirectMessages,
   getRoleplayWhispers,
+  type RoleplayConnectedInfluence,
   type WrapFormat,
 } from "@marinara-engine/shared";
 
@@ -13,6 +15,7 @@ import {
   joinNamesNaturally,
   type PromptAttachment,
 } from "../../services/generation/prompt-attachments.js";
+import { stripInfluenceCommands } from "../../services/conversation/character-commands.js";
 import { parseRoleplayUserCommands } from "../../services/generation/roleplay-commands.js";
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
@@ -100,9 +103,29 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
   return [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 }
 
+/** `<influence>` tags and their older `[influence: …]` form, as the command parser reads them. */
+
+/** A reply's "Passed to" card as its history line (#10961). */
+export function formatSentInfluenceLine(influence: { targetChatName?: string | null; content: string }): string {
+  return `[Passed to ${influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay"}: ${influence.content}]`;
+}
+
+/** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
+export type RoleplayReplyReaderOptions = {
+  /** Keep this embedded text (`dm` from the narrator's command); every one when omitted. */
+  keepDm?: (dm: { chatId: string; characterId?: string | null; characterName: string }) => boolean;
+  /** Keep this influence the reply used; every one when omitted. */
+  keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
+  /** Clip each embedded text to this many characters (4000 when omitted). */
+  dmMaxChars?: number;
+  /** Clip the narration around the texts (and its documents) to this many characters in all, so a long scene never cuts off a text. */
+  narrationMaxChars?: number;
+};
+
 export function conversationPromptHistoryContent(
   message: { role?: unknown; content?: unknown; extra?: unknown },
   chatMode: string,
+  reader: RoleplayReplyReaderOptions = {},
 ): string {
   if (chatMode === "roleplay" && message.role === "user") {
     const content = parseRoleplayUserCommands(typeof message.content === "string" ? message.content : "").content;
@@ -114,43 +137,73 @@ export function conversationPromptHistoryContent(
     const saved = typeof message.content === "string" ? message.content : "";
     // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
     // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
+    const dmMaxChars = reader.dmMaxChars ?? 4000;
     const sentDms = getRoleplayDirectMessages(extra)
+      .filter(({ dm }) => !reader.keepDm || reader.keepDm(dm))
       .map(({ activity, command, dm, index }) => ({
         index,
         offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
-        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, 4000)}\n[End of text message]`,
+        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);
+    // The narration's share is spent in reading order; past it, the rest of the narration goes and the texts stay.
+    let narrationLeft = reader.narrationMaxChars ?? Number.POSITIVE_INFINITY;
+    const narration = (slice: string) => {
+      if (slice.length <= narrationLeft) {
+        narrationLeft -= slice.length;
+        return slice;
+      }
+      const kept = narrationLeft > 0 ? `${slice.slice(0, narrationLeft).trimEnd()}…` : "";
+      narrationLeft = 0;
+      return kept;
+    };
     // Built from slices of the saved text, so trimming around one DM never moves the place of the next.
     const parts: string[] = [];
     let from = 0;
     for (const { offset, text } of sentDms) {
       const between = saved.slice(from, offset);
-      parts.push(from === 0 ? between.trimEnd() : between.trim(), text);
+      parts.push(narration(from === 0 ? between.trimEnd() : between.trim()), text);
       from = offset;
     }
-    const content = sentDms.length > 0 ? [...parts, saved.slice(from).trimStart()].filter(Boolean).join("\n\n") : saved;
+    const content =
+      sentDms.length > 0
+        ? [...parts, narration(saved.slice(from).trimStart())].filter(Boolean).join("\n\n")
+        : narration(saved);
     if (Array.isArray(documents))
       return [
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
-        ...getRoleplayConnectedInfluences(extra).map((influence) =>
-          influence.inWorld
-            ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
-            : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
-        ),
+        ...getRoleplayConnectedInfluences(extra)
+          .filter((influence) => !reader.keepInfluence || reader.keepInfluence(influence))
+          .map((influence) =>
+            influence.inWorld
+              ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
+              : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
+          ),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
-          .map((document) => `Document: ${document.title}\n${document.content}`),
-        ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
+          .map((document) => narration(`Document: ${document.title}\n${document.content}`))
+          .filter(Boolean),
+        ...getRoleplayArtifacts(extra)
+          .map(({ artifact }) => narration(`Artifact: ${artifact.memory}`))
+          .filter(Boolean),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {
-    const commandContent = parseExtra(message.extra).conversationCommandContent;
-    if (typeof commandContent === "string" && commandContent.trim()) {
-      return commandContent;
-    }
+    const extra = parseExtra(message.extra);
+    const commandContent = extra.conversationCommandContent;
+    const sent = getConversationSentInfluences(extra);
+    const text =
+      typeof commandContent === "string" && commandContent.trim()
+        ? commandContent
+        : typeof message.content === "string"
+          ? message.content
+          : "";
+    if (sent.length === 0) return text;
+    // What the reply passed on is remembered as its "Passed to" card says it (#10961): the bare tag reads as if the
+    // character had said it, and the outgoing HTML cleanup strips the tag itself.
+    return [stripInfluenceCommands(text).trim(), ...sent.map(formatSentInfluenceLine)].filter(Boolean).join("\n");
   }
   return typeof message.content === "string" ? message.content : "";
 }

@@ -12,6 +12,7 @@ import {
   GLOBAL_GALLERY_FILE_RATE_LIMIT,
   LOGIN_PAGE_RATE_LIMIT,
   MARINARA_NOTICES_RATE_LIMIT,
+  PACKAGE_INSTALL_RATE_LIMIT,
   PACKAGE_UPDATE_DECLINE_RATE_LIMIT,
   PROFESSOR_MARI_QUICK_RATE_LIMIT,
   SPRITE_RENAME_RATE_LIMIT,
@@ -28,6 +29,7 @@ app.post("/api/connections/:id/test", async () => ({ ok: true }));
 app.post("/api/professor-mari/quick/prompt", async () => ({ ok: true }));
 app.post("/api/professor-mari/quick/proposals/:id/apply", async () => ({ ok: true }));
 app.post("/api/capability-packages/updates/decline", async () => ({ ok: true }));
+app.post("/api/capability-packages/:id/install", async () => ({ ok: true }));
 app.post("/api/capability-packages/experience-file", async () => ({ ok: true }));
 app.post("/api/game-tile-packs", async () => ({ ok: true }));
 app.post("/api/game-tile-packs/import", async () => ({ ok: true }));
@@ -94,6 +96,15 @@ try {
     PROFESSOR_MARI_QUICK_RATE_LIMIT.max,
   );
   await hitsWallAt(["/api/capability-packages/updates/decline"], PACKAGE_UPDATE_DECLINE_RATE_LIMIT.max);
+  // The update sheet, the Organizer's Update all and its Install all send one install per package, one after
+  // another: a run of 21 updates left the 21st behind with 429. A run of 100 packages, twice the official
+  // catalog, gets through; a scripted loop still meets the wall.
+  const installUrl = (index: number) => `/api/capability-packages/agent-${index}/install`;
+  for (let index = 0; index < 100; index += 1) {
+    const install = await app.inject({ method: "POST", url: installUrl(index) });
+    assert.equal(install.statusCode, 200, `install ${index + 1} of an update run`);
+  }
+  await hitsWallAt([installUrl(100)], PACKAGE_INSTALL_RATE_LIMIT.max - 100);
   await hitsWallAt(["/api/capability-packages/experience-file"], EXPERIENCE_FILE_IMPORT_RATE_LIMIT.max);
   await hitsWallAt(
     ["/api/game-tile-packs", "/api/game-tile-packs/import", "/api/game-tile-packs/builtin/fantasy"],
@@ -159,5 +170,5 @@ try {
   await app.close();
 }
 console.log(
-  "Quick answers, bulk update decline, tile packs, the world library, the sign-in pages and routes that only declare a limit hit their own rate limits.",
+  "Quick answers, bulk update decline, update runs of package installs, tile packs, the world library, the sign-in pages and routes that only declare a limit hit their own rate limits.",
 );

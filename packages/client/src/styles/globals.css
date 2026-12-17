@@ -1312,6 +1312,22 @@
     grid-column: 1 / -1;
   }
 
+  /* A question dialog wide enough (Configure Preset Variables, Create your persona; #10903): each list of questions in
+     two columns, in reading order (card-packing.ts, flow). A list of one question keeps the full width. */
+  [data-question-columns] [data-question-grid] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  [data-question-columns] [data-question-grid]:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-question-columns] [data-question-grid][data-cards-packed] {
+    grid-auto-rows: 1px;
+    row-gap: 0 !important;
+  }
+
   .mari-window__resize-handle {
     --mari-window-resize-hit: var(--mari-window-resize-handle-size, 0.5rem);
     --mari-window-resize-offset: calc(2px - var(--mari-window-resize-hit));
@@ -1474,6 +1490,7 @@
   }
 
   .mari-window:is(:hover, :focus-within) .mari-window__resize-grip[data-corner="se"],
+  .mari-modal-panel[data-modal-resizable]:is(:hover, :focus-within) .mari-window__resize-grip[data-corner="se"],
   .mari-window__resize-handle:is(:hover, :focus-visible) .mari-window__resize-grip {
     opacity: 1;
     pointer-events: auto;

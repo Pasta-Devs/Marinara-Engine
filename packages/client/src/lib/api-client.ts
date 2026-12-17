@@ -1,4 +1,4 @@
-import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
+import { CSRF_HEADER, CSRF_HEADER_VALUE, isJsonRecord } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { i18n } from "../localization/i18n";
 import { saveExportFile, showExportError, type ExportSaveStatus } from "./file-download";
@@ -465,16 +465,20 @@ export const api = {
     }, fallbackFilename),
 
   /**
-   * Stream an SSE endpoint. Returns an async iterable of all typed events.
+   * Stream an SSE endpoint. Returns an async iterable of all typed events. With `readFailureMessage`, a connection
+   * that drops after the stream opened throws an Error with that message instead of the transport's own error; one
+   * `signal` aborted still throws its AbortError.
    */
   streamEvents: async function* (
     path: string,
     body?: unknown,
     signal?: AbortSignal,
-    options?: { disconnectOnResume?: boolean; resumeDisconnectGraceMs?: number },
+    options?: { disconnectOnResume?: boolean; resumeDisconnectGraceMs?: number; readFailureMessage?: string },
   ): AsyncGenerator<{ type: string; data: unknown } & Record<string, unknown>> {
     const res = await apiFetch(path, {
       method: "POST",
+      // A route that also answers with plain JSON (Game's End session) streams only for this.
+      headers: { Accept: "text/event-stream" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
@@ -551,6 +555,11 @@ export const api = {
         let result: ReadableStreamReadResult<Uint8Array>;
         try {
           result = resumeDisconnect ? await Promise.race([read, resumeDisconnect]) : await read;
+        } catch (error) {
+          if (options?.readFailureMessage && !signal?.aborted && !(error instanceof StreamResumeDisconnectError)) {
+            throw new Error(options.readFailureMessage, { cause: error });
+          }
+          throw error;
         } finally {
           readPending = false;
           clearResumeDisconnectTimer();
@@ -607,3 +616,30 @@ export const api = {
     return res.json() as Promise<T>;
   },
 };
+
+/**
+ * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917, #10939): a reverse proxy that
+ * closes a request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The
+ * result is the last event; an error event throws the ApiError the plain JSON answer would have, its body (a refusal's
+ * `issues`, say) as the payload. A stream that ends or drops without either throws `connectionClosed`; one `signal`
+ * aborts throws the AbortError.
+ */
+export async function postGameStream<T>(
+  path: string,
+  body: unknown,
+  connectionClosed: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  for await (const event of api.streamEvents(path, body, signal, { readFailureMessage: connectionClosed })) {
+    if (event.type === "done") return event.data as T;
+    if (event.type === "error") {
+      const data = isJsonRecord(event.data) ? event.data : {};
+      throw new ApiError(
+        typeof event.status === "number" ? event.status : 500,
+        getApiErrorMessage(data.error, ""),
+        data,
+      );
+    }
+  }
+  throw new Error(connectionClosed);
+}

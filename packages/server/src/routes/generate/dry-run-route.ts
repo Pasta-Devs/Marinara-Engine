@@ -29,7 +29,9 @@ import {
   isStockMarinaraUniversalPreset,
   resolveProviderReasoningEffort,
   resolveMacros,
+  CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   DEFAULT_CONVERSATION_PROMPT,
+  resolveEffectiveChatSummaryIncludeHeaders,
   DEFAULT_GAME_SYSTEM_PROMPT,
   normalizeGameStoryboardKeyframeCount,
   type GenerationParameterSendMap,
@@ -116,6 +118,13 @@ import {
 } from "../../services/spatial-context/projection.js";
 import { buildImpersonateInstruction } from "../../services/conversation/impersonate-prompt.js";
 import { processLorebooks } from "../../services/lorebook/index.js";
+import {
+  deferConversationOutlets,
+  fillConversationOutletMessages,
+  isOutletConditionOperand,
+  markConversationOutletImagesUsed,
+} from "../../services/generation/conversation-outlets.js";
+import { decodeDeferredRelocationConditionals } from "../../services/generation/conversation-context-macros.js";
 import { resolveLorebookScopeExclusions } from "../../services/lorebook/game-lorebook-scope.js";
 import { injectAtDepth } from "../../services/lorebook/prompt-injector.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
@@ -180,6 +189,11 @@ import { applyAllSegmentEdits } from "../../services/game/segment-edits.js";
 import { applyRegexScriptsToPromptMessages } from "../../services/regex/regex-application.js";
 import { sendSseEvent, startSseReply } from "./sse.js";
 import { injectConnectedConversationPromptBlocks } from "./connected-conversation-injections.js";
+import { resolveConversationConnectedChatContext } from "./conversation-connected-context.js";
+import { buildAwarenessBlock } from "../../services/conversation/awareness.service.js";
+import { resolveConversationTimeZone } from "../../services/conversation/timezone.js";
+import { storyLinkOf } from "../../services/conversation/story-link.js";
+import { hostsLiveRoom } from "../../services/multiplayer/generation-policy.js";
 import { characterNameLookup } from "../../services/conversation/roleplay-dm-thread.js";
 import {
   keepsHistoryCacheBoundary,
@@ -210,13 +224,14 @@ import {
   resolveRegenerationGameStateAnchor,
   resolveProviderTopK,
   buildRoleplaySummaryHistoryContext,
-  resolveRoleplayChatSummaryForPrompt,
+  resolveRoleplayChatSummaryPromptSource,
   resolveSummaryHistoryBudgetTokens,
   normalizeServiceTier,
   resolveVisibleGameStateAnchor,
   resolveBaseUrl,
   shouldEnableAgentsForGeneration,
   type PromptAttachment,
+  chatHistoryDropStep,
 } from "../generate/generate-route-utils.js";
 import { buildGenerationPromptPresetCandidates, type PromptPresetCandidateSource } from "./prompt-preset-selection.js";
 import {
@@ -850,14 +865,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       readSnapshot: () => loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
     });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
-    if (
-      !advancedMemoryEnabled &&
-      contextMessageLimit &&
-      contextMessageLimit > 0 &&
-      chatMessages.length > contextMessageLimit
-    ) {
-      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit);
-    }
+    // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
+    // Game chats run Advanced Memory too, so the step follows generation there even though this preview's other
+    // Advanced Memory handling is roleplay-only.
+    const historyDropStep = advancedMemoryEnabled ? 1 : chatHistoryDropStep(chatMeta, chatMode);
 
     // Ephemeral user line (normal dry run only): mirrors an unsaved "what if I said this" turn.
     // Impersonate mode does NOT add userMessage to history — same as POST /generate; direction is injected later.
@@ -925,6 +936,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           activeSwipeIndex: 0,
         } as any,
       ];
+    }
+    // After the unsaved user line, as a real send saves the user message before its limit: with steps, applying the
+    // limit first could keep a whole step more than the send will.
+    if (
+      !advancedMemoryEnabled &&
+      contextMessageLimit &&
+      contextMessageLimit > 0 &&
+      chatMessages.length > contextMessageLimit
+    ) {
+      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
     }
     const promptIdleDuration = resolvePromptIdleDuration(chatMessages, { excludeMessageId: "__dryrun_user__" });
 
@@ -1147,9 +1168,13 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             (message): message is (typeof mappedMessages)[number] & { id: string } =>
               typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
           );
-    const activeChatSummary = advancedMemoryEnabled
-      ? null
-      : await resolveRoleplayChatSummaryForPrompt({
+    const activeChatSummarySource = advancedMemoryEnabled
+      ? { text: null, layout: null }
+      : await resolveRoleplayChatSummaryPromptSource({
+          includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
+            chatMeta,
+            await decisionSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+          ),
           chatMode,
           chatMetadata: chatMeta,
           messages: mappedMessages,
@@ -1163,6 +1188,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           vectorizerAvailable: summaryVectorizerAvailable,
           embeddingOptions: { embeddingSource: summaryEmbeddingSource },
         });
+    const activeChatSummary = activeChatSummarySource.text;
 
     // Persona resolution (same strategy as generation; read-only)
     let personaId: string | null = null;
@@ -1504,6 +1530,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       messages: T[],
     ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
     const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+    // The Conversation prompt and its {{outlet::…}} placeholders, filled after a lorebook step below (#10934).
+    const conversationPromptTemplate =
+      chatMode === "conversation"
+        ? ((typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
+            ? (chatMeta.customSystemPrompt as string)
+            : null) ??
+          (presetStringField(effectivePreset as Record<string, unknown> | null, "conversationPrompt") ||
+            DEFAULT_CONVERSATION_PROMPT))
+        : "";
+    const conversationOutlets =
+      chatMode === "conversation" ? deferConversationOutlets(conversationPromptTemplate) : null;
+    let previewOutlets: Record<string, string> | undefined;
     // What the live route's lorebook and wardrobe keyword scans read (#10176): the history, a regenerated user
     // message (kept out of the history), and the narrator / guide direction.
     const regeneratedUserMessage = regenerateMessageId
@@ -1777,6 +1815,20 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const lorebookPayload = includeLorebook
         ? await (async () => {
+            if (conversationOutlets) {
+              // This Lore block is placed before the Conversation prompt renders, so read the prompt once first, on
+              // copies of its variables, to learn the Outlets a macro such as {{persona}} pulls in.
+              const variables = { ...promptMacroContext.variables };
+              resolveMacros(
+                conversationPromptTemplate,
+                conversationOutlets.macroContext({
+                  ...promptMacroContext,
+                  variables,
+                  localVariables: { ...(promptMacroContext.localVariables ?? variables) },
+                }),
+                { deferConditionalOperand: isOutletConditionOperand },
+              );
+            }
             const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
               ? (chatMeta.activeLorebookIds as string[])
               : [];
@@ -1814,8 +1866,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               resolveContent: resolvePromptMacrosForLorebook,
               resolveDecisions: lorebookDecisions,
             });
+            if (conversationOutlets) {
+              lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
+              previewOutlets = lorebookResult.outlets;
+            }
             lorebookImageEntries = lorebookResult.imageEntries ?? [];
-            const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+            const loreContent = [
+              lorebookResult.worldInfoBefore,
+              lorebookResult.worldInfoAfter,
+              conversationOutlets?.unplaced(lorebookResult.outlets),
+            ]
               .filter((content): content is string => typeof content === "string" && content.length > 0)
               .join("\n");
             const loreBlock = wrapContent(loreContent, "Lore", wrapFormat);
@@ -2050,8 +2110,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         })(),
         chatMessages: mappedMessages,
         lorebookScanMessages: previewScanMessages(),
+        historyDropStep,
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
+        chatSummaryLayout: activeChatSummarySource.layout,
         ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
         runtimeAgentData,
         enableAgents: false,
@@ -2161,34 +2223,75 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }));
     }
 
-    if (chatMode === "conversation") {
-      const customPrompt =
-        typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
-          ? (chatMeta.customSystemPrompt as string)
-          : null;
-      const selectedConversationPrompt = presetStringField(
-        effectivePreset as Record<string, unknown> | null,
-        "conversationPrompt",
-      );
+    if (conversationOutlets) {
       const characterNamesById = await resolveCharacterNameMap(promptCharacterIds, (id) => chars.getById(id, chatId));
       const charNameList =
         promptCharacterIds
           .map((id) => characterNamesById.get(id))
           .filter((name): name is string => Boolean(name))
           .join(", ") || "Character";
-      const conversationPromptTemplate = customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
-      const renderedConversationPrompt = resolvePromptMacros(
+      const renderedConversationPrompt = resolveMacros(
         conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
+        conversationOutlets.macroContext(promptMacroContext),
+        // A block that tests an Outlet waits for the lorebook step, as in the live route.
+        { deferConditionalOperand: isOutletConditionOperand },
       );
+      // The story this chat belongs to and the other chats its characters are in, as the live route reads them, so
+      // Peek shows the Connected Roleplay block and awareness the reply would get (#10961).
+      // A hosted room's replies get no connected-chat context (the live route's room policy), so Peek shows none.
+      const storyLink = hostsLiveRoom(chatMeta)
+        ? null
+        : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+      const conversationCommandsEnabled = chatMeta.characterCommands !== false;
+      const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+        chatId,
+        connectedChatId: storyLink?.storyChatId ?? null,
+        storyKind: storyLink?.kind,
+        conversationCommandsEnabled,
+        chatMeta,
+        personaName,
+        chats,
+        chars,
+        gameStateStore: createGameStateStorage(app.db),
+        wrapFormat,
+      });
+      const awarenessBlock =
+        chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
+          ? await buildAwarenessBlock(
+              app.db,
+              chatId,
+              promptCharacterIds,
+              new Map(
+                promptCharacterIds.flatMap((id) => {
+                  const name = characterNamesById.get(id);
+                  return name ? [[id, name] as const] : [];
+                }),
+              ),
+              personaName,
+              userMessage,
+              1500,
+              resolveConversationTimeZone(chatMeta),
+              wrapFormat,
+            )
+          : null;
+      const firstTurn = finalMessages.findIndex((message) => message.role === "user" || message.role === "assistant");
+      if (awarenessBlock) {
+        finalMessages.splice(firstTurn >= 0 ? firstTurn : finalMessages.length, 0, {
+          role: "system" as const,
+          content: awarenessBlock,
+        });
+      }
       finalMessages = [
         {
-          role: "system",
-          content: formatConversationInstructionsForWrap(
-            `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-            wrapFormat,
-          ),
+          role: "system" as const,
+          content:
+            formatConversationInstructionsForWrap(
+              `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+              wrapFormat,
+            ) + (systemPromptAppend ? `\n\n${systemPromptAppend}` : ""),
         },
         ...finalMessages,
+        ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
       ];
     }
     if (chatMode === "game") {
@@ -2282,9 +2385,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         resolveContent: resolvePromptMacrosForLorebook,
         resolveDecisions: lorebookDecisions,
       });
+      if (conversationOutlets) {
+        lorebookResult.imageEntries = markConversationOutletImagesUsed(lorebookResult.imageEntries);
+        previewOutlets = lorebookResult.outlets;
+      }
       lorebookImageEntries = lorebookResult.imageEntries ?? [];
       previewLorebookScan = lorebookResult;
-      const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
+      // A Conversation prompt's unplaced Outlet entries join the Lore block, as in the live route.
+      const loreContent = [
+        lorebookResult.worldInfoBefore,
+        lorebookResult.worldInfoAfter,
+        conversationOutlets?.unplaced(lorebookResult.outlets),
+      ]
         .filter((content): content is string => typeof content === "string" && content.length > 0)
         .join("\n");
       if (loreContent) {
@@ -2298,6 +2410,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         noteDepthEntries(lorebookResult.depthEntries);
       }
     }
+    // Without the lorebook step the Outlets stay empty, as they would with no active entry.
+    if (conversationOutlets) {
+      conversationOutlets.settleVariables(promptMacroContext, previewOutlets);
+      decodeDeferredRelocationConditionals(
+        finalMessages,
+        {},
+        conversationOutlets.scannedContext(promptMacroContext, previewOutlets),
+      );
+    }
+    finalMessages = fillConversationOutletMessages(finalMessages, conversationOutlets, previewOutlets);
 
     // Like the live route: whenever the preset assembler didn't run (Conversation and Game skip it), inject here.
     if (!assemblerInjectedAdvancedPrompts) {
@@ -2342,7 +2464,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // The linked chat's influences and notes, as the next reply would get them. Peek uses up none (#10825).
     await injectConnectedConversationPromptBlocks({
       chatMode: chatMode as ChatMode,
-      connectedChatId: chat.connectedChatId,
+      connectedChatId: hostsLiveRoom(chatMeta) ? null : chat.connectedChatId,
+      inRoom: hostsLiveRoom(chatMeta),
       isSceneChat: chatMeta.sceneStatus === "active",
       chatId,
       chats,
@@ -2354,6 +2477,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         : null,
       personaName,
       characterName: characterNameLookup(chars),
+      regenerateMessageId: regenerateMessageId ?? null,
     });
 
     // Optional injection: tracker context (read-only snapshot)
@@ -2767,6 +2891,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             policy: { ...modelAccessPolicy, effectiveMaxContext },
             maxTokens,
             keepLatestUserTurn: returnPrompt,
+            historyDropStep,
           });
     let fit: ReturnType<typeof fitPreview>;
     try {
@@ -2920,6 +3045,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
         const result = await provider.chatComplete(providerMessages as any, {
           preserveContext: Boolean(advancedContext),
+          historyDropStep,
           model: conn.model,
           temperature,
           maxTokens: maxTokensForSend,
@@ -2988,6 +3114,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
       const result = await provider.chatComplete(providerMessages as any, {
         preserveContext: Boolean(advancedContext),
+        historyDropStep,
         model: conn.model,
         temperature,
         maxTokens: maxTokensForSend,

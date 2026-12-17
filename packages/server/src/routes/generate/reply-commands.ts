@@ -164,7 +164,12 @@ export async function parseRoleplayDmReplyCommands(
     const target = resolveRoleplayDmTarget(command.character, o.charInfo, allCharacters);
     if (target) {
       const item: RoleplayCommandActivity = {
-        command: { type: "dm", character: command.character, message: command.message },
+        command: {
+          type: "dm",
+          character: command.character,
+          message: command.message,
+          ...(command.to ? { to: command.to } : {}),
+        },
         raw: command.raw ?? JSON.stringify(command),
       };
       const executable: DirectMessageCommand = {

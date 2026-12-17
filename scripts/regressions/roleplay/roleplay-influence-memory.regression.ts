@@ -415,6 +415,7 @@ const promptOf = () => [
     sourceMessageId: "m1",
     characterId: "raven",
     characterName: "Raven",
+    participantIds: [],
   });
 }
 

@@ -165,6 +165,8 @@ export interface DirectMessageCommand {
   character: string;
   /** Text the character sends in the generated conversation DM */
   message: string;
+  /** `private`: a 1:1 chat with the character even when the Roleplay has a linked Conversation (#10937). */
+  to?: "private";
   /** Original command text, used to strip or visible-fallback individual commands. */
   raw?: string;
   /** Resolved by the generation route once the target is verified as a real character card. */
@@ -464,6 +466,77 @@ export type CharacterCommand =
 // otherwise an escape-heavy value can trigger catastrophic backtracking.
 const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
 
+const INFLUENCE_OPEN_TAG = "<influence>";
+const INFLUENCE_CLOSE_TAG = "</influence>";
+const INFLUENCE_OPEN_BRACKET = "[influence:";
+
+/**
+ * Where `needle` (lowercase ASCII) next starts in `text` at or after `from`, ignoring ASCII case, or -1. The offsets are
+ * the text's own: lowercasing the whole text first would shift them past a character such as "İ".
+ */
+function indexOfAsciiCaseless(text: string, needle: string, from: number): number {
+  outer: for (let index = Math.max(0, from); index + needle.length <= text.length; index++) {
+    for (let offset = 0; offset < needle.length; offset++) {
+      let code = text.charCodeAt(index + offset);
+      if (code >= 65 && code <= 90) code += 32;
+      if (code !== needle.charCodeAt(offset)) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+/**
+ * A reply's text without its influence commands, read as the parser reads them: `<influence>…</influence>` and
+ * `[influence: …]`, where a quoted value may hold a `]`. No backtracking regex, since it runs on model output (#10961):
+ * each search goes on from where the last one ended. A command that never closes stays as written, and the search goes
+ * on past it for the complete ones after it.
+ * ponytail: a bracket command ends at the next command's opener even inside its quotes, which keeps the scan linear; a
+ * quoted value that holds a whole "<influence>" or "[influence:" is left in place (the parser would take it).
+ */
+export function stripInfluenceCommands(text: string): string {
+  let out = "";
+  let at = 0;
+  let tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, 0);
+  let bracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, 0);
+  // The next closing tag at or after the current one; -2 until looked up, -1 once there is none left.
+  let close = -2;
+  while (tag >= 0 || bracket >= 0) {
+    const isTag = tag >= 0 && (bracket < 0 || tag < bracket);
+    const start = isTag ? tag : bracket;
+    let end = -1;
+    let nextBracket = -1;
+    if (isTag) {
+      if (close === -2 || (close >= 0 && close < start)) close = indexOfAsciiCaseless(text, INFLUENCE_CLOSE_TAG, start);
+      if (close >= 0) end = close + INFLUENCE_CLOSE_TAG.length;
+      // No closing tag anywhere after it: no later tag closes either.
+      else tag = -1;
+    } else {
+      nextBracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, start + 1);
+      const limit = Math.min(tag >= 0 ? tag : text.length, nextBracket >= 0 ? nextBracket : text.length);
+      let quoted = false;
+      for (let index = start + INFLUENCE_OPEN_BRACKET.length; index < limit; index++) {
+        const char = text[index];
+        if (quoted && char === "\\") index++;
+        else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === "]") {
+          end = index + 1;
+          break;
+        }
+      }
+      if (end < 0) bracket = nextBracket;
+    }
+    if (end < 0) continue;
+    out += text.slice(at, start);
+    at = end;
+    if (tag >= 0 && tag < end) tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, end);
+    if (bracket >= 0 && bracket < end) {
+      bracket = nextBracket >= end ? nextBracket : indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, end);
+    }
+  }
+  return out + text.slice(at);
+}
+
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CROSS_POST_RE = /\[cross_post:\s*target="([^"]+)"\]/gi;
@@ -630,6 +703,15 @@ const QUOTE_PAIRS: Record<string, string> = {
 };
 
 export function parseQuotedParam(params: string, key: string, allowEmpty = false): string | undefined {
+  const range = quotedParamRange(params, key);
+  if (!range) return undefined;
+  const value = decodeQuotedParamValue(range.rawValue);
+  if (!allowEmpty && value.length === 0) return undefined;
+  return value;
+}
+
+/** Where a quoted `key="…"` sits: from the key to its closing quote, which is followed by the end, a comma or a key. */
+function quotedParamRange(params: string, key: string): { start: number; end: number; rawValue: string } | undefined {
   const match = params.match(new RegExp(`${key}\\s*=\\s*(["\u201c\u201d\u2018\u2019])`));
   if (!match || match.index === undefined) return undefined;
 
@@ -661,10 +743,7 @@ export function parseQuotedParam(params: string, key: string, allowEmpty = false
   }
 
   if (index >= params.length) return undefined;
-
-  const value = decodeQuotedParamValue(rawValue);
-  if (!allowEmpty && value.length === 0) return undefined;
-  return value;
+  return { start: match.index, end: index + 1, rawValue };
 }
 
 function parseCommandTextParam(params: string, keys: string[]): string {
@@ -1769,6 +1848,25 @@ export function directMessageSpans(
   return spans;
 }
 
+/**
+ * The dm command's `to` value. Reads the params pair by pair, so `to="private"` written inside the message text is
+ * part of that text, not the target.
+ */
+function parseDirectMessageTarget(rawParams: string): "private" | undefined {
+  // The message as parseQuotedParam reads it, quotes inside it included, is text: leave it out of the scan.
+  const message = quotedParamRange(rawParams, "message");
+  const params = message ? rawParams.slice(0, message.start) + " " + rawParams.slice(message.end) : rawParams;
+  // The quote marks parseQuotedParam reads ("…", “…”, ”…”, ‘…’, ’…’), plus '…' and bare values.
+  const pairs =
+    /([a-z_]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|[“”]([^”]*)”|[‘’]([^’]*)’|'((?:\\.|[^'\\])*)'|([^\s"'“”‘’>/\]]+))/giu;
+  for (const match of params.matchAll(pairs)) {
+    if (match[1]!.toLowerCase() !== "to") continue;
+    const value = (match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "").trim().toLowerCase();
+    return value === "private" ? "private" : undefined;
+  }
+  return undefined;
+}
+
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
@@ -1785,7 +1883,8 @@ export function parseDirectMessageCommands(content: string): {
     const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
-      commands.push({ type: "dm", character, message: cleanMessage, raw });
+      const to = parseDirectMessageTarget(match.params);
+      commands.push({ type: "dm", character, message: cleanMessage, raw, ...(to ? { to } : {}) });
     } else ignored.push({ start: match.start, end: match.end });
     cleanContent += content.slice(cursor, match.start);
     cursor = match.end;

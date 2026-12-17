@@ -1,6 +1,7 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
+import { normalizePromptTimeZone, resolveConversationTimeZone } from "../../services/conversation/timezone.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -1107,6 +1108,33 @@ function resolveRetryTargetCharacterId(
     : null;
 }
 
+/**
+ * {{idle_duration}} as the retried turn read it (#10885): a normal turn counts from the activity before the user
+ * message that started it. A reply saved with a typed message's triggers counts from before the newest user message
+ * ahead of it, past the earlier group replies of its turn; any other reply counts from before itself, and from before
+ * a user message right ahead of it.
+ * ponytail: replies keep no turn id, so a group turn with no typed message (autonomous, Continue, guided) still
+ * counts from its own earlier replies; save the turn id on each reply to bound those too.
+ */
+function resolveRetryIdleDuration(
+  messages: any[],
+  reply: { id?: unknown; extra?: unknown } | null | undefined,
+): string {
+  const replyIndex = reply ? messages.findIndex((message) => message.id === reply.id) : -1;
+  const beforeReply = replyIndex >= 0 ? messages.slice(0, replyIndex) : messages;
+  const extra = parseExtra(reply?.extra);
+  const typedTurn =
+    Array.isArray(extra.lorebookGenerationTriggers) &&
+    extra.lorebookGenerationTriggers.includes("chat") &&
+    !normalizeGenerationReplay(extra.generationReplay)?.generationGuide;
+  const turnIndex = typedTurn
+    ? beforeReply.map((message) => message.role).lastIndexOf("user")
+    : beforeReply.at(-1)?.role === "user"
+      ? beforeReply.length - 1
+      : -1;
+  return resolvePromptIdleDuration(turnIndex >= 0 ? beforeReply.slice(0, turnIndex) : beforeReply);
+}
+
 export function resolveRetryAgentPhaseToolInputs(args: {
   requestBody: Record<string, unknown>;
   agentContext: AgentContext;
@@ -1293,7 +1321,13 @@ async function buildRetryAgentContext(args: {
     lastInput: [...recentMessages].reverse().find((message: any) => message.role === "user")?.content,
     chatId,
     lastGenerationType: "retry_agents",
-    idleDuration: resolvePromptIdleDuration(recentMessages),
+    // A pre-generation retry reads the history before its reply and has no last assistant, so it names the reply.
+    idleDuration: resolveRetryIdleDuration(recentMessages, lastAssistant ?? args.selectedTargetMessage),
+    // The zone a normal turn uses: a retry has no browser zone, so it reads the one the chat saved.
+    timeZone:
+      chat.mode === "conversation"
+        ? resolveConversationTimeZone(chatMeta)
+        : normalizePromptTimeZone(chatMeta.promptTimeZone),
     macroSources: [
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
@@ -1502,6 +1536,7 @@ async function buildRetryAgentContext(args: {
         historyContext: { messageOrder: agentSummaryMessageOrder },
         vectorizerAvailable: summaryVectorizerAvailable,
         embeddingOptions: { embeddingSource },
+        embeddingStore: { db, chatId },
       })
     : null;
   const agentContext: AgentContext = {
@@ -1511,6 +1546,8 @@ async function buildRetryAgentContext(args: {
     wrapFormat,
     // Only ever set for a directive; every other run reads the story.
     narrationOverride: args.beholderDirective,
+    idleDuration: promptMacroContext.idleDuration,
+    timeZone: promptMacroContext.timeZone,
     recentMessages: agentSlice.map((message: any, index: number) => {
       const resolved = resolvedAgentSlice[index];
       const nextMessage: AgentContext["recentMessages"][number] = {
@@ -1518,6 +1555,7 @@ async function buildRetryAgentContext(args: {
         role: message.role,
         content: roleplayAgentText(resolved?.content ?? message.content, message, agentWhisperNames),
         characterId: message.characterId ?? undefined,
+        ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
       };
       if (message.role === "assistant") {
         const messageSwipeIndex =
@@ -4996,6 +5034,8 @@ export type ActiveAgentRun = {
   targetPending?: boolean;
   /** #10413: a Conversation reply's presence waits, which Reply now and Reply all end early. */
   presenceSkips?: ConversationPresenceSkips;
+  /** #10955: the id the client gave this run; a Stop that sends another id leaves it running. */
+  stopId?: string;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {

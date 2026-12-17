@@ -322,7 +322,7 @@ test("Roleplay VN waits for complete streaming paragraphs and discards old swipe
       async ({ chatId, messageId, characterId }) => {
         const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
         const store = useChatStore.getState();
-        store.setRegenerateMessageId(messageId);
+        store.setRegenerateMessageId(messageId, chatId);
         store.setStreamingCharacterId(characterId);
         store.setStreamBuffer("An unfinished first paragraph", chatId);
         store.setStreaming(true, chatId);
@@ -347,11 +347,11 @@ test("Roleplay VN waits for complete streaming paragraphs and discards old swipe
     await expect(paragraph).toHaveText("First complete.");
     await page.getByRole("button", { name: "Next paragraph" }).click();
     await expect(paragraph).toHaveText("Second complete.");
-    await page.evaluate(async () => {
+    await page.evaluate(async (chatId) => {
       const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
       useChatStore.getState().setStreaming(false);
-      useChatStore.getState().setRegenerateMessageId(null);
-    });
+      useChatStore.getState().setRegenerateMessageId(null, chatId);
+    }, data.chat.id);
     // Nothing was saved, so the old swipe returns where the reader was.
     await expect(paragraph).toContainText("We have a new experiment");
     await page.evaluate(async () => {

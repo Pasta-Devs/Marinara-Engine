@@ -578,6 +578,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   message_swipes: ["extra"],
   memory_chunks: ["embedding"],
   chat_summary_entries: ["entry"],
+  chat_summary_embeddings: ["embedding"],
   lorebooks: ["scope", "tags", "imageCrop"],
   library_folders: ["itemIds"],
   lorebook_entries: [

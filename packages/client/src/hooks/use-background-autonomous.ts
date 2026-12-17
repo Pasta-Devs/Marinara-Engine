@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ApiError } from "../lib/api-client";
 import { shouldSuppressAutonomousMessages, toAutonomousPresenceStatus } from "../lib/user-status";
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
@@ -92,7 +92,7 @@ async function fetchAutonomousCandidates(): Promise<Array<{ id: string }>> {
       const meta = parseMeta(chat);
       if (meta.internalAssistant === "professor-mari") return false;
       if (meta.multiplayerSetup || meta.multiplayer) return false;
-      return !!(meta.autonomousMessages || meta.characterExchanges);
+      return !!meta.autonomousMessages;
     } catch {
       return false;
     }
@@ -234,6 +234,7 @@ export function useBackgroundAutonomousPolling() {
                       autonomousIntentKey,
                       skipPresenceDelay: true,
                       streaming: useUIStore.getState().enableStreaming,
+                      stopId: generationStopId(abortController),
                     },
                     abortController.signal,
                   )) {

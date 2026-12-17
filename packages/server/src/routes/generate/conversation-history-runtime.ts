@@ -21,6 +21,7 @@ import {
 } from "../../services/conversation/auto-summary.service.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
 import {
+  formatConversationSendTimePrefix,
   formatZonedConversationDate,
   formatZonedConversationTime,
   isSameZonedLogicalDay,
@@ -213,7 +214,8 @@ export function roleplayDmContextPromptLine(
   preparedContent?: unknown,
 ): string | null {
   if (message?.role !== "system") return null;
-  const context = parseExtra(message.extra).roleplayDmContext as { sourceChatName?: unknown } | null | undefined;
+  const context = parseExtra(message.extra).roleplayDmContext as
+    { sourceChatName?: unknown; sourceRole?: unknown } | null | undefined;
   if (!context || typeof context !== "object") return null;
   const text = stripConversationPromptTimestamps(
     String(typeof preparedContent === "string" ? preparedContent : (message.content ?? "")),
@@ -221,7 +223,9 @@ export function roleplayDmContextPromptLine(
   if (!text) return null;
   const roleplay = typeof context.sourceChatName === "string" && context.sourceChatName.trim();
   const source = roleplay ? `the roleplay "${roleplay}"` : "the roleplay";
-  return `(Context from ${source}, not a message in this chat. ${personaName} wrote there: ${text})`;
+  // Rows from before sourceRole all came from the narrator's dm, whose source is the player's own message.
+  const author = context.sourceRole === "assistant" ? "The story there:" : `${personaName} wrote there:`;
+  return `(Context from ${source}, not a message in this chat. ${author} ${text})`;
 }
 
 /**
@@ -729,15 +733,11 @@ function flattenConversationHistoryBuckets(args: {
   recallHistoryMessages?: GenerationPromptMessage[];
 }): GenerationPromptMessage[] {
   const weekBlocksEmitted = new Set<string>();
-  const fmtTailPrefix = (ts: Date) => {
-    const date = formatZonedConversationDate(ts, args.promptTimeZone).slice(0, 5);
-    return `[${date} ${formatZonedConversationTime(ts, args.promptTimeZone)}]`;
-  };
   const buildTailTurns = (): GenerationPromptMessage[] =>
     args.tailEntries.map((message) => {
       const turn = {
         role: message.role as "user" | "assistant" | "system",
-        content: `${fmtTailPrefix(message.ts)} ${formatConversationPromptTurn(
+        content: `${formatConversationSendTimePrefix(message.ts, args.promptTimeZone)} ${formatConversationPromptTurn(
           message.content,
           message.role,
           args.personaName,

@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
 test("UI fixtures use the live persistence contract and preserve existing preferences", async ({ page }) => {
   // This is a local persistence contract test, not a cross-device settings sync test.
@@ -57,4 +57,43 @@ test("UI fixtures use the live persistence contract and preserve existing prefer
       }),
     )
     .toBe(40);
+});
+
+test("a seeded page keeps off the shared server's UI settings unless its test syncs them @desktop-only", async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}) => {
+  const path = "/api/app-settings/ui";
+  // What an earlier test could have saved on the shared server, newer than anything seeded.
+  const earlier = JSON.stringify({ messagesPerPage: 80, __updatedAt: Date.now() + 60_000 });
+  const messagesPerPage = (target: Page) =>
+    target.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      const state = useUIStore.getState();
+      return state.settingsSyncReady ? state.messagesPerPage : null;
+    });
+  const synced = await browser.newContext({ baseURL });
+  try {
+    expect((await request.put(path, { data: { value: earlier } })).ok()).toBeTruthy();
+    await seedUIState(page, { hasCompletedOnboarding: true, messagesPerPage: 20 });
+    // Finding nothing saved, the app saves its own settings at once.
+    const write = page.waitForResponse(
+      (response) => response.url().endsWith(path) && response.request().method() === "PUT",
+    );
+    await page.goto("/");
+    await write;
+    await expect.poll(() => messagesPerPage(page)).toBe(20);
+    expect((await (await request.get(path)).json()).value).toBe(earlier);
+
+    await seedUIState(synced, { hasCompletedOnboarding: true, messagesPerPage: 20 });
+    await syncUISettingsWithServer(synced);
+    const other = await synced.newPage();
+    await other.goto("/");
+    await expect.poll(() => messagesPerPage(other)).toBe(80);
+  } finally {
+    await synced.close();
+    await request.put(path, { data: { value: "" } });
+  }
 });

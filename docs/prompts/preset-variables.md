@@ -35,7 +35,7 @@ A variable always keeps at least one option. Marinara keeps the last one if you 
 
 When you assign a preset that has variables to a chat, the **Configure Preset Variables** window opens. It says: "This preset has configurable variables. Select option(s) for each to customize your experience."
 
-Each variable shows its question, its token such as `{{tone}}`, and a badge (**Boolean toggle**, **Multi-select** or **Random pick**) where it applies.
+Each variable shows its question, its token such as `{{tone}}`, and a badge (**Boolean toggle**, **Multi-select** or **Random pick**) where it applies. On a computer the window opens wide enough for two columns of variables when the preset has more than one. Drag an edge or corner to resize it; it keeps that size next time.
 
 1. Pick a value for each variable.
 2. Click **Confirm Choices**.

@@ -6,7 +6,15 @@ import {
   roomHostIdentity,
   resolveRoomGenerationPolicy,
 } from "../services/multiplayer/generation-policy.js";
-import { rejectGenerationOutput, type GenerationOutput } from "./generate/sse.js";
+import {
+  createGenerationEventSink,
+  rejectGenerationOutput,
+  sendSseEvent,
+  startSseKeepalive,
+  startSseReply,
+  type GenerationOutput,
+} from "./generate/sse.js";
+import type { ActiveAgentRun } from "./generate/retry-agents-route.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../services/generation/output-token-limits.js";
@@ -144,7 +152,7 @@ import {
 } from "@marinara-engine/shared";
 import { buildGameDataEditPatch, sameGameDataValue } from "../services/game/game-data-edit.service.js";
 // Routes: Game Mode
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "../db/connection.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import { randomInt } from "node:crypto";
@@ -152,7 +160,7 @@ import { sha256Hex } from "../utils/sha256.js";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { z } from "zod";
-import { partialInput } from "@marinara-engine/shared";
+import { isJsonRecord, partialInput } from "@marinara-engine/shared";
 import { type MarinaraArchetype } from "@marinara-engine/shared";
 import { estimateTextTokens, sliceTextToLength, sliceTextToTokenBudget } from "@marinara-engine/shared";
 import { carryGameInventory, rulesetInventedItemRef } from "@marinara-engine/shared";
@@ -182,8 +190,9 @@ import {
   worldTownForEditor,
   worldInteriorForEditor,
 } from "../services/game/world-editor.service.js";
-import { GenerationTimeoutError } from "../lib/app-error.js";
+import { AppError, appErrorFields, GenerationTimeoutError } from "../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { failureLevel } from "../lib/log-context.js";
 import { narrateCombatBeats, NoCombatNarratorError } from "../services/game/combat-narration.service.js";
 import {
   buildWorldKitWritingPrompt,
@@ -1167,7 +1176,7 @@ async function buildStoryboardCharacterContext(args: {
   return { ...maps, allowedCharacterNames: cappedAllowedCharacterNames, personaName, trackedNpcs };
 }
 
-function collectIllustrationCharacterAssets(opts: {
+export function collectIllustrationCharacterAssets(opts: {
   illustration: SceneIllustrationRequest;
   characterNames: string[];
   trackedNpcs: Array<Record<string, unknown>>;
@@ -1183,16 +1192,29 @@ function collectIllustrationCharacterAssets(opts: {
 }): IllustrationCharacterAssets {
   const npcAvatarByName = new Map<string, string>();
   const npcDescriptionByName = new Map<string, string>();
+  // The player's own look for an NPC (#10908) comes before any other text for their name, as a card's Image
+  // Appearance replaces its appearance. A name that only partly matches theirs reads a card's text first, and one
+  // that is exactly another NPC's name, in the game's NPCs or the tracker's, never takes it.
+  const npcNames = new Set<string>();
+  const npcLookByName = new Map<string, string>();
+  const npcLookByAlias = new Map<string, string>();
   for (const npc of opts.trackedNpcs) {
     const name = typeof npc.name === "string" ? npc.name : null;
     const avatarUrl = typeof npc.avatarUrl === "string" ? npc.avatarUrl : null;
     const description = typeof npc.description === "string" ? npc.description.trim() : "";
     addNameLookupEntry(npcAvatarByName, name, avatarUrl);
     addNameLookupEntry(npcDescriptionByName, name, description);
+    if (name) npcNames.add(normalizeAvatarLookupName(name));
   }
   for (const npc of opts.gameNpcs) {
     addNameLookupEntry(npcAvatarByName, npc.name, npc.avatarUrl);
     addNameLookupEntry(npcDescriptionByName, npc.name, npc.description);
+    if (typeof npc.name !== "string") continue;
+    npcNames.add(normalizeAvatarLookupName(npc.name));
+    const look = normalizeIllustratorAppearance(npc.imageAppearance);
+    if (!look) continue;
+    npcLookByName.set(normalizeAvatarLookupName(npc.name), look);
+    addNameLookupEntry(npcLookByAlias, npc.name, look);
   }
 
   const requestedNames = (opts.illustration.characters?.length ? opts.illustration.characters : opts.characterNames)
@@ -1257,10 +1279,13 @@ function collectIllustrationCharacterAssets(opts: {
     }
 
     let appearanceAttached = false;
-    const appearance = includeCharacterDescriptions
-      ? (findCharAvatarFuzzy(name, opts.charDescriptionByName) ?? findCharAvatarFuzzy(name, npcDescriptionByName))
-      : undefined;
     const normalizedName = normalizeAvatarLookupName(name);
+    const appearance = includeCharacterDescriptions
+      ? (npcLookByName.get(normalizedName) ??
+        findCharAvatarFuzzy(name, opts.charDescriptionByName) ??
+        (npcNames.has(normalizedName) ? undefined : findCharAvatarFuzzy(name, npcLookByAlias)) ??
+        findCharAvatarFuzzy(name, npcDescriptionByName))
+      : undefined;
     if (appearance && !described.has(normalizedName)) {
       described.add(normalizedName);
       characterDescriptions.push(compactIllustratorAppearanceLine(`${name}'s Appearance: ${appearance}`));
@@ -3845,7 +3870,14 @@ export async function runGameChatStream(
   }
 }
 
-function createResponseAbortTracker(reply: FastifyReply | null, timeoutMs: number, label: string) {
+/** `setting` names the Request timeouts row `timeoutMs` comes from, so running out answers the 504 the Game wait
+ *  answers (#10923); without it the timer raises a plain Error. */
+function createResponseAbortTracker(
+  reply: FastifyReply | null,
+  timeoutMs: number,
+  label: string,
+  setting?: GameGenerationTimeoutSetting,
+) {
   const controller = new AbortController();
   let finished = false;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -3856,7 +3888,11 @@ function createResponseAbortTracker(reply: FastifyReply | null, timeoutMs: numbe
     if (controller.signal.aborted) return;
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => {
-      abort(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`));
+      abort(
+        setting
+          ? new GameGenerationTimeoutError(label, timeoutMs, setting)
+          : new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`),
+      );
     }, timeoutMs);
     timeout.unref?.();
   };
@@ -4162,7 +4198,7 @@ type GameLorebookKeeperBook = {
 
 type GameLorebookKeeperRunResult =
   | { status: "success"; lorebookId: string; entryCount: number }
-  | { status: "failed"; lorebookId: string | null; error: string; rawJson?: string }
+  | { status: "failed"; lorebookId: string | null; error: string; rawJson?: string; cause?: unknown }
   | { status: "skipped"; reason: string };
 
 /** A Game chat's own cards: its cast and its stored party, which may hold cards from either library. */
@@ -4722,7 +4758,7 @@ async function runGameLorebookKeeperAfterConclusion(args: {
       },
     });
     logger.warn(err, "[game/lorebook-keeper] Failed to update game lorebook for chat %s", args.chatId);
-    return { status: "failed", lorebookId, error };
+    return { status: "failed", lorebookId, error, cause: err };
   }
 }
 
@@ -4742,18 +4778,22 @@ type JsonRepairPayload = {
   applyBody: Record<string, unknown>;
 };
 
+function jsonRepairErrorBody(error: string, repair: JsonRepairPayload, validationError?: string) {
+  return {
+    error,
+    ...(validationError ? { validationError } : {}),
+    rawResponse: repair.rawJson,
+    jsonRepair: repair,
+  };
+}
+
 function sendJsonRepairError(
   reply: GenerationOutput,
   error: string,
   repair: JsonRepairPayload,
   validationError?: string,
 ): void {
-  rejectGenerationOutput(reply, 422, {
-    error,
-    ...(validationError ? { validationError } : {}),
-    rawResponse: repair.rawJson,
-    jsonRepair: repair,
-  });
+  rejectGenerationOutput(reply, 422, jsonRepairErrorBody(error, repair, validationError));
 }
 
 function buildJsonRepairPayload(args: {
@@ -4792,6 +4832,97 @@ function isJsonRepairRouteResult(value: unknown): value is JsonRepairRouteResult
 
 function sendJsonRepairRouteResult(reply: FastifyReply, result: JsonRepairRouteResult): void {
   sendJsonRepairError(reply, result.error, result.repair, result.validationError);
+}
+
+/** The status and body the error handler (middleware/error-handler.ts) answers `error` with, for a reply that is
+ *  already an event stream, and the line it logs: a 5xx AppError at warn, an unexpected failure at error with its
+ *  details kept off the wire. */
+function gameRouteErrorEvent(
+  error: unknown,
+  route: string,
+  id: string,
+): { status: number; data: Record<string, unknown> } {
+  if (error instanceof AppError) {
+    if (error.statusCode >= 500) {
+      logger[failureLevel(error, "warn")](error, `[${route}] Failed for %s`, id);
+    }
+    return { status: error.statusCode, data: { error: error.message, ...appErrorFields(error) } };
+  }
+  const statusCode = (error as { statusCode?: unknown } | null)?.statusCode;
+  if (error instanceof Error && typeof statusCode === "number" && statusCode > 0) {
+    return { status: statusCode, data: { error: error.message } };
+  }
+  logger.error(error, `[${route}] Failed for %s`, id);
+  return { status: 500, data: { error: "Internal Server Error" } };
+}
+
+/** A refusal a long Game route answers with its own status and body (#10939), such as the world wizard's `issues`
+ *  list: plain JSON, or the event stream's error event. */
+class GameRouteRefusal {
+  constructor(
+    readonly status: number,
+    readonly body: Record<string, unknown>,
+  ) {}
+}
+
+/** The status and body a long Game route's result refuses with, a JSON repair's 422 included; null for a result. */
+function gameRouteRefusal(result: unknown): { status: number; data: Record<string, unknown> } | null {
+  if (isJsonRepairRouteResult(result)) {
+    return { status: 422, data: jsonRepairErrorBody(result.error, result.repair, result.validationError) };
+  }
+  return result instanceof GameRouteRefusal ? { status: result.status, data: result.body } : null;
+}
+
+/**
+ * Answers a long Game route with its result (#10901, #10917, #10939): End session, Start session, Regenerate summary,
+ * Campaign progression, Lorebook Keeper regeneration, map generation, world setup and the world wizard. A client that
+ * accepts an event stream gets the headers at once and a keepalive every 15 s, so a reverse proxy that closes a request
+ * with no answer (a Cloudflare Tunnel does after 100 s) no longer cuts a long model call short; the result, or its
+ * refusal, is the stream's last event. Other clients get plain JSON. Unless the route hands its reply to the abort
+ * tracker (the world wizard, which saves nothing), the work does not watch this reply: it finishes and saves after the
+ * client goes away. `route` names the route in the log lines and `id` the chat or game it works on.
+ */
+async function sendGameRouteResult(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  route: string,
+  id: string,
+  work: Promise<unknown>,
+): Promise<unknown> {
+  let answered = false;
+  const onClose = () => {
+    if (!answered) logger.info(`[${route}] Client disconnected before the answer for %s`, id);
+  };
+  reply.raw.once("close", onClose);
+  try {
+    if (!String(request.headers.accept ?? "").includes("text/event-stream")) {
+      const result = await work;
+      const refusal = gameRouteRefusal(result);
+      if (refusal) {
+        reply.status(refusal.status).send(refusal.data);
+        return;
+      }
+      return result;
+    }
+
+    startSseReply(reply, { "X-Accel-Buffering": "no" });
+    reply.raw.flushHeaders?.();
+    const stopKeepalive = startSseKeepalive(reply);
+    try {
+      const result = await work;
+      const refusal = gameRouteRefusal(result);
+      sendSseEvent(reply, refusal ? { type: "error", ...refusal } : { type: "done", data: result });
+    } catch (error) {
+      sendSseEvent(reply, { type: "error", ...gameRouteErrorEvent(error, route, id) });
+    } finally {
+      stopKeepalive();
+      // Ended after a disconnect too, so Fastify and the Game queue (sequential-tasks.ts) see a finished reply.
+      reply.raw.end();
+    }
+  } finally {
+    answered = true;
+    reply.raw.off("close", onClose);
+  }
 }
 
 function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
@@ -4990,6 +5121,10 @@ export function resolveNpcPortraitAppearance(
   metadataNpc: GameNpc | null,
   presentCharacter: Record<string, unknown> | null,
 ): string {
+  // The player's own look (#10908) is the whole appearance, as a card's Image Appearance replaces its appearance.
+  const playerLook = normalizeIllustratorAppearance(metadataNpc?.imageAppearance);
+  if (playerLook) return playerLook;
+
   const parts: string[] = [];
   const seenValues = new Set<string>();
   const metadataDescriptionIsCanonical =
@@ -6796,6 +6931,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     meta: Record<string, unknown>;
     setupData: Record<string, unknown>;
     rpgContext: SetupRpgContext;
+    /** Runs right before the world is saved; a throw saves nothing. */
+    beforeSave?: () => void;
   }) => {
     const { chatId, meta, setupData, rpgContext } = args;
     const setupConfig = (meta.gameSetupConfig as GameSetupConfig | null) ?? null;
@@ -7051,6 +7188,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
 
     const hydratedUpdates = await buildHydratedGameMeta(chatId, updates);
+    args.beforeSave?.();
     await createChatsStorage(app.db).updateMetadata(chatId, hydratedUpdates);
 
     return {
@@ -7466,14 +7604,59 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         error: "This game's world is already being created, perhaps in another tab. Wait for it to finish.",
         code: "setup_running",
       });
+    // Stop (#10939) is the chat's generation Stop, POST /api/generate/abort: a closed request no longer stops the
+    // model call, so a proxy that closes it cannot either. The setup is the chat's generation until it saves its world.
+    const { activeGenerations } = app as unknown as { activeGenerations?: Map<string, ActiveAgentRun> };
+    // Another generation holds the chat's Stop: a setup started beside it could not be stopped, and Stop would end
+    // the other one.
+    if (activeGenerations?.has(chatId))
+      return rejectGenerationOutput(reply, 409, {
+        error: "This game is already generating something. Wait for it to finish or stop it, then create the world.",
+        code: "chat_busy",
+      });
     setupsRunning.add(chatId);
+    const stop = new AbortController();
+    const run: ActiveAgentRun = {
+      abortController: stop,
+      backendUrl: null,
+      messageId: null,
+      swipeIndex: null,
+      stopId: input.stopId,
+    };
+    activeGenerations?.set(chatId, run);
+    const setupSignal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
+    // Right before the world is saved: a Stop until then stops it, and one after finds nothing to stop, so it is not
+    // reported as stopping a world that is saved anyway.
+    const beforeSave = () => {
+      setupSignal.throwIfAborted();
+      if (activeGenerations?.get(chatId) === run) activeGenerations.delete(chatId);
+    };
     try {
-      return await runSetupGame(input, reply, signal);
+      return await runSetupGame(input, reply, setupSignal, beforeSave);
+    } catch (error) {
+      if (!stop.signal.aborted) throw error;
+      logger.info("[game/setup] Stopped for %s", chatId);
+      return rejectGenerationOutput(reply, 499, { error: "World setup stopped." });
     } finally {
       setupsRunning.delete(chatId);
+      if (activeGenerations?.get(chatId) === run) activeGenerations.delete(chatId);
     }
   };
-  const runSetupGame = async (input: SetupGameRequest, reply: GenerationOutput, signal?: AbortSignal) => {
+  /** World setup's answer as a value for sendGameRouteResult (#10939): what it sends its output, a refusal included. */
+  const setupGameResult = async (input: SetupGameRequest): Promise<unknown> => {
+    const answer: { sent?: { statusCode: number; body?: unknown } } = {};
+    const output = createGenerationEventSink({ onEvent: () => {}, onFinish: (sent) => (answer.sent = sent) });
+    await executeSetupGame(input, output);
+    if (!answer.sent) throw new Error("World setup ended without an answer");
+    const { statusCode, body } = answer.sent;
+    return statusCode < 400 ? body : new GameRouteRefusal(statusCode, isJsonRecord(body) ? body : {});
+  };
+  const runSetupGame = async (
+    input: SetupGameRequest,
+    reply: GenerationOutput,
+    signal?: AbortSignal,
+    beforeSave?: () => void,
+  ) => {
     logger.info("[game/setup] Received request");
     const { chatId, connectionId, preferences, streaming, debugMode, promptPresetId } =
       gameRouteSetupSchema.parse(input);
@@ -7766,11 +7949,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       maxTokens: GAME_SETUP_DEFAULT_OUTPUT_TOKENS,
       maxTokensOverride: conn.maxTokensOverride,
     });
-    const setupAbort = createResponseAbortTracker(
-      "kind" in reply ? null : reply,
-      getChatGenerationTimeoutMs(),
-      "Game setup",
-    );
+    // Only the time limit and Stop (`signal`) stop it: a client that goes away (#10939) still gets its world saved.
+    const setupAbort = createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game setup");
     const setupOverrides: Partial<ChatOptions> = {
       maxTokens: setupMaxTokens,
       stream: streaming,
@@ -7814,6 +7994,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             attempt === 1 ? "Game setup" : "Game setup retry",
           );
         } catch (error) {
+          signal?.throwIfAborted();
           const failure = formatInitialGameGmConnectionError(error);
           logger.warn(error, "[game/setup] GM connection failed");
           rejectGenerationOutput(reply, failure.statusCode, { error: failure.message });
@@ -7928,15 +8109,20 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         meta: latestMeta,
         setupData,
         rpgContext: { partyRpgStats, personaRpgStats, personaName },
+        beforeSave,
       });
     } catch (err) {
+      signal?.throwIfAborted();
       logger.error(err, "[game/setup] Failed to apply setup payload");
       sendGameSetupApplyError(reply, responseText, chatId);
       return;
     }
     rejectGenerationOutput(reply, 200, setupResult);
   };
-  app.post("/setup", (req, reply) => executeSetupGame(req.body as SetupGameRequest, reply));
+  app.post("/setup", (req, reply) => {
+    const input = gameRouteSetupSchema.parse(req.body);
+    return sendGameRouteResult(req, reply, "game/setup", input.chatId, setupGameResult(input));
+  });
 
   // POST /game/setup/apply-json
   app.post("/setup/apply-json", async (req, reply) => {
@@ -8162,9 +8348,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/session/start", async (req, reply) => {
     const { gameId, sourceChatId, connectionId } = gameRouteStartSessionSchema.parse(req.body);
     const existingStart = pendingSessionStarts.get(gameId);
-    if (existingStart) {
-      return existingStart;
-    }
+    if (existingStart) return sendGameRouteResult(req, reply, "game/session/start", gameId, existingStart);
 
     // A world being given to the game's latest session is given before this session starts from it.
     const startSessionRequest = withWorldLock(`game:${gameId}`, async () => {
@@ -8384,7 +8568,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               conn.model,
               {
                 temperature: 0.7,
-                signal: createResponseAbortSignal(reply, getChatGenerationTimeoutMs(), "Game session recap"),
+                // Only the time limit stops it: a client that goes away (#10917) still gets its recap saved.
+                signal: createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game session recap", "chat")
+                  .signal,
               },
               resolveStoredGameGenerationParameters(updatedNewMeta, defaultGenerationParameters),
               conn.provider,
@@ -8495,7 +8681,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     pendingSessionStarts.set(gameId, startSessionRequest);
 
     try {
-      return await startSessionRequest;
+      return await sendGameRouteResult(req, reply, "game/session/start", gameId, startSessionRequest);
     } finally {
       if (pendingSessionStarts.get(gameId) === startSessionRequest) {
         pendingSessionStarts.delete(gameId);
@@ -8507,14 +8693,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/session/conclude", async (req, reply) => {
     const { chatId, connectionId, streaming, nextSessionRequest } = gameRouteConcludeSessionSchema.parse(req.body);
     const existingConclusion = pendingSessionConclusions.get(chatId);
-    if (existingConclusion) {
-      const conclusionResult = await existingConclusion;
-      if (isJsonRepairRouteResult(conclusionResult)) {
-        sendJsonRepairRouteResult(reply, conclusionResult);
-        return;
-      }
-      return conclusionResult;
-    }
+    if (existingConclusion) return sendGameRouteResult(req, reply, "game/session/conclude", chatId, existingConclusion);
 
     const conclusionRequest = (async () => {
       const trimmedNextSessionRequest = nextSessionRequest.trim();
@@ -8569,7 +8748,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const provider = await createGameMainProvider(connections, conn, baseUrl);
 
       const conclusionTimeoutMs = getChatGenerationTimeoutMs();
-      const conclusionAbort = createResponseAbortTracker(reply, conclusionTimeoutMs, "Game session conclusion");
+      // Only the time limit stops it: a client that goes away (#10901) still gets its summary saved. A model that
+      // never answers runs this timer out before the Game wait, so it raises the same timeout (#10923).
+      const conclusionAbort = createResponseAbortTracker(null, conclusionTimeoutMs, "Game session conclusion", "chat");
       const conclusionOptions = gameGenOptions(
         conn.model,
         {
@@ -8763,12 +8944,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     pendingSessionConclusions.set(chatId, conclusionRequest);
     try {
-      const conclusionResult = await conclusionRequest;
-      if (isJsonRepairRouteResult(conclusionResult)) {
-        sendJsonRepairRouteResult(reply, conclusionResult);
-        return;
-      }
-      return conclusionResult;
+      return await sendGameRouteResult(req, reply, "game/session/conclude", chatId, conclusionRequest);
     } finally {
       if (pendingSessionConclusions.get(chatId) === conclusionRequest) {
         pendingSessionConclusions.delete(chatId);
@@ -8949,13 +9125,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/session/regenerate-lorebook
-  app.post("/session/regenerate-lorebook", async (req, reply) => {
-    const {
-      chatId,
-      connectionId,
-      sessionNumber: requestedSessionNumber,
-      streaming,
-    } = gameRouteRegenerateSessionLorebookSchema.parse(req.body);
+  const regenerateSessionLorebook = async ({
+    chatId,
+    connectionId,
+    sessionNumber: requestedSessionNumber,
+    streaming,
+  }: z.infer<typeof gameRouteRegenerateSessionLorebookSchema>): Promise<unknown> => {
     const chats = createChatsStorage(app.db);
     const chat = await chats.getById(chatId);
     if (!chat) throw new Error("Chat not found");
@@ -8971,10 +9146,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const summary = summaries[sessionNumber - 1];
     if (!summary) throw new Error("Session summary not found");
 
+    // Only the time limit stops it: a client that goes away (#10917) still gets its entries saved.
     const lorebookKeeperAbort = createResponseAbortTracker(
-      reply,
+      null,
       getChatGenerationTimeoutMs(),
       "Game lorebook keeper regeneration",
+      "chat",
     );
     const result = await runGameLorebookKeeperAfterConclusion({
       app,
@@ -8990,19 +9167,20 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     if (result.status === "failed") {
       if (result.rawJson) {
-        sendJsonRepairError(
-          reply,
-          result.error || "Game Lorebook Keeper returned invalid JSON.",
-          buildJsonRepairPayload({
+        return {
+          type: "json_repair",
+          error: result.error || "Game Lorebook Keeper returned invalid JSON.",
+          repair: buildJsonRepairPayload({
             kind: "lorebook_keeper",
             title: `Repair Session ${sessionNumber} Lorebook JSON`,
             rawJson: result.rawJson,
             applyEndpoint: "/game/session/lorebook-keeper/apply-json",
             applyBody: { chatId, connectionId, sessionNumber },
           }),
-        );
-        return;
+        } satisfies JsonRepairRouteResult;
       }
+      // A failure the client can explain, such as the 504 generation_timeout (#10939), is answered as itself.
+      if (result.cause instanceof AppError) throw result.cause;
       throw new Error(result.error || "Game Lorebook Keeper failed");
     }
     if (result.status === "skipped") {
@@ -9014,6 +9192,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       lorebookId: result.lorebookId,
       entryCount: result.entryCount,
     };
+  };
+  app.post("/session/regenerate-lorebook", async (req, reply) => {
+    const input = gameRouteRegenerateSessionLorebookSchema.parse(req.body);
+    const route = "game/session/regenerate-lorebook";
+    return sendGameRouteResult(req, reply, route, input.chatId, regenerateSessionLorebook(input));
   });
 
   // POST /game/session/lorebook-keeper/apply-json
@@ -9086,10 +9269,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/session/regenerate-conclusion
-  app.post("/session/regenerate-conclusion", async (req, reply) => {
-    const { chatId, connectionId, sessionNumber, streaming } = gameRouteRegenerateSessionConclusionSchema.parse(
-      req.body,
-    );
+  const regenerateSessionConclusion = async ({
+    chatId,
+    connectionId,
+    sessionNumber,
+    streaming,
+  }: z.infer<typeof gameRouteRegenerateSessionConclusionSchema>): Promise<unknown> => {
     logger.info("[game/session/regenerate-conclusion] Regenerating session %s for chat %s", sessionNumber, chatId);
     const chats = createChatsStorage(app.db);
     const connections = createConnectionsStorage(app.db);
@@ -9135,10 +9320,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     });
     const provider = await createGameMainProvider(connections, conn, baseUrl);
     const conclusionTimeoutMs = getChatGenerationTimeoutMs();
+    // Only the time limit stops it: a client that goes away (#10917) still gets its summary saved.
     const conclusionAbort = createResponseAbortTracker(
-      reply,
+      null,
       conclusionTimeoutMs,
       "Game session conclusion regeneration",
+      "chat",
     );
     const conclusionOptions = gameGenOptions(
       conn.model,
@@ -9214,18 +9401,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
     } catch (err) {
       logger.warn(err, "[session/regenerate-conclusion] Session conclusion parsing failed");
-      sendJsonRepairError(
-        reply,
-        "The regenerated conclusion was not valid JSON.",
-        buildJsonRepairPayload({
+      return {
+        type: "json_repair",
+        error: "The regenerated conclusion was not valid JSON.",
+        repair: buildJsonRepairPayload({
           kind: "session_conclusion",
           title: `Repair Session ${sessionNumber} Summary JSON`,
           rawJson: conclusionExtraction.content,
           applyEndpoint: "/game/session/regenerate-conclusion/apply-json",
           applyBody: { chatId, sessionNumber },
         }),
-      );
-      return;
+      } satisfies JsonRepairRouteResult;
     }
 
     await chats.patchMetadata(chatId, (freshMeta) => {
@@ -9259,6 +9445,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
 
     return { summary: appliedConclusion.summary };
+  };
+  app.post("/session/regenerate-conclusion", async (req, reply) => {
+    const input = gameRouteRegenerateSessionConclusionSchema.parse(req.body);
+    const route = "game/session/regenerate-conclusion";
+    return sendGameRouteResult(req, reply, route, input.chatId, regenerateSessionConclusion(input));
   });
 
   // POST /game/session/regenerate-conclusion/apply-json
@@ -9342,8 +9533,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/session/update-campaign-progression
-  app.post("/session/update-campaign-progression", async (req, reply) => {
-    const { chatId, connectionId, sessionNumber, streaming } = gameRouteUpdateCampaignProgressionSchema.parse(req.body);
+  const updateCampaignProgression = async ({
+    chatId,
+    connectionId,
+    sessionNumber,
+    streaming,
+  }: z.infer<typeof gameRouteUpdateCampaignProgressionSchema>): Promise<unknown> => {
     logger.info(
       "[game/session/update-campaign-progression] Updating campaign progression from session %s for chat %s",
       sessionNumber,
@@ -9405,10 +9600,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       defaultGenerationParameters,
     );
     const provider = await createGameMainProvider(connections, conn, baseUrl);
+    // Only the time limit stops it: a client that goes away (#10917) still gets its plot arcs saved.
     const progressionAbort = createResponseAbortTracker(
-      reply,
+      null,
       getChatGenerationTimeoutMs(),
       "Game campaign progression update",
+      "chat",
     );
     const progressionOptions = gameGenOptions(
       conn.model,
@@ -9510,30 +9707,23 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           extraction.content.slice(-200),
         );
       }
-      sendJsonRepairError(
-        reply,
-        "The campaign progression update was not valid JSON.",
-        buildJsonRepairPayload({
+      return {
+        type: "json_repair",
+        error: "The campaign progression update was not valid JSON.",
+        repair: buildJsonRepairPayload({
           kind: "campaign_progression",
           title: `Repair Session ${sessionNumber} Plot JSON`,
           rawJson: extraction.content,
           applyEndpoint: "/game/session/update-campaign-progression/apply-json",
           applyBody: { chatId, sessionNumber },
         }),
-      );
-      return;
+      } satisfies JsonRepairRouteResult;
     }
 
-    await chats.updateMetadata(currentChat.id, {
-      ...currentMeta,
-      gameStoryArc: updatedProgression.storyArc,
-      gamePlotTwists: updatedProgression.plotTwists,
-      gamePartyArcs: updatedProgression.partyArcs,
-    });
-
-    if (targetSession.id !== currentChat.id) {
-      await chats.updateMetadata(targetSession.id, {
-        ...targetMeta,
+    // Only the plot fields, into the metadata as it is now: the model call can take minutes, and what was saved
+    // meanwhile, such as player notes, stays (#10917).
+    for (const sessionId of new Set([currentChat.id, targetSession.id])) {
+      await chats.patchMetadata(sessionId, {
         gameStoryArc: updatedProgression.storyArc,
         gamePlotTwists: updatedProgression.plotTwists,
         gamePartyArcs: updatedProgression.partyArcs,
@@ -9548,6 +9738,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       gameId,
       campaignProgression: updatedProgression,
     };
+  };
+  app.post("/session/update-campaign-progression", async (req, reply) => {
+    const input = gameRouteUpdateCampaignProgressionSchema.parse(req.body);
+    const route = "game/session/update-campaign-progression";
+    return sendGameRouteResult(req, reply, route, input.chatId, updateCampaignProgression(input));
   });
 
   // POST /game/session/update-campaign-progression/apply-json
@@ -10744,7 +10939,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   /**
    * One worldgen model call (kits, briefs and canon): the prompt, the reply read as JSON and
    * checked, and, when it does not hold together, the reasons sent back once. A failed connection is
-   * answered the way world setup answers it. The prompt and reply are logged in debug mode.
+   * answered the way world setup answers it. The prompt and reply are logged in debug mode. A closed
+   * request still stops the call: the wizard's drafts are saved nowhere.
    */
   const askWorldModel = async <T>(args: {
     reply: FastifyReply;
@@ -10837,8 +11033,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // The model writes a setting kit from the player's own setting. Nothing is stored:
   // the kit goes back to the wizard, where the player can change any word before the game starts.
   // A kit that does not hold together is sent back once with the reasons, then refused with them.
-  app.post("/world-kit", async (req, reply) => {
-    const input = gameRouteWorldKitWriteSchema.parse(req.body);
+  const writeWorldKit = async (input: z.infer<typeof gameRouteWorldKitWriteSchema>, reply: FastifyReply) => {
     const written = await askWorldModel({
       reply,
       connectionId: input.connectionId,
@@ -10855,18 +11050,21 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       repair: worldKitRepairPrompt,
     });
     if (written.ok) return { kit: written.value };
-    return reply.status(written.status).send({
+    return new GameRouteRefusal(written.status, {
       error: written.error ?? "The model could not write a setting kit that holds together.",
       issues: written.issues,
     });
+  };
+  app.post("/world-kit", async (req, reply) => {
+    const input = gameRouteWorldKitWriteSchema.parse(req.body);
+    return sendGameRouteResult(req, reply, "game/world-kit", "the world wizard", writeWorldKit(input, reply));
   });
 
   // POST /game/world-brief
   // The model writes a world's brief: what exists, in the kit's words, around the
   // places read from the player's lore, which it keeps exactly. Nothing is stored here either: the
   // wizard previews the compiled world and the brief is stored with the game.
-  app.post("/world-brief", async (req, reply) => {
-    const input = gameRouteWorldBriefWriteSchema.parse(req.body);
+  const writeWorldBrief = async (input: z.infer<typeof gameRouteWorldBriefWriteSchema>, reply: FastifyReply) => {
     const canon = input.canon ?? [];
     const canonEvents = input.canonEvents ?? [];
     const written = await askWorldModel({
@@ -10886,17 +11084,20 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       repair: worldBriefRepairPrompt,
     });
     if (written.ok) return written.value;
-    return reply.status(written.status).send({
+    return new GameRouteRefusal(written.status, {
       error: written.error ?? "The model could not write a world brief that holds together.",
       issues: written.issues,
     });
+  };
+  app.post("/world-brief", async (req, reply) => {
+    const input = gameRouteWorldBriefWriteSchema.parse(req.body);
+    return sendGameRouteResult(req, reply, "game/world-brief", "the world wizard", writeWorldBrief(input, reply));
   });
 
   // POST /game/world-canon
   // The places the player's lore states, read in batches and each linked to the entries
   // that state it. The lorebooks are only read, never changed.
-  app.post("/world-canon", async (req, reply) => {
-    const input = gameRouteWorldCanonReadSchema.parse(req.body);
+  const readWorldCanon = async (input: z.infer<typeof gameRouteWorldCanonReadSchema>, reply: FastifyReply) => {
     const wanted = input.entryIds ? new Set(input.entryIds) : null;
     const lorebooks = createLorebooksStorage(app.db);
     // Only what play would read: an off lorebook, folder or entry states nothing, and agent lore reads as the active
@@ -10920,7 +11121,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       .filter((entry) => eligible.has(entry.id) && (!wanted || wanted.has(entry.id)) && (entry.content ?? "").trim())
       .map((entry) => ({ id: entry.id, name: entry.name ?? "", content: entry.content ?? "" }));
     if (entries.length === 0) {
-      return reply.status(400).send({ error: "These lorebooks have no entries to read.", issues: [] });
+      return new GameRouteRefusal(400, { error: "These lorebooks have no entries to read.", issues: [] });
     }
     const batches = loreBatches(entries).slice(0, WORLD_CANON_MAX_BATCHES);
     const read: unknown[] = [];
@@ -10941,7 +11142,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         repair: worldBriefRepairPrompt,
       });
       if (!answer.ok) {
-        return reply.status(answer.status).send({
+        return new GameRouteRefusal(answer.status, {
           error: answer.error ?? "The model could not read the lore's places.",
           issues: answer.issues,
         });
@@ -10954,11 +11155,19 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       entriesRead: batches.flat().length,
       entriesLeft: entries.length - batches.flat().length,
     };
+  };
+  app.post("/world-canon", async (req, reply) => {
+    const input = gameRouteWorldCanonReadSchema.parse(req.body);
+    return sendGameRouteResult(req, reply, "game/world-canon", "the world wizard", readWorldCanon(input, reply));
   });
 
   // POST /game/map/generate
-  app.post("/map/generate", async (req, reply) => {
-    const { chatId, locationType, context, connectionId } = gameRouteMapGenerateSchema.parse(req.body);
+  const generateMap = async ({
+    chatId,
+    locationType,
+    context,
+    connectionId,
+  }: z.infer<typeof gameRouteMapGenerateSchema>): Promise<unknown> => {
     const mapContext = normalizeMapGenerationContext(context);
     const chats = createChatsStorage(app.db);
     const connections = createConnectionsStorage(app.db);
@@ -10977,7 +11186,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       { role: "user", content: "Generate the map." },
     ];
 
-    const mapAbortSignal = createResponseAbortSignal(reply, getChatGenerationTimeoutMs(), "Game map generation");
+    // Only the time limit stops it: a client that goes away (#10917) still gets its map saved.
+    const mapAbortSignal = createResponseAbortTracker(
+      null,
+      getChatGenerationTimeoutMs(),
+      "Game map generation",
+      "chat",
+    ).signal;
     const result = await runGameChatComplete(
       provider,
       messages,
@@ -11037,6 +11252,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       maps: getGameMapsFromMeta(hydratedMeta),
       activeGameMapId: (hydratedMeta.activeGameMapId as string | null) ?? getGameMapId(hydratedMeta.gameMap as GameMap),
     };
+  };
+  app.post("/map/generate", async (req, reply) => {
+    const input = gameRouteMapGenerateSchema.parse(req.body);
+    return sendGameRouteResult(req, reply, "game/map/generate", input.chatId, generateMap(input));
   });
 
   // POST /game/map/move

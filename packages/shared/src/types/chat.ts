@@ -8,6 +8,7 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
 import type { SpotifySourceType } from "./spotify.js";
@@ -272,6 +273,32 @@ export interface ChatSummaryPromptSettings {
   templates: ChatSummaryPromptTemplate[];
   activeTemplateId: string | null;
   combinePrompt: string;
+  /** How many preceding enabled summaries to send to the summary model (0–20, default 3). */
+  previousSummaryCount?: number;
+  /**
+   * Give each summary in the reply prompt a `Messages #X–#Y · timeframe — title` header and say which messages
+   * the prompt sends word for word. Off by default, so prompts don't change on their own.
+   */
+  includeSummaryHeaders?: boolean;
+  /** What the summary model is given besides the prompt and the chat log (#10946). */
+  contextSources?: ChatSummaryContextSources;
+}
+
+/**
+ * The context a Roleplay Chat Summary request carries, chosen like an agent's Context Sources (#10946).
+ * Every request also lists all of the chat's characters, whatever is chosen here.
+ */
+export interface ChatSummaryContextSources {
+  /** Cards of every character in the chat, disabled ones included. */
+  characters: AgentCardContextMode;
+  persona: AgentCardContextMode;
+  trackerData: boolean;
+  /** The picked Tracker Data sections; null sends all of them. */
+  trackerDataSections: AgentTrackerDataSection[] | null;
+  /** Lorebook entries a keyword scan of the summarized messages activates. */
+  lorebookEntries: boolean;
+  /** The chat's current author notes, as the Lorebook Keeper gets them. */
+  authorNotes: boolean;
 }
 
 /** Rolling summary entry category. Extensible beyond rolling summaries later. */
@@ -289,6 +316,8 @@ export interface ChatSummaryEntry {
   kind: ChatSummaryEntryKind;
   origin: ChatSummaryEntryOrigin;
   title: string;
+  /** When in the story the summarized messages take place ("Day 1, evening"). Omitted when unknown. */
+  timeframe?: string;
   content: string;
   enabled: boolean;
   sourceMode: ChatSummaryEntrySource;
@@ -339,6 +368,21 @@ export function normalizeSummaryTailMessages(value: unknown): number {
   if (!Number.isFinite(parsed) || parsed < MIN) return MIN;
   return parsed;
 }
+
+/**
+ * Bounds for `ChatMetadata.summaryReadBehind`: how many of the newest assistant replies an automatic
+ * Roleplay summary waits behind, like Lorebook Keeper's Read Behind. The default 1 keeps the newest reply
+ * out until the next one arrives, so a swipe never replaces a reply a fresh summary already covers.
+ */
+export const SUMMARY_READ_BEHIND = { MIN: 0, MAX: 20, DEFAULT: 1 } as const;
+
+export function normalizeSummaryReadBehind(value: unknown): number {
+  const { MIN, MAX, DEFAULT } = SUMMARY_READ_BEHIND;
+  if (value === undefined || value === null || value === "") return DEFAULT;
+  const parsed = Math.floor(Number(value));
+  if (!Number.isFinite(parsed)) return DEFAULT;
+  return Math.max(MIN, Math.min(MAX, parsed));
+}
 export const CHAT_SUMMARY_OUTPUT_TOKENS = { MIN: 1, MAX: 32768, DEFAULT: 4096 } as const;
 
 export type GameStoryboardViewerDisplayMode = "floating" | "background";
@@ -384,8 +428,10 @@ export interface ChatMetadata {
   summaryEntries?: ChatSummaryEntry[];
   /** Recent message count used by manual rolling summary generation and automatic summaries. */
   summaryContextSize?: number;
-  /** User-message cadence for the automated roleplay summary updater. */
+  /** Message cadence (user and assistant messages) for the automated roleplay summary updater. */
   summaryRunInterval?: number;
+  /** Newest assistant replies the automatic Roleplay summary waits behind (0–20). Missing means 1. */
+  summaryReadBehind?: number;
   /** Whether the Chat Summary popover should automatically generate rolling Roleplay summaries. */
   automaticSummaryEnabled?: boolean;
   /** Keep recent automatic summaries in context while retrieving relevant older Conversation weeks or Roleplay entries. */
@@ -393,7 +439,7 @@ export interface ChatMetadata {
   semanticSummaryRecentCount?: number;
   semanticSummaryOlderCount?: number;
   semanticSummaryMinSimilarity?: number;
-  /** Last assistant message ID processed by the automatic Roleplay summary updater. */
+  /** Last message the automatic Roleplay summary updater processed (counted from even when it wrote nothing). */
   lastAutomaticSummaryMessageId?: string | null;
   /** Chat-scoped manual summary prompt templates. Missing or empty uses the built-in default. */
   summaryPromptTemplates?: ChatSummaryPromptTemplate[];
@@ -403,6 +449,12 @@ export interface ChatMetadata {
   summaryConnectionId?: string | null;
   /** Maximum output tokens requested from the model for manual and automatic Roleplay chat summaries. */
   summaryMaxTokens?: number;
+  /** Per-chat override for how many preceding enabled summaries are sent to the summary model (0–20). Null/omitted inherits the global default. */
+  summaryPreviousCount?: number | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.includeSummaryHeaders`. Null/omitted inherits the global default. */
+  summaryIncludeHeaders?: boolean | null;
+  /** Per-chat override for `ChatSummaryPromptSettings.contextSources`. Null/omitted inherits the global default. */
+  summaryContextSources?: ChatSummaryContextSources | null;
   /**
    * When true, the automatic roleplay rolling summary hides the
    * messages it summarized (hiddenFromAI=true) except the most-recent

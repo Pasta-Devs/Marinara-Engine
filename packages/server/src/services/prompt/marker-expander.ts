@@ -1,5 +1,6 @@
 // Marker Expander — Resolves special marker
 // sections into actual content at assembly time.
+import { renderChatSummaryLayout, type ChatSummaryPromptLayout } from "./chat-summary-layout.js";
 import type { DB } from "../../db/connection.js";
 import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
 import { logger } from "../../lib/logger.js";
@@ -9,6 +10,7 @@ import {
   isExternallyImportedAgent,
   publicAgentOutput,
   resolveMacros,
+  steppedCutIndex,
 } from "@marinara-engine/shared";
 import type {
   CharacterMacroProfile,
@@ -70,11 +72,15 @@ export interface MarkerContext {
   personaPoolsLive?: boolean;
   liveCharacterPoolKeys?: ReadonlySet<string>;
   chatMessages: ChatMLMessage[];
+  /** Chat setting "Drop in steps of": Chat History's Max messages lets old messages go this many at once. */
+  historyDropStep?: number;
   /** Optional scan-only messages for lorebook matching. */
   lorebookScanMessages?: ChatMLMessage[];
   chatSummary: string | null;
   /** Characters a merged group reply may voice; the Chat Summary marks who knows what (#7252). */
   chatSummaryReaders?: readonly CharacterMacroProfile[];
+  /** The summary as headed entries or older/recent buckets; null keeps the one compiled `chatSummary` text. */
+  chatSummaryLayout?: ChatSummaryPromptLayout | null;
   advancedMemory?: AdvancedMemoryPromptParts;
   wrapFormat: WrapFormat;
   /** When false, agent_data markers expand to empty strings */
@@ -662,8 +668,10 @@ export async function expandChatHistory(
   }
 
   // Limit messages if configured. The limit counts the whole history, before Recent History takes its share.
+  // With "Drop in steps of", old messages leave a whole step at a time so the start stays put between steps.
   if (opts.maxMessages && opts.maxMessages > 0) {
-    messages = messages.slice(-opts.maxMessages);
+    const drop = steppedCutIndex(messages, opts.maxMessages, ctx.historyDropStep ?? 1);
+    if (drop > 0) messages = messages.slice(drop);
   }
 
   // Count from the newest message, so the older part only ever grows at its end and stays a cacheable prefix.
@@ -736,6 +744,17 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
 // Chat Summary
 
 function expandChatSummary(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): ExpandedMarker {
+  if (ctx.chatSummaryLayout) {
+    return {
+      content: renderChatSummaryLayout(
+        ctx.chatSummaryLayout,
+        ctx.macroCtx,
+        macroOptions,
+        ctx.chatSummaryReaders,
+        ctx.wrapFormat,
+      ),
+    };
+  }
   const summary = resolveChatSummaryMacros(ctx.chatSummary ?? "", ctx.macroCtx, macroOptions, ctx.chatSummaryReaders);
   return { content: sanitizePromptLeaf(summary, ctx.wrapFormat) };
 }

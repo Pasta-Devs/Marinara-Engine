@@ -29,7 +29,7 @@ const DM_THREAD_WINDOW = 10;
 export function findRoleplayDmThread(
   messages: Array<{ role?: unknown; characterId?: unknown; extra?: unknown }>,
   roleplayChatId: string,
-): { characterId: string | null } | null {
+): { characterId: string | null; fromUser?: true } | null {
   const recent = messages.slice(-DM_THREAD_WINDOW);
   for (let index = recent.length - 1; index >= 0; index--) {
     const message = recent[index]!;
@@ -37,6 +37,9 @@ export function findRoleplayDmThread(
     const origin = parseJsonRecord(extra.roleplayDmOrigin);
     if (message.role === "assistant" && origin.sourceChatId === roleplayChatId)
       return { characterId: typeof message.characterId === "string" ? message.characterId : null };
+    // The player's own text from the Roleplay (/dm, #10937).
+    if (message.role === "user" && origin.sourceChatId === roleplayChatId && origin.fromPersona === true)
+      return { characterId: typeof origin.characterId === "string" ? origin.characterId : null, fromUser: true };
     const context = parseJsonRecord(extra.roleplayDmContext);
     if (message.role === "system" && context.sourceChatId === roleplayChatId) {
       // Only when the DM it introduced follows it directly; a row whose DM never arrived is no thread, even when
@@ -50,10 +53,12 @@ export function findRoleplayDmThread(
 }
 
 export type RoleplayDmThreadPrompt = {
-  /** Who sent the DM the thread answers; null when the thread doesn't say. */
+  /** Who sent the DM the thread answers, or who the player texted; null when the thread doesn't say. */
   characterName: string | null;
+  /** The player sent the first text, from the Roleplay (/dm). */
+  fromUser?: boolean;
   roleplayName: string;
-  /** The thread can pass things on with <influence>: the Roleplay is the Conversation's linked chat. */
+  /** The thread can pass things on with <influence>: the Roleplay is its linked chat, or the one a private chat came from. */
   linked: boolean;
 };
 
@@ -82,7 +87,9 @@ export async function describeRoleplayDmThread(args: {
   return {
     characterName: thread.characterId ? await args.characterName(thread.characterId) : null,
     roleplayName: roleplay.name?.trim() || "the roleplay",
-    linked: roleplay === linked,
+    // A private DM chat passes things on to the Roleplay that opened it too (#10961).
+    linked: roleplay === linked || !linkedId,
+    ...(thread.fromUser ? { fromUser: true } : {}),
   };
 }
 
@@ -101,7 +108,9 @@ export function roleplayDmThreadPromptLine(
       ? "pass that on with <influence> so it continues there"
       : "leave meeting in person to that roleplay";
   return [
-    `This exchange answers a text ${thread.characterName ?? "a character"} sent in the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`,
+    thread.fromUser
+      ? `This exchange started with a text the user sent ${thread.characterName ?? "a character"} from the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`
+      : `This exchange answers a text ${thread.characterName ?? "a character"} sent in the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`,
     `If it leads to meeting ${who}, ${handoff}${options.sceneEnabled ? " instead of starting a [scene]" : ""}. Other plans in this chat are not affected.`,
   ].join(" ");
 }

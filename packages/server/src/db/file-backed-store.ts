@@ -248,6 +248,11 @@ export type FileNativeStoreController = {
    */
   inTransaction: () => boolean;
   /**
+   * Run `fn` outside any transaction's async context, for starting a timer or background job from inside a write:
+   * otherwise it inherits the context, and its own transactions would look nested and skip the queue.
+   */
+  outsideTransaction: <T>(fn: () => T) => T;
+  /**
    * Snapshot of every in-memory row of one table across all resident units
    * (#5613) — for cross-chat scans that must see rows the condition language
    * cannot address (null/malformed owner keys in the UNASSIGNED unit). The
@@ -2231,6 +2236,10 @@ class FileTableStore {
 
   inTransaction(): boolean {
     return this.txContext.getStore() !== undefined;
+  }
+
+  outsideTransaction<T>(fn: () => T): T {
+    return this.txContext.exit(fn);
   }
 
   getFullyResidentLazyTables(): ReadonlySet<string> {
@@ -4449,6 +4458,7 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     peekShardFiles: (table, options) => store.peekShardFiles(table, options),
     getFullyResidentLazyTables: () => store.getFullyResidentLazyTables(),
     inTransaction: () => store.inTransaction(),
+    outsideTransaction: (fn) => store.outsideTransaction(fn),
     getResidentLazyRows: (table) => store.getResidentLazyRows(table),
     getStorageStats: () => store.getStorageStats(),
     ...(testHooks
