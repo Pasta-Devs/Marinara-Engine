@@ -471,8 +471,11 @@ export async function syncPersonaDmReplyCard(
   // the text stays answered.
   const requested = rows[replyAt]!;
   const requestedExtra = parseExtra(requested.extra);
-  // A reply stays with the text it answered: once that text is deleted, an older one never takes the reply over.
-  const answeredTextId = (parseExtra(requestedExtra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId;
+  // A reply stays with the text it answered: once that text is deleted, an older one never takes the reply over. The
+  // card link says which text; a hidden reply has no card, so it keeps the text's id on its own.
+  const answeredTextId =
+    (parseExtra(requestedExtra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId ??
+    requestedExtra.roleplayPersonaDmTextId;
   if (typeof answeredTextId === "string" && answeredTextId !== text.id) return null;
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
@@ -483,10 +486,18 @@ export async function syncPersonaDmReplyCard(
   const nextTurnAt = rows.findIndex((row, index) => index > replyAt && row.role === "user");
   const answeredLater = rows
     .slice(replyAt + 1, nextTurnAt < 0 ? undefined : nextTurnAt)
-    .some((row) => row.role === "assistant" && parseExtra(row.extra).commandOnly !== true);
+    .some(
+      (row) =>
+        row.role === "assistant" &&
+        parseExtra(row.extra).commandOnly !== true &&
+        !!stripConversationPromptTimestamps(String(row.content ?? "")).trim(),
+    );
   const blankReply =
     requestedExtra.commandOnly === true || !stripConversationPromptTimestamps(String(requested.content ?? "")).trim();
   if (requested.role === "assistant" && typeof text.id === "string" && (hiddenReply || blankReply)) {
+    if (ownsAnswer && !blankReply && requestedExtra.roleplayPersonaDmTextId !== text.id) {
+      await chats.updateMessageExtra(args.replyMessageId, { roleplayPersonaDmTextId: text.id });
+    }
     return removeReplyCardOf(chats, {
       roleplayChatId,
       chatId: args.chatId,

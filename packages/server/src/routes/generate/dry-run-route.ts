@@ -2253,7 +2253,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         wrapFormat,
       });
       const awarenessBlock =
-        chatMeta.crossChatAwareness !== false && !regenerateMessageId
+        chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
           ? await buildAwarenessBlock(
               app.db,
               chatId,

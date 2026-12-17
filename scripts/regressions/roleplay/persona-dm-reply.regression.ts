@@ -412,6 +412,15 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
   assert.equal(ravenCards().length, 0);
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+  assert.equal(replyRow.extra!.roleplayPersonaDmTextId, "text", "a hidden reply keeps the text it answered");
+  // With no card link, that saved id still keeps it from answering another (older) text.
+  const hiddenExtra = replyRow.extra;
+  replyRow.extra = { ...hiddenExtra, roleplayDmReplyCard: undefined, roleplayPersonaDmTextId: "gone" };
+  messages.rp![1]!.extra!.roleplayPersonaDmAnswered = false;
+  assert.equal(await syncShown(), null);
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false, "not answered by another text's reply");
+  messages.rp![1]!.extra!.roleplayPersonaDmAnswered = true;
+  replyRow.extra = hiddenExtra;
 
   // A blank swipe makes the text pending again even when no card is left to remove.
   Object.assign(replyRow, { content: "", extra: { ...kept.extra, commandOnly: true } });
@@ -487,6 +496,17 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the reply after it answered the text");
   messages["raven-dm"]!.splice(1, 1);
   messages["raven-dm"]!.push(laterRow);
+
+  // A blank row after a blank answer is no answer either: the text is pending again.
+  const keptReply = { content: replyRow.content, extra: replyRow.extra };
+  const keptLater = laterRow.content;
+  replyRow.content = "";
+  laterRow.content = "";
+  await syncShown();
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false, "two blank rows answer nothing");
+  Object.assign(replyRow, keptReply);
+  laterRow.content = keptLater;
+  await syncShown();
 }
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.
