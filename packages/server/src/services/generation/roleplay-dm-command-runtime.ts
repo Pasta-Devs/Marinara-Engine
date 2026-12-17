@@ -278,21 +278,7 @@ export async function sendPersonaRoleplayDm(args: {
   ) {
     throw new PersonaDmError("That character is not in this Roleplay or its linked chat");
   }
-  const linkedChat = args.private ? null : linkedRow;
-  let targetChat: ChatRow;
-  let created = false;
-  if (linkedChat && inLinkedCast) {
-    targetChat = linkedChat;
-  } else {
-    // Only reached with a character: everyone needs the linked chat, checked above.
-    ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
-      roleplayChat,
-      targetCharId: characterId!,
-      targetName: args.characterName,
-      linkedChatId: linkedId,
-    }));
-  }
-
+  // Read before a chat is created for this send: a failed read then leaves nothing to clean up.
   const roleplayMessages = await args.chats.listMessages(roleplayChat.id);
   const storySoFar = [...roleplayMessages].reverse().find(
     (message) =>
@@ -307,6 +293,21 @@ export async function sendPersonaRoleplayDm(args: {
           .trim()
           .slice(0, 4000)
       : "";
+
+  const linkedChat = args.private ? null : linkedRow;
+  let targetChat: ChatRow;
+  let created = false;
+  if (linkedChat && inLinkedCast) {
+    targetChat = linkedChat;
+  } else {
+    // Only reached with a character: everyone needs the linked chat, checked above.
+    ({ chat: targetChat, created } = await findOrCreateRoleplayDmChat(args.chats, {
+      roleplayChat,
+      targetCharId: characterId!,
+      targetName: args.characterName,
+      linkedChatId: linkedId,
+    }));
+  }
 
   // Private: the text didn't go to the linked chat, asked for or as the fallback.
   const isPrivate = targetChat.id !== linkedId;
