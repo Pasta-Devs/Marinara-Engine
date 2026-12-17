@@ -51,7 +51,6 @@ import {
   openAiHeaders,
   optionalBearerHeaders,
 } from "../services/audio/tts-catalog-headers.js";
-export { ttsCatalogHeaders } from "../services/audio/tts-catalog-headers.js";
 import { openAiVoiceUrl } from "../utils/openai-voice-url.js";
 export { openAiVoiceUrl };
 import { logger, logDebugOverride } from "../lib/logger.js";

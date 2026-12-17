@@ -32,23 +32,6 @@ export function deriveSubSeed(seed: number, cursor: number): number {
   return (z ^ (z >>> 15)) >>> 0;
 }
 
-/** Fisher-Yates using the supplied [0,1) generator. Returns a NEW array; does not mutate input. */
-export function shuffleWith<T>(items: readonly T[], rng: () => number): T[] {
-  const out = items.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = out[i]!;
-    out[i] = out[j]!;
-    out[j] = tmp;
-  }
-  return out;
-}
-
-/** Deterministically shuffle `items` from (seed, cursor). Pure. */
-export function deterministicShuffle<T>(items: readonly T[], seed: number, cursor: number): T[] {
-  return shuffleWith(items, mulberry32(deriveSubSeed(seed, cursor)));
-}
-
 /** The per-draw rng stream: keyed on the action cursor. */
 export function deterministicRng(seed: number, actionCounter: number): () => number {
   return mulberry32(deriveSubSeed(seed, actionCounter));

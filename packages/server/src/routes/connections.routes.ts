@@ -85,7 +85,6 @@ export {
   buildGoogleModelsPageUrl,
   fetchComfyUiLoaderModelNames,
   parseComfyLoaderModelNames,
-  type ComfyUiLoaderModelsResult,
 } from "../services/connections/model-discovery.js";
 export { normalizeModelsResponse, readOpenRouterModelCapabilities } from "../services/connections/model-catalog.js";
 export {

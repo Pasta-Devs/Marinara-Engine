@@ -119,10 +119,6 @@ export function createLocalSidecarConnectionOption(modelDisplayName?: string | n
   };
 }
 
-export function isLocalSidecarConnectionOption(connection: ConnectionProviderLike): boolean {
-  return connection.id === LOCAL_SIDECAR_CONNECTION_ID || connection.isLocalSidecar === true;
-}
-
 export function appendLocalSidecarConnectionOption<T extends ConnectionProviderLike>(
   connections: readonly T[] | null | undefined,
   includeLocalSidecar: boolean,

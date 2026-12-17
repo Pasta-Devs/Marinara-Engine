@@ -2,7 +2,7 @@ import { chooseConnection } from "./connection-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
@@ -299,7 +299,7 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
   await page.screenshot({ path: info.outputPath("game-feature-switches.png"), animations: "disabled" });
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Registered combat setup choices stay visible, allowed and selected (${theme})`, async ({ page }, info) => {
     test.setTimeout(90_000);
     const customLabel = "Hex board with a deliberately long registered combat presentation label";

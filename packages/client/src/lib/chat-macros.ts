@@ -1,7 +1,6 @@
 import {
   findChatPlayerCard,
   normalizeTextForMatch,
-  resolveChatPersonaCandidate,
   resolveMacros,
   usesLorebookIncludes,
   type MacroContext,
@@ -134,17 +133,6 @@ export function selectChatCharacters(
   }
 
   return chatCharacterIds.map((id) => byId.get(id)).filter((value): value is MacroCharacterData => !!value);
-}
-
-export function selectActivePersona(
-  chat: { personaId?: string | null; mode?: string | null } | null | undefined,
-  personas: Persona[] | undefined,
-): MacroPersonaData | undefined {
-  if (!personas?.length) return undefined;
-
-  const selectedPersona = resolveChatPersonaCandidate(personas, chat?.personaId);
-
-  return selectedPersona ? toMacroPersonaData(selectedPersona) : undefined;
 }
 
 export function findCharacterByName(

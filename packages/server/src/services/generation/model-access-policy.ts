@@ -58,10 +58,6 @@ export function resolveStoredModelContextLimit(
   return normalizeMaxContext(params.maxContext);
 }
 
-export function modelAccessOptions<T extends ChatOptions>(options: T, policy: ModelAccessPolicy): T {
-  return policy.suppressModelParameters ? { ...options, suppressModelParameters: true } : options;
-}
-
 export function fitMessagesToModelAccessContext(args: {
   messages: ChatMessage[];
   policy: ModelAccessPolicy;
