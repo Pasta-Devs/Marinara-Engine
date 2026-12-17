@@ -575,6 +575,8 @@ export interface DirectedRulesetView {
   adjustments: string[];
 }
 export interface DirectedCombatView {
+  /** The collecting room turn this battle started in. Unchanged when the board is reopened. */
+  roomTurn?: { roomId: string; roundId: string };
   /** Classic and Tactical room controls for this viewer, rebuilt from live seats, never persisted. */
   roomControls?: {
     players: Record<string, DirectedRulesetPlayer>;

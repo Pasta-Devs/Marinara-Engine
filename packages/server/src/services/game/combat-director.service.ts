@@ -845,6 +845,7 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
   return {
     id,
     instanceId,
+    ...(s.roomTurn && { roomTurn: s.roomTurn }),
     revision,
     style,
     round,

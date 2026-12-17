@@ -30,6 +30,7 @@ import {
   combatDirectorCommandBodySchema,
   combatDirectorClassicActionSchema,
   combatDirectorKeySchema,
+  multiplayerIdSchema,
   combatDirectorNumSchema,
   combatDirectorTacticalActionSchema,
   RULESET_COMBAT_EVENT_LIMIT,
@@ -321,7 +322,11 @@ export interface RoomFightCommandInput {
 /** What reads and commands a shared room's fight for one of its players. */
 export interface RoomFightBridge {
   /** The room's fight on the board now, as this player is shown it; null when none is. */
-  view(chatId: string, viewer: RulesetFightCommander): Promise<{ anchor: string; view: DirectedCombatView } | null>;
+  view(
+    chatId: string,
+    viewer: RulesetFightCommander,
+    savedAnchor?: string,
+  ): Promise<{ anchor: string; view: DirectedCombatView } | null>;
   /** Sends one player's command, checked as the host's own are and against whose it is. */
   command(
     chatId: string,
@@ -367,6 +372,7 @@ export async function combatDirectorRoutes(
     // Saved blobs can arrive through imports as well as this route. Bound structural data before resuming.
     z.object({
       id: combatDirectorKeySchema,
+      roomTurn: z.object({ roomId: multiplayerIdSchema, roundId: multiplayerIdSchema }).strict().optional(),
       revision: z.number().int().min(0),
       style: z.enum(["classic", "tactical", "ruleset"]),
       weather: combatWeatherSchema.optional(),
@@ -1026,6 +1032,9 @@ export async function combatDirectorRoutes(
         }
         const meta = JSON.parse(chat.metadata || "{}"),
           setup = meta.gameSetupConfig ?? {};
+        const room = meta.multiplayer;
+        if (room?.role === "host" && room.status !== "ended" && room.round && room.round.phase !== "collecting")
+          return reply.code(409).send({ error: "Wait for the room's next turn before starting a fight." });
         if (setup.combatDirector !== true && !roomPlayersByName(meta))
           return reply.code(400).send({ error: "Directed combat is not enabled for this game." });
         // An Experience's companions who never fight (1.360) travel with the party but are not put in its fights.
@@ -1549,6 +1558,9 @@ export async function combatDirectorRoutes(
           state.stage = rulesetDirectorStage(state);
           session = { definition, packageId: resolved.packageId };
         }
+        // A delayed Continue story must still identify this turn after a room poll or a reload.
+        if (room?.role === "host" && room.status !== "ended" && room.round)
+          state.roomTurn = { roomId: room.roomId, roundId: room.round.id };
         // A Classic Marinara fight the Engine's side finished before the player's first turn still pays out.
         if (state.marinara && state.outcome && !state.marinara.growth) {
           const fought = state.marinara;
@@ -1969,8 +1981,8 @@ export async function combatDirectorRoutes(
     const answer = await runCommand(parsed.data, RULESET_ROOM_HOST, "native");
     return answer.code === 200 ? answer.body : reply.code(400).send(answer.body);
   });
-  const roomView: RoomFightBridge["view"] = async (chatId, viewer) => {
-    const anchor = roomFights.get(chatId);
+  const roomView: RoomFightBridge["view"] = async (chatId, viewer, savedAnchor) => {
+    const anchor = savedAnchor ?? roomFights.get(chatId);
     const found = anchor ? await load(chatId, anchor) : null;
     if (!anchor || !found) return null;
     await seatRoomPlayers(chatId, found.state);

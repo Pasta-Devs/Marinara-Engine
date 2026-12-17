@@ -47,7 +47,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
   const round = snapshot?.round;
   const game = snapshot?.game;
   const isGame = snapshot?.mode === "game";
-  const fighting = isGame && snapshot.fight && !snapshot.fight.over;
+  const fighting = isGame && !!snapshot.fight;
   const adventure = game?.adventure;
   const choices = isGame ? game?.choices : snapshot?.suggestions;
   const connected = state.phase === "connected" && snapshot?.status !== "ended";

@@ -5510,7 +5510,7 @@
   "game.partyLeave.remove": "Take them out",
   "game.partyLeave.title": "{{name}} leaves the party?",
   "game.request.connectionClosed": "The connection closed before the answer arrived. The server still finishes and saves it, so check again in a minute before you try again.",
-  "game.room.fightResultFailed": "The fight's result could not reach the room. Try again from the room view.",
+  "game.room.fightResultFailed": "The room could not save the fight result.",
   "game.ruleset.battle.sheetNotice": "Health and resources come from the {{ruleset}} sheet. Health is carried as a share of the maximum, and damage uses Marinara's combat math.",
   "game.ruleset.battle.writeBackRefused": "Part of what this battle cost could not be written to the sheet of: {{names}}. Check those sheets.",
   "game.ruleset.catalog.added": "Added",

@@ -4,6 +4,7 @@ import { ApiError } from "../../lib/api-client";
 import type {
   CombatDecisionOption,
   CombatSummary,
+  DirectedCombatView,
   MarinaraDamageType,
   RulesetDefinition,
   TacticalBattlefieldBrief,
@@ -29,10 +30,16 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 
-export type DirectedFightOrigin = { anchor: string; instanceId?: string };
+export type DirectedFightOrigin = {
+  anchor: string;
+  instanceId?: string;
+  roomTurn?: DirectedCombatView["roomTurn"];
+  failedStart?: boolean;
+};
 type Props = Omit<ComponentProps<typeof GameCombatUI>, "onCombatEnd"> & {
   onCombatEnd: (outcome: CombatSummary["outcome"], summary: CombatSummary, fight?: DirectedFightOrigin) => void;
   anchor: string;
+  roomTurn?: DirectedCombatView["roomTurn"];
   style: "classic" | "tactical" | "ruleset";
   environment?: string;
   /** The battlefield the scene is laid out like, for the board's colours; the server is
@@ -51,6 +58,8 @@ type Props = Omit<ComponentProps<typeof GameCombatUI>, "onCombatEnd"> & {
 };
 export function DirectedCombatUI(props: Props) {
   const { t, i18n } = useTranslation();
+  // The board is keyed by chat and anchor. A poll cannot move a failed start to a later turn.
+  const startingTurn = useRef(props.roomTurn);
   // The AI's reasons for its Classic Marinara picks are shown only with Debug on.
   const debugMode = useUIStore((state) => state.debugMode);
   const {
@@ -155,7 +164,15 @@ export function DirectedCombatUI(props: Props) {
           <button
             onClick={() =>
               leaving
-                ? props.onCombatEnd("flee", { outcome: "flee", rounds: 0, party: [], enemies: [] })
+                ? props.onCombatEnd(
+                    "flee",
+                    { outcome: "flee", rounds: 0, party: [], enemies: [] },
+                    {
+                      anchor: props.anchor,
+                      roomTurn: startingTurn.current,
+                      failedStart: true,
+                    },
+                  )
                 : setLeaving(true)
             }
             className="ml-3 min-h-11 px-3"
@@ -181,6 +198,7 @@ export function DirectedCombatUI(props: Props) {
       props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary, {
         anchor: props.anchor,
         instanceId: s.instanceId,
+        roomTurn: s.roomTurn ?? startingTurn.current,
       });
     } else send({ type: "flee" });
   };

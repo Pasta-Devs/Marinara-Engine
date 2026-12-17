@@ -1,9 +1,5 @@
 import { gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
-import {
-  currentRoomGeneration,
-  roomHostIdentity,
-  type RoomGenerationPolicy,
-} from "../multiplayer/generation-policy.js";
+import { currentRoomGeneration, type RoomGenerationPolicy } from "../multiplayer/generation-policy.js";
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // Service: Skill Check Resolution (chat-scoped)
 //
@@ -408,11 +404,12 @@ async function findPlayerCharacterCardMatch(
   chatId: string,
 ): Promise<{ card: Record<string, unknown> | undefined; byPosition: boolean }> {
   if (cards.length === 0) return { card: undefined, byPosition: false };
-  const host = roomHostIdentity();
+  const host = currentRoomGeneration()?.participants.find((participant) => participant.isHost);
   if (host) {
     const matches = cards.filter(
       (card) =>
-        normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === normalizeCharacterLookupName(host.name),
+        normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) ===
+        normalizeCharacterLookupName(host.character ?? host.persona.name),
     );
     return { card: matches.length === 1 ? matches[0] : undefined, byPosition: false };
   }
@@ -578,8 +575,10 @@ export async function loadSkillCheckModifierContext(
   const room = currentRoomGeneration();
   if (room) {
     roomCharacters = new Map();
+    const host = room.participants.find((participant) => participant.isHost);
+    const hostName = normalizeCharacterLookupName(host?.character ?? host?.persona.name ?? "");
     const names = [
-      ...room.participants.map((participant) => participant.persona.name),
+      ...room.participants.map((participant) => participant.character ?? participant.persona.name),
       ...cards.map((card) => trimmedStringOrEmpty(card.name)),
     ];
     for (const name of new Set(names)) {
@@ -588,7 +587,7 @@ export async function loadSkillCheckModifierContext(
       const matches = cards.filter((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === key);
       if (matches.length > 1) continue;
       const stats = matches[0]?.rpgStats as { attributes?: Array<{ name: string; value: number }> } | undefined;
-      const isHost = key === normalizeCharacterLookupName(roomHostIdentity()?.name ?? "");
+      const isHost = key === hostName;
       const mrpg = mrpgStatsOf(meta, matches[0], mrpgPreview);
       roomCharacters.set(key, {
         skills: isHost ? skills : null,
@@ -2183,7 +2182,8 @@ export function resolveSkillCheckWithContext(
   if (context.ruleset) return resolveRulesetSkillCheck(context.ruleset, request, rollD20, onSpend, issued);
   const namedRoomCheck = !!context.roomCharacters && !!request.who;
   if (namedRoomCheck) {
-    const named = context.roomCharacters!.get(normalizeCharacterLookupName(request.who!));
+    const key = uniqueCardKeyFor(context.roomCharacters!.keys(), request.who!);
+    const named = key === null ? undefined : context.roomCharacters!.get(key);
     if (!named) throw new Error("The shared Game check has no unambiguous participant card.");
     // The named card's own MRPG stats, never the host's.
     context = { ...context, mrpgStats: undefined, ...named };
@@ -2969,7 +2969,13 @@ export async function resolveSkillCheckTagsInContent(
         const { who: _party, ...extras } = askExtras(entry.tag) ?? {};
         return serializeRulesetGroupCheck(request, group, extras);
       }
-      if (!groupRollers && context.ruleset && rulesetCheckRollerRefused(context.ruleset, request.who)) {
+      // Refuse only the ambiguous check before it takes a die. The other players still roll.
+      const refusedRoller = context.ruleset
+        ? !groupRollers && rulesetCheckRollerRefused(context.ruleset, request.who)
+        : context.roomCharacters &&
+          request.who &&
+          uniqueCardKeyFor(context.roomCharacters.keys(), request.who) === null;
+      if (refusedRoller) {
         unknownRoller.push(request.who?.trim() ?? "");
         return serializeSparseSkillCheckTag(
           {

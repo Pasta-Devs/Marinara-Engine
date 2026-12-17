@@ -45,6 +45,8 @@ export type MultiplayerHostAction =
   | { type: "proposal-approve" | "proposal-decline"; proposalId: string }
   | { type: "add-character"; characterId: string; role: "character" | "gm" }
   | { type: "remove-character"; characterId: string }
+  /** Leave a failed setup before the director could save a battle. */
+  | { type: "fight-retreat"; origin: { roomId: string; roundId: string; anchor: string } }
   /** How the room's fight ended, told to the Game Master now: the round closes on it. */
   | {
       type: "fight-result";

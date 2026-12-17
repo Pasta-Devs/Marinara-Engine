@@ -11,6 +11,7 @@ import {
   gameInventoryBagKey,
   parseMultiplayerJson,
   MULTIPLAYER_LIMITS,
+  type DirectedCombatView,
   type MultiplayerAction,
   type MultiplayerSnapshot,
   type MultiplayerErrorCode,
@@ -111,6 +112,16 @@ type Host = {
 };
 type GameStartAction = Extract<MultiplayerHostAction, { type: "startGame" }>;
 type RuntimeClaim = RoomClaim & { signal?: AbortSignal };
+
+// Even a finished board owns its collecting round until the host sends the recap.
+// A finished solo or older battle without a turn must never block the next round.
+function fightOwnsRound(view: DirectedCombatView, room: MultiplayerStoredRoom) {
+  return view.roomTurn
+    ? view.roomTurn.roomId === room.roomId &&
+        view.roomTurn.roundId === room.round?.id &&
+        room.round.phase === "collecting"
+    : !view.outcome && !view.ruleset?.summary;
+}
 
 function gameRoster(room: MultiplayerStoredRoom) {
   const gm = room.characters.find((character) => character.role === "gm");
@@ -653,9 +664,8 @@ export class MultiplayerService {
         logger.warn({ err: error }, "[multiplayer] The room's fight could not be read for a player");
         return null;
       });
-      const projected = shown ? projectMultiplayerFight(shown.anchor, shown.view, audience === "legacy") : null;
-      // A fight that is over stays shown only while the game still says combat.
-      fight = projected && (!projected.over || game.state === "combat") ? projected : null;
+      if (shown && fightOwnsRound(shown.view, room))
+        fight = projectMultiplayerFight(shown.anchor, shown.view, audience === "legacy");
       this.live(host);
     }
     if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience);
@@ -879,8 +889,7 @@ export class MultiplayerService {
   // The fight result closes this round. A player with an older room view cannot end it early.
   private async playingFight(host: Host) {
     const current = await this.fights?.view(host.chatId, { host: true });
-    const view = current?.view;
-    return !!view && !view.outcome && !view.ruleset?.summary;
+    return !!current && fightOwnsRound(current.view, (await host.store.read()).room);
   }
   private async commitParticipantAction(
     host: Host,
@@ -1086,13 +1095,25 @@ export class MultiplayerService {
             await saveRoomCharacters(chats, chat, room);
           });
         host.proposals = host.proposals.filter((p) => p.id !== action.proposalId);
-      } else if (action.type === "fight-result") {
+      } else if (action.type === "fight-result" || action.type === "fight-retreat") {
         // The defeat notice can outlive a fight, a round or even this host. Don't let a
         // new battle replace the one we checked before its recap closes the round.
         const claim = await withCombatDirectorLock(host.chatId, async () => {
-          const fight = await this.fights?.view(host.chatId, { host: true });
+          if (!this.fights) throw new MultiplayerError("unavailable");
+          if (action.type === "fight-retreat") {
+            // A lost response is not a failed start. Never leave a saved or active battle this way.
+            if (
+              (await this.playingFight(host)) ||
+              (await this.fights.view(host.chatId, { host: true }, action.origin.anchor))
+            )
+              throw new MultiplayerError("stale-action");
+            return host.store.fightResult(null, action.origin);
+          }
+          const fight = await this.fights.view(host.chatId, { host: true });
           if (
             !fight ||
+            fight.view.roomTurn?.roomId !== action.origin.roomId ||
+            fight.view.roomTurn.roundId !== action.origin.roundId ||
             fight.anchor !== action.origin.anchor ||
             fight.view.instanceId !== action.origin.instanceId ||
             !(fight.view.outcome || fight.view.ruleset?.summary)

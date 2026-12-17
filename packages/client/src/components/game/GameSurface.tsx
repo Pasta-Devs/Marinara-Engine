@@ -7566,19 +7566,25 @@ function GameSurfaceComponent({
   // (even a pasted combat tag) always goes through the host's own participant action.
   const roomId = sheetBase?.roomId;
   const sendCombatResult = useCallback(
-    (result: string, fight?: DirectedFightOrigin) =>
-      dispatchCombatResult(result, {
+    function submitRecap(result: string, fight?: DirectedFightOrigin) {
+      return dispatchCombatResult(result, {
         hostedRoom,
         concluded: chatMeta.gameSessionStatus === "concluded",
         sendMessage,
         post: api.post,
         origin:
-          roomId && roomRoundId && fight?.instanceId
-            ? { roomId, roundId: roomRoundId, anchor: fight.anchor, instanceId: fight.instanceId }
+          fight?.roomTurn && fight.instanceId
+            ? { ...fight.roomTurn, anchor: fight.anchor, instanceId: fight.instanceId }
             : undefined,
-        onFailure: () => toast.error(localizeUi("game.room.fightResultFailed")),
-      }),
-    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage, roomId, roomRoundId],
+        // Retry only the prepared recap, never the loot, sheet changes or journal entry.
+        onFailure: () =>
+          toast.error(localizeUi("game.room.fightResultFailed"), {
+            duration: Number.POSITIVE_INFINITY,
+            action: { label: localizeUi("game.toolbar.retryTurn"), onClick: () => void submitRecap(result, fight) },
+          }),
+      });
+    },
+    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage],
   );
 
   // Background seam: the experience pushes a background and we render it behind the narration, so it
@@ -10306,7 +10312,7 @@ function GameSurfaceComponent({
               handleCombatEndRef.current(
                 session.summary.outcome,
                 fought ? { ...session.summary, ruleset: fought } : session.summary,
-                { anchor: messageId, instanceId: session.instanceId },
+                { anchor: messageId, instanceId: session.instanceId, roomTurn: session.roomTurn },
               );
               return;
             }
@@ -12425,7 +12431,22 @@ function GameSurfaceComponent({
 
   // Combat end handler — clear combat state and notify GM
   const handleCombatEnd = useCallback(
-    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => {
+    async (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => {
+      const retreat = hostedRoom && fight?.failedStart;
+      if (retreat) {
+        // Keep Retry available if the director actually saved this battle or the room moved on.
+        try {
+          if (!fight.roomTurn) throw new Error("Missing room turn");
+          await api.post("/multiplayer/host/actions", {
+            type: "fight-retreat",
+            origin: { ...fight.roomTurn, anchor: fight.anchor },
+          });
+        } catch {
+          toast.error(localizeUi("game.room.fightResultFailed"));
+          return;
+        }
+        if (activeChatIdRef.current !== activeChatId) return;
+      }
       // The message that started the fight names it, so a win reported twice drops its loot once.
       const fightKey = fight?.anchor ?? combatStartMessageId;
       if (activeChatId && fightKey) endedDirectedFightRef.current = `${activeChatId}:${fightKey}`;
@@ -12446,11 +12467,11 @@ function GameSurfaceComponent({
       appliedCombatStatusMessageIdsRef.current.clear();
       appliedCombatElementMessageIdsRef.current.clear();
 
-      // Flip the server-side + local game state back to exploration immediately.
-      // (The [state: exploration] tag in the user message below is a hint for the GM's
-      // next turn, but doesn't itself flip the authoritative state.)
+      // Only the room's accepted recap clears the saved board, so a failed send or a
+      // reload while waiting for Play on still has the original battle to recover.
       useGameModeStore.getState().setGameState("exploration");
-      if (activeChatId) {
+      if (retreat) return; // The room already closed the turn. No battle was fought or rewards earned.
+      if (activeChatId && !hostedRoom) {
         transitionGameState.mutate({ chatId: activeChatId, newState: "exploration" });
         // Clear the persisted combat snapshot so a future page refresh doesn't try to
         // re-enter the fight that just ended.
@@ -12613,8 +12634,7 @@ function GameSurfaceComponent({
         // Wrap the recap in a clearly-labelled block so the GM treats it as canonical combat
         // context (the core prompt rule teaches how to narrate it). The block is stripped from
         // the user-visible bubble by stripGmTags / stripGmTagsKeepReadables, leaving only the
-        // cosmetic italic prefix. State is flipped above via transitionGameState so no
-        // [state:] tag is needed here.
+        // cosmetic italic prefix. Solo play and the room each handle the state transition.
         const result = `${prefix}\n\n[combat_result]\n${recap}\n[/combat_result]`;
         // The whole party fallen: both ways on offer, a checkpoint or the story, and
         // the story told only once the player has picked it (the Game Master
@@ -12680,6 +12700,7 @@ function GameSurfaceComponent({
     },
     [
       sendCombatResult,
+      hostedRoom,
       activeChatId,
       combatStartMessageId,
       sendInventory,
@@ -14822,6 +14843,7 @@ function GameSurfaceComponent({
                                 key={`${activeChatId}:${combatStartMessageId}`}
                                 chatId={activeChatId}
                                 anchor={combatStartMessageId}
+                                roomTurn={roomId && roomRoundId ? { roomId, roundId: roomRoundId } : undefined}
                                 style={directedCombatStyle}
                                 rulesetDefinition={rulesetFightDefinition ?? undefined}
                                 positioned={rulesetFightPositioned}
@@ -15089,7 +15111,7 @@ function GameSurfaceComponent({
                           <button
                             type="button"
                             onClick={() => void sendQteResult()}
-                            className="rounded-xl border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-6 py-3 text-sm font-bold hover:bg-[var(--primary)]/25"
+                            className="rounded-xl border border-[var(--marinara-app-accent-static)]/50 bg-[var(--marinara-app-accent-static)]/15 px-6 py-3 text-sm font-bold hover:bg-[var(--marinara-app-accent-static)]/25"
                           >
                             {t("game.toolbar.retryTurn")}
                           </button>

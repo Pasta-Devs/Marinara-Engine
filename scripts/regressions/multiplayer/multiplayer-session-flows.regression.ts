@@ -49,6 +49,7 @@ let runner: GenerationRunner | undefined;
 let gameRuntime: RoomGameRuntime | undefined;
 let failAfterCreate = false;
 let failRecap = false;
+let messageAtWake: Promise<string | undefined> | undefined;
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (value) => {
@@ -58,7 +59,12 @@ await app.register(generateRoutes, {
 await app.register(gameRoutes, {
   prefix: "/api/game",
   roomSessions: {
-    gameChanged: (id) => services[0]!.gameChanged(id),
+    gameChanged: (id) => {
+      messageAtWake = createChatsStorage(hostDb)
+        .listMessages(id)
+        .then((rows) => rows.at(-1)?.content);
+      services[0]!.gameChanged(id);
+    },
     continueGameSession: (source, create) =>
       services[0]!.continueGameSession(source, async (db, lobby) => {
         if (failRecap) {
@@ -582,6 +588,7 @@ try {
       nextProviderReply = async () => JSON.stringify({ summary: "Luna and Rowan found a letter." });
       const concluded = await conclude();
       assert.equal(concluded.statusCode, 200, concluded.body);
+      assert.ok((await messageAtWake)?.includes("Luna and Rowan found a letter."), "publish after saving the summary");
       const paused = await until(
         () => guest.guestState(),
         (value) => value?.state.snapshot?.status === "paused",
@@ -783,6 +790,7 @@ try {
       assert.equal(retry.roundId, currentRepair.roundId);
       const repaired = await apply(retry);
       assert.equal(repaired.statusCode, 200, repaired.body);
+      assert.ok((await messageAtWake)?.includes("The party sailed north."), "publish after saving a repaired summary");
       await until(
         () => guest.guestState(),
         (value) => value?.state.snapshot?.status === "paused",

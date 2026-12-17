@@ -83,7 +83,7 @@ export function MultiplayerHostControls({
                       action.isPending ||
                       host.snapshot.round?.phase !== "collecting" ||
                       player.ready ||
-                      (!!host.snapshot.fight && !host.snapshot.fight.over)
+                      !!host.snapshot.fight
                     }
                     onClick={() => void run({ type: "pass", participantId: player.id })}
                   >
@@ -435,12 +435,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");
   const round = host.snapshot.round;
-  if (
-    host.snapshot.mode !== "game" ||
-    round?.phase !== "collecting" ||
-    (host.snapshot.fight && !host.snapshot.fight.over)
-  )
-    return null;
+  if (host.snapshot.mode !== "game" || round?.phase !== "collecting" || host.snapshot.fight) return null;
   const away = host.snapshot.players.filter(
     (player) =>
       !player.isHost &&

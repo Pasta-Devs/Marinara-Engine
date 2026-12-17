@@ -850,10 +850,7 @@ try {
     assert.equal(findNamedEntry(units, "Lyra", byName)?.id, "persona:active", "while a variant still finds the unit");
     assert.equal(hasExactNamedEntry(units, "", byName), false);
     assert.match(snapshotting, /const viewer = forLocalHost \? \{ host: true \} : \{ host: false, participantId \};/u);
-    assert.match(
-      snapshotting,
-      /fight = projected && \(!projected\.over \|\| game\.state === "combat"\) \? projected : null;/u,
-    );
+    assert.match(snapshotting, /if \(shown && fightOwnsRound\(shown\.view, room\)\)/u);
     const area = read("../../../packages/client/src/components/chat/ChatArea.tsx");
     assert.match(area, /<MultiplayerChat[\s\S]{0,200}renderGame=\{\(\) => \(\s*<LocalChatArea/u);
     assert.match(

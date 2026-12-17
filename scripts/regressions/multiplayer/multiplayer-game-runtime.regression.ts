@@ -293,6 +293,10 @@ try {
         tls: () => null,
         abortGeneration() {},
       }).initialize();
+    const copyStore = (from: string, to: string) => {
+      cpSync(join(from, "tables"), join(to, "tables"), { recursive: true });
+      cpSync(join(from, "manifest.json"), join(to, "manifest.json"));
+    };
     for (const cut of ["reply", "weather", "archive", "swipe", "kick", "fight", "handoff", "round"] as const) {
       const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
       const originalDir = process.env.FILE_STORAGE_DIR!;
@@ -304,8 +308,7 @@ try {
       const writer = await createFileNativeDB({
         beforeTableWrite(table) {
           if (captured || !capture || !table.startsWith(capture)) return;
-          cpSync(join(primary, "tables"), join(interrupted, "tables"), { recursive: true });
-          cpSync(join(primary, "manifest.json"), join(interrupted, "manifest.json"));
+          copyStore(primary, interrupted);
           captured = true;
         },
       });
@@ -397,6 +400,26 @@ try {
       }
       assert.ok(captured, "missing interruption at " + cut);
       process.env.FILE_STORAGE_DIR = interrupted;
+      if (cut === "reply") {
+        // Interrupt recovery itself after the message reaches disk, before its swipe and tracker.
+        const second = join(dir, "interrupted-recovery");
+        let copied = false;
+        const recovering = await createFileNativeDB({
+          beforeTableWrite(table) {
+            if (copied || !table.startsWith("message_swipes/")) return;
+            copyStore(interrupted, second);
+            copied = true;
+          },
+        });
+        try {
+          assert.equal(await createChatsStorage(recovering).countMessages(id), 0);
+          await startup(recovering);
+        } finally {
+          await recovering._fileStore.close();
+        }
+        assert.ok(copied, "missing interruption while restoring the swipe");
+        process.env.FILE_STORAGE_DIR = second;
+      }
       const reopened = await createFileNativeDB();
       process.env.FILE_STORAGE_DIR = originalDir;
       try {
@@ -404,14 +427,19 @@ try {
         const store = createMultiplayerRoomStore(reopened, id, room.roomId, room.epoch);
         const before = (await store.read()).metadata as Record<string, any>;
         const partial = await recovered.listMessages(id);
-        assert.equal(partial.length, cut === "weather" || cut === "swipe" ? 1 : 0);
+        assert.equal(partial.length, !archiving || cut === "swipe" ? 1 : 0);
         if (partial.length) {
           await assert.rejects(recovered.removeMessage(partial[0]!.id), { statusCode: 409 });
           await assert.rejects(recovered.removeMessages([partial[0]!.id], id), { statusCode: 409 });
         }
         assert.deepEqual(before.gameInventory, []);
         if (cut === "weather") assert.equal((await createGameStateStorage(reopened).getLatest(id))!.weather, "before");
-        if (cut === "reply") assert.equal(await createGameDicePoolsStorage(reopened).getLatestForChat(id), null);
+        if (cut === "reply") {
+          assert.equal(before.multiplayerGamePending?.writing?.message.id, partial[0]!.id);
+          assert.deepEqual(await recovered.getSwipes(partial[0]!.id), []);
+          assert.equal(await createGameStateStorage(reopened).getLatest(id), null);
+          assert.equal(await createGameDicePoolsStorage(reopened).getLatestForChat(id), null);
+        }
         await startup(reopened);
         await startup(reopened);
         const restored = await recovered.listMessages(id);
@@ -432,6 +460,12 @@ try {
           const dice = await createGameDicePoolsStorage(reopened).getForTurn(id, restored[0]!.id, 0);
           assert.equal(dice?.consumed, "[14]");
           assert.equal(dice?.pool, "[14,8]");
+          if (cut === "reply") {
+            const { message, swipe, state } = before.multiplayerGamePending.writing;
+            assert.equal(restored[0]!.id, message.id);
+            assert.equal((await recovered.getSwipes(message.id))[0]!.id, swipe.id);
+            assert.equal((await createGameStateStorage(reopened).getLatest(id))!.id, state.id);
+          }
           if (cut === "weather") {
             const tracker = await createGameStateStorage(reopened).getLatest(id);
             assert.equal(tracker!.weather, before.gameWeather.type);
@@ -955,6 +989,23 @@ try {
       resolveSkillCheckWithContext(context, { skill: "Athletics", dc: 10, who: "Unapproved stranger" }, () => 10),
     );
   });
+  // The host and guest use longer names on their sheets than on their room personas.
+  const legacyCards = (await meta()).gameCharacterCards as Record<string, unknown>[];
+  await chats.patchMetadata(chat.id, {
+    gameCharacterCards: [
+      { ...legacyCards[0], name: "Reviewed Host Vale", multiplayerParticipantId: "host_fixture" },
+      { ...legacyCards[1], name: "Rowan Frost", multiplayerParticipantId: "guest_fixture" },
+    ],
+  });
+  await runWithRoomGeneration(resolveRoomGenerationPolicy(chat.id, await meta(), [], claim)!, async () => {
+    const context = await loadSkillCheckModifierContext(db, chat.id);
+    assert.equal(resolveSkillCheckWithContext(context, { skill: "Athletics", dc: 10 }, () => 10).total, 15);
+    assert.equal(
+      resolveSkillCheckWithContext(context, { skill: "Athletics", dc: 10, who: "Rowan" }, () => 10).total,
+      9,
+    );
+  });
+  await chats.patchMetadata(chat.id, { gameCharacterCards: legacyCards });
   await runtime.runGameStart({ chatId: chat.id, config }, claim, runner);
   assert.equal(prompts.length, 2, "a late startup call cannot regenerate the intro");
   assert.deepEqual(await runtime.finishGameTurn(chat.id, claim), { applied: false });

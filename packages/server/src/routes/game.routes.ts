@@ -8802,6 +8802,24 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
+  const publishSessionSummary = async (
+    chatId: string,
+    meta: Record<string, unknown>,
+    summary: SessionSummary,
+    thinking?: string,
+  ) => {
+    const chats = createChatsStorage(app.db);
+    const content = `**Session ${summary.sessionNumber} Concluded**\n\n${summary.summary}\n\n*Party Dynamics:* ${summary.partyDynamics}`;
+    try {
+      const message = await chats.createMessage({ chatId, role: "narrator", characterId: null, content });
+      if (message?.id && thinking) await chats.updateMessageExtra(message.id, { thinking });
+    } finally {
+      // The room revision is already committed. Wake guests after the transcript write, even if it failed.
+      options.roomSessions?.gameChanged(chatId);
+    }
+    mirrorGameMessageToDiscord(meta, content, "Narrator");
+  };
+
   // POST /game/session/conclude
   app.post("/session/conclude", async (req, reply) => {
     const { chatId, connectionId, streaming, nextSessionRequest } = gameRouteConcludeSessionSchema.parse(req.body);
@@ -8994,21 +9012,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         return { summary: storedConclusionSummary, alreadyConcluded: true };
       }
 
-      options.roomSessions?.gameChanged(chatId);
-      const sessionSummaryMsg = await chats.createMessage({
-        chatId,
-        role: "narrator",
-        characterId: null,
-        content: `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`,
-      });
-      if (sessionSummaryMsg?.id && conclusionExtraction.thinking) {
-        await chats.updateMessageExtra(sessionSummaryMsg.id, { thinking: conclusionExtraction.thinking });
-      }
-      mirrorGameMessageToDiscord(
-        meta,
-        `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`,
-        "Narrator",
-      );
+      await publishSessionSummary(chatId, meta, appliedConclusion.summary, conclusionExtraction.thinking);
 
       // Push an OOC influence to the connected conversation if linked
       if (chat.connectedChatId) {
@@ -9175,15 +9179,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         return { summary: storedConclusionSummary, alreadyConcluded: true };
       }
 
-      options.roomSessions?.gameChanged(chatId);
-      const summaryContent = `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`;
-      await chats.createMessage({
-        chatId,
-        role: "narrator",
-        characterId: null,
-        content: summaryContent,
-      });
-      mirrorGameMessageToDiscord(meta, summaryContent, "Narrator");
+      await publishSessionSummary(chatId, meta, appliedConclusion.summary);
 
       if (chat.connectedChatId) {
         await chats.createInfluence(

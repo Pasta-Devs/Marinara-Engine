@@ -513,13 +513,34 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
     },
     /** The room's fight is over: its result is the host's turn, and the round closes on it,
      *  everybody yet to act passing, so the Game Master tells what came of it at once. */
-    async fightResult(text: string, origin: { roomId: string; roundId: string }) {
+    async fightResult(text: string | null, origin: { roomId: string; roundId: string; anchor?: string }) {
       return change(async (room, chats, chat) => {
         const round = room.round;
         if (room.roomId !== origin.roomId || round?.id !== origin.roundId) throw new MultiplayerError("stale-action");
         const host = room.participants.find((p) => p.isHost)!;
-        if (chat.mode !== "game" || room.status !== "active" || !round || round.phase !== "collecting")
+        const meta = record(chat.metadata);
+        if (
+          chat.mode !== "game" ||
+          room.status !== "active" ||
+          meta.gameSessionStatus === "concluded" ||
+          !round ||
+          round.phase !== "collecting" ||
+          room.generations >= room.maxGenerations
+        )
           throw new MultiplayerError("busy");
+        if (text === null) {
+          const anchor = record(meta.gameCombatState).startMessageId ?? record(meta.multiplayerGameTurn).messageId;
+          if (!origin.anchor || meta.gameActiveState !== "combat" || anchor !== origin.anchor)
+            throw new MultiplayerError("stale-action");
+          text =
+            "*The party flees from battle!*\n\n[combat_result]\nOUTCOME: FLEE (before combat began)\n[/combat_result]";
+        }
+        if (meta.gameActiveState === "combat")
+          await chats.patchMetadata(
+            chatId,
+            { gameActiveState: "exploration", gameCombatState: null, gameTacticalCombatSnapshot: null },
+            { metadataQueueHeld: true },
+          );
         const previous = round.submissions[host.id];
         if (previous?.itemResult) await appendSubmission(chats, host, previous);
         round.submissions[host.id] = {

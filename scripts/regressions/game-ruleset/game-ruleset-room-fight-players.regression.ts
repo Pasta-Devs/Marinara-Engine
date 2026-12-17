@@ -620,7 +620,10 @@ try {
       { ok: false, stale: false },
     );
 
-    const fresh = await newRoomGame();
+    const turn = { roomId: room(true).roomId, roundId: "round_first" };
+    const fresh = await newRoomGame({
+      multiplayer: { ...room(true), round: { id: turn.roundId, phase: "collecting" } },
+    });
     const opened = await post("/combat/start", {
       ...body,
       positioned: true,
@@ -629,6 +632,7 @@ try {
     });
     assert.equal(opened.statusCode, 200, opened.body);
     let hostView = opened.json().session as DirectedCombatView;
+    assert.deepEqual(hostView.roomTurn, turn);
     assert.equal(hostView.party.find((member) => member.id === "corwin")?.controller, "manual");
     const shown = async () => {
       const seen = await bridge!.view(fresh.chat.id, guest);
@@ -721,7 +725,11 @@ try {
       { ok: true },
     );
     // A deliberate reopen of an existing fight does put it back on the board.
+    await chats.patchMetadata(fresh.chat.id, {
+      multiplayer: { ...room(true), round: { id: "round_second", phase: "collecting" } },
+    });
     const reopened = await post("/combat/start", { ...body, chatId: fresh.chat.id, anchor: fresh.anchor.id });
+    assert.deepEqual(reopened.json().session.roomTurn, turn, "reopening the board cannot give it a later turn");
     assert.equal(reopened.statusCode, 200, reopened.body);
     assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, fresh.anchor.id);
   }

@@ -617,9 +617,10 @@ try {
     releaseGameResolution = resolve;
   });
   let gameResolutionCalls = 0;
+  let expectedRoundId = startedGame!.snapshot.round!.id;
   host.setRunner(async (input, output, authority) => {
     assert.equal(input.chatId, preparedGame.chatId);
-    assert.equal(authority!.roundId, startedGame!.snapshot.round!.id);
+    assert.equal(authority!.roundId, expectedRoundId);
     gameResolutionCalls++;
     await gameResolutionGate;
     await hostChats.createMessage({
@@ -635,15 +636,17 @@ try {
     const lockedRoundId = startedGame!.snapshot.round!.id;
     let inCombat = true;
     let finished = false;
+    const turn = { roomId: startedGame!.snapshot.roomId, roundId: lockedRoundId };
     host.setFightBridge({
-      async view() {
-        if (!inCombat) return null;
+      async view(_chatId, _viewer, savedAnchor) {
+        if (!inCombat || (savedAnchor && savedAnchor !== "shared_fight")) return null;
         return {
           anchor: "shared_fight",
           view: {
             style: "ruleset",
             id: "shared_fight",
             instanceId: "fight_row",
+            roomTurn: turn,
             outcome: finished ? "defeat" : undefined,
             revision: 1,
             party: [],
@@ -664,12 +667,9 @@ try {
       ),
       expectCode("busy"),
     );
-    const origin = {
-      roomId: startedGame!.snapshot.roomId,
-      roundId: lockedRoundId,
-      anchor: "shared_fight",
-      instanceId: "fight_row",
-    };
+    const origin = { ...turn, anchor: "shared_fight", instanceId: "fight_row" };
+    const retreat = { type: "fight-retreat" as const, origin: { ...turn, anchor: "failed_start" } };
+    await assert.rejects(host.hostAction(retreat), expectCode("stale-action"), "Leave cannot skip a live fight");
     const delayed = { type: "fight-result" as const, text: "The party fell.", origin };
     await assert.rejects(
       host.hostAction(delayed),
@@ -717,7 +717,20 @@ try {
       }),
     );
     inCombat = true;
-    finished = false;
+    // A finished board still owns the round until Continue story. Neither a late move nor
+    // Record pass, Kick or Resume may advance it before the recap.
+    await assert.rejects(host.hostAction({ type: "pass", participantId: away.id }), expectCode("busy"));
+    await assert.rejects(
+      guest.guestAction(action(1, { type: "pass", roundId: lockedRoundId, submissionRevision: 1 })),
+      expectCode("busy"),
+    );
+    await assert.rejects(
+      host.hostParticipantAction(
+        action(1, { type: "submit-action", roundId: lockedRoundId, submissionRevision: 1, text: "Wait" }),
+      ),
+      expectCode("busy"),
+    );
+    await assert.rejects(host.hostAction(retreat), expectCode("stale-action"), "Leave cannot skip a pending recap");
     const withoutLookout = await host.hostAction({ type: "kick", participantId: away.id });
     assert.ok(!withoutLookout!.snapshot.players.some((player) => player.id === away.id));
     assert.equal(withoutLookout!.snapshot.round!.phase, "collecting");
@@ -726,9 +739,7 @@ try {
     const resumedFight = await host.hostAction({ type: "resume" });
     assert.equal(resumedFight!.snapshot.round!.phase, "collecting");
     assert.equal(gameResolutionCalls, 0);
-    finished = true;
     await host.hostAction(delayed);
-    inCombat = false;
     assert.equal(gameResolutionCalls, 1);
     const kickedWhileRunning = await host.hostAction({ type: "kick", participantId: gameGuestId });
     assert.equal(
@@ -778,7 +789,52 @@ try {
     assert.equal(nextGameRound!.snapshot.usage.generations, spent);
     assert.deepEqual(nextGameRound!.snapshot.round!.requiredParticipantIds, [startedGame!.snapshot.selfId]);
     assert.equal(nextGameRound!.snapshot.messages.filter((item) => item.text === "Locked Game resolution.").length, 1);
-    assert.equal((await hostChats.listMessages(preparedGame.chatId)).filter((item) => item.role === "user").length, 2);
+    const moves = (await hostChats.listMessages(preparedGame.chatId)).filter((item) => item.role === "user");
+    assert.deepEqual(moves.map((item) => item.content).sort(), ["Scout watches the door.", delayed.text].sort());
+    expectedRoundId = nextGameRound!.snapshot.round!.id;
+    const nextTurn = { roomId: turn.roomId, roundId: expectedRoundId };
+    await assert.rejects(
+      host.hostAction({ ...delayed, origin: { ...origin, ...nextTurn } }),
+      expectCode("stale-action"),
+      "even with the new round id the previous board cannot close another round",
+    );
+    await host.hostParticipantAction(
+      action(1, { type: "submit-action", roundId: expectedRoundId, submissionRevision: 0, text: "Regroup." }),
+    );
+    assert.equal(gameResolutionCalls, 1, "an older board allows the next turn, which is at the generation cap");
+    await host.hostAction({ type: "pause" });
+    await host.hostAction({ type: "configure", automaticReplies: true, maxGenerations: spent + 1 });
+    await hostChats.patchMetadata(preparedGame.chatId, {
+      gameActiveState: "combat",
+      gameCombatState: { startMessageId: retreat.origin.anchor },
+    });
+    const recovery = { ...retreat, origin: { ...retreat.origin, ...nextTurn } };
+    await assert.rejects(host.hostAction(retreat), expectCode("stale-action"));
+    await assert.rejects(
+      host.hostAction({ ...recovery, origin: { ...nextTurn, anchor: origin.anchor } }),
+      expectCode("stale-action"),
+    );
+    await assert.rejects(host.hostAction(recovery), expectCode("busy"));
+    // Drop the unrelated draft so Resume cannot close this fixture's host-only round.
+    await createMultiplayerRoomStore(hostDb, preparedGame.chatId, active.roomId, active.epoch).change((room) => {
+      room.round!.submissions = {};
+    });
+    await host.hostAction({ type: "resume" });
+    await assert.rejects(
+      host.hostAction({ ...recovery, origin: { ...nextTurn, anchor: "another_start" } }),
+      expectCode("stale-action"),
+    );
+    await host.hostAction(recovery);
+    const recovered = await until(
+      () => host.hostState(),
+      (value) => value?.snapshot.round?.number === 3,
+    );
+    assert.equal(gameResolutionCalls, 2);
+    assert.equal(recovered!.snapshot.game?.state, "exploration");
+    const fled = (await hostChats.listMessages(preparedGame.chatId)).filter(
+      (item) => item.role === "user" && item.content.includes("OUTCOME: FLEE"),
+    );
+    assert.equal(fled.length, 1, "a failed start reaches the Game Master exactly once");
   } finally {
     releaseGameResolution();
   }

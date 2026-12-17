@@ -171,17 +171,30 @@ try {
 
   {
     const guest = { skills: { Stealth: 5 }, attributes: null, sheetAttributes: {} };
-    const check = await resolveSkillCheckTagsInContent(
-      '[skill_check: skill="Stealth" dc="15" rolls="14" who="Rowan"]',
-      {
-        loadContext: async () => ({ ...guest, skills: { Stealth: -2 }, roomCharacters: new Map([["rowan", guest]]) }),
-        rollD20: scripted([]),
+    const guestCheck = '[skill_check: skill="Stealth" dc="15" rolls="14" who="Rowan"]';
+    for (const names of [["rowan"], ["rowan vale"], ["rowan vale", "rowan lark"]]) {
+      const roomD20s = new Map(names.map((name) => [name, [14]]));
+      const check = await resolveSkillCheckTagsInContent(guestCheck + ' [skill_check: skill="Stealth" dc="15"]', {
+        loadContext: async () => ({
+          ...guest,
+          skills: { Stealth: -2 },
+          roomCharacters: new Map(names.map((name) => [name, guest])),
+        }),
+        rollD20: scripted([11]),
         issuedD20s: [],
-        roomD20s: new Map([["rowan", [14]]]),
-      },
-    );
-    assert.match(check.content, /modifier="5"/);
-    assert.match(check.content, /who="Rowan"/);
+        roomD20s,
+      });
+      assert.match(check.content, /rolls="11" used="11" modifier="-2"/, "the host can still roll");
+      if (names.length > 1) {
+        assert.match(check.content, /reason="unknown-roller"/);
+        assert.equal(check.resolved, 1, "an ambiguous short name cannot select a player's sheet");
+        assert.deepEqual([...roomD20s.values()], [[14], [14]]);
+      } else {
+        assert.match(check.content, /modifier="5"/);
+        assert.match(check.content, /who="Rowan"/);
+        assert.deepEqual([...roomD20s.values()], [[]]);
+      }
+    }
     const valid = '[skill_check: skill="Stealth" dc="15" rolls="14" who="Mira"]';
     const result = await resolveSkillCheckTagsInContent(valid.replace('dc="15"', 'dc="9999999"') + " " + valid, {
       loadContext: async () => context,
