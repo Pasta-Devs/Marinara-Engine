@@ -1,6 +1,6 @@
 import type { DB } from "../../db/connection.js";
 import { and, eq, inArray } from "../../db/file-query.js";
-import { chatSummaryEmbeddings } from "../../db/schema/index.js";
+import { chatSummaryEmbeddings, chats } from "../../db/schema/index.js";
 import { newId } from "../../utils/id-generator.js";
 
 /**
@@ -55,6 +55,9 @@ export async function saveSummaryEmbeddings(
   if (vectors.size === 0) return;
   const hashes = [...vectors.keys()];
   await db.transaction(async () => {
+    // A chat deleted while its summaries were being embedded keeps no vectors: the insert doesn't check the parent.
+    const [parent] = await db.select({ id: chats.id }).from(chats).where(eq(chats.id, chatId)).limit(1);
+    if (!parent) return;
     await db
       .delete(chatSummaryEmbeddings)
       .where(

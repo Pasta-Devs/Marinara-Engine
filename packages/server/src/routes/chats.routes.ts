@@ -223,6 +223,7 @@ import { resolveConversationTimeZone } from "../services/conversation/timezone.j
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
   embedSummaryDocuments,
+  rememberSummaryDocumentEmbeddings,
   summaryEmbeddingSpaceId,
   summaryEmbeddingTextHash,
 } from "../services/generation/summary-document-embeddings.js";
@@ -3176,6 +3177,14 @@ export async function chatsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const chat = await storage.getById(req.params.id);
       if (!chat) return notFound(reply, "Chat not found");
+      const chatMeta = parseExtra(chat.metadata);
+      // Only what a reply would embed: Semantic retrieval on, and Advanced Memory not handling summary recall.
+      if (
+        chatMeta.semanticSummaryRetrievalEnabled !== true ||
+        normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
+      ) {
+        return reply.status(409).send({ error: "Semantic retrieval is off for this chat" });
+      }
       const { texts, options, spaceId } = await summaryVectorContext(chat);
       if (!spaceId) return reply.status(409).send({ error: "No embedding model is set up for this chat" });
       const store = { db: app.db, chatId: chat.id };
@@ -3198,6 +3207,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             spaceId,
             new Map(texts.map((text, index) => [summaryEmbeddingTextHash(text), fresh[index]!])),
           );
+          rememberSummaryDocumentEmbeddings(texts, options, fresh);
         } else if ((await embedSummaryDocuments(texts, options, undefined, store)).length !== texts.length) {
           return reply.status(502).send({ error: "The embedding model returned no usable vectors" });
         }

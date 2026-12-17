@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ChatSummaryEntry } from "@marinara-engine/shared";
 import { AlertTriangle, Check, RefreshCw, Sparkles } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -21,10 +23,11 @@ const summaryVectorsKey = (chatId: string) => [...chatKeys.detail(chatId), "summ
 /**
  * Saved Chat Summary vectors (#10957): how many of the chat's summaries have one, which embedding model makes
  * them, and buttons to fill in the missing ones or redo them all. Modelled on a lorebook's Semantic search section.
- * `entriesKey` changes whenever the summaries do, so the count follows edits.
+ * The query key carries a hash of the summaries' text, so the count follows every edit.
  */
-export function SummaryVectorStatus({ chatId, entriesKey }: { chatId: string; entriesKey: string }) {
+export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entries: readonly ChatSummaryEntry[] }) {
   const { t: localizeUi } = useUiTranslation();
+  const entriesKey = useMemo(() => summaryEntriesKey(entries), [entries]);
   const qc = useQueryClient();
   const status = useQuery({
     queryKey: [...summaryVectorsKey(chatId), entriesKey],
@@ -40,7 +43,28 @@ export function SummaryVectorStatus({ chatId, entriesKey }: { chatId: string; en
   });
 
   const data = status.data;
-  if (!data) return null;
+  if (!data) {
+    if (status.isError) {
+      return (
+        <div className="flex items-center gap-2 px-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
+          <AlertTriangle size="0.625rem" />
+          {localizeUi("ui.chat.summarypopover.summaryVectorsLoadFailed")}
+          <button
+            type="button"
+            onClick={() => void status.refetch()}
+            className="rounded-lg px-1.5 py-0.5 font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--secondary)]"
+          >
+            {localizeUi("ui.agents.agentupdatedialog.retry")}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="px-1.5">
+        <Spinner size="sm" />
+      </div>
+    );
+  }
   if (!data.available) {
     return (
       <p className="px-1.5 text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
@@ -98,9 +122,16 @@ export function SummaryVectorStatus({ chatId, entriesKey }: { chatId: string; en
           </button>
         </div>
       )}
-      <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
-        {localizeUi("ui.chat.summarypopover.summaryVectorsHelp")}
-      </p>
     </div>
   );
+}
+
+/** A short hash of each entry's id, state and text: equal-length edits change it too. */
+function summaryEntriesKey(entries: readonly ChatSummaryEntry[]): string {
+  let hash = 5381;
+  for (const entry of entries) {
+    const part = `${entry.id}:${entry.enabled}:${entry.content}|`;
+    for (let index = 0; index < part.length; index += 1) hash = ((hash * 33) ^ part.charCodeAt(index)) >>> 0;
+  }
+  return `${entries.length}:${hash.toString(36)}`;
 }

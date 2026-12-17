@@ -109,6 +109,9 @@ import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 
+/** Stable empty list, so the vector count's key doesn't change on every render. */
+const EMPTY_SUMMARY_ENTRIES: ChatSummaryEntry[] = [];
+
 /** The Select value for the built-in default prompt, which the settings store as no template. */
 const DEFAULT_SUMMARY_TEMPLATE = "__builtin-default__";
 
@@ -2134,12 +2137,7 @@ export function ChatSummaryPanel({
                       />
                     </div>
                     {semanticSummaryRetrievalEnabled && !advancedMemoryEnabled && (
-                      <SummaryVectorStatus
-                        chatId={chatId}
-                        entriesKey={(summaryEntries ?? [])
-                          .map((entry) => `${entry.id}:${entry.enabled}:${entry.content.length}`)
-                          .join("|")}
-                      />
+                      <SummaryVectorStatus chatId={chatId} entries={summaryEntries ?? EMPTY_SUMMARY_ENTRIES} />
                     )}
                     {advancedMemoryEnabled && (
                       <div

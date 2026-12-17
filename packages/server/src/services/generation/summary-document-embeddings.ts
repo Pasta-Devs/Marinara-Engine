@@ -47,6 +47,19 @@ function rememberEmbedding(key: string | null, vector: number[]): void {
   }
 }
 
+/** Put freshly made vectors in the in-memory cache, replacing older ones for the same texts (Re-vectorize all). */
+export function rememberSummaryDocumentEmbeddings(
+  texts: readonly string[],
+  options: MemoryRecallEmbeddingOptions,
+  vectors: readonly number[][],
+): void {
+  texts.forEach((text, index) => {
+    const key = cacheKey(text, options);
+    if (key) embeddings.delete(key);
+    if (vectors[index]) rememberEmbedding(key, vectors[index]!);
+  });
+}
+
 /**
  * Reuse only complete document vectors from the same configured embedding space. With a `store`, vectors saved
  * for the chat are used too, and the ones it lacks are saved, so they outlive a restart (#10957).

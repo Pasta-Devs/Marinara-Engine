@@ -169,6 +169,19 @@ try {
     { total: 2, vectorized: 0, available: true, model: "fixture-embed", ownSearch: false },
     "enabled summaries with text count, through the chat's own embedding connection",
   );
+  const refused = async () =>
+    (
+      await app.inject({
+        method: "POST",
+        url: `/api/chats/${routed.id}/summaries/vectorize`,
+        payload: { onlyMissing: true },
+      })
+    ).statusCode;
+  assert.equal(await refused(), 409, "nothing is embedded while Semantic retrieval is off");
+  await chats.patchMetadata(routed.id, { semanticSummaryRetrievalEnabled: true, advancedMemory: { enabled: true } });
+  assert.equal(await refused(), 409, "nor while Advanced Memory handles summary recall");
+  await chats.patchMetadata(routed.id, { advancedMemory: { enabled: false } });
+  assert.equal(providerInputs.length, 0);
   assert.deepEqual(await vectorize(true), { vectorized: 2, total: 2 });
   assert.equal(providerInputs.splice(0).length, 2);
   assert.equal((await status()).vectorized, 2);
@@ -185,6 +198,8 @@ try {
   // --- Deleting the chat takes its vectors along ---
   await chats.remove(chat.id);
   assert.equal(await rowsFor(chat.id), 0, "vectors go with their chat");
+  await saveSummaryEmbeddings(db, chat.id, "space-a", new Map([["late", [0.5, 0.6]]]));
+  assert.equal(await rowsFor(chat.id), 0, "a save that finishes after the chat is deleted adds nothing");
   assert.equal(await rowsFor(other.id), 1);
 
   console.log("summary-vectors regression passed");
