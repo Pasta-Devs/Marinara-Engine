@@ -3601,12 +3601,8 @@ const CHARACTER_DATA_HINT_KEYS = new Set([
   "character_book",
 ]);
 
-function hasOwnKey(value: Row, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(value, key);
-}
-
 function looksLikeCharacterData(value: Row): boolean {
-  return Array.from(CHARACTER_DATA_HINT_KEYS).some((key) => hasOwnKey(value, key));
+  return Array.from(CHARACTER_DATA_HINT_KEYS).some((key) => Object.hasOwn(value, key));
 }
 
 function looksLikeCharacterRowInput(value: Row): boolean {
@@ -3614,7 +3610,7 @@ function looksLikeCharacterRowInput(value: Row): boolean {
     isRecord(value.data) ||
     (typeof value.data === "string" &&
       ["id", "comment", "avatarPath", "spriteFolderPath", "createdAt", "updatedAt"].some((key) =>
-        hasOwnKey(value, key),
+        Object.hasOwn(value, key),
       ))
   );
 }

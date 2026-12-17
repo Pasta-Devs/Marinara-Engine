@@ -11,6 +11,7 @@ import {
   type PersonalExtensionContributionDescriptor,
   type PersonalExtensionHostContribution,
   type PersonalExtensionUiElement,
+  finiteNumberOrNull,
 } from "@marinara-engine/shared";
 import { useUIStore } from "../stores/ui.store";
 import type { CommandDefinition } from "./command-center";
@@ -53,10 +54,6 @@ function boundedString(value: unknown, maxLength: number, options: { required?: 
 function boundedId(value: unknown) {
   const id = boundedString(value, PERSONAL_EXTENSION_UI_LIMITS.idLength, { required: true, trim: true });
   return id && CONTRIBUTION_ID_PATTERN.test(id) ? id : null;
-}
-
-function finiteNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
@@ -115,10 +112,10 @@ function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
     return label ? { kind: "toggle", id, label, checked: Boolean(value.checked) } : null;
   }
   if (value.kind === "slider") {
-    const min = finiteNumber(value.min);
-    const max = finiteNumber(value.max);
-    const step = value.step === undefined ? undefined : finiteNumber(value.step);
-    const sliderValue = value.value === undefined ? undefined : finiteNumber(value.value);
+    const min = finiteNumberOrNull(value.min);
+    const max = finiteNumberOrNull(value.max);
+    const step = value.step === undefined ? undefined : finiteNumberOrNull(value.step);
+    const sliderValue = value.value === undefined ? undefined : finiteNumberOrNull(value.value);
     const label = boundedString(value.label, PERSONAL_EXTENSION_UI_LIMITS.labelLength, { trim: true });
     if (
       min === null ||

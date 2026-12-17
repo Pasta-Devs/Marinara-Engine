@@ -23,6 +23,7 @@ import {
   type AvatarPromptTemplateId,
   base64ToBytes,
   bytesToBase64,
+  stringOrEmpty as text,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import type { DB } from "../../../db/connection.js";
@@ -119,10 +120,6 @@ function parseRecord(value: unknown): Record<string, unknown> {
     }
   }
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }
 
 /** The owner's name, the appearance text and the negative tags image prompts use (the image override when it is on). */

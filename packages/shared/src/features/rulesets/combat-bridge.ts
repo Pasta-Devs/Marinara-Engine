@@ -31,6 +31,7 @@ import {
   type RulesetSheetOp,
   type RulesetSheetRefusal,
 } from "./live-state.js";
+import { clamp } from "../../utils/clamp.js";
 
 /** What a party combatant takes from the sheet at the start of a battle. `attack`, `defense`,
  *  `speed` and `level` are deliberately absent: they stay the Engine's own numbers, and so does the
@@ -110,10 +111,6 @@ export function rulesetCardCreaturesByName(cards: unknown): Map<string, { catalo
 
 function own(row: Record<string, unknown>, key: string): unknown {
   return Object.prototype.hasOwnProperty.call(row, key) ? row[key] : undefined;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 /** A distance in a catalog's own unit, in tactical grid cells. A cell is the smallest step there

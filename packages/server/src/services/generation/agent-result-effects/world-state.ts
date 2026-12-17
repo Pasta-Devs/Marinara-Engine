@@ -4,7 +4,6 @@
 // - generate creates this swipe's row from the previous one and sends every world field to the HUD;
 // - retry patches the existing row and sends only the fields the agent returned, because the client applies a retry's
 //   patch to whatever snapshot is loaded and counts any non-empty patch as a tracker change.
-import { isDeepStrictEqual } from "node:util";
 import {
   applyTrackerFieldLocksToGameStatePatch,
   coerceGameStateTextValue,
@@ -14,6 +13,7 @@ import {
   type GameMap,
 } from "@marinara-engine/shared";
 import { logger } from "../../../lib/logger.js";
+import { isDeepStrictEqual } from "../../../platform/deep-equal.js";
 import {
   buildWorldCustomFieldsStreamValue,
   parseGameStateRow,

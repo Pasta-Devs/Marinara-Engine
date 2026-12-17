@@ -109,6 +109,13 @@ export function listFolderSync(path: string): string[] {
   return readdirSync(path);
 }
 
+/** The names of the folders in a folder, without the folder's path. A link to a folder is not counted. */
+export function listSubfoldersSync(path: string): string[] {
+  return readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
 /** The names in a folder, without the folder's path. */
 export function listFolder(path: string): Promise<string[]> {
   return readdir(path);

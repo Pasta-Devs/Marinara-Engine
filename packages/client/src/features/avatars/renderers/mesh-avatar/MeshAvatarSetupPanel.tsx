@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { AVATAR_EMOTIONS, type AvatarEmotion } from "@marinara-engine/shared";
 import { useAvatarModelActions } from "../../../../hooks/use-avatar-models";
 import { showConfirmDialog } from "../../../../lib/app-dialogs";
-import { SETTINGS_BUTTON_CLASS, SettingsSection } from "../../../../components/panels/settings/SettingControls";
+import { SettingsSection, SettingsButton } from "../../../../components/panels/settings/SettingControls";
 import type { AvatarKindSetupPanelProps } from "../../contract";
 import { AVATAR_EMOTION_LABEL_KEYS, AVATAR_SETUP_SELECT_CLASS, errorMessage } from "../pngtuber/PngtuberSetupPanel";
 import { MESH_AVATAR_EMOTION_TAGS, MESH_AVATAR_EXTRA_EXPRESSIONS } from "./mesh-avatar-face";
@@ -119,12 +119,7 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
       )}
 
       <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          className={SETTINGS_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-        >
+        <SettingsButton disabled={busy} onClick={() => fileInput.current?.click()}>
           {importFile.isPending ? (
             <Spinner size="sm" aria-hidden="true" />
           ) : (
@@ -135,7 +130,7 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
             : stored
               ? t("avatars.meshAvatar.replace")
               : t("avatars.meshAvatar.import")}
-        </button>
+        </SettingsButton>
         <input
           ref={fileInput}
           type="file"
@@ -146,15 +141,10 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
           aria-label={t("avatars.meshAvatar.import")}
         />
         {stored && (
-          <button
-            type="button"
-            className={`${SETTINGS_BUTTON_CLASS} mari-chrome-control--danger`}
-            disabled={busy}
-            onClick={() => void onRemove()}
-          >
+          <SettingsButton variant="danger" disabled={busy} onClick={() => void onRemove()}>
             <Trash2 size="0.75rem" aria-hidden="true" />
             {t("avatars.meshAvatar.remove")}
-          </button>
+          </SettingsButton>
         )}
       </div>
 

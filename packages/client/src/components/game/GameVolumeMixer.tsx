@@ -7,6 +7,7 @@ import {
   NEUTRAL_PANEL_CLOSE_ICON_SIZE,
   NEUTRAL_PANEL_SHELL,
 } from "../ui/neutral-surface-styles";
+import { Slider } from "../ui/Slider";
 
 interface GameVolumeMixerProps {
   audioMuted: boolean;
@@ -111,8 +112,7 @@ export function GameVolumeMixer({
         {rows.map((row) => (
           <label key={row.id} className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-2">
             <span className="truncate text-[0.6875rem] text-[var(--foreground)]/75">{row.label}</span>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               value={row.value}
@@ -122,9 +122,9 @@ export function GameVolumeMixer({
                 onAudioInteract?.();
                 row.onChange(Number(event.currentTarget.value));
               }}
-              onChange={(event) => {
+              onChange={(value) => {
                 onAudioInteract?.();
-                row.onChange(Number(event.target.value));
+                row.onChange(value);
               }}
               className="h-1.5 w-full cursor-pointer accent-[var(--foreground)]"
             />

@@ -31,6 +31,7 @@ import {
   rulesetOverriddenResolution,
   type RulesetResolutionOverride,
 } from "../../schemas/ruleset.schema.js";
+import { finiteNumberOrNull as finite } from "../../utils/value-readers.js";
 
 type StepTable = ReadonlyArray<readonly [number, number]>;
 type Rounding = "down" | "up" | "nearest";
@@ -48,10 +49,6 @@ export function roundRulesetNumber(value: number, mode: Rounding): number {
   if (mode === "up") return Math.ceil(value);
   if (mode === "nearest") return Math.round(value);
   return Math.floor(value);
-}
-
-function finite(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** A complete, blank starting build: every ability, field and tier at its declared default. */

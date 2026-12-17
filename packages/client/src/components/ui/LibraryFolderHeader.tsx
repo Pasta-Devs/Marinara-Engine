@@ -8,6 +8,7 @@ import {
 } from "../../hooks/use-folder-rename-gesture";
 import { MAX_FOLDER_DEPTH } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
+import { IconButton } from "./Button";
 
 /**
  * What still differs between the panels' folder rows: the folder name's color, the rename field's ring, and the rename
@@ -31,8 +32,6 @@ const FOLDER_HEADER_TONES = {
 };
 
 export type LibraryFolderTone = keyof typeof FOLDER_HEADER_TONES;
-
-const ACTION_BUTTON = "mari-chrome-control mari-chrome-control--small p-1";
 
 interface LibraryFolderHeaderProps {
   /** The panel it sits in, like `LibraryToolbar`'s `tone`. */
@@ -151,43 +150,40 @@ export function LibraryFolderHeader({
           </span>
         )}
         {depth < MAX_FOLDER_DEPTH - 1 && (
-          <button
-            type="button"
+          <IconButton
+            size="small"
             onClick={(event) => {
               event.stopPropagation();
               onCreateSubfolder();
             }}
-            className={ACTION_BUTTON}
-            title={localizeUi("ui.folders.newSubfolder")}
-            aria-label={localizeUi("ui.folders.newSubfolder")}
+            className="p-1"
+            label={localizeUi("ui.folders.newSubfolder")}
           >
             <FolderPlus size="0.6875rem" />
-          </button>
+          </IconButton>
         )}
-        <button
-          type="button"
+        <IconButton
+          size="small"
           onClick={(event) => {
             event.stopPropagation();
             onMove();
           }}
-          className={ACTION_BUTTON}
-          title={localizeUi("ui.folders.moveFolder")}
-          aria-label={localizeUi("ui.folders.moveFolder")}
+          className="p-1"
+          label={localizeUi("ui.folders.moveFolder")}
         >
           <FolderInput size="0.6875rem" />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="small"
           onClick={(event) => {
             event.stopPropagation();
             onDelete();
           }}
-          className={ACTION_BUTTON}
-          title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-          aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+          className="p-1"
+          label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
         >
           <Trash2 size="0.6875rem" />
-        </button>
+        </IconButton>
       </div>
     </div>
   );

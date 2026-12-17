@@ -1,4 +1,4 @@
-import { normalizeAvatarCrop, type CardLibrary, type CharacterData } from "@marinara-engine/shared";
+import { normalizeAvatarCrop, type CardLibrary, type CharacterData, stringOrEmpty } from "@marinara-engine/shared";
 import { getAvatarCropStyle } from "../../lib/utils";
 import { CardColors, type CardColorKey } from "./CardColors";
 import { extensionsOf } from "./card-editor-fields";
@@ -9,10 +9,6 @@ const COLORS_HELP: Record<CardLibrary, string> = {
   persona:
     "Name color is applied to your persona's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of your persona's message bubble. An empty dialogue color uses the default from Settings > Appearance; other empty fields use theme colors.",
 };
-
-function colorOf(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
 
 /** The chat colours of a card, for either library: read from the card draft, written through the editor's setter. */
 export function CardColorsSection({
@@ -34,9 +30,9 @@ export function CardColorsSection({
       name={data.name}
       avatarUrl={avatarUrl}
       avatarStyle={getAvatarCropStyle(normalizeAvatarCrop(extensions.avatarCrop))}
-      nameColor={colorOf(extensions.nameColor)}
-      dialogueColor={colorOf(extensions.dialogueColor)}
-      boxColor={colorOf(extensions.boxColor)}
+      nameColor={stringOrEmpty(extensions.nameColor)}
+      dialogueColor={stringOrEmpty(extensions.dialogueColor)}
+      boxColor={stringOrEmpty(extensions.boxColor)}
       onColorChange={onColorChange}
     />
   );

@@ -121,6 +121,24 @@ const cases = [
       assert.deepEqual(copied("function record(value: unknown) {\n  return isRecord(value) ? value : null;\n}\n"), [
         "record",
       ]);
+      // clamp's two forms that give the same result, and the readers of unknown values.
+      assert.deepEqual(
+        copied(
+          "function clamp(value: number, min: number, max: number) {\n  return Math.min(Math.max(value, min), max);\n}\n" +
+            "const fit = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));\n" +
+            'const text = (value: unknown) => (typeof value === "string" ? value : "");\n' +
+            "function finite(value: unknown): number | null {\n" +
+            '  return typeof value === "number" && Number.isFinite(value) ? value : null;\n}\n' +
+            'const isOn = (value: unknown) => value === "true" || value === true;\n' +
+            "function message(error: unknown): string {\n" +
+            "  return error instanceof Error ? error.message : String(error);\n}\n" +
+            "function hasOwn(source: Record<string, unknown>, key: string): boolean {\n" +
+            "  return Object.prototype.hasOwnProperty.call(source, key);\n}\n" +
+            "function escapeAttr(value: string): string {\n" +
+            '  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;").replace(/>/g, "&gt;");\n}\n',
+        ),
+        ["clamp", "fit", "text", "finite", "isOn", "message", "hasOwn", "escapeAttr"],
+      );
     },
   },
 
@@ -155,6 +173,16 @@ const cases = [
           '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : [];\n}\n',
         // A type guard that calls the helper is a narrower name for it, not a copy.
         "export const isTimingChanges = (value: unknown): value is TimingChanges => isJsonRecord(value);\n",
+        // Returns `min` where `min` is larger than `max`, where clamp returns `max`.
+        "function clampWidth(value: number, min: number, max: number) {\n" +
+          "  return Math.max(min, Math.min(max, value));\n}\n",
+        // Reads "1" and 1 as on too, or only positive numbers, or escapes `'` as well.
+        'function flag(value: unknown) {\n  return value === true || value === "true" || value === "1";\n}\n',
+        "function positive(value: unknown) {\n" +
+          '  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;\n}\n',
+        "function escapeHtml(value: string): string {\n" +
+          '  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")' +
+          '.replace(/\'/g, "&#39;");\n}\n',
       ]) {
         assert.deepEqual(copied(text), [], text);
       }

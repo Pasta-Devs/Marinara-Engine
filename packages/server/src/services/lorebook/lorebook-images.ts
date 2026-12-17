@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   avatarCropSchema,
   LOREBOOK_ENTRY_IMAGE_PATH_PATTERN,
@@ -32,7 +31,9 @@ export async function saveLorebookImage(buffer: Buffer): Promise<LorebookEntryIm
 /** Only for a newly uploaded file that failed to attach; saved references may be shared by copies. */
 export async function discardLorebookImage(image: LorebookEntryImage): Promise<void> {
   if (!LOREBOOK_ENTRY_IMAGE_PATH_PATTERN.test(image.path)) return;
-  await removeFile(join(lorebookImagesDirectory(), image.path.slice(image.path.lastIndexOf("/") + 1)));
+  await removeFile(
+    dataPath(getDataDir(), "lorebookImages", "entries", image.path.slice(image.path.lastIndexOf("/") + 1)),
+  );
 }
 
 /** Strict server-generated paths, bounded reads, and no file symlink traversal. */

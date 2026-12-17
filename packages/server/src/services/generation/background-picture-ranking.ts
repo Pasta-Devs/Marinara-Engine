@@ -5,7 +5,6 @@
 // Illustrator is about to paint is then compared with them, so a background whose name shares no word with the
 // place can still be offered to the decision model that looks at it. Backgrounds not embedded yet are embedded in
 // the background, one at a time, and count from the next turn.
-import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
@@ -19,7 +18,7 @@ import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../mem
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 
 const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
-const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
+const VECTORS_FILE = dataPath(DATA_DIR, "backgrounds", ".picture-vectors.json");
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
 let kept: Kept | null = null;
@@ -119,7 +118,7 @@ export async function moveBackgroundPictures(renamed: ReadonlyArray<readonly [st
 
 function backgroundFile(filename: string): { path: string; stamp: string } | null {
   try {
-    const path = realPathInAppFolder(BACKGROUNDS_DIR, join(BACKGROUNDS_DIR, filename));
+    const path = realPathInAppFolder(BACKGROUNDS_DIR, dataPath(DATA_DIR, "backgrounds", filename));
     const info = fileInfoSync(path);
     return info.isFile ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
   } catch {

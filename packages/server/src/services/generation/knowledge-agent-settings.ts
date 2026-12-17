@@ -14,10 +14,6 @@ function normalizeStringArray(value: unknown): string[] {
   return out;
 }
 
-function hasOwn(source: Record<string, unknown>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(source, key);
-}
-
 function readKnowledgeAgentSourceSettings(
   agentType: string,
   chatMetadata: Record<string, unknown> | null | undefined,
@@ -41,10 +37,10 @@ export function applyKnowledgeAgentChatSettings(
   if (typeof override.useChatActiveLorebooks === "boolean") {
     next.useChatActiveLorebooks = override.useChatActiveLorebooks;
   }
-  if (hasOwn(override, "sourceLorebookIds")) {
+  if (Object.hasOwn(override, "sourceLorebookIds")) {
     next.sourceLorebookIds = normalizeStringArray(override.sourceLorebookIds);
   }
-  if (agentType === "knowledge-retrieval" && hasOwn(override, "sourceFileIds")) {
+  if (agentType === "knowledge-retrieval" && Object.hasOwn(override, "sourceFileIds")) {
     next.sourceFileIds = normalizeStringArray(override.sourceFileIds);
   }
   if (agentType === "knowledge-retrieval" && typeof override.searchFilesByPage === "boolean") {

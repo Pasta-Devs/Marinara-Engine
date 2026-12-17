@@ -5,6 +5,7 @@ import {
   removeCopiedPromptGuidance,
   type ChatOptions,
   type ImagePromptMode,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
@@ -73,8 +74,6 @@ export type TrackerPortraitRewriteRuntime = {
   > &
     Partial<ChatOptions>;
 };
-
-const isEnabled = (value: unknown): boolean => value === true || value === "true";
 
 function normalizeCandidateId(value: string | null | undefined): string | null {
   const trimmed = typeof value === "string" ? value.trim() : "";
@@ -196,14 +195,14 @@ export async function resolveTrackerPortraitRewriteConnection(args: {
         connection.maxContext,
         connection.openrouterProvider,
         connection.maxTokensOverride,
-        isEnabled(connection.claudeFastMode),
-        isEnabled(connection.treatAsLocalEndpoint),
+        isTrueFlag(connection.claudeFastMode),
+        isTrueFlag(connection.treatAsLocalEndpoint),
         connection.defaultParameters,
       ),
       candidateId,
     );
-    const enableCaching = isEnabled(connection.enableCaching);
-    const anthropicExtendedCacheTtl = isEnabled(connection.anthropicExtendedCacheTtl);
+    const enableCaching = isTrueFlag(connection.enableCaching);
+    const anthropicExtendedCacheTtl = isTrueFlag(connection.anthropicExtendedCacheTtl);
 
     return {
       provider,
