@@ -5668,10 +5668,16 @@ function movementOptions(
   const modes = budget ? rulesetModeAllowances(definition, combat, actor, state) : undefined;
   /** What buying `cells` of a fixed step costs in actions: 0 where the walking left covers it,
    *  undefined where it cannot be afforded. A way of moving read on its own is priced against its own
-   *  allowance. */
+   *  allowance, and against no more than is left of the walking as a whole. */
   const actionsFor = (cells: number, mode?: RulesetMoveMode): number | undefined =>
     mode
-      ? rulesetMovementPurchase(combat, actor, cells, actor.modeLeft?.[mode] ?? 0, modes?.[mode] ?? 0)
+      ? rulesetMovementPurchase(
+          combat,
+          actor,
+          cells,
+          Math.min(actor.modeLeft?.[mode] ?? 0, actor.movementLeft ?? 0),
+          modes?.[mode] ?? 0,
+        )
       : rulesetMovementPurchase(combat, actor, cells);
   const priced = <T extends { actions?: number }>(entry: T, actions: number | undefined): T =>
     actions ? { ...entry, actions } : entry;

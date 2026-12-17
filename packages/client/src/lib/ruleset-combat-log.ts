@@ -1719,10 +1719,10 @@ export function rulesetCombatEventLine(
       });
     case "move":
       // Movement spent and nowhere gone is getting back up, which the condition's own line already
-      // says: this one only has to say what it cost.
+      // says: this one only has to say what it cost. A walk stopped before its first step is a stop.
       // What a walk cost and what is left of the allowance are said in the ruleset's own distance,
       // because "3" is a count of cells and nobody at the table measures in those.
-      if (event.path.length === 0) {
+      if (event.path.length === 0 && !event.stopped) {
         return key("moveStood", { actor: names.combatant(event.actorId), cost: names.distance(event.cost) });
       }
       return [

@@ -3177,6 +3177,15 @@ function drawn(...rows: string[]): TacticalGrid {
     rulesetCombatEventLine({ ...walked, bought: 1 }, feet, t),
     "Brenna moves to 3, 0 for 15 ft and has 15 ft left. (spends 1 action)",
   );
+  // Knocked down as the walk sets off: stopped before the first step, not getting back up.
+  assert.equal(
+    rulesetCombatEventLine(
+      { ...walked, to: { x: 0, y: 0 }, path: [], cost: 0, left: 5, stopped: true, bought: 1 },
+      feet,
+      t,
+    ),
+    "Brenna is stopped at 0, 0. (spends 1 action)",
+  );
   // A fight with no board has no unit to say it in, and the line still prints.
   const flat = rulesetCombatNames(fiveE, viewOf(state), t);
   assert.equal(rulesetCombatEventLine(walked, flat, t), "Brenna moves to 3, 0 for 3 and has 3 left.");

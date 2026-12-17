@@ -3584,7 +3584,12 @@ try {
           assert.equal("actions" in up!, true, "nothing flown yet: a level is bought");
           assert.equal(up!.actions, 1);
           flier.modeLeft = { ...flier.modeLeft, fly: 5 };
+          flier.movementLeft = 5;
           assert.equal("actions" in optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION)!, false);
+          // Flight left over from a faster speed is no more than the walking left as a whole.
+          flier.modeLeft = { ...flier.modeLeft, fly: 8 };
+          flier.movementLeft = 1;
+          assert.equal(optionsOf(winged).find((one) => one.id === RULESET_FLY_UP_OPTION)!.actions, 1);
         }
 
         // Getting up is an action of its own, not a distance.
