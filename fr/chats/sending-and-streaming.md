@@ -45,7 +45,7 @@ Un modèle ne peut voir une image que s'il prend en charge la vision. Pour un mo
 
 Dans la section **Attach** (joindre) du menu plus, **Generate a picture** (générer une image) crée une image avec ta connexion d'images et la joint à ton prochain message. Tape aussi `/photo` pour ouvrir le formulaire. Le texte après la commande sert de description.
 
-1. Sous **What it shows** (ce que montre l'image), décris l'image. Si **Write the prompt for me** est désactivé, le modèle d'images reçoit le texte tel quel, avec le profil de style et le style artistique du chat.
+1. Sous **What it shows** (ce que montre l'image), décris l'image. Le modèle d'images reçoit le texte tel quel, avec le profil de style et le style artistique du chat.
 2. Facultatif : sous **Who's in it** (qui figure dans l'image), coche les personnages à représenter et **Me** (moi) pour ton persona. Leur apparence est ajoutée à la description.
 3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
 4. Choisis une **Shape** (forme) : **Square** (carré), **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Backgrounds** et **Illustrations** des réglages **Image Generation**, adaptées à la forme choisie.
@@ -80,7 +80,7 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
 
 - **Games**, **Random event**, **Peek prompt** et **Help** s'exécutent aussitôt, comme si tu avais tapé `/games`, `/random`, `/prompt` ou `/help`. Ce que tu avais saisi reste dans la zone de message. **Peek prompt** ouvre l'[aperçu du prompt](peek-prompt.md).
 - Les autres commandes ouvrent un formulaire, dans une fenêtre sur ordinateur ou un volet qui monte du bas de l'écran sur téléphone. Le formulaire demande les détails et indique sous **Same as typing** (équivaut à taper) la commande à exécuter. Son bouton principal exécute la commande comme si tu l'avais tapée. Ce que tu avais saisi reste dans la zone de message.
-  - **Video message** te demande qui doit apparaître. Dans **Selfie**, tu peux sélectionner jusqu'à 7 personnes parmi les personnages du chat et **Me** pour ton persona. La première personne choisie envoie le selfie, et jusqu'à 6 autres y figurent. Le formulaire te demande aussi ce que l'image doit montrer.
+  - **Video message** te demande qui doit apparaître. Dans **Selfie**, tu peux sélectionner autant de personnages du chat que tu veux, et **Me** pour ton persona. La première personne choisie envoie le selfie, et les autres y figurent. Le formulaire te demande aussi ce que l'image doit montrer.
   - **Guide the reply** te demande qui doit répondre, avec l'option **Anyone** (n'importe qui), et quelle direction donner à l'histoire.
   - **Status** te demande le statut, et le personnage à choisir si le chat en compte plusieurs.
   - **Roll dice** part de `1d20` et propose des boutons de d4 à d100. Tu peux taper n'importe quelle combinaison de dés, comme `2d6+3`.
@@ -91,7 +91,7 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
   - **New scene** (nouvelle scène) demande ce qui se passe. Si tu ne précises rien, la scène poursuit la conversation. Comme `/scene`, cette commande crée une branche de Roleplay à partir du chat.
   - **HTML panel** (panneau HTML) en Roleplay demande ce que le panneau doit montrer. Quatre modèles sont proposés pour commencer : **Map** (carte), **Letter** (lettre), **Notice board** (tableau d'affichage) et **Character sheet** (fiche de personnage). Le panneau est dessiné sans scripts. Il affiche une image fixe.
   - **Messages** est un sous-menu avec **Hide messages** (masquer des messages), **Unhide messages** (réafficher des messages) et **Go to message** (aller au message). Les deux premiers demandent un numéro de message ou une plage du premier au dernier. Les numéros commencent au premier message du chat. En Roleplay, **Hide messages** peut masquer les messages pour un seul personnage. **Go to message** demande un numéro et fait défiler le chat jusqu'à ce message.
-  - **Illustrate** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne jusqu'à 12 personnes parmi les personnages du chat et **Me**. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
+  - **Illustrate** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne autant de personnes que tu veux parmi les personnages du chat et **Me**. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
   - Avant d'exécuter la commande, le formulaire indique au niveau du champ ce qui manque, par exemple le texte d'un rappel.
   - Quand tu fermes un formulaire, tes saisies restent mémorisées pour ce chat jusqu'à ce que tu exécutes la commande.
   - Tant qu'une réponse est en cours, le bouton du formulaire attend qu'elle se termine.

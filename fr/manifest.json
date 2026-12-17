@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "4f5b20ad27d06fd47d2aa07219937524facbf2ac735c8b12376d3f7e0bb072ae",
-      "bytes": 67617
+      "sha256": "f2ffcbf13b391e54c3c24d8a5661b983ff49e542f6ad9f4594c09f531b004243",
+      "bytes": 67630
     },
     {
       "path": "agents/noodle-settings.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "5e4ee329e449bf1f8cb9ae848816a52e81a54dac0d3ebe98b843828c318ae75f",
-      "bytes": 14996
+      "sha256": "15424c7c9844251643fec15e504a7797bcf6f531426bd54fc7f62f01aa8c7d7f",
+      "bytes": 15021
     },
     {
       "path": "chats/export-import.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "ccf6d53118238d2d416d6061a3a4a3dbddc4de7b270e163e270a5c5b2c5a750d",
-      "bytes": 18680
+      "sha256": "e1a0893666b8ec1005ed5d7b6832b075b1265dfc4c0dffa71837193af9466dba",
+      "bytes": 18671
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "d83459afa1d3076f30bb9a4e41340ad951613535c3003f807140369888af00f7",
-      "bytes": 20561
+      "sha256": "fb1c8fe582a33f3d47d85472ae40350a1d2d07521bf1bc5be07036eb09438f57",
+      "bytes": 20508
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "da2c4bfd4af892f688b3504d366bc38537971bf8f455e815184f5fa5ba7eab57",
-      "bytes": 16347
+      "sha256": "3f0c10c68dc3f76f51103cc27c793ec43636ca797eb1452a10da296e829f83d2",
+      "bytes": 16380
     },
     {
       "path": "configuration/features.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "77fe6be060ab17fe4d4677a4dc9b813b9bb235b9c5a1d93d38f47b12a6693d94",
-      "bytes": 18840
+      "sha256": "af0aa3e2a1fb62544ccf7cf4dda27b3c01d92df979cd398ab622f8bd7463e212",
+      "bytes": 19852
     },
     {
       "path": "conversation/selfies.md",
