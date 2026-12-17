@@ -115,8 +115,16 @@ function revealInRow(list: HTMLElement, tab: HTMLElement) {
   else if (box.right > row.right) list.scrollLeft += (box.right - row.right) / scale;
 }
 
-/** Moves keyboard focus to a tab without the browser's scroll into view; the row alone scrolls to show it. */
-export function focusTabInRow(list: HTMLElement, tab: HTMLElement) {
+/**
+ * Moves keyboard focus to a tab. An underline row is focused without the browser's scroll into view, and the row alone
+ * scrolls to show it. A pill grid wraps instead of scrolling, so the browser's own focus scroll shows a tab in a row
+ * below the edge of the panel around it.
+ */
+export function focusTabInRow(list: HTMLElement, tab: HTMLElement, pill: boolean) {
+  if (pill) {
+    tab.focus();
+    return;
+  }
   tab.focus({ preventScroll: true });
   revealInRow(list, tab);
 }
@@ -214,7 +222,7 @@ export function Tabs<T extends string>({
     onChange(next.id);
     const list = listRef.current;
     const tab = list?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(next.id)}"]`);
-    if (list && tab) focusTabInRow(list, tab);
+    if (list && tab) focusTabInRow(list, tab, pill);
   };
 
   const scrollBy = (direction: 1 | -1) => {

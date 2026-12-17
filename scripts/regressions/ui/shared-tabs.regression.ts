@@ -114,9 +114,23 @@ assert.deepEqual(five.map((cell) => cell.corners).slice(3), [`0 0 0 ${ROUND}`, `
     focus: (options?: unknown) => focusCalls.push(options),
     getBoundingClientRect: () => ({ left: 300, right: 360 }),
   };
-  focusTabInRow(list as unknown as HTMLElement, tab as unknown as HTMLElement);
+  focusTabInRow(list as unknown as HTMLElement, tab as unknown as HTMLElement, false);
   assert.deepEqual(focusCalls, [{ preventScroll: true }], "focus leaves the page where it is");
   assert.equal(list.scrollLeft, 120, "the row scrolls until the focused tab's right edge is inside it");
+}
+
+// A pill grid wraps into rows instead of scrolling sideways, so its focus keeps the browser's scroll into view: a tab
+// in a row below the edge of a scrolling panel comes into sight.
+{
+  const focusCalls: unknown[] = [];
+  const list = { scrollLeft: 0, offsetWidth: 240, getBoundingClientRect: () => ({ left: 0, right: 240, width: 240 }) };
+  const tab = {
+    focus: (options?: unknown) => focusCalls.push(options),
+    getBoundingClientRect: () => ({ left: 0, right: 80 }),
+  };
+  focusTabInRow(list as unknown as HTMLElement, tab as unknown as HTMLElement, true);
+  assert.deepEqual(focusCalls, [undefined], "a pill grid's focus scrolls the tab into view");
+  assert.equal(list.scrollLeft, 0, "a pill grid's row is not scrolled sideways");
 }
 
 console.log("shared-tabs regression passed");
