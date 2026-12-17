@@ -5034,6 +5034,8 @@ export type ActiveAgentRun = {
   targetPending?: boolean;
   /** #10413: a Conversation reply's presence waits, which Reply now and Reply all end early. */
   presenceSkips?: ConversationPresenceSkips;
+  /** #10955: the id the client gave this run; a Stop that sends another id leaves it running. */
+  stopId?: string;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {

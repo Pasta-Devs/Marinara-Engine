@@ -1409,6 +1409,10 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       if (["hideSummarisedMessages", "summaryTailMessages", "summaryEntries"].some((key) => Object.hasOwn(vars, key))) {
         qc.invalidateQueries({ queryKey: [...chatKeys.messages(vars.id), "summaryBacklog"] });
       }
+      // With summarised messages hidden, changing the step or the memory mode hides and shows messages again.
+      if (["historyDropStep", "enableMemoryRecall", "advancedMemory"].some((key) => Object.hasOwn(vars, key))) {
+        qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
+      }
     },
   });
 }

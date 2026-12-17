@@ -714,7 +714,7 @@ function createGenerationSubmissionId(): string {
   }
   return `submission-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
@@ -1381,8 +1381,10 @@ export function useGenerate() {
         return false;
       }
 
-      // Create an AbortController so the stop button can cancel this generation.
+      // Create an AbortController so the stop button can cancel this generation. Its stopId exists before the controller
+      // is published, so a Stop pressed while the request is still being prepared names it too (#10955).
       const abortController = new AbortController();
+      const stopId = generationStopId(abortController);
       const agentProcessingRunId = `generation:${Date.now()}:${Math.random().toString(36).slice(2)}`;
       const pendingAttachments = params.attachments ?? [];
       const submittedUserTurn = hasVisibleUserMessagePayload(params.userMessage, pendingAttachments);
@@ -2045,6 +2047,7 @@ export function useGenerate() {
           {
             ...params,
             submissionId,
+            stopId,
             ...(currentBackground !== undefined ? { currentBackground } : {}),
             userStatus,
             userActivity,

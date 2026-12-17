@@ -147,6 +147,8 @@ Like the display options below, these apply to every Roleplay chat until you cha
 
 The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Backfill Summary** to summarize them.
 
+With **Drop Old Messages in Steps** on (Chat Settings → Advanced Parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
 ### Semantic retrieval
 
 Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps the newest summaries and recalls only the older ones that match what is happening now, instead of sending them all. It needs an embedding source, the same one Memory Recall uses (see [Set the embedding source](#set-the-embedding-source-optional)). With Advanced Memory on, Advanced Memory handles summary recall and this setting is not used.

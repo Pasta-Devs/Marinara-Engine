@@ -203,6 +203,8 @@ export interface AssemblerInput {
   lorebookScanMessages?: ChatMLMessage[];
   /** Current chat summary text (if any) */
   chatSummary?: string | null;
+  /** Chat setting "Drop in steps of" (`historyDropStep`), for Chat History's Max messages. */
+  historyDropStep?: number;
   /** Characters a merged group reply may voice; the Chat Summary marks who knows what (#7252). */
   chatSummaryReaders?: readonly CharacterMacroProfile[];
   /** The summary as headed entries or older/recent buckets; omitted or null keeps the compiled text. */
@@ -748,6 +750,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     personaPoolsLive: input.personaPoolsLive,
     liveCharacterPoolKeys: input.liveCharacterPoolKeys,
     chatMessages: input.chatMessages,
+    historyDropStep: input.historyDropStep,
     lorebookScanMessages: input.lorebookScanMessages,
     chatSummary,
     chatSummaryReaders: input.chatSummaryReaders,

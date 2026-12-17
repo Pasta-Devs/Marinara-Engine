@@ -19,6 +19,8 @@ import { join } from "node:path";
 // wizard refusal's issues reach the stream. Lorebook Keeper regeneration times out with the same 504. World setup is
 // refused while another generation holds the chat's Stop, and a Stop that comes once it is saving its world stops
 // nothing and says so.
+// #10955: with Game tasks in sequence, a Stop for a world setup still waiting its turn cancels it there and leaves the
+// running one going.
 process.env.CHAT_GENERATION_TIMEOUT_MS = "10000";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-game-generation-timeout-"));
 process.env.DATA_DIR = dataDir;
@@ -550,6 +552,7 @@ try {
     chatId: worldStopped,
     connectionId: await heldConnection("stopped"),
     streaming: false,
+    stopId: "world-stopped",
   });
   const until = async (done: () => boolean | Promise<boolean>, seconds: number, label: string) => {
     for (const started = Date.now(); !(await done());) {
@@ -586,7 +589,12 @@ try {
       issues: ["kit: The reply was not JSON"],
     },
   });
-  const stopped = await app.inject({ method: "POST", url: "/api/generate/abort", payload: { chatId: worldStopped } });
+  // The Stop names the setup by the id its request sent (#10955).
+  const stopped = await app.inject({
+    method: "POST",
+    url: "/api/generate/abort",
+    payload: { chatId: worldStopped, stopId: "world-stopped" },
+  });
   assert.deepEqual(stopped.json(), { aborted: true, count: 1 }, "Stop finds the world setup");
   await until(() => heldStopped.has("stopped"), 5, "Stop did not end world setup's model call");
   await until(stopping.ended, 5, "world setup did not answer its Stop");
@@ -696,6 +704,49 @@ try {
   assert.equal(lateStop.json().aborted, false, "a Stop once the world is being saved stops nothing");
   assert.equal(lastEvent(saving.received())?.type, "done", "the setup answers with its world");
   assert.equal((await metadataOf(worldSaving)).gameSessionStatus, "ready", "the world is saved");
+
+  // #10955: with Game tasks in sequence, a second world setup for the chat waits for the first. Its Stop, which names
+  // it by its own id, cancels it in the queue: the first one keeps going and saves its world, and the second one never
+  // calls the model.
+  heldReplies.first = heldReplies.setup!;
+  heldReplies.queued = heldReplies.setup!;
+  const worldQueued = await heldChat("A world, queued", { ...settingUp, gameSequentialAgents: true });
+  const firstSetup = openStream("setup", {
+    chatId: worldQueued,
+    connectionId: await heldConnection("first"),
+    streaming: false,
+    stopId: "first",
+  });
+  await until(() => heldCalls.has("first"), 5, "the first world setup never called the model");
+  const queuedSetup = openStream("setup", {
+    chatId: worldQueued,
+    connectionId: await heldConnection("queued"),
+    streaming: false,
+    stopId: "queued",
+  });
+  const stopQueued = async () =>
+    (
+      await app.inject({
+        method: "POST",
+        url: "/api/generate/abort",
+        payload: { chatId: worldQueued, stopId: "queued" },
+      })
+    ).json().aborted === true;
+  try {
+    await until(stopQueued, 5, "a Stop never found the world setup waiting its turn");
+    assert.equal(await isGenerating(worldQueued), true, "the waiting setup's Stop leaves the first one running");
+    for (const release of releaseHeld.splice(0)) release();
+    await until(firstSetup.ended, 5, "the first world setup never answered");
+    assert.equal(lastEvent(firstSetup.received())?.type, "done", "the first world setup answers with its world");
+    assert.equal(heldStopped.has("first"), false, "the waiting setup's Stop left the first one's model call alone");
+    await until(queuedSetup.ended, 5, "the stopped world setup never answered");
+    assert.equal((await queuedSetup.answered).statusCode, 499, "the stopped world setup answers as stopped");
+    assert.equal(heldCalls.has("queued"), false, "the stopped world setup never calls the model");
+    assert.equal((await metadataOf(worldQueued)).gameSessionStatus, "ready", "the first setup's world is saved");
+  } finally {
+    // A check that failed first leaves the second setup waiting its turn; closing it lets the queue skip it.
+    queuedSetup.sent.destroy();
+  }
   console.log(
     "Game generations follow the Text generation timeout, thinking counts as progress, and a session ends past a proxy's timeout.",
   );

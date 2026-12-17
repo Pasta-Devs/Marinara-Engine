@@ -223,6 +223,7 @@ import {
   resolveBaseUrl,
   shouldEnableAgentsForGeneration,
   type PromptAttachment,
+  chatHistoryDropStep,
 } from "../generate/generate-route-utils.js";
 import { buildGenerationPromptPresetCandidates, type PromptPresetCandidateSource } from "./prompt-preset-selection.js";
 import {
@@ -856,14 +857,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       readSnapshot: () => loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
     });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
-    if (
-      !advancedMemoryEnabled &&
-      contextMessageLimit &&
-      contextMessageLimit > 0 &&
-      chatMessages.length > contextMessageLimit
-    ) {
-      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit);
-    }
+    // Advanced Memory sizes the history itself and hides the step control, so a saved step must not cut its Max messages.
+    // Game chats run Advanced Memory too, so the step follows generation there even though this preview's other
+    // Advanced Memory handling is roleplay-only.
+    const historyDropStep = advancedMemoryEnabled ? 1 : chatHistoryDropStep(chatMeta, chatMode);
 
     // Ephemeral user line (normal dry run only): mirrors an unsaved "what if I said this" turn.
     // Impersonate mode does NOT add userMessage to history — same as POST /generate; direction is injected later.
@@ -931,6 +928,16 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           activeSwipeIndex: 0,
         } as any,
       ];
+    }
+    // After the unsaved user line, as a real send saves the user message before its limit: with steps, applying the
+    // limit first could keep a whole step more than the send will.
+    if (
+      !advancedMemoryEnabled &&
+      contextMessageLimit &&
+      contextMessageLimit > 0 &&
+      chatMessages.length > contextMessageLimit
+    ) {
+      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
     }
     const promptIdleDuration = resolvePromptIdleDuration(chatMessages, { excludeMessageId: "__dryrun_user__" });
 
@@ -2095,6 +2102,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         })(),
         chatMessages: mappedMessages,
         lorebookScanMessages: previewScanMessages(),
+        historyDropStep,
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
         chatSummaryLayout: activeChatSummarySource.layout,
@@ -2817,6 +2825,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             policy: { ...modelAccessPolicy, effectiveMaxContext },
             maxTokens,
             keepLatestUserTurn: returnPrompt,
+            historyDropStep,
           });
     let fit: ReturnType<typeof fitPreview>;
     try {
@@ -2970,6 +2979,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
         const result = await provider.chatComplete(providerMessages as any, {
           preserveContext: Boolean(advancedContext),
+          historyDropStep,
           model: conn.model,
           temperature,
           maxTokens: maxTokensForSend,
@@ -3038,6 +3048,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
       const result = await provider.chatComplete(providerMessages as any, {
         preserveContext: Boolean(advancedContext),
+        historyDropStep,
         model: conn.model,
         temperature,
         maxTokens: maxTokensForSend,

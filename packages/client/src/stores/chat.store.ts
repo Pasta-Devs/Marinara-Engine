@@ -13,6 +13,7 @@ import type {
 } from "@marinara-engine/shared";
 import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
+import { generateClientId } from "../lib/utils";
 import { useAgentStore } from "./agent.store";
 import { useGameStateStore } from "./game-state.store";
 
@@ -140,19 +141,34 @@ function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDr
   }
 }
 
+/** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
+const generationStopIds = new WeakMap<AbortController, string>();
+
+/** The `stopId` for a generation request that `controller` stops; its Stop sends the same id. */
+export function generationStopId(controller: AbortController): string {
+  let stopId = generationStopIds.get(controller);
+  if (!stopId) generationStopIds.set(controller, (stopId = generateClientId()));
+  return stopId;
+}
+
+/**
+ * Stops the chat's generation. With the controller of a request that sent a `stopId`, the Stop names that generation,
+ * so one that reaches the server after it ended leaves the chat's next generation running.
+ */
 export async function abortGenerationForChat(chatId: string, controller?: AbortController): Promise<void> {
   controller?.abort();
-  await api.post("/generate/abort", { chatId });
+  await api.post("/generate/abort", { chatId, stopId: controller && generationStopIds.get(controller) });
 }
 
 /** Drops a Conversation reply still waiting out its presence delay, so a reply asked for now can start. */
 export async function cancelDelayedReply(chatId: string): Promise<void> {
   const state = useChatStore.getState();
-  state.abortControllers.get(chatId)?.abort();
+  const controller = state.abortControllers.get(chatId);
+  controller?.abort();
   state.setAbortController(chatId, null);
   state.setPerChatDelayed(chatId, null);
   state.setDelayedCharacterInfo(null);
-  await api.post("/generate/abort", { chatId }).catch(() => undefined);
+  await abortGenerationForChat(chatId, controller).catch(() => undefined);
 }
 
 const notificationAutoDismissTimers = new Map<string, ReturnType<typeof setTimeout>>();

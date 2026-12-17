@@ -17,7 +17,7 @@ import { patchChatMetadata } from "../lib/chat-metadata-patch";
 import { readSetupDismissed } from "../lib/game-setup-dismissed";
 import { useGameAssetStore } from "../stores/game-asset.store";
 import { useGameStateStore } from "../stores/game-state.store";
-import { useChatStore } from "../stores/chat.store";
+import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import type {
   GameActiveState,
@@ -292,6 +292,7 @@ export function useGameSetup() {
           preferences: data.preferences,
           streaming: useUIStore.getState().enableStreaming,
           debugMode: useUIStore.getState().debugMode,
+          stopId: generationStopId(running.controller),
         },
         t("game.request.connectionClosed"),
         running.controller.signal,
@@ -333,7 +334,10 @@ export function useGameSetup() {
       if (runningRef.current === running) toast.error(t("game.setup.stopFailed"));
     };
     void api
-      .post<{ aborted?: boolean }>("/generate/abort", { chatId: running.chatId })
+      .post<{ aborted?: boolean }>("/generate/abort", {
+        chatId: running.chatId,
+        stopId: generationStopId(running.controller),
+      })
       .then((stopped) => (stopped.aborted ? running.controller.abort() : notStopped()), notStopped);
   }, [t]);
   return { ...mutation, cancel };

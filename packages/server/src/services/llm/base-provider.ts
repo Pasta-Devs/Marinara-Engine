@@ -11,7 +11,12 @@ import {
   safeFetch,
   type SafeFetchOptions,
 } from "../../utils/security.js";
-import { estimateTextTokens, sliceTextToTokenBudget, type GenerationParameterSendKey } from "@marinara-engine/shared";
+import {
+  estimateTextTokens,
+  normalizeHistoryDropStep,
+  sliceTextToTokenBudget,
+  type GenerationParameterSendKey,
+} from "@marinara-engine/shared";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
 
@@ -341,6 +346,7 @@ type ContextFitOptions = Pick<
   | "suppressModelParameters"
   | "preserveContext"
   | "keepLatestUserTurn"
+  | "historyDropStep"
 >;
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
@@ -510,6 +516,62 @@ function findOldestRemovableConversationBlock(
   return null;
 }
 
+const HISTORY_OPEN_PREFIX = /^(?:<(chat|recent)_history>\n|## (Chat|Recent) History\n)/;
+// The closing tag ends the message, or only private notes follow it (appendRoleplayMessageNotes). A closing tag quoted
+// earlier in a message is not the boundary.
+const HISTORY_CLOSE_SUFFIX = /\n<\/(?:chat|recent)_history>(?:\n\n\[The user's private note on this message[\s\S]*)?$/;
+
+/** Whether a history message from `from` on ends in a closing tag before another history part opens. */
+function laterHistoryMessageClosesPart(messages: readonly ChatMessage[], from: number): boolean {
+  for (let index = from; index < messages.length; index++) {
+    const message = messages[index]!;
+    if (message.contextKind !== "history" || typeof message.content !== "string") continue;
+    if (HISTORY_OPEN_PREFIX.test(message.content)) return false;
+    if (HISTORY_CLOSE_SUFFIX.test(message.content)) return true;
+  }
+  return false;
+}
+
+/**
+ * Remove the oldest history block and keep the history wrapper whole: when the removed message opened
+ * `<chat_history>` (or `<recent_history>`, or their markdown headings) and the part goes on, its opening tag
+ * moves to the message that now starts the part. Returns the token estimate of what was removed.
+ */
+function spliceHistoryBlock(messages: ChatMessage[], block: { start: number; deleteCount: number }): number {
+  const removed = messages.splice(block.start, block.deleteCount);
+  const opener =
+    typeof removed[0]?.content === "string" ? HISTORY_OPEN_PREFIX.exec(removed[0].content)?.[0] : undefined;
+  const lastRemoved = removed.at(-1)?.content;
+  // A removed message ending in a closing tag ended the part, unless a later history message of the same part ends in
+  // one too: then the removed tag was quoted text (history text stays verbatim), and the part goes on.
+  const partEnded =
+    typeof lastRemoved === "string" &&
+    HISTORY_CLOSE_SUFFIX.test(lastRemoved) &&
+    !laterHistoryMessageClosesPart(messages, block.start);
+  // A depth injection may sit between history messages: the tag goes to the next history message, not the injection.
+  let nextIndex = block.start;
+  while (nextIndex < messages.length && messages[nextIndex]!.contextKind !== "history") nextIndex++;
+  const next = messages[nextIndex];
+  if (
+    opener &&
+    !partEnded &&
+    next &&
+    next.contextKind === "history" &&
+    typeof next.content === "string" &&
+    !HISTORY_OPEN_PREFIX.test(next.content)
+  ) {
+    const added = estimateTextTokens(opener);
+    // In place, not a copy: the fit tracks the turn being answered by identity, and this may be that message.
+    next.content = `${opener}${next.content}`;
+    // Merged replies inside the turn are recorded by position, so they move with the text.
+    if (next.scopedParts?.length) {
+      next.scopedParts = next.scopedParts.map((part) => ({ ...part, start: part.start + opener.length }));
+    }
+    return estimateMessagesTokens(removed) - added;
+  }
+  return estimateMessagesTokens(removed);
+}
+
 function findOldestRemovableSystemMessage(messages: ChatMessage[]): number {
   for (let index = 1; index < messages.length - 1; index++) {
     if (messages[index]?.role === "system") return index;
@@ -669,10 +731,31 @@ export function fitMessagesToContext(
 
   // The estimate is a sum over messages, so subtract what each pass removes. Recounting the whole prompt after every
   // removal took over a minute for a chat of a few thousand messages far over its window.
+  let droppedHistory = 0;
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
     const block = findOldestRemovableConversationBlock(fittedMessages, "history", keep);
     if (!block) break;
-    estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
+    droppedHistory += block.deleteCount;
+    estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
+  }
+  // Drop in whole steps: the history then starts at the same message for several turns, so a prompt cache
+  // on it keeps hitting, and jumps a full step when the next one is due (chat setting "Drop in steps of").
+  const dropStep = normalizeHistoryDropStep(options.historyDropStep);
+  if (droppedHistory > 0 && dropStep > 1) {
+    const target = Math.ceil(droppedHistory / dropStep) * dropStep;
+    while (droppedHistory < target && fittedMessages.length > 1) {
+      const block = findOldestRemovableConversationBlock(fittedMessages, "history", keep);
+      // The step never takes the newest history message: the fit already kept it on purpose.
+      let newestHistoryIndex = fittedMessages.length - 1;
+      while (newestHistoryIndex >= 0 && fittedMessages[newestHistoryIndex]!.contextKind !== "history")
+        newestHistoryIndex--;
+      if (!block || block.start + block.deleteCount > newestHistoryIndex) break;
+      // Rounding up is optional: it never reaches the newest user message, even when the budget alone could drop it.
+      const guardIndex = fittedMessages.indexOf((keep ?? newestUser)!);
+      if (guardIndex >= 0 && block.start + block.deleteCount > guardIndex) break;
+      droppedHistory += block.deleteCount;
+      estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
+    }
   }
 
   // Some legacy/manual prompt paths do not annotate chat turns. Only treat
@@ -682,7 +765,7 @@ export function fitMessagesToContext(
     while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
       const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
       if (!block) break;
-      estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
+      estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
     }
   }
 
@@ -726,7 +809,7 @@ export function fitMessagesToContext(
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
     const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
     if (!block) break;
-    estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
+    estimatedTokensAfter -= spliceHistoryBlock(fittedMessages, block);
   }
 
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
