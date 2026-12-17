@@ -779,6 +779,17 @@ try {
         // The gallery's readers followed a link at a picture's name before the store; they still do.
         assert.ok(gallery.existsSync("chat-links/linked.png"));
         assert.deepEqual(await gallery.read("chat-links/linked.png"), new Uint8Array(PNG));
+        // The preview cache and the sprite folders refuse a link at a name, so the store can tell one apart.
+        assert.equal(gallery.lstatSync("chat-links/linked.png")?.kind, "link");
+        assert.equal(gallery.statSync("chat-links/linked.png")?.kind, "file");
+        assert.equal(gallery.lstatSync("chat-links/missing.png"), null);
+        const picture = statSync(join(target, "picture.png"));
+        const created = picture.birthtimeMs > 0 ? picture.birthtime : picture.mtime;
+        assert.equal(
+          gallery.createdSync("chat-links/linked.png").getTime(),
+          created.getTime(),
+          "read through the link",
+        );
         assert.throws(() => gallery.pathOf("../outside.png"), /escapes/u, "a path out of the folder is refused");
         await assert.rejects(gallery.removeName("linked-chat/picture.png"), MediaFolderEscapeError);
         assert.equal(await gallery.removeName("chat-links/linked.png"), true);

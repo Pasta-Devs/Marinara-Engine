@@ -152,7 +152,6 @@ packages/server/src/services/avatars/formats/glb-fbx.ts
 packages/server/src/services/avatars/formats/mmd.ts
 packages/server/src/services/avatars/generation/generation-context.ts
 packages/server/src/services/avatars/generation/mesh-layer-builder.ts
-packages/server/src/services/avatars/storage.ts
 packages/server/src/services/background-library-meta.ts
 packages/server/src/services/capability-packages/experience-asset-sanitizer.ts
 packages/server/src/services/capability-packages/package-manager.service.ts
