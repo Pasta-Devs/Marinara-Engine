@@ -27,7 +27,7 @@ Todos estos están en **Illustrator Settings** y se aplican solo a este chat.
 - **Prompt Model**: el modelo de texto que escribe la descripción de la imagen. El valor predeterminado es **Agent default** (Predeterminado del agente): el modelo propio del Illustrator; si no, tu modelo de Agents; si no, el modelo del chat. El campo indica el modelo que usará.
 - **Image Style**: un conjunto guardado de palabras de estilo artístico, como "anime". El valor predeterminado es el estilo predeterminado de Style Profiles en los ajustes avanzados. Consulta [Perfiles de estilo de imagen](../media/style-profiles.md).
 - **Images Per Generation**: cuántas variantes hacer para cada ilustración o selfie.
-- **Resolution**: el tamaño de la imagen. Se muestra cuando las selfies tienen un modelo de imágenes. El valor predeterminado es **896x1152**.
+- **Resolution**: el tamaño de la imagen. Se muestra cuando las selfies tienen un modelo de imágenes. El valor predeterminado es 896x1152.
 - **Send Avatar References**: envía el avatar o el sprite del personaje como imagen de referencia. Desactivado de forma predeterminada. Funciona solo si el servicio de imágenes acepta imágenes de referencia.
 - **Attach Card Appearance**: añade al prompt el texto de **Appearance** de la tarjeta de cada personaje nombrado. Desactivado de forma predeterminada.
 

@@ -93,7 +93,7 @@ En una computadora, los ajustes de un modelo se abren en una ventana flotante, s
 
 Las carpetas agrupan tus cuentas y modelos, por ejemplo **RP** y **Work**. Elige **Group by folder** en **More actions** para mostrarlas.
 
-Para archivar una cuenta entera, arrastra su tarjeta a una carpeta, o haz clic en **⋯** en la cuenta y elige **Folder**. Sus modelos van con ella, y los modelos que le añadas después quedan en la misma carpeta. También puedes poner en una carpeta una cuenta que aún no tiene modelos.
+Para poner una cuenta entera en una carpeta, arrastra su tarjeta a esa carpeta, o haz clic en **⋯** en la cuenta y elige **Folder**. Sus modelos van con ella, y los modelos que le añadas después quedan en la misma carpeta. También puedes poner en una carpeta una cuenta que aún no tiene modelos.
 
 Un modelo también puede estar en una carpeta propia, aparte de su cuenta. Esa carpeta muestra entonces una segunda tarjeta de la cuenta con solo ese modelo, y el selector de modelos del chat también lo lista allí. Mover la cuenta más tarde lo deja donde está. Para devolverlo a la tarjeta principal, elige para él la carpeta de la cuenta, o arrastra su tarjeta a esa carpeta.
 
