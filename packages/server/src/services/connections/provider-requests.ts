@@ -14,7 +14,7 @@ import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import { normalizeLoopbackUrl, safeFetch } from "../../utils/security.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
-import { resolveLocalBackendHeaders } from "../image/image-generation.js";
+import { resolveLocalBackendHeaders, swarmUiHeaders } from "../image/image-generation.js";
 import { normalizeGoogleGenerativeLanguageBaseUrl } from "../llm/providers/google.provider.js";
 
 const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
@@ -120,13 +120,6 @@ export function localUrlPolicyForProvider(provider: string, imageSource: string)
   };
 }
 
-function swarmUiHeaders(apiKey: string): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const token = apiKey.trim();
-  if (token) headers.Cookie = `swarm_token=${encodeURIComponent(token)}`;
-  return headers;
-}
-
 export async function postSwarmUiJson(
   baseUrl: string,
   apiKey: string,
@@ -220,43 +213,4 @@ export function localBackendDiscoveryHeaders(conn: {
     isRecord(rawProfile) ? decryptCustomHeaders(rawProfile.customHeaders as Record<string, string>) : undefined,
   );
   return resolveLocalBackendHeaders(conn.apiKey || "", customHeaders);
-}
-
-export function buildStabilityUrl(baseUrl: string, targetPath: string): string {
-  try {
-    const url = new URL(baseUrl);
-    const parts = url.pathname.split("/").filter(Boolean);
-    const versionIndex = parts.findIndex((part) => part === "v1" || part === "v2beta");
-    const prefix = versionIndex >= 0 ? parts.slice(0, versionIndex) : parts;
-    url.pathname = `/${[...prefix, ...targetPath.split("/").filter(Boolean)].join("/")}`;
-    url.search = "";
-    url.hash = "";
-    return url.toString().replace(/\/+$/, "");
-  } catch {
-    return `${baseUrl.replace(/\/+$/, "")}/${targetPath.replace(/^\/+/, "")}`;
-  }
-}
-
-export function buildHordeUrl(baseUrl: string, targetPath: string): string {
-  try {
-    const url = new URL(baseUrl);
-    const parts = url.pathname.split("/").filter(Boolean);
-    const versionIndex = parts.findIndex((part, index) => part === "api" && parts[index + 1] === "v2");
-    const prefix = versionIndex >= 0 ? parts.slice(0, versionIndex + 2) : [...parts, "api", "v2"];
-    url.pathname = `/${[...prefix, ...targetPath.split("/").filter(Boolean)].join("/")}`;
-    url.search = "";
-    url.hash = "";
-    return url.toString().replace(/\/+$/, "");
-  } catch {
-    return `${baseUrl.replace(/\/+$/, "")}/api/v2/${targetPath.replace(/^\/+/, "")}`;
-  }
-}
-
-export function hordeHeaders(apiKey: string): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    apikey: apiKey.trim() || "0000000000",
-    "Client-Agent": "Marinara-Engine",
-  };
 }

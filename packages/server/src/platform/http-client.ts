@@ -796,3 +796,16 @@ export async function safeFetch(url: string | URL, options: SafeFetchOptions = {
 
   throw new Error("Outbound request exceeded redirect limit");
 }
+
+/** Public HTTPS addresses only: no plain HTTP, and no private, loopback or `.local` hosts. */
+export const PUBLIC_HTTPS_ONLY: Readonly<OutboundUrlPolicy> = {
+  allowLocal: false,
+  allowLoopback: false,
+  allowMdns: false,
+  allowedProtocols: ["https:"],
+};
+
+/** A request to a hosted API at a public HTTPS address, with a compressed reply decoded. */
+export function publicHttpsFetch(url: string | URL, init: RequestInit, maxResponseBytes: number): Promise<Response> {
+  return safeFetch(url, { ...init, policy: PUBLIC_HTTPS_ONLY, maxResponseBytes, decodeCompressedResponse: true });
+}
