@@ -1,6 +1,4 @@
 packages/client/src/lib/api-client.ts isRecord: Marinara-Agents keeps a copy of this file
-packages/client/src/stores/ui.store.ts normalizeChatChromeTextColor: same result, not replaced yet: #11004 edits this file
-packages/client/src/stores/ui.store.ts normalizeChatWidgetColor: same result, not replaced yet: #11004 edits this file
 packages/server/src/routes/agents.routes.ts parseAgentSettings: differs: lets an array through, where parseJsonRecord returns {}
 packages/server/src/routes/chats.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
 packages/server/src/routes/gallery.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
@@ -22,8 +20,6 @@ packages/server/src/services/image/illustrator-references.ts parseRecord: Marina
 packages/server/src/services/image/image-generation.ts crc32: Marinara-Agents keeps a copy of this file
 packages/server/src/services/llm/base-provider.ts isPlainRecord: Marinara-Agents keeps a copy of this file
 packages/server/src/services/llm/connection-default-provider.ts isPlainRecord: Marinara-Agents keeps a copy of this file
-packages/server/src/services/llm/openai-chatgpt-token.ts asRecord: same result, not replaced yet: openai-chatgpt-auth.ts imports it with stringValue, and #11004 edits that import
-packages/server/src/services/llm/openai-chatgpt-token.ts stringValue: moved from openai-chatgpt-auth.ts (#10706), which imports it and which Marinara-Agents keeps a copy of
 packages/server/src/services/llm/providers/anthropic.provider.ts parseToolArguments: Marinara-Agents keeps a copy of this file
 packages/server/src/services/llm/providers/google.provider.ts parseToolArguments: Marinara-Agents keeps a copy of this file
 packages/server/src/services/lorebook/game-lorebook-scope.ts readTrimmedString: Marinara-Agents keeps a copy of this file
