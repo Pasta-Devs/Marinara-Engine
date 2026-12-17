@@ -8,6 +8,7 @@
 import { normalizeCharacterLookupName, uniqueCharacterKeyFor } from "./character-lookup-name.js";
 import {
   applyGameInventoryOps,
+  recordInventoryAcquisitions,
   type GameInventoryJournalEntry,
   type GameInventoryOp,
   type GameInventoryOpResult,
@@ -282,6 +283,7 @@ export function applyGameInventoryTags(
   /** The place the party is in and what it sells, for `action="buy"` (#6917). Without it a buy is
    *  refused. */
   market?: GameInventoryMarket,
+  acquired?: Set<string>,
 ): GameInventoryTagsOutcome {
   // What was put in the player's own name before is the player's bag: a save
   // from before a persona-less party's first card played as the player keeps its gear in reach.
@@ -290,7 +292,7 @@ export function applyGameInventoryTags(
   let tags = 0;
 
   const apply = (ops: GameInventoryOp[]): GameInventoryOpResult[] => {
-    const outcome = applyGameInventoryOps(current, ops, newId, rules);
+    const outcome = applyGameInventoryOps(current, ops, newId, rules, undefined, acquired);
     current = outcome.stacks;
     journal.push(...outcome.journal);
     return outcome.results;
@@ -706,6 +708,7 @@ export function applyGameInventoryTags(
             if (!result?.ok) return serializeInventoryTag(answered, outcomeOf(result));
             // Paid for in full, so delivered in full: what does not fit leaves the whole buy undone.
             if ((result.left ?? 0) > 0) return serializeInventoryTag(answered, { ok: false, reason: "too-heavy" });
+            if (acquired) recordInventoryAcquisitions(acquired, paid.stacks, added.stacks);
             after = added.stacks;
             bought.push(...added.journal);
             now = result.now ?? 0;
@@ -798,6 +801,7 @@ export function applyGameInventoryTags(
             if (paid.results.some((result) => !result.ok || (result.left ?? 0) > 0)) {
               return serializeInventoryTag(answered, { ok: false, reason: "too-heavy" });
             }
+            if (acquired) recordInventoryAcquisitions(acquired, taken.stacks, paid.stacks);
             current = paid.stacks;
             journal.push(...taken.journal, ...paid.journal);
             market.record?.({ sell: { familyId: sale.familyId, worth: sale.worth } });
@@ -921,6 +925,7 @@ export function applyGameInventoryTags(
           rules,
         );
         if (handed.given === 0) return serializeInventoryTag(shown, { ok: false, reason: "none-held" });
+        if (acquired) recordInventoryAcquisitions(acquired, current, handed.stacks);
         current = handed.stacks;
         return serializeInventoryTag(shown, {
           ok: true,

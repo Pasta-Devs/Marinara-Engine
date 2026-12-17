@@ -33,6 +33,7 @@ const { createGameRulesetsStorage } =
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const {
   normalizeGameInventoryStacks,
+  worldTrackerLockKey,
   gameInventoryCount,
   readResolvedInventoryTags,
   CHAT_PRESET_EXCLUDED_METADATA_KEYS,
@@ -43,8 +44,10 @@ const { ClaudeSubscriptionProvider } =
 
 const prompts: ChatMessage[][] = [];
 let reply = "";
+let duringGeneration: (() => Promise<void>) | undefined;
 async function* scriptedChat(messages: ChatMessage[], _options: ChatOptions): AsyncGenerator<string, LLMUsage> {
   prompts.push(structuredClone(messages));
+  await duringGeneration?.();
   yield reply;
   return { promptTokens: 10, completionTokens: 5, totalTokens: 15, finishReason: "stop" };
 }
@@ -1465,6 +1468,13 @@ try {
       gameCharacterCards: [{ name: "Ada" }],
       gameInventory: [],
     });
+    const tracker = createGameStateStorage(db);
+    const previousTurn = await chats.createMessage({
+      chatId: contested.id,
+      role: "assistant",
+      content: "You reach the threshold.",
+    });
+    await tracker.updateByMessage(previousTurn.id, 0, contested.id, { time: "10:00" });
     await chats.createMessage({ chatId: contested.id, role: "user", content: "Use the oil and take a sip." });
     reply = '[sheet: op="advance" who="Ada" field="lantern" by="1"] ' + reply;
     let edit: Promise<unknown> | undefined;
@@ -1492,13 +1502,18 @@ try {
     assert.equal(kept.gameCharacterCards[0].rulesetSheet.build.fields.lantern, 1);
     assert.deepEqual(kept.gameInventory, [], "rejected advancement cannot grant or consume a tonic");
     assert.ok(!kept.multiplayerGamePending);
-    assert.equal((await chats.listMessages(contested.id)).length, 1, "the refused GM reply rolls back too");
+    assert.equal((await chats.listMessages(contested.id)).length, 2, "the refused GM reply rolls back too");
     assert.match(JSON.stringify(failures), /conflicts with an edited/);
 
     // Retry without an item. A crash at the first recoverable reply must not refund
     // Resolve that the GM says Ada already spent.
     reply = 'Ada holds her ground. [sheet: who="Ada" op="spend" pool="resolve" amount="1"]';
     const transaction = db.transaction;
+    const lock = worldTrackerLockKey("time");
+    duringGeneration = async () => {
+      const prior = (await tracker.getByChatAndMessage(contested.id, previousTurn.id))!;
+      await tracker._applyUpdate(prior, { fieldLocks: { [lock]: true } });
+    };
     let resolveAtCommit: number | null | undefined;
     const patches: unknown[] = [];
     db.transaction = (operation) =>
@@ -1527,10 +1542,74 @@ try {
     } finally {
       db.transaction = transaction;
     }
+    duringGeneration = undefined;
     const spent = (await chats.listMessages(contested.id)).at(-1)!;
+    const spentRow = await tracker.getByChatAndMessage(contested.id, spent.id);
+    assert.equal(JSON.parse(spentRow!.fieldLocks!)[lock], true, "the spending snapshot inherits the new time lock");
     assert.match(spent.content, /op="spend".*result="ok" now="3\/4"/);
     assert.equal(resolveAtCommit, 3, "the spent pool must commit with its reply");
     assert.equal(patches.length, 1, "the sheet update is published once");
+
+    // A reply without a tracker tool or sheet change can still clone the detailed inventory.
+    // The host locks time after the prompt is built. Both that lock and the spent die must
+    // survive an interruption as soon as the GM reply becomes recoverable.
+    const { createGameDicePoolsStorage } =
+      await import("../../packages/server/src/services/storage/game-dice-pools.storage.js");
+    const sneak = (await chats.create({
+      name: "Guard",
+      mode: "game",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: null,
+    }))!;
+    await chats.patchMetadata(sneak.id, {
+      multiplayer: room,
+      enableAgents: false,
+      enableTools: false,
+      gameOneRequestDice: true,
+      gameDicePoolMode: true,
+    });
+    const guard = await chats.createMessage({
+      chatId: sneak.id,
+      role: "assistant",
+      content: "A guard blocks your path.",
+    });
+    await tracker.updateByMessage(guard.id, 0, sneak.id, { time: "11:00", playerStats: { inventory: [] } as never });
+    await chats.createMessage({ chatId: sneak.id, role: "user", content: "Pick up the key and sneak past the guard." });
+    reply =
+      'You take the key. [inventory: action="add" item="Key"] You slip past the guard. [skill_check: skill="Stealth" dc="15" mode="normal" dice="1d20" pool="d20:1"]';
+    duringGeneration = async () => {
+      const prior = (await tracker.getByChatAndMessage(sneak.id, guard.id))!;
+      await tracker._applyUpdate(prior, { fieldLocks: { [lock]: true } });
+    };
+    let slotAtCommit: unknown;
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const pending = JSON.parse((await createChatsStorage(tx).getById(sneak.id))!.metadata).multiplayerGamePending;
+        if (pending && slotAtCommit === undefined) {
+          const savedPool = await createGameDicePoolsStorage(tx).getForTurn(sneak.id, pending.messageId, 0);
+          slotAtCommit = savedPool
+            ? JSON.parse(savedPool.consumed).map((die: { size: string; slot: number }) => [die.size, die.slot])
+            : null;
+        }
+        return result;
+      });
+    try {
+      await generate!(
+        { chatId: sneak.id, streaming: true },
+        createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+      duringGeneration = undefined;
+    }
+    const picked = (await chats.listMessages(sneak.id)).at(-1)!;
+    assert.deepEqual(slotAtCommit, [["d20", 0]], picked.content);
+    const withKey = (await tracker.getByChatAndMessage(sneak.id, picked.id))!;
+    assert.equal(JSON.parse(withKey.fieldLocks!)[lock], true, "detailed inventory inherits a newly locked field");
+    assert.equal(JSON.parse(withKey.playerStats!).inventory[0]?.name, "Key", picked.content);
 
     // A guest takes a harmful item and spends Resolve in the same reply.
     const arrival = (await chats.create({
@@ -1559,16 +1638,36 @@ try {
       gameRuleset: { id: "local/gravewatch-loot-turn", version: grave.version, packageId: null, options: {} },
       gameCharacterCards: [{ name: "Ada" }, { name: "Bram" }],
       gameWorldKit: worldKit.kit,
+      gameTime: { day: 3, hour: 8, minute: 5 },
       gameWorld: { seed: 7, generatorVersion: WORLD_GENERATOR_VERSION, grounding: "expand", brief: brief.brief },
       gameInventory: [{ id: "old", name: "Fading lamp", quantity: 1, vanishesIn: 60 }],
     });
     await chats.createMessage({ chatId: arrival.id, role: "user", content: "We travel for a day." });
     reply =
       'A day passes. [world: days="1"] [sheet: who="Bram" op="spend" pool="resolve" amount="1"] [inventory: action="add" item="Hot coal" who="Bram" lasts="1 hour"]';
-    await generate!(
-      { chatId: arrival.id, streaming: true },
-      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
-      claim,
+    let firstArrival: unknown;
+    db.transaction = (operation) =>
+      transaction(async (tx) => {
+        const result = await operation(tx);
+        const meta = JSON.parse((await createChatsStorage(tx).getById(arrival.id))!.metadata);
+        if (meta.multiplayerGamePending && !firstArrival) {
+          firstArrival = [meta.gameTime, meta.gameInventory.map((item: { name: string }) => item.name)];
+        }
+        return result;
+      });
+    try {
+      await generate!(
+        { chatId: arrival.id, streaming: true },
+        createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+        claim,
+      );
+    } finally {
+      db.transaction = transaction;
+    }
+    assert.deepEqual(
+      firstArrival,
+      [{ day: 4, hour: 8, minute: 5 }, ["Hot coal"]],
+      "the new day and bag first commit together",
     );
     const replyOnArrival = (await chats.listMessages(arrival.id)).at(-1)!;
     const finalBag = JSON.parse((await chats.getById(arrival.id))!.metadata).gameInventory;
@@ -1578,9 +1677,38 @@ try {
       replyOnArrival.content,
     );
     const onArrival = await createGameStateStorage(db).getByChatAndMessage(arrival.id, replyOnArrival.id);
+    assert.equal(onArrival!.time, "Day 4, 08:05 (morning)");
     const bram = JSON.parse(onArrival!.rulesetLive!).bram;
     assert.equal(bram.pools.resolve.value, 3, replyOnArrival.content);
     assert.deepEqual(bram.wounds.harm.marks.filter(Boolean), ["knock"], replyOnArrival.content);
+    await chats.patchMetadata(arrival.id, { multiplayerGamePending: null });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "I take another coal." });
+    reply =
+      'A fresh coal. [inventory: action="remove" item="Hot coal" who="Bram" count="1"] [inventory: action="add" item="Hot coal" who="Bram" count="1" lasts="1 hour"]';
+    await generate!(
+      { chatId: arrival.id, streaming: true },
+      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+      claim,
+    );
+    const replacement = (await chats.listMessages(arrival.id)).at(-1)!;
+    assert.equal((replacement.content.match(/result="ok"/g) ?? []).length, 2, replacement.content);
+    const next = await tracker.getByChatAndMessage(arrival.id, replacement.id);
+    assert.equal(
+      JSON.parse(next!.rulesetLive!).bram.wounds.harm.marks.filter(Boolean).length,
+      2,
+      "handling the replacement burns Bram again",
+    );
+    await chats.patchMetadata(arrival.id, { multiplayerGamePending: null });
+    await chats.createMessage({ chatId: arrival.id, role: "user", content: "We travel on." });
+    reply = 'Another day passes. [world: days="1"]';
+    await generate!(
+      { chatId: arrival.id, streaming: true },
+      createGenerationEventSink({ onFinish: (r) => assert.equal(r.statusCode, 200) }),
+      claim,
+    );
+    const later = JSON.parse((await chats.getById(arrival.id))!.metadata);
+    assert.equal(later.gameTime.day, 5);
+    assert.deepEqual(later.gameInventory, [], "a day without awards also ages the bag");
   }
 
   // ── Money (#6901): the Game Master pays and earns in the ruleset's coins, the layers' coins only ──

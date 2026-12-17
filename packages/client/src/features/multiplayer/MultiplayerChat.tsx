@@ -67,20 +67,21 @@ const PreparedMultiplayerGameSetup = lazy(() =>
 /** `renderGame` draws the host's own Game screen, which a shared room's fight is played on. */
 export function MultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: () => ReactNode }) {
   const metadata = readChatMetadata(chat);
-  const role =
+  const room =
     metadata.multiplayer && typeof metadata.multiplayer === "object"
-      ? (metadata.multiplayer as { role?: unknown }).role
+      ? (metadata.multiplayer as { role?: unknown; status?: unknown })
       : null;
   if (
-    role === "host" &&
+    room?.role === "host" &&
     chat.mode === "game" &&
-    chat.metadata.multiplayer?.status === "ended" &&
-    metadata.gameSessionStatus === "concluded" &&
+    room.status === "ended" &&
+    metadata.gameId &&
+    (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
     !metadata.multiplayerGamePending &&
     renderGame
   )
     return renderGame();
-  return role === "guest" ? (
+  return room?.role === "guest" ? (
     <JoinedMultiplayerChat chat={chat} />
   ) : (
     <HostedMultiplayerChat chat={chat} renderGame={renderGame} />

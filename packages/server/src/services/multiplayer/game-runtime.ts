@@ -25,7 +25,7 @@ import { marinaraJoinPatch } from "../game/marinara-card-classic.service.js";
 import { processReputationActions } from "../game/reputation.service.js";
 import { generateWeather, inferBiome, shouldWeatherChange } from "../game/weather.service.js";
 import { validateTransition } from "../game/state-machine.service.js";
-import { pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
+import { flushRoomGameFinish, pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { record } from "./room-projection.js";
 import { ensureRoomHumanGameCards } from "./game-persona.js";
 import {
@@ -33,6 +33,7 @@ import {
   resolveRoomGenerationPolicy,
   runWithRoomGeneration,
   type GenerationRoomContext,
+  type PendingGameFinish,
 } from "./generation-policy.js";
 
 const arrayRecords = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.map(record) : []);
@@ -329,6 +330,7 @@ export async function applyRoomGameTurn(
   const states = createGameStateStorage(tx);
   const latest = await states.getLatest(chatId);
   const weatherAction = resolveMessageWeatherAction(previousState, message.content);
+  let weatherWrite: PendingGameFinish | undefined;
   if (weatherAction && shouldWeatherChange(weatherAction)) {
     const weather = generateWeather(inferBiome(latest?.location ?? ""), "summer");
     patch.gameWeather = weather;
@@ -338,6 +340,12 @@ export async function applyRoomGameTurn(
         parseGameStateRow(latest as Record<string, unknown>),
       );
       await states.updateLatest(chatId, lockedPatch);
+      weatherWrite = {
+        roomId: room.roomId,
+        epoch: room.epoch,
+        finishing: { weather: { snapshotId: latest.id, messageId: latest.messageId, ...lockedPatch } },
+      };
+      patch.multiplayerGamePending = weatherWrite;
     }
   }
   signal?.throwIfAborted();
@@ -345,5 +353,6 @@ export async function applyRoomGameTurn(
     metadataQueueHeld: true,
     allowRoomKeys: ["multiplayerGamePending", "multiplayerGameAppliedMessages", "multiplayerGameTurn"],
   });
+  if (weatherWrite) await flushRoomGameFinish(tx, chatId);
   return { applied: true, messageId: message.id };
 }

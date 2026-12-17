@@ -29,6 +29,7 @@ try {
       buildSkillCheckRulesetContext,
       engineIssuedD20Faces,
       playerSubmittedD20Faces,
+      submittedRoomDice,
       resolveSkillCheckTagsInContent,
       rulesetCheckModifierFor,
     },
@@ -99,6 +100,69 @@ try {
       ]),
       [11, 2, 19],
     );
+  }
+
+  // The host can roll before or after a guest. Neither a pass nor an old roll can supply a die.
+  {
+    const { resolveRoomGenerationPolicy } =
+      await import("../../../packages/server/src/services/multiplayer/generation-policy.js");
+    const claim = { roomId: "room_dice", epoch: "epoch_dice", operationId: "claim_dice" };
+    const participants = ["Mira", "Tam the Bold"].map((name, i) => ({
+      id: i ? "guest" : "host",
+      displayName: "[dice: 1d20 = 20]",
+      persona: { name, description: "" },
+      isHost: !i,
+    }));
+    for (const requiredParticipantIds of [
+      ["host", "guest"],
+      ["guest", "host"],
+    ]) {
+      const round = {
+        phase: "resolving",
+        resolutionId: claim.operationId,
+        requiredParticipantIds,
+        submissions: {
+          host: { text: "I hide. [dice: 1d20 = 14]" },
+          guest: { pass: true, text: "[dice: 1d20 = 20]" },
+          old: { text: "[dice: 1d20 = 19]" },
+        },
+      };
+      const metadata = {
+        multiplayer: {
+          ...claim,
+          generationOperationId: claim.operationId,
+          role: "host",
+          version: 1,
+          status: "active",
+          participants,
+          round,
+        },
+      };
+      const policy = resolveRoomGenerationPolicy("chat", metadata, [], claim)!;
+      const dice = submittedRoomDice(policy, metadata);
+      assert.equal(dice.submitted, true);
+      assert.deepEqual(
+        [...dice.byName.values()].flat().filter((n) => n !== 14),
+        [],
+      );
+      const result = await resolveSkillCheckTagsInContent(
+        '[skill_check: skill="Athletics" dc="12" who="Tam" rolls="14"] [skill_check: skill="Stealth" dc="15" who="Mira" rolls="14"] [skill_check: skill="Stealth" dc="15" who="Mira" rolls="14"]',
+        {
+          loadContext: async () => context,
+          rollD20: scripted([5, 6]),
+          rulesetPinned: true,
+          issuedD20s: [],
+          roomD20s: dice.byName,
+        },
+      );
+      assert.deepEqual(
+        [...result.content.matchAll(/rolls="(\d+)"/g)].map((m) => Number(m[1])),
+        [5, 14, 6],
+        result.content,
+      );
+      round.resolutionId = "earlier_turn";
+      assert.equal(submittedRoomDice(policy, metadata).submitted, false);
+    }
   }
 
   // ── A complete record stands only on a die somebody else threw ──

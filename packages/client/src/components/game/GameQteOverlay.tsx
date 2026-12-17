@@ -17,6 +17,7 @@ interface GameQteOverlayProps {
   actions: QteAction[];
   timerSeconds: number;
   deadline: number;
+  immediate?: boolean;
   onSelect: (action: string, timeRemaining: number) => void;
   onTimeout: () => void;
   onDismiss?: () => void;
@@ -26,6 +27,7 @@ export function GameQteOverlay({
   actions,
   timerSeconds,
   deadline,
+  immediate = false,
   onSelect,
   onTimeout,
   onDismiss,
@@ -59,6 +61,7 @@ export function GameQteOverlay({
       resolved.current = true;
       const left = remaining();
       if (left <= 0) return onTimeout();
+      if (immediate) return onSelect(action, left);
       setSelected(index);
       setFlash(true);
 
@@ -66,7 +69,7 @@ export function GameQteOverlay({
         onSelect(action, left);
       }, 400);
     },
-    [remaining, onSelect, onTimeout],
+    [remaining, onSelect, onTimeout, immediate],
   );
 
   const handleDismiss = useCallback(() => {

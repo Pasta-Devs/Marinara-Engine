@@ -3973,8 +3973,7 @@ export function createChatsStorage(db: DB) {
       const variables = newVariableReplay();
       const removedEntries = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
-        if (existing?.role === "assistant")
-          assertRoomRepliesRemovable(parseMetadata((await this.getById(existing.chatId))?.metadata), [id]);
+        if (existing) assertRoomRepliesRemovable(parseMetadata((await this.getById(existing.chatId))?.metadata), [id]);
         await hideShownSwipe(existing, { locked, variables });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
         await db.delete(messages).where(eq(messages.id, id));
@@ -4108,7 +4107,7 @@ export function createChatsStorage(db: DB) {
             const existingRows = await db.select().from(messages).where(condition);
             // The reply and marker are saved together. Recheck under this deletion's
             // transaction before any swipe, advancement or tracker changes are undone.
-            const owners = new Set(existingRows.filter((row) => row.role === "assistant").map((row) => row.chatId));
+            const owners = new Set(existingRows.map((row) => row.chatId));
             for (const owner of owners)
               assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
             // Recovery snapshots share the deletion's queues and transaction, so queued edits

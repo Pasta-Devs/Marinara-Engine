@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { parseRulesetDefinition, type MultiplayerHostState } from "@marinara-engine/shared";
 import { readFileSync } from "node:fs";
 import { openGame } from "./game-ruleset-fight-fixture.js";
@@ -1555,8 +1555,7 @@ test("joining while another shared chat is open says to leave it first", async (
   await expect(page.getByText("Could not join.", { exact: false })).toHaveCount(0);
 });
 
-test("the host plays and passes on the Game screen as the party advances together", async ({ page, request }, info) => {
-  test.setTimeout(120_000);
+async function partyGame(page: Page, request: APIRequestContext) {
   const created = await request.post("/api/chats", {
     data: { name: "Moonlit Harbor", mode: "game", characterIds: [] },
   });
@@ -1587,9 +1586,8 @@ test("the host plays and passes on the Game screen as the party advances togethe
     messages: [],
     round: null,
   };
-  const writes: Array<Record<string, unknown>> = [];
   const room = { chatId: chat.id, snapshot, pendingRequests: [], proposals: [], invite: null };
-  let gameSessionStatus = "active";
+  const metadata: Record<string, unknown> = { gameSessionStatus: "active" };
   await page.route("**/api/multiplayer/status", (route) =>
     route.fulfill({ json: { available: true, enabled: true, hosting: true, joined: false, tlsAvailable: true } }),
   );
@@ -1611,14 +1609,186 @@ test("the host plays and passes on the Game screen as the party advances togethe
             round: snapshot.round,
             participants: players.map((player) => ({ ...player, persona: { name: player.personaName } })),
           },
-          ...(snapshot.round ? { gameId: "harbor_game", gameSessionStatus } : {}),
+          ...(snapshot.round ? { gameId: "harbor_game", ...metadata } : {}),
         },
       },
     }),
   );
-  await page.route("**/api/multiplayer/host/action", (route) => {
+  const nextRound = async (number: number, content: string) => {
+    const seeded = await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content } });
+    expect(seeded.ok()).toBeTruthy();
+    snapshot.revision++;
+    snapshot.generation = "idle";
+    snapshot.round = {
+      id: `round_0${number}`,
+      number,
+      phase: "collecting",
+      requiredParticipantIds: players.map((p) => p.id),
+      submittedParticipantIds: [],
+      ownSubmission: null,
+    };
+    return (await seeded.json()).id as string;
+  };
+  return { chat, room, snapshot, metadata, nextRound };
+}
+
+test("a host Spend refreshes the Game sheet and discards a late room read", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { chat, snapshot, metadata, nextRound } = await partyGame(page, request);
+  try {
+    const parsed = parseRulesetDefinition(
+      JSON.parse(readFileSync(new URL("../docs/examples/rulesets/gravewatch.json", import.meta.url), "utf8")),
+    );
+    if (!parsed.ok) throw new Error(parsed.issues.join("; "));
+    await page.route("**/api/capability-packages/rulesets", (route) =>
+      route.fulfill({ json: [{ definition: parsed.definition, packageId: null }] }),
+    );
+    metadata.gameRuleset = { id: parsed.definition.id, version: 1, packageId: null, options: {} };
+    metadata.gameCharacterCards = [
+      {
+        name: "Rin",
+        multiplayerParticipantId: snapshot.players[1]!.id,
+        class: "Scout",
+        abilities: [],
+        strengths: [],
+        weaknesses: [],
+        shortDescription: "",
+        extra: {},
+      },
+    ];
+    let live = { pools: { resolve: { value: 2 } } };
+    let hold = false;
+    let finishRead: (() => Promise<void>) | undefined;
+    let refreshed = false;
+    await page.route(`**/api/chats/${chat.id}/game-state`, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const json = { chatId: chat.id, rulesetLive: { rin: live } };
+      if (hold && !finishRead) {
+        finishRead = async () => {
+          await route.fulfill({ json });
+          await (await route.request().response())?.finished();
+        };
+        return;
+      }
+      if (live.pools.resolve.value === 1) refreshed = true;
+      await route.fulfill({ json });
+    });
+    await page.route("**/api/game/inventory/live", (route) => {
+      const body = route.request().postDataJSON();
+      expect(body).toMatchObject({ character: "Rin", room: { roomId: snapshot.roomId } });
+      live = body.live;
+      return route.fulfill({ json: { rulesetLive: { rin: live } } });
+    });
+    await nextRound(1, "The tide is rising.");
+    await openGame(page, chat.id);
+    await page
+      .locator("[data-multiplayer-room-header]")
+      .getByRole("button", { name: "Game screen", exact: true })
+      .click();
+    const portrait = page.getByTitle("Rin - Click to open character sheet", { exact: true }).filter({ visible: true });
+    const members = page
+      .locator('.mari-window-bubble[data-window="control:character-profiles"]')
+      .filter({ visible: true });
+    await expect(portrait.or(members).first()).toBeVisible({ timeout: 30000 });
+    if (await members.isVisible()) await members.click();
+    await portrait.first().click();
+    const pool = page.getByLabel("Resolve for Rin", { exact: true });
+    await expect(pool).toHaveValue("2");
+    hold = true;
+    snapshot.revision++;
+    await expect.poll(() => !!finishRead).toBe(true);
+    await page.getByRole("button", { name: "Take one from Resolve for Rin", exact: true }).click();
+    await expect(pool).toHaveValue("1");
+    await expect.poll(() => refreshed).toBe(true);
+    await finishRead!();
+    await expect(pool).toHaveValue("1");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+test("a victory in the host Game screen posts the party fight result", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { chat, snapshot, metadata, nextRound } = await partyGame(page, request);
+  try {
+    const startMessageId = await nextRound(1, "The last guard staggers. [state: combat]");
+    const unit = (id: string, side: string, hp: number) => ({
+      id,
+      name: id,
+      side,
+      hp,
+      maxHp: 30,
+      attack: 5,
+      defense: 5,
+      speed: 5,
+      level: 1,
+      skills: [],
+    });
+    Object.assign(metadata, {
+      gameSetupConfig: { combatDirector: false, combatStyle: "classic", gmMode: "standalone", partyCharacterIds: [] },
+      gameIntroPresented: true,
+      gameActiveState: "combat",
+      gameCombatStyle: "classic",
+      gameCombatState: {
+        party: [unit("Mira", "player", 30)],
+        enemies: [unit("Guard", "enemy", 0)],
+        itemEffects: [],
+        mechanics: [],
+        dialogueCues: [],
+        startMessageId,
+        combatStyle: "classic",
+      },
+    });
+    snapshot.game = {
+      state: "combat",
+      location: null,
+      time: null,
+      weather: null,
+      choices: [],
+      rolls: [],
+      ownRolls: [],
+      trackers: [],
+      bag: [],
+    };
+    const sent: unknown[] = [];
+    await page.route("**/api/game/inventory/loot", (route) => route.fulfill({ json: { loot: [] } }));
+    await page.route(/\/api\/(?:generate|multiplayer\/host\/actions?)$/, (route) => {
+      sent.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+      return route.fulfill({ json: {} });
+    });
+    await openGame(page, chat.id);
+    await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 40000 });
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        {
+          path: "/api/multiplayer/host/actions",
+          body: { type: "fight-result", text: expect.stringMatching(/\[combat_result\][\s\S]*OUTCOME: VICTORY/) },
+        },
+      ]);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+test("the host plays and passes on the Game screen as the party advances together", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const { chat, room, snapshot, metadata, nextRound } = await partyGame(page, request);
+  const writes: Array<Record<string, unknown>> = [];
+  let rejectNext: Promise<void> | undefined;
+  let reject!: () => void;
+  const delayRejection = () => {
+    rejectNext = new Promise<void>((resolve) => (reject = resolve));
+  };
+  await page.route("**/api/multiplayer/host/action", async (route) => {
     const action = route.request().postDataJSON();
     writes.push(action);
+    if (rejectNext) {
+      const delayed = rejectNext;
+      rejectNext = undefined;
+      await delayed;
+      return route.fulfill({ status: 409, json: { error: "busy" } });
+    }
     if (writes.length === 1 || writes.length === 4) return route.fulfill({ status: 409, json: { error: "busy" } });
     snapshot.revision++;
     snapshot.nextSequence++;
@@ -1634,20 +1804,6 @@ test("the host plays and passes on the Game screen as the party advances togethe
     )
       bypass.push(req.url());
   });
-  const nextRound = async (number: number, content: string) => {
-    const seeded = await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content } });
-    expect(seeded.ok()).toBeTruthy();
-    snapshot.revision++;
-    snapshot.generation = "idle";
-    snapshot.round = {
-      id: `round_0${number}`,
-      number,
-      phase: "collecting",
-      requiredParticipantIds: players.map((p) => p.id),
-      submittedParticipantIds: [],
-      ownSubmission: null,
-    };
-  };
   try {
     await page.clock.install();
     await openGame(page, chat.id);
@@ -1764,6 +1920,43 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await expect(qte).toBeHidden();
     expect(writes).toHaveLength(6);
     expect(writes[5]?.text).toContain('[qte_result: status="fail" modifier="-5"]');
+    // A selected action keeps its bonus even if the room rejects it after the deadline.
+    await nextRound(5, "The mast falls. [qte: Duck | Jump, timer: 30s]");
+    delayRejection();
+    await qte.getByRole("button", { name: /Duck/i }).click();
+    await expect.poll(() => writes.length).toBe(7);
+    await page.clock.fastForward(31_000);
+    reject();
+    await expect(qte).toContainText("Duck · +5");
+    await qte.getByRole("button", { name: "Retry turn", exact: true }).click();
+    await expect(header).toContainText("Action submitted");
+    expect(writes[7]).toEqual(writes[6]);
+    expect(writes[7]?.text).toBe('*Duck* [qte_result: status="success" modifier="+5"]');
+    // Retrying the rejected operation cannot replace the next draft or consume the next die.
+    await nextRound(6, "The ship slows.");
+    await expect(scene).toContainText("The ship slows.");
+    await composer.fill("I climb again.");
+    await page.getByTitle("Roll dice", { exact: true }).click();
+    await page.locator('[data-chat-input-popup="dice"]').getByRole("button", { name: /d20$/ }).click();
+    delayRejection();
+    await send.click();
+    await expect.poll(() => writes.length).toBe(9);
+    await composer.fill("I watch the deck.");
+    await page.getByTitle("Roll dice", { exact: true }).click();
+    await page.locator('[data-chat-input-popup="dice"]').getByRole("button", { name: /\bd6$/ }).click();
+    reject();
+    const retry = page.getByRole("button", { name: "Retry turn", exact: true }).filter({ visible: true });
+    await expect(retry).toBeVisible();
+    const queued = page.getByTitle("Clear queued roll", { exact: true }).locator("..");
+    await expect(composer).toHaveValue("I watch the deck.");
+    await expect(queued).toContainText("d6");
+    await retry.click();
+    await expect(header).toContainText("Action submitted");
+    expect(writes[9]).toEqual(writes[8]);
+    expect(writes[9]?.text).toBe("I climb again.\n[dice: d20 = 13]");
+    expect(rolls).toBe(2);
+    await expect(composer).toHaveValue("I watch the deck.");
+    await expect(queued).toContainText("d6");
     // When combat starts the host can visit Room without unmounting the Game or losing its board.
     await header.getByRole("button", { name: "Room", exact: true }).click();
     await expect(game).toBeVisible();
@@ -1786,7 +1979,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
     await header.getByRole("button", { name: "Back to the fight" }).click();
     await expect(scene).toBeVisible();
     // End Session must leave the existing game reachable so the host can start the next session.
-    gameSessionStatus = "concluded";
+    metadata.gameSessionStatus = "concluded";
     snapshot.game.state = "exploration";
     snapshot.revision++;
     await game.click();
@@ -1840,6 +2033,49 @@ test("the host plays and passes on the Game screen as the party advances togethe
     } finally {
       await request.delete(`/api/chats/${next.id}?force=true`);
     }
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
+
+test("a stopped host can resume an active Game solo once the last shared reply settles", async ({ page, request }) => {
+  const created = await request.post("/api/chats", {
+    data: { name: "Harbor after Stop", mode: "game", characterIds: [] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const chat = await created.json();
+  try {
+    const seeded = await request.post(`/api/chats/${chat.id}/messages`, {
+      data: { role: "assistant", content: "The waves have settled." },
+    });
+    expect(seeded.ok()).toBeTruthy();
+    let pending = true;
+    await page.route("**/api/multiplayer/status", (route) =>
+      route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable: true } }),
+    );
+    await page.route(`**/api/chats/${chat.id}`, (route) =>
+      route.fulfill({
+        json: {
+          ...chat,
+          metadata: {
+            ...chat.metadata,
+            summaryEntries: [],
+            multiplayerSetupComplete: true,
+            multiplayer: { version: 1, role: "host", status: "ended", roomId: "room_harbor" },
+            multiplayerGamePending: pending ? { messageId: "unsettled" } : null,
+            gameId: "harbor_game",
+            gameSessionStatus: "active",
+          },
+        },
+      }),
+    );
+    await openGame(page, chat.id);
+    await expect(page.getByText("Hosting has stopped.", { exact: false })).toBeVisible({ timeout: 30_000 });
+    pending = false;
+    await page.reload();
+    await expect(page.locator('[data-component="GameNarration.ActivePanel"]')).toContainText("The waves have settled.");
+    await expect(page.locator("textarea[data-chat-composer]")).toBeEditable();
+    await expect(page.locator("[data-multiplayer-room-header]")).toHaveCount(0);
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
   }

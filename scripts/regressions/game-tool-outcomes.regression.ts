@@ -476,6 +476,8 @@ try {
       chatId: shared.id,
       ...(timeAndItem ? { playerStats: { inventory: [] } as NonNullable<GameState["playerStats"]> } : {}),
     });
+    const inventoryBefore = JSON.parse((await chats.getById(shared.id))!.metadata).gameInventory;
+    const trackerBefore = (await states.getLatest(shared.id))?.playerStats;
     await chats.createMessage({ chatId: shared.id, role: "user", content: "Walk to the harbor." });
     emptyFollowup = hidden;
     activeChatId = shared.id;
@@ -512,6 +514,8 @@ try {
     const last = (await chats.listMessages(shared.id)).at(-1)!;
     if (outcome === "locked" || outcome === "time-locked") {
       assert.equal((await states.getLatest(shared.id))?.time, "10:00");
+      assert.deepEqual(JSON.parse((await chats.getById(shared.id))!.metadata).gameInventory, inventoryBefore);
+      assert.deepEqual((await states.getLatest(shared.id))?.playerStats, trackerBefore);
       assert.equal(last.role, "user", "a refused tool update rolls the shared reply back");
       assert.equal(snapshot, undefined);
       assert.ok(!events.some((event) => event.type === "game_state_patch"));

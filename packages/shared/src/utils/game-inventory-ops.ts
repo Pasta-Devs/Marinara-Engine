@@ -211,6 +211,21 @@ export function gameInventoryChargeStack(
   return usable.find((each) => !each.holder) ?? usable[0];
 }
 
+/** Record each successful pickup or handoff where it happens. A later loss of the same
+ * item cannot cancel the pickup. Splitting, merging and equipping never call this. */
+export function recordInventoryAcquisitions(
+  ids: Set<string>,
+  before: readonly GameInventoryStack[],
+  after: readonly GameInventoryStack[],
+) {
+  const prior = new Map(before.map((stack) => [stack.id, stack]));
+  for (const stack of after) {
+    const old = prior.get(stack.id);
+    if (!old || stack.quantity > old.quantity || gameInventoryBagKey(old.holder) !== gameInventoryBagKey(stack.holder))
+      ids.add(stack.id);
+  }
+}
+
 /**
  * Every operation in order, each on the stacks the one before it left. One that cannot happen is
  * refused and changes nothing, and the rest still apply, the way the Game Master's sheet commands do.
@@ -224,6 +239,7 @@ export function applyGameInventoryOps(
   /** Throws a die of that many sides, for an item that may break as its last charge is spent. Without
    *  it such an item never breaks. */
   roll?: (sides: number) => number,
+  acquired?: Set<string>,
 ): GameInventoryOpsOutcome {
   let current = stacks;
   const results: GameInventoryOpResult[] = [];
@@ -268,6 +284,7 @@ export function applyGameInventoryOps(
           refuse(added ? "too-heavy" : "refused");
           break;
         }
+        if (acquired) recordInventoryAcquisitions(acquired, current, added.stacks);
         current = added.stacks;
         // How many of the item each bag it went into now holds: the name may have found that item by
         // a nickname in another bag, which a bag's own count by name would not see.
@@ -419,6 +436,7 @@ export function applyGameInventoryOps(
           refuse(op.quantity < stack.quantity && gameInventoryKeptByCurse(stack, rules) ? "cursed" : "refused");
           break;
         }
+        if (acquired && op.quantity > stack.quantity) recordInventoryAcquisitions(acquired, current, next);
         current = next;
         const after = stackOf(op.id)?.quantity ?? 0;
         // A count past one stack's worth fills this stack and starts new ones after it, so what moved
@@ -498,6 +516,7 @@ export function applyGameInventoryOps(
           refuse(stack ? "refused" : "missing-stack");
           break;
         }
+        if (acquired) recordInventoryAcquisitions(acquired, current, given.stacks);
         current = given.stacks;
         const to = { holder: cleanGameInventoryHolder(op.to) };
         results.push({

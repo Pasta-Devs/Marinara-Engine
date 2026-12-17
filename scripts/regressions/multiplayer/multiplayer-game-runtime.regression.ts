@@ -277,18 +277,26 @@ try {
       await import("../../../packages/server/src/services/multiplayer/pending-game-reply.js");
     const { createMultiplayerRoomStore } =
       await import("../../../packages/server/src/services/multiplayer/room-store.js");
-    // Copy the real file store after the chat shard was replaced, just before
-    // the assistant message write. Reopen that exact intermediate state.
-    {
+    // Copy real interrupted stores after the chat shard was replaced, before the next
+    // shard reached disk. Two fresh coordinators must finish each write exactly once.
+    const { createGameDicePoolsStorage } =
+      await import("../../../packages/server/src/services/storage/game-dice-pools.storage.js");
+    const { createGameStateStorage } =
+      await import("../../../packages/server/src/services/storage/game-state.storage.js");
+    const { createAppSettingsStorage } =
+      await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+    const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
+    for (const cut of ["reply", "weather", "archive", "swipe"] as const) {
       const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
       const originalDir = process.env.FILE_STORAGE_DIR!;
-      const primary = join(dir, "writer");
-      const interrupted = join(dir, "interrupted");
+      const primary = join(dir, "writer-" + cut);
+      const interrupted = join(dir, "interrupted-" + cut);
       process.env.FILE_STORAGE_DIR = primary;
+      let capture = "";
       let captured = false;
       const writer = await createFileNativeDB({
-        beforeTableWrite(table, text) {
-          if (captured || !table.startsWith("messages/") || !text.includes("last torch")) return;
+        beforeTableWrite(table) {
+          if (captured || !capture || !table.startsWith(capture)) return;
           cpSync(join(primary, "tables"), join(interrupted, "tables"), { recursive: true });
           cpSync(join(primary, "manifest.json"), join(interrupted, "manifest.json"));
           captured = true;
@@ -298,42 +306,106 @@ try {
       const fixture = (await writerChats.create({ name: "Interrupted write", mode: "game", characterIds: [] }))!;
       const id = fixture.id;
       const policy = resolveRoomGenerationPolicy(id, { multiplayer: room }, [], claim)!;
+      const archiving = cut === "archive" || cut === "swipe";
+      const move = { text: "Raise the torch.", operationId: "spent-torch", itemResult: "Torch consumed." };
+      const content = "The last torch burns out.";
       try {
+        await createAppSettingsStorage(writer).set("multiplayer", "true");
         await writerChats.patchMetadata(id, {
-          gameInventory: [{ id: "torch", name: "Torch", quantity: 1 }],
+          gameInventory: archiving ? [] : [{ id: "torch", name: "Torch", quantity: 1 }],
           gameSessionStatus: "active",
           gameCharacterCards: openingCards,
-          multiplayer: { ...room, revision: 1, generation: "running", round: null },
+          multiplayer: {
+            ...room,
+            revision: 1,
+            generation: archiving ? "idle" : "running",
+            round: archiving ? { phase: "collecting", submissions: { guest_fixture: move } } : null,
+          },
         });
         await writer._fileStore.flush();
-        await saveRoomGameReply(writer, policy, async (store) => {
-          const content = "The last torch burns out.";
-          const savedMsg = (await store.createMessage({ chatId: id, characterId: null, role: "assistant", content }))!;
-          await store.patchMetadata(id, { gameInventory: [] }, { metadataQueueHeld: true });
-          return { savedMsg, fullResponse: content };
-        });
+        if (!archiving) {
+          if (cut === "reply") capture = "messages/";
+          await saveRoomGameReply(writer, policy, async (store, tx) => {
+            const savedMsg = (await store.createMessage({
+              chatId: id,
+              characterId: null,
+              role: "assistant",
+              content,
+            }))!;
+            await store.patchMetadata(id, { gameInventory: [] }, { metadataQueueHeld: true });
+            const dice = await createGameDicePoolsStorage(tx).save({
+              chatId: id,
+              messageId: savedMsg.id,
+              swipeIndex: 0,
+              pool: "[14,8]",
+              consumed: "[14]",
+            });
+            await createGameStateStorage(tx).updateByMessage(savedMsg.id, 0, id, {
+              weather: "before",
+              temperature: "before",
+            });
+            return { savedMsg, fullResponse: content, dice };
+          });
+        }
+        if (cut !== "reply") {
+          capture = cut === "weather" ? "game_state_snapshots/" : cut === "swipe" ? "message_swipes/" : "messages/";
+          const random = Math.random;
+          try {
+            Math.random = () => 0;
+            await createMultiplayerRoomStore(writer, id, room.roomId, room.epoch).stop();
+          } finally {
+            Math.random = random;
+          }
+        }
       } finally {
         await writer._fileStore.close();
         process.env.FILE_STORAGE_DIR = originalDir;
       }
-      assert.ok(captured, "the recoverable write must flush before returning");
+      assert.ok(captured, "missing interruption at " + cut);
       process.env.FILE_STORAGE_DIR = interrupted;
       const reopened = await createFileNativeDB();
       process.env.FILE_STORAGE_DIR = originalDir;
       try {
         const recovered = createChatsStorage(reopened);
         const store = createMultiplayerRoomStore(reopened, id, room.roomId, room.epoch);
-        assert.equal((await recovered.listMessages(id)).length, 0);
-        assert.deepEqual((await store.read()).metadata.gameInventory, []);
-        await store.stop();
+        const before = (await store.read()).metadata as Record<string, any>;
+        const partial = await recovered.listMessages(id);
+        assert.equal(partial.length, cut === "weather" || cut === "swipe" ? 1 : 0);
+        if (partial.length) {
+          await assert.rejects(recovered.removeMessage(partial[0]!.id), { statusCode: 409 });
+          await assert.rejects(recovered.removeMessages([partial[0]!.id], id), { statusCode: 409 });
+        }
+        assert.deepEqual(before.gameInventory, []);
+        if (cut === "weather") assert.equal((await createGameStateStorage(reopened).getLatest(id))!.weather, "before");
+        if (cut === "reply") assert.equal(await createGameDicePoolsStorage(reopened).getLatestForChat(id), null);
+        for (let restart = 0; restart < 2; restart++) {
+          await new MultiplayerService({
+            db: reopened,
+            available: true,
+            tls: () => null,
+            abortGeneration() {},
+          }).initialize();
+        }
         const restored = await recovered.listMessages(id);
         assert.deepEqual(
           restored.map((row) => row.content),
-          ["The last torch burns out."],
+          [archiving ? "Raise the torch.\n\n[item_used]\nTorch consumed.\n[/item_used]" : content],
         );
         assert.equal((await recovered.getSwipes(restored[0]!.id)).length, 1);
         assert.deepEqual((await store.read()).metadata.gameInventory, []);
         assert.ok(!(await store.read()).metadata.multiplayerGamePending);
+        if (archiving) assert.equal(restored[0]!.id, before.multiplayerGamePending.finishing.archive[0].message.id);
+        else {
+          const dice = await createGameDicePoolsStorage(reopened).getForTurn(id, restored[0]!.id, 0);
+          assert.equal(dice?.consumed, "[14]");
+          assert.equal(dice?.pool, "[14,8]");
+          if (cut === "weather") {
+            const tracker = await createGameStateStorage(reopened).getLatest(id);
+            assert.equal(tracker!.weather, before.gameWeather.type);
+            assert.equal(tracker!.temperature, String(before.gameWeather.temperature) + "°C");
+            assert.deepEqual((await store.read()).metadata.gameWeather, before.gameWeather);
+          }
+        }
       } finally {
         await reopened._fileStore.close();
       }
@@ -409,22 +481,27 @@ try {
           payload: { chatId: id, label: "Before the storm", triggerType: "manual" },
         });
         assert.equal(checkpoint.statusCode, 200, checkpoint.body);
-        // Model the last write of Stop while these requests are admitted against the live room.
-        // Nothing may change between saving the ended marker and retrying the pending effects.
-        const beforeStop = (await current()).multiplayer;
-        const writes = [
+        const restore = () =>
           app.inject({
             method: "POST",
             url: "/api/game/checkpoint/load",
             payload: { chatId: id, checkpointId: checkpoint.json().id },
-          }),
+          });
+        const deleteTracker = () => app.inject({ method: "DELETE", url: gameStateUrl });
+        assert.equal((await restore()).statusCode, 409, "an unsettled live reply cannot be rewound");
+        assert.equal((await deleteTracker()).statusCode, 409, "a live pending reply still needs its tracker");
+        // Model the last write of Stop while these requests are admitted against the live room.
+        // Nothing may change between saving the ended marker and retrying the pending effects.
+        const beforeStop = (await current()).multiplayer;
+        const writes = [
+          restore(),
           app.inject({
             method: "POST",
             url: "/api/game/inventory",
             payload: { chatId: id, ops: [{ op: "add", name: "Rope", count: 1 }] },
           }),
           app.inject({ method: "PATCH", url: gameStateUrl, payload: { weather: "sunny" } }),
-          app.inject({ method: "DELETE", url: gameStateUrl }),
+          deleteTracker(),
         ];
         const ending = withChatMetadataPatchQueue(id, async () => {
           await new Promise<void>((resolve) => setImmediate(resolve));
@@ -482,6 +559,7 @@ try {
         assert.equal((await chats.listMessages(id)).length, 2, "recovery must not replay narration");
         assert.equal((await transition()).statusCode, 200);
         assert.equal((await current()).gameActiveState, "dialogue");
+        assert.equal((await deleteTracker()).statusCode, 204, "settled tracker can be removed");
         assert.equal((await changeMode()).statusCode, 200);
       } else if (recovery === "stop") {
         const forbidden = await remove();

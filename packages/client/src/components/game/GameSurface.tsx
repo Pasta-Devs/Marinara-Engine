@@ -3144,7 +3144,12 @@ function GameSurfaceComponent({
   }, [onCloseSettings, onSwitchChat]);
   const [activeChoices, setActiveChoices] = useState<string[] | null>(null);
   const [experienceChoiceSlotEl, setExperienceChoiceSlotEl] = useState<HTMLDivElement | null>(null);
-  const [activeQte, setActiveQte] = useState<{ actions: string[]; timer: number; deadline: number } | null>(null);
+  const [activeQte, setActiveQte] = useState<{
+    actions: string[];
+    timer: number;
+    deadline: number;
+    answer?: { message: string; label: string };
+  } | null>(null);
   const [queuedQte, setQueuedQte] = useState<{ qte: { actions: string[]; timer: number }; messageId: string } | null>(
     null,
   );
@@ -12316,11 +12321,13 @@ function GameSurfaceComponent({
   }, [sessionStatus]);
 
   const sendQteResult = useCallback(
-    async (message: string) => {
-      if (!sessionInteractive || roomTurnBlocked) return;
-      if (!hostedRoom) setActiveQte(null);
-      const accepted = await sendMessage(message);
-      if (hostedRoom && accepted) setActiveQte((current) => (current === activeQte ? null : current));
+    async (answer = activeQte?.answer) => {
+      if (!sessionInteractive || roomTurnBlocked || !activeQte || !answer) return;
+      // The overlay unmounts while the room acknowledges the turn. Retain the answer and original bonus.
+      const pending = { ...activeQte, answer };
+      setActiveQte(hostedRoom ? pending : null);
+      const accepted = await sendMessage(answer.message);
+      if (hostedRoom && accepted) setActiveQte((current) => (current === pending ? null : current));
     },
     [activeQte, hostedRoom, roomTurnBlocked, sendMessage, sessionInteractive],
   );
@@ -12328,16 +12335,20 @@ function GameSurfaceComponent({
   const handleQteSelect = useCallback(
     (action: string, timeRemaining: number) => {
       const bonus = Math.min(5, Math.ceil(timeRemaining));
-      void sendQteResult(`*${action}* [qte_result: status="success" modifier="+${bonus}"]`);
+      void sendQteResult({
+        message: `*${action}* [qte_result: status="success" modifier="+${bonus}"]`,
+        label: localizeUi("multiplayer.guest.gameQteBonus", { action, bonus }),
+      });
     },
-    [sendQteResult],
+    [sendQteResult, localizeUi],
   );
 
   // Room polling replaces the turn sender. Keep the timer running across those refreshes.
   const handleQteTimeout = useStableCallback(() => {
-    // Don't auto-submit an expired challenge again if the room rejects the turn.
-    setActiveQte(null);
-    void sendQteResult('*hesitates too long* [qte_result: status="fail" modifier="-5"]');
+    void sendQteResult({
+      message: '*hesitates too long* [qte_result: status="fail" modifier="-5"]',
+      label: localizeUi("multiplayer.guest.gameQteTimedOut"),
+    });
   });
 
   const handleDismissQte = useCallback(() => {
@@ -14927,6 +14938,7 @@ function GameSurfaceComponent({
                                   sendToken={gameInputSendToken}
                                   onSendTokenUnsent={retryWithoutUnsentTurn}
                                   hostedRoom={hostedRoom}
+                                  roomRoundId={roomRoundId}
                                   onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                                   spatialCapabilityEnabled={hierarchicalMapsActive}
                                   interruptMode={pendingInterruptMode}
@@ -15037,6 +15049,7 @@ function GameSurfaceComponent({
                               sendToken={gameInputSendToken}
                               onSendTokenUnsent={retryWithoutUnsentTurn}
                               hostedRoom={hostedRoom}
+                              roomRoundId={roomRoundId}
                               onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                               spatialCapabilityEnabled={hierarchicalMapsActive}
                               interruptMode={pendingInterruptMode}
@@ -15055,14 +15068,42 @@ function GameSurfaceComponent({
                   {/* QTE overlay — absolute, centered */}
                   {!replayActive && activeQte && sessionInteractive && !roomTurnBlocked && (
                     <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center">
-                      <GameQteOverlay
-                        actions={activeQte.actions.map((a) => ({ label: a }))}
-                        timerSeconds={activeQte.timer}
-                        deadline={activeQte.deadline}
-                        onSelect={handleQteSelect}
-                        onTimeout={handleQteTimeout}
-                        onDismiss={handleDismissQte}
-                      />
+                      {activeQte.answer ? (
+                        <div
+                          data-game-section="qte"
+                          className={cn(
+                            GAME_SECTION_CLASS,
+                            "flex max-w-full flex-wrap items-center justify-center gap-3 rounded-lg bg-black/80 p-4 text-white",
+                          )}
+                        >
+                          <span className="break-words text-sm">{activeQte.answer.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => void sendQteResult()}
+                            className="rounded-xl border border-amber-300/50 bg-white/15 px-6 py-3 text-sm font-bold hover:bg-amber-400/25"
+                          >
+                            {t("game.toolbar.retryTurn")}
+                          </button>
+                          <button
+                            type="button"
+                            className="p-2"
+                            onClick={handleDismissQte}
+                            aria-label={localizeUi("ui.game.gameqteoverlay.closeQuickTimeEvent")}
+                          >
+                            <X size="1rem" />
+                          </button>
+                        </div>
+                      ) : (
+                        <GameQteOverlay
+                          immediate={hostedRoom}
+                          actions={activeQte.actions.map((a) => ({ label: a }))}
+                          timerSeconds={activeQte.timer}
+                          deadline={activeQte.deadline}
+                          onSelect={handleQteSelect}
+                          onTimeout={handleQteTimeout}
+                          onDismiss={handleDismissQte}
+                        />
+                      )}
                     </div>
                   )}
 

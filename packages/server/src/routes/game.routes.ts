@@ -3,6 +3,7 @@ import { createRoomGameRuntime, type RoomGameRuntime } from "../services/multipl
 import type { MultiplayerService } from "../services/multiplayer/service.js";
 import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
+  assertRoomGameSettled,
   assertSoloGameSettled,
   hostsLiveRoom,
   currentRoomGeneration,
@@ -8305,6 +8306,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       metadata.multiplayerGamePending
     )
       throw Object.assign(new Error("Finish the shared round before ending this session."), { statusCode: 409 });
+    if (
+      metadata !== source &&
+      JSON.stringify(metadata.gameCharacterCards) !== JSON.stringify(source.gameCharacterCards)
+    )
+      throw Object.assign(new Error("A character sheet changed. Try ending the session again."), { statusCode: 409 });
     return room;
   };
 
@@ -8338,7 +8344,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     sourceChatId?: string,
   ): NonNullable<StoredChatRecord> | null => {
     const gameSessions = sessions.filter((c) => (c.mode as string) === "game");
-    const sourceSession = sourceChatId ? gameSessions.find((session) => session.id === sourceChatId) : null;
+    let sourceSession = sourceChatId ? gameSessions.find((session) => session.id === sourceChatId) : null;
     if (sourceChatId && !sourceSession) {
       throw new Error("Requested source session was not found in this game");
     }
@@ -8348,17 +8354,21 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     let soloOrigin = sourceMeta.gameSoloOriginChatId;
     if (sourceSession && sourceRoom?.role === "host") {
       if (sourceRoom.status !== "ended") return sourceSession;
-      const live = gameSessions.find((session) => {
-        const room = parseMeta(session.metadata).multiplayer as MultiplayerStoredRoom | undefined;
+      // Stopping the room ends every binding, but a retry still belongs to the newest session in that party.
+      const party = gameSessions.filter((session) => {
+        const meta = parseMeta(session.metadata);
+        const room = meta.multiplayer as MultiplayerStoredRoom | undefined;
         return (
           room?.role === "host" &&
-          room.status !== "ended" &&
           room.roomId === sourceRoom.roomId &&
-          room.epoch === sourceRoom.epoch
+          room.epoch === sourceRoom.epoch &&
+          !isGameSessionBranch(meta)
         );
       });
-      if (live) return live;
-      assertSoloGameSettled(sourceMeta);
+      sourceSession = party.sort(compareGameSessions).at(-1) ?? sourceSession;
+      const latest = parseMeta(sourceSession.metadata);
+      if (hostsLiveRoom(latest)) return sourceSession;
+      assertSoloGameSettled(latest);
       soloOrigin = sourceSession.id;
     } else if (sourceSession && (sourceRoom || sourceMeta.multiplayerSetup)) {
       return sourceSession;
@@ -8467,7 +8477,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         }
       }
 
-      if (latestStatus === "ready" || latestStatus === "active") {
+      if (
+        latestStatus === "ready" ||
+        latestStatus === "active" ||
+        (previousRoom?.role === "host" && sourceChatId && latestSession.id !== sourceChatId)
+      ) {
         const existingChat = await chats.getById(latestSession.id);
         if (!existingChat) throw new Error("Existing session not found");
         return { sessionChat: existingChat, sessionNumber: currentSessionNumber, recap: "" };
@@ -8492,25 +8506,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         }
       }
 
-      const previousState = await createGameStateStorage(app.db).getLatest(latestSession.id);
-      const previousPresentCharacters = parseJsonField<any[]>(previousState?.presentCharacters, []);
-      const previousWorldCustomFields = normalizeWorldCustomFields(
-        parseJsonField<unknown[]>(previousState?.worldCustomFields, []),
-      );
-      const previousRecentEvents = parseJsonField<string[]>(previousState?.recentEvents, []);
-      const previousPlayerStats = parseJsonField<Record<string, unknown> | null>(previousState?.playerStats, null);
-      const previousPersonaStats = parseJsonField<any[] | null>(previousState?.personaStats, null);
-      const previousPersonaPools = parseJsonField<any[] | null>(previousState?.personaPools, null);
-      const previousHiddenTrackerFields = parseTrackerHiddenFields(previousState?.hiddenTrackerFields);
       // The ruleset's items, so what comes back from the detailed inventory is stacked as its item allows.
       const carryRules = await loadGameInventoryItemBook(app.db, { metadata: prevMeta }, "game-master");
-      // What the party carried comes back whatever the ruleset lets the Game Master add: a plain item
-      // held before `native` was switched off is still held.
-      const carriedInventory = carryGameInventory(
-        prevMeta.gameInventory,
-        previousPlayerStats?.inventory,
-        carryRules && { ...carryRules, plain: "allow" },
-      );
       const {
         gameLastIllustrationTurn: _previousIllustrationTurn,
         gameLastIllustrationSessionNumber: _previousIllustrationSessionNumber,
@@ -8569,27 +8566,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
         gamePartyCharacterIds: carriedPartyIds,
         enableAgents: carriedSetupConfig?.enableAgents ?? prevMeta.enableAgents === true,
-        ...(carriedInventory.length > 0 ? { gameInventory: carriedInventory } : {}),
-        // The items the Game Master invented come along while anyone still holds them: one nothing
-        // holds is never read again. Without the ruleset to read them they are kept as saved, by the
-        // same rule.
-        ...(carryRules || prevMeta.gameInventedItems !== undefined
-          ? {
-              gameInventedItems: (carryRules
-                ? carryRules.inventedItems()
-                : Array.isArray(prevMeta.gameInventedItems)
-                  ? (prevMeta.gameInventedItems as unknown[])
-                  : []
-              ).filter((made) => {
-                const id = made && typeof made === "object" ? (made as { id?: unknown }).id : undefined;
-                return (
-                  typeof id === "string" && carriedInventory.some((stack) => stack.item === rulesetInventedItemRef(id))
-                );
-              }),
-            }
-          : {}),
       };
       // Do not hold the room, combat or storage queues during the provider call.
+      const fallbackRecap = `Session ${sessionNumber} begins. The adventure continues...`;
       let recapMessageId = "";
       let recapText = "";
       let recapThinking = "";
@@ -8630,13 +8609,33 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             logger.debug("[game/session/start] Recap thinking (%d chars):\n%s", recapThinking.length, recapThinking);
           }
         } catch {
-          recapText = `Session ${sessionNumber} begins. The adventure continues...`;
+          recapText = fallbackRecap;
           recapThinking = "";
         }
       }
+      if (shared && !recapText.trim()) recapText = fallbackRecap;
 
       const persistSession = async (db: DB, lobby?: MultiplayerStoredRoom) => {
         const chats = createChatsStorage(db);
+        // Tracker edits made during the recap update the snapshot without touching chat metadata.
+        const stateStore = createGameStateStorage(db);
+        const previousState = await stateStore.getLatest(latestSession.id);
+        const previousPresentCharacters = parseJsonField<any[]>(previousState?.presentCharacters, []);
+        const previousWorldCustomFields = normalizeWorldCustomFields(
+          parseJsonField<unknown[]>(previousState?.worldCustomFields, []),
+        );
+        const previousRecentEvents = parseJsonField<string[]>(previousState?.recentEvents, []);
+        const previousPlayerStats = parseJsonField<Record<string, unknown> | null>(previousState?.playerStats, null);
+        const previousPersonaStats = parseJsonField<any[] | null>(previousState?.personaStats, null);
+        const previousPersonaPools = parseJsonField<any[] | null>(previousState?.personaPools, null);
+        const previousHiddenTrackerFields = parseTrackerHiddenFields(previousState?.hiddenTrackerFields);
+        // What the party carried comes back whatever the ruleset lets the Game Master add: a plain item
+        // held before `native` was switched off is still held.
+        const carriedInventory = carryGameInventory(
+          prevMeta.gameInventory,
+          previousPlayerStats?.inventory,
+          carryRules && { ...carryRules, plain: "allow" },
+        );
         const newChat = await chats.create({
           name: `${baseSessionName} — Session ${sessionNumber}`,
           mode: "game",
@@ -8651,6 +8650,26 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         const updatedNewMeta = {
           ...parseMeta(newChat.metadata),
           ...sessionMeta,
+          ...(carriedInventory.length > 0 ? { gameInventory: carriedInventory } : {}),
+          // The items the Game Master invented come along while anyone still holds them: one nothing
+          // holds is never read again. Without the ruleset to read them they are kept as saved, by the
+          // same rule.
+          ...(carryRules || prevMeta.gameInventedItems !== undefined
+            ? {
+                gameInventedItems: (carryRules
+                  ? carryRules.inventedItems()
+                  : Array.isArray(prevMeta.gameInventedItems)
+                    ? (prevMeta.gameInventedItems as unknown[])
+                    : []
+                ).filter((made) => {
+                  const id = made && typeof made === "object" ? (made as { id?: unknown }).id : undefined;
+                  return (
+                    typeof id === "string" &&
+                    carriedInventory.some((stack) => stack.item === rulesetInventedItemRef(id))
+                  );
+                }),
+              }
+            : {}),
           ...(lobby
             ? {
                 multiplayer: lobby,
@@ -8682,15 +8701,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               content: recapText,
             });
             recapMessageId = recapMsg?.id ?? "";
+            if (lobby && !recapMessageId) throw new Error("Failed to save the room recap");
             if (recapMsg?.id && recapThinking) {
               await chats.updateMessageExtra(recapMsg.id, { thinking: recapThinking });
             }
           } catch (err) {
+            if (lobby) throw err;
             logger.warn(err, "[game/session/start] Failed to persist recap message");
           }
         }
 
-        const stateStore = createGameStateStorage(db);
         let carriedStateSnapshotId = "";
         if (previousState) {
           try {
@@ -11880,23 +11900,30 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // GET /game/:chatId/journal
-  app.get<{ Params: { chatId: string } }>("/:chatId/journal", async (req) => {
-    const chats = createChatsStorage(app.db);
-    const chat = await chats.getById(req.params.chatId);
-    if (!chat) throw new Error("Chat not found");
+  app.get<{ Params: { chatId: string } }>("/:chatId/journal", async ({ params: { chatId } }) =>
+    // Hydration can discover a new journal entry. Serialize it with pending room replies and tracker edits.
+    withChatMetadataPatchQueue(chatId, async () => {
+      const chats = createChatsStorage(app.db);
+      const chat = await chats.getById(chatId);
+      if (!chat) throw new Error("Chat not found");
 
-    const meta = parseMeta(chat.metadata);
-    const hydratedMeta = await buildHydratedGameMeta(req.params.chatId, meta);
-    const originalJournal = (meta.gameJournal as Journal) ?? createJournal();
-    const journal = (hydratedMeta.gameJournal as Journal) ?? createJournal();
-    if (JSON.stringify(journal) !== JSON.stringify(originalJournal)) {
-      await chats.updateMetadata(req.params.chatId, hydratedMeta);
-    }
-    const sessionNumber = (meta.gameSessionNumber as number) ?? 1;
-    const playerNotes = (meta.gamePlayerNotes as string) ?? "";
-
-    return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes };
-  });
+      const meta = parseMeta(chat.metadata);
+      const hydratedMeta = await buildHydratedGameMeta(chatId, meta);
+      const originalJournal = (meta.gameJournal as Journal) ?? createJournal();
+      const journal = (hydratedMeta.gameJournal as Journal) ?? createJournal();
+      if (JSON.stringify(journal) !== JSON.stringify(originalJournal)) {
+        const { gameMap, gameMaps, activeGameMapId, gameNpcs } = hydratedMeta;
+        await chats.patchMetadata(
+          chatId,
+          () => ({ gameJournal: journal, gameMap, gameMaps, activeGameMapId, gameNpcs }),
+          { metadataQueueHeld: true },
+        );
+      }
+      const sessionNumber = (meta.gameSessionNumber as number) ?? 1;
+      const playerNotes = (meta.gamePlayerNotes as string) ?? "";
+      return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes };
+    }),
+  );
 
   // Whether this server lets players make Overworld games (MARINARA_OVERWORLD_GAMES); the wizard greys the
   // setting kit and world out when it does not.
@@ -17105,7 +17132,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const chats = createChatsStorage(app.db);
     const chat = await chats.getById(input.chatId);
     if (!chat) throw new Error("Chat not found");
-    assertSoloGameSettled(parseMeta(chat.metadata));
+    const metadata = parseMeta(chat.metadata);
+    assertRoomGameSettled(metadata);
+    const round = recordOrEmpty(recordOrEmpty(metadata.multiplayer).round);
+    if (hostsLiveRoom(metadata) && Object.keys(recordOrEmpty(round.submissions)).length)
+      throw Object.assign(new Error("Finish the multiplayer round before loading a checkpoint."), { statusCode: 409 });
 
     // New checkpoints carry immutable copies because the live tracker rows can
     // still be edited after capture. Older checkpoints fall back to their row IDs.

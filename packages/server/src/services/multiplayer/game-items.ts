@@ -244,7 +244,7 @@ export async function applyRoomGameItemHeld(
     if (command.op === "bind" && (!stack.item || !rules?.itemOf(stack.item)?.binds))
       throw new MultiplayerError("invalid-message");
     let op: GameInventoryOp;
-    let gift: { holder: string; recipient: string } | undefined;
+    let gift: { holder: string; recipient: string; sender: string } | undefined;
     if (command.op === "give") {
       // Some ruleset items inflict damage on receipt, even when disguised as something else.
       if (
@@ -270,7 +270,14 @@ export async function applyRoomGameItemHeld(
       const recipient = roomGameCard(room, metadata, command.recipientId);
       if (!recipient) throw new MultiplayerError("stale-action");
       const to = recipient.participant.isHost ? undefined : recipient.participant.persona.name;
-      if (acceptedGear) gift = { holder: to ?? "", recipient: recipient.participant.persona.name };
+      if (acceptedGear) {
+        if (!owner) throw new MultiplayerError("stale-action");
+        gift = {
+          holder: to ?? "",
+          recipient: recipient.participant.persona.name,
+          sender: owner.participant.persona.name,
+        };
+      }
       op = { op: "give", id: stack.id, to, count: command.count };
     } else {
       op = { ...command, id: stack.id };

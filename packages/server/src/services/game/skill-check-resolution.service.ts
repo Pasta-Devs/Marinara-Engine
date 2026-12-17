@@ -1,5 +1,9 @@
 import { gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
-import { currentRoomGeneration, roomHostIdentity } from "../multiplayer/generation-policy.js";
+import {
+  currentRoomGeneration,
+  roomHostIdentity,
+  type RoomGenerationPolicy,
+} from "../multiplayer/generation-policy.js";
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // Service: Skill Check Resolution (chat-scoped)
 //
@@ -15,6 +19,7 @@ import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 
 import {
   applyRulesetSheetOp,
+  recordOrEmpty,
   CHARACTER_NAME_PARTICLES,
   uniqueCharacterKeyFor,
   planRulesetUse,
@@ -1929,6 +1934,32 @@ export function playerSubmittedD20Faces(content: string): number[] {
   return faces;
 }
 
+/** Only this claim's submitted actions count. Speaker labels, item results and older turns
+ * may contain dice too. An unnamed check uses the host's card. */
+export function submittedRoomDice(policy: RoomGenerationPolicy, metadata: Record<string, unknown>) {
+  const round = recordOrEmpty(recordOrEmpty(metadata.multiplayer).round);
+  const byName = new Map<string, number[]>();
+  let submitted = false;
+  if (
+    round.phase === "resolving" &&
+    round.resolutionId === policy.operationId &&
+    Array.isArray(round.requiredParticipantIds)
+  ) {
+    const actions = recordOrEmpty(round.submissions);
+    for (const id of new Set(round.requiredParticipantIds)) {
+      const player = policy.participants.find((p) => p.id === id);
+      if (!player) continue;
+      const action = recordOrEmpty(actions[player.id]);
+      const text = !action.pass && typeof action.text === "string" ? action.text : "";
+      submitted ||= /\[dice\b/i.test(text);
+      const faces = playerSubmittedD20Faces(text);
+      byName.set(normalizeCharacterLookupName(player.character ?? player.persona.name), faces);
+      if (player.isHost) byName.set("", faces);
+    }
+  }
+  return { byName, submitted };
+}
+
 /** The d20 faces the Engine itself threw this turn, from its own roll records (the dice tool, a
  *  roll placeholder). */
 export function engineIssuedD20Faces(rolls: ReadonlyArray<{ notation: string; rolls: number[] }>): number[] {
@@ -1937,13 +1968,27 @@ export function engineIssuedD20Faces(rolls: ReadonlyArray<{ notation: string; ro
 
 /** Take these faces out of the dice issued for this turn, all or none. False, and nothing taken,
  *  when any of them is not there: it is not a die anybody but the Game Master threw. */
-export function takeIssuedD20s(issued: number[], faces: readonly number[]): boolean {
+export function takeIssuedD20s(
+  issued: number[],
+  faces: readonly number[],
+  byName?: ReadonlyMap<string, number[]>,
+  who?: string,
+): boolean {
+  const key = byName && who?.trim() ? uniqueCardKeyFor(byName.keys(), who) : "";
+  const own = key !== null ? byName?.get(key) : undefined;
+  const remaining = own?.slice();
   const left = [...issued];
   for (const face of faces) {
+    const personal = remaining?.indexOf(face) ?? -1;
+    if (remaining && personal >= 0) {
+      remaining.splice(personal, 1);
+      continue;
+    }
     const at = left.indexOf(face);
     if (at < 0) return false;
     left.splice(at, 1);
   }
+  if (own && remaining) own.splice(0, own.length, ...remaining);
   issued.splice(0, issued.length, ...left);
   return true;
 }
@@ -2240,6 +2285,7 @@ export interface SkillCheckTagResolutionOptions {
    * as it always was, which is what a re-read of a saved turn needs.
    */
   issuedD20s?: readonly number[];
+  roomD20s?: ReadonlyMap<string, number[]>;
   /**
    * The Game Master's previous reply as saved, supplied by generation only. A `push="true"` check
    * (1.826) takes the dice it throws again from the record in it; with none, the check is rolled
@@ -2594,7 +2640,12 @@ export async function resolveSkillCheckTagsInContent(
         continue;
       }
       // A `rolls="N"` on a sparse check is the player's die only when the player threw it this turn.
-      if (tag.preRolledD20 !== undefined && issued && !takeIssuedD20s(issued, [tag.preRolledD20])) {
+      if (
+        tag.preRolledD20 !== undefined &&
+        issued &&
+        !(options.roomD20s && options.rulesetPinned) &&
+        !takeIssuedD20s(issued, [tag.preRolledD20], options.roomD20s, tag.who)
+      ) {
         logger.info(
           "[game/skill-check] rolls=%d on %s is no die thrown this turn for chat %s; the Engine rolls it",
           tag.preRolledD20,
@@ -2740,6 +2791,14 @@ export async function resolveSkillCheckTagsInContent(
         // member the narration gives it to, and the record says so.
         const inferredWho = ruleset && !tag.who ? inferRulesetCheckWho(ruleset, content, entry) : undefined;
         if (inferredWho) tag = { ...tag, who: inferredWho };
+        if (
+          options.roomD20s &&
+          issued &&
+          tag.preRolledD20 !== undefined &&
+          !takeIssuedD20s(issued, [tag.preRolledD20], options.roomD20s, tag.who)
+        ) {
+          tag = { ...tag, preRolledD20: undefined };
+        }
         // A push (1.826) written with no difficulty is rolled against the one of the roll it pushes.
         if (ruleset && tag.push && tag.dc === undefined && !tag.difficulty) {
           const earlier = rulesetPushableRoll(ruleset.definition, tag, options.lastReply?.(), rulesetRollerOf(ruleset));
@@ -2787,7 +2846,7 @@ export async function resolveSkillCheckTagsInContent(
           !noRoller &&
           !group &&
           rulesetVouchesFor(ruleset, tag) &&
-          (!issued || takeIssuedD20s(issued, tag.resolvedResult!.rolls));
+          (!issued || takeIssuedD20s(issued, tag.resolvedResult!.rolls, options.roomD20s, tag.who));
         const owesRoll = ruleset
           ? claimsNoRoll || (!vouched && isRulesetRollableSkillCheckTag(tag, ruleset.definition))
           : (!tag.resolvedResult || claimsRulesetDice(tag)) && isEngineRollableSkillCheckTag(tag);

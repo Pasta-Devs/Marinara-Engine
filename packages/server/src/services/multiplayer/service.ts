@@ -43,7 +43,7 @@ import {
 } from "./room-store.js";
 import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from "./room-projection.js";
 import { requestMultiplayerPeer } from "./peer-client.js";
-import { pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
+import { pendingGameReply, pendingGameWrite, savedGameMessage } from "./pending-game-reply.js";
 import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "./peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
@@ -253,7 +253,7 @@ export class MultiplayerService {
             !isDeepStrictEqual(before, current) ||
             record(record(previous).round).id !== room.round?.id ||
             metadata.gameSessionStatus !== "concluded" ||
-            pendingGameReply(metadata) ||
+            pendingGameWrite(metadata) ||
             room.generation !== "idle" ||
             room.round?.phase !== "collecting" ||
             room.round.effectsPending
@@ -292,7 +292,7 @@ export class MultiplayerService {
       if (revision !== this.settingsRevision) return;
       const metadata = record(chat.metadata);
       const room = record(metadata.multiplayer);
-      if (room.role === "host" && (room.status !== "ended" || pendingGameReply(metadata))) {
+      if (room.role === "host" && (room.status !== "ended" || pendingGameWrite(metadata))) {
         // Settle already-spent moves and end the saved room in one transaction.
         // Old host markers without a store identity have no seats to recover.
         const round = record(room.round);
@@ -502,7 +502,7 @@ export class MultiplayerService {
       )
         throw new MultiplayerError("identity-conflict");
       await chats.patchMetadata(chat.id, (metadata) => {
-        if (pendingGameReply(metadata)) throw new MultiplayerError("busy");
+        if (pendingGameWrite(metadata)) throw new MultiplayerError("busy");
         return { multiplayer: room };
       });
       const host: Host = {

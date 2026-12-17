@@ -1,4 +1,5 @@
 import type { messages, messageSwipes, gameStateSnapshots } from "../../db/schema/index.js";
+import type { GameDicePoolRow } from "../storage/game-dice-pools.storage.js";
 import type { ChatUserIdentity } from "../chat-user-identity.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS, recordOrEmpty } from "@marinara-engine/shared";
@@ -35,29 +36,70 @@ export function runWithRoomGeneration<T>(policy: RoomGenerationPolicy | null, op
   return roomGeneration.run(policy, operation);
 }
 
+export interface RoomMessageRows {
+  message: typeof messages.$inferSelect;
+  swipe: typeof messageSwipes.$inferSelect;
+}
+
 export interface PendingGameReply {
   roomId: string;
   epoch: string;
   messageId: string;
   content: string;
   /** Present on disk only while the chat, reply and game state are being flushed. */
-  writing?: {
-    message: typeof messages.$inferSelect;
-    swipe: typeof messageSwipes.$inferSelect;
+  writing?: RoomMessageRows & {
     state: typeof gameStateSnapshots.$inferSelect | null;
+    dice?: GameDicePoolRow;
   };
   players: Array<{ id: string; name: string; isHost: boolean; classic?: unknown }>;
 }
 
-export function pendingGameReply(metadata: Record<string, unknown>) {
+// A finish receipt only replays the shard writes. The chat already contains the
+// applied turn or ended room, so running the GM commands again would double them.
+export interface PendingGameFinish {
+  roomId: string;
+  epoch: string;
+  finishing:
+    | { weather: { snapshotId: string; messageId: string; weather?: string; temperature?: string } }
+    | { archive: RoomMessageRows[] };
+}
+
+export function pendingGameWrite(metadata: Record<string, unknown>) {
   const room = recordOrEmpty(metadata.multiplayer);
-  const pending = metadata.multiplayerGamePending as PendingGameReply | undefined;
-  if (pending && room.role === "host" && pending.roomId === room.roomId && pending.epoch === room.epoch) return pending;
+  const pending = metadata.multiplayerGamePending as PendingGameReply | PendingGameFinish | undefined;
+  if (
+    pending &&
+    typeof pending === "object" &&
+    room.role === "host" &&
+    pending.roomId === room.roomId &&
+    pending.epoch === room.epoch
+  )
+    return pending;
+}
+
+export function pendingGameReply(metadata: Record<string, unknown>) {
+  const pending = pendingGameWrite(metadata);
+  if (pending && !("finishing" in pending)) return pending;
+}
+
+export function assertRoomGameSettled(metadata: Record<string, unknown>) {
+  assertSoloGameSettled(metadata);
+  if (pendingGameWrite(metadata))
+    throw Object.assign(new Error("Retry or resume the pending multiplayer Game turn before continuing."), {
+      statusCode: 409,
+    });
 }
 
 export function assertRoomRepliesRemovable(metadata: Record<string, unknown>, ids: readonly string[]) {
-  const pending = pendingGameReply(metadata);
-  if (pending && ids.includes(pending.messageId))
+  const pending = pendingGameWrite(metadata);
+  if (!pending) return;
+  const blocked =
+    "finishing" in pending
+      ? "archive" in pending.finishing
+        ? pending.finishing.archive.some(({ message }) => ids.includes(message.id))
+        : ids.includes(pending.finishing.weather.messageId)
+      : ids.includes(pending.messageId);
+  if (blocked)
     throw Object.assign(
       new Error(
         "The multiplayer Game turn still needs this reply. Retry or resume the turn before deleting it. If the room ended, restart the Engine with multiplayer enabled for recovery.",
@@ -68,7 +110,7 @@ export function assertRoomRepliesRemovable(metadata: Record<string, unknown>, id
 
 /** Ending a room revokes access immediately. A deferred turn must settle before solo play can change its state. */
 export function assertSoloGameSettled(metadata: Record<string, unknown>) {
-  if (recordOrEmpty(metadata.multiplayer).status === "ended" && pendingGameReply(metadata))
+  if (recordOrEmpty(metadata.multiplayer).status === "ended" && pendingGameWrite(metadata))
     throw Object.assign(
       new Error(
         "The last multiplayer Game turn needs recovery. Restart the Engine with multiplayer enabled before continuing this Game.",

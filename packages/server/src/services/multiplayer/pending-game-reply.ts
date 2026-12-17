@@ -1,11 +1,22 @@
-import { messages, messageSwipes, gameStateSnapshots } from "../../db/schema/index.js";
+import { messages, messageSwipes, gameStateSnapshots, gameDicePools } from "../../db/schema/index.js";
+import {
+  createGameDicePoolsStorage,
+  gameDicePoolRowId,
+  type GameDicePoolRow,
+} from "../storage/game-dice-pools.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import type { FastifyRequest } from "fastify";
 import type { DB } from "../../db/connection.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
-import { assertSoloGameSettled, type PendingGameReply, type RoomGenerationPolicy } from "./generation-policy.js";
+import {
+  assertSoloGameSettled,
+  type PendingGameReply,
+  type PendingGameFinish,
+  type RoomGenerationPolicy,
+  type RoomMessageRows,
+} from "./generation-policy.js";
 import { record } from "./room-projection.js";
-export { pendingGameReply } from "./generation-policy.js";
+export { pendingGameReply, pendingGameWrite } from "./generation-policy.js";
 
 type Store = ReturnType<typeof createChatsStorage>;
 
@@ -20,7 +31,7 @@ export async function guardSoloGameWrite(request: FastifyRequest) {
 
 // Commit the exact reply and the players the GM saw together. A kick revokes
 // access immediately but cannot redirect a welcome to the next owner of a name.
-export function saveRoomGameReply<T extends { savedMsg: { id: string }; fullResponse: string }>(
+export function saveRoomGameReply<T extends { savedMsg: { id: string }; fullResponse: string; dice?: GameDicePoolRow }>(
   db: DB,
   policy: RoomGenerationPolicy,
   save: (chats: Store, tx: DB) => Promise<T>,
@@ -62,7 +73,7 @@ export function saveRoomGameReply<T extends { savedMsg: { id: string }; fullResp
         )
           throw new Error("The shared Game no longer exists.");
       };
-      await setPending({ ...pending, writing: { message, swipe, state } });
+      await setPending({ ...pending, writing: { message, swipe, state, dice: saved.dice } });
       await tx._fileStore.flush();
       await setPending(pending);
       return saved;
@@ -79,29 +90,69 @@ export async function savedGameMessage(store: Store, chatId: string, pending: Pe
     : null;
 }
 
-/** Called inside the stop transaction on restart. Never replace a later edit or replay inventory. */
-export async function finishRoomReplyWrite(tx: DB, chatId: string, pending: PendingGameReply) {
-  if (!pending.writing) return;
-  const { message, swipe, state } = pending.writing;
+async function restoreMessage(tx: DB, chatId: string, role: "user" | "assistant", { message, swipe }: RoomMessageRows) {
   if (
     message.chatId !== chatId ||
-    message.role !== "assistant" ||
-    message.id !== pending.messageId ||
+    message.role !== role ||
     swipe.messageId !== message.id ||
-    swipe.index !== message.activeSwipeIndex ||
-    (state && (state.chatId !== chatId || state.messageId !== message.id || state.swipeIndex !== swipe.index))
-  ) {
-    throw new Error("Inconsistent shared Game recovery record.");
-  }
+    swipe.index !== message.activeSwipeIndex
+  )
+    throw new Error("Inconsistent shared Game message.");
   const store = createChatsStorage(tx);
   const existing = await store.getMessage(message.id);
   if (!existing) await tx.insert(messages).values(message);
-  else if (existing.chatId !== chatId || existing.role !== "assistant")
-    throw new Error("Conflicting shared Game reply.");
+  else if (existing.chatId !== chatId || existing.role !== role) throw new Error("Conflicting shared Game message.");
   if (!(await store.getSwipes(message.id)).some((row) => row.index === swipe.index))
     await tx.insert(messageSwipes).values(swipe);
+}
+
+/** Called inside the stop transaction on restart. Never replace a later edit or replay inventory. */
+export async function finishRoomReplyWrite(tx: DB, chatId: string, pending: PendingGameReply) {
+  if (!pending.writing) return;
+  const { message, swipe, state, dice } = pending.writing;
+  if (
+    message.id !== pending.messageId ||
+    (state && (state.chatId !== chatId || state.messageId !== message.id || state.swipeIndex !== swipe.index)) ||
+    (dice &&
+      (dice.chatId !== chatId ||
+        dice.messageId !== message.id ||
+        dice.swipeIndex !== swipe.index ||
+        dice.id !== gameDicePoolRowId(chatId, message.id, swipe.index)))
+  ) {
+    throw new Error("Inconsistent shared Game recovery record.");
+  }
+  await restoreMessage(tx, chatId, "assistant", pending.writing);
   if (state && !(await createGameStateStorage(tx).getByChatAndMessage(chatId, message.id, swipe.index)))
     await tx.insert(gameStateSnapshots).values(state);
+  if (dice && !(await createGameDicePoolsStorage(tx).getForTurn(chatId, message.id, swipe.index)))
+    await tx.insert(gameDicePools).values(dice);
   // A second interruption must also leave a recoverable record until the shards are complete.
   await tx._fileStore.flush();
+}
+
+export async function flushRoomGameFinish(tx: DB, chatId: string) {
+  await tx._fileStore.flush();
+  await createChatsStorage(tx).patchMetadata(
+    chatId,
+    { multiplayerGamePending: null },
+    {
+      metadataQueueHeld: true,
+      allowRoomKeys: ["multiplayerGamePending"],
+    },
+  );
+}
+
+/** Repeated interruptions must leave the same row IDs and weather roll on disk. */
+export async function recoverRoomGameFinish(tx: DB, chatId: string, { finishing }: PendingGameFinish) {
+  if ("weather" in finishing) {
+    const { snapshotId, messageId, weather, temperature } = finishing.weather;
+    const states = createGameStateStorage(tx);
+    const snapshot = await states.getById(snapshotId, chatId);
+    if (!snapshot || snapshot.chatId !== chatId || snapshot.messageId !== messageId)
+      throw new Error("Missing shared Game weather snapshot.");
+    await states._applyUpdate(snapshot, { weather, temperature });
+  } else {
+    for (const move of finishing.archive) await restoreMessage(tx, chatId, "user", move);
+  }
+  await flushRoomGameFinish(tx, chatId);
 }

@@ -1664,6 +1664,7 @@ export async function combatDirectorRoutes(
   const runCommand = async (
     input: z.infer<typeof combatDirectorCommandBodySchema>,
     commander: RulesetFightCommander,
+    source: "native" | "room",
   ): Promise<CommandAnswer> => {
     // Who the player hands to the Engine, or takes back, is kept for the chat's next fights too
     // (companions back on Player at every fight).
@@ -1671,8 +1672,8 @@ export async function combatDirectorRoutes(
     let ordered: { unitId: string; orders: CombatOrders | null } | undefined;
     try {
       const result = await withCombatDirectorLock(input.chatId, async () => {
-        // Loading a fight puts it on the room's board. A guest cannot switch fights with an old command.
-        if (!commander.host && roomFights.get(input.chatId) !== input.anchor) return { session: null, stale: true };
+        // Loading a fight puts it on the room's board. An old Room command cannot switch fights.
+        if (source === "room" && roomFights.get(input.chatId) !== input.anchor) return { session: null, stale: true };
         const found = await load(input.chatId, input.anchor);
         if (!found) throw new Error("Battle not found.");
         const { row, state } = found;
@@ -1751,7 +1752,7 @@ export async function combatDirectorRoutes(
             ? rulesetCommandRefusal(state, state.rulesetFight, input.command as DirectedCommand, commander)
             : null;
         if (notTheirs) return { refusal: notTheirs };
-        if (!commander.host && input.command.type === "ruleset" && input.command.dispel && ruleset) {
+        if (source === "room" && input.command.type === "ruleset" && input.command.dispel && ruleset) {
           const { optionId, dispel } = input.command;
           const offered = directedRulesetView(ruleset, state, commander)?.options?.find((one) => one.id === optionId);
           const target = resolveRoomDispel(offered, dispel);
@@ -1960,7 +1961,7 @@ export async function combatDirectorRoutes(
   app.post("/command", async (req, reply) => {
     const parsed = combatDirectorCommandBodySchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message });
-    const answer = await runCommand(parsed.data, RULESET_ROOM_HOST);
+    const answer = await runCommand(parsed.data, RULESET_ROOM_HOST, "native");
     return answer.code === 200 ? answer.body : reply.code(400).send(answer.body);
   });
   const roomView: RoomFightBridge["view"] = async (chatId, viewer) => {
@@ -1990,7 +1991,7 @@ export async function combatDirectorRoutes(
         requestId: crypto.randomUUID(),
       });
       if (!parsed.success) return { ok: false, stale: false };
-      const answer = await runCommand(parsed.data, viewer);
+      const answer = await runCommand(parsed.data, viewer, "room");
       if (answer.code !== 200) return { ok: false, stale: false };
       return answer.body.stale === true ? { ok: false, stale: true } : { ok: true };
     },

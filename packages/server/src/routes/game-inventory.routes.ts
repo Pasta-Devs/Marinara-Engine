@@ -124,8 +124,9 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
         }
       }
       // The Engine's own dice, for an item that may break as a fight spends its last charge.
-      const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely);
-      return { stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
+      const acquired = new Set<string>();
+      const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely, acquired);
+      return { acquired, stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
     });
     if (!committed) return notFound(reply, "Chat not found");
     // Read through a typed local: assigned only inside the change, so TS would narrow it to null here.

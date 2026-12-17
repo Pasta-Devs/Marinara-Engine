@@ -1101,6 +1101,7 @@ import {
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
   playerSubmittedD20Faces,
+  submittedRoomDice,
   resolveSkillCheckTagsInContent,
 } from "../services/game/skill-check-resolution.service.js";
 import {
@@ -5823,6 +5824,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // The d20 faces the player's own message threw for this turn: the only die the Game Master
         // may write into a check for them.
         let playerD20s: number[] = [];
+        const roomDice = roomPolicy && chatMode === "game" ? submittedRoomDice(roomPolicy, chatMeta) : undefined;
         if (chatMode === "game") {
           // The lore written after the GM's prompt: the game's standing instructions go in front of
           // it, so lore that comes and goes leaves them in the cached part of the system prompt.
@@ -6015,8 +6017,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             : latestUserContent.startsWith("[To the GM]")
               ? "gm"
               : undefined;
-          const playerDiceRollSubmitted = /\[dice\b/i.test(latestUserContent);
-          playerD20s = playerSubmittedD20Faces(latestUserContent);
+          const playerDiceRollSubmitted = roomDice?.submitted ?? /\[dice\b/i.test(latestUserContent);
+          if (!roomDice) playerD20s = playerSubmittedD20Faces(latestUserContent);
           // The same table object the post-save parse will use — resolved here, cached for the turn.
           const gmVerbTableForPrompt = await getGmVerbTable();
           // One-request dice (#6215): the sheet names a `[[roll: 1d8+STR]]` placeholder
@@ -11177,7 +11179,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // and the affected tags are left sparse.
           const gameChanceSession =
             chatMode === "game" && !input.impersonate && isOneRequestDiceEnabled(chatMeta)
-              ? createGameTurnChanceSession({ db: app.db, chatId: input.chatId, playerD20s })
+              ? createGameTurnChanceSession({
+                  db: app.db,
+                  chatId: input.chatId,
+                  playerD20s,
+                  roomD20s: roomDice?.byName,
+                })
               : null;
           if (gameChanceSession) {
             const branchArm = await runGameTurnChancePass(
@@ -11301,6 +11308,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // A die the Game Master wrote stands only when the player or the Engine threw it this
               // turn: the player's own, a branch check's above, and outside a ruleset game the dice
               // tool's or a placeholder's.
+              roomD20s: roomDice?.byName,
               issuedD20s: checkIssuedD20s(
                 chatMeta.gameRuleset != null,
                 gameChanceSession?.issuedD20s ?? playerD20s,
@@ -11826,13 +11834,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const turnRests = rulesetSheetTurn?.rests ?? [];
           // A priced material a cast used up (1.790) comes out of the bag.
           const turnMaterials = rulesetSheetTurn?.materials ?? [];
+          const ageRoomBag = !!roomPolicy && turnClockDays > 0 && turnGameRuleset?.status === "ok";
           const retellsInventoryTurn =
             !!input.regenerateMessageId &&
             readGameInventoryTurn(chatMeta.gameInventoryTurn)?.messageId === input.regenerateMessageId;
           if (
             chatMode === "game" &&
             !input.impersonate &&
-            (tellsInventory || retellsInventoryTurn || turnRests.length > 0 || turnMaterials.length > 0)
+            (tellsInventory || retellsInventoryTurn || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0)
           ) {
             try {
               const party = inventoryParty;
@@ -11858,7 +11867,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 typeof recap?.content === "string" ? recap.content : "",
               );
               const rules =
-                tellsInventory || turnRests.length > 0 || turnMaterials.length > 0
+                tellsInventory || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0
                   ? await loadGameInventoryItemBook(
                       app.db,
                       { metadata: currentMeta, resolved: turnGameRuleset, playerName: personaName || null },
@@ -11867,7 +11876,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   : undefined;
               // The journey ages the bag the party left with, before any gifts on arrival.
               const definition = turnGameRuleset?.status === "ok" ? turnGameRuleset.definition : null;
-              const elapsedSeed = roomPolicy && turnClockDays > 0 ? randomInt(0, 2 ** 31 - 1) : null;
+              const elapsedSeed = ageRoomBag ? randomInt(0, 2 ** 31 - 1) : null;
               const advance =
                 elapsedSeed !== null && definition && rules
                   ? (stacks: ReturnType<typeof normalizeGameInventoryStacks>) =>
@@ -11974,6 +11983,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             } catch (err) {
               // Nothing is carried out, and the reply says so: no tag in it may read as done.
               logger.error(err, "[game/inventory] Could not read the inventory for chat %s", input.chatId);
+              if (ageRoomBag) throw err;
               inventoryTurn = null;
               const refused = refuseGameInventoryTags(fullResponse, "unapplied");
               if (refused !== fullResponse) {
@@ -12057,6 +12067,89 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 }
               : null;
 
+          const saveTurnDicePool = async (db: typeof app.db, messageId: string, swipeIndex: number) => {
+            if (!gameDicePoolSession) return;
+            try {
+              const turn = serializeGameDicePoolTurn(gameDicePoolSession);
+              return await createGameDicePoolsStorage(db).save({
+                chatId: input.chatId,
+                messageId,
+                swipeIndex,
+                pool: turn.pool,
+                consumed: turn.consumed,
+              });
+            } catch (err) {
+              // A row that will not write costs the chat its dice continuity — the next turn
+              // throws a fresh allotment and says so — and never costs it the turn.
+              logger.error(err, "[game/dice-pool] Could not save the pool row for chat %s", input.chatId);
+            }
+          };
+
+          // The turn spends from its starting sheet, but new room snapshots inherit any
+          // locks or tracker edits the host saved while the model was answering.
+          const turnBase = async (tx?: typeof app.db) => {
+            if (!tx || !baseGameStateSnapshot?.id) return baseGameStateSnapshot;
+            const current = await createGameStateStorage(tx).getById(baseGameStateSnapshot.id, input.chatId);
+            if (!current) throw new Error("The shared Game tracker changed during this turn.");
+            return projectGameSnapshotLocation(current, await ownerSpatialProjectionPromise);
+          };
+
+          // A party's clock, consumed walk and aged bag must survive the same interruption.
+          const saveTurnClock = async (
+            store: typeof chats,
+            messageId: string,
+            swipeIndex: number,
+            tx?: typeof app.db,
+          ) => {
+            if (!turnToldWalk && !turnToldVisit && !(turnClockDays > 0)) return;
+            // Cleared first, so a failed write never leaves a told walk pending to be told twice.
+            let clock: GameTime | undefined;
+            await store.patchMetadata(
+              input.chatId,
+              (fresh) => ({
+                ...(turnToldWalk && worldWalkFromMetadata(fresh)?.id === turnToldWalk.id
+                  ? { gameWorldWalk: null }
+                  : {}),
+                ...(turnToldVisit && worldTownVisitFromMetadata(fresh)?.id === turnToldVisit.id
+                  ? { gameTownVisit: null }
+                  : {}),
+                ...(turnClockDays > 0
+                  ? {
+                      gameTime: (clock = addMinutes(
+                        (fresh.gameTime as GameTime) ?? createInitialTime(),
+                        turnClockDays * 24 * 60,
+                      )),
+                    }
+                  : {}),
+              }),
+              { metadataQueueHeld: !!tx },
+            );
+            if (turnToldWalk || turnToldVisit) {
+              await store.updateMessageExtra(messageId, {
+                ...(turnToldWalk ? { worldWalk: turnToldWalk } : {}),
+                ...(turnToldVisit ? { worldTownVisit: turnToldVisit } : {}),
+              });
+            }
+
+            if (!clock) return;
+            const state = tx ? createGameStateStorage(tx) : gameStateStore;
+            const latest = tx
+              ? ((await state.getByChatAndMessage(input.chatId, messageId, swipeIndex)) ?? (await turnBase(tx)))
+              : await state.getLatest(input.chatId);
+            if (latest) {
+              const patch = applyTrackerFieldLocksToGameStatePatch(
+                { time: formatGameTime(clock) },
+                parseGameStateRow(latest as Record<string, unknown>),
+              );
+              if (tx)
+                await state.updateByMessage(messageId, swipeIndex, input.chatId, patch, undefined, {
+                  baseSnapshot: latest,
+                });
+              else await state.updateLatest(input.chatId, patch);
+            }
+            if (!tx) await passGameInventoryTime(app.db, input.chatId, turnClockDays * 24 * 60);
+          };
+
           let inventoryLive: RulesetLiveStates | undefined;
           // A room must be able to recover the reply with the same clocks, sheet commands and points spent on checks.
           // Solo turns also use this path after the inventory and any refused advancement have settled.
@@ -12087,7 +12180,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 ? await regeneratedSwipeBase(messageId, swipeIndex)
                 : ((input.regenerateMessageId && swipeIndex > 0
                     ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
-                    : null) ?? baseGameStateSnapshot);
+                    : null) ?? (await turnBase(tx)));
             await state.updateByMessage(messageId, swipeIndex, input.chatId, patch, undefined, { baseSnapshot });
             const event = { type: "game_state_patch", data: patch };
             if (tx) roomTrackerEvents.push(event);
@@ -12170,7 +12263,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     if (!savedMsg) throw new Error("Missing shared Game command anchor.");
                     await persistGameStateToolCalls(savedMsg.id, savedMsg.activeSwipeIndex ?? 0, tx);
                     await saveTurnRulesetState(savedMsg.id, savedMsg.activeSwipeIndex ?? 0, tx);
-                    return { savedMsg, fullResponse: "" };
+                    const dice = await saveTurnDicePool(tx, savedMsg.id, savedMsg.activeSwipeIndex ?? 0);
+                    return { savedMsg, fullResponse: "", dice };
                   });
                   return result.savedMsg;
                 },
@@ -12317,6 +12411,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       pending.uses.seed,
                     )
                   : undefined;
+              const acquired = new Set<string>();
               const outcome = pending.tellsInventory
                 ? applyGameInventoryTags(
                     pending.requested,
@@ -12329,6 +12424,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       ? gameLootTagRoller(pending.loot.definition, pending.rules, pending.loot.seed)
                       : undefined,
                     pending.market?.(),
+                    acquired,
                   )
                 : { content: pending.requested, stacks: plan.start, journal: [] };
               // The turn's rests bring charges back on top of what its tags did, from the same start.
@@ -12352,6 +12448,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               );
               return {
                 stacks: outcome.stacks,
+                acquired,
                 journal: elapsed ? [...elapsed.journal, ...outcome.journal] : outcome.journal,
                 events: elapsed?.events,
                 // What this telling left, remembered in the same write as the stacks, with any
@@ -12408,7 +12505,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const patch = await saveTurnRulesetState(messageId, swipeIndex, tx);
                   return { ...outcome, value: { content: outcome.value.content, patch } };
                 },
-                { kind: "message", messageId, swipeIndex, baseSnapshot: baseGameStateSnapshot },
+                { kind: "message", messageId, swipeIndex, baseSnapshot: await turnBase(tx) },
               );
               if (!committed || committed.value.content !== inventoryTurn.preview) {
                 throw new Error("The shared inventory changed before the Game Master reply could be saved.");
@@ -12420,7 +12517,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 patch.rulesetLive = parseStoredRulesetLive(row?.rulesetLive) ?? patch.rulesetLive;
               }
             } else await saveTurnRulesetState(messageId, swipeIndex, tx);
-            return saved;
+            await saveTurnClock(store, messageId, swipeIndex, tx);
+            const dice = await saveTurnDicePool(tx, messageId, swipeIndex);
+            return { ...saved, dice };
           };
           const savedReply = await saveRerollSwipe(
             () => (roomGame ? saveRoomGameReply(app.db, roomGame, persistRoom) : persist(chats)),
@@ -12451,49 +12550,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               .updateMessageExtra(savedMsg.id, { worldShownScenes: [...turnShownScenes] })
               .catch((err: unknown) => logger.warn(err, "[generate/game] Could not keep the story's scenes"));
           }
-          // The walk the reply told stays with it, so a regeneration tells it again, and is
-          // no longer pending; the days the Game Master's telling passed go on the game's clock.
-          if (savedMsg?.id && (turnToldWalk || turnToldVisit || turnClockDays > 0)) {
+          if (!roomGame && savedMsg?.id) {
             try {
-              // Cleared first, so a failed write never leaves a told walk pending to be told twice.
-              let clock: GameTime | undefined;
-              await chats.patchMetadata(input.chatId, (fresh) => ({
-                ...(turnToldWalk && worldWalkFromMetadata(fresh)?.id === turnToldWalk.id
-                  ? { gameWorldWalk: null }
-                  : {}),
-                ...(turnToldVisit && worldTownVisitFromMetadata(fresh)?.id === turnToldVisit.id
-                  ? { gameTownVisit: null }
-                  : {}),
-                ...(turnClockDays > 0
-                  ? {
-                      gameTime: (clock = addMinutes(
-                        (fresh.gameTime as GameTime) ?? createInitialTime(),
-                        turnClockDays * 24 * 60,
-                      )),
-                    }
-                  : {}),
-              }));
-              if (turnToldWalk || turnToldVisit) {
-                await chats.updateMessageExtra(savedMsg.id, {
-                  ...(turnToldWalk ? { worldWalk: turnToldWalk } : {}),
-                  ...(turnToldVisit ? { worldTownVisit: turnToldVisit } : {}),
-                });
-              }
-              const latest = clock ? await gameStateStore.getLatest(input.chatId) : null;
-              if (clock && latest) {
-                await gameStateStore.updateLatest(
-                  input.chatId,
-                  applyTrackerFieldLocksToGameStatePatch(
-                    { time: formatGameTime(clock) },
-                    parseGameStateRow(latest as Record<string, unknown>),
-                  ) as any,
-                );
-              }
-              // What waits on game time counts the days (1.556).
-              if (clock && !inventoryTurn?.advance)
-                await passGameInventoryTime(app.db, input.chatId, turnClockDays * 24 * 60);
+              await saveTurnClock(chats, savedMsg.id, savedSwipeIndex ?? 0);
             } catch (err) {
-              // The reply is saved either way: a failed write is logged, never the turn's failure.
               logger.error(err, "[generate] Overworld walk and clock update failed for chat %s", input.chatId);
             }
           }
@@ -12785,22 +12845,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // and the next accepted turn derives the refill from the pair — which is what
           // makes a swipe, a regenerate and a continuation of this same turn all face the
           // same luck instead of a queue that moved on.
-          if (gameDicePoolSession && savedMsg?.id) {
-            try {
-              const turn = serializeGameDicePoolTurn(gameDicePoolSession);
-              await createGameDicePoolsStorage(app.db).save({
-                chatId: input.chatId,
-                messageId: savedMsg.id,
-                swipeIndex: savedSwipeIndex ?? 0,
-                pool: turn.pool,
-                consumed: turn.consumed,
-              });
-            } catch (err) {
-              // A row that will not write costs the chat its dice continuity — the next turn
-              // throws a fresh allotment and says so — and never costs it the turn.
-              logger.error(err, "[game/dice-pool] Could not save the pool row for chat %s", input.chatId);
-            }
-          }
+          if (!roomGame && savedMsg?.id) await saveTurnDicePool(app.db, savedMsg.id, savedSwipeIndex ?? 0);
 
           if (
             savedMsg?.id &&

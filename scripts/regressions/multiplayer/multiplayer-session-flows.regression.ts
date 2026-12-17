@@ -27,11 +27,13 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { messages } = await import("../../../packages/server/src/db/schema/index.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
 const { withCombatDirectorLock } = await import("../../../packages/server/src/services/game/combat-director-queue.js");
 const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -46,6 +48,7 @@ app.decorate("db", hostDb);
 let runner: GenerationRunner | undefined;
 let gameRuntime: RoomGameRuntime | undefined;
 let failAfterCreate = false;
+let failRecap = false;
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (value) => {
@@ -58,6 +61,18 @@ await app.register(gameRoutes, {
     gameChanged: (id) => services[0]!.gameChanged(id),
     continueGameSession: (source, create) =>
       services[0]!.continueGameSession(source, async (db, lobby) => {
+        if (failRecap) {
+          const insert = db.insert;
+          db.insert = ((table: Parameters<typeof db.insert>[0]) => {
+            if (table === messages) throw new Error("Fixture recap write failed");
+            return insert.call(db, table);
+          }) as typeof db.insert;
+          try {
+            return await create(db, lobby);
+          } finally {
+            db.insert = insert;
+          }
+        }
         const session = await create(db, lobby);
         if (failAfterCreate) throw new Error("Fixture rollback");
         return session;
@@ -520,6 +535,31 @@ try {
         () => host.hostState(),
         (value) => value?.snapshot.generation === "idle" && value.snapshot.round?.number === 3,
       );
+      const editing = await until(
+        () => guest.guestState(),
+        (value) => value?.state.snapshot?.round?.id === finished!.snapshot.round!.id,
+      );
+      const guestView = editing!.state.snapshot!;
+      const card = guestView.game!.adventure!.character!;
+      const description = "Rowan knows the harbor tides.";
+      nextProviderReply = async () => {
+        await guest.guestAction(
+          action(guestView.nextSequence, {
+            type: "edit-sheet",
+            roundId: guestView.round!.id,
+            version: card.version,
+            sheet: { ...card.sheet, shortDescription: description },
+          }),
+        );
+        return JSON.stringify({ summary: "The party had an old map." });
+      };
+      assert.equal((await conclude()).statusCode, 409, "an older summary cannot overwrite a guest's accepted edit");
+      const edited = JSON.parse((await chats.getById(source.id))!.metadata);
+      assert.equal(edited.gameSessionStatus, "active");
+      assert.equal(
+        edited.gameCharacterCards.find((entry: { name: string }) => entry.name === "Rowan").shortDescription,
+        description,
+      );
       nextProviderReply = async () => JSON.stringify({ summary: "Luna and Rowan found a letter." });
       const concluded = await conclude();
       assert.equal(concluded.statusCode, 200, concluded.body);
@@ -563,6 +603,12 @@ try {
         await chats.patchMetadata(source.id, {
           discordWebhookUrl: "https://discord.com/api/webhooks/123456789/fixture",
         });
+        // Even a blank provider response must save a fallback before the room can move.
+        nextProviderReply = async () => "";
+        failRecap = true;
+        assert.equal((await start()).statusCode, 500, "a missing recap must roll back the new room");
+        assert.equal((await host.hostState())!.chatId, source.id);
+        failRecap = false;
         failAfterCreate = true;
         const failed = await start();
         assert.equal(failed.statusCode, 500);
@@ -573,8 +619,13 @@ try {
         await chats.patchMetadata(source.id, { discordWebhookUrl: null });
         lookup.mock.restore();
       }
+      const states = createGameStateStorage(hostDb);
+      const lastMessage = (await chats.listMessages(source.id)).at(-1)!;
+      await states.updateByMessage(lastMessage.id, 0, source.id, { weather: "clear" });
+      assert.equal((await states.getLatest(source.id))?.weather, "clear");
       let soloStart: Promise<string> | undefined;
       nextProviderReply = async () => {
+        await states.updateLatest(source.id, { weather: "rain" });
         // Start from the other chat while the room's recap request is still in flight.
         soloStart = start(solo!.id).then((response) => response.json().sessionChat.id);
         await host.hostParticipantAction(
@@ -587,6 +638,7 @@ try {
       assert.equal(await soloStart, solo!.id, "concurrent session starts must respect their own source chat");
       const { sessionChat, sessionNumber } = created.json();
       assert.equal(sessionNumber, 2);
+      assert.equal((await states.getLatest(sessionChat.id))?.weather, "rain", "carry tracker edits made during recap");
       assert.notEqual(sessionChat.id, source.id);
       assert.equal((await start()).json().sessionChat.id, sessionChat.id, "a retry returns the new room");
       const lobby = (await host.hostState())!;
@@ -663,6 +715,14 @@ try {
       () => host.hostState(),
       (value) => value?.snapshot.generation === "idle",
     );
+    assert.deepEqual(
+      resolved!.snapshot.messages
+        .filter((item) => item.kind === "user")
+        .slice(-2)
+        .map((item) => item.text)
+        .sort(),
+      ["Luna inspects the letter.", "Rowan guards the doorway."],
+    );
     assert.ok(
       prompts.at(-1)!.includes("Luna inspects the letter.") && prompts.at(-1)!.includes("Rowan guards the doorway."),
     );
@@ -682,21 +742,28 @@ try {
     await host.hostAction({ type: "stop" });
     if (mode === "game") {
       const ended = (await chats.getById(resolved!.chatId))!;
-      const start = () =>
+      const start = (sourceChatId = ended.id) =>
         app.inject({
           method: "POST",
           url: "/api/game/session/start",
-          payload: { gameId: ended.groupId, sourceChatId: ended.id },
+          payload: { gameId: ended.groupId, sourceChatId },
         });
       const { roomId, epoch } = JSON.parse(ended.metadata).multiplayer;
       await chats.patchMetadata(ended.id, { multiplayerGamePending: { roomId, epoch, messageId: "unsettled" } });
       assert.equal((await start()).statusCode, 409);
+      assert.equal((await start(prepared.chatId)).statusCode, 409);
       await chats.patchMetadata(ended.id, { multiplayerGamePending: null });
+      assert.equal(
+        (await start(prepared.chatId)).json().sessionChat.id,
+        ended.id,
+        "follow the stopped party's successor",
+      );
       const resumed = await start();
       assert.equal(resumed.statusCode, 200, resumed.body);
       const { sessionChat, sessionNumber } = resumed.json();
       assert.equal(sessionNumber, 3);
       assert.equal((await start()).json().sessionChat.id, sessionChat.id);
+      assert.equal((await start(prepared.chatId)).json().sessionChat.id, sessionChat.id);
       const metadata = JSON.parse(sessionChat.metadata);
       assert.deepEqual(
         Object.keys(metadata).filter((key) => key.startsWith("multiplayer")),

@@ -117,7 +117,8 @@ import { storyChatIdOf } from "../services/conversation/story-link.js";
 import {
   assertRoomRepliesRemovable,
   assertSoloGameSettled,
-  pendingGameReply,
+  assertRoomGameSettled,
+  pendingGameWrite,
 } from "../services/multiplayer/generation-policy.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -621,29 +622,27 @@ export async function chatsRoutes(app: FastifyInstance) {
     const player = await playerCardWrite(app.db, req.body, playerCardId);
     if ("error" in player) return reply.status(400).send({ error: player.error });
     const data = { ...parsedData, ...player.fields };
-    const assertModeChangeAllowed = (chat: NonNullable<typeof existing>) => {
-      if (data.mode !== undefined && data.mode !== chat.mode && pendingGameReply(parseChatMetadata(chat.metadata)))
-        throw Object.assign(new Error("Finish the pending multiplayer Game turn before changing chat mode."), {
-          statusCode: 409,
-        });
-    };
-    assertModeChangeAllowed(existing);
-    if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
-      return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
-    }
-    if (data.characterIds !== undefined) {
-      // A hosted room's AI roster lives in the room. Changing it here would leave the room's
-      // own list behind and every later room reply would be refused.
-      const room = parseChatMetadata(existing.metadata).multiplayer as { role?: unknown; status?: unknown } | null;
-      const before = new Set(resolveChatCharacterIds(existing.characterIds));
-      const after = new Set(data.characterIds);
+    const assertRoomEditAllowed = (chat: NonNullable<typeof existing>) => {
+      if (data.mode === undefined && data.characterIds === undefined) return;
+      const metadata = parseChatMetadata(chat.metadata);
+      if (data.mode !== undefined && data.mode !== chat.mode) assertRoomGameSettled(metadata);
+      if (data.characterIds === undefined) return;
+      const before = resolveChatCharacterIds(chat.characterIds);
+      const after = data.characterIds;
+      if (before.length === after.length && after.every((id, index) => id === before[index])) return;
+      assertRoomGameSettled(metadata);
+      // A hosted room owns its AI roster. Recheck it under the same queue as Stop.
+      const room = metadata.multiplayer as { role?: unknown; status?: unknown } | null;
       if (
         room?.role === "host" &&
         room.status !== "ended" &&
-        (before.size !== after.size || [...after].some((id) => !before.has(id)))
-      ) {
-        return reply.status(409).send({ error: "Add or remove room characters from Players." });
-      }
+        (new Set(before).size !== new Set(after).size || after.some((id) => !before.includes(id)))
+      )
+        throw Object.assign(new Error("Add or remove room characters from Players."), { statusCode: 409 });
+    };
+    assertRoomEditAllowed(existing);
+    if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
+      return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
     // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
     // Personas since is refiled there, so that card can play it (#10015).
@@ -782,13 +781,32 @@ export async function chatsRoutes(app: FastifyInstance) {
         : null;
     const update = () => storage.update(req.params.id, data);
     let updated =
-      data.mode === undefined
+      data.mode === undefined && data.characterIds === undefined
         ? await update()
         : await withChatMetadataPatchQueue(req.params.id, async () => {
             const current = await storage.getById(req.params.id);
             if (!current) return null;
-            assertModeChangeAllowed(current);
-            return update();
+            assertRoomEditAllowed(current);
+            const saved = await update();
+            if (!saved || saved.mode !== "game" || !data.characterIds) return saved;
+            // Keep the roster and its derived cards and party IDs on the same side of Stop.
+            const before = resolveChatCharacterIds(current.characterIds);
+            const after = data.characterIds;
+            const added = after.filter((id) => !before.includes(id));
+            const removed = before.filter((id) => !after.includes(id));
+            if (!added.length && !removed.length) return saved;
+            const held = { metadataQueueHeld: true };
+            try {
+              await addGamePartyCards(app.db, req.params.id, added, held);
+            } catch (err) {
+              logger.warn(err, "Failed to add game cards for characters added to a game");
+            }
+            try {
+              await syncGamePartyIds(app.db, req.params.id, added, removed, held);
+            } catch (err) {
+              logger.warn(err, "Failed to update the game party for characters added or removed");
+            }
+            return (await storage.getById(req.params.id)) ?? saved;
           });
     // Setting the Model this way picks the saved Model itself, so a per-chat catalog pick on it ends.
     if (updated && data.connectionId !== undefined && readChatModelOverride(existing)) {
@@ -834,30 +852,6 @@ export async function chatsRoutes(app: FastifyInstance) {
           (await dropRemovedChatCardVariables(app.db, req.params.id, cardVariableCharacterIdsToDrop)) ?? updated;
       } catch (err) {
         logger.warn(err, "Failed to drop onboarding card variables for removed chat characters");
-      }
-    }
-    // A character joining a game on a ruleset from here joins with their card's sheet, as one the
-    // Game Master recruits does.
-    if (updated && existing.mode === "game" && cardVariableCharacterIdsToSeed.length > 0) {
-      try {
-        if (await addGamePartyCards(app.db, req.params.id, cardVariableCharacterIdsToSeed))
-          updated = (await storage.getById(req.params.id)) ?? updated;
-      } catch (err) {
-        logger.warn(err, "Failed to add game cards for characters added to a game");
-      }
-    }
-    if (
-      updated &&
-      existing.mode === "game" &&
-      (cardVariableCharacterIdsToSeed.length > 0 || cardVariableCharacterIdsToDrop.length > 0)
-    ) {
-      try {
-        if (
-          await syncGamePartyIds(app.db, req.params.id, cardVariableCharacterIdsToSeed, cardVariableCharacterIdsToDrop)
-        )
-          updated = (await storage.getById(req.params.id)) ?? updated;
-      } catch (err) {
-        logger.warn(err, "Failed to update the game party for characters added or removed");
       }
     }
     if (updated) await announceIdentityChange?.();
@@ -1175,7 +1169,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         assertSoloGameSettled(currentGameMetadata);
         if (
           Object.hasOwn(incoming, "multiplayerGamePending") ||
-          (Object.hasOwn(incoming, "multiplayer") && pendingGameReply(currentGameMetadata))
+          (Object.hasOwn(incoming, "multiplayer") && pendingGameWrite(currentGameMetadata))
         )
           return reply.status(409).send({ error: "Only the multiplayer room can change a pending Game turn." });
       }
@@ -2717,7 +2711,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     await withChatMetadataPatchQueue(req.params.id, async () => {
-      assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
+      assertRoomGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
       await gameStateStore.deleteForChat(req.params.id);
     });
     return reply.status(204).send();

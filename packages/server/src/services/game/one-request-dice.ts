@@ -145,6 +145,7 @@ export interface GameTurnChanceSession {
    * the caller gave none, and every `rolls="N"` is read as it always was.
    */
   readonly issuedD20s: number[] | null;
+  readonly roomD20s?: ReadonlyMap<string, number[]>;
   /**
    * The check records a branch arm wrote this turn, as written. The tag pass that follows leaves
    * these alone: they are the Engine's own rolls, and a second roll could contradict the half of the
@@ -165,6 +166,7 @@ export interface GameTurnChanceSessionOptions {
   loadModifierContext?: () => Promise<SkillCheckModifierContext>;
   /** The d20 faces the player threw for this turn. Absent keeps every `rolls="N"` as before. */
   playerD20s?: readonly number[];
+  roomD20s?: ReadonlyMap<string, number[]>;
 }
 
 /** Absent means on: a rolled turn is finished in one request unless the chat turned the
@@ -207,6 +209,7 @@ export function createGameTurnChanceSession(options: GameTurnChanceSessionOption
     diceRolls: [],
     placeholders: [],
     failed: false,
+    roomD20s: options.roomD20s,
     issuedD20s: options.playerD20s ? [...options.playerD20s] : null,
     engineRecords: new Map(),
     engineDice: [],
@@ -385,18 +388,18 @@ export async function resolveGameTurnBranches(
     if (plan.check && context) {
       const definition = context.ruleset?.definition;
       let asked = plan.check.request;
-      // A `rolls="N"` is the player's die only when the player threw N this turn.
-      if (
-        asked.preRolledD20 !== undefined &&
-        session.issuedD20s &&
-        !takeIssuedD20s(session.issuedD20s, [asked.preRolledD20])
-      ) {
-        asked = { ...asked, preRolledD20: undefined };
-      }
       // The same roller the tag pass picks for a check that names nobody.
       const inferredWho =
         context.ruleset && !asked.who ? inferRulesetCheckWho(context.ruleset, content, plan.check) : undefined;
       if (inferredWho) asked = { ...asked, who: inferredWho };
+      // A `rolls="N"` is the player's die only when the player threw N this turn.
+      if (
+        asked.preRolledD20 !== undefined &&
+        session.issuedD20s &&
+        !takeIssuedD20s(session.issuedD20s, [asked.preRolledD20], session.roomD20s, asked.who)
+      ) {
+        asked = { ...asked, preRolledD20: undefined };
+      }
       const request = readRulesetDifficulty(asked, definition);
       // Only a named difficulty is read here; a check that wrote its own number was bounded above.
       // A push (1.826) has no earlier reply to take its roll from here, whoever it names.

@@ -68,7 +68,9 @@ export interface GameInventoryChange<T> {
   /** An authorized room guest's bag. Only that player's sheet and equipment may be re-evaluated. */
   guestHolder?: string;
   /** After accepting a gift, only the recipient can take harm from touching it. The host bag has no name. */
-  gift?: { holder: string; recipient: string };
+  gift?: { holder: string; recipient: string; sender?: string };
+  /** Stacks acquired by individual operations even when the same turn also removed some. */
+  acquired?: ReadonlySet<string>;
   journal: readonly GameInventoryJournalEntry[];
   /** Journal events beside the inventory entries (starting gear taken), saved in the same write. */
   events?: ReadonlyArray<{ title: string; content: string }>;
@@ -394,7 +396,13 @@ export async function applyGameInventoryChangeHeld<T>(
   let found: Awaited<ReturnType<typeof revealFakesTheSheetShows>> = null;
   if (changed.stacks !== before) {
     try {
-      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks, guestKey);
+      const bags = new Map<string, string>();
+      if (guestKey) bags.set(guestKey, guestKey);
+      if (changed.gift) {
+        if (changed.gift.sender) bags.set(normalizeCharacterLookupName(changed.gift.sender), guestKey ?? "");
+        bags.set(normalizeCharacterLookupName(changed.gift.recipient), gameInventoryBagKey(changed.gift.holder));
+      }
+      found = await revealFakesTheSheetShows(db, chatId, metadata, changed.stacks, bags);
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not tell whether a fake shows on a sheet in chat %s", chatId);
     }
@@ -416,6 +424,7 @@ export async function applyGameInventoryChangeHeld<T>(
         outcome.stacks,
         changed.gift ? gameInventoryBagKey(changed.gift.holder) : guestKey,
         changed.gift?.recipient,
+        changed.acquired,
       );
     } catch (error) {
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
@@ -524,6 +533,7 @@ async function harmWhoTouched(
   after: readonly GameInventoryStack[],
   guestKey?: string,
   recipient?: string,
+  acquired?: ReadonlySet<string>,
 ): Promise<{ events: Array<{ title: string; content: string }>; write: () => Promise<void> } | null> {
   if (metadata.gameRuleset == null) return null;
   const was = new Map(before.map((stack) => [stack.id, stack]));
@@ -541,6 +551,7 @@ async function harmWhoTouched(
   for (const stack of after) adjust(stack, stack.quantity);
   const taken = after.filter((stack) => {
     if (guestKey !== undefined && gameInventoryBagKey(stack.holder) !== guestKey) return false;
+    if (acquired) return acquired.has(stack.id);
     const had = was.get(stack.id);
     const transferred = had && gameInventoryBagKey(had.holder) !== gameInventoryBagKey(stack.holder);
     const increase = stack.quantity - (transferred ? 0 : (had?.quantity ?? 0));
@@ -644,7 +655,7 @@ async function revealFakesTheSheetShows(
   chatId: string,
   metadata: Record<string, unknown>,
   stacks: GameInventoryStack[],
-  guestKey?: string,
+  bags: ReadonlyMap<string, string>,
 ): Promise<{ stacks: GameInventoryStack[]; events: Array<{ title: string; content: string }> } | null> {
   if (!stacks.some((stack) => stack.truly) || metadata.gameRuleset == null) return null;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
@@ -675,10 +686,11 @@ async function revealFakesTheSheetShows(
   const events: Array<{ title: string; content: string }> = [];
   for (const card of context.cards) {
     const key = normalizeCharacterLookupName(card.name);
-    if ((guestKey && key !== guestKey) || !sheeted.has(key)) continue;
+    const bag = bags.get(key);
+    if ((bags.size && bag === undefined) || !sheeted.has(key)) continue;
     // The solo player's first card can stand in for the host and see both bags.
     // Read a guest's actual stacks directly, regardless of that card's position.
-    const held = guestKey ? rulesetSheetItems(book, stacks, guestKey) : itemsOf(card.name);
+    const held = bag !== undefined ? rulesetSheetItems(book, stacks, bag) : itemsOf(card.name);
     if (!held.some((each) => each.truly)) continue;
     const live = readRulesetLive(definition, card.build, liveByName[key] as never);
     for (const index of rulesetFakesTheSheetShows(
@@ -702,7 +714,7 @@ async function revealFakesTheSheetShows(
       live,
     )) {
       const fake = held[index]!;
-      if (!fake.stack || !fake.truly || (guestKey && gameInventoryBagKey(fake.stack.holder) !== guestKey)) continue;
+      if (!fake.stack || !fake.truly) continue;
       next = revealGameInventoryFake(next, fake.stack.id, book);
       const shown = fake.name ?? fake.stack.ref;
       // The player's own bag is theirs, whoever's card reads it.
