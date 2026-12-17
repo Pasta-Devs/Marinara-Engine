@@ -223,7 +223,7 @@ import { generateMissingConversationSummaries } from "../services/conversation/a
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
 import { buildAwarenessBlock } from "../services/conversation/awareness.service.js";
-import { storyLinkOf } from "../services/conversation/story-link.js";
+import { storyChatIdOf, storyLinkOf } from "../services/conversation/story-link.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
 import { embedMemoryRecallTexts, insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import {
@@ -5771,7 +5771,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       return synced?.roleplayChatId ?? null;
     } catch (error) {
       logger.warn(error, "[chats] Could not update the story's reply card for message %s", messageId);
-      return null;
+      // A write may have landed before the one that failed: the story is read again either way.
+      return storyChatIdOf(await storage.getById(chatId).catch(() => null));
     }
   };
 

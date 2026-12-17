@@ -464,6 +464,23 @@ export async function syncPersonaDmReplyCard(
   }
   if (textAt < 0) return null;
   const text = rows[textAt]!;
+  const roleplayChatId = (parseExtra(parseExtra(text.extra).roleplayDmOrigin) as Record<string, unknown>)
+    .sourceChatId as string;
+  // A swipe that holds no answer (only commands, or nothing) takes back the card an earlier swipe of it wrote.
+  const requested = rows[replyAt]!;
+  if (
+    requested.role === "assistant" &&
+    typeof text.id === "string" &&
+    (parseExtra(requested.extra).commandOnly === true ||
+      !stripConversationPromptTimestamps(String(requested.content ?? "")).trim())
+  ) {
+    return removeReplyCardOf(chats, {
+      roleplayChatId,
+      chatId: args.chatId,
+      replyMessageId: args.replyMessageId,
+      textId: text.id,
+    });
+  }
   // The first turn after the text: a reply, or the player talking again (then the reply never came first). A reply that
   // held only commands (a <note>) leaves an empty anchor row, which is no answer.
   const next = rows
@@ -475,8 +492,6 @@ export async function syncPersonaDmReplyCard(
     .slice(0, PERSONA_DM_MAX_LENGTH);
   if (!reply) return null;
 
-  const roleplayChatId = (parseExtra(parseExtra(text.extra).roleplayDmOrigin) as Record<string, unknown>)
-    .sourceChatId as string;
   const roleplay = await chats.getById(roleplayChatId);
   if (roleplay?.mode !== "roleplay") return null;
   const story = await chats.listMessages(roleplayChatId);
@@ -496,19 +511,23 @@ export async function syncPersonaDmReplyCard(
   const merged =
     parseChatCharacterIdsForDm(conversation?.characterIds).length > 1 &&
     normalizeGroupChatMode(parseExtra(conversation?.metadata).groupChatMode) !== "individual";
-  const characterId = !merged && typeof next.characterId === "string" && next.characterId ? next.characterId : null;
-  const characterName = merged
-    ? conversation?.name?.trim() || textCard.characterName
-    : ((characterId ? await args.characterName(characterId) : null) ?? textCard.characterName);
+  // A saved swipe picked again keeps who its card says answered and who may read it, whatever the chat became since.
+  const saved =
+    args.keepAudience && existing ? getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>) : null;
+  const characterId = saved
+    ? saved.characterId
+    : !merged && typeof next.characterId === "string" && next.characterId
+      ? next.characterId
+      : null;
+  const characterName = saved
+    ? saved.characterName
+    : merged
+      ? conversation?.name?.trim() || textCard.characterName
+      : ((characterId ? await args.characterName(characterId) : null) ?? textCard.characterName);
   const personaName =
     args.personaName ??
     readRoleplayTextEnvelope(String(textCardRow.content ?? ""), { to: textCard.characterName })?.from ??
     "the player";
-  const savedAudience = existing
-    ? getRoleplayDmReply(parseExtra(existing.extra) as Record<string, unknown>)?.participantIds
-    : undefined;
-  const audience =
-    args.keepAudience && savedAudience ? savedAudience : parseChatCharacterIdsForDm(conversation?.characterIds);
   const content = formatRoleplayDmReplyText(characterName, personaName, reply);
   const card = {
     roleplayDmReply: {
@@ -518,7 +537,13 @@ export async function syncPersonaDmReplyCard(
       characterId,
       characterName,
       private: textCard.private,
-      ...(merged ? { participantIds: audience } : {}),
+      ...(saved
+        ? saved.participantIds
+          ? { participantIds: saved.participantIds }
+          : {}
+        : merged
+          ? { participantIds: parseChatCharacterIdsForDm(conversation?.characterIds) }
+          : {}),
     },
   };
   // The text is answered whether or not its card stays: deleting the card leaves the reply, and the story knows it.
@@ -556,6 +581,27 @@ export async function syncPersonaDmReplyCard(
     });
   }
   return { roleplayChatId };
+}
+
+/** Removes the "Text from" card of one reply, and the text counts as unanswered again. */
+async function removeReplyCardOf(
+  chats: ChatsStore,
+  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string },
+): Promise<{ roleplayChatId: string } | null> {
+  const story = await chats.listMessages(args.roleplayChatId);
+  const cards = story.filter((row) => {
+    const card = getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>);
+    return card?.chatId === args.chatId && card.messageId === args.replyMessageId;
+  });
+  if (cards.length === 0) return null;
+  for (const card of cards) if (typeof card.id === "string") await chats.removeMessage(card.id);
+  const textCard = story.find((row) => {
+    const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
+    return card?.chatId === args.chatId && card.messageId === args.textId;
+  });
+  if (typeof textCard?.id === "string")
+    await chats.updateMessageExtra(textCard.id, { roleplayPersonaDmAnswered: false });
+  return { roleplayChatId: args.roleplayChatId };
 }
 
 /**

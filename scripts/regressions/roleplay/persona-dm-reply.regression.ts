@@ -79,6 +79,12 @@ const chats = {
       if (row) row.extra = { ...(row.extra ?? {}), ...partial };
     }
   },
+  async removeMessage(id: string) {
+    for (const rows of Object.values(messages)) {
+      const index = rows.findIndex((candidate) => candidate.id === id);
+      if (index >= 0) rows.splice(index, 1);
+    }
+  },
   async updateMessageContent(id: string, content: string) {
     for (const rows of Object.values(messages)) {
       const row = rows.find((candidate) => candidate.id === id);
@@ -320,6 +326,46 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven"], "a picked swipe keep
 messages.galchat![1]!.content = "Raven: up again";
 assert.deepEqual(await syncGroup(false), { roleplayChatId: "rp" });
 assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply goes to the cast now");
+
+// A picked swipe keeps who its card says answered, even after the chat changed between individual and Merged.
+{
+  const before = { ...(card.extra!.roleplayDmReply as Record<string, unknown>) };
+  Object.assign(chatRows["raven-dm"]!, { characterIds: ["raven", "mia"], metadata: { groupChatMode: "merged" } });
+  messages["raven-dm"]![1]!.content = "older swipe text";
+  assert.deepEqual(
+    await syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "reply",
+      keepAudience: true,
+      characterName: async () => "Raven",
+    }),
+    { roleplayChatId: "rp" },
+  );
+  const after = card.extra!.roleplayDmReply as Record<string, unknown>;
+  assert.equal(after.characterId, before.characterId, "still Raven's answer");
+  assert.equal(after.participantIds, undefined, "no cast added to a one-to-one answer");
+  assert.match(card.content, /older swipe text/);
+  Object.assign(chatRows["raven-dm"]!, { characterIds: ["raven"], metadata: undefined });
+
+  // A swipe that holds no answer (only a note) takes the card back, and the text is pending again.
+  const replyRow = messages["raven-dm"]![1]!;
+  const kept = { content: replyRow.content, extra: replyRow.extra };
+  Object.assign(replyRow, { content: "", extra: { ...replyRow.extra, commandOnly: true } });
+  assert.deepEqual(
+    await syncPersonaDmReplyCard(chats, {
+      chatId: "raven-dm",
+      replyMessageId: "reply",
+      characterName: async () => "Raven",
+    }),
+    { roleplayChatId: "rp" },
+  );
+  assert.equal(
+    replyCards().filter((row) => (row.extra!.roleplayDmReply as { chatId: string }).chatId === "raven-dm").length,
+    0,
+  );
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false);
+  Object.assign(replyRow, kept);
+}
 
 // The text is marked answered before the card is written, so a failed card write still leaves it answered.
 {
