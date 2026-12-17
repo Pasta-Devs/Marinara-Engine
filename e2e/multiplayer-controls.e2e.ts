@@ -17,6 +17,7 @@ async function mountControls(
     | "gates"
     | "players"
     | "host"
+    | "host-scene"
     | "host-sheets"
     | "guest"
     | "lobby"
@@ -139,6 +140,22 @@ async function mountControls(
           },
         );
         controls = React.createElement(React.Fragment, null, controls, React.createElement(LibraryProbe));
+      } else if (surface === "host-scene") {
+        const { MultiplayerScenePanel } = await import("/src/features/multiplayer/MultiplayerScene.tsx" as string);
+        const { MULTIPLAYER_GUEST_LABEL_KEYS } = await import(
+          "/src/features/multiplayer/multiplayer-guest-labels.ts" as string
+        );
+        controls = React.createElement(MultiplayerScenePanel, {
+          snapshot: {
+            status: "active",
+            selfId: "host_123456",
+            players: [{ id: "host_123456", isHost: true }],
+            scene: { current: null, guests: false },
+          },
+          labels: Object.fromEntries(
+            MULTIPLAYER_GUEST_LABEL_KEYS.map((key: string) => [key, i18n.t(`multiplayer.guest.${key}`)]),
+          ),
+        });
       } else if (surface === "host-sheets") {
         const { GameSessionHistory } = await import("/src/components/game/GameSessionHistory.tsx" as string);
         const { GameCharacterSheet } = await import("/src/components/game/GameCharacterSheet.tsx" as string);
@@ -261,6 +278,30 @@ async function mountControls(
 async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
+
+test("host video preview rejects a non-blob URL without requesting it", async ({ page }, info) => {
+  await mountControls(page, info, "host-scene");
+  await page.getByRole("button", { name: "Shared scene" }).click();
+  let requests = 0;
+  await page.route("**/unexpected-scene.mp4", (route) => {
+    requests++;
+    return route.abort();
+  });
+  await page.evaluate(() => {
+    URL.createObjectURL = () => {
+      document.body.dataset.previewAttempt = "yes";
+      return location.origin + "/unexpected-scene.mp4";
+    };
+  });
+  await page.getByLabel("Choose a scene file").setInputFiles({
+    name: "scene.mp4",
+    mimeType: "video/mp4",
+    buffer: readFileSync(new URL("../packages/client/public/tutorials/chat-layout.mp4", import.meta.url)),
+  });
+  await expect(page.getByRole("alert")).toContainText("Couldn’t open this preview", { timeout: 3000 });
+  await expect(page.locator("body")).toHaveAttribute("data-preview-attempt", "yes");
+  expect(requests).toBe(0);
+});
 
 test("host sheet drafts keep their original room revision across guest edits", async ({ page }, info) => {
   const parsed = parseRulesetDefinition(

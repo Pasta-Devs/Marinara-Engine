@@ -69,8 +69,11 @@ async function prepareScene(file: File, host: boolean): Promise<MultiplayerScene
         start();
       });
     try {
+      const source = new URL(url);
+      if (source.protocol !== "blob:" || source.origin === "null" || source.origin !== location.origin)
+        throw new Error();
       await wait("loadeddata", () => {
-        video.src = url;
+        video.src = source.href;
       });
       for (let i = 0; i < 9; i++) {
         if (i)
@@ -272,8 +275,8 @@ export function MultiplayerScenePanel({
                   (host ? ",video/mp4,video/webm,video/quicktime" : "")
                 }
                 onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
+                  const file = event.currentTarget.files?.item(0);
+                  event.currentTarget.value = "";
                   if (file) void select(file);
                 }}
               />
