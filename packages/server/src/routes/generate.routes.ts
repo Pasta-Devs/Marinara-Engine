@@ -811,6 +811,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "./generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
+import { storyLinkOf } from "../services/conversation/story-link.js";
 import {
   characterNameLookup,
   describeRoleplayDmThread,
@@ -4928,15 +4929,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
           }
 
-          // A private Roleplay DM thread has no link, but reads its Roleplay like a linked chat does, read-only: no
-          // influence or note instructions, so a private thread can't steer the story.
-          const dmOriginRoleplayId =
-            !chat.connectedChatId && typeof chatMeta.dmOriginChatId === "string" ? chatMeta.dmOriginChatId : null;
+          // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
+          const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
           const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
-              connectedChatId: roomPolicy ? null : chat.connectedChatId || dmOriginRoleplayId,
-              conversationCommandsEnabled: conversationCommandsEnabled && !dmOriginRoleplayId,
+              connectedChatId: storyLink?.storyChatId ?? null,
+              // A private thread reads its Roleplay read-only: no influence or note instructions.
+              conversationCommandsEnabled: conversationCommandsEnabled && storyLink?.kind !== "private",
               chatMeta,
               personaName,
               chats,

@@ -166,4 +166,73 @@ const rows = [
   assert.equal(isStoryChatOf({ mode: "conversation", metadata: { dmOriginChatId: "rp" } }, "rp2"), false);
 }
 
+// --- The Connected Roleplay block a private DM chat gets: the story with Raven's texts, never empty of what happened.
+{
+  const { resolveConversationConnectedChatContext } =
+    await import("../../../packages/server/src/routes/generate/conversation-connected-context.js");
+  const result = await resolveConversationConnectedChatContext({
+    chatId: "raven-dm",
+    connectedChatId: "rp",
+    conversationCommandsEnabled: false,
+    chatMeta: {},
+    personaName: "Ylli",
+    chats: {
+      async getById(id: string) {
+        if (id === "rp") return { id: "rp", name: "rp test chat 1", mode: "roleplay", characterIds: ["raven"] };
+        const row = chatRows[id];
+        return row ? { id, mode: "conversation", ...row } : null;
+      },
+      async listMessages() {
+        return rows;
+      },
+    },
+    chars: {
+      async getById(id: string) {
+        return names[id] ? { data: JSON.stringify({ name: names[id] }) } : null;
+      },
+    },
+    gameStateStore: {
+      async getLatestCommitted() {
+        return null;
+      },
+      async getLatest() {
+        return null;
+      },
+      async getForGeneration() {
+        return null;
+      },
+    },
+    wrapFormat: "xml",
+  });
+  assert.match(result.connectedChatBlock ?? "", /\[Text message from Raven\]\s+can't sleep\. you\?/);
+  assert.doesNotMatch(result.connectedChatBlock ?? "", /anyone up for drinks/);
+}
+
+// --- What a Conversation reply passed on is remembered as its card says it, not as a bare tag.
+{
+  const { conversationPromptHistoryContent } =
+    await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+  const reply = {
+    role: "assistant",
+    content: "See you there!",
+    extra: {
+      conversationCommandContent: "See you there! <influence>Jessica will meet Ylli at nine.</influence>",
+      sentInfluences: [
+        {
+          influenceId: "inf1",
+          targetChatId: "rp",
+          targetChatName: "rp test chat 1",
+          content: "Jessica will meet Ylli at nine.",
+        },
+      ],
+    },
+  };
+  assert.equal(
+    conversationPromptHistoryContent(reply, "conversation"),
+    'See you there!\n[Passed to "rp test chat 1": Jessica will meet Ylli at nine.]',
+  );
+  const withoutCard = { ...reply, extra: { conversationCommandContent: "Hi <influence>x</influence>" } };
+  assert.equal(conversationPromptHistoryContent(withoutCard, "conversation"), "Hi <influence>x</influence>");
+}
+
 console.log("chat-events regression passed");

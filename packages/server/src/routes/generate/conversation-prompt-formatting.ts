@@ -1,5 +1,6 @@
 import {
   getRoleplayArtifacts,
+  getConversationSentInfluences,
   getRoleplayConnectedInfluences,
   getRoleplayDocuments,
   getRoleplayCommandContentOffset,
@@ -101,6 +102,9 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
   return [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 }
 
+/** `<influence>` tags and their older `[influence: …]` form, as the command parser reads them. */
+const SENT_INFLUENCE_TAG_RE = /<influence>[\s\S]*?<\/influence>|\[influence:[^\]]*\]/gi;
+
 /** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
 export type RoleplayReplyReaderOptions = {
   /** Keep this embedded text (`dm` from the narrator's command); every one when omitted. */
@@ -163,10 +167,27 @@ export function conversationPromptHistoryContent(
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {
-    const commandContent = parseExtra(message.extra).conversationCommandContent;
-    if (typeof commandContent === "string" && commandContent.trim()) {
-      return commandContent;
-    }
+    const extra = parseExtra(message.extra);
+    const commandContent = extra.conversationCommandContent;
+    const sent = getConversationSentInfluences(extra);
+    const text =
+      typeof commandContent === "string" && commandContent.trim()
+        ? commandContent
+        : typeof message.content === "string"
+          ? message.content
+          : "";
+    if (sent.length === 0) return text;
+    // What the reply passed on is remembered as its "Passed to" card says it (#10961): the bare tag reads as if the
+    // character had said it, and the outgoing HTML cleanup strips the tag itself.
+    return [
+      text.replace(SENT_INFLUENCE_TAG_RE, "").trim(),
+      ...sent.map(
+        (influence) =>
+          `[Passed to ${influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay"}: ${influence.content}]`,
+      ),
+    ]
+      .filter(Boolean)
+      .join("\n");
   }
   return typeof message.content === "string" ? message.content : "";
 }

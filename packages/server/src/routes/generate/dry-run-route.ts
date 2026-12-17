@@ -186,6 +186,10 @@ import { applyAllSegmentEdits } from "../../services/game/segment-edits.js";
 import { applyRegexScriptsToPromptMessages } from "../../services/regex/regex-application.js";
 import { sendSseEvent, startSseReply } from "./sse.js";
 import { injectConnectedConversationPromptBlocks } from "./connected-conversation-injections.js";
+import { resolveConversationConnectedChatContext } from "./conversation-connected-context.js";
+import { buildAwarenessBlock } from "../../services/conversation/awareness.service.js";
+import { resolveConversationTimeZone } from "../../services/conversation/timezone.js";
+import { storyLinkOf } from "../../services/conversation/story-link.js";
 import { characterNameLookup } from "../../services/conversation/roleplay-dm-thread.js";
 import {
   keepsHistoryCacheBoundary,
@@ -2228,15 +2232,58 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         // A block that tests an Outlet waits for the lorebook step, as in the live route.
         { deferConditionalOperand: isOutletConditionOperand },
       );
+      // The story this chat belongs to and the other chats its characters are in, as the live route reads them, so
+      // Peek shows the Connected Roleplay block and awareness the reply would get (#10961).
+      const storyLink = storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+      const conversationCommandsEnabled = chatMeta.characterCommands !== false;
+      const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+        chatId,
+        connectedChatId: storyLink?.storyChatId ?? null,
+        conversationCommandsEnabled: conversationCommandsEnabled && storyLink?.kind !== "private",
+        chatMeta,
+        personaName,
+        chats,
+        chars,
+        gameStateStore: createGameStateStorage(app.db),
+        wrapFormat,
+      });
+      const awarenessBlock =
+        chatMeta.crossChatAwareness !== false && !regenerateMessageId
+          ? await buildAwarenessBlock(
+              app.db,
+              chatId,
+              promptCharacterIds,
+              new Map(
+                promptCharacterIds.flatMap((id) => {
+                  const name = characterNamesById.get(id);
+                  return name ? [[id, name] as const] : [];
+                }),
+              ),
+              personaName,
+              "",
+              1500,
+              resolveConversationTimeZone(chatMeta),
+              wrapFormat,
+            )
+          : null;
+      const firstTurn = finalMessages.findIndex((message) => message.role === "user" || message.role === "assistant");
+      if (awarenessBlock) {
+        finalMessages.splice(firstTurn >= 0 ? firstTurn : finalMessages.length, 0, {
+          role: "system" as const,
+          content: awarenessBlock,
+        });
+      }
       finalMessages = [
         {
-          role: "system",
-          content: formatConversationInstructionsForWrap(
-            `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-            wrapFormat,
-          ),
+          role: "system" as const,
+          content:
+            formatConversationInstructionsForWrap(
+              `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+              wrapFormat,
+            ) + (systemPromptAppend ? `\n\n${systemPromptAppend}` : ""),
         },
         ...finalMessages,
+        ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
       ];
     }
     if (chatMode === "game") {
