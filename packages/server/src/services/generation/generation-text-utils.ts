@@ -1,3 +1,4 @@
+import type { GenerationPromptMessage } from "./prompt-message-scope.js";
 import type { LLMUsage } from "../llm/base-provider.js";
 import { stripGmCommandTags } from "../game/segment-edits.js";
 
@@ -126,6 +127,20 @@ function prefixConversationSpeakerTurn(content: string, speakerName: string, fal
   if (new RegExp(`^${escapedSpeaker}\\s*:`, "i").test(trimmed)) return trimmed;
   if (speaker === "User" && /^user\s*:/i.test(trimmed)) return trimmed;
   return trimmed ? `${speaker}: ${trimmed}` : `${speaker}:`;
+}
+
+/** Only player text can request a rest or roll dice. Keep the last action before naming its speaker for the model. */
+export function prefixRoomSpeakers(messages: GenerationPromptMessage[], game: boolean): string | undefined {
+  let latest: string | undefined;
+  for (const message of messages) {
+    if (message.role !== "user") continue;
+    latest = message.content;
+    if (!message.personaSnapshotName) continue;
+    const address = game ? (latest.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
+    message.content =
+      address + formatConversationPromptTurn(latest.slice(address.length), "user", message.personaSnapshotName);
+  }
+  return latest;
 }
 
 export function formatConversationPromptTurn(

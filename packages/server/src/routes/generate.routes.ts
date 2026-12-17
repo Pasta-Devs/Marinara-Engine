@@ -39,7 +39,6 @@ import {
 import {
   currentRoomGeneration,
   resolveRoomGenerationPolicy,
-  prefixRoomSpeakers,
   roomAgentAllowed,
   roomConversationCommandAllowed,
   roomGenerationMetadata,
@@ -1059,6 +1058,7 @@ import {
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
 import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
+  prefixRoomSpeakers,
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
   addGenerationUsage,

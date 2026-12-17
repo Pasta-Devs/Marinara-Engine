@@ -28,7 +28,8 @@ try {
   const definition = parsed.definition;
   const long = definition.rests.find((rest) => rest.id === "long")!.label;
   const short = definition.rests.find((rest) => rest.id === "short")!.label;
-  const { prefixRoomSpeakers } = await import("../../../packages/server/src/services/multiplayer/generation-policy.js");
+  const { prefixRoomSpeakers } =
+    await import("../../../packages/server/src/services/generation/generation-text-utils.js");
   const doorway = {
     role: "user",
     content: "[To the GM] I inspect the doorway.",

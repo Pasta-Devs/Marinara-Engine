@@ -1,3 +1,4 @@
+import { stripAdventureFields } from "./legacy-snapshot.js";
 import { gameNarrationForParticipant } from "./game-projection.js";
 import {
   getRoleplayWhispers,
@@ -69,37 +70,6 @@ export function roomUserText(content: string): string {
     .replace(/\[(?:combat_result|item_used)\][\s\S]*$/iu, "")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
-}
-
-/** Older version 1 guests reject unknown fields. Apply to a schema-validated copy so that
- * one guest's capabilities cannot affect the host or another guest. */
-export function stripAdventureFields(snapshot: MultiplayerSnapshot) {
-  delete snapshot.suggestions;
-  delete snapshot.scene;
-  if (snapshot.round) delete snapshot.round.offer;
-  if (snapshot.fight?.style === "classic" || snapshot.fight?.style === "tactical") delete snapshot.fight;
-  if (snapshot.fight) {
-    delete snapshot.fight.style;
-    delete snapshot.fight.hands;
-    snapshot.fight.options = snapshot.fight.options
-      .filter(
-        (option) => !option.wall && !option.destinations && !option.kinds && !option.alterNeeded && !option.upcastOnly,
-      )
-      .map(({ id, label, pick, count, targetIds, cells, moves }) => ({
-        id,
-        label,
-        pick,
-        count,
-        targetIds,
-        cells,
-        moves,
-      }));
-  }
-  if (snapshot.round?.ownSubmission) delete snapshot.round.ownSubmission.itemUsed;
-  if (snapshot.game) {
-    delete snapshot.game.adventure;
-    for (const item of snapshot.game.bag) delete item.control;
-  }
 }
 
 export function projectRoomSnapshot(input: {
