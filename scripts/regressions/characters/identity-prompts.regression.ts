@@ -408,12 +408,12 @@ const cases: RegressionCase[] = [
         CHARACTERS_REFERENCE_SHEET.defaultBuilder({ name: "Mira", appearance: "long brown hair" }),
         /production character design sheet for Mira.*Canonical appearance: long brown hair/u,
       );
-      const charactersRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/characters.routes.ts", import.meta.url),
+      const avatarGenerationSource = readFileSync(
+        new URL("../../../packages/server/src/services/characters/avatar-generation.ts", import.meta.url),
         "utf8",
       );
       assert.match(
-        charactersRouteSource,
+        avatarGenerationSource,
         /loadPrompt\(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, \{ name, appearance \}\)/u,
       );
     },

@@ -24,6 +24,7 @@ packages/server/src/platform/archive.ts
 packages/server/src/platform/async-context.ts
 packages/server/src/platform/background-library-organization-file.ts
 packages/server/src/platform/card-folder-moves.ts
+packages/server/src/platform/card-media-files.ts
 packages/server/src/platform/client-static-config.ts
 packages/server/src/platform/compromised-certificate-authorities.ts
 packages/server/src/platform/data-layout.ts
@@ -75,7 +76,6 @@ packages/server/src/routes/avatar-models.routes.ts
 packages/server/src/routes/avatars.routes.ts
 packages/server/src/routes/backgrounds.routes.ts
 packages/server/src/routes/backup.routes.ts
-packages/server/src/routes/characters.routes.ts
 packages/server/src/routes/chats.routes.ts
 packages/server/src/routes/connections.routes.ts
 packages/server/src/routes/custom-emojis-stickers.routes.ts
