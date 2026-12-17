@@ -707,6 +707,16 @@ export function SplitDropOverlay() {
     const clear = () => endSplitDrag();
     // The chat list drags rows its own way: follow the pointer here, and land where it lets go.
     const follow = (event: MouseEvent | TouchEvent) => {
+      // The browser sends no mouse moves during its own drag, and the chat list's drag holds a button down. A move
+      // with no button held means the drag is over and its end never reached us (its source left the page
+      // mid-drag, say): drop the targets instead of leaving them lit under a free pointer (tester, Dec 17).
+      if (!("touches" in event) && (event.buttons & 1) === 0) {
+        if (useOverhaulStore.getState().splitDrag) {
+          setTarget(null);
+          endSplitDrag();
+        }
+        return;
+      }
       const point = "touches" in event ? event.touches[0] : event;
       if (point) latest.current.show(latest.current.pick(point.clientX, point.clientY));
     };

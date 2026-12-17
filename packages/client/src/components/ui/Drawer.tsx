@@ -631,7 +631,7 @@ function DetachedDrawerWindow({
     requestAnimationFrame(() => focusWindowOpener(windowId));
   };
 
-  const handleDragMove = (point: { x: number; y: number }, phase: "move" | "end") => {
+  const handleDragMove = (point: { x: number; y: number }, phase: "move" | "end" | "cancel") => {
     const target = readDockTarget(host.id);
     const rect = target?.getBoundingClientRect();
     const over =
@@ -642,7 +642,8 @@ function DetachedDrawerWindow({
       return;
     }
     target?.removeAttribute("data-drop-target");
-    if (!over) return;
+    // A drag that stopped without a release (window closed, pointer lost) only clears the highlight.
+    if (phase === "cancel" || !over) return;
     dock();
     return true;
   };

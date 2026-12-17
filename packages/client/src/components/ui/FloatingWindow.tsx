@@ -164,7 +164,7 @@ export interface FloatingWindowProps {
    */
   onRequestClose?: (reason: FloatingWindowCloseReason) => void | Promise<boolean>;
   /** Follows the pointer while the title bar is dragged; returning true at "end" keeps the window where it was. */
-  onDragMove?: (point: { x: number; y: number }, phase: "move" | "end") => boolean | void;
+  onDragMove?: (point: { x: number; y: number }, phase: "move" | "end" | "cancel") => boolean | void;
   children: ReactNode;
 }
 
@@ -987,17 +987,31 @@ export function FloatingWindow({
     return () => document.removeEventListener("pointerdown", handlePointerDown, true);
   }, [id, pinned, hidden, minimized, requestClose]);
 
-  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+  // Closed or unmounted while being moved: its dock targets go with it.
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frameRef.current);
+      const session = pointerSessionRef.current;
+      if (!session) return;
+      pointerSessionRef.current = null;
+      if (!session.edge) onDragMoveRef.current?.({ x: session.startX, y: session.startY }, "cancel");
+      if (useWindowDockStore.getState().drag?.windowId === id) cancelDockDrag();
+    },
+    [id],
+  );
 
   // Escape while moving or resizing: the window goes back to where it was, and nothing docks.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !pointerSessionRef.current) return;
+      const session = pointerSessionRef.current;
+      if (event.key !== "Escape" || !session) return;
       event.preventDefault();
       event.stopPropagation();
       pointerSessionRef.current = null;
       cancelAnimationFrame(frameRef.current);
       setLiveGeometry(null);
+      // The home it was held over stops showing "drop here" too.
+      if (!session.edge) onDragMoveRef.current?.({ x: session.startX, y: session.startY }, "cancel");
       cancelDockDrag();
     };
     document.addEventListener("keydown", onKeyDown, true);
@@ -1024,9 +1038,26 @@ export function FloatingWindow({
     };
   };
 
+  /** A move or resize that stops without a release here: the window stays where it was, and nothing docks. */
+  const abandonPointerSession = (event: ReactPointerEvent<HTMLElement>) => {
+    const session = pointerSessionRef.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    pointerSessionRef.current = null;
+    cancelAnimationFrame(frameRef.current);
+    setLiveGeometry(null);
+    if (!session.edge) onDragMoveRef.current?.({ x: event.clientX, y: event.clientY }, "cancel");
+    if (useWindowDockStore.getState().drag?.windowId === id) cancelDockDrag();
+  };
+
   const updatePointerSession = (event: ReactPointerEvent<HTMLElement>) => {
     const session = pointerSessionRef.current;
     if (!session || session.pointerId !== event.pointerId) return;
+    // A mouse that moves with no button held let go somewhere this window never heard (its pointer capture was
+    // lost): the drag is over. Following on would light the dock targets under a free pointer (tester, Dec 17).
+    if (event.pointerType === "mouse" && (event.buttons & 1) === 0) {
+      abandonPointerSession(event);
+      return;
+    }
     const dx = event.clientX - session.startX;
     const dy = event.clientY - session.startY;
     const next = session.edge
@@ -1293,7 +1324,8 @@ export function FloatingWindow({
         onPointerDown={handleHeaderPointerDown}
         onPointerMove={updatePointerSession}
         onPointerUp={endPointerSession}
-        onPointerCancel={endPointerSession}
+        onPointerCancel={abandonPointerSession}
+        onLostPointerCapture={abandonPointerSession}
         onKeyDown={handleHeaderKeyDown}
       >
         <span className="mari-window__title-row flex min-w-0 items-center gap-1.5">
@@ -1379,7 +1411,8 @@ export function FloatingWindow({
               onPointerDown={(event) => beginPointerSession(event, edge)}
               onPointerMove={updatePointerSession}
               onPointerUp={endPointerSession}
-              onPointerCancel={endPointerSession}
+              onPointerCancel={abandonPointerSession}
+              onLostPointerCapture={abandonPointerSession}
               onKeyDown={handleResizeKeyDown}
             >
               {/* Shown while the pointer or focus is in the window: a cue that it resizes from here. */}
@@ -1394,7 +1427,8 @@ export function FloatingWindow({
               onPointerDown={(event) => beginPointerSession(event, edge)}
               onPointerMove={updatePointerSession}
               onPointerUp={endPointerSession}
-              onPointerCancel={endPointerSession}
+              onPointerCancel={abandonPointerSession}
+              onLostPointerCapture={abandonPointerSession}
             />
           ),
         )}

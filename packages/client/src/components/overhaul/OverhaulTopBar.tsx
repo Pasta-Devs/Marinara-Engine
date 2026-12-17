@@ -595,6 +595,13 @@ export function TabCloseButton({
       aria-label={label}
       aria-keyshortcuts={keys?.aria}
       title={keys ? t("shortcuts.withKeys", { label, keys: keys.label }) : label}
+      // A press on the ✕ that slips a few pixels is still a close, never a drag of its tab: closing tabs one after
+      // another used to start tab drags and light up the split-view drop targets (tester, Dec 17). Draggable so the
+      // drag starts here, where it can be stopped, and not on the tab around it.
+      onDragStart={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onClick={onClose}
     >
       <X size={12} />

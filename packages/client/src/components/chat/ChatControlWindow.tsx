@@ -172,7 +172,7 @@ export function ChatControlWindow({
       void requestCloseChatSettings();
     } else windows.openWindow(id);
   };
-  const handleDragMove = (point: { x: number; y: number }, phase: "move" | "end") => {
+  const handleDragMove = (point: { x: number; y: number }, phase: "move" | "end" | "cancel") => {
     const target = dockHost?.closest<HTMLElement>(".mari-window");
     const rect = target && !target.hidden && target.getClientRects().length > 0 ? target.getBoundingClientRect() : null;
     const over =
@@ -183,7 +183,8 @@ export function ChatControlWindow({
       return;
     }
     target?.removeAttribute("data-drop-target");
-    if (!over) return;
+    // A drag that stopped without a release (window closed, pointer lost) only clears the highlight.
+    if (phase === "cancel" || !over) return;
     dock();
     return true;
   };

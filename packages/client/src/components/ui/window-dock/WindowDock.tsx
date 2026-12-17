@@ -440,6 +440,13 @@ function DockTabRow({ pane }: { pane: DockPane }) {
   const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const session = press.current;
     if (!session || session.pointerId !== event.pointerId) return;
+    // A mouse moving with no button held let go where this row never heard it (the tab left the page or lost its
+    // pointer capture): the press is over. Taking the move as a drag lit the dock targets under a free pointer
+    // (tester, Dec 17).
+    if (event.pointerType === "mouse" && (event.buttons & 1) === 0) {
+      onPointerCancel();
+      return;
+    }
     if (!session.dragging) {
       if (Math.hypot(event.clientX - session.x, event.clientY - session.y) < DRAG_START_PX) return;
       // A finger that moves before holding is scrolling the row, not dragging a window out.
@@ -481,8 +488,24 @@ function DockTabRow({ pane }: { pane: DockPane }) {
     const session = press.current;
     if (session) window.clearTimeout(session.timer);
     press.current = null;
-    cancelDockDrag();
+    if (session?.dragging) cancelDockDrag();
   };
+  // A tab that loses its pointer mid-press (its window closed, the row moved into another window's frame) ends the
+  // press; after a normal release the press is already gone and this does nothing.
+  const onLostPointerCapture = (event: ReactPointerEvent<HTMLElement>) => {
+    if (press.current?.pointerId === event.pointerId) onPointerCancel();
+  };
+  // The row going away mid-drag (its last window closed) takes the dock targets with it.
+  useEffect(
+    () => () => {
+      const session = press.current;
+      if (!session) return;
+      window.clearTimeout(session.timer);
+      press.current = null;
+      if (session.dragging) cancelDockDrag();
+    },
+    [],
+  );
 
   // Once a finger has held a tab, the browser must not take the move as a scroll
   // (that would cancel the pointer). Only a non-passive touchmove can stop it.
@@ -648,6 +671,7 @@ function DockTabRow({ pane }: { pane: DockPane }) {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
+              onLostPointerCapture={onLostPointerCapture}
               onContextMenu={(event) => {
                 event.preventDefault();
                 openMenu(windowId, event.clientX, event.clientY, false);
@@ -783,6 +807,17 @@ function targetRect(target: DockDropTarget): { rect: DOMRect | null; label: stri
 export function DockDragOverlay() {
   const { t } = useEngineTranslation();
   const drag = useWindowDockStore((state) => state.drag);
+  const dragging = drag !== null;
+  // Last line of defence: a mouse moving with no button held is never dragging a window, so hints that outlived
+  // their drag (its release went unheard) go away at the next move instead of following the pointer (tester, Dec 17).
+  useEffect(() => {
+    if (!dragging) return;
+    const settle = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && (event.buttons & 1) === 0) cancelDockDrag();
+    };
+    window.addEventListener("pointermove", settle, true);
+    return () => window.removeEventListener("pointermove", settle, true);
+  }, [dragging]);
   if (!drag) return null;
   const ghost = drag.fromTab ? (
     <div className="mari-dock-ghost" style={{ left: drag.x + 12, top: drag.y + 10 }} aria-hidden="true">

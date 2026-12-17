@@ -418,6 +418,23 @@ export function DesktopTabStrip({
     setDrop(null);
     endSplitDrag();
   };
+  // The browser sends no mouse moves while its drag runs. One with no button held means this drag ended without
+  // its dragend reaching the strip (the dragged tab left the page mid-drag): clear it rather than keep the tab
+  // marked as dragged and the split-view targets lit (tester, Dec 17).
+  useEffect(() => {
+    if (!drag) return;
+    const settle = (event: MouseEvent) => {
+      if ((event.buttons & 1) === 0) endDrag();
+    };
+    window.addEventListener("mousemove", settle, true);
+    window.addEventListener("mousedown", settle, true);
+    return () => {
+      window.removeEventListener("mousemove", settle, true);
+      window.removeEventListener("mousedown", settle, true);
+    };
+    // endDrag only sets state and calls store actions; re-adding the listeners on each render is not needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drag]);
   /** Over a strip item: before/after by the pointer's half; pausing on the middle (or Shift) groups (tabs only). */
   const overStripItem = (event: DragEvent, item: StripItem) => {
     if (!drag && !incoming) return;
