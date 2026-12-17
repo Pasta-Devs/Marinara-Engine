@@ -29,6 +29,8 @@ const {
   normalizeChatSummaryEntry,
   normalizeChatSummaryPromptSettings,
   resolveChatSummaryPrivateNotesPrompt,
+  createLorebookSchema,
+  createLorebookEntrySchema,
   resolveEffectiveChatSummaryPrivateNotes,
   DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
 } = shared;
@@ -332,13 +334,29 @@ try {
   await chats.patchMetadata(chat.id, { enableAgents: false, activeAgentIds: [] });
 
   // A custom private-notes prompt (macros resolved) replaces the built-in one; the reply format still follows.
+  // A lorebook macro only it uses still gets its data.
+  const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+  const lorebooks = createLorebooksStorage(db);
+  const book = await lorebooks.create(createLorebookSchema.parse({ name: "Notes book" }));
+  assert(book);
+  for (const name of ["One", "Two"]) {
+    await lorebooks.createEntry(
+      createLorebookEntrySchema.parse({ lorebookId: book.id, name, content: name, keys: [name] }),
+    );
+  }
   await appSettings.set(
     CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
-    JSON.stringify({ privateNotes: true, privateNotesPrompt: "Recollections for {{user}}: one memory per knower." }),
+    JSON.stringify({
+      privateNotes: true,
+      privateNotesPrompt: `Recollections for {{user}}: one memory per knower. Book size {{lorebooksize::${book.id}}}.`,
+    }),
   );
   reply = JSON.stringify({ summary: "Custom.", private: [{ characters: ["Ayla"], text: "I remember the stairs." }] });
   const custom = await summarize(7, 8);
-  assert.match(seen.at(-1)!.system, /Recollections for (?!\{\{)\S+: one memory per knower\.\n\nReturn private notes/u);
+  assert.match(
+    seen.at(-1)!.system,
+    /Recollections for (?!\{\{)\S+: one memory per knower\. Book size 2\.\n\nReturn private notes/u,
+  );
   assert.doesNotMatch(seen.at(-1)!.system, /Private notes: some events/u);
   assert.deepEqual(custom.entry.privateNotes, [{ characterIds: [ayla.id], text: "I remember the stairs." }]);
   const customDeleted = await app.inject({
@@ -439,6 +457,30 @@ try {
     payload: { operation: "replace", entry: { id: on.entry.id, content: on.entry.content } },
   });
   assert.equal(restored.statusCode, 200, restored.body);
+
+  // Switching a source off while the model runs stops the combine too, so its notes don't move into the result.
+  beforeReply = async () => {
+    beforeReply = null;
+    const off = await app.inject({
+      method: "PATCH",
+      url: `/api/chats/${chat.id}/summary-entries`,
+      payload: { operation: "toggle", entryId: notesOnly.entry.id, enabled: false },
+    });
+    assert.equal(off.statusCode, 200, off.body);
+  };
+  const switchedOff = await app.inject({
+    method: "POST",
+    url: `/api/chats/${chat.id}/generate-summary`,
+    payload: { summaryEntryIds: [on.entry.id, notesOnly.entry.id] },
+  });
+  assert.ok(switchedOff.statusCode >= 400, switchedOff.body);
+  assert.equal((await chats.getSummaryEntries(chat.id)).length, beforeRace.length, "no combined entry");
+  const backOn = await app.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.id}/summary-entries`,
+    payload: { operation: "toggle", entryId: notesOnly.entry.id, enabled: true },
+  });
+  assert.equal(backOn.statusCode, 200, backOn.body);
 
   // Combine shortens the shared text only: the model never sees the notes, a `private` list it returns is ignored,
   // and every note is carried over with a label of the summary it was written for.

@@ -7323,10 +7323,14 @@ export async function chatsRoutes(app: FastifyInstance) {
           const selected = entries.filter((entry) => requestedIds.has(entry.id));
           // The model shortened the shared text it was sent. Text edited since, say a fact moved into a private note,
           // would come back as shared, so a changed entry stops the combine.
-          const sentContent = new Map(selectedEntries.map((entry) => [entry.id, entry.content]));
+          // An entry edited or switched off while the model ran stops the combine: its notes would otherwise move
+          // into an enabled successor.
+          const sent = new Map(selectedEntries.map((entry) => [entry.id, entry]));
           if (
             selected.length !== requestedIds.size ||
-            selected.some((entry) => entry.content !== sentContent.get(entry.id))
+            selected.some(
+              (entry) => entry.content !== sent.get(entry.id)?.content || entry.enabled !== sent.get(entry.id)?.enabled,
+            )
           ) {
             throw new Error("One or more selected summary entries changed while they were being combined");
           }
@@ -7443,6 +7447,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       chatMetadata: chatMeta,
       globalSettingsValue: globalSummaryPromptSettings,
     });
+    // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+    const privateNotesOn = privateNotesAsked(
+      rawSummaryPrompt,
+      resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+    );
+    const rawPrivateNotesPrompt = privateNotesOn
+      ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings)
+      : "";
     const summaryContext = await buildRoleplaySummaryPromptContext({
       db: app.db,
       chat,
@@ -7450,7 +7462,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       allMessages,
       selectedMessages,
       rangeEndIndex: selectedRangeEndIndex,
-      macroSources: [rawSummaryPrompt],
+      // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
+      macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
       model,
       contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
     });
@@ -7459,20 +7472,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       chat.mode,
       summaryContext.chatLogOptions,
     );
-    // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
-    const privateNotesOn = privateNotesAsked(
-      rawSummaryPrompt,
-      resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
-    );
     const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
     const summaryPrompt = withPrivateNotesInstruction(
       resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
       rawSummaryPrompt,
       privateNotesOn,
-      resolveSummaryPromptWithMacros(
-        resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings),
-        summaryContext.macroContext,
-      ),
+      resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
     );
 
     const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {

@@ -98,6 +98,28 @@ try {
   assert.match(withSummary, /They reached the harbor\./u);
   assert.match(withSummary, /\[Known only to Ayla: Ayla hid the key\.\]/u, "a merged turn marks each note");
   assert.match(withSummary, /Bram found the cellar\./u, "an entry of notes alone shows too");
+  // One by one, the preview for a character resolves its conditions for that character: own notes only.
+  await chats.patchMetadata(chat.id, { groupChatMode: "individual" });
+  const forCharacter = async (characterId: string) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: chat.id, returnPrompt: true, injectChatSummary: true, forCharacterId: characterId },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return JSON.stringify((response.json() as { prompt: { messages: unknown[] } }).prompt.messages);
+  };
+  const forAyla = await forCharacter(ayla.id);
+  const forBram = await forCharacter(bram.id);
+  assert.match(forAyla, /\[Known only to Ayla: Ayla hid the key\.\]/u, forAyla);
+  assert.doesNotMatch(forAyla, /cellar/iu, "Bram's note stays out of Ayla's preview");
+  assert.match(forBram, /Bram found the cellar\./u, forBram);
+  assert.doesNotMatch(forBram, /hid the key/u, "Ayla's note stays out of Bram's preview");
+  for (const prompt of [forAyla, forBram]) {
+    assert.doesNotMatch(prompt, /MARINARA_DEFERRED|\{\{#if/u, "no unresolved condition reaches the preview");
+  }
+  await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
+
   const withoutSummary = await preview(false);
   assert.doesNotMatch(withoutSummary, /harbor|key|cellar/iu, "no summary when the dry run leaves it out");
 

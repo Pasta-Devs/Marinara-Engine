@@ -14357,6 +14357,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMetadata: chatMeta,
             globalSettingsValue: globalSummaryPromptSettings,
           });
+          // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
+          const privateNotesOn = privateNotesAsked(
+            rawSummaryPrompt,
+            resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
+          );
+          const rawPrivateNotesPrompt = privateNotesOn
+            ? resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings)
+            : "";
           const summaryContext = await buildRoleplaySummaryPromptContext({
             db: app.db,
             chat,
@@ -14364,7 +14372,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             allMessages: freshMessages,
             selectedMessages,
             rangeEndIndex: autoRangeEndIndex,
-            macroSources: [rawSummaryPrompt],
+            // Lorebook macros load only for these texts, so the private-notes prompt is among them when it is sent.
+            macroSources: rawPrivateNotesPrompt ? [rawSummaryPrompt, rawPrivateNotesPrompt] : [rawSummaryPrompt],
             model: summaryModel,
             contextSources: resolveEffectiveChatSummaryContextSources(chatMeta, globalSummaryPromptSettings),
           });
@@ -14373,20 +14382,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             chatMode,
             summaryContext.chatLogOptions,
           );
-          // Off, or the Long-term memory prompt: no instruction, so no earlier notes either.
-          const privateNotesOn = privateNotesAsked(
-            rawSummaryPrompt,
-            resolveEffectiveChatSummaryPrivateNotes(chatMeta, globalSummaryPromptSettings),
-          );
           const characterNames = summaryContext.chatLogOptions.characterNames ?? new Map<string, string>();
           const summaryPrompt = withPrivateNotesInstruction(
             resolveSummaryPromptWithMacros(rawSummaryPrompt, summaryContext.macroContext),
             rawSummaryPrompt,
             privateNotesOn,
-            resolveSummaryPromptWithMacros(
-              resolveChatSummaryPrivateNotesPrompt(globalSummaryPromptSettings),
-              summaryContext.macroContext,
-            ),
+            resolveSummaryPromptWithMacros(rawPrivateNotesPrompt, summaryContext.macroContext),
           );
           const existingEntries = normalizeChatSummaryEntries(chatMeta.summaryEntries, {
             legacySummary: typeof chatMeta.summary === "string" ? chatMeta.summary : null,

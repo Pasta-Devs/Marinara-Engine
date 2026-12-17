@@ -29,6 +29,7 @@ import {
   isClaudeNoSamplingModel,
   isStockMarinaraUniversalPreset,
   resolveProviderReasoningEffort,
+  resolveDeferredCharacterMacros,
   resolveMacros,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   DEFAULT_CONVERSATION_PROMPT,
@@ -1358,6 +1359,25 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       profilesById: historyMacroProfilesById,
       unreadableIds,
     });
+    // The summary a preview without a preset adds itself: the layout with headers and private notes, as a real
+    // reply shows it. In a one-by-one group reply, character conditions resolve for the character it is for.
+    const deferredSummaryReader =
+      deferCharacterMacros && promptTargetCharacterId
+        ? historyMacroProfilesById.get(promptTargetCharacterId)
+        : undefined;
+    const renderPreviewChatSummary = (): string => {
+      if (!activeChatSummarySource.layout) return activeChatSummary ?? "";
+      const rendered = renderChatSummaryLayout(
+        activeChatSummarySource.layout,
+        promptMacroContext,
+        deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+        chatSummaryReaders,
+        wrapFormat,
+      );
+      return deferredSummaryReader
+        ? resolveDeferredCharacterMacros(rendered, deferredSummaryReader, promptMacroContext).trim()
+        : rendered;
+    };
 
     // Normal previews only read live answers. An explicit diagnostic request uses its
     // own cache; only run mode sends Decision requests, never the main generation.
@@ -1802,16 +1822,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const chatSummaryBlock = (() => {
         if (!includeChatSummary) return "";
-        // The layout carries headers and private notes, as a real reply without a preset shows them.
-        const summary = activeChatSummarySource.layout
-          ? renderChatSummaryLayout(
-              activeChatSummarySource.layout,
-              promptMacroContext,
-              deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
-              chatSummaryReaders,
-              wrapFormat,
-            )
-          : (activeChatSummary ?? "");
+        const summary = renderPreviewChatSummary();
         if (!summary) return "";
         return wrapContent(summary, "Chat Summary", wrapFormat);
       })();
@@ -2277,16 +2288,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Optional injection: chat summary (when not handled by preset assembler)
     if (!advancedMemoryEnabled && !usePromptParts && !effectivePresetId && resolvedInjectChatSummary) {
-      // The layout carries headers and private notes, as a real reply without a preset shows them.
-      const summary = activeChatSummarySource.layout
-        ? renderChatSummaryLayout(
-            activeChatSummarySource.layout,
-            promptMacroContext,
-            deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
-            chatSummaryReaders,
-            wrapFormat,
-          )
-        : (activeChatSummary ?? "");
+      const summary = renderPreviewChatSummary();
       if (summary) {
         const block = wrapContent(summary, "Chat Summary", wrapFormat);
         const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
