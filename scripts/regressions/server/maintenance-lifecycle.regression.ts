@@ -31,14 +31,4 @@ assert.match(
   /collectPastReasoningMetadata\(\s*chatMessages,[\s\S]*scopedMessages[\s\S]*extra\.commandOnly === true/u,
 );
 
-assert.match(
-  generateRouteSource,
-  /const anchoredMsg = await saveRerollSwipe\(\s*\(\) =>\s*saveHiddenCommandAnchor\(chats, \{[^}]*?encryptedReasoningItems,\n/u,
-);
-const hiddenAnchorSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate/hidden-command-anchor.ts", import.meta.url),
-  "utf8",
-);
-assert.match(hiddenAnchorSource, /updateMessageExtra\(savedMsg\.id/u);
-assert.match(hiddenAnchorSource, /commandOnly: true/u);
-assert.match(hiddenAnchorSource, /encryptedReasoning: anchor\.encryptedReasoningItems\?\.length/u);
+// command-only-regenerate exercises encrypted reasoning on the saved anchor and its swipe.
