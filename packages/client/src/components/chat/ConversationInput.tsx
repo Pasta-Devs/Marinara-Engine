@@ -1628,6 +1628,7 @@ export function ConversationInput({
     [activeChatId, isSendBlocked, generate, insertStickerToken],
   );
   // Like Reply now on the presence card: the character answers at once, in place of a reply still waiting out its delay.
+  // An offline character answers too: picking them is an explicit ask (#10980).
   const handleCharacterResponse = useCallback(
     async (characterId?: string) => {
       if (!activeChatId || !characterId || isSendBlocked) return;
@@ -1641,6 +1642,7 @@ export function ConversationInput({
           connectionId: null,
           forCharacterId: characterId,
           skipPresenceDelay: true,
+          presenceBypass: "reply-now",
           ...(guideGenerations && hasInput
             ? {
                 generationGuide: buildGuidedGenerationInstructionMessage(guideText),

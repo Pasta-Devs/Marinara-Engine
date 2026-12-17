@@ -1504,6 +1504,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (continueTargetMessage.role !== "assistant") {
         return rejectGenerationOutput(reply, 400, { error: "Only assistant messages can be continued" });
       }
+      // Continuing a Get reply now or story answer keeps its prompt, and the replay saved after it keeps the bypass.
+      input.presenceBypass ??=
+        normalizeGenerationReplay(parseExtra(continueTargetMessage.extra).generationReplay)?.presenceBypass ?? null;
       if (
         !input.forCharacterId &&
         continueTargetMessage.characterId &&
@@ -4579,6 +4582,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
+            presenceBypass: input.presenceBypass,
+            turnUserMessageId: currentTurnUserMessageId,
             presenceSkips,
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,
@@ -4892,6 +4897,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
             followsStoryTime,
+            presenceBypass: input.presenceBypass,
+            respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4911,6 +4918,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
                   followsStoryTime,
+                  presenceBypass: input.presenceBypass,
+                  respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),

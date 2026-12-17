@@ -1190,6 +1190,8 @@ export interface MessageExtra {
   translationHidden?: boolean | null;
   /** Conversation-mode reactions on this message (emoji/custom-emoji + who reacted). */
   reactions?: MessageReaction[] | null;
+  /** Characters who were offline when this user message was sent and left it unanswered (#10980): Get reply now. */
+  presenceUnanswered?: string[];
   /** When true, this message marks the "new start" of the conversation — all earlier messages are excluded from context */
   isConversationStart?: boolean;
   /** Character IDs whose individual Roleplay context begins at this message. */
