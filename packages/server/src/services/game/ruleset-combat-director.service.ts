@@ -80,6 +80,7 @@ import {
   rulesetMovementPurchasesAffordable,
   rulesetBlowKind,
   rulesetCanWalk,
+  rulesetWithoutBoughtReach,
   rulesetCombatant,
   rulesetCombatEffects,
   rulesetCreatureKind,
@@ -4886,7 +4887,8 @@ function rulesetCandidatesAfterMoving(
     }
     let from: Array<CombatAiCandidate<RulesetCandidate>> = [];
     try {
-      from = rulesetCandidatesFrom(definition, encounter, actorId, cell);
+      // Nothing walked from here is scored, so no walking is bought to find where it could go.
+      from = rulesetWithoutBoughtReach(() => rulesetCandidatesFrom(definition, encounter, actorId, cell));
     } finally {
       actor.x = home.x;
       actor.y = home.y;

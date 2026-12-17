@@ -395,6 +395,7 @@ export {
   RULESET_DISMOUNT_OPTION,
   RULESET_JUMP_OPTION,
   rulesetMountsFor,
+  rulesetWithoutBoughtReach,
   rulesetInnateSlot,
   rulesetInnateSlotsLeft,
   rulesetActionUses,

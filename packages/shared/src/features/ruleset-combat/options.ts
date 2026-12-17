@@ -5731,19 +5731,21 @@ function movementOptions(
     if (!actor.airborne) lift.push(move(RULESET_TAKE_OFF_OPTION, "Take off"));
     else if (actor.speed > 0) lift.push(move(RULESET_LAND_OPTION, "Land"));
   }
-  if (budget ? !rulesetCanWalk(combat, actor) : left < 1) return lift;
+  const buys = !!budget && !reachUnbought;
+  if (buys ? !rulesetCanWalk(combat, actor) : left < 1) return lift;
   const options: RulesetCombatOption[] = [...lift];
   // A careful walk (1.689), while ground that spares a slow walker is down: caltrops.
   const spared = state.combatants.some((caster) =>
     (caster.zones ?? []).some((zone) => caster.actions.find((one) => one.id === zone.actionId)?.zone?.spareSlowWalkers),
   );
   // Reach is read as though every affordable purchase of walking were made, then each cell priced
-  // against what is really left.
-  const reach = rulesetWithPurchasedMovement(definition, combat, actor, state, () => ({
+  // against what is really left. A planner that walks no further from here reads only what is left.
+  const search = () => ({
     cells: rulesetReachableCells(definition, state, actor.id),
     carefully: spared ? rulesetReachableCells(definition, state, actor.id, undefined, true) : [],
     jumps: rulesetJumpCells(definition, state, actor.id),
-  }));
+  });
+  const reach = buys ? rulesetWithPurchasedMovement(definition, combat, actor, state, search) : search();
   // A cell nobody can pay for is not offered.
   const withActions = (found: RulesetReachableCell[]): RulesetReachableCell[] =>
     budget
@@ -5822,6 +5824,22 @@ function movementOptions(
     }
   }
   return options;
+}
+
+/** Set while a menu is read for everything but how far its actor may walk on: a planner scoring a
+ *  square it has already walked to, which never chains a second walk onto the first. */
+let reachUnbought = false;
+
+/** `work` done with the walks on the menu reaching only as far as what is left of the turn's walking:
+ *  no walking is bought for them. Everything else on the menu reads the walking budget as it is. */
+export function rulesetWithoutBoughtReach<T>(work: () => T): T {
+  const before = reachUnbought;
+  reachUnbought = true;
+  try {
+    return work();
+  } finally {
+    reachUnbought = before;
+  }
 }
 
 /**
