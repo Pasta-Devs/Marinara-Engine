@@ -521,7 +521,8 @@ async function runRoleplayDmCommand(
   const inStoryCast =
     parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
     (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
-  if (linkedConversationId && command.to === "private" && !inStoryCast) {
+  // `to` is new with #10937, so it refuses a stranger with or without a (possibly stale) link: no legacy to keep.
+  if (command.to === "private" && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");
   }
   if (linkedConversationId && command.to !== "private") {
