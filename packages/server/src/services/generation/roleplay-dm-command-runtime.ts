@@ -471,6 +471,9 @@ export async function syncPersonaDmReplyCard(
   // the text stays answered.
   const requested = rows[replyAt]!;
   const requestedExtra = parseExtra(requested.extra);
+  // A reply stays with the text it answered: once that text is deleted, an older one never takes the reply over.
+  const answeredTextId = (parseExtra(requestedExtra.roleplayDmReplyCard) as Record<string, unknown>).personaDmMessageId;
+  if (typeof answeredTextId === "string" && answeredTextId !== text.id) return null;
   const hiddenReply = requestedExtra.hiddenFromAI === true;
   // Only the first answer after the text decides whether it was answered; a later blank reply leaves that alone.
   const ownsAnswer = !rows
@@ -574,7 +577,12 @@ export async function syncPersonaDmReplyCard(
     await chats.updateMessageContent(existing.id, content);
     await chats.updateMessageExtra(existing.id, card);
     await chats.updateMessageExtra(args.replyMessageId, {
-      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: existing.id, ...audienceOf(card.roleplayDmReply) },
+      roleplayDmReplyCard: {
+        chatId: roleplayChatId,
+        messageId: existing.id,
+        personaDmMessageId: text.id,
+        ...audienceOf(card.roleplayDmReply),
+      },
     });
     return { roleplayChatId };
   }
@@ -587,7 +595,12 @@ export async function syncPersonaDmReplyCard(
   });
   if (typeof created?.id === "string") {
     await chats.updateMessageExtra(args.replyMessageId, {
-      roleplayDmReplyCard: { chatId: roleplayChatId, messageId: created.id, ...audienceOf(card.roleplayDmReply) },
+      roleplayDmReplyCard: {
+        chatId: roleplayChatId,
+        messageId: created.id,
+        personaDmMessageId: text.id,
+        ...audienceOf(card.roleplayDmReply),
+      },
     });
   }
   return { roleplayChatId };

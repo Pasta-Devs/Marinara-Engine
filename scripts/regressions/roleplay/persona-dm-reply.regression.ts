@@ -129,9 +129,24 @@ assert.deepEqual(card.extra?.roleplayDmReply, {
 assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
   chatId: "rp",
   messageId: card.id,
+  personaDmMessageId: "text",
   characterId: "raven",
   characterName: "Raven",
 });
+// A reply stays with the text it answered: if its link names another (deleted) text, an older one never takes it over.
+{
+  const replyRow = messages["raven-dm"]![1]!;
+  const kept = replyRow.extra;
+  const keptContent = replyRow.content;
+  replyRow.content = "an answer to something else";
+  replyRow.extra = {
+    ...kept,
+    roleplayDmReplyCard: { ...(kept!.roleplayDmReplyCard as object), personaDmMessageId: "gone" },
+  };
+  assert.equal(await sync("reply"), null);
+  assert.doesNotMatch(card.content, /something else/);
+  Object.assign(replyRow, { extra: kept, content: keptContent });
+}
 assert.deepEqual(pendingPersonaTexts(messages.rp!), [], "an answered text is not pending");
 assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true, "the text itself remembers it was answered");
 assert.deepEqual(

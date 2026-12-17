@@ -113,13 +113,13 @@ function shouldRetryMessageContentUpdate(error: unknown) {
 
 async function patchMessageContent(chatId: string | null, messageId: string, content: string) {
   try {
-    return await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return await api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   } catch (error) {
     if (!shouldRetryMessageContentUpdate(error)) throw error;
     // Keep the retry inside the queued operation so a newer edit cannot be
     // persisted first and then overwritten by this older content.
     await new Promise((resolve) => setTimeout(resolve, MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS));
-    return api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   }
 }
 
@@ -1960,6 +1960,8 @@ export function useUpdateMessage(chatId: string | null) {
       return { previous, revision };
     },
     onSuccess: (updated, { messageId, content }, context) => {
+      // An edited /dm reply edits its card in the story, so that chat is read again.
+      refreshSyncedStory(qc, updated);
       if (chatId && context) {
         confirmRecentMessageContentEdit(
           chatId,

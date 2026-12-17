@@ -3732,6 +3732,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
     const updated = await storage.updateMessageContent(req.params.messageId, content, { authored: true });
     if (!updated) return notFound(reply, "Message not found");
+    // An edited /dm reply edits its "Text from" card in the story too.
+    if (updated.role === "assistant") {
+      const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+      if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+    }
     return updated;
   });
 
@@ -3981,11 +3986,15 @@ export async function chatsRoutes(app: FastifyInstance) {
           .length;
       });
       // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
-      // The sync finds the card by reply id, so a reply whose card link was never written is covered too.
+      // Only an assistant row right after a player's /dm text can hold such a card; found in one pass, so a reply whose
+      // card link was never written is covered too, and a chat without /dm texts syncs nothing.
       const chosen = new Set(messageIds);
-      const replies = (await storage.listMessages(req.params.chatId)).filter(
-        (row) => chosen.has(row.id) && row.role === "assistant",
-      );
+      const replies: Array<{ id: string }> = [];
+      let afterText = false;
+      for (const row of await storage.listMessages(req.params.chatId)) {
+        if (row.role === "user") afterText = parseExtra(parseExtra(row.extra).roleplayDmOrigin).fromPersona === true;
+        else if (row.role === "assistant" && afterText && chosen.has(row.id)) replies.push(row);
+      }
       const syncedStoryChatIds = new Set<string>();
       for (const row of replies) {
         const storyChatId = await syncReplyCardToShownSwipe(req.params.chatId, row.id);
