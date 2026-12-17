@@ -85,6 +85,7 @@ import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
 import { Spinner } from "../ui/Spinner";
+import { Button } from "../ui/Button";
 
 function JobIcon({ job }: { job: JobKey }) {
   const Icon = JOB[job].icon;
@@ -911,13 +912,9 @@ function DefaultsJobRow({
           end={
             <>
               {tile.find && (
-                <button
-                  type="button"
-                  onClick={onClick}
-                  className="mari-chrome-control mari-chrome-control--primary shrink-0 !min-h-7 !px-3 !py-1 !text-xs"
-                >
+                <Button onClick={onClick} variant="primary" className="shrink-0 !min-h-7 !px-3 !py-1 !text-xs">
                   {t(tile.find.count || tile.find.unknown ? "connections.defaults.pick" : "connections.defaults.add")}
-                </button>
+                </Button>
               )}
               {settingsButton}
             </>
@@ -1043,14 +1040,14 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
   return (
     <>
       {tts && !tts.enabled && (
-        <button
-          type="button"
-          className="mari-chrome-control mari-chrome-control--primary self-start !text-xs"
+        <Button
+          variant="primary"
+          className="self-start !text-xs"
           disabled={connectionSaving}
           onClick={() => void closeIfClean(onChooseModel)}
         >
           {t("connections.defaults.chooseModel")}
-        </button>
+        </Button>
       )}
       <TTSConfigCard />
       {row?.provider === "audio" && (

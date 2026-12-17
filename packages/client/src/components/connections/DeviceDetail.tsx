@@ -45,6 +45,7 @@ export { preloadConnectionEditor } from "./ConnectionDefaults";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Button, IconButton } from "../ui/Button";
 
 const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
 
@@ -623,14 +624,9 @@ function LocalModelDetail() {
           />
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={handleDownloadNow}
-          disabled={isDownloading}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={handleDownloadNow} disabled={isDownloading} variant="primary" className="w-full">
           {isDownloading ? localizeUi("connections.device.downloading") : localizeUi("connections.device.downloadNow")}
-        </button>
+        </Button>
       )}
       {/* The decision sidecar is its own model and its own process, so it does not wait for a chat model.
           Picking it for Decision is the Decision job's; this is where it is installed and run. */}
@@ -717,16 +713,15 @@ export function LocalWhisper() {
           {localizeUi("connections.device.whisper.title")}
         </div>
         {speechModelDownloaded && (
-          <button
-            type="button"
+          <IconButton
             onClick={() => void handleDeleteSpeechModel()}
             disabled={deletingSpeechModel}
-            className="mari-chrome-control mari-chrome-control--small p-1 max-md:min-h-11 max-md:min-w-11"
-            title={localizeUi("connections.device.whisper.delete")}
-            aria-label={localizeUi("connections.device.whisper.delete")}
+            size="small"
+            className="p-1 max-md:min-h-11 max-md:min-w-11"
+            label={localizeUi("connections.device.whisper.delete")}
           >
             {deletingSpeechModel ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-          </button>
+          </IconButton>
         )}
       </div>
       <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">{speechStatusLabel}</div>

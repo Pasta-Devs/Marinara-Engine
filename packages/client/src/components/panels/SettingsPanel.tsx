@@ -248,6 +248,7 @@ import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
+import { Input } from "../ui/Input";
 
 type CustomFontFace = {
   filename: string;
@@ -1628,7 +1629,7 @@ export function SettingsPanel() {
             size="0.875rem"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
           />
-          <input
+          <Input
             ref={searchInputRef}
             type="search"
             value={settingsSearch}
@@ -1659,7 +1660,7 @@ export function SettingsPanel() {
             aria-label={t("settings.navigation.searchAll")}
             aria-controls={searching ? "settings-search-results" : undefined}
             placeholder={t("settings.navigation.searchAll")}
-            className="mari-chrome-field h-10 w-full rounded-lg pl-9 pr-9 text-xs"
+            className="h-10 w-full rounded-lg pl-9 pr-9 text-xs"
           />
           {settingsSearch && (
             <button
