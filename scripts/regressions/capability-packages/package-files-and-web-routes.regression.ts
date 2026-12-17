@@ -329,6 +329,11 @@ try {
         for (const chatId of ["", ".", "..", "../avatars", "a/b", "a\\b"]) {
           await assert.rejects(() => media.saveChatAvatar(chatId, webp), /invalid chat id/u, chatId);
         }
+        const elsewhere = join(outside, "chat-avatars");
+        mkdirSync(elsewhere, { recursive: true });
+        linkFolder(elsewhere, join(npcFolder, "chat-linked"));
+        await assert.rejects(() => media.saveChatAvatar("chat-linked", webp), /leads out of the data folder/u);
+        assert.deepEqual(readdirSync(elsewhere), [], "nothing is written through a linked chat folder");
 
         mkdirSync(join(npcFolder, "chat-3"), { recursive: true });
         writeFileSync(join(npcFolder, "chat-3", "guard.png"), "engine portrait");

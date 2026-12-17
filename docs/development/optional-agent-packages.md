@@ -950,9 +950,9 @@ The request body is one the Engine accepts on its own routes: JSON (passed on as
 
 ### Capability API 1.867: Engine pictures and private files
 
-Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture as a persona's avatar in one chat, or keep backups only the user's account should read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
+Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture into a chat's avatar folder to make it a persona's avatar, or keep backups only the user's account should read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
 
-- `api.media`: the Engine's pictures by the URL the Engine serves them at, read-only, and the pictures a package saves as a chat's avatar.
+- `api.media`: the Engine's pictures by the URL the Engine serves them at, read-only, and the pictures a package saves into a chat's avatar folder.
 - `api.files.write` and `api.files.append` take `{ private: true }` for a file only its owner can read.
 
 Both are a soft seam: check `api.media` before you use it, and declare 1.867 only when the package cannot work without it. Neither needs a new permission.
@@ -964,7 +964,7 @@ export async function activate({ api }) {
   // A character's avatar, by the URL its card holds, when it is small enough to send.
   const info = await api.media.stat(character.avatarPath);
   const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
-  // An outfit picture as the persona's avatar in one chat.
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
   const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
   await api.runtime.resources.updatePersona(personaId, { avatarPath });
   // A checkpoint only the user's account can read.
@@ -990,7 +990,7 @@ The calls make the checks the Engine's own file routes make. With links followed
 
 #### Save a picture as a chat's avatar
 
-`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to show it as the persona's avatar. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. The call throws for a chat id with `/`, `\` or `..`.
+`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to make it the persona's avatar. That changes the persona itself, so the new avatar shows in every chat, not only in the one whose folder holds the file. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. The call throws for a chat id with `/`, `\` or `..`.
 
 The Engine keeps these pictures until the package removes them. `api.media.removeChatAvatar(url)` deletes a picture the package saved and returns `false` when it is already gone. It throws for any other picture, so a package cannot delete the Engine's portraits or another package's pictures. Both calls need the `storage` permission, like `api.runtime.integrations.images.save`.
 

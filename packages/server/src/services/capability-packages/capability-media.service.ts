@@ -3,6 +3,7 @@
 // (platform/media-store.ts) and the image checks the Engine's own file routes make, so a package needs neither node:fs
 // nor the data folder's path for them.
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
+import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { isPlainPictureName, validateImageAssetFile } from "../../utils/media-file-security.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { decodeSafePathSegment, resolveOwnedGalleryPath } from "../image/gallery-file-lifecycle.js";
@@ -133,7 +134,17 @@ export function createCapabilityMedia(packageId: string, permissions: readonly s
       const image = data instanceof Uint8Array ? isAllowedImageBuffer(data) : null;
       if (!image) throw new Error("A chat avatar must be a PNG, JPEG, WebP, GIF or AVIF picture");
       const name = `${packageId}_${crypto.randomUUID().replaceAll("-", "")}.${image.ext}`;
-      await npcAvatars.write(`${chatId}/${name}`, data);
+      const path = `${chatId}/${name}`;
+      // The chat's folder must really be inside the avatar folder, as read and removeChatAvatar require: a folder that
+      // links elsewhere would take the picture out of the data folder.
+      try {
+        realPathInAppFolder(npcAvatars.root, npcAvatars.pathOf(path));
+      } catch (error) {
+        throw new Error(`Chat ${JSON.stringify(chatId)}'s avatar folder leads out of the data folder`, {
+          cause: error,
+        });
+      }
+      await npcAvatars.write(path, data);
       return `/api/avatars/npc/${encodeURIComponent(chatId)}/${name}`;
     },
     async removeChatAvatar(url: string) {
