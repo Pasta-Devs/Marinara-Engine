@@ -1,5 +1,5 @@
-import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
+import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { resolveStoredAvatarFile } from "../image/avatar-file-lifecycle.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 
@@ -26,9 +26,9 @@ export async function readSmallAvatarDataUri(
   const mime = AVATAR_MIME_BY_EXTENSION[extname(filePath).toLowerCase()];
   if (!mime) return null;
   try {
-    const info = await stat(filePath);
-    if (!info.isFile() || info.size === 0 || info.size > maxBytes) return null;
-    const bytes = await readFile(filePath);
+    const info = await fileInfo(filePath);
+    if (!info.isFile || info.size === 0 || info.size > maxBytes) return null;
+    const bytes = await readFileBytes(filePath);
     return `data:${mime};base64,${bytesToBase64(bytes)}`;
   } catch {
     return null;

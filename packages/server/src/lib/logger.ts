@@ -18,10 +18,9 @@ import pino from "pino";
 import { readableJson } from "@marinara-engine/shared";
 import { randomBytes } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { writeSync } from "node:fs";
-import { hostname } from "node:os";
-import { isatty } from "node:tty";
 import { getLogFormat, getLogLevel, getNodeEnv } from "../config/runtime-config.js";
+import { hostName } from "../platform/host-machine.js";
+import { isStdoutTerminal, probeStdoutWrite } from "../platform/terminal.js";
 import { logContextMixin } from "./log-context.js";
 import { recordServerLogLine } from "./log-buffer.js";
 import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlineMediaText } from "./log-redaction.js";
@@ -34,7 +33,7 @@ type TerminalLogStream = EventEmitter & {
   destroy: () => unknown;
 };
 
-const stdoutWasTerminal = process.platform !== "win32" && isatty(1);
+const stdoutWasTerminal = process.platform !== "win32" && isStdoutTerminal();
 const terminalStreams = new Set<TerminalLogStream>();
 const noop = () => undefined;
 function isBrokenTerminalError(error: unknown) {
@@ -43,9 +42,7 @@ function isBrokenTerminalError(error: unknown) {
 }
 function isTerminalUnavailable() {
   try {
-    // macOS can still report isatty(1) after hangup, and zero-byte writes need
-    // not probe a PTY. Send one ignorable NUL byte to exercise the actual fd.
-    writeSync(1, "\0");
+    probeStdoutWrite();
     return false;
   } catch (error) {
     return isBrokenTerminalError(error);
@@ -119,7 +116,7 @@ function privateErrorLogArgument(value: unknown): unknown {
 // window, so a prompt or reply that debug mode prints keeps its line breaks. Production output that goes anywhere
 // else (Docker logs, a pipe, a file) stays one JSON object per line for log tools. LOG_FORMAT=pretty|json decides
 // instead; the Termux launcher sets pretty, because its output reaches the terminal through tee.
-const stdoutIsTerminal = isatty(1);
+const stdoutIsTerminal = isStdoutTerminal();
 const developmentLogs = getNodeEnv() !== "production";
 export const prettyLogs = (getLogFormat() ?? (developmentLogs || stdoutIsTerminal ? "pretty" : "json")) === "pretty";
 
@@ -158,7 +155,7 @@ export const logger = pino({
       }
     : undefined,
   // Pino's defaults (pid, hostname) plus bootId.
-  base: { pid: process.pid, hostname: hostname(), bootId },
+  base: { pid: process.pid, hostname: hostName(), bootId },
   mixin: logContextMixin,
   // Pino only serialises `err` by default; `{ error }` would otherwise print as `{}`.
   // msg is serialized after pino has filled in %s/%j substitutions and a bare Error's message, so every message
