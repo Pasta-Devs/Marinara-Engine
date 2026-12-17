@@ -796,6 +796,7 @@ import {
   computeSummaryHideIds,
   computeSummaryMessageRange,
   selectRollingSummaryMessages,
+  chatHistoryDropStep,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   getMessageConversationStartCharacterIds,
@@ -14576,7 +14577,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     messages: latestMessagesBeforeSummaryHide,
                     entryMessageIds: autoEntryMessageIds,
                     tail: resolveRoleplaySummaryTail(latestMetaBeforeSummaryHide.summaryTailMessages),
-                    historyDropStep: latestMetaBeforeSummaryHide.historyDropStep,
+                    historyDropStep: chatHistoryDropStep(latestMetaBeforeSummaryHide),
                     entries: normalizeChatSummaryEntries(latestMetaBeforeSummaryHide.summaryEntries, {
                       legacySummary:
                         typeof latestMetaBeforeSummaryHide.summary === "string"

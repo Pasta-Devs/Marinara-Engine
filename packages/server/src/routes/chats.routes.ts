@@ -293,6 +293,7 @@ import {
   parseGameStateRow,
   readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
+  chatHistoryDropStep,
 } from "./generate/generate-route-utils.js";
 import {
   filterGameInternalAgentIds,
@@ -1221,7 +1222,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               messages: latestMessages,
               entryMessageIds: entry.messageIds,
               tail: resolveRoleplaySummaryTail(latestMeta.summaryTailMessages),
-              historyDropStep: latestMeta.historyDropStep,
+              historyDropStep: chatHistoryDropStep(latestMeta),
               entries: normalizeChatSummaryEntries(latestMeta.summaryEntries, {
                 legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
               }),
@@ -3638,7 +3639,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       { userName, characterNames },
       {
         embeddingSource,
-        readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatMeta.historyDropStep),
+        readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatHistoryDropStep(chatMeta, chat.mode)),
       },
     );
     return { rebuilt };
