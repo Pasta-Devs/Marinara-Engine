@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError, api, getApiErrorMessage, isJsonRepairApiError } from "../lib/api-client";
+import { ApiError, api, isJsonRepairApiError, postGameStream } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { lorebookKeys } from "./use-lorebooks";
 import {
@@ -187,27 +187,6 @@ interface UpdateGameWidgetsResponse {
   ok: boolean;
 }
 
-/**
- * Posts to a long Game route as an event stream the server keeps alive (#10901, #10917): a reverse proxy that closes a
- * request with no answer, such as a Cloudflare Tunnel after 100 s, no longer cuts a long model call short. The result
- * is the last event; an error event throws the ApiError the plain JSON answer would have. A stream that ends or drops
- * without either throws `connectionClosed`.
- */
-async function postGameStream<T>(path: string, body: unknown, connectionClosed: string): Promise<T> {
-  for await (const event of api.streamEvents(path, body, undefined, { readFailureMessage: connectionClosed })) {
-    if (event.type === "done") return event.data as T;
-    if (event.type === "error") {
-      const data = isJsonRecord(event.data) ? event.data : {};
-      throw new ApiError(
-        typeof event.status === "number" ? event.status : 500,
-        getApiErrorMessage(data.error, ""),
-        data,
-      );
-    }
-  }
-  throw new Error(connectionClosed);
-}
-
 // Mirror a guarded snapshot into the active-chat store when it targets the
 // active chat: several game surfaces read useChatStore.activeChat directly,
 // and AppShell only re-syncs it from the detail cache in a later effect —
@@ -272,20 +251,27 @@ export function useCreateGame() {
   });
 }
 
-/** Whether a request ended because it was cancelled on this side, not because it failed. */
+/**
+ * Whether a request ended because it was cancelled, not because it failed: aborted on this side, or world setup's 499
+ * when the setup stops before the Stop request's own answer arrives.
+ */
 export function isRequestCancelled(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof ApiError && error.status === 499)
+  );
 }
 
 /**
- * World setup. `cancel` stops a setup in flight: the request is dropped, and the server stops the model call when
- * it sees the connection close (a setup at maximum reasoning ran 33 minutes with no way out).
+ * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out) through
+ * the chat's generation Stop, as a closed request no longer does (#10939). The request is dropped only once the server
+ * has stopped the setup: a Stop that does not go through says so, and the setup's own answer still arrives.
  */
 export function useGameSetup() {
   const qc = useQueryClient();
   const store = useGameModeStore;
   const { t } = useTranslation();
-  const controllerRef = useRef<AbortController | null>(null);
+  const runningRef = useRef<{ chatId: string; controller: AbortController; stopping?: boolean } | null>(null);
 
   const mutation = useMutation({
     mutationFn: (data: {
@@ -295,24 +281,23 @@ export function useGameSetup() {
       preferences: string;
       keepSetupActive?: boolean;
     }) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      return api
-        .post<SetupResponse>(
-          "/game/setup",
-          {
-            chatId: data.chatId,
-            connectionId: data.connectionId,
-            promptPresetId: data.promptPresetId,
-            preferences: data.preferences,
-            streaming: useUIStore.getState().enableStreaming,
-            debugMode: useUIStore.getState().debugMode,
-          },
-          { signal: controller.signal },
-        )
-        .finally(() => {
-          if (controllerRef.current === controller) controllerRef.current = null;
-        });
+      const running = { chatId: data.chatId, controller: new AbortController() };
+      runningRef.current = running;
+      return postGameStream<SetupResponse>(
+        "/game/setup",
+        {
+          chatId: data.chatId,
+          connectionId: data.connectionId,
+          promptPresetId: data.promptPresetId,
+          preferences: data.preferences,
+          streaming: useUIStore.getState().enableStreaming,
+          debugMode: useUIStore.getState().debugMode,
+        },
+        t("game.request.connectionClosed"),
+        running.controller.signal,
+      ).finally(() => {
+        if (runningRef.current === running) runningRef.current = null;
+      });
     },
     onSuccess: (res, variables) => {
       if (!variables.keepSetupActive) store.getState().setSetupActive(false);
@@ -338,7 +323,19 @@ export function useGameSetup() {
       toast.error(err.message || "Game setup failed. Try again or use a different model.", { duration: 10000 });
     },
   });
-  const cancel = useCallback(() => controllerRef.current?.abort(), []);
+  const cancel = useCallback(() => {
+    const running = runningRef.current;
+    // One Stop at a time per setup: a second one still on its way could stop the next setup in this chat.
+    if (!running || running.stopping) return;
+    running.stopping = true;
+    const notStopped = () => {
+      running.stopping = false;
+      if (runningRef.current === running) toast.error(t("game.setup.stopFailed"));
+    };
+    void api
+      .post<{ aborted?: boolean }>("/generate/abort", { chatId: running.chatId })
+      .then((stopped) => (stopped.aborted ? running.controller.abort() : notStopped()), notStopped);
+  }, [t]);
   return { ...mutation, cancel };
 }
 
