@@ -162,11 +162,23 @@ Chaque jour, du lundi au dimanche, a sa propre ligne. Un jour vide affiche **No 
 
 Utilise l'icône de corbeille pour supprimer un bloc. Pour réécrire un seul jour, saisis une indication dans **Guide Monday** (ou le jour voulu) et clique sur **Regenerate Monday**.
 
-Pendant un bloc **Offline**, le personnage n'écrit jamais en premier. Pendant un bloc **Busy**, il attend trois fois plus longtemps que d'habitude.
+Pendant un bloc **Offline**, le personnage n'écrit jamais en premier et laisse tes messages sans réponse. Pendant un bloc **Busy**, il attend trois fois plus longtemps que d'habitude.
 
 ### Déplacer un emploi du temps entre des personnages
 
 Clique sur **Export schedule** pour télécharger le brouillon comme fichier JSON (blocs hebdomadaires, résumé, sociabilité, moments de check-in et délais). Dans l'éditeur d'un autre personnage, clique sur **Import schedule** pour le charger. Marinara vérifie le fichier et déplace l'emploi du temps vers la semaine en cours. Rien n'est enregistré avant que tu cliques sur **Save schedule**.
+
+## Obtenir une réponse quand un personnage est hors ligne
+
+Quand un personnage est **Offline**, ton message reste sans réponse. Une ligne en dessous dit qui est hors ligne, ce qu'il fait et quand son emploi du temps le ramène, par exemple "Mira is offline · sleeping · back around 7:00 AM". Elle reste jusqu'à l'arrivée d'une réponse, même après un rechargement du chat.
+
+Clique sur **Get reply now** (obtenir une réponse maintenant) pour que le personnage réponde quand même. Il répond comme s'il avait regardé son téléphone.
+
+Quand les messages autonomes sont activés, la ligne ajoute "they'll reply when they're back" : le personnage répond alors de lui-même dès que son emploi du temps le ramène. Quand les messages autonomes sont désactivés, personne ne répond tant que tu n'as pas cliqué sur **Get reply now** ou envoyé un autre message une fois le personnage de retour.
+
+Quand un personnage est **Busy** ou **Away**, la même ligne dit qu'il répondra à son retour, et **Get reply now** met fin à l'attente. Choisir un personnage dans le sélecteur **Trigger Response** (déclencher une réponse) fonctionne de la même façon : il répond aussitôt, même s'il est **Offline**.
+
+Un personnage qui se trouve dans une scène en cours ne peut pas répondre, même avec **Get reply now**.
 
 ## Définir un statut avec /status
 
