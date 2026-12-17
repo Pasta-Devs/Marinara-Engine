@@ -88,6 +88,7 @@ import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { pickFiles } from "../../lib/pick-files";
 
 // Tabs
 // One section at a time, grouped like the Character editor. Old ids such as `sprites` and `gallery` are
@@ -241,8 +242,6 @@ export function usePersonaCardActions({
   const editorSessionRef = useRef<string>(generateClientId());
   const { begin: beginWrite, finish: finishWrite } = writeLock;
   const formatQuotes = useQuoteFormatter();
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const avatarUploading = writeLock.kind === "avatar" || writeLock.kind === "gallery-avatar";
 
@@ -515,9 +514,10 @@ export function usePersonaCardActions({
     removeAvatar,
   ]);
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const openAvatarPicker = () => pickFiles({ accept: "image/*", onSelect: handleAvatarUpload });
+
+  const handleAvatarUpload = (files: FileList) => {
+    const file = files[0];
     if (!file || !personaId) return;
     // Reserved before the asynchronous file read starts, not after it resolves:
     // the editor must already read as busy while the picture is being decoded.
@@ -951,8 +951,7 @@ export function usePersonaCardActions({
             }}
           />
         ),
-        fileInputRef,
-        onAvatarFileChange: handleAvatarUpload,
+        onAvatarUpload: openAvatarPicker,
         getSectionStatus,
         getSectionHead,
         previewText: `${localizeUi("ui.personas.personacolorstab.iTurnAroundAndRaiseMyHand")} ${localizeUi("ui.personas.personacolorstab.ldquoGeneralKenobiRdquo")}`,
@@ -976,7 +975,7 @@ export function usePersonaCardActions({
               avatar={{
                 preview: avatarPreview,
                 onUpload: () => {
-                  if (!writeLock.busy) fileInputRef.current?.click();
+                  if (!writeLock.busy) openAvatarPicker();
                 },
                 onRemove: () => void handleAvatarRemove(),
                 onEdit: avatarPreview && personaId ? () => void openAvatarEditor() : undefined,

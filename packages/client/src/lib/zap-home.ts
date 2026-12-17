@@ -5,7 +5,7 @@
  */
 import { isPanelFloatAvailable, useUIStore } from "../stores/ui.store";
 import { PULL_CIRCLE_MAX, PULL_RETRACT_FOLD_MS, retractPull } from "./pull-to-open";
-import { REDUCED_MOTION_QUERY } from "../hooks/use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 
 /** How long a zap takes. */
 export const ZAP_MS = 260;
@@ -18,8 +18,7 @@ const BEACON_LINGER_MS = 420;
 
 /** No zap: the device asks for reduced motion, or Reduce Ambient Animations & Effects is on. What it would replace runs. */
 export const zapReducedMotion = () =>
-  useUIStore.getState().reduceAmbientEffects ||
-  (typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  useUIStore.getState().reduceAmbientEffects || matchesMediaQuery(REDUCED_MOTION_QUERY);
 
 /** The element matching `selector` while it is drawn on screen, or null (missing, hidden, or folded away). */
 export function shownElement(selector: string): HTMLElement | null {

@@ -57,7 +57,12 @@ import {
 } from "../../lib/card-asset-links";
 import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
-import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import {
+  COARSE_POINTER_QUERY,
+  PHONE_LAYOUT_QUERY,
+  useMatchMedia,
+  matchesMediaQuery,
+} from "../../hooks/use-match-media";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
 import { resolveMergedAvatarRoster } from "./merged-avatar-roster";
@@ -918,7 +923,7 @@ const EditTextarea = memo(function EditTextarea({
   useLayoutEffect(() => {
     if (ref.current) {
       autoResize();
-      if (window.matchMedia(PHONE_LAYOUT_QUERY).matches) ref.current.setSelectionRange(0, 0);
+      if (matchesMediaQuery(PHONE_LAYOUT_QUERY)) ref.current.setSelectionRange(0, 0);
       ref.current.focus({ preventScroll: true });
     }
   }, [autoResize]);
@@ -2233,7 +2238,7 @@ export const ChatMessage = memo(function ChatMessage({
         return false;
       }
       if (isMessageQuickEditIgnoredTarget(target)) return false;
-      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) return false;
+      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) return false;
       window.getSelection()?.removeAllRanges();
       setShowActions(false);
       startEditing();
@@ -2270,7 +2275,7 @@ export const ChatMessage = memo(function ChatMessage({
 
   const handleMobileTap = useCallback(
     (e: React.MouseEvent) => {
-      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) {
+      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) {
         lastQuickTapRef.current = null;
         return;
       }
@@ -2285,7 +2290,7 @@ export const ChatMessage = memo(function ChatMessage({
         return;
       }
       // Only toggle on touch devices
-      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      if (!matchesMediaQuery(COARSE_POINTER_QUERY)) return;
       // Don't toggle when tapping buttons, links, or the edit textarea
       const target = e.target as HTMLElement;
       if (
@@ -2369,7 +2374,7 @@ export const ChatMessage = memo(function ChatMessage({
   // A tap on the hidden action bar only reveals it; the button under the finger waits for the next tap.
   const revealActionsOnTap = useCallback(
     (e: React.MouseEvent) => {
-      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      if (!matchesMediaQuery(COARSE_POINTER_QUERY)) return;
       // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
       // React bubbles a portaled menu's click through the bar, so only cancel taps on the bar's own DOM.
       if (
@@ -2540,7 +2545,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (scrollRestoreRef.current) {
       const { el, top } = scrollRestoreRef.current;
       el.scrollTop = top;
-      if (editing && window.matchMedia(PHONE_LAYOUT_QUERY).matches) {
+      if (editing && matchesMediaQuery(PHONE_LAYOUT_QUERY)) {
         const editor = msgRef.current?.querySelector<HTMLTextAreaElement>("[data-chat-message-editor]");
         if (editor) {
           editor.scrollTop = 0;

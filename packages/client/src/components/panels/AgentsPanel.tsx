@@ -1,6 +1,6 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Sparkles,
   Copy,
@@ -176,8 +176,14 @@ import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { PanelSection } from "../ui/PanelSection";
 import { PanelVirtualList } from "./PanelVirtualList";
-import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import {
+  COARSE_POINTER_QUERY,
+  PHONE_LAYOUT_QUERY,
+  useMatchMedia,
+  matchesMediaQuery,
+} from "../../hooks/use-match-media";
 import { Button, IconButton } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 type JsonRecord = Record<string, unknown>;
 type NormalizedAgentImport = NonNullable<ReturnType<typeof normalizeAgentImportEntry>>;
@@ -338,10 +344,6 @@ export function AgentsPanel() {
   const setSort = useUIStore((s) => s.setAgentPanelSort);
   const [agentSearch, setAgentSearch] = useState("");
   const [agentModeFilter, setAgentModeFilter] = useState<AgentModeFilterValue>("all");
-  const agentImageInputRef = useRef<HTMLInputElement>(null);
-  const agentImportInputRef = useRef<HTMLInputElement>(null);
-  const agentFolderImportInputRef = useRef<HTMLInputElement>(null);
-  const rulesetImportInputRef = useRef<HTMLInputElement>(null);
   const imageTargetAgentIdRef = useRef<string | null>(null);
   const [agentImportError, setAgentImportError] = useState<string | null>(null);
   const [agentImportSuccess, setAgentImportSuccess] = useState<string | null>(null);
@@ -366,27 +368,6 @@ export function AgentsPanel() {
   const nativeAgentDragEnabled = !touchSafeAgentDragMode;
   const agentImportsEnabled = agentImportPolicy?.enabled === true;
   const agentImportsDisabledHelp = localizeUi("settings.agentImports.enableFirst");
-
-  const openAgentImportPicker = useCallback(
-    (kind: "file" | "folder" | "ruleset") => {
-      if (!agentImportsEnabled) {
-        toast.info(agentImportsDisabledHelp);
-        return;
-      }
-      if (kind === "file") agentImportInputRef.current?.click();
-      else if (kind === "folder") agentFolderImportInputRef.current?.click();
-      else rulesetImportInputRef.current?.click();
-    },
-    [agentImportsDisabledHelp, agentImportsEnabled],
-  );
-
-  const chooseAgentImportSource = useCallback(() => {
-    if (!agentImportsEnabled) {
-      openAgentImportPicker("file");
-      return;
-    }
-    setAgentImportModalOpen(true);
-  }, [agentImportsEnabled, openAgentImportPicker]);
 
   const agentConfigRows = useMemo(() => (agentConfigs ?? []) as AgentConfigRow[], [agentConfigs]);
   const availableBuiltInAgents = useMemo(() => {
@@ -1206,9 +1187,8 @@ export function AgentsPanel() {
   );
 
   const handleImportAgents = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = "";
+    async (picked: FileList) => {
+      const files = Array.from(picked);
       if (files.length === 0) return;
       const results = await processAgentFiles(files);
       if (results && results[0] && !results[0].success) {
@@ -1219,16 +1199,15 @@ export function AgentsPanel() {
   );
 
   const handleImportAgentFolder = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+    async (picked: FileList) => {
       setAgentImportError(null);
       setAgentImportSuccess(null);
       if (!agentImportsEnabled) {
         setAgentImportError(agentImportsDisabledHelp);
-        event.target.value = "";
         return;
       }
       try {
-        const files = await readTextFilesFromFileList(event.target.files);
+        const files = await readTextFilesFromFileList(picked);
         const entries = collectFolderPackageEntries(files, {
           rootFilenames: ["marinara-agents.json", "marinara-agent.json"],
           collectionKeys: ["agents"],
@@ -1242,7 +1221,6 @@ export function AgentsPanel() {
       } catch (error) {
         setAgentImportError(error instanceof Error ? error.message : "Failed to import agents");
       }
-      event.target.value = "";
     },
     [agentImportsDisabledHelp, agentImportsEnabled, prepareAgentEntries],
   );
@@ -1365,13 +1343,52 @@ export function AgentsPanel() {
   processRulesetFilesRef.current = processRulesetFiles;
 
   const handleRulesetFileSelected = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = "";
-      await processRulesetFiles(files);
+    async (picked: FileList) => {
+      await processRulesetFiles(Array.from(picked));
     },
     [processRulesetFiles],
   );
+
+  const openAgentImportPicker = useCallback(
+    (kind: "file" | "folder" | "ruleset") => {
+      if (!agentImportsEnabled) {
+        toast.info(agentImportsDisabledHelp);
+        return;
+      }
+      if (kind === "file") {
+        pickFiles({
+          accept: "application/json,application/zip,.json,.zip",
+          onSelect: (files) => void handleImportAgents(files),
+        });
+      } else if (kind === "folder") {
+        pickFiles({ multiple: true, webkitdirectory: true, onSelect: (files) => void handleImportAgentFolder(files) });
+      } else {
+        pickFiles({
+          // By extension only: the Agent import picker is the panel's JSON-typed one.
+          // A ruleset comes as its file, or as a package file (`.ruleset.json`) with its catalog files.
+          accept: ".ruleset.json,.json",
+          // With its language packs (`<id>-<version>.<lang>.json`), when the ruleset has them.
+          multiple: true,
+          onSelect: (files) => void handleRulesetFileSelected(files),
+        });
+      }
+    },
+    [
+      agentImportsDisabledHelp,
+      agentImportsEnabled,
+      handleImportAgentFolder,
+      handleImportAgents,
+      handleRulesetFileSelected,
+    ],
+  );
+
+  const chooseAgentImportSource = useCallback(() => {
+    if (!agentImportsEnabled) {
+      openAgentImportPicker("file");
+      return;
+    }
+    setAgentImportModalOpen(true);
+  }, [agentImportsEnabled, openAgentImportPicker]);
 
   const handleConfirmRulesetImport = useCallback(async () => {
     const pending = pendingRulesetImport;
@@ -1449,13 +1466,45 @@ export function AgentsPanel() {
     [localizeUi, removeRuleset],
   );
 
-  const handlePickAgentImage = useCallback((agentIdOrType: string) => {
-    imageTargetAgentIdRef.current = agentIdOrType;
-    if (agentImageInputRef.current) {
-      agentImageInputRef.current.value = "";
-      agentImageInputRef.current.click();
-    }
-  }, []);
+  const handleAgentImageSelected = useCallback(
+    (files: FileList) => {
+      const file = files[0];
+      const agentId = imageTargetAgentIdRef.current;
+      if (!file || !agentId) return;
+
+      if (!file.type.startsWith("image/")) {
+        imageTargetAgentIdRef.current = null;
+        toast.error(localizeUi("ui.panels.agentspanel.chooseAnImageFileForTheAgentPicture"));
+        return;
+      }
+
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadAgentImage.mutateAsync({ id: agentId, image });
+            toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
+          } finally {
+            imageTargetAgentIdRef.current = null;
+          }
+        },
+        () => {
+          imageTargetAgentIdRef.current = null;
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
+    },
+    [uploadAgentImage, localizeUi],
+  );
+
+  const handlePickAgentImage = useCallback(
+    (agentIdOrType: string) => {
+      imageTargetAgentIdRef.current = agentIdOrType;
+      pickFiles({ accept: "image/*", onSelect: handleAgentImageSelected });
+    },
+    [handleAgentImageSelected],
+  );
 
   const renderFolderAgentCard = useCallback(
     (agent: AgentConfigRow) => {
@@ -1550,38 +1599,6 @@ export function AgentsPanel() {
     ],
   );
 
-  const handleAgentImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      const agentId = imageTargetAgentIdRef.current;
-      if (!file || !agentId) return;
-
-      if (!file.type.startsWith("image/")) {
-        imageTargetAgentIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.chooseAnImageFileForTheAgentPicture"));
-        return;
-      }
-
-      void readBlobAsDataUrl(file).then(
-        async (image) => {
-          try {
-            await uploadAgentImage.mutateAsync({ id: agentId, image });
-            toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
-          } catch (error) {
-            toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
-          } finally {
-            imageTargetAgentIdRef.current = null;
-          }
-        },
-        () => {
-          imageTargetAgentIdRef.current = null;
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-        },
-      );
-    },
-    [uploadAgentImage, localizeUi],
-  );
-
   // A folder, its subfolders inside its content above its agents, and theirs in turn (#10402).
   const renderAgentFolder = (folder: LibraryFolder): ReactNode => {
     const isVisibleAgent = (id: string) => {
@@ -1661,40 +1678,6 @@ export function AgentsPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      <input
-        ref={agentImageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAgentImageSelected}
-      />
-      <input
-        ref={agentImportInputRef}
-        type="file"
-        accept="application/json,application/zip,.json,.zip"
-        className="hidden"
-        onChange={handleImportAgents}
-      />
-      <input
-        ref={agentFolderImportInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={handleImportAgentFolder}
-        webkitdirectory=""
-      />
-      <input
-        ref={rulesetImportInputRef}
-        type="file"
-        // By extension only: the Agent import input beside this one is the panel's JSON-typed input.
-        // A ruleset comes as its file, or as a package file (`.ruleset.json`) with its catalog files.
-        accept=".ruleset.json,.json"
-        // With its language packs (`<id>-<version>.<lang>.json`), when the ruleset has them.
-        multiple
-        className="hidden"
-        onChange={(event) => void handleRulesetFileSelected(event)}
-      />
-
       <LibraryToolbar
         tone="agents"
         library={{
@@ -2508,7 +2491,7 @@ function renderAgentCard({
             if (!(await confirmEditorLeave(ui, localizeUi("commandCenter.dirtyEditor")))) return;
             ui.closeAllDetails();
             // On phones the panel covers the chat, so close it to show the drawer.
-            if (window.matchMedia(PHONE_LAYOUT_QUERY).matches) ui.closeRightPanel();
+            if (matchesMediaQuery(PHONE_LAYOUT_QUERY)) ui.closeRightPanel();
             // Next frame: the chat view has mounted its listener, and the panel's close is done.
             // Custom agents share one menu in Chat Settings.
             requestAnimationFrame(() =>
@@ -2601,14 +2584,12 @@ function TilePacksSection() {
   const choose = useChooseTilePack();
   const importPack = useImportTilePack();
   const removePack = useRemoveTilePack();
-  const fileRef = useRef<HTMLInputElement>(null);
   if (!library) return null;
   const families = [...new Set([...library.builtIn, ...library.packs.map((pack) => pack.family)])];
   const familyLabel = (family: string) =>
     TILE_PACK_FAMILIES.has(family) ? t(`game.tilePacks.family.${family}`) : family;
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const onFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     try {
       const result = await importPack.mutateAsync(await file.text());
@@ -2655,13 +2636,12 @@ function TilePacksSection() {
           title={t("game.tilePacks.import")}
           aria-label={t("game.tilePacks.import")}
           disabled={importPack.isPending}
-          onClick={() => fileRef.current?.click()}
+          onClick={() => pickFiles({ accept: ".json,application/json", onSelect: (files) => void onFile(files) })}
         >
           <Upload size="0.75rem" />
         </button>
       }
     >
-      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
       {families.map((family) => (
         <div key={family} className="flex items-center gap-2.5 rounded-xl p-2">
           <span className="min-w-0 flex-1 truncate text-sm">{familyLabel(family)}</span>

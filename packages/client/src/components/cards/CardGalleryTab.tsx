@@ -1,6 +1,6 @@
 // Card gallery: a card's own pictures, videos and video-call clips.
 // One component for both libraries; the hooks pick the library's routes and caches.
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
@@ -63,6 +63,7 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { Spinner } from "../ui/Spinner";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
+import { pickFiles } from "../../lib/pick-files";
 
 type CardGalleryMediaTab = "images" | "clips";
 
@@ -843,7 +844,6 @@ export function CardCallClipsGallery({
   const [generationInitialKind, setGenerationInitialKind] = useState<ConversationCallCharacterVideoClipKind | null>(
     null,
   );
-  const clipUploadInputRef = useRef<HTMLInputElement | null>(null);
   const pendingClipUploadRef = useRef<{ kind: string | null; label: string | null; clipId: string } | null>(null);
   const clips = (data?.clips ?? []).filter(isCardCallVideoClip);
   const standardCallClips = clips.filter((clip) => clip.source === "conversation-call");
@@ -908,10 +908,9 @@ export function CardCallClipsGallery({
   );
 
   const handleUploadClipFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    async (files: FileList) => {
+      const file = files[0];
       const pending = pendingClipUploadRef.current;
-      event.target.value = "";
       if (!file || !pending) return;
 
       setUploadingClipId(pending.clipId);
@@ -948,9 +947,9 @@ export function CardCallClipsGallery({
         label: kind ? (clip?.label ?? null) : null,
         clipId: clip?.id ?? "custom-call:upload",
       };
-      clipUploadInputRef.current?.click();
+      pickFiles({ accept: "video/mp4,.mp4", onSelect: (files) => void handleUploadClipFile(files) });
     },
-    [uploadClip.isPending],
+    [handleUploadClipFile, uploadClip.isPending],
   );
 
   const handleDeleteClip = useCallback(
@@ -1012,13 +1011,6 @@ export function CardCallClipsGallery({
 
   return (
     <div className="space-y-4">
-      <input
-        ref={clipUploadInputRef}
-        type="file"
-        accept="video/mp4,.mp4"
-        className="hidden"
-        onChange={handleUploadClipFile}
-      />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">

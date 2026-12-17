@@ -152,6 +152,7 @@ import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Spinner } from "../ui/Spinner";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { pickFiles } from "../../lib/pick-files";
 
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
@@ -670,7 +671,6 @@ export function LorebookEditor() {
   const [formTags, setFormTags] = useState<string[]>([]);
   const [formImageCrop, setFormImageCrop] = useState<AvatarCrop | null>(null);
   const [newTag, setNewTag] = useState("");
-  const imageFileRef = useRef<HTMLInputElement>(null);
   const [imageGeneratorOpen, setImageGeneratorOpen] = useState(false);
   const [imageRemoving, setImageRemoving] = useState(false);
   const imageGenerationAvailable = (rawImageConnections as Array<{ provider?: string }> | undefined)?.some(
@@ -1841,9 +1841,8 @@ export function LorebookEditor() {
   );
 
   const handleImageFileSelected = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
@@ -2568,18 +2567,10 @@ export function LorebookEditor() {
                         hasAvatar={Boolean(lorebook.imagePath)}
                         uploading={uploadLorebookImage.isPending}
                         generationAvailable={Boolean(imageGenerationAvailable)}
-                        onUpload={() => imageFileRef.current?.click()}
+                        onUpload={() => pickFiles({ accept: "image/*", onSelect: handleImageFileSelected })}
                         onGenerate={() => setImageGeneratorOpen(true)}
                       />
                     </fieldset>
-                    <input
-                      ref={imageFileRef}
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      tabIndex={-1}
-                      onChange={handleImageFileSelected}
-                    />
                   </div>
 
                   <div className="mari-editor-card">

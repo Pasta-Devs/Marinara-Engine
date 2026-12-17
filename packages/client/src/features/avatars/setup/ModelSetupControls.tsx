@@ -1,5 +1,5 @@
 // Shared model import and expression controls; renderer libraries stay in their lazy modules.
-import { useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@marinara-engine/shared";
 import { Spinner } from "../../../components/ui/Spinner";
 import { Select } from "../../../components/ui/Select";
+import { pickFiles } from "../../../lib/pick-files";
 
 const SOURCE_KEYS: Readonly<Record<AvatarExpressionBindingSource, string>> = {
   preset: "avatars.vrm.source.preset",
@@ -59,25 +60,24 @@ export function ModelFileButton({
   disabled: boolean;
   onFile: (file: File) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onFile(file);
-        }}
-      />
-      <button type="button" disabled={disabled} onClick={() => input.current?.click()} className={MODEL_BUTTON_CLASS}>
-        {busy ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
-        {label}
-      </button>
-    </>
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() =>
+        pickFiles({
+          accept,
+          onSelect: (files) => {
+            const file = files[0];
+            if (file) onFile(file);
+          },
+        })
+      }
+      className={MODEL_BUTTON_CLASS}
+    >
+      {busy ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
+      {label}
+    </button>
   );
 }
 

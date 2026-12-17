@@ -4,6 +4,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useChatMessagePeek } from "../../hooks/use-chats";
 import { CHAT_FLOATING_UI_DISMISS_EVENT } from "../../lib/chat-floating-ui-events";
 import { cn } from "../../lib/utils";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
 
 /** Dwell before opening, so sweeping the pointer down the list fires no requests. */
 const HOVER_DELAY_MS = 500;
@@ -39,10 +40,7 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
   }, []);
 
   // Touch devices have no hover; never arm the listeners there.
-  const hoverCapable =
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia("(hover: hover)").matches
-      : false;
+  const hoverCapable = matchesMediaQuery("(hover: hover)");
 
   useEffect(() => {
     const container = containerRef.current;

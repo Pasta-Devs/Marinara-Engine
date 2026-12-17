@@ -9,6 +9,7 @@ import { serveWithServerCsp } from "./server-csp-fixture.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseOption } from "./select-field.js";
+import { chooseFiles } from "./file-chooser.js";
 
 // Keep the controlled package registry visible after reload: a production PWA worker bypasses page.route.
 test.use({ serviceWorkers: "block" });
@@ -426,9 +427,11 @@ test("MMD setup imports, maps and removes model-specific motion for character an
       await setup.getByRole("radio", { name: /^MMD PMX model/u }).check();
       const panel = setup.locator("[data-avatar-mmd-setup]");
       await expect(panel.getByRole("button", { name: "Import PMX or ZIP", exact: true })).toBeVisible();
-      await panel
-        .locator('input[accept=".pmx,.zip"]')
-        .setInputFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: await bundle(false) });
+      await chooseFiles(panel.getByRole("button", { name: "Import PMX or ZIP", exact: true }), {
+        name: "fixture.zip",
+        mimeType: "application/zip",
+        buffer: await bundle(false),
+      });
       await expect(panel.getByRole("button", { name: "Replace PMX model", exact: true })).toBeVisible();
       await expect(panel.getByLabel("Happy", { exact: true })).toHaveAttribute("data-value", "笑い");
       await chooseOption(page, panel.getByLabel("Happy", { exact: true }), "None");
@@ -447,9 +450,11 @@ test("MMD setup imports, maps and removes model-specific motion for character an
               ?.expressionMap.happy?.target,
         )
         .toBe("笑い");
-      await panel
-        .locator('input[accept=".vmd"]')
-        .setInputFiles({ name: "idle.vmd", mimeType: "application/octet-stream", buffer: mmdVmd() });
+      await chooseFiles(panel.getByRole("button", { name: "Add VMD motion", exact: true }), {
+        name: "idle.vmd",
+        mimeType: "application/octet-stream",
+        buffer: mmdVmd(),
+      });
       await expect(panel.getByText("Your VMD motion", { exact: true })).toBeVisible();
       await panel.getByRole("button", { name: "Remove VMD motion", exact: true }).click();
       await expect(panel.getByRole("button", { name: "Add VMD motion", exact: true })).toBeVisible();

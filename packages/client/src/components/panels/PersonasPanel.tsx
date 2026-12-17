@@ -84,6 +84,7 @@ import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Button } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 type PersonaGroupRow = {
   id: string;
@@ -141,8 +142,6 @@ export function PersonasPanel() {
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const openModal = useUIStore((s) => s.openModal);
 
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [avatarTargetId, setAvatarTargetId] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("name-asc");
   const [search, setSearch] = useState("");
   const [includedTags, setIncludedTags] = useState<string[]>([]);
@@ -221,27 +220,25 @@ export function PersonasPanel() {
 
   const handleAvatarClick = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setAvatarTargetId(id);
-    fileRef.current?.click();
+    pickFiles({ accept: "image/*", onSelect: (files) => handleAvatarUpload(id, files) });
   };
 
   const handleAvatarUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !avatarTargetId) return;
+    (id: string, files: FileList) => {
+      const file = files[0];
+      if (!file) return;
       // A file that can't be read uploads nothing.
       void readBlobAsDataUrl(file).then(
         (dataUrl) =>
           uploadAvatar.mutate({
-            id: avatarTargetId,
+            id,
             avatar: dataUrl,
-            filename: `persona-${avatarTargetId}-${Date.now()}.${file.name.split(".").pop()}`,
+            filename: `persona-${id}-${Date.now()}.${file.name.split(".").pop()}`,
           }),
         () => undefined,
       );
-      e.target.value = "";
     },
-    [avatarTargetId, uploadAvatar],
+    [uploadAvatar],
   );
 
   const allTags = useMemo(() => {
@@ -1138,9 +1135,6 @@ export function PersonasPanel() {
           }}
         />
       </LibraryToolbar>
-
-      {/* Hidden file input for avatar uploads */}
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
       <div className="flex flex-col gap-0.5">
         {/* Folder rows */}

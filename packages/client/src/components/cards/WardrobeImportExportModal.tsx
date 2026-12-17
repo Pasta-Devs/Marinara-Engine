@@ -33,6 +33,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
 import { Tabs } from "../ui/Tabs";
+import { pickFiles } from "../../lib/pick-files";
 
 type Props = {
   open: boolean;
@@ -81,7 +82,6 @@ function dataUrlToFile(dataUrl: string, index: number): File | null {
 
 export function WardrobeImportExportModal({ open, onClose, variant, entityId, entityName, items, onImport }: Props) {
   const { t } = useTranslation();
-  const fileRef = useRef<HTMLInputElement>(null);
   const readSessionRef = useRef(0);
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -227,6 +227,13 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
       failedFiles: 0,
     });
   };
+
+  const openFilePicker = () =>
+    pickFiles({
+      accept: ".json,application/json",
+      multiple: true,
+      onSelect: (files) => void handleFiles(Array.from(files)),
+    });
 
   const handleFiles = async (files: File[]) => {
     if (!files.length || busy) return;
@@ -593,61 +600,48 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           />
 
           {sourceTab === "file" ? (
-            <>
-              <div
-                onDrop={(event) => {
+            <div
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragOver(false);
+                void handleFiles(Array.from(event.dataTransfer.files));
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onClick={openFilePicker}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setDragOver(false);
-                  void handleFiles(Array.from(event.dataTransfer.files));
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onClick={() => fileRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    fileRef.current?.click();
-                  }
-                }}
-                className={cn(
-                  "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all",
-                  dragOver
-                    ? "border-[var(--primary)] bg-[var(--primary)]/10"
-                    : "border-[var(--border)] hover:border-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50",
-                )}
-              >
-                <Download
-                  size="2rem"
-                  className={dragOver ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}
-                  aria-hidden
-                />
-                <div>
-                  <p className="text-sm font-medium">{t("ui.cards.wardrobe.transfer.dropzoneTitle")}</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
-                    {t("ui.cards.wardrobe.transfer.dropzoneHint")}
-                  </p>
-                </div>
-                <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-                  <FileJson size="0.75rem" aria-hidden /> {t("ui.modals.importcharactermodal.json")}
-                </span>
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                multiple
-                className="hidden"
-                onChange={(event) => {
-                  void handleFiles(Array.from(event.target.files ?? []));
-                  event.target.value = "";
-                }}
+                  openFilePicker();
+                }
+              }}
+              className={cn(
+                "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all",
+                dragOver
+                  ? "border-[var(--primary)] bg-[var(--primary)]/10"
+                  : "border-[var(--border)] hover:border-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50",
+              )}
+            >
+              <Download
+                size="2rem"
+                className={dragOver ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}
+                aria-hidden
               />
-            </>
+              <div>
+                <p className="text-sm font-medium">{t("ui.cards.wardrobe.transfer.dropzoneTitle")}</p>
+                <p className="mt-1 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
+                  {t("ui.cards.wardrobe.transfer.dropzoneHint")}
+                </p>
+              </div>
+              <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+                <FileJson size="0.75rem" aria-hidden /> {t("ui.modals.importcharactermodal.json")}
+              </span>
+            </div>
           ) : (
             <div className="space-y-2">
               <label

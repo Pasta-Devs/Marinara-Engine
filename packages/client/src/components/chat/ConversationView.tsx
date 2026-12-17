@@ -70,7 +70,7 @@ import {
   useKeepLatestChatMessageVisible,
 } from "../../hooks/use-visual-viewport-chat-bottom";
 import { Spinner } from "../ui/Spinner";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -639,7 +639,7 @@ export function ConversationView({
       const nearBottom = distFromBottom < 150;
       const currentTop = el.scrollTop;
       const previousComposerTop = composerScrollTopRef.current;
-      const isMobile = typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
+      const isMobile = matchesMediaQuery(PHONE_LAYOUT_QUERY);
       const composerHasFocus = document.activeElement?.matches("[data-chat-composer]") === true;
       if (!isMobile || shouldKeepMobileComposerOpen || composerHasFocus || nearBottom) {
         setMobileHistoryComposerCollapsed(false);

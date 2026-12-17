@@ -1,6 +1,6 @@
 // Mesh avatar setup on the 2D Avatars agent page (lane: 2D): import a `.mavatar` and choose the look the
 // avatar shows for each feeling. The runtime itself is not loaded here; the stage loads it to draw.
-import { useRef, useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { AVATAR_EMOTION_LABEL_KEYS, AVATAR_SETUP_SELECT_CLASS, errorMessage } fr
 import { MESH_AVATAR_EMOTION_TAGS, MESH_AVATAR_EXTRA_EXPRESSIONS } from "./mesh-avatar-face";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { Select } from "../../../../components/ui/Select";
+import { pickFiles } from "../../../../lib/pick-files";
 
 const EXTRA_LOOK_KEYS: Readonly<Record<(typeof MESH_AVATAR_EXTRA_EXPRESSIONS)[number], string>> = {
   smile: "avatars.meshAvatar.lookSmile",
@@ -24,7 +25,6 @@ const EXTRA_LOOK_KEYS: Readonly<Record<(typeof MESH_AVATAR_EXTRA_EXPRESSIONS)[nu
 export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSetupPanelProps) {
   const { t } = useTranslation();
   const { save, importFile, remove } = useAvatarModelActions(owner, onChanged);
-  const fileInput = useRef<HTMLInputElement>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const stored = config?.kinds["mesh-avatar"] ?? null;
   const busy = save.isPending || importFile.isPending || remove.isPending;
@@ -44,9 +44,8 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
     );
   };
 
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const onFile = (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     setWarnings([]);
     importFile.mutate(
@@ -123,7 +122,7 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
           type="button"
           className={SETTINGS_BUTTON_CLASS}
           disabled={busy}
-          onClick={() => fileInput.current?.click()}
+          onClick={() => pickFiles({ accept: ".mavatar", onSelect: onFile })}
         >
           {importFile.isPending ? (
             <Spinner size="sm" aria-hidden="true" />
@@ -136,15 +135,6 @@ export function MeshAvatarSetupPanel({ owner, config, onChanged }: AvatarKindSet
               ? t("avatars.meshAvatar.replace")
               : t("avatars.meshAvatar.import")}
         </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".mavatar"
-          className="hidden"
-          onChange={onFile}
-          data-avatar-import="mesh-avatar"
-          aria-label={t("avatars.meshAvatar.import")}
-        />
         {stored && (
           <button
             type="button"

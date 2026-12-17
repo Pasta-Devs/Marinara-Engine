@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, RefreshCw, Trash2, Upload } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
@@ -19,6 +19,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import type { MemoryCharacterOption } from "./AdvancedMemorySettings";
+import { pickFiles } from "../../lib/pick-files";
 
 const buttonClass =
   "mari-chrome-control inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs disabled:opacity-50";
@@ -51,7 +52,6 @@ export function AdvancedMemoryInspector({
   const status = useAdvancedMemoryStatus(chatId);
   const action = useAdvancedMemoryAction(chatId);
   const exportMemory = useExportAdvancedMemory(chatId);
-  const fileInput = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [draftTimeline, setDraftTimeline] = useState("");
@@ -226,9 +226,8 @@ export function AdvancedMemoryInspector({
       { onSuccess: () => setRecollectionDrafts(({ [recollection.id]: _deleted, ...rest }) => rest) },
     );
   };
-  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
+  const importFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
       toast.error(t("chat.advancedMemory.importSize"));
@@ -260,14 +259,12 @@ export function AdvancedMemoryInspector({
             <Upload size="0.75rem" />
             {t("chat.advancedMemory.export")}
           </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,.marinara"
-            className="hidden"
-            onChange={(event) => void importFile(event)}
-          />
-          <button type="button" className={buttonClass} disabled={pending} onClick={() => fileInput.current?.click()}>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={pending}
+            onClick={() => pickFiles({ accept: ".json,.marinara", onSelect: (files) => void importFile(files) })}
+          >
             <Download size="0.75rem" />
             {t("chat.advancedMemory.import")}
           </button>

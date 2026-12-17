@@ -72,7 +72,7 @@ import {
   type ReactionSegmentTarget,
 } from "../../lib/reactions";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const EMPTY_CUSTOM_EMOJI_MAP = new Map<string, string>();
 const EMPTY_CUSTOM_STICKER_MAP = new Map<string, string>();
@@ -863,7 +863,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     (e: React.MouseEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest("button, a, textarea")) return;
-      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) return;
+      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) return;
       if (multiSelectMode) {
         onToggleSelect?.({
           messageId: message.id,
@@ -873,7 +873,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         });
         return;
       }
-      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      if (!matchesMediaQuery(COARSE_POINTER_QUERY)) return;
       setShowActions((v) => !v);
     },
     [isSelected, message.id, messageOrderIndex, multiSelectMode, onToggleSelect],

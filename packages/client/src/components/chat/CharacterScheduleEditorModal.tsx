@@ -48,6 +48,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Select } from "../ui/Select";
 import { Slider } from "../ui/Slider";
 import { Spinner } from "../ui/Spinner";
+import { pickFiles } from "../../lib/pick-files";
 
 type CharacterScheduleEditorModalProps = {
   open: boolean;
@@ -401,7 +402,6 @@ export function CharacterScheduleEditorModal({
   const [weekGuideOpen, setWeekGuideOpen] = useState(false);
   const [weekDraftMode, setWeekDraftMode] = useState<WeekDraftMode>(() => (schedule ? "adjust" : "rewrite"));
   const draftRef = useRef(draft);
-  const scheduleFileInputRef = useRef<HTMLInputElement | null>(null);
   const generationAbortRef = useRef<AbortController | null>(null);
   const generationErrorRef = useRef<HTMLDivElement | null>(null);
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
@@ -1013,8 +1013,6 @@ export function CharacterScheduleEditorModal({
       toast.success(localizeUi("ui.chat.characterscheduleeditormodal.scheduleImportedAsDraft"));
     } catch {
       toast.error(localizeUi("ui.chat.characterscheduleeditormodal.invalidScheduleFile"));
-    } finally {
-      if (scheduleFileInputRef.current) scheduleFileInputRef.current.value = "";
     }
   };
 
@@ -1745,16 +1743,11 @@ export function CharacterScheduleEditorModal({
           <span className="mr-1 text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.characterscheduleeditormodal.unsavedDraft")}
           </span>
-          <input
-            ref={scheduleFileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(event) => void importSchedule(event.target.files?.[0])}
-          />
           <button
             type="button"
-            onClick={() => scheduleFileInputRef.current?.click()}
+            onClick={() =>
+              pickFiles({ accept: ".json,application/json", onSelect: (files) => void importSchedule(files[0]) })
+            }
             disabled={generationBusy}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:text-[13px] font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
           >

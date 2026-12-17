@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openLibraryImport } from "./library-toolbar.js";
+import { chooseFiles } from "./file-chooser.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -37,7 +38,7 @@ for (const selected of [null, "fixture-decision", undefined]) {
     const upload = async (agents: unknown[]) => {
       // Import / Export → Import opens the Agents import dialog once the policy is read (#10442).
       const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
-      await importDialog.locator('input[type="file"]').setInputFiles({
+      await chooseFiles(importDialog.getByRole("button", { name: /^Drop an agent package/u }), {
         name: "agents.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(agents)),
@@ -183,10 +184,11 @@ test("existing lorebook imports warn once for successfully imported decision con
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("import-lorebook");
   });
-  await page
-    .getByRole("dialog", { name: "Import lorebook", exact: true })
-    .locator('input[type="file"]')
-    .setInputFiles([
+  await chooseFiles(
+    page
+      .getByRole("dialog", { name: "Import lorebook", exact: true })
+      .getByRole("button", { name: /^Drop one or more lorebook files/u }),
+    [
       {
         name: "decision.json",
         mimeType: "application/json",
@@ -197,7 +199,8 @@ test("existing lorebook imports warn once for successfully imported decision con
         ),
       },
       { name: "plain.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ entries: {} })) },
-    ]);
+    ],
+  );
   await expect(page.getByRole("button", { name: "Open guide", exact: true })).toHaveCount(1);
   await expect(page.locator('[data-sonner-toast][data-type="warning"]')).toContainText(
     "you haven't picked a Decision model",

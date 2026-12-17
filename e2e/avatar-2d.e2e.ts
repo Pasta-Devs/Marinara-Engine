@@ -12,6 +12,7 @@ import { chooseOption } from "./select-field.js";
 import { serveWithServerCsp } from "./server-csp-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
+import { chooseFiles } from "./file-chooser.js";
 
 type Rgb = [number, number, number];
 const GRAY: Rgb = [128, 128, 128];
@@ -549,7 +550,7 @@ test("the PNGTuber setup saves the owner's sprites, a chosen face and an importe
     kinds: { pngtuber: { feelingMap: { embarrassment: { target: "happy", source: "user", confidence: 1 } } } },
   });
 
-  await panel.locator('[data-avatar-import="pngtuber"]').setInputFiles({
+  await chooseFiles(panel.getByRole("button", { name: "Import PNGTuber Plus save", exact: true }), {
     name: "avatar.save",
     mimeType: "application/octet-stream",
     buffer: Buffer.from('{"0":{}}'),
@@ -723,7 +724,7 @@ test("the VRM setup still reports a rejected import after the panel closes", asy
     null,
   );
   const panel = page.locator("[data-avatar-panel]");
-  await panel.locator('input[type="file"]').setInputFiles({
+  await chooseFiles(panel.getByRole("button", { name: "Import VRM", exact: true }), {
     name: "model.vrm",
     mimeType: "model/gltf-binary",
     buffer: Buffer.from("glTF"),

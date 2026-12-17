@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { readStoredText, writeStoredText, removeStoredValue } from "../lib/stored-settings";
 
 /** A resizable dialog's size (Modal `resizeKey`, #10903), in CSS px; only the sides it was resized on. */
 export interface ModalSize {
@@ -36,29 +37,7 @@ interface ModalSizesState {
 const MODAL_SIZES_KEY = "marinara-engine-modal-sizes";
 
 /** A size is a nicety: a full or blocked storage leaves it in memory and never stops the caller (a reset, a drag). */
-const sizesStorage = {
-  getItem: (name: string) => {
-    try {
-      return localStorage.getItem(name);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (name: string, value: string) => {
-    try {
-      localStorage.setItem(name, value);
-    } catch {
-      // Kept in memory for this tab.
-    }
-  },
-  removeItem: (name: string) => {
-    try {
-      localStorage.removeItem(name);
-    } catch {
-      // Nothing saved to remove.
-    }
-  },
-};
+const sizesStorage = { getItem: readStoredText, setItem: writeStoredText, removeItem: removeStoredValue };
 
 /**
  * Kept apart from the UI store's snapshot (#10904): a resize then writes only the sizes, so a tab that is out of date

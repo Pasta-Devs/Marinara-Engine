@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { chooseFiles } from "./file-chooser.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -470,20 +471,17 @@ test("persona avatar removal progress belongs to the active editor session", asy
       if (route.request().method() === "POST") await pendingUpload;
       await route.continue();
     });
-    await nextEditor
-      .locator('input[type="file"][accept="image/*"]')
-      .first()
-      .setInputFiles({
-        name: "replacement.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
-          "base64",
-        ),
-      });
     const nextReplace = nextEditor
       .locator('[data-editor-section="metadata"] fieldset')
       .getByRole("button", { name: /^Upload(ing)? avatar/u });
+    await chooseFiles(nextReplace, {
+      name: "replacement.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
     await expect(nextReplace).toHaveText("Uploading avatar…");
     await expect(nextReplace).toBeDisabled();
     await expect(nextReplace).toHaveAttribute("aria-busy", "true");
@@ -519,17 +517,14 @@ test("character picture band is locked while its avatar uploads, as for personas
     // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
     const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
     expect(await bandDisabled()).toBe(false);
-    await editor
-      .locator('input[type="file"][accept="image/*"]')
-      .first()
-      .setInputFiles({
-        name: "avatar.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
-          "base64",
-        ),
-      });
+    await chooseFiles(band.getByRole("button", { name: "Upload avatar", exact: true }), {
+      name: "avatar.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
     await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Uploading avatar…");
     await expect.poll(bandDisabled).toBe(true);
     releaseUpload();

@@ -90,7 +90,7 @@ import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../../stores/fl
 import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
-import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
 const CardEditorScreen = preloadedLazy(() =>
@@ -435,12 +435,12 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
-    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || window.matchMedia("(any-pointer: coarse)").matches;
+    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
     const isIosHomeScreenApp =
       isIosWebKit &&
-      (window.matchMedia("(display-mode: standalone)").matches ||
+      (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     const updateVisualViewportGeometry = () => {
@@ -806,7 +806,7 @@ export function AppShell({
       root.style.setProperty("--mari-chat-ui-inset-right", `${chatUiInsetRight}px`);
     };
     // Matches the globals.css rule that turns the slide off (reduced motion): nothing to wait for.
-    const noSlide = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+    const noSlide = matchesMediaQuery(REDUCED_MOTION_QUERY);
     if (!chatUiInsetPublishedRef.current || noSlide) return publish();
     // A root style write restyles the whole app. Publish once a sidebar has slid or a resize drag has
     // paused, not in the frame that starts the slide or on every drag move. Only floating chat UI reads it.

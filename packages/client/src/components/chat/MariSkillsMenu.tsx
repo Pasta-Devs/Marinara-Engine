@@ -1,4 +1,4 @@
-import { Fragment, type ChangeEvent, type RefObject, useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { ChevronRight, FileUp, Plus, Save, Trash2 } from "lucide-react";
 import type { MariWorkspaceSkillDetail } from "@marinara-engine/shared";
@@ -23,11 +23,9 @@ export function ProfessorMariSkillsMenu({
   loading,
   saving,
   diagnostics,
-  fileInputRef,
   onClose,
   onNew,
   onUploadClick,
-  onFileChange,
   onSelect,
   onDraftChange,
   onSave,
@@ -43,11 +41,9 @@ export function ProfessorMariSkillsMenu({
   loading: boolean;
   saving: boolean;
   diagnostics: string[];
-  fileInputRef: RefObject<HTMLInputElement | null>;
   onClose: () => void;
   onNew: () => void;
   onUploadClick: () => void;
-  onFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onSelect: (id: string | null) => void;
   onDraftChange: (draft: SkillDraftState) => void;
   onSave: () => void;
@@ -124,13 +120,6 @@ export function ProfessorMariSkillsMenu({
           <FileUp size="0.78rem" />
           {localizeUi("ui.characters.characterclipcard.upload")}
         </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".md,.txt,text/markdown,text/plain"
-          className="hidden"
-          onChange={onFileChange}
-        />
       </div>
 
       {hasSkills && !selectedSkill && (

@@ -247,7 +247,7 @@ import {
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { Input } from "../ui/Input";
 
 type CustomFontFace = {
@@ -1559,7 +1559,7 @@ export function SettingsPanel() {
             .querySelectorAll("[data-settings-search-target]")
             .forEach((previous) => previous.removeAttribute("data-settings-search-target"));
           if (control) control.setAttribute("data-settings-search-target", "true");
-          const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+          const reducedMotion = matchesMediaQuery(REDUCED_MOTION_QUERY);
           const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
           panel.scrollTo({ top: Math.max(0, top - 12), behavior: reducedMotion ? "instant" : "smooth" });
           const fieldSelector =
@@ -3091,7 +3091,6 @@ function GameAssetsSettings() {
   const openGameAssetsFolder = useOpenGameAssetsFolder();
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
-  const assetFileRef = useRef<HTMLInputElement>(null);
   const folderId = React.useId();
   const formatsId = React.useId();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
@@ -3106,7 +3105,6 @@ function GameAssetsSettings() {
     setAssetCategory(nextCategory);
     setAssetSubcategory(GAME_ASSET_CATEGORY_BY_ID.get(nextCategory)?.defaultFolder ?? "custom");
     setAssetFiles([]);
-    if (assetFileRef.current) assetFileRef.current.value = "";
   };
 
   const handleOpenGameAssetFolder = (subfolder: string) => {
@@ -3176,7 +3174,6 @@ function GameAssetsSettings() {
         );
       }
       setAssetFiles([]);
-      if (assetFileRef.current) assetFileRef.current.value = "";
     } finally {
       setAssetUploading(false);
     }
@@ -3283,15 +3280,17 @@ function GameAssetsSettings() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input
-            ref={assetFileRef}
-            type="file"
-            multiple
-            accept={assetCategoryMeta.accept}
-            className="hidden"
-            onChange={(e) => setAssetFiles(Array.from(e.target.files ?? []))}
-          />
-          <button type="button" onClick={() => assetFileRef.current?.click()} className={SETTINGS_BUTTON_CLASS}>
+          <button
+            type="button"
+            onClick={() =>
+              pickFiles({
+                accept: assetCategoryMeta.accept,
+                multiple: true,
+                onSelect: (files) => setAssetFiles(Array.from(files)),
+              })
+            }
+            className={SETTINGS_BUTTON_CLASS}
+          >
             <Upload size="0.75rem" />
             {localizeUi("ui.panels.gameassetssettings.chooseFiles")}
           </button>
@@ -6254,9 +6253,8 @@ function ProfileImportSettings() {
     return () => window.clearInterval(timer);
   }, [profileImportBusy]);
 
-  const profileImportInputRef = useRef<HTMLInputElement>(null);
-  const handleProfileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleProfileImport = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     // Read once, so the preview and the import use the same mode.
     const keepQuery = profileKeepExisting ? "keepExisting=true" : "";
@@ -6305,7 +6303,6 @@ function ProfileImportSettings() {
             error: "Not a valid profile export file.",
           });
           toast.error(localizeUi("ui.panels.importsettings.notAValidProfileExportFile"));
-          e.target.value = "";
           return;
         }
       }
@@ -6357,7 +6354,6 @@ function ProfileImportSettings() {
       if (!confirmed) {
         await releaseProfilePreview();
         setProfileImportProgress(null);
-        e.target.value = "";
         return;
       }
 
@@ -6376,7 +6372,6 @@ function ProfileImportSettings() {
             error: "Not a valid profile export file.",
           });
           toast.error(localizeUi("ui.panels.importsettings.notAValidProfileExportFile"));
-          e.target.value = "";
           return;
         }
       }
@@ -6427,7 +6422,6 @@ function ProfileImportSettings() {
       // A failed import can still have replaced or cleared the safety copy.
       void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
     }
-    e.target.value = "";
   };
 
   /** Follows an import's progress stream until it finishes; throws when the server reports an error. */
@@ -6608,7 +6602,12 @@ function ProfileImportSettings() {
       />
       <button
         type="button"
-        onClick={() => profileImportInputRef.current?.click()}
+        onClick={() =>
+          pickFiles({
+            accept: ".json,.zip,application/json,application/zip",
+            onSelect: (files) => void handleProfileImport(files),
+          })
+        }
         disabled={profileImportBusy}
         className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
       >
@@ -6619,16 +6618,6 @@ function ProfileImportSettings() {
             : localizeUi("ui.panels.importsettings.importingProfile")
           : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
       </button>
-      <input
-        ref={profileImportInputRef}
-        type="file"
-        accept=".json,.zip,application/json,application/zip"
-        onChange={handleProfileImport}
-        disabled={profileImportBusy}
-        className="hidden"
-        tabIndex={-1}
-        aria-hidden="true"
-      />
       {safetyCopySavedAt && (
         <div className="flex flex-col gap-1">
           {undoSavedAt && (

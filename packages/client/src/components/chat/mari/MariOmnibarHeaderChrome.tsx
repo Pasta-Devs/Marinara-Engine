@@ -14,7 +14,7 @@ import { ProfessorMariWorkspaceDestination } from "../../../lib/professor-mari-w
 import { revealWaitingField } from "../../layout/omnibar/use-mari-companion";
 import { useUIStore } from "../../../stores/ui.store";
 import { MariTurnReviewEntry } from "./MariTranscript";
-import { REDUCED_MOTION_QUERY } from "../../../hooks/use-match-media";
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 /** The omnibar header's Mari parts, portaled into its slots: destinations, her status line, and the phone menu. */
 type MariOmnibarHeaderChromeProps = {
@@ -284,7 +284,7 @@ export function MariOmnibarHeaderChrome({
     if (revealWaitingField()) return;
     document.querySelector<HTMLElement>('[data-needs-you="true"]')?.scrollIntoView({
       block: "center",
-      behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches ? "auto" : "smooth",
+      behavior: matchesMediaQuery(REDUCED_MOTION_QUERY) ? "auto" : "smooth",
     });
   };
   const omnibarStatusChrome =

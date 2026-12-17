@@ -19,17 +19,7 @@ import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
 // Full-Page Connection Editor
 // Click a connection → opens this editor (like presets/characters)
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type ChangeEvent,
-  type ReactNode,
-} from "react";
+import { useState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import {
   useConnection,
@@ -176,6 +166,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
+import { pickFiles } from "../../lib/pick-files";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -4573,7 +4564,6 @@ function ImageGenerationDefaultsPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const activeServiceRef = useRef(service);
-  const novelAiStylePlateInputRef = useRef<HTMLInputElement>(null);
   activeServiceRef.current = service;
   const updateSeed = (seed: number) => {
     onChange({ ...value, seed });
@@ -4624,18 +4614,15 @@ function ImageGenerationDefaultsPanel({
     });
   };
 
-  const handleNovelAiStylePlateUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+  const handleNovelAiStylePlateUpload = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.chooseAnImageFileForTheNovelaiStylePlate"));
-      input.value = "";
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateMustBe10MbOr"));
-      input.value = "";
       return;
     }
 
@@ -4653,8 +4640,6 @@ function ImageGenerationDefaultsPanel({
     } catch (error) {
       console.error("[ConnectionEditor] Failed to prepare NovelAI style plate", error);
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateCouldNotBeRead"));
-    } finally {
-      input.value = "";
     }
   };
 
@@ -5028,7 +5013,12 @@ function ImageGenerationDefaultsPanel({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => novelAiStylePlateInputRef.current?.click()}
+                        onClick={() =>
+                          pickFiles({
+                            accept: "image/png,image/jpeg,image/webp",
+                            onSelect: (files) => void handleNovelAiStylePlateUpload(files),
+                          })
+                        }
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[0.625rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
                       >
                         <Upload size="0.6875rem" />
@@ -5036,14 +5026,6 @@ function ImageGenerationDefaultsPanel({
                           ? localizeUi("settings.notifications.customSound.actions.replace")
                           : localizeUi("ui.connections.imagegenerationdefaultspanel.chooseImage")}
                       </button>
-                      <input
-                        ref={novelAiStylePlateInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        tabIndex={-1}
-                        onChange={handleNovelAiStylePlateUpload}
-                      />
                       {novelai.styleReferenceImage && (
                         <button
                           type="button"

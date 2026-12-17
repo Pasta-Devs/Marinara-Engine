@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -32,6 +32,7 @@ import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
+import { pickFiles } from "../../lib/pick-files";
 
 interface Props {
   open: boolean;
@@ -136,7 +137,6 @@ const REGEX_SCOPE_OPTIONS: Array<{ value: RegexScriptScope; label: string; descr
 export function ImportCharacterModal({ open, onClose, library = "character" }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const isPersona = library === "persona";
-  const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -846,7 +846,13 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             setDragOver(true);
           }}
           onDragLeave={() => setDragOver(false)}
-          onClick={() => fileRef.current?.click()}
+          onClick={() =>
+            pickFiles({
+              accept: ".json,.png,.marinara,.charx,.zip",
+              multiple: true,
+              onSelect: (files) => handleFiles(Array.from(files)),
+            })
+          }
           className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"
@@ -883,18 +889,6 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             </span>
           </div>
         </div>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,.png,.marinara,.charx,.zip"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
 
         {/* Status */}
         {status === "loading" && (
