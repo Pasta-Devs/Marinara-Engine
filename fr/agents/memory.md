@@ -181,6 +181,19 @@ Pour comparer les résumés à la conversation, Marinara transforme chacun en ve
 - **Vectorize N missing** crée maintenant les vecteurs manquants. Utilise-le après avoir activé Semantic retrieval dans un chat qui a déjà des résumés.
 - **Re-vectorize all** (tout revectoriser) recrée tous les vecteurs. Utilise-le après un changement du modèle d'embeddings.
 
+<a id="when-messages-change"></a>
+
+### Quand des messages changent
+
+Chaque entrée mémorise le texte des messages qu'elle couvre. Quand tu modifies l'un de ces messages, que tu passes à une autre version par swipe ou que tu le supprimes, l'entrée affiche **Messages changed** (messages modifiés). Masquer ou afficher un message ne compte pas. Les entrées écrites avant l'ajout de cette fonction commencent à être suivies la première fois que Chat Summary les vérifie ; les modifications faites avant ne s'affichent donc pas.
+
+Une entrée marquée propose deux boutons, et rien ne change tant que tu n'en choisis pas un :
+
+- **Re-summarize** (résumer à nouveau) réécrit l'entrée à partir de ses messages, y compris ceux qu'elle avait masqués, avec le **Summary Prompt** actuel et les sources de contexte actuelles. Un message que tu as toi-même masqué à l'IA reste exclu, et l'entrée cesse de le couvrir. L'entrée garde sa place dans la liste, reste activée ou désactivée et garde les messages qu'elle avait masqués. Si tu as modifié l'entrée à la main, Chat Summary demande d'abord confirmation, car tes modifications sont remplacées. Il demande aussi confirmation pour les entrées écrites avant le début du suivi, car il ne peut pas savoir si elles ont été modifiées. Avec **Private notes** activé, les nouvelles notes remplacent les anciennes ; s'il est désactivé, l'entrée garde ses notes. Une entrée qui couvre plus de 500 messages ne peut pas être résumée à nouveau.
+- **Keep as is** (garder tel quel) laisse le texte tel quel et efface la marque jusqu'à ce que les messages changent de nouveau.
+
+Combiner une entrée marquée donne une entrée combinée elle aussi marquée. Avec Advanced Memory activé, les entrées ne sont jamais marquées : Advanced Memory tient ses propres résumés à jour.
+
 <a id="deleting-messages"></a>
 
 ### Supprimer des messages
@@ -189,7 +202,7 @@ La suppression de messages met aussi à jour les entrées de résumé, que les m
 
 - Une entrée dont tous les messages sont supprimés est supprimée avec eux.
 - Supprimer les derniers messages du chat supprime aussi chaque entrée qui couvre l'un d'eux, de la même façon que **Branch from here** (créer une branche ici) laisse ces entrées de côté. Une entrée que tu as saisie avec **Write** sous **Last** ne couvre aucun message : elle reste donc en place.
-- Une entrée qui perd certains de ses messages alors que d'autres restent ne change pas.
+- Une entrée qui perd certains de ses messages alors que d'autres restent ne change pas et affiche **Messages changed**. Voir [Quand des messages changent](#when-messages-change).
 
 Les messages restants qu'une entrée supprimée masquait s'affichent de nouveau, comme quand tu supprimes l'entrée toi-même. Restaurer des messages depuis l'onglet **Trash** ne ramène pas leurs entrées.
 

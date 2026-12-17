@@ -183,6 +183,19 @@ Para comparar os resumos com a conversa, Marinara transforma cada um em um vetor
 - **Vectorize N missing** cria agora os vetores que faltam. Use depois de ativar o Semantic retrieval em um chat que já tem resumos.
 - **Re-vectorize all** refaz todos os vetores. Use depois que o modelo de embeddings mudar.
 
+<a id="when-messages-change"></a>
+
+### Quando as mensagens mudam
+
+Cada entrada lembra o texto das mensagens que cobre. Quando você edita uma dessas mensagens, passa para outra versão dela com swipe ou a exclui, a entrada mostra **Messages changed** (mensagens alteradas). Ocultar ou mostrar uma mensagem não conta. As entradas escritas antes de esse recurso existir passam a ser acompanhadas na primeira vez que o Chat Summary as verifica, então as edições feitas antes disso não aparecem.
+
+Uma entrada marcada oferece dois botões, e nada muda até você escolher um:
+
+- **Re-summarize** (resumir de novo) escreve a entrada de novo a partir das mensagens dela, inclusive as que ela escondeu, com o **Summary Prompt** atual e as fontes de contexto atuais. Uma mensagem que você mesmo escondeu da IA fica de fora, e a entrada deixa de cobri-la. A entrada mantém o lugar dela na lista, continua ativada ou desativada e mantém as mensagens que escondeu. Se você editou a entrada à mão, o Chat Summary pergunta antes, porque as suas edições são substituídas. Ele também pergunta nas entradas escritas antes de o acompanhamento começar, já que não consegue saber se foram editadas. Com **Private notes** ativado, as notas novas substituem as antigas; com ele desativado, a entrada mantém as notas dela. Uma entrada que cobre mais de 500 mensagens não pode ser resumida de novo.
+- **Keep as is** (manter como está) deixa o texto como está e limpa a marca até as mensagens mudarem de novo.
+
+Combinar uma entrada marcada gera uma entrada combinada que também fica marcada. Com o Advanced Memory ativado, as entradas nunca são marcadas: o Advanced Memory mantém os próprios resumos atualizados.
+
 <a id="deleting-messages"></a>
 
 ### Excluir mensagens
@@ -191,7 +204,7 @@ Excluir mensagens também atualiza as entradas de resumo, quer as mensagens vão
 
 - Uma entrada cujas mensagens são todas excluídas é excluída junto com elas.
 - Excluir as últimas mensagens do chat também exclui cada entrada que cobre uma delas, da mesma forma que **Branch from here** (ramificar a partir daqui) deixa essas entradas de fora. Uma entrada que você digitou com **Write** em **Last** não cobre nenhuma mensagem, então ela fica.
-- Uma entrada que perde parte das suas mensagens enquanto outras permanecem continua como está.
+- Uma entrada que perde parte das suas mensagens enquanto outras permanecem continua como está e mostra **Messages changed**. Veja [Quando as mensagens mudam](#when-messages-change).
 
 As mensagens restantes que uma entrada excluída ocultava voltam a aparecer, como quando você exclui a entrada manualmente. Restaurar mensagens da aba **Trash** não traz as entradas de volta.
 

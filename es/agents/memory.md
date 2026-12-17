@@ -181,6 +181,19 @@ Para comparar los resúmenes con la conversación, Marinara convierte cada uno e
 - **Vectorize N missing** crea ahora los vectores que faltan. Úsalo después de activar Semantic retrieval en un chat que ya tiene resúmenes.
 - **Re-vectorize all** (Revectorizar todo) vuelve a crear todos los vectores. Úsalo después de que cambie el modelo de embeddings.
 
+<a id="when-messages-change"></a>
+
+### Cuando cambian los mensajes
+
+Cada entrada recuerda el texto de los mensajes que cubre. Cuando editas uno de esos mensajes, cambias a otra versión suya con swipe o lo eliminas, la entrada muestra **Messages changed** (Mensajes modificados). Ocultar o mostrar un mensaje no cuenta. Las entradas escritas antes de que existiera esto empiezan a rastrearse la primera vez que Chat Summary las comprueba, así que las ediciones anteriores no se muestran.
+
+Una entrada marcada ofrece dos botones, y no cambia nada hasta que eliges uno:
+
+- **Re-summarize** (Volver a resumir) vuelve a escribir la entrada a partir de sus mensajes, incluidos los que ocultó, con el **Summary Prompt** actual y las fuentes de contexto actuales. Un mensaje que ocultaste tú mismo a la IA se queda fuera, y la entrada deja de cubrirlo. La entrada conserva su lugar en la lista, sigue activada o desactivada y conserva los mensajes que ocultó. Si editaste la entrada a mano, Chat Summary pregunta antes, porque tus ediciones se reemplazan. También pregunta en el caso de las entradas escritas antes de que empezara el rastreo, ya que no puede saber si se editaron. Con **Private notes** activado, las notas nuevas reemplazan a las anteriores; con él desactivado, la entrada conserva sus notas. Una entrada que cubre más de 500 mensajes no se puede resumir de nuevo.
+- **Keep as is** (Dejar tal cual) deja el texto como está y quita la marca hasta que los mensajes vuelvan a cambiar.
+
+Al combinar una entrada marcada, la entrada combinada también queda marcada. Con Advanced Memory activado, las entradas nunca se marcan: Advanced Memory mantiene al día sus propios resúmenes.
+
 <a id="deleting-messages"></a>
 
 ### Eliminar mensajes
@@ -189,7 +202,7 @@ Al eliminar mensajes también se actualizan las entradas de resumen, vayan o no 
 
 - Una entrada cuyos mensajes se eliminan todos se elimina junto con ellos.
 - Eliminar los últimos mensajes del chat también elimina cada entrada que cubre alguno de ellos, igual que **Branch from here** (Ramificar desde aquí) deja fuera esas entradas. Una entrada que escribiste con **Write** en **Last** no cubre ningún mensaje, así que permanece.
-- Una entrada que pierde algunos de sus mensajes mientras otros permanecen se queda tal como está.
+- Una entrada que pierde algunos de sus mensajes mientras otros permanecen se queda tal como está y muestra **Messages changed**. Consulta [Cuando cambian los mensajes](#when-messages-change).
 
 Los mensajes restantes que ocultaba una entrada eliminada vuelven a mostrarse, igual que cuando eliminas la entrada tú mismo. Restaurar mensajes desde la pestaña **Trash** no devuelve sus entradas.
 

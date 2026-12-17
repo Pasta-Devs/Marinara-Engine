@@ -183,6 +183,19 @@ Um Zusammenfassungen mit dem Gespräch zu vergleichen, wandelt Marinara jede in 
 - **Vectorize N missing** erzeugt die fehlenden Vektoren jetzt. Nutze es, nachdem du Semantic retrieval in einem Chat eingeschaltet hast, der schon Zusammenfassungen hat.
 - **Re-vectorize all** (alle neu vektorisieren) erzeugt jeden Vektor neu. Nutze es, nachdem sich das Embedding-Modell geändert hat.
 
+<a id="when-messages-change"></a>
+
+### Wenn sich Nachrichten ändern
+
+Jeder Eintrag merkt sich den Text der Nachrichten, die er abdeckt. Bearbeitest du eine dieser Nachrichten, wechselst per Swipe zu einer anderen Version davon oder löschst sie, zeigt der Eintrag **Messages changed** (Nachrichten geändert). Das Ausblenden oder Einblenden einer Nachricht zählt nicht. Einträge, die vor dieser Funktion geschrieben wurden, werden erst erfasst, wenn Chat Summary sie zum ersten Mal prüft; frühere Änderungen werden deshalb nicht angezeigt.
+
+Ein markierter Eintrag bietet zwei Schaltflächen, und nichts ändert sich, bis du eine wählst:
+
+- **Re-summarize** (neu zusammenfassen) schreibt den Eintrag aus seinen Nachrichten neu, auch aus denen, die er ausgeblendet hat, mit dem aktuellen **Summary Prompt** und den aktuellen Kontextquellen. Eine Nachricht, die du selbst vor der KI verborgen hast, bleibt außen vor, und der Eintrag deckt sie nicht mehr ab. Der Eintrag behält seinen Platz in der Liste, bleibt an oder aus und behält die Nachrichten, die er ausgeblendet hat. Hast du den Eintrag von Hand bearbeitet, fragt Chat Summary vorher nach, weil deine Änderungen ersetzt werden. Auch bei Einträgen, die vor Beginn der Erfassung geschrieben wurden, fragt es nach, weil es nicht erkennen kann, ob sie bearbeitet wurden. Ist **Private notes** an, ersetzen die neuen Notizen die alten; ist es aus, behält der Eintrag seine Notizen. Ein Eintrag, der mehr als 500 Nachrichten abdeckt, lässt sich nicht neu zusammenfassen.
+- **Keep as is** (unverändert lassen) lässt den Text unverändert und entfernt die Markierung, bis sich die Nachrichten erneut ändern.
+
+Wird ein markierter Eintrag zusammengeführt, ist der zusammengeführte Eintrag ebenfalls markiert. Ist Advanced Memory an, werden Einträge nie markiert: Advanced Memory hält seine eigenen Zusammenfassungen aktuell.
+
 <a id="deleting-messages"></a>
 
 ### Nachrichten löschen
@@ -191,7 +204,7 @@ Das Löschen von Nachrichten aktualisiert auch die Zusammenfassungseinträge, un
 
 - Ein Eintrag, dessen Nachrichten alle gelöscht werden, wird mit ihnen zusammen gelöscht.
 - Werden die letzten Nachrichten des Chats gelöscht, verschwindet auch jeder Eintrag, der eine davon abdeckt – genau wie **Branch from here** (ab hier verzweigen) solche Einträge weglässt. Ein Eintrag, den du mit **Write** unter **Last** selbst geschrieben hast, deckt keine Nachrichten ab und bleibt daher erhalten.
-- Ein Eintrag, der einen Teil seiner Nachrichten verliert, während andere bleiben, bleibt unverändert.
+- Ein Eintrag, der einen Teil seiner Nachrichten verliert, während andere bleiben, bleibt unverändert und zeigt **Messages changed**. Siehe [Wenn sich Nachrichten ändern](#when-messages-change).
 
 Verbleibende Nachrichten, die ein gelöschter Eintrag ausgeblendet hatte, werden wieder sichtbar – genau wie wenn du den Eintrag selbst löschst. Nachrichten aus dem Tab **Trash** wiederherzustellen bringt ihre Einträge nicht zurück.
 
