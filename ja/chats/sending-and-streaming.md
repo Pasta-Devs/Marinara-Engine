@@ -76,7 +76,7 @@ Conversationでは自撮りと同じくチャットの画像接続を使いま�
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
 | **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** | **Link with @** | なし |
-| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**、**Random event**、**Peek prompt**、**Help**は、それぞれ`/games`、`/random`、`/prompt`、`/help`を入力したときと同じようにすぐに実行されます。入力していた文章はそのまま残ります。**Peek prompt**では[プロンプトのプレビュー](peek-prompt.md)が開きます。
 - ほかのコマンドの行を選ぶとフォームが開きます。コンピューターではウィンドウ、スマートフォンでは画面下から出るシートです。フォームに詳細を入力すると、**Same as typing**に実行するコマンドが表示されます。メインボタンを押すと、コマンドを入力したときと同じように実行されます。入力していた文章はそのまま残ります。
@@ -87,6 +87,7 @@ Conversationでは自撮りと同じくチャットの画像接続を使いま�
   - **Remind me**では待ち時間を時間と分、または**15 min**などのボタンで選び、リマインダーの内容を入力します。
   - **Impersonate**(Roleplay)には[サブメニュー](#submenus-and-more)があります。**Write it as a draft**は、送る前に編集できるよう返信を入力欄に置きます。**Post it**では、返信を書いてすぐに送信します。どちらも、必要なら返信の方向性を指定できます。**Impersonate prompt**には、このチャットで代筆に使う指示が表示されます。内容を書き換えたり、**Reset to default**で元に戻したりできます。[誘導生成とImpersonate](guided-and-impersonate.md)を参照してください。
   - **Speak as**(Roleplay)では、話す人物とメッセージを指定します。入力欄に添付したファイルは、`/as`と同じように、そのキャラクターのメッセージと一緒に送られます。メッセージを空にし、何も添付していないと、そのキャラクターが自分で返信を書きます。
+  - **Text a character**(Roleplay)では、誰にテキストメッセージを送るか、そのテキスト、そしてConversationをリンクしている場合は、リンク先のチャットに送るかプライベートチャットに送るかを指定します。[物語からキャラクターにテキストメッセージを送る](connected-chats.md#text-a-character-from-the-story)を参照してください。
   - **New scene**では、次に起こることを指定します。空のままなら、これまでの会話の続きを描きます。`/scene`と同じように、チャットからRoleplayのシーンを分岐させます。
   - **HTML panel**(Roleplay)では、パネルに表示する内容を指定します。出発点には**Map**、**Letter**、**Notice board**、**Character sheet**を選べます。パネルはスクリプトを使わずに描画するため、駒を動かせる盤面ではなく、静止した画像です。
   - **Messages**のサブメニューには、**Hide messages**、**Unhide messages**、**Go to message**があります。最初の2つでは、1件のメッセージ番号か、範囲の最初と最後の番号を指定します。チャットの最初のメッセージから数えます。Roleplayでは、**Hide messages**で1人のキャラクターに対してだけメッセージを隠せます。**Go to message**は、1つの番号を指定するとそこまでスクロールします。

@@ -7,7 +7,7 @@
 1. チャット下部のメッセージ入力欄にコマンドを入力します。
 2. **Send**(送信)をクリックします。そのチャットモードで**Send on Enter**(Enterで送信)がオンなら、<kbd>Enter</kbd>を押しても送信できます。[メッセージの送信とストリーミング](sending-and-streaming.md#send-on-enter)を参照してください。
 
-`/`を入力するとすぐに、一致するコマンドのメニューが入力欄の上に表示されます。各行には書式と短い説明があります。行をクリックするとコマンドが入力欄に入ります。必要な文字を足して送信します。コマンド名の後にスペースを入れても行が表示されるので、書式を確認できます。そのとき最初の<kbd>Enter</kbd>はメニューを閉じるだけです。入力欄のヒントにも案内があります。Roleplayでは**Write your response, / for commands**、Conversationでは「Message @Alice, / for commands」と表示されます。入力欄の横にあるプラスメニューにはよく使うコマンドが並び、ほとんどの行でコマンドを入力するフォームを開けます。[プラスメニュー](sending-and-streaming.md#the-plus-menu)を参照してください。 どちらのモードでも`/hide`、`/unhide`、`/goto`、`/scene`、`/prompt`を使えます。Roleplayでは`/as`、`/html`、`/impersonate`の各コマンドもあります。
+`/`を入力するとすぐに、一致するコマンドのメニューが入力欄の上に表示されます。各行には書式と短い説明があります。行をクリックするとコマンドが入力欄に入ります。必要な文字を足して送信します。コマンド名の後にスペースを入れても行が表示されるので、書式を確認できます。そのとき最初の<kbd>Enter</kbd>はメニューを閉じるだけです。入力欄のヒントにも案内があります。Roleplayでは**Write your response, / for commands**、Conversationでは「Message @Alice, / for commands」と表示されます。入力欄の横にあるプラスメニューにはよく使うコマンドが並び、ほとんどの行でコマンドを入力するフォームを開けます。[プラスメニュー](sending-and-streaming.md#the-plus-menu)を参照してください。 どちらのモードでも`/hide`、`/unhide`、`/goto`、`/scene`、`/prompt`を使えます。Roleplayでは`/as`、`/dm`、`/html`、`/impersonate`の各コマンドもあります。
 
 表では、各コマンドの書式をその行に記載しています。`[name]`や`[range]`など、角括弧で囲まれたラベルは実際の値に置き換えてください。角括弧自体は入力しません。`(optional)`と記された入力は省略できます。`|`は選択肢の区切りです。多くのコマンドには、`/continue`に対する`/cont`のような短い別名があります。アプリ内のすべてのコマンドを見るには、次のように入力します。
 
@@ -66,6 +66,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | --- | --- |
 | `/guided` | 次の返信を誘導します。別名は`/narrator`、`/narrate`、`/nar`です。書式は`/guided [direction]`です。 |
 | `/as` | キャラクターとしてメッセージを投稿するか、そのキャラクターに返信させます。入力欄に添付したファイルは、キャラクターのメッセージと一緒に投稿されます。別名は`/respond`です。書式は`/as [name] [message (optional)]`です。 |
+| `/dm` | Roleplay専用です。物語のキャラクターにテキストメッセージを送ります。送り先は、リンクしたConversation、または`private`を付けたときはそのキャラクターとのプライベートチャットです。`group`を付けると、キャラクターを選ばずにリンクしたConversationの全員に送られます。キャラクターはそこで返信し、Roleplayは返信しません。別名は`/text`です。[物語からキャラクターにテキストメッセージを送る](connected-chats.md#text-a-character-from-the-story)を参照してください。書式は`/dm [name] [message]`、`/dm private [name] [message]`、`/dm group [message]`(名前なし)です。 |
 | `/emote` | スプライトの表情を一覧表示するか、切り替えます。別名は`/emotion`、`/sprite`です。書式は`/emote [expression]`です。 |
 | `/roll` | ダイスを振って結果を投稿します。別名は`/r`、`/dice`です。書式は`/roll [dice (optional)]`です。 |
 | `/random` | 予想外の出来事を加えるよう、モデルに頼みます。別名は`/rand`、`/event`です。 |
