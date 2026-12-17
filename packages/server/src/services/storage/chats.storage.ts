@@ -3555,8 +3555,8 @@ export function createChatsStorage(db: DB) {
         )
           return null;
         const msgExtra = parseExtraRecord(msg.extra);
-        const partial =
-          typeof update === "function" ? update(msg.activeSwipeIndex === swipeIndex ? msgExtra : swipeExtra) : update;
+        // A function reads each row's own extra, so neither copy loses what only it holds.
+        const partial = typeof update === "function" ? update(swipeExtra) : update;
         if (!partial) return msg;
         await db
           .update(messageSwipes)
@@ -3564,10 +3564,12 @@ export function createChatsStorage(db: DB) {
           .where(and(eq(messageSwipes.messageId, id), eq(messageSwipes.id, targetSwipe.id)));
         noteLorebookScanSaved(msg.chatId, id, msg.role, msg.createdAt, partial.lorebookScan);
 
-        if (msg.activeSwipeIndex === swipeIndex) {
+        const messagePartial =
+          msg.activeSwipeIndex !== swipeIndex ? null : typeof update === "function" ? update(msgExtra) : partial;
+        if (messagePartial) {
           await db
             .update(messages)
-            .set({ extra: JSON.stringify({ ...msgExtra, ...partial }) })
+            .set({ extra: JSON.stringify({ ...msgExtra, ...messagePartial }) })
             .where(eq(messages.id, id));
         }
 

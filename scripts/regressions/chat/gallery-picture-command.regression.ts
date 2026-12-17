@@ -309,6 +309,15 @@ const cases: RegressionCase[] = [
       assert.deepEqual(both.message[0], selfie);
       assert.equal(both.message[1]?.characterGalleryImageId, beach.id);
       assert.deepEqual(both.swipe, both.message);
+
+      // Each copy keeps what only it holds: a selfie saved on the shown swipe alone stays there.
+      const swipeOnly = await aliceMessage();
+      await chats.appendSwipeAttachment(swipeOnly, 0, selfie);
+      assert.equal(await sendAs(swipeOnly, handle(beach)), true);
+      const kept = await attachments(swipeOnly);
+      assert.deepEqual(kept.swipe[0], selfie, "the swipe keeps its own selfie");
+      assert.equal(kept.swipe[1]?.characterGalleryImageId, beach.id);
+      assert.equal(kept.message[0]?.characterGalleryImageId, beach.id);
     },
   },
   {
