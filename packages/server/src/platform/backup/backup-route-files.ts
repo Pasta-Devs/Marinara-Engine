@@ -2,7 +2,7 @@
 // archives that downloads, exports and uploads pass through, the size limit on a profile JSON upload, and the avatar
 // files the legacy importer restores. routes/backup.routes.ts decides what to write and answers the requests.
 import { Transform } from "node:stream";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
 import { cp, mkdir, writeFile, stat, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -123,10 +123,16 @@ export function listBackupFolders(): Array<{ name: string; createdAt: string }> 
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Deletes the backup folder `name` from the backups folder; false when there is none. The caller checks the name. */
+/**
+ * Deletes the backup folder `name` from the backups folder; false when there is none. The caller checks the name; a
+ * name that leads outside the backups folder, or to the folder itself, throws.
+ */
 export async function removeBackupFolder(name: string): Promise<boolean> {
-  const backupsRoot = getBackupsRoot();
-  const backupDir = join(backupsRoot, name);
+  // The caller's name check already rules out a way out of the folder; this is the same rule in the shape scanners
+  // can follow.
+  const backupsRoot = resolve(getBackupsRoot());
+  const backupDir = resolve(backupsRoot, name);
+  if (!backupDir.startsWith(`${backupsRoot}${sep}`)) throw new Error("Invalid backup name");
 
   if (!existsSync(backupDir)) return false;
 
