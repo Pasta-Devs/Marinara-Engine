@@ -232,8 +232,8 @@ same keys for a d20 system:
   budget you declare is the main one, and is what a standard action spends. `movement` is an
   optional value reference: how far one turn may walk, in your own distance unit. It is read by a
   fight on a board (see Positions).
-  `movementCosts` (Capability API 1.864) makes walking cost a budget, see
-  [Walking that costs an action](#walking-that-costs-an-action).
+  `movementCosts` (Capability API 1.864) makes walking cost a budget, see **Walking that costs an
+  action** under [Positions](#positions-a-fight-on-a-board).
 - `attacks`: optional. Sheet lists whose rows are weapons. `name` is the text column the row is
   named by, `damage.dice` the dice column, and each of `toHit.ability`, `toHit.proficiency`,
   `toHit.bonus`, `damage.ability`, `damage.bonus` and `damage.type` names a column of the same list.
@@ -1556,14 +1556,13 @@ path, target and aim is sent by the server.
 **Movement.** A turn's allowance is `economy.movement` for a party member, or the creature's own
 `speed`, divided by `perCell` and rounded DOWN, and never less than one cell while it can move at
 all. It refills at the start of its holder's own turn and may be spent before, between and after
-actions: walk, strike, walk again. A cell costs one to step onto, or more for rough ground. Eight
-directions, all at the same cost, because that is how the tabletop grids this is for are played. A
-friend may be walked past and nobody may be stopped on; an opponent is a wall; nothing solid may be
-entered and no corner may be cut between two solid cells.
+actions: walk, strike, walk again. Under `economy.movementCosts` a turn starts with none, and
+walking is bought instead (see **Walking that costs an action** below). A cell costs one to step
+onto, or more for rough ground. Eight directions, all at the same cost, because that is how the
+tabletop grids this is for are played. A friend may be walked past and nobody may be stopped on; an
+opponent is a wall; nothing solid may be entered and no corner may be cut between two solid cells.
 
-#### Walking that costs an action
-
-Capability API 1.864. Left alone, every turn starts with its whole walk and `dash` adds another. A system where moving spends one of the turn's actions writes `movementCosts` in `combat.economy`:
+**Walking that costs an action** (Capability API 1.864). Left alone, every turn starts with its whole walk and `dash` adds another. A system where moving spends one of the turn's actions writes `movementCosts` in `combat.economy`:
 
 ```json
 "economy": {
