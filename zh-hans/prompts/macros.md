@@ -158,9 +158,9 @@ Conversation 模式会自动往提示词里插入好几个内容块。这些宏�
 
 `{{outlet::name}}` 插入的是世界书条目的内容，条件是这些条目的 **Position**(位置) 设为 **Outlet**，并且 **Outlet name**(Outlet 名称) 与 `name` 完全一致。Outlet 名称区分大小写，比如 `{{outlet::character_rules}}` 匹配不到名为 `Character_Rules` 的 Outlet。
 
-Outlet 条目照常走世界书的激活逻辑。关键词、Constant 模式、概率、筛选、时机、条目数量上限和 Token 预算共同决定一个条目在这次生成里是否激活。Outlet 名称相同的激活条目按各自的 **Order**(排序) 依次拼接，中间用换行分隔。它们只在宏所在的位置插入，不会再额外插到世界书的常规位置。
+Outlet 条目照常走世界书的激活逻辑。关键词、Constant 模式、概率、筛选、时机、条目数量上限和 Token 预算共同决定一个条目在这次生成里是否激活。Outlet 名称相同的激活条目按各自的 **Order**(排序) 依次拼接，中间用换行分隔。它们只在宏所在的位置插入，不会再额外插到世界书的常规位置。Conversation 聊天是例外：提示词从未用到的 Outlet 会并入世界书区块，而不是被丢弃。
 
-Outlet 宏可以用在 Conversation、Roleplay 或 Game Mode 的提示词小节里。就算宏出现在预设的世界书标记之前也照样有效；如果只用 Outlet 条目，预设里甚至不需要世界书标记。未知的或者没激活的 Outlet 展开为空。Outlet 条目内部不能再展开另一个 Outlet 宏，所以 Outlet 不会递归嵌套。
+Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation 聊天的提示词里（预设的 **Conversation Mode**(对话模式) 提示词，或该聊天自己修改的提示词）。Game 聊天不会填充它们。就算宏出现在预设的世界书标记之前也照样有效；如果只用 Outlet 条目，预设里甚至不需要世界书标记。未知的或者没激活的 Outlet 展开为空。Outlet 条目内部不能再展开另一个 Outlet 宏，所以 Outlet 不会递归嵌套。
 
 ## 世界书大小宏
 
