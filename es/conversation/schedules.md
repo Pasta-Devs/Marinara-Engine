@@ -162,11 +162,23 @@ Cada día, de lunes a domingo, tiene su propia fila. Un día vacío muestra **No
 
 Usa el icono de la papelera para quitar un bloque. Para rehacer un solo día, escribe una indicación en **Guide Monday** (o el día que quieras) y haz clic en **Regenerate Monday**.
 
-Durante un bloque **Offline** el personaje nunca escribe primero. Durante un bloque **Busy** espera tres veces más de lo habitual.
+Durante un bloque **Offline** el personaje nunca escribe primero y deja tus mensajes sin responder. Durante un bloque **Busy** espera tres veces más de lo habitual.
 
 ### Mover un horario entre personajes
 
 Haz clic en **Export schedule** para descargar el borrador como un archivo JSON (bloques semanales, resumen, locuacidad, momentos de contacto y tiempos). En el editor de otro personaje, haz clic en **Import schedule** para cargarlo. Marinara revisa el archivo y mueve el horario a la semana actual. No se guarda nada hasta que hagas clic en **Save schedule**.
+
+## Obtener una respuesta cuando un personaje está desconectado
+
+Cuando un personaje está **Offline**, tu mensaje se queda sin respuesta. Una línea debajo dice quién está desconectado, qué está haciendo y cuándo su horario lo trae de vuelta, por ejemplo "Mira is offline · sleeping · back around 7:00 AM". Se queda hasta que llega una respuesta, también después de recargar el chat.
+
+Haz clic en **Get reply now** (Obtener respuesta ahora) para que el personaje responda de todos modos. Responde como si hubiera mirado su teléfono.
+
+Con los mensajes autónomos activados, la línea añade "they'll reply when they're back": el personaje responde entonces por su cuenta cuando su horario lo trae de vuelta. Con los mensajes autónomos desactivados, nadie responde hasta que haces clic en **Get reply now** o envías otro mensaje cuando ya están de vuelta.
+
+Cuando un personaje está **Busy** o **Away**, la misma línea dice que responderá cuando vuelva, y **Get reply now** termina la espera. Elegir a un personaje en el selector **Trigger Response** (Activar respuesta) funciona igual: responde de inmediato, incluso cuando está **Offline**.
+
+Un personaje que está dentro de una escena en curso no puede responder, ni siquiera con **Get reply now**.
 
 ## Definir un estado con /status
 
