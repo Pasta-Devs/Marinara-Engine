@@ -12,9 +12,7 @@
  *   - Item facts say all of it, and invented items may raise an ability, held to their rarity.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -42,18 +40,13 @@ import {
   type RulesetSheetBuild,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-requirements-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-requirements");
 
-const [
-  { getCapabilityPackageInstallIssue },
-  { renderGameRulesetSheetBlocks },
-  { rulesetCombatEventLine, rulesetCombatNames },
-] = await Promise.all([
-  import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
+const [{ renderGameRulesetSheetBlocks }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
   import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js"),
   import("../../../packages/client/src/lib/ruleset-combat-log.js"),
 ]);
@@ -605,5 +598,5 @@ try {
     "Ruleset requirements: import checks, the 1.54 gate, abilities from items, requirements and derived levels on checks and in fights, item facts and invented items passed.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

@@ -43,21 +43,24 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { logger } from "../lib/logger.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { DECISION_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { decisionProcessService, measuredDecisionSpeed } from "../services/sidecar/decision-process.service.js";
+import { decisionProcessService, measuredDecisionSpeed } from "../platform/local-models/decision-process.service.js";
 import { decisionSpeedEstimate } from "../services/decision/decision-media.js";
 import { DECISION_TIMEOUT_MS } from "@marinara-engine/shared";
 import { askNoulQuestions } from "../services/decision/system-one.client.js";
 import { whenDecisionServerFree } from "../services/decision/decision-server-queue.js";
 import { inspectDecisionRepo } from "../services/sidecar/decision-byo.js";
-import { decisionServerInstall, decisionServerRuntimeService } from "../services/sidecar/decision-server-runtimes.js";
-import { configuredCudaIndex, preflightDecisionModel } from "../services/sidecar/decision-preflight.js";
-import { awaitGpuProbe } from "../services/sidecar/sidecar-footprint.js";
+import {
+  decisionServerInstall,
+  decisionServerRuntimeService,
+} from "../platform/local-models/decision-server-runtimes.js";
+import { configuredCudaIndex, preflightDecisionModel } from "../platform/local-models/decision-preflight.js";
+import { awaitGpuProbe } from "../platform/local-models/sidecar-footprint.js";
 import {
   decisionRuntimeInstalled,
   decisionRuntimeNeedsUpdate,
   decisionRuntimeService,
   isDecisionRuntimeSupported,
-} from "../services/sidecar/decision-runtime.service.js";
+} from "../platform/local-models/decision-runtime.service.js";
 import {
   decisionSidecarSettings,
   describeDecisionSlot,
@@ -70,7 +73,7 @@ import {
 import { getAnswerStyle } from "../services/decision/decision-thinking-cache.js";
 import { probeDecisionSlot } from "../services/decision/sidecar-decision.backend.js";
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
-import { utilitySidecarService } from "../services/utility-sidecar/utility-sidecar.service.js";
+import { utilitySidecarService } from "../platform/local-models/utility-sidecar.service.js";
 
 import { decisionConnectionUnavailable, readSelectedDecisionModel } from "../services/decision/decision-status.js";
 import { notFound } from "../utils/not-found.js";

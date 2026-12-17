@@ -23,6 +23,7 @@ import {
 } from "../../lib/gallery-sheet-cut";
 import { slugifyCustomName } from "../../lib/custom-emoji";
 import { GallerySheetBoxEditor } from "./GallerySheetBoxEditor";
+import { Input } from "./Input";
 
 /** One sticker or emoji ready to save: its `:name:` and its picture. */
 export type GallerySheetCut = { name: string; dataUrl: string };
@@ -360,13 +361,13 @@ export function GallerySheetCells({
                   <Crop size="0.8125rem" />
                 </button>
               </div>
-              <input
+              <Input
                 type="text"
                 value={cell.name}
                 onChange={(event) => state.update(index, { name: event.target.value })}
                 disabled={disabled}
                 aria-label={localizeUi("ui.ui.gallerysheetcells.name")}
-                className="mari-chrome-field h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
+                className="h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
               />
             </li>
           ))}

@@ -8,15 +8,11 @@
  * to the tracker's last scene, and with the setting off or in Individual mode nothing is asked.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-scene-presence-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("scene-presence");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
@@ -228,7 +224,7 @@ assert.equal(
 
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
@@ -242,10 +238,8 @@ let decisionFails = false;
 const decisionCalls: string[][] = [];
 let lastDecisionState: { recent_messages?: Array<{ role: string; name?: string }> } = {};
 
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   if (request.url?.endsWith("/systemone")) {
     decisionCalls.push(Object.keys(body.questions ?? {}));
     lastDecisionState = body.state ?? {};
@@ -283,10 +277,7 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connections = createConnectionsStorage(db);
   const chatConnection = await connections.create({
     name: "Chat fixture",
@@ -424,7 +415,6 @@ try {
   console.log("scene-presence-decision regression passed");
 } finally {
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

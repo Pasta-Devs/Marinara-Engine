@@ -5,15 +5,11 @@
  * each scene ended. The Engine never writes a recap into a Conversation for it.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { SceneOriginEnd, SceneOriginProvider } from "@marinara-engine/shared";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-scene-package-origin-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("scene-package-origin");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 const { buildApp } = await import("../../packages/server/src/app.js");
@@ -25,19 +21,14 @@ const app = await buildApp();
 
 const requests: Array<{ messages: Array<{ content: string }> }> = [];
 let providerContent = "";
-const llm = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const llm = await startFakeProvider((_req, res, raw) => {
+  requests.push(JSON.parse(raw));
   res.writeHead(200, { "content-type": "application/json" });
   res.end(JSON.stringify({ choices: [{ message: { content: providerContent }, finish_reason: "stop" }] }));
 });
 
 try {
   await app.ready();
-  await new Promise<void>((resolve) => llm.listen(0, "127.0.0.1", resolve));
-  const address = llm.address();
-  assert.ok(address && typeof address !== "string");
   const api = async (method: "GET" | "POST" | "DELETE", url: string, payload?: object) => {
     const response = await app.inject({ method, url, payload });
     assert.ok(response.statusCode < 300, response.body);
@@ -50,7 +41,7 @@ try {
     name: "Scene fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${llm.origin}/v1`,
   });
 
   // The fixture package: one lock per thread, every end recorded.
@@ -357,7 +348,7 @@ try {
     /permission requires schemaVersion 2 and capabilityApi 1\.66 or newer/,
   );
 } finally {
-  await new Promise<void>((resolve) => llm.close(() => resolve()));
+  await llm.close();
   await app.close();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

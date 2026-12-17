@@ -10,6 +10,7 @@ import { renderCompactInline, renderMarkdownBlocks } from "../../../lib/markdown
 import { stripStrayMarkdown } from "../../../lib/omnibar-aside-text";
 import { copyToClipboard } from "../../../lib/utils";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
+import { Button } from "../../ui/Button";
 
 export interface OmnibarAsideProps {
   state: OmnibarAsideState;
@@ -268,28 +269,19 @@ export function OmnibarAside({
       {complete && (links.length > 0 || showDownloadAgents) ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={t("omnibar.aside.links", "Open from this answer")}>
           {links.map((link) => (
-            <button
-              key={link.id}
-              type="button"
-              onClick={() => onOpenLink(link.id)}
-              className="mari-chrome-control mari-chrome-control--compact"
-            >
+            <Button key={link.id} onClick={() => onOpenLink(link.id)} size="compact">
               {link.src ? (
                 <img src={link.src} alt="" draggable={false} className="h-4 w-4 rounded-full object-cover" />
               ) : link.icon ? (
                 <link.icon size={13} aria-hidden="true" />
               ) : null}
               {link.title}
-            </button>
+            </Button>
           ))}
           {showDownloadAgents ? (
-            <button
-              type="button"
-              onClick={onOpenDownloadAgents}
-              className="mari-chrome-control mari-chrome-control--compact"
-            >
+            <Button onClick={onOpenDownloadAgents} size="compact">
               {t("omnibar.aside.downloadAgents", "Agent Organizer")}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

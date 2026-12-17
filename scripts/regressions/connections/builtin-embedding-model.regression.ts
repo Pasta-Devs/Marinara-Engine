@@ -61,9 +61,9 @@ const serverRequire = createRequire(new URL("../../../packages/server/package.js
 const Fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { sidecarRuntimeService } =
-  await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
+  await import("../../../packages/server/src/platform/local-models/sidecar-runtime.service.js");
 const { builtinEmbeddingService } =
-  await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
+  await import("../../../packages/server/src/platform/local-models/builtin-embedding.service.js");
 const {
   embeddingModelReadsPictures,
   resolvePseudoEmbeddingSource,
@@ -85,7 +85,7 @@ Object.assign(sidecarRuntimeService, {
 });
 // The pinned newer build (the decision models' llama.cpp), installed as a finished install leaves it: a stand-in too.
 const { decisionServerAsset, decisionServerRuntimeService, installDir } =
-  await import("../../../packages/server/src/services/sidecar/decision-server-runtimes.js");
+  await import("../../../packages/server/src/platform/local-models/decision-server-runtimes.js");
 const pinnedAsset = decisionServerAsset("llama_systemone");
 const pinnedServer = pinnedAsset ? join(installDir("llama_systemone", pinnedAsset), pinnedAsset.executable) : null;
 if (pinnedAsset && pinnedServer) {
@@ -157,7 +157,7 @@ try {
     JSON.stringify({ activeModelId: "qwen3-embedding-0.6b", device: "auto", installed }),
   );
   const { BuiltinEmbeddingService } =
-    await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
+    await import("../../../packages/server/src/platform/local-models/builtin-embedding.service.js");
   // The singleton read its config on first use above; a fresh one reads the files written above, then stands in for it.
   Object.assign(builtinEmbeddingService, { config: Reflect.get(new BuiltinEmbeddingService(), "config") });
 

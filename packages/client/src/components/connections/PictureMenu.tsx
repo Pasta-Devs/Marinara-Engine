@@ -17,6 +17,8 @@ import {
   useUploadConnectionImage,
 } from "../../hooks/use-connections";
 import { useUpdateConnectionAccount } from "../../hooks/use-connection-accounts";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 /** The first letters of a name's first two words ("Open Router" → "OR"), for the letters input. */
 export function defaultLetters(name: string): string {
@@ -230,18 +232,18 @@ function LettersForm({ initial, onSave }: { initial: string; onSave: (text: stri
       <label className="sr-only" htmlFor="picture-menu-letters">
         {t("connections.picture.letters")}
       </label>
-      <input
+      <Input
         id="picture-menu-letters"
         autoFocus
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={16}
         aria-invalid={!valid}
-        className="mari-chrome-field h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
+        className="h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
       />
-      <button type="submit" disabled={!valid} className="mari-chrome-control mari-chrome-control--primary">
+      <Button type="submit" disabled={!valid} variant="primary">
         {t("connections.picture.saveLetters")}
-      </button>
+      </Button>
     </form>
   );
 }

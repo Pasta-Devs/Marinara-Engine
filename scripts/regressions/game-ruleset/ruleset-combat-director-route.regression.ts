@@ -15,9 +15,7 @@
  *     resolves its own fights, and a malformed proposal costs its opponent the proposal.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   combatInterruptFields,
@@ -33,10 +31,9 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-combat-route-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-combat-route");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -50,7 +47,8 @@ const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE, proposedSheetLists } =
 const { buildInitPrompt, encounterBlueprintSchema, encounterRulesetBrief } =
   await import("../../../packages/server/src/routes/encounter.routes.js");
 
-const { buildRulesetCombatBossPrompt } = await import("../../../packages/server/src/services/game/combat-boss.service.js");
+const { buildRulesetCombatBossPrompt } =
+  await import("../../../packages/server/src/services/game/combat-boss.service.js");
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 // An imported ruleset keeps its own bare id in the file and is filed under a namespaced one, which
 // is what a game pins. That is the shortest way to give this lane a ruleset with no package.
@@ -1389,5 +1387,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

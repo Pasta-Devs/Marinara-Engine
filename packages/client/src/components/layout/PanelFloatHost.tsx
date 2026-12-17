@@ -40,6 +40,7 @@ import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
 import { panelButtonSelector } from "../../lib/panel-button-selector";
 import { shownElement } from "../../lib/zap-home";
+import { IconButton } from "../ui/Button";
 
 type PanelKeyHandler = ReturnType<typeof usePanelKeyboardFocus>["onKeyDown"];
 type HeaderPress = (event: ReactPointerEvent<HTMLElement>) => void;
@@ -436,25 +437,23 @@ export function PanelFloatHost<L extends string>({
             {headerSurface && (
               <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />
             )}
-            <button
-              type="button"
+            <IconButton
               onClick={() => useUIStore.getState().setPanelPresentation(id, "sidebar")}
               aria-pressed="true"
-              aria-label={labels.dock}
-              title={labels.dock}
-              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+              label={labels.dock}
+              size="small"
+              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
             >
               <PictureInPicture2 size="0.875rem" />
-            </button>
-            <button
-              type="button"
+            </IconButton>
+            <IconButton
               onClick={close}
-              aria-label={labels.close}
-              title={labels.close}
-              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+              label={labels.close}
+              size="small"
+              className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
             >
               <X size="0.875rem" />
-            </button>
+            </IconButton>
           </div>
         </header>
         <div className="relative min-h-0 flex-1 overflow-hidden">

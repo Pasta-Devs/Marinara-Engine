@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { findScrollParent } from "../../lib/panel-virtual-list";
+import { Button } from "../ui/Button";
 
 interface PanelLoadMoreBarProps {
   children: ReactNode;
@@ -40,14 +41,9 @@ export function PanelLoadMoreBar({ children, disabled = false, autoLoad = true, 
     <>
       <div ref={sentinelRef} aria-hidden className="h-px" />
       <div className="sticky bottom-0 z-20 -mx-3 mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--sidebar)]/95 px-3 pb-3 pt-2 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={onLoadMore}
-          disabled={disabled}
-          className="mari-chrome-control mari-chrome-control--primary w-full justify-center text-xs"
-        >
+        <Button onClick={onLoadMore} disabled={disabled} variant="primary" className="w-full justify-center text-xs">
           {children}
-        </button>
+        </Button>
       </div>
     </>
   );

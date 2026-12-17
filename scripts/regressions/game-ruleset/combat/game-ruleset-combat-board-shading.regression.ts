@@ -7,9 +7,6 @@
  *   - The client's board cells and what a square says aloud.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applyRulesetCombatChoice,
@@ -30,9 +27,8 @@ import {
 import { rulesetBoardCells, rulesetCellSentences } from "../../../../packages/client/src/lib/ruleset-combat-board.js";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-board-shading-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("board-shading");
 const { directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -233,5 +229,5 @@ try {
 
   console.log("Board shading: light and fog cell by cell, carried on the view, drawn and said on the squares.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

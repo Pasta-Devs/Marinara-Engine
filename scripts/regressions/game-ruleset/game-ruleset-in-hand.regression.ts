@@ -16,9 +16,7 @@
  *     fight's line for the draw, so the screen shows them without a reload (cloud playtest 129eede5e).
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -38,11 +36,10 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-in-hand-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("in-hand");
 
 const [
   { commandCombatDirector, createCombatDirector },
@@ -540,5 +537,5 @@ try {
     "In hand: a swap mid-fight changes the attacks offered and is written back, a buckler refuses it, one free a turn, the ammunition picked is shot, only the member's own player sends either, and the route's answer shows both at once.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

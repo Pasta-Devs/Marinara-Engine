@@ -11,9 +11,6 @@
  *     it (a test, a preview) starts at once.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   defaultRulesetSheetBuild,
@@ -26,9 +23,8 @@ import {
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-deploy-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("deploy");
 const { commandRulesetCombatDirector, createRulesetFight, directedRulesetView, rulesetDirectorStage } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { createCombatDirector } =
@@ -450,5 +446,5 @@ try {
     "Ruleset deployment: the Game Master places opponents and anyone the story put somewhere, the player sets down the rest before the first turn.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

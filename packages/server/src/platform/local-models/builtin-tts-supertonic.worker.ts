@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
-import { chunkText, detectLanguage, preprocess } from "./builtin-tts-supertonic-text.js";
+import { chunkText, detectLanguage, preprocess } from "../../services/sidecar/builtin-tts-supertonic-text.js";
 
 interface SupertonicWorkerData {
   /** The model's folder: onnx/ and voice_styles/. */

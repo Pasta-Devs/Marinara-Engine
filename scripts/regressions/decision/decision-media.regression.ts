@@ -27,7 +27,7 @@ import {
 } from "../../../packages/server/src/services/decision/prompt-decisions.js";
 import { askNoulQuestions } from "../../../packages/server/src/services/decision/system-one.client.js";
 import { pickProjectorFile } from "../../../packages/server/src/services/sidecar/decision-gguf.js";
-import { ggufLaunch } from "../../../packages/server/src/services/sidecar/decision-process.service.js";
+import { ggufLaunch } from "../../../packages/server/src/platform/local-models/decision-process.service.js";
 
 const PIXEL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

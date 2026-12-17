@@ -11,9 +11,6 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applyRulesetCombatChoice,
@@ -28,19 +25,15 @@ import {
   RULESET_PASS_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatStep,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
   defaultRulesetSheetBuild,
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-legendary-cast-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("legendary-cast");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
@@ -92,11 +85,6 @@ try {
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: structuredClone(spells) });
     edit(doc);
     return doc;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const refusedDoc = (edit: (doc: Record<string, any>) => void, message: RegExp) => {
     const result = parseRulesetDefinition(fiveE(edit));
@@ -541,19 +529,6 @@ try {
 
   // ── The install gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate = "A ruleset with a legendary cast requires schemaVersion 2 and capabilityApi 1.284 or newer";
     const doc = fiveE((doc) =>
       doc.catalogs.push({ id: "x", label: "X", entries: [{ id: "a", label: "A", creature: { actions: [cantrip] } }] }),
@@ -570,5 +545,5 @@ try {
     "Ruleset legendary casts: a lich casts a cantrip between turns and a sphinx any spell, aimed and paid as on its own turn; a Counterspell answers it and the next turn still begins.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

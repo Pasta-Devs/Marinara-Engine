@@ -4,19 +4,15 @@
  * on fixed routes with fixed delays, and never contacts a real provider.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createRequire } from "node:module";
 import { SPEECH_TO_TEXT_SETTINGS_KEY, TTS_API_KEY_MASK } from "../../../packages/shared/src/types/tts.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-speech-to-text-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("speech-to-text");
 delete process.env.STT_LOCAL_URLS_ENABLED;
 
 const SECRET = "sk-fixture-secret";
@@ -24,11 +20,9 @@ const SLOW_REPLY_MS = 3_000;
 type Captured = { path: string; authorization: string | undefined; body: string };
 const requests: Captured[] = [];
 const slowTimers = new Set<ReturnType<typeof setTimeout>>();
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const server = await startFakeProvider((request, response, raw) => {
   const path = request.url ?? "";
-  requests.push({ path, authorization: request.headers.authorization, body: Buffer.concat(chunks).toString("utf8") });
+  requests.push({ path, authorization: request.headers.authorization, body: raw });
   if (path === "/v1/audio/transcriptions") {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ text: " Cześć, jak się masz? " }));
@@ -52,10 +46,7 @@ const server = createServer(async (request, response) => {
 
 let app: ReturnType<typeof Fastify> | undefined;
 try {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = server.origin;
 
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
   const { createAppSettingsStorage } =
@@ -193,7 +184,7 @@ try {
   assert.equal(requests.length, beforePrivate);
 
   // A user name or password in the URL is refused before fetch can put it in an error or the log.
-  for (const baseUrl of [`http://user:hunter2@127.0.0.1:${address.port}/v1`, `${base}/v1?token=x`, `${base}/v1#x`]) {
+  for (const baseUrl of [`http://user:hunter2@127.0.0.1:${server.port}/v1`, `${base}/v1?token=x`, `${base}/v1#x`]) {
     await assert.rejects(
       transcribeWithSpeechToTextServer({ ...config, baseUrl }, clip),
       (error: unknown) =>
@@ -232,9 +223,8 @@ try {
 } finally {
   for (const timer of slowTimers) clearTimeout(timer);
   await app?.close();
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }
 
 console.info("Speech to Text: masked keys, OpenAI-style uploads, host transcription, URL policy and limits hold.");

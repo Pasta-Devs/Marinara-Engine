@@ -33,6 +33,7 @@ import {
   useUpdateLibraryFolder,
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
+import { Button, IconButton } from "../ui/Button";
 
 interface ProfilesSectionProps {
   selectionMode: boolean;
@@ -340,41 +341,34 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         {!selectionMode && (
           <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:static max-md:ml-auto max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:ml-auto [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
             {folders.length > 0 && (
-              <button
-                type="button"
+              <IconButton
                 onClick={(event) => openMoveMenu(event.currentTarget, [profile.id])}
                 disabled={moveProfiles.isPending}
-                className="mari-chrome-control mari-chrome-control--small flex min-h-11 min-w-11 items-center justify-center"
-                title={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
-                aria-label={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
+                size="small"
+                className="flex min-h-11 min-w-11 items-center justify-center"
+                label={localizeUi("ui.panels.backgroundpicker.moveToFolder")}
               >
                 <FolderInput size="0.75rem" />
-              </button>
+              </IconButton>
             )}
-            <button
-              type="button"
+            <IconButton
               onClick={() => {
                 if (!profile.isActive) setActiveProfile.mutate(profile.id);
               }}
               disabled={setActiveProfile.isPending}
               aria-pressed={profile.isActive}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--small p-1.5",
-                profile.isActive && "mari-chrome-control--selected",
-              )}
-              title={localizeUi(
-                profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
-              )}
-              aria-label={localizeUi(
+              size="small"
+              selected={profile.isActive}
+              className="p-1.5"
+              label={localizeUi(
                 profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
               )}
             >
               <Star size="0.75rem" className={profile.isActive ? "fill-yellow-500" : ""} />
-            </button>
+            </IconButton>
             {!profile.isDefault && (
               <>
-                <button
-                  type="button"
+                <IconButton
                   onClick={() =>
                     duplicateProfile.mutate({
                       id: profile.id,
@@ -382,30 +376,28 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
                     })
                   }
                   disabled={duplicateProfile.isPending}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("ui.panels.profilessection.duplicate")}
-                  aria-label={localizeUi("ui.panels.profilessection.duplicate")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("ui.panels.profilessection.duplicate")}
                 >
                   <Copy size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void exportProfiles([profile])}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("chat.settingsProfile.action.export")}
-                  aria-label={localizeUi("chat.settingsProfile.action.export")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("chat.settingsProfile.action.export")}
                 >
                   <Download size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void handleDelete(profile)}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("chat.settingsProfile.action.delete")}
-                  aria-label={localizeUi("chat.settingsProfile.action.delete")}
+                  size="small"
+                  className="p-1.5"
+                  label={localizeUi("chat.settingsProfile.action.delete")}
                 >
                   <Trash2 size="0.75rem" />
-                </button>
+                </IconButton>
               </>
             )}
           </div>
@@ -611,16 +603,15 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
               }
             }}
             extraAction={
-              <button
-                type="button"
+              <Button
                 onClick={() => void handleMoveSelected()}
                 disabled={selected.length === 0 || folders.length === 0 || busy}
-                className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                className="flex-1 px-3 py-2 text-xs"
                 title={localizeUi("lorebook.editor.batch.move")}
               >
                 <FolderInput size="0.75rem" />
                 {localizeUi("lorebook.editor.batch.move")}
-              </button>
+              </Button>
             }
             onExport={() => {
               setBusy(true);

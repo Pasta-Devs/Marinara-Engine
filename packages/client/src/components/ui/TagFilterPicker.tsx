@@ -10,6 +10,7 @@ import { PickerChevron, useFieldWindow } from "./PickerField";
 import { PickerFolderList, type PickerFolderItem } from "./PickerFolderList";
 import type { PickerSelectedPill } from "./PickerParts";
 import { PickerWindow } from "./PickerWindow";
+import { Button } from "./Button";
 
 const NO_FOLDERS = [] as const;
 
@@ -228,41 +229,39 @@ export function TagFilterActiveChips({
         </span>
       )}
       {includedTags.map((tag) => (
-        <button
+        <Button
           key={`in:${tag}`}
-          type="button"
           onClick={() =>
             onChange({ includedTags: includedTags.filter((item) => item !== tag), excludedTags: [...excludedTags] })
           }
           aria-label={t("ui.tagfilter.removeFilter", { tag })}
-          className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected gap-1"
+          size="compact"
+          selected
+          className="gap-1"
         >
           <span className="max-w-36 truncate">{tag}</span>
           <X size="0.625rem" className="shrink-0 opacity-75" />
-        </button>
+        </Button>
       ))}
       {excludedTags.map((tag) => (
-        <button
+        <Button
           key={`ex:${tag}`}
-          type="button"
           onClick={() =>
             onChange({ includedTags: [...includedTags], excludedTags: excludedTags.filter((item) => item !== tag) })
           }
           aria-label={t("ui.tagfilter.removeFilter", { tag })}
-          className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger gap-1"
+          variant="danger"
+          size="compact"
+          className="gap-1"
         >
           <span className="max-w-36 truncate">{t("ui.tagfilter.excludedTagLabel", { tag })}</span>
           <X size="0.625rem" className="shrink-0 opacity-75" />
-        </button>
+        </Button>
       ))}
       {activeCount > 1 && (
-        <button
-          type="button"
-          onClick={handleClear}
-          className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-        >
+        <Button onClick={handleClear} variant="danger" size="compact">
           <X size="0.5rem" /> {t("lorebook.editor.batch.clear")}
-        </button>
+        </Button>
       )}
     </div>
   );

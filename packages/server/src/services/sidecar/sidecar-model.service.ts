@@ -24,14 +24,14 @@ import {
 } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { downloadFileWithProgress, fetchJson, isAbortError } from "./sidecar-download.js";
-import { mlxRuntimeService } from "./mlx-runtime.service.js";
-import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
+import { downloadFileWithProgress, fetchJson, isAbortError } from "../../platform/local-models/sidecar-download.js";
+import { mlxRuntimeService } from "../../platform/local-models/mlx-runtime.service.js";
+import { sidecarRuntimeService } from "../../platform/local-models/sidecar-runtime.service.js";
 import {
   assertSupportedLlamaCppModelPath,
   isSupportedLlamaCppModelFilename,
   validateLocalGgufPath,
-} from "./sidecar-model-files.js";
+} from "../../platform/local-models/sidecar-model-files.js";
 import {
   buildHuggingFaceDownloadUrl,
   isEmbeddingPooling,

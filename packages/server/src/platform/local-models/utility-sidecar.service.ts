@@ -25,16 +25,16 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
-import { allocateLoopbackPort } from "../../platform/process.js";
+import { allocateLoopbackPort } from "../process.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
-import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
-import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
-import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
-import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
-import { localModelManager } from "../sidecar/local-model-manager.js";
-import { stopSlotProcess } from "../sidecar/slot-process.js";
+import { dataPath } from "../data-layout.js";
+import { buildLlamaArgs, buildLlamaStartupPlans } from "../../services/sidecar/sidecar-launch-plan.js";
+import { downloadFileWithProgress, fetchJson } from "./sidecar-download.js";
+import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
+import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
+import { localModelManager } from "../../services/sidecar/local-model-manager.js";
+import { stopSlotProcess } from "../../services/sidecar/slot-process.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { sleep } from "../../utils/sleep.js";
 
