@@ -1,19 +1,21 @@
+// The optional backgroundremover runtime for sprite cleanup: finds its Python command, runs it on a picture in a temp
+// folder and reads the result. services/image/sprite-background.service.ts decides when to use it.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../lib/logger.js";
 import {
   getBackgroundRemovalEngineSetting,
   getBackgroundRemoverCommandSetting,
   getBackgroundRemoverPythonSetting,
   getBackgroundRemoverTimeoutSetting,
   isBackgroundRemoverDisabled,
-} from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+} from "../config/runtime-config.js";
+import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "./data-layout.js";
 
 const execFileAsync = promisify(execFile);
 

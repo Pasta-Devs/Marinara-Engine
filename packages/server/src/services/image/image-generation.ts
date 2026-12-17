@@ -6,8 +6,6 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHmac, randomBytes } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
@@ -65,7 +63,6 @@ import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
   normalizeLoopbackUrl,
   parseImageDataUrl,
-  resolveInside,
   safeFetch,
   type SafeFetchOptions,
   validateOutboundUrl,
@@ -104,7 +101,8 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
-import { GALLERY_DIR, galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
@@ -114,7 +112,6 @@ import {
   getOpenAIChatGPTAuth,
 } from "../llm/openai-chatgpt-auth.js";
 import { isRecord } from "../../utils/large-json.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { readImageDimensions } from "../../utils/image-metadata.js";
 
 // sharp is an optional native module (no prebuilds on some platforms like Termux).
@@ -716,22 +713,19 @@ export function saveImageToDisk(
 ): string {
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
-  const { absolutePath, filePath } = galleryImageDestination(chatId, effectiveExt, options);
-  mkdirSync(dirname(absolutePath), { recursive: true });
-  writeFileAtomicSync(absolutePath, Buffer.from(base64, "base64"));
+  const { filePath } = galleryImageDestination(chatId, effectiveExt, options);
+  openMediaStore("gallery").writeSync(filePath, Buffer.from(base64, "base64"));
   return filePath;
 }
 
 export function removeSavedImageFromDisk(filePath: string): void {
-  const fullPath = resolveInside(GALLERY_DIR, filePath);
-  try {
-    unlinkSync(fullPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  openMediaStore("gallery").removeSync(filePath);
 }
 
 import type { StagedGalleryImage } from "@marinara-engine/shared";
+
+/** Noodle's staged images, inside the gallery folder so a promotion is a rename. */
+const NOODLE_STAGING_FOLDER = ".staging/noodle";
 
 /**
  * Staged files are named for the writing process and only survive it if that process was killed
@@ -739,14 +733,13 @@ import type { StagedGalleryImage } from "@marinara-engine/shared";
  * startup sweep reclaims the space.
  */
 export function sweepStagedImages(): number {
-  const stagingDir = resolveInside(GALLERY_DIR, ".staging", "noodle");
+  const gallery = openMediaStore("gallery");
   let removed = 0;
   try {
-    for (const entry of readdirSync(stagingDir)) {
+    for (const entry of gallery.listSync(NOODLE_STAGING_FOLDER)) {
       if (!entry.endsWith(".tmp")) continue;
       try {
-        unlinkSync(resolveInside(stagingDir, entry));
-        removed += 1;
+        if (gallery.removeSync(`${NOODLE_STAGING_FOLDER}/${entry}`)) removed += 1;
       } catch {
         /* best-effort sweep */
       }
@@ -761,17 +754,17 @@ export function sweepStagedImages(): number {
 export function stageImageToDisk(chatId: string, base64: string, ext: string): StagedGalleryImage {
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
+  const gallery = openMediaStore("gallery");
   const filename = `${newId()}.${effectiveExt}`;
   const relativePath = `${chatId}/${filename}`;
-  const finalPath = resolveInside(GALLERY_DIR, relativePath);
-  const stagingDir = resolveInside(GALLERY_DIR, ".staging", "noodle");
-  const stagedPath = resolveInside(stagingDir, `${filename}.${process.pid}.${Date.now()}.tmp`);
-  mkdirSync(stagingDir, { recursive: true });
+  // Refuses a chat id that leads out of the gallery before anything is written.
+  gallery.pathOf(relativePath);
+  const stagedPath = `${NOODLE_STAGING_FOLDER}/${filename}.${process.pid}.${Date.now()}.tmp`;
   try {
-    writeFileSync(stagedPath, Buffer.from(base64, "base64"));
+    gallery.writeSync(stagedPath, Buffer.from(base64, "base64"));
   } catch (error) {
     try {
-      if (existsSync(stagedPath)) unlinkSync(stagedPath);
+      if (gallery.existsSync(stagedPath)) gallery.removeSync(stagedPath);
     } catch {
       /* best-effort cleanup */
     }
@@ -781,13 +774,12 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   return {
     filePath: relativePath,
     promote() {
-      mkdirSync(dirname(finalPath), { recursive: true });
-      renameSync(stagedPath, finalPath);
+      gallery.moveSync(stagedPath, relativePath);
     },
     compensate() {
-      for (const path of [stagedPath, finalPath]) {
+      for (const path of [stagedPath, relativePath]) {
         try {
-          if (existsSync(path)) unlinkSync(path);
+          if (gallery.existsSync(path)) gallery.removeSync(path);
         } catch {
           /* best-effort compensation */
         }
