@@ -214,9 +214,13 @@ Professor Mari의 채팅은 평소의 채팅 목록과 따로 보관됩니다.
 
 Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아래쪽 가장자리의 얇은 선은 작업하는 동안 일렁이고, 작업을 마치면 초록색, 승인을 기다리는 동안 금색, 마지막 실행이 실패하면 빨간색으로 바뀝니다. 창이 닫혀 있는 동안에는 상단 바의 알약 모양 표시에 **Working**(작업 중), **Needs you**(확인 필요), **Done**(완료), **Failed**(실패) 중 하나가 표시됩니다. 이 표시를 클릭하면 Professor Mari의 채팅으로 돌아갑니다.
 
-### 모양
+### Mari의 모습과 말투 선택하기
 
-**Search and Professor Mari settings → Appearance**(검색 및 Professor Mari 설정 → 모양)에서 **Basic**, **Prof. Mari loves Dottore**, **Safari Prof. Mari** 같은 모습을 고르세요. 고른 모습은 Professor Mari의 채팅, Search, 홈, 상단 바에 표시됩니다. 일부 모습은 플레이 시간이 충분히 쌓이면 열리며, 잠긴 모습에는 지금까지 플레이한 시간이 표시됩니다.
+**Search and Professor Mari settings → Professor Mari**(검색 및 Professor Mari 설정)를 열고 카드를 선택하세요. 선택한 카드에 **In use**(사용 중)가 표시됩니다. 짧고 명확한 답변을 원하면 **Office Mari**를 선택해 보세요. Mari와의 채팅, 검색, 홈, 상단 표시줄에서 모습이 바뀝니다. 말투는 다음 요청부터 바뀝니다. 이미 대기열에 있는 메시지에는 보낼 때 선택한 말투로 답합니다.
+
+모든 Mari는 같은 도구와 권한을 사용합니다. Mari가 가이드를 읽었다면 답변 아래 **Sources**(출처)에서 링크를 선택해 Mari가 읽은 부분을 열 수 있습니다.
+
+**Golden Chad Mari**는 플레이 시간이 100시간이 되면 선택할 수 있습니다. **Feral Raccoon Mari**는 일 년 내내 선택할 수 있습니다. **Party Mari**는 2026년 12월 29일에, **After-Party Mari**는 현지 시각으로 2027년 1월 1일 오전 4시에 처음 등장합니다. 두 모습 모두 이벤트가 끝난 뒤에도 선택할 수 있습니다. **Settings → General**(설정 → 일반)에서 **Disable seasonal Engine themes**(시즌 테마 끄기)를 켜면 선택한 Mari는 그대로 두고 장식만 숨깁니다.
 
 ### 스킬
 

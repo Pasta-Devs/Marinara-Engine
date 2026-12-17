@@ -214,9 +214,13 @@ Szybkie odpowiedzi są wyłączone, dopóki nie włączysz przełącznika **Quic
 
 Możesz zamknąć jej okno, kiedy pracuje. Cienka linia wzdłuż dolnej krawędzi górnego paska faluje, kiedy asystentka pracuje, robi się zielona, kiedy skończy, złota, kiedy czeka zatwierdzenie, i czerwona, jeśli ostatnie zadanie się nie powiodło. Gdy jej okno jest zamknięte, plakietka na górnym pasku pokazuje **Working** (pracuje), **Needs you** (czeka na ciebie), **Done** (gotowe) albo **Failed** (niepowodzenie). Kliknij plakietkę, żeby wrócić do jej czatu.
 
-### Wygląd
+### Wybierz wygląd i sposób mówienia Mari
 
-W **Search and Professor Mari settings → Appearance** (ustawienia wyszukiwarki i asystentki Professor Mari, wygląd) wybierz wygląd, na przykład **Basic** (podstawowy), **Prof. Mari loves Dottore** albo **Safari Prof. Mari**. Pokazuje się on w jej czacie, w wyszukiwarce Search, na ekranie głównym i na górnym pasku. Niektóre wyglądy odblokowują się po odpowiednio długim czasie gry, a zablokowany wygląd pokazuje, ile godzin masz już za sobą.
+Otwórz **Search and Professor Mari settings → Professor Mari** (ustawienia wyszukiwarki i asystentki Professor Mari) i wybierz kartę. **In use** (w użyciu) oznacza wybraną kartę. Jeśli wolisz krótkie, konkretne odpowiedzi, wypróbuj **Office Mari**. Wygląd zmienia się na czacie z Mari, w wyszukiwarce, na stronie głównej i na górnym pasku. Nowy styl wypowiedzi obowiązuje od następnego pytania. Wiadomości w kolejce zachowują styl wybrany przy wysyłaniu.
+
+Każda Mari ma te same narzędzia i uprawnienia. Gdy Mari korzysta z poradnika, wybierz odnośnik w sekcji **Sources** (źródła) pod odpowiedzią, aby otworzyć fragment, który przeczytała.
+
+**Golden Chad Mari** pojawia się po 100 godzinach gry. **Feral Raccoon Mari** jest dostępna przez cały rok. **Party Mari** pojawi się po raz pierwszy 29 grudnia 2026 r., a **After-Party Mari** 1 stycznia 2027 r. o 4 rano czasu lokalnego. Obie pozostaną dostępne po świętach. W **Settings → General** (ustawienia → ogólne) opcja **Disable seasonal Engine themes** (wyłącz motywy sezonowe) usuwa dekoracje i zachowuje wybraną Mari.
 
 ### Dokumenty Skill
 

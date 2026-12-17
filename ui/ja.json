@@ -6564,7 +6564,6 @@
   "mari.queue.steering": "次のステップで届きます",
   "mari.queue.textOnly": "キューに入れました。ファイル、リンク、フィールド、新しい話題、権限モードの変更は、Mariが終わるまで待機します。",
   "mari.queue.waiting": "完了したら送信されます",
-  "mari.reply.nothingChanged": "この返信では、変更の適用も保留も行われませんでした。変更してほしい場合は、Professor Mariにもう一度頼んでください。",
   "mari.reply.openLink": "{{name}}を開く",
   "mari.runtimeRecovery.classicActive": "Classicが選択されています。いつでもPiをもう一度試せます。",
   "mari.runtimeRecovery.piFailed": "Piが3回連続で失敗しました。次のリクエストではClassicを試してください。",
