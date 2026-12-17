@@ -16,6 +16,24 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { loadSummaryEmbeddings, pruneSummaryEmbeddings, saveSummaryEmbeddings } =
   await import("../../../packages/server/src/services/storage/summary-embeddings.storage.js");
 const { chatSummaryEmbeddings } = await import("../../../packages/server/src/db/schema/index.js");
+const { embedSummaryDocuments, summaryEmbeddingTextHash } =
+  await import("../../../packages/server/src/services/generation/summary-document-embeddings.js");
+
+/** A fake embedding source that counts what it embeds. `cacheIdentity` stands in for a restart: a new one misses
+ * the in-memory cache, while `spaceId` decides which saved vectors match. */
+const embedded: string[] = [];
+function source(spaceId: string, cacheIdentity: string, dimension = 2) {
+  return {
+    spaceId,
+    cacheIdentity,
+    label: "fake",
+    model: "fake",
+    async embed(texts: string[]) {
+      embedded.push(...texts);
+      return texts.map((text) => Array.from({ length: dimension }, (_, index) => text.length + index));
+    },
+  };
+}
 
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -60,6 +78,35 @@ try {
   assert.deepEqual([...(await loadSummaryEmbeddings(db, chat.id, "space-a")).keys()], ["hash-2"]);
   assert.equal((await loadSummaryEmbeddings(db, chat.id, "space-b")).size, 0, "other spaces are pruned too");
   assert.equal(await rowsFor(other.id), 1);
+
+  // --- Replies save the vectors they make and reuse them after a restart ---
+  const story = await chats.create({ name: "Story", mode: "roleplay", characterIds: [] });
+  assert(story);
+  const store = { db, chatId: story.id };
+  const embed = (texts: string[], options: object, dimension?: number) =>
+    embedSummaryDocuments(texts, options, dimension, store);
+  assert.equal((await embed(["alpha", "beta"], { embeddingSource: source("space-x", "boot-1") })).length, 2);
+  assert.deepEqual(embedded.splice(0), ["alpha", "beta"]);
+  assert.deepEqual(
+    [...(await loadSummaryEmbeddings(db, story.id, "space-x")).keys()].sort(),
+    [summaryEmbeddingTextHash("alpha"), summaryEmbeddingTextHash("beta")].sort(),
+    "saved under the embedding space and the hash of the embedded text",
+  );
+  assert.deepEqual(await embed(["alpha", "beta"], { embeddingSource: source("space-x", "boot-2") }), [
+    [5, 6],
+    [4, 5],
+  ]);
+  assert.deepEqual(embedded.splice(0), [], "after a restart the saved vectors are used");
+  await embed(["alpha", "gamma!"], { embeddingSource: source("space-x", "boot-3") });
+  assert.deepEqual(embedded.splice(0), ["gamma!"], "an edited summary is embedded again, the rest is not");
+  await embed(["alpha"], { embeddingSource: source("space-y", "boot-y") });
+  assert.deepEqual(embedded.splice(0), ["alpha"], "another embedding model doesn't use these vectors");
+  await embed(["beta"], { embeddingSource: source("space-x", "boot-4", 3) }, 3);
+  assert.deepEqual(embedded.splice(0), ["beta"], "a saved vector of the wrong size is replaced");
+  assert.equal((await loadSummaryEmbeddings(db, story.id, "space-x")).get(summaryEmbeddingTextHash("beta"))?.length, 3);
+  const before = await rowsFor(story.id);
+  await embedSummaryDocuments(["delta"], { embeddingSource: source("space-x", "boot-4") });
+  assert.equal(await rowsFor(story.id), before, "without a store nothing is saved (dry runs)");
 
   // --- Deleting the chat takes its vectors along ---
   await chats.remove(chat.id);

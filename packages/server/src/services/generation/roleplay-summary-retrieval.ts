@@ -11,7 +11,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { calibrateLorebookSimilarity, cosineSimilarity, lorebookSimilarityBaseline } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../memory-recall.js";
-import { embedSummaryDocuments } from "./summary-document-embeddings.js";
+import { embedSummaryDocuments, type SummaryEmbeddingStore } from "./summary-document-embeddings.js";
 import type { ChatSummaryPromptLayout } from "../prompt/chat-summary-layout.js";
 import { formatPresentMessageRangeSentence } from "../prompt/present-message-range.js";
 import { formatSummaryEntryHeader } from "./roleplay-summary-runtime.js";
@@ -285,6 +285,8 @@ type RoleplaySummaryPromptArgs = {
   historyContext?: RoleplaySummaryHistoryContext;
   vectorizerAvailable: boolean;
   embeddingOptions?: MemoryRecallEmbeddingOptions;
+  /** Where the chat's summary vectors are saved; without it only the in-memory cache is used (#10957). */
+  embeddingStore?: SummaryEmbeddingStore;
 };
 
 /** The summary text, the entries it was compiled from (null for a legacy summary), and the recalled older ones. */
@@ -405,6 +407,8 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
       embedSummaryDocuments(
         olderEntries.map((entry) => entry.content),
         args.embeddingOptions ?? {},
+        undefined,
+        args.embeddingStore,
       ),
     ]);
     const queryEmbedding = queryEmbeddings[0];
@@ -414,6 +418,7 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
         olderEntries.map((entry) => entry.content),
         args.embeddingOptions ?? {},
         queryEmbedding.length,
+        args.embeddingStore,
       );
       if (refreshed.length !== olderEntries.length) return eligibleFallback;
       summaryEmbeddings.splice(0, summaryEmbeddings.length, ...refreshed);

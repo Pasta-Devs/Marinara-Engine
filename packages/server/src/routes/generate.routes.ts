@@ -3637,6 +3637,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 embeddingSource: memoryRecallEmbeddingSource,
                 signal: generationSignal,
               },
+              embeddingStore: { db: app.db, chatId: input.chatId },
             });
         const activeChatSummary = activeChatSummarySource.text;
         // Agents can run with narrower contextSize windows than the main prompt, so resolve their
@@ -3656,6 +3657,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   embeddingSource: memoryRecallEmbeddingSource,
                   signal: generationSignal,
                 },
+                embeddingStore: { db: app.db, chatId: input.chatId },
               })
             : activeChatSummary;
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
