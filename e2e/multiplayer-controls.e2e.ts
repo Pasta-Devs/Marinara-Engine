@@ -1724,8 +1724,17 @@ test("a victory in the host Game screen posts the party fight result", async ({ 
       level: 1,
       skills: [],
     });
+    // The local director loads this chat independently of the mocked Room snapshot.
+    const gameSetupConfig = {
+      combatDirector: true,
+      combatStyle: "classic",
+      gmMode: "standalone",
+      partyCharacterIds: [],
+    };
+    const saved = await request.patch(`/api/chats/${chat.id}/metadata`, { data: { gameSetupConfig } });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
     Object.assign(metadata, {
-      gameSetupConfig: { combatDirector: false, combatStyle: "classic", gmMode: "standalone", partyCharacterIds: [] },
+      gameSetupConfig,
       gameIntroPresented: true,
       gameActiveState: "combat",
       gameCombatStyle: "classic",
@@ -1757,7 +1766,7 @@ test("a victory in the host Game screen posts the party fight result", async ({ 
       return route.fulfill({ json: {} });
     });
     await openGame(page, chat.id);
-    await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 40000 });
+    await page.getByRole("button", { name: "Continue story", exact: true }).click({ timeout: 40000 });
     await expect
       .poll(() => sent)
       .toEqual([
@@ -2045,10 +2054,14 @@ test("a stopped host can resume an active Game solo once the last shared reply s
   expect(created.ok()).toBeTruthy();
   const chat = await created.json();
   try {
-    const seeded = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The waves have settled." },
-    });
-    expect(seeded.ok()).toBeTruthy();
+    for (const data of [
+      { role: "assistant", content: "The storm reaches the harbor." },
+      { role: "user", content: "We shelter in the lighthouse." },
+      { role: "assistant", content: "The waves have settled." },
+    ]) {
+      const seeded = await request.post(`/api/chats/${chat.id}/messages`, { data });
+      expect(seeded.ok()).toBeTruthy();
+    }
     let pending = true;
     await page.route("**/api/multiplayer/status", (route) =>
       route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable: true } }),
