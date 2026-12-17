@@ -30,6 +30,13 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
+  readStoredJson,
+  readStoredText,
+  removeStoredValue,
+  writeStoredJson,
+  writeStoredText,
+} from "../../lib/stored-settings";
+import {
   useLorebook,
   useLorebooks,
   useUpdateLorebook,
@@ -162,25 +169,13 @@ function closestElementFromPoint(x: number, y: number, selector: string) {
 }
 
 function readCollapsedFolderIds(lorebookId: string | null): Set<string> {
-  if (!lorebookId || typeof window === "undefined") return new Set();
-  try {
-    const raw = window.localStorage.getItem(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return new Set(parsed.filter((id): id is string => typeof id === "string"));
-    return new Set();
-  } catch {
-    return new Set();
-  }
+  if (!lorebookId) return new Set();
+  const parsed = readStoredJson(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`);
+  return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []);
 }
 
 function writeCollapsedFolderIds(lorebookId: string, ids: Set<string>) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`, JSON.stringify(Array.from(ids)));
-  } catch {
-    /* localStorage unavailable / quota exceeded — silently degrade */
-  }
+  writeStoredJson(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`, Array.from(ids));
 }
 
 function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
@@ -3820,27 +3815,19 @@ function VectorizeSection({
       !embeddingConnections.some((connection) => connection.id === selectedConnectionId)
     ) {
       setSelectedConnectionId("");
-      try {
-        window.localStorage.removeItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
-      } catch {
-        // localStorage is optional; the picker still works for this session.
-      }
+      removeStoredValue(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
       return;
     }
     if (selectedConnectionId || embeddingConnections.length === 0) return;
-    try {
-      const storedConnectionId = window.localStorage.getItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
-      if (storedConnectionId === LOREBOOK_VECTORIZE_NONE) return;
-      if (
-        storedConnectionId &&
-        (storedConnectionId === BUILTIN_EMBEDDING_CONNECTION_ID ||
-          embeddingConnections.some((connection) => connection.id === storedConnectionId))
-      ) {
-        setSelectedConnectionId(storedConnectionId);
-        return;
-      }
-    } catch {
-      // localStorage is optional; the picker still works for this session.
+    const storedConnectionId = readStoredText(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
+    if (storedConnectionId === LOREBOOK_VECTORIZE_NONE) return;
+    if (
+      storedConnectionId &&
+      (storedConnectionId === BUILTIN_EMBEDDING_CONNECTION_ID ||
+        embeddingConnections.some((connection) => connection.id === storedConnectionId))
+    ) {
+      setSelectedConnectionId(storedConnectionId);
+      return;
     }
     // Nothing remembered: start on the app-wide default, so entries share the vector space chats query.
     const defaultId = defaultEmbedding?.connectionId;
@@ -3856,15 +3843,7 @@ function VectorizeSection({
   const handleConnectionChange = (nextConnectionId: string) => {
     userPickedConnectionRef.current = true;
     setSelectedConnectionId(nextConnectionId);
-    try {
-      if (nextConnectionId) {
-        window.localStorage.setItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, nextConnectionId);
-      } else {
-        window.localStorage.setItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, LOREBOOK_VECTORIZE_NONE);
-      }
-    } catch {
-      // localStorage is optional; keep the in-memory selection.
-    }
+    writeStoredText(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, nextConnectionId || LOREBOOK_VECTORIZE_NONE);
   };
 
   // Entries vectorized by a model other than the Embeddings default: chats on the default skip them.
