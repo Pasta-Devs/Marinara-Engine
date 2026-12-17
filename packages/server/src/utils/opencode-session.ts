@@ -1,9 +1,9 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { sha256Hex } from "./sha256.js";
 import type { preHandlerHookHandler } from "fastify";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { createAsyncContext } from "../platform/async-context.js";
 
-const sessionContext = new AsyncLocalStorage<string>();
+const sessionContext = createAsyncContext<string>();
 
 /** Keep nested helpers and retries on the originating chat's session. */
 export const openCodeSessionHook: preHandlerHookHandler = (request, _reply, done) => {
