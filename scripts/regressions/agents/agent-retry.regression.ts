@@ -105,6 +105,13 @@ replaceBuiltInAgentDefinitions([
     category: "misc",
     phase: "post_processing",
   },
+  ...["world-state", "persona-stats", "quest", "custom-tracker"].map((id) => ({
+    id,
+    name: id,
+    description: "Retry fixture",
+    category: "tracker" as const,
+    phase: "post_processing" as const,
+  })),
 ]);
 
 const prompts: string[] = [];
@@ -421,6 +428,71 @@ try {
     "bright",
     "a tracker retry without an assistant reply must still save its characters",
   );
+  // The other trackers save to the same snapshot without a reply too.
+  const unanchoredTrackers = [
+    {
+      type: "world-state",
+      resultType: "game_state_update",
+      reply: { location: "The harbour", weather: "Rain" },
+      saved: (row: Record<string, unknown>) => row.location,
+      expected: "The harbour",
+    },
+    {
+      type: "persona-stats",
+      resultType: "persona_stats_update",
+      reply: { status: "Soaked" },
+      saved: (row: Record<string, unknown>) => JSON.parse(String(row.playerStats ?? "{}")).status,
+      expected: "Soaked",
+    },
+    {
+      type: "quest",
+      resultType: "quest_update",
+      reply: { updates: [{ questName: "Find the lighthouse key", action: "create", objectives: [] }] },
+      saved: (row: Record<string, unknown>) => JSON.parse(String(row.playerStats ?? "{}")).activeQuests?.[0]?.name,
+      expected: "Find the lighthouse key",
+    },
+    {
+      type: "custom-tracker",
+      resultType: "custom_tracker_update",
+      reply: { fields: [{ name: "Lantern", value: "lit" }] },
+      saved: (row: Record<string, unknown>) =>
+        JSON.parse(String(row.playerStats ?? "{}")).customTrackerFields?.find(
+          (field: { name?: string }) => field.name === "Lantern",
+        )?.value,
+      expected: "lit",
+    },
+  ];
+  for (const tracker of unanchoredTrackers) {
+    await agents.create({
+      type: tracker.type,
+      name: tracker.type,
+      phase: "post_processing",
+      connectionId: connection.id,
+      promptTemplate: "Return JSON.",
+      settings: { resultType: tracker.resultType, batchWithOtherAgents: false },
+    });
+  }
+  await chats.patchMetadata(unanchoredChat.id, {
+    activeAgentIds: ["character-tracker", ...unanchoredTrackers.map((tracker) => tracker.type)],
+  });
+  for (const tracker of unanchoredTrackers) {
+    prompts.length = 0;
+    nextAgentResponse = JSON.stringify(tracker.reply);
+    const retry = await app.inject({
+      method: "POST",
+      url: "/api/generate/retry-agents",
+      payload: { chatId: unanchoredChat.id, agentTypes: [tracker.type] },
+    });
+    assert.equal(retry.statusCode, 200, retry.body);
+    assert(!retry.body.includes('"type":"error"'), retry.body);
+    assert.equal(prompts.length, 1, `${tracker.type} ran once`);
+    const row = (await gameStates.getLatest(unanchoredChat.id)) as Record<string, unknown> | null;
+    assert.equal(
+      row ? tracker.saved(row) : undefined,
+      tracker.expected,
+      `a ${tracker.type} retry without an assistant reply must still save its result`,
+    );
+  }
 } finally {
   await app.close();
   await closeDB();

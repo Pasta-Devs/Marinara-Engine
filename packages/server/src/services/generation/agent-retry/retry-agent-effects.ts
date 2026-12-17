@@ -1263,6 +1263,7 @@ export async function applyRetryResultEffects(args: {
                           ? { characterPrompts: illustratorCharacterPrompts }
                           : {}),
                         signal: agentContext.signal,
+                        debugMode: debugOverrideEnabled,
                         fallback: providerAwareImageFallback,
                         onFallback: (notice) => {
                           assertRetryActive();
