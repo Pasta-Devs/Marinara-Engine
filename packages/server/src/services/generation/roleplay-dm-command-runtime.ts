@@ -476,18 +476,15 @@ export async function syncPersonaDmReplyCard(
   const ownsAnswer = !rows
     .slice(textAt + 1, replyAt)
     .some((row) => row.role === "user" || (row.role === "assistant" && parseExtra(row.extra).commandOnly !== true));
-  if (
-    requested.role === "assistant" &&
-    typeof text.id === "string" &&
-    (hiddenReply ||
-      requestedExtra.commandOnly === true ||
-      !stripConversationPromptTimestamps(String(requested.content ?? "")).trim())
-  ) {
+  const blankReply =
+    requestedExtra.commandOnly === true || !stripConversationPromptTimestamps(String(requested.content ?? "")).trim();
+  if (requested.role === "assistant" && typeof text.id === "string" && (hiddenReply || blankReply)) {
     return removeReplyCardOf(chats, {
       roleplayChatId,
       chatId: args.chatId,
       replyMessageId: args.replyMessageId,
-      resetAnswered: !hiddenReply && ownsAnswer,
+      // A blank first answer means no answer; a hidden one with text is still an answer, even after a blank swipe.
+      answered: ownsAnswer ? !blankReply : null,
       textId: text.id,
     });
   }
@@ -620,12 +617,12 @@ function savedReplyAudience(extra: unknown): ReplyAudience | null {
 }
 
 /**
- * Removes the "Text from" card of one reply. With resetAnswered the text counts as unanswered again, also when the
- * player had already deleted the card by hand (that alone leaves it answered).
+ * Removes the "Text from" card of one reply and sets whether the text counts as answered (null leaves it), also when
+ * the player had already deleted the card by hand (that alone leaves it answered).
  */
 async function removeReplyCardOf(
   chats: ChatsStore,
-  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string; resetAnswered: boolean },
+  args: { roleplayChatId: string; chatId: string; replyMessageId: string; textId: string; answered: boolean | null },
 ): Promise<{ roleplayChatId: string } | null> {
   const story = await chats.listMessages(args.roleplayChatId);
   const cards = story.filter((row) => {
@@ -633,15 +630,18 @@ async function removeReplyCardOf(
     return card?.chatId === args.chatId && card.messageId === args.replyMessageId;
   });
   for (const card of cards) if (typeof card.id === "string") await chats.removeMessage(card.id);
-  const textCard = args.resetAnswered
-    ? story.find((row) => {
-        const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
-        return card?.chatId === args.chatId && card.messageId === args.textId;
-      })
-    : undefined;
-  const reset = typeof textCard?.id === "string" && parseExtra(textCard.extra).roleplayPersonaDmAnswered === true;
-  if (reset) await chats.updateMessageExtra(textCard!.id as string, { roleplayPersonaDmAnswered: false });
-  return cards.length > 0 || reset ? { roleplayChatId: args.roleplayChatId } : null;
+  const textCard =
+    args.answered !== null
+      ? story.find((row) => {
+          const card = getRoleplayPersonaDm(parseExtra(row.extra) as Record<string, unknown>);
+          return card?.chatId === args.chatId && card.messageId === args.textId;
+        })
+      : undefined;
+  const flip =
+    typeof textCard?.id === "string" &&
+    (parseExtra(textCard.extra).roleplayPersonaDmAnswered === true) !== args.answered;
+  if (flip) await chats.updateMessageExtra(textCard!.id as string, { roleplayPersonaDmAnswered: args.answered });
+  return cards.length > 0 || flip ? { roleplayChatId: args.roleplayChatId } : null;
 }
 
 /**

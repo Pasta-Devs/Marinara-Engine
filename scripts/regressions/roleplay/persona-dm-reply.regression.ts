@@ -400,13 +400,19 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, false);
   assert.equal(await syncShown(), null, "nothing left to change");
+
+  // Then a hidden swipe with text: still no card, but the text counts as answered again.
+  Object.assign(replyRow, { content: kept.content, extra: { ...kept.extra, hiddenFromAI: true } });
+  assert.deepEqual(await syncShown(), { roleplayChatId: "rp" });
+  assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
+  assert.equal(ravenCards().length, 0);
   Object.assign(replyRow, kept);
   await syncShown();
 
   // A later reply that holds only a note leaves the first one's answer alone.
   assert.equal(messages.rp![1]!.extra?.roleplayPersonaDmAnswered, true);
   messages["raven-dm"]!.push({
-    id: "later",
+    id: "later-note",
     chatId: "raven-dm",
     role: "assistant",
     characterId: "raven",
@@ -416,7 +422,7 @@ assert.deepEqual(groupCardAudience(), ["jessica", "raven", "mia"], "a new reply 
   assert.equal(
     await syncPersonaDmReplyCard(chats, {
       chatId: "raven-dm",
-      replyMessageId: "later",
+      replyMessageId: "later-note",
       characterName: async () => "Raven",
     }),
     null,

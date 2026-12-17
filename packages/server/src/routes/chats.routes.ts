@@ -3981,10 +3981,10 @@ export async function chatsRoutes(app: FastifyInstance) {
           .length;
       });
       // A /dm reply among them takes its "Text from" card out of the story, or puts it back, as a single hide does.
-      // Only replies that ever had a card carry its link.
+      // The sync finds the card by reply id, so a reply whose card link was never written is covered too.
       const chosen = new Set(messageIds);
       const replies = (await storage.listMessages(req.params.chatId)).filter(
-        (row) => chosen.has(row.id) && parseExtra(row.extra).roleplayDmReplyCard,
+        (row) => chosen.has(row.id) && row.role === "assistant",
       );
       const syncedStoryChatIds = new Set<string>();
       for (const row of replies) {
