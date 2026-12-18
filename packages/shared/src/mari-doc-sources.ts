@@ -1,3 +1,5 @@
+import type { MariWorkspaceToolTrace } from "./types/professor-mari-workspace.js";
+
 /** A path relative to Engine's docs folder, with the heading as printed in the guide. */
 export interface MariDocSource {
   path: string;
@@ -149,6 +151,26 @@ function pathFirstSource(line: string): MariDocSource | null {
   return mariDocSource(path[1]!, title);
 }
 
+type GuideRead = Pick<MariWorkspaceToolTrace, "name" | "status" | "output">;
+
+export function mariReadSource(tool: GuideRead): MariDocSource | null {
+  if (tool.name !== "docs_read" || tool.status !== "done") return null;
+  const match = /^Source: (docs\/[^\r\n]+)\r?\nHeading: ([^\r\n]+)/u.exec(tool.output ?? "");
+  return match ? mariDocSource(match[1]!, match[2]) : null;
+}
+
+/** A footer can link only to sections returned by successful reads in this run. */
+export function verifiedMariDocSources(content: string, tools: readonly GuideRead[]): MariDocSources | null {
+  const sources = mariDocSources(content);
+  if (!sources) return null;
+  const reads = tools.map(mariReadSource);
+  return sources.entries.every(({ path, heading }) =>
+    reads.some((read) => read?.path === path && (!heading || heading === read.heading)),
+  )
+    ? sources
+    : null;
+}
+
 /** Only lift an entire trailing citation block. A path in prose, code or mixed evidence stays literal. */
 export function mariDocSources(content: string): MariDocSources | null {
   const end = content.trimEnd();
@@ -158,7 +180,9 @@ export function mariDocSources(content: string): MariDocSources | null {
   let start = lines.length - 1;
   while (start > 0 && !sourceLabel.test(citationText(lines[start]!.trim())) && lines[start - 1]!.trim()) start--;
   if (start === 0 && end.length > tail.length) return null;
-  const footer = lines.slice(start).join("\n").trim();
+  const footerLines = lines.slice(start);
+  if (footerLines.some((line) => /^(?: {4}|\t)/u.test(line))) return null;
+  const footer = footerLines.join("\n").trim();
   const body = end.slice(0, -footer.length);
   if (!body.trim() || insideFence(end, body.length)) return null;
   const citation = citationText(footer);

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { describeProfessorMariError } from "../../../lib/professor-mari-errors";
+import { shownMariAppearancePack, useUIStore } from "../../../stores/ui.store";
 import {
   ProfessorMariRecovery,
   ProfessorMariAttachment,
@@ -60,6 +61,7 @@ type MariMessageActionsInput = {
   sendWorkspaceMessage: (
     chat: Pick<Chat, "id">,
     text: string,
+    mariPresetId: string,
     attachments?: ProfessorMariAttachment[],
     existingUserMessageId?: string,
     context?: ProfessorMariAskContext | null,
@@ -164,6 +166,7 @@ export function useMariMessageActions({
         setConnectionMenuOpen(true);
         return;
       }
+      const submittedPreset = shownMariAppearancePack(useUIStore.getState()).id;
       const initialMessages = messagesRef.current;
       const initialIndex = initialMessages.findIndex((message) => message.id === messageId);
       if (
@@ -197,6 +200,7 @@ export function useMariMessageActions({
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           userMessage.content,
+          submittedPreset,
           getProfessorMariAttachments(userMessage),
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,
@@ -237,6 +241,7 @@ export function useMariMessageActions({
         setConnectionMenuOpen(true);
         return;
       }
+      const submittedPreset = shownMariAppearancePack(useUIStore.getState()).id;
       const initialMessages = messagesRef.current;
       const index = initialMessages.findIndex((message) => message.id === messageId);
       const userMessage = initialMessages[index];
@@ -268,6 +273,7 @@ export function useMariMessageActions({
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           content,
+          submittedPreset,
           getProfessorMariAttachments(userMessage),
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,

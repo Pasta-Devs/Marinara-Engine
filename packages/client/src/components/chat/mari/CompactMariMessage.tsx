@@ -652,7 +652,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
             characterPreviews={characterPreviews}
             lorebookPreviews={lorebookPreviews}
             actionResults={actionResults}
-            docSources={toMessageExtra(message)?.mariDocSources}
             onOpenResource={onOpenResource}
             held={typeof message.extra === "object" && message.extra?.mariDeferredMutations === true}
           >
@@ -683,7 +682,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
           ) : (
             <MariAnswerMarkdown
               content={splitMariAnswerWhy(stripProfessorMariSpeakerPrefix(content)).answer}
-              savedSources={toMessageExtra(message)?.mariDocSources}
               links={buildMariReplyLinks(content, [], actionResults, characterPreviews, lorebookPreviews)}
               onOpenLink={onOpenResource}
             />

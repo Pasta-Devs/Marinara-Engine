@@ -6,7 +6,7 @@ import { MariHold } from "./MariHold";
 import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ChevronRight, MinusCircle, Pencil, Search, Terminal, type LucideIcon } from "lucide-react";
-import { isDryRunOutput, type MariDocSources, type MariWorkspaceActionResult } from "@marinara-engine/shared";
+import { isDryRunOutput, type MariWorkspaceActionResult } from "@marinara-engine/shared";
 import { mariReadLink, mariSearchLinks } from "../../../lib/mari-doc-links";
 import { MariAnswerMarkdown, MariSearchMatches, MariStepGuide, MariStepSearch } from "./MariDocSources";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
@@ -375,7 +375,6 @@ export function MariWorkTimeline({
   characterPreviews,
   lorebookPreviews,
   actionResults = [],
-  docSources,
   onOpenResource,
   held = false,
   draftChatId = null,
@@ -398,7 +397,6 @@ export function MariWorkTimeline({
   lorebookPreviews?: ReadonlyMap<string, LorebookPreviewModel>;
   /** What she changed, so its name in her answer links too. */
   actionResults?: readonly MariWorkspaceActionResult[];
-  docSources?: MariDocSources;
   /** Names in her finished answer open their record. */
   onOpenResource?: (resource: MariReferencedResource) => void;
   /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
@@ -537,7 +535,7 @@ export function MariWorkTimeline({
         <MariAnswerMarkdown
           key={block.id}
           content={splitMariAnswerWhy(block.content).answer}
-          savedSources={docSources}
+          tools={runTools}
           links={replyLinks}
           onOpenLink={onOpenResource}
         />

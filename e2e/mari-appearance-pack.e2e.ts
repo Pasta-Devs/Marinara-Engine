@@ -221,6 +221,28 @@ test("turning off Halloween in the greeting keeps the selected Mari after reload
   await expect(greeting).toHaveCount(0);
 });
 
+test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 15, 12) });
+  const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");
+  const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
+  await greeting.getByRole("button", { name: "Keep it" }).click();
+  await expect(greeting).toBeHidden();
+  await page
+    .locator("main")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await openOmnibar(page);
+  const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+  await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
+  await omnibar.locator('label[data-pack="safari"]').click();
+  await expect(omnibar.getByRole("radio", { name: /^Safari Mari/ })).toBeChecked();
+  await page.clock.fastForward(1_500);
+  await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("safari");
+  await page.reload();
+  await expect(greeting).toBeVisible();
+  await expect(homePortrait("safari")).toHaveJSProperty("naturalWidth", 128);
+});
+
 test("Raccoon Mari is selectable in June when seasonal Engine themes are off", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 5, 15, 12, 0) });
   const homePortrait = await openSeasonalHome(page, { seasonalThemesDisabled: true });

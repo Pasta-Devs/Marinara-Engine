@@ -39,7 +39,7 @@ test("Mari opens the cited section from saved replies and the work timeline", as
         "manage",
         "docs_read",
         { path: "docs/chats/managing-chats.md" },
-        "Source: docs/chats/managing-chats.md\nHeading: Managing Your Chat List\nStarts at line: 1",
+        "Source: docs/chats/managing-chats.md\nHeading: The chat list and mode tabs\nStarts at line: 5",
       ),
       { type: "text", content: text },
     ];

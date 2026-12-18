@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { mariDocSources, withoutRepeatedMariSources } from "../../../packages/shared/src/mari-doc-sources.js";
+import {
+  mariDocSources,
+  verifiedMariDocSources,
+  withoutRepeatedMariSources,
+} from "../../../packages/shared/src/mari-doc-sources.js";
 import { mariReadLink, mariSearchLinks } from "../../../packages/client/src/lib/mari-doc-links.js";
 import { formatDocumentationRead } from "../../../packages/server/src/services/professor-mari/documentation-tools.js";
 import { mariGuideAnswer } from "../../../packages/server/src/services/professor-mari/mari-work-result.js";
@@ -140,6 +144,23 @@ for (const marker of ["````", "~~~~"]) {
   ]);
 }
 const instructions = "Sources: docs/setup.md — Setup. Restart the app before continuing.";
+for (const indent of ["    ", "\t"]) {
+  const example = "Example:\n\n" + indent + "Setup · `docs/example.md`";
+  assert.equal(mariDocSources(example), null);
+  assert.equal(mariGuideAnswer(example, []).text, example);
+}
+const cited = "Instructions.\n\nSetup · `docs/example.md`";
+const tool = {
+  name: "docs_read",
+  status: "done",
+  output: "Source: docs/example.md\nHeading: Setup\nStarts at line: 3",
+} as const;
+assert.deepEqual(verifiedMariDocSources(cited, [tool]), mariDocSources(cited));
+assert.equal(verifiedMariDocSources(cited, []), null);
+assert.equal(verifiedMariDocSources(cited, [{ ...tool, status: "error" }]), null);
+assert.equal(verifiedMariDocSources(cited, [{ ...tool, name: "docs_search" }]), null);
+assert.equal(verifiedMariDocSources(cited.replace("Setup", "Other"), [tool]), null);
+assert.equal(verifiedMariDocSources(cited.replace("example", "another"), [tool]), null);
 assert.equal(mariDocSources(answer + instructions), null);
 assert.ok(mariGuideAnswer(answer + instructions, reads).text.includes("Restart the app before continuing."));
 const earlier = prose + " Guide: " + guide + ". Read that before proceeding.";

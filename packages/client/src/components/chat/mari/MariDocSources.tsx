@@ -2,7 +2,7 @@ import { useState, type ComponentProps, type MouseEvent, type ReactNode } from "
 import { ArrowUpRight, BookOpen, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
-  mariDocSources,
+  verifiedMariDocSources,
   withoutRepeatedMariSources,
   type MariDocSource,
   type MariDocSources,
@@ -100,20 +100,11 @@ function CitedAnswer({ sources, ...props }: AnswerProps & { sources: MariDocSour
 }
 
 /** Only a finished assistant answer can have a footer. User messages and draft prose stay verbatim. */
-export function MariAnswerMarkdown({ savedSources, ...props }: AnswerProps & { savedSources?: MariDocSources }) {
-  // Older messages may have saved an instruction as part of a heading.
-  const parsed = mariDocSources(props.content);
-  const sources =
-    parsed &&
-    savedSources?.footer === parsed.footer &&
-    typeof savedSources.footer === "string" &&
-    Array.isArray(savedSources.entries) &&
-    savedSources.entries.length &&
-    savedSources.entries.every(
-      (entry) => typeof entry?.path === "string" && (entry.heading === undefined || typeof entry.heading === "string"),
-    )
-      ? savedSources
-      : parsed;
+export function MariAnswerMarkdown({
+  tools = [],
+  ...props
+}: AnswerProps & { tools?: Parameters<typeof verifiedMariDocSources>[1] }) {
+  const sources = verifiedMariDocSources(props.content, tools);
   return sources ? <CitedAnswer sources={sources} {...props} /> : <CompactMarkdown {...props} />;
 }
 

@@ -197,6 +197,7 @@ try {
     // pi, the default runtime, has plain assistant text and no `say`: the same rule in its words.
     const pi = piRuntimePrompt();
     assert.match(pi, /Only the final turn is kept/u);
+    assert.match(pi, /hidden reasoning\/thinking is NEVER shown/u);
     assert.match(pi, /Include the complete answer there even when earlier steps discussed it/u);
   }
 
@@ -307,6 +308,9 @@ try {
     assert.equal(script.length, 0, `${runtime}: every scripted reply was requested`);
     if (expectedReply !== undefined) {
       const messages = await chats.listMessages(chat.id);
+      const submitted = messages.filter((message) => message.role === "user").at(-1)!;
+      const submission = typeof submitted.extra === "string" ? JSON.parse(submitted.extra) : submitted.extra;
+      if (mariPresetId) assert.equal(submission.mariPresetId, mariPresetId);
       const lastReply = messages.filter((message) => message.role === "assistant").at(-1);
       assert.equal(lastReply?.content, expectedReply, `${runtime} preserves the model's prose and the guide reference`);
       const extra = typeof lastReply.extra === "string" ? JSON.parse(lastReply.extra) : lastReply.extra;
@@ -573,6 +577,26 @@ try {
       const command = (name: string, args: Record<string, unknown>) =>
         runtime === "pi" ? reply("", [{ id: name, name, args }]) : frame("", [{ name, arguments: args }]);
       const final = (answer: string) => (runtime === "pi" ? reply(answer) : frame(answer));
+      await settings.set(MARI_RUNTIME_SETTINGS_KEY, runtime);
+      const retryChat = await chats.create({ name: "Retry preset", mode: "conversation", characterIds: [] });
+      const failed = await chats.createMessage({
+        chatId: retryChat.id,
+        role: "user",
+        characterId: null,
+        content: "Try this.",
+        extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
+      });
+      script = [final("Ready.")];
+      await service.prompt({
+        chatId: retryChat.id,
+        text: "Try this.",
+        existingUserMessageId: failed!.id,
+        mariPresetId: "safari",
+        onEvent: () => {},
+      });
+      const retried = (await chats.listMessages(retryChat.id)).at(-1)!;
+      const extra = typeof retried.extra === "string" ? JSON.parse(retried.extra) : retried.extra;
+      assert.equal(extra.mariVoiceDecision.preset, "office", "a retry keeps the preset that sent the message");
       const inspect = command("read", { path: "hello.txt" });
       const footer = "Chat list · `docs/chats/managing-chats.md`";
       const source = { footer, entries: [{ path: "chats/managing-chats.md", heading: "Chat list" }] };

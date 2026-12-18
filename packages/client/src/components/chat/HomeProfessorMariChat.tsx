@@ -2628,6 +2628,7 @@ export function HomeProfessorMariChat({
     queueLater = false,
   ) => {
     if (stopRequestRef.current) return;
+    const submittedPreset = shownMariAppearancePack(useUIStore.getState()).id;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -2684,7 +2685,7 @@ export function HomeProfessorMariChat({
           {
             chatId,
             message: messageText,
-            mariPresetId: shownMariAppearancePack(useUIStore.getState()).id,
+            mariPresetId: submittedPreset,
             attachments: submittedAttachments,
             references: submittedReferences.length > 0 ? submittedReferences : undefined,
             context: submittedContext ?? undefined,
@@ -2811,6 +2812,7 @@ export function HomeProfessorMariChat({
       const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
         chat,
         messageText,
+        submittedPreset,
         submittedAttachments,
         existingUserMessageId,
         submittedContext,

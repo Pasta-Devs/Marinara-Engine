@@ -157,6 +157,12 @@ try {
       `${runtime} at depth ${depth}: shared start of consecutive turns, last 10:`,
       late.map((share) => `${Math.round(share * 100)}%`).join(" "),
     );
+    // Pi's shorter instructions leave fewer fixed bytes. Guard both the proportion and the actual history reused.
+    const floor = runtime === "pi" ? (depth === 0 ? 0.82 : 0.79) : depth === 0 ? 0.85 : 0.8;
+    assert.ok(
+      late.filter((share) => share >= floor).length >= 9,
+      `${runtime} at depth ${depth}: cache share below ${floor}`,
+    );
     // The history window moves one step every ten turns; every other turn reuses all but the newest exchange.
     assert.ok(
       reusedHistory.slice(-10).filter(Boolean).length >= 9,

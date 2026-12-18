@@ -522,7 +522,7 @@ try {
       { say: "Here is a farewell draft." },
     ]);
     assert.deepEqual(shape(flaggedFirst.rows).slice(1), [
-      "assistant: Done! Your greeting has been updated.",
+      "assistant: I can’t verify that I made that change.",
       "user: Now the farewell",
       "assistant: Here is a farewell draft.",
     ]);
@@ -534,6 +534,7 @@ try {
     ]);
     assert.equal(flaggedLast.rows[1]!.extra.mariNothingChanged, undefined, `${runtime}: unflagged narration has none`);
     assert.equal(flaggedLast.rows[3]!.extra.mariNothingChanged, true, `${runtime}: the flagged reply has it`);
+    assert.equal(flaggedLast.rows[3]!.content, "I can’t verify that I made that change.");
 
     // Waiting wins: a question ends the run with the message still in the list, for its own Send.
     const question = await scenario("question", [{ say: "Which way?", ask: true, onCall: steer("Never mind") }]);

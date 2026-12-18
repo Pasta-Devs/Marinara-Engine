@@ -297,7 +297,6 @@ export const MariTranscript = memo(function MariTranscript({
                       characterPreviews={characterPreviewById}
                       lorebookPreviews={lorebookPreviewById}
                       actionResults={latestActionResults}
-                      docSources={latestMessage ? toMessageExtra(latestMessage)?.mariDocSources : undefined}
                       onOpenResource={openReferencedResource}
                       goal={!workspaceTimelineActive && latestMessage ? renderGoal(latestMessage) : null}
                       held={

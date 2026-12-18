@@ -28,7 +28,26 @@ const dash = /(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)/iu;
 const quotedText =
   /"[^"\n]+"|“[^”\n]+”|‘[^’\n]+’|(?<![\p{L}\p{N}])'[^'\n]+'(?![\p{L}\p{N}])|«[^»\n]+»|「[^」\n]+」|『[^』\n]+』/gu;
 const literalOrDash =
-  /^(?: {0,3}>[^\n]*)|`+[^`\n]+`+|https?:\/\/[^\s)]+|\]\([^\n)]*\)|[ \t]*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)+[ \t]*/gimu;
+  /^(?: {0,3}>| {4}|\t)[^\n]*|https?:\/\/[^\s)]+|\]\([^\n)]*\)|[ \t]*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)+[ \t]*/gimu;
+
+// Markdown closes a code span with the same number of backticks that opened it.
+// Index the next matching run once so unmatched delimiters never rescan the reply.
+function* inlineCode(text: string) {
+  const runs = [...text.matchAll(/`+/gu)];
+  const next = new Map<number, number>();
+  const ends: (number | undefined)[] = [];
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const width = runs[i]![0].length;
+    ends[i] = next.get(width);
+    next.set(width, i);
+  }
+  for (let i = 0; i < runs.length; i++) {
+    const close = ends[i];
+    if (close === undefined) continue;
+    yield { start: runs[i]!.index, end: runs[close]!.index + runs[close]![0].length };
+    i = close;
+  }
+}
 
 export function mariSpeech(text: string, userText?: string): string {
   // An exact extract from the user is their literal material.
@@ -37,12 +56,16 @@ export function mariSpeech(text: string, userText?: string): string {
   const body = sources ? text.slice(0, text.lastIndexOf(sources.footer)) : text;
   const fences = mariCodeFences(body);
   let fence = fences.next().value;
+  const spans = inlineCode(body);
+  let span = spans.next().value;
   // Match the label itself so the answer can use a different pair of quotation marks.
   const quotes = body.matchAll(quotedText);
   let quote = quotes.next().value;
   const spoken = body.replace(literalOrDash, (match: string, offset: number) => {
     while (fence && offset >= fence.end) fence = fences.next().value;
     if (fence && offset >= fence.start) return match;
+    while (span && offset >= span.end) span = spans.next().value;
+    if (span && offset >= span.start) return match;
     if (!/^[ \t]*(?:\u2014|&)/u.test(match)) return match;
     while (quote && offset >= quote.index + quote[0].length) quote = quotes.next().value;
     if (quote && offset > quote.index && userText?.includes(quote[0].slice(1, -1))) return match;

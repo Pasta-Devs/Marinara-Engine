@@ -18,7 +18,7 @@ import { RafThrottle, rafThrottle } from "../../../lib/raf-throttle";
 import { mariPatchFieldId, reviewRank, mariWorkingFieldFromTool } from "../../../lib/mari-editor-fields";
 import { useAgentStore } from "../../../stores/agent.store";
 import { useChatStore } from "../../../stores/chat.store";
-import { shownMariAppearancePack, useUIStore } from "../../../stores/ui.store";
+import { useUIStore } from "../../../stores/ui.store";
 import {
   ProfessorMariRecovery,
   isProfessorMariAbortError,
@@ -114,6 +114,7 @@ export function useMariWorkspaceRun({
     async (
       chat: Pick<Chat, "id">,
       text: string,
+      mariPresetId: string,
       attachments: ProfessorMariAttachment[] = [],
       existingUserMessageId?: string,
       context: ProfessorMariAskContext | null = handoffContext,
@@ -206,7 +207,6 @@ export function useMariWorkspaceRun({
         document.addEventListener("visibilitychange", recordBackgroundedStream);
         window.addEventListener("pagehide", markPageHidden);
       }
-      const shownPack = shownMariAppearancePack(useUIStore.getState());
       try {
         for await (const event of api.streamEvents(
           "/professor-mari/workspace/prompt",
@@ -221,7 +221,7 @@ export function useMariWorkspaceRun({
             existingUserMessageId,
             pendingMessageId: queue?.pendingMessageId,
             queuedSinceSendIds: queue?.queuedSinceSendIds,
-            mariPresetId: shownPack.id,
+            mariPresetId,
           },
           controller.signal,
           // Backgrounding leaves the socket half-open; detach on resume. The

@@ -68,7 +68,10 @@ assert.equal(
   mariSpeech("Found it — in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~"),
   "Found it, in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~",
 );
+const code = "Use `` `A—B` ``.\n\n    item — value\n\n\titem — value";
+assert.equal(mariSpeech(code + "\nLook — here."), code + "\nLook, here.");
 for (const input of [
+  code + "\nLook — here.",
   spoken,
   "Wait &mdash; What?",
   "See here — try it.\n\n```text\nX — Y\n```",

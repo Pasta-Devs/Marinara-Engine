@@ -155,6 +155,14 @@ test("Home widgets: switching Mari keeps the Guide heading and action on their o
     await expect(
       page.locator(`[data-home-professor-art] img[src^="/sprites/mari/${pack}/portrait-idle.webp"]`),
     ).toBeVisible();
+    if (pack === "golden") {
+      const apple = await page.evaluate(async () =>
+        (await import("/src/lib/command-center.ts" as string)).isApplePlatform(),
+      );
+      await expect(guide.locator("[data-home-professor-description]")).toHaveText(
+        `Press ${apple ? "⌘" : "CTRL"}+K. I'll fix it.`,
+      );
+    }
     await expect.poll(layout, { message: pack }).toEqual(classic);
   }
 });

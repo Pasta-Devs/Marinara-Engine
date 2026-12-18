@@ -2717,7 +2717,10 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                 "home.professorMari.widgetDescription",
                               ],
                               {
-                                mod: formatShortcutKey("Mod"),
+                                mod:
+                                  mariPackId === "golden"
+                                    ? formatShortcutKey("Mod").toUpperCase()
+                                    : formatShortcutKey("Mod"),
                               },
                             )}
                           </p>

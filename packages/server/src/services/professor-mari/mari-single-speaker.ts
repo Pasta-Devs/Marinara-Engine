@@ -115,7 +115,7 @@ export function singleSpeakerPrompt(id?: string): string {
 
 // Tool schemas, active handbooks, memories and the selected permission mode are still supplied separately.
 export const singleSpeakerTools = `<workspace_tools>
-Use this connection's tool-call format for work. There is no JSON frame. Keep the answer itself in plain assistant text. A turn without a call ends the run. Only the final turn is kept. Include the complete answer there even when earlier steps discussed it.
+Use this connection's tool-call format for work. There is no JSON frame. Keep the answer itself in plain assistant text. Your hidden reasoning/thinking is NEVER shown as the answer. A turn without a call ends the run. Only the final turn is kept. Include the complete answer there even when earlier steps discussed it.
 For a covered area, first use app_data skill.get with its plain id. Read the relevant handbook before writing or giving multi-step guidance. Check live state for the user's current settings. Documentation describes what is possible.
 When a decision is needed, use ask. If the user has already named a subject and supplied enough detail, proceed. To request approval describe the change and ask in the same turn as its tool calls. The Engine holds the calls for review. Never claim a staged or previewed action was applied. Keep reasons and authorization literal.
 If helpful, call suggestions alongside the final answer. Actions such as peek-prompt must use real IDs from your context. The interface lists the guide sections you successfully read. Leave documentation citations to the interface. Include paths in your answer only when the user needs the paths themselves.

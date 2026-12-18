@@ -746,7 +746,7 @@ try {
     await readOnly.done;
     assert.equal(requests.length, 2, "no repair request");
     const readOnlyReply = await lastAssistant(readOnly.chat.id);
-    assert.equal(readOnlyReply?.content, "Held for your review, the change card is ready.");
+    assert.equal(readOnlyReply?.content, "I can’t verify that I made that change.");
     assert.equal(readOnlyReply?.extra.mariNothingChanged, true);
   }
 
@@ -835,8 +835,8 @@ try {
     }
   }
 
-  // (g) #8711: a closing answer of a run that tried no change keeps her words exactly, with no hidden repair. When a
-  // claim check flags them, the reply carries nothingChanged as metadata only.
+  // (g) #8711: a flagged closing answer keeps drafts and explanations. Direct false success reports
+  // are corrected without a second model call. The nothingChanged flag remains diagnostic metadata.
   // Narration beside a command, and a run that tried a change (a shell command, a failed
   // or a held change), are repaired as before. Both runtimes.
   {
@@ -852,16 +852,17 @@ try {
     // The issue's step 5: asked whether her reply format could confuse the review system, she explains the flow.
     const step5 =
       "Possibly. If a reply that made no change says a change is held for your review, or that a change card is ready, the check replaces it. In Manual mode, every edit is held for your approval until you press Accept.";
-    const closing: Array<[text: string, flagged: boolean]> = [
+    const correction = "I can’t verify that I made that change.";
+    const closing: Array<[text: string, flagged: boolean, expected?: string]> = [
       [draftList, true],
       ['A reply like "The entry is created and the card was updated." reads as a finished change.', false],
       ["```text\nstatus: it is saved\nThe change is held for your review.\n```\nThat block is only an example.", false],
       ["> Your changes are saved.\n\nThat line is a quote.", false],
       ["In Accept edits mode, each change is applied right away and a change card is added under my reply.", true],
       [step5, true],
-      ["Done! Your greeting has been updated.", true],
-      ["Yes, it's saved.", true],
-      ["Sure, I've staged the rename for your review.", true],
+      ["Done! Your greeting has been updated.", true, correction],
+      ["Yes, it's saved.", true, correction],
+      ["Sure, I've staged the rename for your review.", true, correction],
     ];
     const answer = (runtime: "pi" | "classic", text: string, calls: Call[] = []) =>
       runtime === "pi"
@@ -881,7 +882,7 @@ try {
     const historyService = makeService(false);
     for (const runtime of ["pi", "classic"] as const) {
       mode = "auto";
-      for (const [text, flagged] of closing) {
+      for (const [text, flagged, expected = text] of closing) {
         const label = `${runtime}: ${text.slice(0, 40)}`;
         const run = await start(
           `closing ${label}`,
@@ -891,7 +892,7 @@ try {
         await run.done;
         assert.equal(requests.length, 1, `${label}: no hidden repair`);
         const saved = await lastAssistant(run.chat.id);
-        assert.equal(saved?.content, text, `${label}: her words, exactly`);
+        assert.equal(saved?.content, expected, label);
         assert.equal(saved?.extra.mariNothingChanged, flagged || undefined, label);
         assert.equal(flagEvents(run.events), flagged ? 1 : 0, `${label}: the stream carries the flag too`);
       }
@@ -921,7 +922,7 @@ try {
       const history = requests[0]!.messages.findLast((message) => message.role === "assistant");
       assert.ok(history);
       const spoken = runtime === "classic" ? JSON.parse(history.content).say : history.content;
-      assert.equal(spoken, "Yes, it's saved.", `${runtime}: only her exact words enter history`);
+      assert.equal(spoken, correction, `${runtime}: history cannot repeat an unsupported success`);
       assert.doesNotMatch(JSON.stringify(requests[0]!.messages), /No change was made or held in this reply/u);
 
       // Narration beside a real command is still repaired as a step claim.

@@ -6448,7 +6448,7 @@
   "home.professorMari.closeChats": "Close Professor Mari chats",
   "home.professorMari.dismiss": "Dismiss Professor Mari floating chat",
   "home.professorMari.eyebrow": "Your guide",
-  "home.professorMari.golden.widgetDescription": "Press CTRL+K. I'll fix it.",
+  "home.professorMari.golden.widgetDescription": "Press {{mod}}+K. I'll fix it.",
   "home.professorMari.hungover.greeting": "Happy New Year",
   "home.professorMari.hungover.widgetDescription": "…hi. not so loud. Lost? Same. Need help with setup, characters, lorebooks or agents? I'll help. Just type softer.",
   "home.professorMari.newChat": "New chat · the current chat is saved in Chats",

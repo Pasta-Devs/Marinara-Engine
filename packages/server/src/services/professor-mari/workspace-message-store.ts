@@ -5,7 +5,7 @@ import type { LLMUsage } from "../llm/base-provider.js";
 import type { MariVoiceDecision } from "./mari-work-result.js";
 import {
   MARI_AUTHORIZATION_ACCEPT_CHIP,
-  mariDocSources,
+  verifiedMariDocSources,
   mergeMariActionResults,
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
@@ -39,11 +39,13 @@ export async function saveRunStart(
     context: ProfessorMariAskContext | undefined;
     references: MariComposerReference[];
     runStartedAt: number;
+    mariPresetId?: string;
   },
 ) {
   const userMessageExtra = {
     ...(run.attachments.length > 0 ? { attachments: run.attachments } : {}),
     professorMariContext: run.context ?? null,
+    mariPresetId: run.mariPresetId ?? null,
     // A retry reuses this message, and a retry sends no links of its own: keep the ones it was sent with.
     ...(run.references.length > 0 ? { references: run.references } : {}),
     // A retry reuses this message: its earlier failure is answered now.
@@ -93,7 +95,7 @@ export type AssistantRunRecord = {
   runStartedAt: number;
   /** Send now reached her before any words. False clears a placeholder after a failed delivery. */
   checkpointFiller?: boolean;
-  /** #8711: a claim check flagged these words in a run that tried no change; the client says nothing was changed. */
+  /** #8711: a claim check flagged a run that tried no change. This is diagnostic metadata. */
   nothingChanged?: boolean;
   suggestions: MariSuggestionChip[];
   /** The question card this run ended on, when it asked one. */
@@ -117,7 +119,10 @@ export function buildAssistantMessageExtra(run: AssistantRunRecord): Record<stri
   const extraUpdate: Record<string, unknown> = {};
   if (run.delivery) extraUpdate.mariDelivery = run.delivery;
   if (run.voiceDecision) extraUpdate.mariVoiceDecision = run.voiceDecision;
-  const sources = mariDocSources(run.assistantText);
+  const sources = verifiedMariDocSources(
+    run.assistantText,
+    run.trace.flatMap((item) => (item.type === "tool" ? [item.tool] : [])),
+  );
   if (sources) extraUpdate.mariDocSources = sources;
   if (run.endedWithDeferral) extraUpdate.mariDeferredMutations = true;
   if (run.endedWithDeferral && run.heldChanges.length > 0) extraUpdate.mariHeldChanges = run.heldChanges;

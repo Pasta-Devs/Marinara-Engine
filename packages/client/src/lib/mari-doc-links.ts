@@ -1,5 +1,6 @@
 import {
   mariDocSource,
+  mariReadSource,
   uniqueMariDocSources,
   type MariDocSource,
   type MariWorkspaceToolTrace,
@@ -12,8 +13,8 @@ export function mariReadLink(tool: DocTool): MariDocSource | null {
   if (tool.status !== "done" || (tool.name !== "docs_read" && tool.name !== "read")) return null;
   const input = tool.input as { path?: unknown; heading?: unknown } | undefined;
   if (tool.name === "docs_read") {
-    const read = /^Source: (.+)\r?\nHeading: (.+)\r?$/mu.exec(tool.output ?? "");
-    if (read) return read[1]!.startsWith("docs/") ? mariDocSource(read[1]!, read[2]) : null;
+    const read = mariReadSource(tool);
+    if (read || tool.output?.startsWith("Source: ")) return read;
   }
   if (typeof input?.path !== "string" || !/^(\.\/)?docs\//u.test(input.path)) return null;
   return mariDocSource(input.path, typeof input.heading === "string" ? input.heading : undefined);

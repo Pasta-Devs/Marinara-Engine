@@ -3250,11 +3250,17 @@ export type WorkspaceClaimAudit = {
   advanceWatermark: boolean;
 };
 
-/** Only a self-attributed success on a no-change turn needs intervention.
- * Ordinary instructions and quoted drafts can also trigger the broader notice. */
+/** A flagged reply can contain a real draft or explain how approval works.
+ * Correct direct reports of a completed or held change without deleting that material. */
 export function unverifiedMariClaim(text: string): string {
-  const claimsChange = (part: string) => workspaceTextClaimsMutationCompletion(part, { selfAttributedOnly: true });
-  if (!claimsChange(text)) return text;
+  const claimsChange = (part: string) => {
+    if (workspaceTextClaimsMutationCompletion(part, { selfAttributedOnly: true })) return true;
+    const prose = workspaceClaimProse(part).replace(/^(?:yes|sure|done|okay|ok)[,!.: ]+/iu, "");
+    if (!/^(?:it|that|this|your|the|these|those|i|we|held|staged|queued|changes?|edits?|updates?)\b/iu.test(prose)) {
+      return /^(?:done|saved|updated|applied|changed|created|deleted|fixed)[.!]*$/iu.test(part.trim());
+    }
+    return workspaceTextClaimsMutationCompletion(part) || workspaceTextClaimsHeldChange(part);
+  };
   // Keep the draft and remove unsupported claims in the surrounding prose.
   const keepProse = (prose: string) =>
     prose
@@ -3268,6 +3274,7 @@ export function unverifiedMariClaim(text: string): string {
     offset = end;
   }
   kept = (kept + keepProse(text.slice(offset))).trim();
+  if (kept === text.trim()) return text;
   const warning = "I can’t verify that I made that change.";
   return kept && !claimsChange(kept) ? kept + "\n\n" + warning : warning;
 }
@@ -3938,6 +3945,13 @@ export class ProfessorMariWorkspaceService {
       if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
         throw new Error("Only the latest Professor Mari user message can be reused.");
       }
+      // Retry belongs to the failed request, even after a queued row has left the queue.
+      // A fresh edit or regeneration of a successful turn keeps the current selection.
+      const original = parseExtra(userMessage.extra);
+      const preset = original.mariPresetId;
+      if ((original.mariRunError || newerRows.length) && typeof preset === "string" && hasMariPreset(preset)) {
+        args = { ...args, mariPresetId: preset };
+      }
     } else {
       userMessage = await chatStorage.createMessage({
         chatId: args.chatId,
@@ -3965,6 +3979,7 @@ export class ProfessorMariWorkspaceService {
     let steerDisarmed = false;
     await saveRunStart(chatStorage, userMessage.id, {
       attachments,
+      mariPresetId: args.mariPresetId,
       context: args.context,
       references: args.references ?? [],
       runStartedAt,
@@ -4216,6 +4231,7 @@ export class ProfessorMariWorkspaceService {
           savedRows.push(row);
           await saveRunStart(chatStorage, row.id, {
             attachments: [],
+            mariPresetId: args.mariPresetId,
             context: steer.context,
             references: [],
             runStartedAt: startedAt,
