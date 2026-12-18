@@ -7855,6 +7855,27 @@ function carriesContestDc862(document: unknown): boolean {
   });
 }
 
+/** Builder grant chains (1.871): an `entries.add` or `entries.choose` grant whose entries' own grants apply
+ *  (`applyGrants`), an `entries.add` grant that `stacks`, or a training grant that raises earlier choices
+ *  (`trained.fromChoices`). A `$comment` is dropped before the ruleset is read, so what one holds is never a
+ *  key. */
+function carriesGrantChains871(value: unknown, depth = 0): boolean {
+  if (!value || depth > 40) return false;
+  if (Array.isArray(value)) return value.some((one) => carriesGrantChains871(one, depth + 1));
+  const record = plainRecord(value);
+  if (!record) return false;
+  const grants = plainRecord(record.grants);
+  if (grants) {
+    if (plainRecord(grants.trained)?.fromChoices !== undefined) return true;
+    const entries = plainRecord(grants.entries);
+    const given = (list: unknown, keys: string[]) =>
+      Array.isArray(list) && list.some((one) => keys.some((key) => plainRecord(one)?.[key] !== undefined));
+    if (given(entries?.add, ["applyGrants", "stacks"]) || given(entries?.choose, ["applyGrants"])) return true;
+  }
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesGrantChains871(one, depth + 1));
+}
+
 /** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
  *  `$comment` is dropped before the ruleset is read, so what one holds is never a key. */
 function carriesCreatureWild863(value: unknown, depth = 0): boolean {
@@ -9031,6 +9052,10 @@ function capabilityPackageInstallIssueFor(
   const items870 = plainRecord(plainRecord(ruleset)?.items);
   if (!declaresApi(870) && (items870?.gathering !== undefined || items870?.recipes !== undefined)) {
     return 'A ruleset with gathering lines ("items.gathering") or recipes ("items.recipes") requires schemaVersion 2 and capabilityApi 1.870 or newer';
+  }
+  // Builder grant chains, 1.871: strict keys on a catalog entry's grants, inline or in a catalog file.
+  if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
+    return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

@@ -1797,7 +1797,13 @@ const capabilityPackageManifestBaseSchema = z
 //        makes at a camp or a workshop, from which of the ruleset's items, and how long it takes). What a gathered or
 //        made thing does stays its item's `use`. Not a soft seam: an Engine that cannot read them refuses the whole
 //        ruleset file, so a ruleset that uses them declares 1.870. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 870 } as const);
+// 1.871: builder grant chains (#11077). `applyGrants` on a grant's `entries.add` or `entries.choose` applies the
+//        given entries' own grants as a pick's; `stacks` on `entries.add` gives each entry once per source;
+//        `trained.fromChoices` trains what earlier skill or save choices hold to the grant's tier, never lower.
+//        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
+//        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
+//        a ruleset that uses them declares 1.871. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 871 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
