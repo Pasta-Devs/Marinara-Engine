@@ -271,7 +271,7 @@ export function useMariMessageActions({
             .filter((message) => !laterIds.has(message.id))
             .map((message) => (message.id === messageId ? { ...message, content } : message)),
         );
-        await api.patch(`/chats/${chatId}/messages/${messageId}`, { content });
+        await api.patch(`/chats/${chatId}/messages/${messageId}`, { content, mariPresetId: submittedPreset });
         for (const message of later) await api.delete(`/chats/${chatId}/messages/${message.id}`);
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },

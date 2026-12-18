@@ -154,7 +154,12 @@ import {
   readEditorFieldPrompt,
   resolveComposerReferences,
 } from "./mari-composer-references.js";
-import { createAssistantMessage, saveAssistantMessageExtra, saveRunStart } from "./workspace-message-store.js";
+import {
+  createAssistantMessage,
+  saveAssistantMessageExtra,
+  saveRunStart,
+  runStartExtra,
+} from "./workspace-message-store.js";
 import {
   closingAnswerGetsNotice,
   newRoundReviewState,
@@ -3266,7 +3271,8 @@ export function unverifiedMariClaim(text: string, userText?: string): string {
   // Keep the draft and remove unsupported claims in the surrounding prose.
   const keepProse = (prose: string) =>
     prose
-      .split(/(?<=[.!?])(?=\s)|(?<=\n)/u)
+      // A single line break can fall in the middle of a claim.
+      .split(/(?<=[.!?])(?=\s)|(?<=\n)(?=[ \t]*\r?\n)/u)
       .filter((part) => !claimsChange(part))
       .join("");
   let kept = "";
@@ -3939,6 +3945,13 @@ export class ProfessorMariWorkspaceService {
 
     const attachments = normalizeProfessorMariAttachments(args.attachments);
     let userMessage = args.existingUserMessageId ? await chatStorage.getMessage(args.existingUserMessageId) : null;
+    const runStartedAt = Date.now();
+    const start = {
+      attachments,
+      context: args.context,
+      references: args.references ?? [],
+      runStartedAt,
+    };
     if (args.existingUserMessageId) {
       if (!userMessage || userMessage.chatId !== args.chatId || userMessage.role !== "user") {
         throw new Error("Existing Professor Mari user message was not found in this chat.");
@@ -3961,18 +3974,19 @@ export class ProfessorMariWorkspaceService {
       ) {
         args = { ...args, mariPresetId: preset };
       }
+      await saveRunStart(chatStorage, userMessage.id, { ...start, mariPresetId: args.mariPresetId });
     } else {
       userMessage = await chatStorage.createMessage({
         chatId: args.chatId,
         role: "user",
         characterId: null,
         content: args.text,
+        extra: runStartExtra({ ...start, mariPresetId: args.mariPresetId }),
       });
       if (!userMessage) throw new Error("Professor Mari could not save the user message.");
     }
     args.onUserMessageSaved?.();
     let promptText = userMessage.content;
-    const runStartedAt = Date.now();
     // Send now starts a new reply inside the run: these follow it. `runStartedAt` and the first message name the run.
     let replyStartedAt = runStartedAt;
     let replyUserMessageId = userMessage.id;
@@ -3986,13 +4000,6 @@ export class ProfessorMariWorkspaceService {
     let replyResultsStart = 0;
     // A typed "yes" armed this run for the change she held, not for whatever you send next.
     let steerDisarmed = false;
-    await saveRunStart(chatStorage, userMessage.id, {
-      attachments,
-      mariPresetId: args.mariPresetId,
-      context: args.context,
-      references: args.references ?? [],
-      runStartedAt,
-    });
 
     const controller = new AbortController();
     this.abortController?.abort();
@@ -4235,16 +4242,16 @@ export class ProfessorMariWorkspaceService {
             role: "user",
             characterId: null,
             content: steer.text,
+            extra: runStartExtra({
+              attachments: [],
+              mariPresetId: args.mariPresetId,
+              context: steer.context,
+              references: [],
+              runStartedAt: startedAt,
+            }),
           });
           if (!row) throw new Error("Professor Mari could not save the user message.");
           savedRows.push(row);
-          await saveRunStart(chatStorage, row.id, {
-            attachments: [],
-            mariPresetId: args.mariPresetId,
-            context: steer.context,
-            references: [],
-            runStartedAt: startedAt,
-          });
         }
         replyStartedAt = startedAt;
       } catch (err) {

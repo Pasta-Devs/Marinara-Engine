@@ -30,19 +30,17 @@ import {
 
 type ChatStorage = ReturnType<typeof createChatsStorage>;
 
-/** Marks the user message as the start of a run (a retry reuses it, so the earlier failure is cleared). */
-export async function saveRunStart(
-  chatStorage: ChatStorage,
-  userMessageId: string,
-  run: {
-    attachments: unknown[];
-    context: ProfessorMariAskContext | undefined;
-    references: MariComposerReference[];
-    runStartedAt: number;
-    mariPresetId?: string;
-  },
-) {
-  const userMessageExtra = {
+type RunStart = {
+  attachments: unknown[];
+  context: ProfessorMariAskContext | undefined;
+  references: MariComposerReference[];
+  runStartedAt: number;
+  mariPresetId?: string;
+};
+
+/** New user rows and their swipe get the same metadata before the queue releases ownership. */
+export function runStartExtra(run: RunStart) {
+  return {
     ...(run.attachments.length > 0 ? { attachments: run.attachments } : {}),
     professorMariContext: run.context ?? null,
     mariPresetId: run.mariPresetId ?? null,
@@ -53,6 +51,11 @@ export async function saveRunStart(
     // The run's clock, on the server, so a reload mid-run resumes from the true start.
     mariRunStartedAt: run.runStartedAt,
   };
+}
+
+/** An existing turn keeps its links and attachments across retries. */
+export async function saveRunStart(chatStorage: ChatStorage, userMessageId: string, run: RunStart) {
+  const userMessageExtra = runStartExtra(run);
   await chatStorage.updateMessageExtra(userMessageId, userMessageExtra);
   await chatStorage.updateSwipeExtra(userMessageId, 0, userMessageExtra);
 }

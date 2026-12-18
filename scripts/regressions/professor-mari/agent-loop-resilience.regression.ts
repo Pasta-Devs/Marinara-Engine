@@ -604,6 +604,42 @@ try {
           "Retry keeps the failed preset and Edit and Resend follows the new choice",
         );
       }
+      // The edit persists before the new attempt can resolve its connection.
+      const editedChat = await chats.create({ name: "Interrupted edit", mode: "conversation", characterIds: [] });
+      const previous = await chats.createMessage({
+        chatId: editedChat.id,
+        role: "user",
+        characterId: null,
+        content: "First",
+        extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
+      });
+      const edited = await chats.updateMessageContent(previous!.id, "Edited", {
+        authored: true,
+        mariPresetId: "safari",
+      });
+      for (const row of [edited!, ...(await chats.getSwipes(previous!.id))]) {
+        const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+        assert.equal(saved.mariPresetId, "safari");
+        assert.equal(saved.mariRunError, null);
+      }
+      const queuedChat = await chats.create({ name: "Interrupted handoff", mode: "conversation", characterIds: [] });
+      await assert.rejects(
+        service.prompt({
+          chatId: queuedChat.id,
+          text: "From the queue",
+          mariPresetId: "safari",
+          onUserMessageSaved: () => {
+            throw new Error("Interrupted after handoff");
+          },
+          onEvent: () => {},
+        }),
+        /Interrupted after handoff/u,
+      );
+      const [queued] = await chats.listMessages(queuedChat.id);
+      for (const row of [queued!, ...(await chats.getSwipes(queued!.id))]) {
+        const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+        assert.equal(saved.mariPresetId, "safari");
+      }
       const inspect = command("read", { path: "hello.txt" });
       const footer = "Chat list · `docs/chats/managing-chats.md`";
       const source = { footer, entries: [{ path: "chats/managing-chats.md", heading: "Chat list" }] };
@@ -625,6 +661,8 @@ try {
           source,
           { path: "help" },
         );
+      const wrapped = "Your character\nwas updated. I saved your settings.";
+      await run(runtime, [final(wrapped)], "office", "Hello", "I can’t verify that I made that change.");
       const draft = "I saved the moon. A comet crossed the sky.";
       await run(
         runtime,

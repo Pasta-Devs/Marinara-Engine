@@ -61,6 +61,7 @@ import {
   type CreateChatInput,
   type Chat,
   type CreateMessageInput,
+  type MariPresetId,
   type RoleplayCommandActivity,
 } from "@marinara-engine/shared";
 import { prepareRoleplayInterruption } from "../generation/roleplay-interrupt.js";
@@ -3276,7 +3277,11 @@ export function createChatsStorage(db: DB) {
      * `authored`: a person typed this text in the editor, so Roleplay private tags in it become
      * commands on any message. Generated rewrites never reinterpret model text as typed tags.
      */
-    async updateMessageContent(id: string, content: string, options: { authored?: boolean } = {}) {
+    async updateMessageContent(
+      id: string,
+      content: string,
+      options: { authored?: boolean; mariPresetId?: MariPresetId } = {},
+    ) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const existing = await this.getMessage(id);
         const prepare =
@@ -3292,7 +3297,11 @@ export function createChatsStorage(db: DB) {
           ? getRoleplayCommandActivity(prepared.extra).length -
             getRoleplayCommandActivity(parseExtraRecord(existing?.extra)).length
           : 0;
-        const withActivity = (extra: Record<string, unknown>, before: string) => {
+        const editedExtra = (extra: Record<string, unknown>, before: string) => {
+          // Save the edited turn and its voice together, even if the next connection attempt fails.
+          if (existing?.role === "user" && options.mariPresetId) {
+            extra = { ...extra, mariPresetId: options.mariPresetId, mariRunError: null };
+          }
           const activity = getRoleplayCommandActivity(extra);
           if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
             return extra;
@@ -3320,7 +3329,7 @@ export function createChatsStorage(db: DB) {
           content !== (existing?.content ?? "");
 
         const messagePatch: Record<string, unknown> = { content };
-        const messageExtra = withActivity(prepared?.extra ?? existingExtra, existing?.content ?? "");
+        const messageExtra = editedExtra(prepared?.extra ?? existingExtra, existing?.content ?? "");
         if (prepared || clearCommandContent || messageExtra !== existingExtra) {
           messagePatch.extra = JSON.stringify({
             ...messageExtra,
@@ -3347,7 +3356,7 @@ export function createChatsStorage(db: DB) {
               // With typed commands the swipe takes the message's list, anchored to the message's text;
               // otherwise it keeps its own list, anchored to its own text.
               const swipeBase = { ...parseExtraRecord(activeSwipe.extra), ...prepared?.extra };
-              const swipeExtra = withActivity(
+              const swipeExtra = editedExtra(
                 swipeBase,
                 prepared || typeof activeSwipe.content !== "string" ? (existing?.content ?? "") : activeSwipe.content,
               );
