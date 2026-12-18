@@ -13,10 +13,10 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
-import { logger } from "../lib/logger.js";
-import { getHostCapabilities } from "../platform/host.js";
+import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../data-layout.js";
+import { logger } from "../../lib/logger.js";
+import { getHostCapabilities } from "../host.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const CACHE_DIR = dataPath(DATA_DIR, "models");

@@ -12,7 +12,7 @@ import { basicAuthHook, isBasicAuthSatisfied } from "./middleware/basic-auth.js"
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
 import { HEALTH_RATE_LIMIT, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
-import { compressJsonHook } from "./middleware/compress-json.js";
+import { compressJsonHook } from "./platform/compress-json.js";
 import { seedDefaultPreset } from "./db/seed.js";
 import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";

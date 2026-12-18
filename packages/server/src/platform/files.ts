@@ -1,8 +1,8 @@
 // Plain file work for logic that needs a file or folder but nothing more (#10605): whether it exists, its text or
-// bytes, text added to its end, the entries in a folder, its size and time, free disk space, making a folder,
-// removing a file or folder, and a file path's extension. Each function wraps one Node call and keeps its behaviour,
-// so a call that threw before still throws. Writes that need a temporary name and a rename, owner-only modes or link
-// checks keep their own module in this folder.
+// bytes, text added to its end, the entries in a folder, its size and time, free disk space, making a folder and
+// removing a file or folder. Each function wraps one Node call and keeps its behaviour, so a call that threw before
+// still throws. Writes that need a temporary name and a rename, owner-only modes or link checks keep their own module
+// in this folder.
 import {
   existsSync,
   lstatSync,
@@ -16,8 +16,19 @@ import {
   unlinkSync,
   type Stats,
 } from "node:fs";
-import { appendFile, lstat, mkdir, open, readdir, readFile, rm, stat, statfs, unlink } from "node:fs/promises";
-import { extname } from "node:path";
+import {
+  appendFile,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  statfs,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 
 /** What logic reads from a file's stat. `mtimeMs` and `ino` are as Node reports them. */
 export type FileInfo = { isFile: boolean; isDirectory: boolean; size: number; mtimeMs: number; ino: number };
@@ -86,6 +97,11 @@ export function readTextFileSync(path: string): string {
 /** `path` may also be a file URL, such as a bundled file found from `import.meta.url`. */
 export function readTextFile(path: string | URL): Promise<string> {
   return readFile(path, "utf8");
+}
+
+/** Writes the bytes as the whole file in place, creating it or replacing what it held; no temporary name. */
+export function writeFileBytes(path: string, bytes: Uint8Array): Promise<void> {
+  return writeFile(path, bytes);
 }
 
 /** Adds UTF-8 text to the end of the file, creating the file when it is missing. */
@@ -167,9 +183,4 @@ export function removeFolderSync(path: string): void {
 /** Removes a folder and everything in it; a missing folder is no error. */
 export async function removeFolder(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true });
-}
-
-/** A file path's extension with its dot, as this system reads it: on Windows "\" separates folders too. */
-export function fileExtension(path: string): string {
-  return extname(path);
 }

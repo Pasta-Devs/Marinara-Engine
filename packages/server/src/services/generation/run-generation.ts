@@ -161,7 +161,8 @@ import { addsVisibleText, errorMessageWithCause, runToolRounds } from "../../rou
 import type { input as SchemaInput } from "zod";
 import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
 import { translateGeneratedMessage } from "../translation.service.js";
-import { fileExtension, listFolderSync, pathExists, readFileBytes } from "../../platform/files.js";
+import { listFolderSync, pathExists, readFileBytes } from "../../platform/files.js";
+import { extname as hostExtname } from "../../platform/host-path.js";
 import { extname } from "../../utils/posix-path.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
@@ -2681,7 +2682,7 @@ export function createGenerationRunner(
         const image = await sentSelfieGallery.getById(attachment.galleryId, input.chatId);
         const filePath = image ? resolveGalleryImagePath(image) : null;
         if (!filePath) return null;
-        const mimeType = SENT_SELFIE_MIME_TYPES[fileExtension(filePath).slice(1).toLowerCase()];
+        const mimeType = SENT_SELFIE_MIME_TYPES[hostExtname(filePath).slice(1).toLowerCase()];
         if (!mimeType) return null;
         return `data:${mimeType};base64,${bytesToBase64(await readFileBytes(filePath))}`;
       };

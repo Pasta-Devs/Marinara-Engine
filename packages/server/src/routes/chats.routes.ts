@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import { z } from "zod";
 import {
   getRoleplayStoryInfluence,
@@ -18,7 +18,7 @@ import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
-import { prepareJsonResponse } from "../middleware/compress-json.js";
+import { prepareJsonResponse } from "../platform/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isEncryptedStoredSecret, resolveChatMetadataSecretPlaceholders } from "../utils/stored-secrets.js";
 import { deletePendingForChat } from "../services/professor-mari/workspace-pending-store.js";
@@ -126,8 +126,8 @@ import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js"
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { pathExists } from "../platform/files.js";
+import { join } from "../platform/host-path.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
@@ -2467,7 +2467,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         const safeName = npcAvatarSlug(name);
         if (safeName) {
           const npcPath = join(NPC_AVATAR_DIR, req.params.id, `${safeName}.png`);
-          if (existsSync(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
+          if (pathExists(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
         }
       }
     }

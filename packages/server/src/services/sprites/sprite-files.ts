@@ -3,8 +3,7 @@
 // backups), and reading a picture a request gives as a data URL, base64 or a local avatar or sprite URL.
 import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
 import AdmZip from "adm-zip";
-import { basename, dirname, extname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, dirname, extname, fileURLToPath, resolve } from "../../platform/host-path.js";
 import { logger } from "../../lib/logger.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
 import { validateImageAssetBuffer } from "../../utils/media-file-security.js";

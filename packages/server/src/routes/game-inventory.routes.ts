@@ -3,7 +3,7 @@
 // inventory and the journal together, then answers with what the inventory now is.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import { applyGameInventoryOps, gameInventoryOpsRequestSchema, rulesetLiveStateSchema } from "@marinara-engine/shared";
 import { commitGameInventoryChange, loadGameInventoryItemBook } from "../services/game/game-inventory.service.js";
 import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";

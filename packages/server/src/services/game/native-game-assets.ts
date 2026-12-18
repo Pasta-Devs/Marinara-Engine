@@ -1,5 +1,4 @@
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, fileURLToPath, isAbsolute, join, relative, resolve, sep } from "../../platform/host-path.js";
 import { fileInfoSync, pathExists } from "../../platform/files.js";
 import { GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
-import { extname, basename } from "node:path";
+import { extname, basename } from "../platform/host-path.js";
 import { listFolderEntries, makeFolderSync } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";

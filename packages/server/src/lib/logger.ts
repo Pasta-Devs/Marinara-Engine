@@ -16,8 +16,6 @@
 // docs/development/logging.md.
 import pino from "pino";
 import { readableJson } from "@marinara-engine/shared";
-import { randomBytes } from "node:crypto";
-import type { EventEmitter } from "node:events";
 import { getLogFormat, getLogLevel, getNodeEnv } from "../config/runtime-config.js";
 import { hostName } from "../platform/host-machine.js";
 import { isStdoutTerminal, probeStdoutWrite } from "../platform/terminal.js";
@@ -25,7 +23,9 @@ import { logContextMixin } from "./log-context.js";
 import { recordServerLogLine } from "./log-buffer.js";
 import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlineMediaText } from "./log-redaction.js";
 
-type TerminalLogStream = EventEmitter & {
+type TerminalLogStream = {
+  once: (event: "close", listener: () => void) => unknown;
+  on: (event: "error", listener: (error: NodeJS.ErrnoException) => void) => unknown;
   fd?: number;
   write: (chunk: string) => unknown;
   end: () => unknown;
@@ -84,7 +84,7 @@ export function protectTerminalLogger(log: object, prettyStdout = false): void {
 }
 
 /** Short random id of this process start; tells two runs apart in one log file (and the in-app console, a restart). */
-export const bootId = randomBytes(4).toString("hex");
+export const bootId = Buffer.from(crypto.getRandomValues(new Uint8Array(4))).toString("hex");
 
 /** Opt in when an Error's message/stack can contain provider text. Fields must contain metadata only. */
 export const privateErrorLogFields = Symbol("privateErrorLogFields");

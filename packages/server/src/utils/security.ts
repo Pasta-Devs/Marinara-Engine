@@ -1,5 +1,5 @@
 import { sha256Base64Url } from "./sha256.js";
-import { join, relative, resolve, sep, win32 } from "node:path";
+import { join, relative, resolve, sep, win32 } from "../platform/host-path.js";
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 
 export { CSRF_HEADER, CSRF_HEADER_VALUE };

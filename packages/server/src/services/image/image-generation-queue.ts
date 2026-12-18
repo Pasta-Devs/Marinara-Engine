@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { DEFAULT_MEDIA_GENERATION_CONCURRENCY } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import {
@@ -28,7 +28,7 @@ const mediaGenerationQueueTails = new Map<string, Promise<void>>();
 //   5. background work never occupies the last permit (when the limit allows),
 //      so interactive generation cannot be fully starved by batches — the
 //      foreground/background split mirrors the connection-admission design.
-const heldMediaPermit = new AsyncLocalStorage<true>();
+const heldMediaPermit = createAsyncContext<true>();
 let warnedInvalidConcurrencyEnv = false;
 
 function parseStrictNonNegativeInt(raw: string): number | null {
@@ -314,7 +314,7 @@ export const runImageGenerationRequest = runMediaGenerationRequest;
 
 let providerLanesEnabled = true;
 const providerLaneTails = new Map<string, Promise<void>>();
-const heldProviderLanes = new AsyncLocalStorage<ReadonlySet<string>>();
+const heldProviderLanes = createAsyncContext<ReadonlySet<string>>();
 
 /**
  * Mirror the user's "Queue media generation requests" toggle from the synced
