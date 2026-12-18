@@ -65,6 +65,15 @@ export const gameKeys = {
   town: (chatId: string) => [...gameKeys.all, "town", chatId] as const,
   worldJournal: (chatId: string) => [...gameKeys.all, "world-journal", chatId] as const,
   dungeonMap: (chatId: string) => [...gameKeys.all, "dungeon-map", chatId] as const,
+  journal: (chatId: string) => [...gameKeys.all, "journal", chatId] as const,
+  /** Under the world journal's key, so its refreshes reach it, but never the same entry: this one keeps only the
+   *  story's part, which the World tab's query must not read as its journal. */
+  storyJournal: (chatId: string | null, turnKey: string | null) =>
+    [...gameKeys.all, "world-journal", chatId, turnKey, "story"] as const,
+  sceneVideos: (chatId: string | null) => [...gameKeys.all, "scene-videos", chatId] as const,
+  sessionReplay: (sessionChatId: string) => [...gameKeys.all, "session-replay", sessionChatId] as const,
+  marinaraUpgradePreview: (chatId: string) =>
+    [...gameKeys.all, "marinara", "upgrade-legacy", "preview", chatId] as const,
 };
 
 // Types
@@ -774,7 +783,7 @@ export function useMoveOnMap() {
         store.getState().setCurrentMap(res.map);
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
-      qc.invalidateQueries({ queryKey: [...gameKeys.all, "journal", variables.chatId] });
+      qc.invalidateQueries({ queryKey: gameKeys.journal(variables.chatId) });
     },
   });
 }
@@ -1065,7 +1074,7 @@ export function useUpdateReputation() {
     onSuccess: (res, variables) => {
       store.getState().setNpcs(res.npcs as any[]);
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
-      qc.invalidateQueries({ queryKey: [...gameKeys.all, "journal", variables.chatId] });
+      qc.invalidateQueries({ queryKey: gameKeys.journal(variables.chatId) });
     },
   });
 }

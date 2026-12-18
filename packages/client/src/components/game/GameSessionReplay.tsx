@@ -17,7 +17,7 @@ import type {
   Message,
 } from "@marinara-engine/shared";
 import type { SpriteInfo } from "../../hooks/use-characters";
-import { useGameSessions } from "../../hooks/use-game";
+import { gameKeys, useGameSessions } from "../../hooks/use-game";
 import { useGameTurnStoryboards } from "../../hooks/use-game-storyboards";
 import { api } from "../../lib/api-client";
 import { audioManager } from "../../lib/game-audio";
@@ -424,7 +424,7 @@ export function GameSessionReplay({
     [gameSessionsQuery.data, sessionNumber],
   );
   const replayMessagesQuery = useQuery({
-    queryKey: ["game", "session-replay", sessionChat?.id ?? ""],
+    queryKey: gameKeys.sessionReplay(sessionChat?.id ?? ""),
     queryFn: () => api.get<Message[]>(`/chats/${sessionChat!.id}/messages`),
     enabled: !!sessionChat?.id,
     staleTime: 60_000,
