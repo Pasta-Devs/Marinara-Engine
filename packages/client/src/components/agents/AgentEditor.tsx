@@ -758,6 +758,7 @@ function isCustomSecretPlotPrompt(value: string): boolean {
 
 const AGENT_SECTION_GROUPS = {
   who: "Who it is",
+  purpose: "What it's for",
   when: "When it runs",
   reads: "What it reads",
   does: "What it does",
@@ -782,6 +783,15 @@ const AGENT_SECTIONS = [
     icon: UserRound,
     group: AGENT_SECTION_GROUPS.who,
     keywordsKey: "editor.keywords.agentAvatars",
+  },
+  {
+    id: "package",
+    // The rail and heading name it per agent (`packageLabelKey`); this is the fallback.
+    label: "Agent settings",
+    labelKey: "editor.tabs.agentPackage",
+    icon: Package,
+    group: AGENT_SECTION_GROUPS.purpose,
+    keywordsKey: "editor.keywords.agentPackage",
   },
   {
     id: "timing",
@@ -902,14 +912,6 @@ const AGENT_SECTIONS = [
     icon: Coins,
     group: AGENT_SECTION_GROUPS.cost,
     keywordsKey: "editor.keywords.agentBudget",
-  },
-  {
-    id: "package",
-    label: "Agent settings",
-    labelKey: "editor.tabs.agentPackage",
-    icon: Package,
-    group: AGENT_SECTION_GROUPS.only,
-    keywordsKey: "editor.keywords.agentPackage",
   },
   {
     id: "widgets",
@@ -2990,7 +2992,25 @@ export function AgentEditor() {
       isCharacterTrackerAgent,
     widgets: isCustomOrNewAgent,
   };
-  const visibleSections = AGENT_SECTIONS.filter((section) => shown[section.id]);
+  // The agent's own settings are often the reason it exists, so they come second and say what they are.
+  const packageLabelKey = isCharacterTrackerAgent
+    ? "editor.tabs.agentPackageWardrobeAvatars"
+    : isWardrobeAgent
+      ? "editor.tabs.agentPackageWardrobe"
+      : isMusicAgent
+        ? "editor.tabs.agentPackageMusic"
+        : isStoryboardAgent
+          ? "editor.tabs.agentPackageStoryboard"
+          : isProseGuardianAgent
+            ? "editor.tabs.agentPackageProseGuardian"
+            : isContinuityAgent
+              ? "editor.tabs.agentPackageContinuity"
+              : isHtmlAgent
+                ? "editor.tabs.agentPackageHtml"
+                : "editor.tabs.agentPackage";
+  const visibleSections = AGENT_SECTIONS.filter((section) => shown[section.id]).map((section) =>
+    section.id === "package" ? { ...section, labelKey: packageLabelKey } : section,
+  );
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
@@ -3231,6 +3251,937 @@ export function AgentEditor() {
                 <Suspense fallback={<Spinner size="md" className="text-[var(--muted-foreground)]" />}>
                   <AvatarAgentSetup agentId={currentAgentType} />
                 </Suspense>
+              </FieldGroup>
+            )}
+          </EditorSection>
+        )}
+
+        {shown["package"] && (
+          <EditorSection id="package">
+            {isProseGuardianAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.proseGuardianDefaults")}
+                icon={<Shield size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi("ui.agents.agenteditor.theseValuesFillTheProseGuardianPromptMacrosChat")}
+              >
+                <div className="grid gap-3 @3xl:grid-cols-2">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                      {localizeUi("ui.agents.agenteditor.bannedWords")} {localizeUi("ui.agents.agenteditor.banned")}
+                    </span>
+                    <textarea
+                      value={localProseGuardianBanned}
+                      onChange={(e) => {
+                        setLocalProseGuardianBanned(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder={DEFAULT_PROSE_GUARDIAN_BANNED_WORDS}
+                      rows={3}
+                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                      {localizeUi("ui.agents.agenteditor.preferInWriting")} {localizeUi("ui.agents.agenteditor.prefer")}
+                    </span>
+                    <textarea
+                      value={localProseGuardianPrefer}
+                      onChange={(e) => {
+                        setLocalProseGuardianPrefer(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder={localizeUi("ui.agents.agenteditor.optionalStyleNotesPhrasesOrAuthorialPreferences")}
+                      rows={3}
+                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    />
+                  </label>
+                </div>
+                <label className="mt-3 flex flex-col gap-1.5">
+                  <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.agents.agenteditor.removeFromWriting")} {localizeUi("ui.agents.agenteditor.avoid")}
+                  </span>
+                  <textarea
+                    value={localProseGuardianAvoid}
+                    onChange={(e) => {
+                      setLocalProseGuardianAvoid(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder={DEFAULT_PROSE_GUARDIAN_AVOID}
+                    rows={4}
+                    className="min-h-[6.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  />
+                </label>
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
+                  checked={localProseGuardianHoldForRewrite}
+                  onChange={() => {
+                    setLocalProseGuardianHoldForRewrite((value) => !value);
+                    markDirty();
+                  }}
+                  description={
+                    localProseGuardianHoldForRewrite
+                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheRewrittenMessage")
+                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf")
+                  }
+                  className="mt-3"
+                />
+              </FieldGroup>
+            )}
+
+            {isContinuityAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.continuityCheckerDefaults")}
+                icon={<ShieldCheck size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi("ui.agents.agenteditor.chooseWhetherContinuityCheckerShouldHoldTheRawResponse")}
+              >
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
+                  checked={localProseGuardianHoldForRewrite}
+                  onChange={() => {
+                    setLocalProseGuardianHoldForRewrite((value) => !value);
+                    markDirty();
+                  }}
+                  description={
+                    localProseGuardianHoldForRewrite
+                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheContinuityChecked")
+                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf_24ec6c7")
+                  }
+                />
+              </FieldGroup>
+            )}
+
+            {isHtmlAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.immersiveHtmlDefaults")}
+                icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi("ui.agents.agenteditor.chooseWhetherImmersiveHtmlShouldHoldTheRawResponse")}
+              >
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
+                  checked={localProseGuardianHoldForRewrite}
+                  onChange={() => {
+                    setLocalProseGuardianHoldForRewrite((value) => !value);
+                    markDirty();
+                  }}
+                  description={
+                    localProseGuardianHoldForRewrite
+                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheHtmlEnhanced")
+                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf_999fd64")
+                  }
+                />
+              </FieldGroup>
+            )}
+
+            {isMusicAgent && (
+              <FieldGroup
+                label={localizeUi("settings.controls.musicPlayer.label")}
+                icon={<Music size="0.875rem" className="text-[var(--muted-foreground)]" />}
+                help={localizeUi("ui.agents.agenteditor.chooseWhichServiceMusicDjShouldUseForFuture")}
+              >
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+                    {musicProviderChoices.map((provider) => {
+                      const active = localMusicProvider === provider;
+                      const label = musicProviderLabel(provider);
+                      return (
+                        <button
+                          key={provider}
+                          type="button"
+                          onClick={() => handleMusicProviderChange(provider)}
+                          aria-pressed={active}
+                          className={cn(
+                            "rounded-md px-3 py-2 text-xs font-medium transition-all",
+                            active
+                              ? "bg-white/12 text-white shadow-sm"
+                              : "text-white/45 hover:bg-white/8 hover:text-white/75",
+                          )}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[0.625rem] text-white/40">
+                    {localizeUi("ui.agents.agenteditor.visiblePlayer")} {musicProviderLabel(musicPlayerSource)}
+                    {localizeUi("ui.agents.agenteditor.savedProvider")} {musicProviderLabel(localMusicProvider)}.
+                  </p>
+                </div>
+              </FieldGroup>
+            )}
+
+            {/* Spotify Settings (only shown for Spotify agent) */}
+            {isMusicAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.spotifyConnection")}
+                icon={<Music size="0.875rem" className="text-green-400" />}
+                help={localizeUi("ui.agents.agenteditor.connectYourSpotifyAccountToLetThisAgentControl")}
+              >
+                <div className="space-y-3">
+                  {/* Client ID input */}
+                  <div>
+                    <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
+                      {localizeUi("ui.agents.agenteditor.spotifyClientId")}
+                    </label>
+                    <input
+                      type="text"
+                      value={localSpotifyClientId}
+                      onChange={(e) => {
+                        setLocalSpotifyClientId(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder={localizeUi("ui.agents.agenteditor.pasteYourSpotifyAppClientId")}
+                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
+                    />
+                  </div>
+
+                  {/* Connection status & buttons */}
+                  {spotifyStatus?.connected ? (
+                    <div className="flex items-center gap-3">
+                      <span className="flex items-center gap-1.5 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-medium text-green-400">
+                        <Check size="0.75rem" />
+                        {spotifyStatus.expired
+                          ? localizeUi("ui.agents.agenteditor.connectedTokenExpiredWillAutoRefresh")
+                          : localizeUi("ui.agents.agenteditor.connectedToSpotify")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!dbConfig?.id) return;
+                          await fetch("/api/spotify/disconnect", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ agentId: dbConfig.id }),
+                          });
+                          setSpotifyStatus({
+                            connected: false,
+                            expired: false,
+                            redirectUri: spotifyStatus?.redirectUri ?? null,
+                          });
+                          // Strip tokens from the cached agent row synchronously
+                          // so a Save click racing with the pending refetch can't
+                          // resurrect them via handleSave's preservation path.
+                          qc.setQueryData<AgentConfigRow[] | undefined>(agentKeys.all, (rows) =>
+                            rows?.map((row) => {
+                              if (row.id !== dbConfig.id) return row;
+                              const parsed: Record<string, unknown> =
+                                typeof row.settings === "string"
+                                  ? JSON.parse(row.settings)
+                                  : ((row.settings as unknown as Record<string, unknown>) ?? {});
+                              const {
+                                spotifyAccessToken: _a,
+                                spotifyRefreshToken: _b,
+                                spotifyExpiresAt: _c,
+                                spotifyScope: _d,
+                                ...rest
+                              } = parsed;
+                              return { ...row, settings: JSON.stringify(rest) };
+                            }),
+                          );
+                          await qc.invalidateQueries({ queryKey: agentKeys.all });
+                        }}
+                        className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/50 transition-colors hover:bg-[var(--marinara-app-accent-static)]/10 hover:text-[var(--marinara-app-accent-static)] hover:border-[var(--marinara-app-accent-static)]/20"
+                      >
+                        {localizeUi("ui.agents.agenteditor.disconnect")}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!localSpotifyClientId.trim() || !dbConfig?.id || spotifyConnecting}
+                      onClick={async () => {
+                        if (!localSpotifyClientId.trim() || !dbConfig?.id) return;
+                        setSpotifyConnecting(true);
+                        setSpotifyConnectError(null);
+                        try {
+                          // Save clientId first if dirty
+                          if (dirty) {
+                            await updateAgent.mutateAsync({
+                              id: dbConfig.id,
+                              settings: {
+                                ...(dbConfig.settings
+                                  ? typeof dbConfig.settings === "string"
+                                    ? JSON.parse(dbConfig.settings as string)
+                                    : dbConfig.settings
+                                  : {}),
+                                spotifyClientId: localSpotifyClientId,
+                              },
+                            });
+                          }
+                          const res = await fetch(
+                            `/api/spotify/authorize?${new URLSearchParams({
+                              clientId: localSpotifyClientId,
+                              agentId: dbConfig.id,
+                            })}`,
+                          );
+                          const data = await res.json().catch(() => ({}));
+                          if (!res.ok || !data.authUrl) {
+                            throw new Error(data.error ?? `Authorize request failed (${res.status})`);
+                          }
+                          window.open(data.authUrl, "_blank", "width=500,height=700");
+                          // Clear any existing poll before starting a new one
+                          if (spotifyPollRef.current) clearInterval(spotifyPollRef.current);
+                          if (spotifyTimeoutRef.current) clearTimeout(spotifyTimeoutRef.current);
+                          // Poll for connection status
+                          spotifyPollRef.current = setInterval(async () => {
+                            try {
+                              const statusRes = await fetch(
+                                `/api/spotify/status?agentId=${encodeURIComponent(dbConfig.id)}`,
+                              );
+                              const status = await statusRes.json();
+                              if (status.connected) {
+                                clearInterval(spotifyPollRef.current!);
+                                spotifyPollRef.current = null;
+                                if (spotifyTimeoutRef.current) {
+                                  clearTimeout(spotifyTimeoutRef.current);
+                                  spotifyTimeoutRef.current = null;
+                                }
+                                setSpotifyStatus({
+                                  connected: true,
+                                  expired: false,
+                                  redirectUri: status.redirectUri ?? null,
+                                });
+                                setSpotifyConnecting(false);
+                                setSpotifyPasteOpen(false);
+                                setSpotifyPasteValue("");
+                                setSpotifyPasteError(null);
+                                // Refetch so the cached settings include the new
+                                // tokens before any subsequent handleSave runs.
+                                await qc.invalidateQueries({ queryKey: agentKeys.all });
+                              }
+                            } catch {
+                              // keep polling
+                            }
+                          }, 2000);
+                          // Stop polling after the server-side pendingAuth TTL
+                          spotifyTimeoutRef.current = setTimeout(() => {
+                            if (spotifyPollRef.current) {
+                              clearInterval(spotifyPollRef.current);
+                              spotifyPollRef.current = null;
+                            }
+                            spotifyTimeoutRef.current = null;
+                            setSpotifyConnecting(false);
+                          }, 10 * 60_000);
+                        } catch (err) {
+                          setSpotifyConnectError(err instanceof Error ? err.message : "Failed to start Spotify auth");
+                          setSpotifyConnecting(false);
+                        }
+                      }}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-medium transition-all",
+                        localSpotifyClientId.trim() && dbConfig?.id
+                          ? "bg-[#1DB954] text-white hover:bg-[#1ed760] active:scale-95"
+                          : "bg-white/5 text-white/30 cursor-not-allowed",
+                      )}
+                    >
+                      <Music size="0.875rem" />
+                      {spotifyConnecting
+                        ? localizeUi("ui.agents.agenteditor.waitingForAuthorization")
+                        : localizeUi("ui.agents.agenteditor.connectSpotifyAccount")}
+                    </button>
+                  )}
+
+                  {spotifyConnectError && !spotifyStatus?.connected && (
+                    <p className="text-[0.6875rem] text-red-400/80">{spotifyConnectError}</p>
+                  )}
+
+                  {/* Paste-back fallback for installs where the browser can't reach the loopback callback. */}
+                  {spotifyConnecting && !spotifyStatus?.connected && dbConfig?.id && (
+                    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-[0.6875rem] text-white/50 space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => setSpotifyPasteOpen((v) => !v)}
+                        className="text-white/60 hover:text-white/80 transition-colors text-left w-full"
+                      >
+                        {spotifyPasteOpen ? "▾" : "▸"}{" "}
+                        {localizeUi("ui.agents.agenteditor.browserCouldnTReachTheCallback")}
+                      </button>
+                      {spotifyPasteOpen && (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-white/40 leading-relaxed">
+                            {localizeUi("ui.agents.agenteditor.ifYouReRunningMarinaraOnADifferentMachine")}{" "}
+                            <code className="text-white/50">127.0.0.1</code>{" "}
+                            {localizeUi("ui.agents.agenteditor.orHttpsCallbacksCopyTheFullUrlFromThe")}
+                          </p>
+                          <textarea
+                            value={spotifyPasteValue}
+                            onChange={(e) => {
+                              setSpotifyPasteValue(e.target.value);
+                              setSpotifyPasteError(null);
+                            }}
+                            rows={3}
+                            placeholder={localizeUi("ui.agents.agenteditor.http1270017860ApiSpotifyCallback")}
+                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[0.6875rem] text-white placeholder-white/20 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
+                          />
+                          {spotifyPasteError && <p className="text-red-400/80 text-[0.625rem]">{spotifyPasteError}</p>}
+                          <button
+                            type="button"
+                            disabled={!spotifyPasteValue.trim() || spotifyPasteSubmitting}
+                            onClick={async () => {
+                              if (!dbConfig?.id || !spotifyPasteValue.trim()) return;
+                              setSpotifyPasteSubmitting(true);
+                              setSpotifyPasteError(null);
+                              try {
+                                const res = await fetch("/api/spotify/exchange", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ callbackUrl: spotifyPasteValue.trim() }),
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (!res.ok || !data.success) {
+                                  setSpotifyPasteError(data.error ?? `Request failed (${res.status})`);
+                                } else {
+                                  if (spotifyPollRef.current) {
+                                    clearInterval(spotifyPollRef.current);
+                                    spotifyPollRef.current = null;
+                                  }
+                                  if (spotifyTimeoutRef.current) {
+                                    clearTimeout(spotifyTimeoutRef.current);
+                                    spotifyTimeoutRef.current = null;
+                                  }
+                                  const statusRes = await fetch(
+                                    `/api/spotify/status?agentId=${encodeURIComponent(dbConfig.id)}`,
+                                  );
+                                  const status = await statusRes.json().catch(() => null);
+                                  setSpotifyStatus({
+                                    connected: status?.connected ?? true,
+                                    expired: status?.expired ?? false,
+                                    redirectUri: status?.redirectUri ?? null,
+                                  });
+                                  setSpotifyConnecting(false);
+                                  setSpotifyPasteOpen(false);
+                                  setSpotifyPasteValue("");
+                                  // Refetch so the cached settings include the
+                                  // new tokens before any subsequent handleSave.
+                                  await qc.invalidateQueries({ queryKey: agentKeys.all });
+                                }
+                              } catch (err) {
+                                setSpotifyPasteError(err instanceof Error ? err.message : "Submission failed");
+                              } finally {
+                                setSpotifyPasteSubmitting(false);
+                              }
+                            }}
+                            className={cn(
+                              "rounded-lg px-3 py-1.5 text-[0.6875rem] font-medium transition-all",
+                              spotifyPasteValue.trim() && !spotifyPasteSubmitting
+                                ? "bg-[#1DB954] text-white hover:bg-[#1ed760] active:scale-95"
+                                : "bg-white/5 text-white/30 cursor-not-allowed",
+                            )}
+                          >
+                            {spotifyPasteSubmitting
+                              ? localizeUi("ui.agents.agenteditor.submitting")
+                              : localizeUi("ui.agents.agenteditor.completeConnection")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Setup instructions */}
+                  <div className="rounded-lg border border-green-500/10 bg-green-500/5 p-3 text-[0.6875rem] text-white/50 space-y-2">
+                    <p className="font-medium text-green-400/80">{localizeUi("ui.agents.agenteditor.setup")}</p>
+                    <ol className="list-decimal list-inside space-y-1 text-white/40">
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.goToThe")}{" "}
+                        <a
+                          href="https://developer.spotify.com/dashboard"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-green-400 hover:underline inline-flex items-center gap-0.5"
+                        >
+                          {localizeUi("ui.agents.agenteditor.spotifyDeveloperDashboard")}{" "}
+                          <ExternalLink size="0.5625rem" />
+                        </a>
+                      </li>
+                      <li>{localizeUi("ui.agents.agenteditor.createANewAppSelectWebApi")}</li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.inRedirectUrisAdd")}{" "}
+                        <code className="text-white/50 select-all">
+                          {spotifyStatus?.redirectUri ?? getDisplayedSpotifyRedirectUri()}
+                        </code>
+                      </li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.copyThe")}{" "}
+                        <strong>{localizeUi("ui.agents.agenteditor.clientId")}</strong>{" "}
+                        {localizeUi("ui.agents.agenteditor.andPasteItAbove")}
+                      </li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.saveTheAgentThenClick")}{" "}
+                        <strong>{localizeUi("ui.agents.agenteditor.connectSpotifyAccount")}</strong>
+                      </li>
+                    </ol>
+                    <p className="text-[0.625rem] text-white/30 mt-1">
+                      {localizeUi("ui.agents.agenteditor.requiresSpotifyPremiumTokensRefreshAutomaticallyNoNeedTo")}
+                    </p>
+                    <p className="text-[0.625rem] text-white/30 leading-relaxed">
+                      {localizeUi("ui.agents.agenteditor.spotifyOnlyAccepts")}{" "}
+                      <code className="text-white/40">{"https://"}</code>{" "}
+                      {localizeUi("ui.agents.agenteditor.redirectUrisOrLoopback")}
+                      <code className="text-white/40">{"http://127.0.0.1"}</code>
+                      {localizeUi("ui.agents.agenteditor.ifYouReRunningMarinaraOnAnotherMachineOver")}{" "}
+                      <code className="text-white/40">{"SPOTIFY_REDIRECT_URI"}</code>{" "}
+                      {localizeUi("ui.agents.agenteditor.toYourHttpsUrl")}
+                    </p>
+                  </div>
+                </div>
+              </FieldGroup>
+            )}
+
+            {/* YouTube Settings (shown for Music DJ and legacy YouTube agent) */}
+            {showsYoutubeSettings && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.youtubeConnection")}
+                icon={<Music size="0.875rem" className="text-red-400" />}
+                help={localizeUi("ui.agents.agenteditor.playsMoodMatchedMusicFromYoutubeInAnEmbedded")}
+              >
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
+                      {localizeUi("ui.agents.agenteditor.youtubeDataApiKey")}
+                    </label>
+                    <input
+                      type="password"
+                      value={localYoutubeApiKey}
+                      onChange={(e) => {
+                        setLocalYoutubeApiKey(e.target.value);
+                        setYoutubeError(null);
+                      }}
+                      placeholder={
+                        youtubeConfigured
+                          ? localizeUi("ui.agents.agenteditor.keyConfiguredPasteANewOneToReplace")
+                          : localizeUi("ui.agents.agenteditor.pasteYourYoutubeDataApiKeyAiza")
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/20 font-mono"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={youtubeSaving || !localYoutubeApiKey.trim()}
+                      onClick={async () => {
+                        setYoutubeSaving(true);
+                        setYoutubeError(null);
+                        try {
+                          // agentId is optional — the server creates the built-in Music DJ
+                          // config if it doesn't exist yet, so the user never has to hit the
+                          // top-right Save first.
+                          const res = await fetch("/api/youtube/save-key", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ agentId: dbConfig?.id, apiKey: localYoutubeApiKey.trim() }),
+                          });
+                          if (!res.ok) {
+                            const data = await res.json().catch(() => ({}));
+                            throw new Error(data.error ?? `Save failed (${res.status})`);
+                          }
+                          setYoutubeConfigured(true);
+                          setLocalYoutubeApiKey("");
+                          // Refresh the agent list so dbConfig (the new/updated config row) populates.
+                          qc.invalidateQueries({ queryKey: agentKeys.all });
+                        } catch (err) {
+                          setYoutubeError(err instanceof Error ? err.message : "Save failed");
+                        } finally {
+                          setYoutubeSaving(false);
+                        }
+                      }}
+                      className="rounded-lg bg-red-500/15 px-3 py-2 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {youtubeSaving
+                        ? localizeUi("chat.settings.inlineEditor.saving")
+                        : youtubeConfigured
+                          ? localizeUi("ui.agents.agenteditor.updateKey")
+                          : localizeUi("ui.agents.agenteditor.saveKey")}
+                    </button>
+
+                    {youtubeConfigured && (
+                      <>
+                        <span className="flex items-center gap-1.5 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-medium text-green-400">
+                          <Check size="0.75rem" />
+                          {localizeUi("ui.agents.agenteditor.apiKeyConfigured")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!dbConfig?.id) return;
+                            await fetch("/api/youtube/disconnect", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ agentId: dbConfig.id }),
+                            });
+                            setYoutubeConfigured(false);
+                          }}
+                          className="text-xs text-white/50 hover:text-[var(--marinara-app-accent-static)]"
+                        >
+                          {localizeUi("settings.notifications.customSound.actions.remove")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {youtubeError && <p className="text-[0.6875rem] text-red-400">{youtubeError}</p>}
+
+                  <div className="rounded-lg bg-white/5 p-3 text-[0.6875rem] text-white/50 leading-relaxed">
+                    <p className="mb-1 font-medium text-white/60">
+                      {localizeUi("ui.agents.agenteditor.howToGetAFreeKey")}
+                    </p>
+                    <ol className="ml-4 list-decimal space-y-1">
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.openThe")}{" "}
+                        <a
+                          href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-red-400 hover:underline inline-flex items-center gap-0.5"
+                        >
+                          {localizeUi("ui.agents.agenteditor.googleCloudConsole")} <ExternalLink size="0.5625rem" />
+                        </a>{" "}
+                        {localizeUi("ui.agents.agenteditor.andCreateOrPickAProject")}
+                      </li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.enableThe")}{" "}
+                        <strong>{localizeUi("ui.agents.agenteditor.youtubeDataApiV3")}</strong>.
+                      </li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.goTo")}{" "}
+                        <strong>{localizeUi("ui.agents.agenteditor.credentialsCreateCredentialsApiKey")}</strong>
+                        {localizeUi("ui.agents.agenteditor.thenPasteItAbove")}
+                      </li>
+                      <li>
+                        {localizeUi("ui.agents.agenteditor.leaveTheKey")}{" "}
+                        <strong>{localizeUi("ui.agents.agenteditor.unrestricted")}</strong>
+                        {localizeUi("ui.agents.agenteditor.orRestrictItOnlyBy")}{" "}
+                        <em>{localizeUi("ui.agents.agenteditor.api")}</em>{" "}
+                        {localizeUi("ui.agents.agenteditor.youtubeDataApiV3NotByHttpReferrerSearch")}
+                      </li>
+                    </ol>
+                    <p className="mt-1 text-[0.625rem] text-white/30">
+                      {localizeUi("ui.agents.agenteditor.theFreeQuota100SearchesDayIsPlentyFor")}
+                    </p>
+                  </div>
+                </div>
+              </FieldGroup>
+            )}
+
+            {isMusicAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.customMusicLibrary")}
+                icon={<FolderOpen size="0.875rem" className="text-[var(--muted-foreground)]" />}
+                help={localizeUi("ui.agents.agenteditor.chooseWhereTheCustomMusicDjLooksForLocal")}
+              >
+                <div className="space-y-3">
+                  <EditorSwitchRow
+                    label={localizeUi("ui.agents.agenteditor.useGameAssetsMusicFolder")}
+                    checked={localCustomMusicSource === "game-assets"}
+                    onChange={(checked) => {
+                      setLocalCustomMusicSource(checked ? "game-assets" : "folder");
+                      markDirty();
+                    }}
+                    description={
+                      localCustomMusicSource === "game-assets"
+                        ? localizeUi("ui.agents.agenteditor.customModeWillSearchAudioUploadedToGameAssets")
+                        : localizeUi("ui.agents.agenteditor.customModeWillSearchTheFolderSelectedFromThis")
+                    }
+                  />
+
+                  {localCustomMusicSource === "game-assets" ? (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                      <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
+                        {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
+                      </label>
+                      <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
+                        <input
+                          type="text"
+                          value={localCustomMusicFolder}
+                          onChange={(event) => {
+                            setLocalCustomMusicFolder(event.target.value);
+                            markDirty();
+                          }}
+                          onBlur={() =>
+                            setLocalCustomMusicFolder((current) => normalizeCustomMusicFolderInput(current))
+                          }
+                          placeholder={localizeUi("ui.agents.agenteditor.music")}
+                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30 focus:border-[var(--primary)]/50 focus:ring-1 focus:ring-[var(--primary)]/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleOpenCustomMusicFolder}
+                          className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+                        >
+                          <ExternalLink size="0.8rem" />
+                          {localizeUi("ui.agents.agenteditor.openFolder")}
+                        </button>
+                      </div>
+                      <p className="mt-2 text-[0.625rem] leading-relaxed text-white/40">
+                        <Trans
+                          i18nKey="ui.agents.agenteditor.gameAssetsMusicFolderGuidance"
+                          components={{
+                            folder: <code />,
+                            subfolder: <code />,
+                          }}
+                        />
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                      <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
+                        {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
+                      </label>
+                      <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
+                        <input
+                          type="text"
+                          value={localCustomMusicExternalFolder}
+                          onChange={(event) => {
+                            setLocalCustomMusicExternalFolder(event.target.value);
+                            markDirty();
+                          }}
+                          onBlur={() => setLocalCustomMusicExternalFolder((current) => trimmedStringOrEmpty(current))}
+                          placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
+                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleSelectCustomMusicFolder}
+                          className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+                        >
+                          <FolderOpen size="0.8rem" />
+                          {localizeUi("ui.agents.agenteditor.selectFolder")}
+                        </button>
+                      </div>
+                      <p className="mt-2 text-[0.625rem] leading-relaxed text-white/40">
+                        {localizeUi("ui.agents.agenteditor.theFolderPickerOpensOnTheDeviceRunningMarinara")}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </FieldGroup>
+            )}
+
+            {isStoryboardAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.storyboard.settings")}
+                icon={<ImageIcon size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi("ui.agents.storyboard.settingsDescription")}
+              >
+                <StoryboardAgentSettingsPanel
+                  settings={localStoryboardSettings}
+                  defaults={storyboardDefaultSettings}
+                  plannerPrompt={localPrompt}
+                  defaultPlannerPrompt={defaultPrompt ?? ""}
+                  plannerTemplates={localPromptTemplates}
+                  onChange={setLocalStoryboardSettings}
+                  onPlannerPromptChange={setLocalPrompt}
+                  onPlannerTemplatesChange={setLocalPromptTemplates}
+                  onDirty={markDirty}
+                />
+              </FieldGroup>
+            )}
+
+            {/* Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) */}
+            {isWardrobeAgent && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.wardrobe")}
+                icon={<Shirt size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi(
+                  isWardrobePersonaAgent
+                    ? "ui.agents.agenteditor.wardrobeHelpPersona"
+                    : "ui.agents.agenteditor.wardrobeHelp",
+                )}
+              >
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.changeOutfitsFromStory")}
+                  description={localizeUi(
+                    isWardrobePersonaAgent
+                      ? "ui.agents.agenteditor.changeOutfitsFromStoryPersonaDescription"
+                      : "ui.agents.agenteditor.changeOutfitsFromStoryDescription",
+                  )}
+                  checked={localChangeOutfitsFromStory}
+                  onChange={(checked) => {
+                    setLocalChangeOutfitsFromStory(checked);
+                    markDirty();
+                  }}
+                />
+                {(localChangeOutfitsFromStory || localWardrobeInstruction.trim()) && (
+                  <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-[var(--foreground)]">
+                        {localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
+                      </span>
+                      {isCustomTrackerWardrobeInstruction(localWardrobeInstruction, defaultWardrobeInstruction) ? (
+                        <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
+                          <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 rounded-lg bg-[var(--background)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                          <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
+                        </span>
+                      )}
+                      <div className="flex-1" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocalWardrobeInstruction(
+                            localWardrobeInstruction.trim() ? "" : defaultWardrobeInstruction,
+                          );
+                          markDirty();
+                        }}
+                        className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                      >
+                        {localWardrobeInstruction.trim() ? (
+                          <>
+                            <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
+                          </>
+                        ) : (
+                          <>
+                            <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.copyDefaultToEdit")}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <textarea
+                      aria-label={localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
+                      value={localWardrobeInstruction}
+                      onChange={(event) => {
+                        setLocalWardrobeInstruction(event.target.value);
+                        markDirty();
+                      }}
+                      placeholder={defaultWardrobeInstruction}
+                      rows={5}
+                      className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                    />
+                  </div>
+                )}
+              </FieldGroup>
+            )}
+
+            {/* ── NPC Avatar Generation (Character Tracker only) ── */}
+            {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
+              <FieldGroup
+                label={localizeUi("ui.agents.agenteditor.autoGenerateNpcAvatars")}
+                icon={<Sparkles size="0.875rem" className="text-[var(--primary)]" />}
+                help={localizeUi(
+                  "ui.agents.agenteditor.whenEnabledTheCharacterTrackerWillAutomaticallyGeneratePortrait",
+                )}
+              >
+                <EditorSwitchRow
+                  label={localizeUi("ui.agents.agenteditor.generateAvatarPortraitsForNewNpcs")}
+                  checked={localAutoGenerateAvatars}
+                  onChange={(checked) => {
+                    setLocalAutoGenerateAvatars(checked);
+                    markDirty();
+                  }}
+                />
+                {localAutoGenerateAvatars && (
+                  <EditorSwitchRow
+                    label={localizeUi("ui.agents.agenteditor.includeOutfitInNpcPortraits")}
+                    description={localizeUi("ui.agents.agenteditor.includeOutfitInNpcPortraitsDescription")}
+                    checked={localIncludeOutfitInAvatars}
+                    onChange={(checked) => {
+                      setLocalIncludeOutfitInAvatars(checked);
+                      markDirty();
+                    }}
+                  />
+                )}
+                {localAutoGenerateAvatars && (
+                  <EditorSwitchRow
+                    label={localizeUi("ui.agents.agenteditor.useCardReferenceInPortraits")}
+                    description={localizeUi("ui.agents.agenteditor.useCardReferenceInPortraitsDescription")}
+                    checked={localUseCardReferenceInPortraits}
+                    onChange={(checked) => {
+                      setLocalUseCardReferenceInPortraits(checked);
+                      markDirty();
+                    }}
+                  />
+                )}
+                <div className="grid gap-2">
+                  <EditorSwitchRow
+                    label={localizeUi("ui.agents.agenteditor.rewritePortraitPrompts")}
+                    description={localizeUi("ui.agents.agenteditor.rewritePortraitPromptsDescription")}
+                    checked={localRewritePortraitPrompts}
+                    onChange={(checked) => {
+                      setLocalRewritePortraitPrompts(checked);
+                      markDirty();
+                    }}
+                  />
+                  {showPortraitRewritePromptEditor && (
+                    <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-[var(--foreground)]">
+                          {localizeUi("ui.agents.agenteditor.portraitRewritePrompt")}
+                        </span>
+                        {hasCustomPortraitRewritePrompt ? (
+                          <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
+                            <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 rounded-lg bg-[var(--background)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                            <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
+                          </span>
+                        )}
+                        <div className="flex-1" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingPortraitRewritePrompt) {
+                              setPortraitRewritePromptDraft("");
+                              setEditingPortraitRewritePrompt(false);
+                            } else {
+                              setPortraitRewritePromptDraft(DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT);
+                              setEditingPortraitRewritePrompt(true);
+                            }
+                            markDirty();
+                          }}
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                        >
+                          {isEditingPortraitRewritePrompt ? (
+                            <>
+                              <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
+                            </>
+                          ) : (
+                            <>
+                              <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.copyDefaultToEdit")}
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      {isEditingPortraitRewritePrompt ? (
+                        <textarea
+                          aria-label={localizeUi("ui.agents.agenteditor.portraitRewritePrompt")}
+                          value={localPortraitRewritePrompt}
+                          onChange={(event) => {
+                            setPortraitRewritePromptDraft(event.target.value);
+                            markDirty();
+                          }}
+                          placeholder={DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
+                          rows={7}
+                          className="min-h-[7rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                        />
+                      ) : (
+                        <pre className="w-full max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--muted-foreground)] whitespace-pre-wrap">
+                          {DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
+                        </pre>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {localAutoGenerateAvatars && (
+                  <div className="mt-2">
+                    <label className="block text-xs text-[var(--muted-foreground)] mb-1">
+                      {localizeUi("ui.agents.agenteditor.imageGenerationConnection")}
+                    </label>
+                    <ConnectionSelect
+                      job={localizeUi("connections.picker.job.agentImages")}
+                      kind="image"
+                      value={localImageConnectionId || null}
+                      onChange={(id) => {
+                        setLocalImageConnectionId(id ?? "");
+                        markDirty();
+                      }}
+                      defaultLabel={localizeUi("ui.agents.agenteditor.noneSelectAConnection")}
+                      inherits="main"
+                      className="rounded-xl px-3 py-2.5 text-sm"
+                    />
+                  </div>
+                )}
               </FieldGroup>
             )}
           </EditorSection>
@@ -5098,937 +6049,6 @@ export function AgentEditor() {
                   {localizeUi("ui.agents.agenteditor.for8kLocalModelsTry")} {DEFAULT_AGENT_MAX_TOKENS.toLocaleString()}{" "}
                   {localizeUi("ui.agents.agenteditor.orLowerSoTheAgentPromptKeepsEnoughRoom")}
                 </p>
-              </FieldGroup>
-            )}
-          </EditorSection>
-        )}
-
-        {shown["package"] && (
-          <EditorSection id="package">
-            {isProseGuardianAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.proseGuardianDefaults")}
-                icon={<Shield size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi("ui.agents.agenteditor.theseValuesFillTheProseGuardianPromptMacrosChat")}
-              >
-                <div className="grid gap-3 @3xl:grid-cols-2">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.bannedWords")} {localizeUi("ui.agents.agenteditor.banned")}
-                    </span>
-                    <textarea
-                      value={localProseGuardianBanned}
-                      onChange={(e) => {
-                        setLocalProseGuardianBanned(e.target.value);
-                        markDirty();
-                      }}
-                      placeholder={DEFAULT_PROSE_GUARDIAN_BANNED_WORDS}
-                      rows={3}
-                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.preferInWriting")} {localizeUi("ui.agents.agenteditor.prefer")}
-                    </span>
-                    <textarea
-                      value={localProseGuardianPrefer}
-                      onChange={(e) => {
-                        setLocalProseGuardianPrefer(e.target.value);
-                        markDirty();
-                      }}
-                      placeholder={localizeUi("ui.agents.agenteditor.optionalStyleNotesPhrasesOrAuthorialPreferences")}
-                      rows={3}
-                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                    />
-                  </label>
-                </div>
-                <label className="mt-3 flex flex-col gap-1.5">
-                  <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                    {localizeUi("ui.agents.agenteditor.removeFromWriting")} {localizeUi("ui.agents.agenteditor.avoid")}
-                  </span>
-                  <textarea
-                    value={localProseGuardianAvoid}
-                    onChange={(e) => {
-                      setLocalProseGuardianAvoid(e.target.value);
-                      markDirty();
-                    }}
-                    placeholder={DEFAULT_PROSE_GUARDIAN_AVOID}
-                    rows={4}
-                    className="min-h-[6.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                  />
-                </label>
-                <EditorSwitchRow
-                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
-                  checked={localProseGuardianHoldForRewrite}
-                  onChange={() => {
-                    setLocalProseGuardianHoldForRewrite((value) => !value);
-                    markDirty();
-                  }}
-                  description={
-                    localProseGuardianHoldForRewrite
-                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheRewrittenMessage")
-                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf")
-                  }
-                  className="mt-3"
-                />
-              </FieldGroup>
-            )}
-
-            {isContinuityAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.continuityCheckerDefaults")}
-                icon={<ShieldCheck size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi("ui.agents.agenteditor.chooseWhetherContinuityCheckerShouldHoldTheRawResponse")}
-              >
-                <EditorSwitchRow
-                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
-                  checked={localProseGuardianHoldForRewrite}
-                  onChange={() => {
-                    setLocalProseGuardianHoldForRewrite((value) => !value);
-                    markDirty();
-                  }}
-                  description={
-                    localProseGuardianHoldForRewrite
-                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheContinuityChecked")
-                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf_24ec6c7")
-                  }
-                />
-              </FieldGroup>
-            )}
-
-            {isHtmlAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.immersiveHtmlDefaults")}
-                icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi("ui.agents.agenteditor.chooseWhetherImmersiveHtmlShouldHoldTheRawResponse")}
-              >
-                <EditorSwitchRow
-                  label={localizeUi("ui.agents.agenteditor.holdMessageUntilRewrite")}
-                  checked={localProseGuardianHoldForRewrite}
-                  onChange={() => {
-                    setLocalProseGuardianHoldForRewrite((value) => !value);
-                    markDirty();
-                  }}
-                  description={
-                    localProseGuardianHoldForRewrite
-                      ? localizeUi("ui.agents.agenteditor.showTheWorkingStateThenRevealTheHtmlEnhanced")
-                      : localizeUi("ui.agents.agenteditor.showTheOriginalResponseFirstThenReplaceItIf_999fd64")
-                  }
-                />
-              </FieldGroup>
-            )}
-
-            {isMusicAgent && (
-              <FieldGroup
-                label={localizeUi("settings.controls.musicPlayer.label")}
-                icon={<Music size="0.875rem" className="text-[var(--muted-foreground)]" />}
-                help={localizeUi("ui.agents.agenteditor.chooseWhichServiceMusicDjShouldUseForFuture")}
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
-                    {musicProviderChoices.map((provider) => {
-                      const active = localMusicProvider === provider;
-                      const label = musicProviderLabel(provider);
-                      return (
-                        <button
-                          key={provider}
-                          type="button"
-                          onClick={() => handleMusicProviderChange(provider)}
-                          aria-pressed={active}
-                          className={cn(
-                            "rounded-md px-3 py-2 text-xs font-medium transition-all",
-                            active
-                              ? "bg-white/12 text-white shadow-sm"
-                              : "text-white/45 hover:bg-white/8 hover:text-white/75",
-                          )}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="text-[0.625rem] text-white/40">
-                    {localizeUi("ui.agents.agenteditor.visiblePlayer")} {musicProviderLabel(musicPlayerSource)}
-                    {localizeUi("ui.agents.agenteditor.savedProvider")} {musicProviderLabel(localMusicProvider)}.
-                  </p>
-                </div>
-              </FieldGroup>
-            )}
-
-            {/* Spotify Settings (only shown for Spotify agent) */}
-            {isMusicAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.spotifyConnection")}
-                icon={<Music size="0.875rem" className="text-green-400" />}
-                help={localizeUi("ui.agents.agenteditor.connectYourSpotifyAccountToLetThisAgentControl")}
-              >
-                <div className="space-y-3">
-                  {/* Client ID input */}
-                  <div>
-                    <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
-                      {localizeUi("ui.agents.agenteditor.spotifyClientId")}
-                    </label>
-                    <input
-                      type="text"
-                      value={localSpotifyClientId}
-                      onChange={(e) => {
-                        setLocalSpotifyClientId(e.target.value);
-                        markDirty();
-                      }}
-                      placeholder={localizeUi("ui.agents.agenteditor.pasteYourSpotifyAppClientId")}
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
-                    />
-                  </div>
-
-                  {/* Connection status & buttons */}
-                  {spotifyStatus?.connected ? (
-                    <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1.5 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-medium text-green-400">
-                        <Check size="0.75rem" />
-                        {spotifyStatus.expired
-                          ? localizeUi("ui.agents.agenteditor.connectedTokenExpiredWillAutoRefresh")
-                          : localizeUi("ui.agents.agenteditor.connectedToSpotify")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!dbConfig?.id) return;
-                          await fetch("/api/spotify/disconnect", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ agentId: dbConfig.id }),
-                          });
-                          setSpotifyStatus({
-                            connected: false,
-                            expired: false,
-                            redirectUri: spotifyStatus?.redirectUri ?? null,
-                          });
-                          // Strip tokens from the cached agent row synchronously
-                          // so a Save click racing with the pending refetch can't
-                          // resurrect them via handleSave's preservation path.
-                          qc.setQueryData<AgentConfigRow[] | undefined>(agentKeys.all, (rows) =>
-                            rows?.map((row) => {
-                              if (row.id !== dbConfig.id) return row;
-                              const parsed: Record<string, unknown> =
-                                typeof row.settings === "string"
-                                  ? JSON.parse(row.settings)
-                                  : ((row.settings as unknown as Record<string, unknown>) ?? {});
-                              const {
-                                spotifyAccessToken: _a,
-                                spotifyRefreshToken: _b,
-                                spotifyExpiresAt: _c,
-                                spotifyScope: _d,
-                                ...rest
-                              } = parsed;
-                              return { ...row, settings: JSON.stringify(rest) };
-                            }),
-                          );
-                          await qc.invalidateQueries({ queryKey: agentKeys.all });
-                        }}
-                        className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/50 transition-colors hover:bg-[var(--marinara-app-accent-static)]/10 hover:text-[var(--marinara-app-accent-static)] hover:border-[var(--marinara-app-accent-static)]/20"
-                      >
-                        {localizeUi("ui.agents.agenteditor.disconnect")}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!localSpotifyClientId.trim() || !dbConfig?.id || spotifyConnecting}
-                      onClick={async () => {
-                        if (!localSpotifyClientId.trim() || !dbConfig?.id) return;
-                        setSpotifyConnecting(true);
-                        setSpotifyConnectError(null);
-                        try {
-                          // Save clientId first if dirty
-                          if (dirty) {
-                            await updateAgent.mutateAsync({
-                              id: dbConfig.id,
-                              settings: {
-                                ...(dbConfig.settings
-                                  ? typeof dbConfig.settings === "string"
-                                    ? JSON.parse(dbConfig.settings as string)
-                                    : dbConfig.settings
-                                  : {}),
-                                spotifyClientId: localSpotifyClientId,
-                              },
-                            });
-                          }
-                          const res = await fetch(
-                            `/api/spotify/authorize?${new URLSearchParams({
-                              clientId: localSpotifyClientId,
-                              agentId: dbConfig.id,
-                            })}`,
-                          );
-                          const data = await res.json().catch(() => ({}));
-                          if (!res.ok || !data.authUrl) {
-                            throw new Error(data.error ?? `Authorize request failed (${res.status})`);
-                          }
-                          window.open(data.authUrl, "_blank", "width=500,height=700");
-                          // Clear any existing poll before starting a new one
-                          if (spotifyPollRef.current) clearInterval(spotifyPollRef.current);
-                          if (spotifyTimeoutRef.current) clearTimeout(spotifyTimeoutRef.current);
-                          // Poll for connection status
-                          spotifyPollRef.current = setInterval(async () => {
-                            try {
-                              const statusRes = await fetch(
-                                `/api/spotify/status?agentId=${encodeURIComponent(dbConfig.id)}`,
-                              );
-                              const status = await statusRes.json();
-                              if (status.connected) {
-                                clearInterval(spotifyPollRef.current!);
-                                spotifyPollRef.current = null;
-                                if (spotifyTimeoutRef.current) {
-                                  clearTimeout(spotifyTimeoutRef.current);
-                                  spotifyTimeoutRef.current = null;
-                                }
-                                setSpotifyStatus({
-                                  connected: true,
-                                  expired: false,
-                                  redirectUri: status.redirectUri ?? null,
-                                });
-                                setSpotifyConnecting(false);
-                                setSpotifyPasteOpen(false);
-                                setSpotifyPasteValue("");
-                                setSpotifyPasteError(null);
-                                // Refetch so the cached settings include the new
-                                // tokens before any subsequent handleSave runs.
-                                await qc.invalidateQueries({ queryKey: agentKeys.all });
-                              }
-                            } catch {
-                              // keep polling
-                            }
-                          }, 2000);
-                          // Stop polling after the server-side pendingAuth TTL
-                          spotifyTimeoutRef.current = setTimeout(() => {
-                            if (spotifyPollRef.current) {
-                              clearInterval(spotifyPollRef.current);
-                              spotifyPollRef.current = null;
-                            }
-                            spotifyTimeoutRef.current = null;
-                            setSpotifyConnecting(false);
-                          }, 10 * 60_000);
-                        } catch (err) {
-                          setSpotifyConnectError(err instanceof Error ? err.message : "Failed to start Spotify auth");
-                          setSpotifyConnecting(false);
-                        }
-                      }}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-medium transition-all",
-                        localSpotifyClientId.trim() && dbConfig?.id
-                          ? "bg-[#1DB954] text-white hover:bg-[#1ed760] active:scale-95"
-                          : "bg-white/5 text-white/30 cursor-not-allowed",
-                      )}
-                    >
-                      <Music size="0.875rem" />
-                      {spotifyConnecting
-                        ? localizeUi("ui.agents.agenteditor.waitingForAuthorization")
-                        : localizeUi("ui.agents.agenteditor.connectSpotifyAccount")}
-                    </button>
-                  )}
-
-                  {spotifyConnectError && !spotifyStatus?.connected && (
-                    <p className="text-[0.6875rem] text-red-400/80">{spotifyConnectError}</p>
-                  )}
-
-                  {/* Paste-back fallback for installs where the browser can't reach the loopback callback. */}
-                  {spotifyConnecting && !spotifyStatus?.connected && dbConfig?.id && (
-                    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-[0.6875rem] text-white/50 space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => setSpotifyPasteOpen((v) => !v)}
-                        className="text-white/60 hover:text-white/80 transition-colors text-left w-full"
-                      >
-                        {spotifyPasteOpen ? "▾" : "▸"}{" "}
-                        {localizeUi("ui.agents.agenteditor.browserCouldnTReachTheCallback")}
-                      </button>
-                      {spotifyPasteOpen && (
-                        <div className="space-y-2 pt-1">
-                          <p className="text-white/40 leading-relaxed">
-                            {localizeUi("ui.agents.agenteditor.ifYouReRunningMarinaraOnADifferentMachine")}{" "}
-                            <code className="text-white/50">127.0.0.1</code>{" "}
-                            {localizeUi("ui.agents.agenteditor.orHttpsCallbacksCopyTheFullUrlFromThe")}
-                          </p>
-                          <textarea
-                            value={spotifyPasteValue}
-                            onChange={(e) => {
-                              setSpotifyPasteValue(e.target.value);
-                              setSpotifyPasteError(null);
-                            }}
-                            rows={3}
-                            placeholder={localizeUi("ui.agents.agenteditor.http1270017860ApiSpotifyCallback")}
-                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[0.6875rem] text-white placeholder-white/20 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
-                          />
-                          {spotifyPasteError && <p className="text-red-400/80 text-[0.625rem]">{spotifyPasteError}</p>}
-                          <button
-                            type="button"
-                            disabled={!spotifyPasteValue.trim() || spotifyPasteSubmitting}
-                            onClick={async () => {
-                              if (!dbConfig?.id || !spotifyPasteValue.trim()) return;
-                              setSpotifyPasteSubmitting(true);
-                              setSpotifyPasteError(null);
-                              try {
-                                const res = await fetch("/api/spotify/exchange", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ callbackUrl: spotifyPasteValue.trim() }),
-                                });
-                                const data = await res.json().catch(() => ({}));
-                                if (!res.ok || !data.success) {
-                                  setSpotifyPasteError(data.error ?? `Request failed (${res.status})`);
-                                } else {
-                                  if (spotifyPollRef.current) {
-                                    clearInterval(spotifyPollRef.current);
-                                    spotifyPollRef.current = null;
-                                  }
-                                  if (spotifyTimeoutRef.current) {
-                                    clearTimeout(spotifyTimeoutRef.current);
-                                    spotifyTimeoutRef.current = null;
-                                  }
-                                  const statusRes = await fetch(
-                                    `/api/spotify/status?agentId=${encodeURIComponent(dbConfig.id)}`,
-                                  );
-                                  const status = await statusRes.json().catch(() => null);
-                                  setSpotifyStatus({
-                                    connected: status?.connected ?? true,
-                                    expired: status?.expired ?? false,
-                                    redirectUri: status?.redirectUri ?? null,
-                                  });
-                                  setSpotifyConnecting(false);
-                                  setSpotifyPasteOpen(false);
-                                  setSpotifyPasteValue("");
-                                  // Refetch so the cached settings include the
-                                  // new tokens before any subsequent handleSave.
-                                  await qc.invalidateQueries({ queryKey: agentKeys.all });
-                                }
-                              } catch (err) {
-                                setSpotifyPasteError(err instanceof Error ? err.message : "Submission failed");
-                              } finally {
-                                setSpotifyPasteSubmitting(false);
-                              }
-                            }}
-                            className={cn(
-                              "rounded-lg px-3 py-1.5 text-[0.6875rem] font-medium transition-all",
-                              spotifyPasteValue.trim() && !spotifyPasteSubmitting
-                                ? "bg-[#1DB954] text-white hover:bg-[#1ed760] active:scale-95"
-                                : "bg-white/5 text-white/30 cursor-not-allowed",
-                            )}
-                          >
-                            {spotifyPasteSubmitting
-                              ? localizeUi("ui.agents.agenteditor.submitting")
-                              : localizeUi("ui.agents.agenteditor.completeConnection")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Setup instructions */}
-                  <div className="rounded-lg border border-green-500/10 bg-green-500/5 p-3 text-[0.6875rem] text-white/50 space-y-2">
-                    <p className="font-medium text-green-400/80">{localizeUi("ui.agents.agenteditor.setup")}</p>
-                    <ol className="list-decimal list-inside space-y-1 text-white/40">
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.goToThe")}{" "}
-                        <a
-                          href="https://developer.spotify.com/dashboard"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-green-400 hover:underline inline-flex items-center gap-0.5"
-                        >
-                          {localizeUi("ui.agents.agenteditor.spotifyDeveloperDashboard")}{" "}
-                          <ExternalLink size="0.5625rem" />
-                        </a>
-                      </li>
-                      <li>{localizeUi("ui.agents.agenteditor.createANewAppSelectWebApi")}</li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.inRedirectUrisAdd")}{" "}
-                        <code className="text-white/50 select-all">
-                          {spotifyStatus?.redirectUri ?? getDisplayedSpotifyRedirectUri()}
-                        </code>
-                      </li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.copyThe")}{" "}
-                        <strong>{localizeUi("ui.agents.agenteditor.clientId")}</strong>{" "}
-                        {localizeUi("ui.agents.agenteditor.andPasteItAbove")}
-                      </li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.saveTheAgentThenClick")}{" "}
-                        <strong>{localizeUi("ui.agents.agenteditor.connectSpotifyAccount")}</strong>
-                      </li>
-                    </ol>
-                    <p className="text-[0.625rem] text-white/30 mt-1">
-                      {localizeUi("ui.agents.agenteditor.requiresSpotifyPremiumTokensRefreshAutomaticallyNoNeedTo")}
-                    </p>
-                    <p className="text-[0.625rem] text-white/30 leading-relaxed">
-                      {localizeUi("ui.agents.agenteditor.spotifyOnlyAccepts")}{" "}
-                      <code className="text-white/40">{"https://"}</code>{" "}
-                      {localizeUi("ui.agents.agenteditor.redirectUrisOrLoopback")}
-                      <code className="text-white/40">{"http://127.0.0.1"}</code>
-                      {localizeUi("ui.agents.agenteditor.ifYouReRunningMarinaraOnAnotherMachineOver")}{" "}
-                      <code className="text-white/40">{"SPOTIFY_REDIRECT_URI"}</code>{" "}
-                      {localizeUi("ui.agents.agenteditor.toYourHttpsUrl")}
-                    </p>
-                  </div>
-                </div>
-              </FieldGroup>
-            )}
-
-            {/* YouTube Settings (shown for Music DJ and legacy YouTube agent) */}
-            {showsYoutubeSettings && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.youtubeConnection")}
-                icon={<Music size="0.875rem" className="text-red-400" />}
-                help={localizeUi("ui.agents.agenteditor.playsMoodMatchedMusicFromYoutubeInAnEmbedded")}
-              >
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
-                      {localizeUi("ui.agents.agenteditor.youtubeDataApiKey")}
-                    </label>
-                    <input
-                      type="password"
-                      value={localYoutubeApiKey}
-                      onChange={(e) => {
-                        setLocalYoutubeApiKey(e.target.value);
-                        setYoutubeError(null);
-                      }}
-                      placeholder={
-                        youtubeConfigured
-                          ? localizeUi("ui.agents.agenteditor.keyConfiguredPasteANewOneToReplace")
-                          : localizeUi("ui.agents.agenteditor.pasteYourYoutubeDataApiKeyAiza")
-                      }
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/20 font-mono"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={youtubeSaving || !localYoutubeApiKey.trim()}
-                      onClick={async () => {
-                        setYoutubeSaving(true);
-                        setYoutubeError(null);
-                        try {
-                          // agentId is optional — the server creates the built-in Music DJ
-                          // config if it doesn't exist yet, so the user never has to hit the
-                          // top-right Save first.
-                          const res = await fetch("/api/youtube/save-key", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ agentId: dbConfig?.id, apiKey: localYoutubeApiKey.trim() }),
-                          });
-                          if (!res.ok) {
-                            const data = await res.json().catch(() => ({}));
-                            throw new Error(data.error ?? `Save failed (${res.status})`);
-                          }
-                          setYoutubeConfigured(true);
-                          setLocalYoutubeApiKey("");
-                          // Refresh the agent list so dbConfig (the new/updated config row) populates.
-                          qc.invalidateQueries({ queryKey: agentKeys.all });
-                        } catch (err) {
-                          setYoutubeError(err instanceof Error ? err.message : "Save failed");
-                        } finally {
-                          setYoutubeSaving(false);
-                        }
-                      }}
-                      className="rounded-lg bg-red-500/15 px-3 py-2 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {youtubeSaving
-                        ? localizeUi("chat.settings.inlineEditor.saving")
-                        : youtubeConfigured
-                          ? localizeUi("ui.agents.agenteditor.updateKey")
-                          : localizeUi("ui.agents.agenteditor.saveKey")}
-                    </button>
-
-                    {youtubeConfigured && (
-                      <>
-                        <span className="flex items-center gap-1.5 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-medium text-green-400">
-                          <Check size="0.75rem" />
-                          {localizeUi("ui.agents.agenteditor.apiKeyConfigured")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!dbConfig?.id) return;
-                            await fetch("/api/youtube/disconnect", {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ agentId: dbConfig.id }),
-                            });
-                            setYoutubeConfigured(false);
-                          }}
-                          className="text-xs text-white/50 hover:text-[var(--marinara-app-accent-static)]"
-                        >
-                          {localizeUi("settings.notifications.customSound.actions.remove")}
-                        </button>
-                      </>
-                    )}
-                  </div>
-
-                  {youtubeError && <p className="text-[0.6875rem] text-red-400">{youtubeError}</p>}
-
-                  <div className="rounded-lg bg-white/5 p-3 text-[0.6875rem] text-white/50 leading-relaxed">
-                    <p className="mb-1 font-medium text-white/60">
-                      {localizeUi("ui.agents.agenteditor.howToGetAFreeKey")}
-                    </p>
-                    <ol className="ml-4 list-decimal space-y-1">
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.openThe")}{" "}
-                        <a
-                          href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-red-400 hover:underline inline-flex items-center gap-0.5"
-                        >
-                          {localizeUi("ui.agents.agenteditor.googleCloudConsole")} <ExternalLink size="0.5625rem" />
-                        </a>{" "}
-                        {localizeUi("ui.agents.agenteditor.andCreateOrPickAProject")}
-                      </li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.enableThe")}{" "}
-                        <strong>{localizeUi("ui.agents.agenteditor.youtubeDataApiV3")}</strong>.
-                      </li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.goTo")}{" "}
-                        <strong>{localizeUi("ui.agents.agenteditor.credentialsCreateCredentialsApiKey")}</strong>
-                        {localizeUi("ui.agents.agenteditor.thenPasteItAbove")}
-                      </li>
-                      <li>
-                        {localizeUi("ui.agents.agenteditor.leaveTheKey")}{" "}
-                        <strong>{localizeUi("ui.agents.agenteditor.unrestricted")}</strong>
-                        {localizeUi("ui.agents.agenteditor.orRestrictItOnlyBy")}{" "}
-                        <em>{localizeUi("ui.agents.agenteditor.api")}</em>{" "}
-                        {localizeUi("ui.agents.agenteditor.youtubeDataApiV3NotByHttpReferrerSearch")}
-                      </li>
-                    </ol>
-                    <p className="mt-1 text-[0.625rem] text-white/30">
-                      {localizeUi("ui.agents.agenteditor.theFreeQuota100SearchesDayIsPlentyFor")}
-                    </p>
-                  </div>
-                </div>
-              </FieldGroup>
-            )}
-
-            {isMusicAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.customMusicLibrary")}
-                icon={<FolderOpen size="0.875rem" className="text-[var(--muted-foreground)]" />}
-                help={localizeUi("ui.agents.agenteditor.chooseWhereTheCustomMusicDjLooksForLocal")}
-              >
-                <div className="space-y-3">
-                  <EditorSwitchRow
-                    label={localizeUi("ui.agents.agenteditor.useGameAssetsMusicFolder")}
-                    checked={localCustomMusicSource === "game-assets"}
-                    onChange={(checked) => {
-                      setLocalCustomMusicSource(checked ? "game-assets" : "folder");
-                      markDirty();
-                    }}
-                    description={
-                      localCustomMusicSource === "game-assets"
-                        ? localizeUi("ui.agents.agenteditor.customModeWillSearchAudioUploadedToGameAssets")
-                        : localizeUi("ui.agents.agenteditor.customModeWillSearchTheFolderSelectedFromThis")
-                    }
-                  />
-
-                  {localCustomMusicSource === "game-assets" ? (
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                      <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
-                        {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
-                      </label>
-                      <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
-                        <input
-                          type="text"
-                          value={localCustomMusicFolder}
-                          onChange={(event) => {
-                            setLocalCustomMusicFolder(event.target.value);
-                            markDirty();
-                          }}
-                          onBlur={() =>
-                            setLocalCustomMusicFolder((current) => normalizeCustomMusicFolderInput(current))
-                          }
-                          placeholder={localizeUi("ui.agents.agenteditor.music")}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30 focus:border-[var(--primary)]/50 focus:ring-1 focus:ring-[var(--primary)]/20"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleOpenCustomMusicFolder}
-                          className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
-                        >
-                          <ExternalLink size="0.8rem" />
-                          {localizeUi("ui.agents.agenteditor.openFolder")}
-                        </button>
-                      </div>
-                      <p className="mt-2 text-[0.625rem] leading-relaxed text-white/40">
-                        <Trans
-                          i18nKey="ui.agents.agenteditor.gameAssetsMusicFolderGuidance"
-                          components={{
-                            folder: <code />,
-                            subfolder: <code />,
-                          }}
-                        />
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                      <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
-                        {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
-                      </label>
-                      <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
-                        <input
-                          type="text"
-                          value={localCustomMusicExternalFolder}
-                          onChange={(event) => {
-                            setLocalCustomMusicExternalFolder(event.target.value);
-                            markDirty();
-                          }}
-                          onBlur={() => setLocalCustomMusicExternalFolder((current) => trimmedStringOrEmpty(current))}
-                          placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleSelectCustomMusicFolder}
-                          className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
-                        >
-                          <FolderOpen size="0.8rem" />
-                          {localizeUi("ui.agents.agenteditor.selectFolder")}
-                        </button>
-                      </div>
-                      <p className="mt-2 text-[0.625rem] leading-relaxed text-white/40">
-                        {localizeUi("ui.agents.agenteditor.theFolderPickerOpensOnTheDeviceRunningMarinara")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </FieldGroup>
-            )}
-
-            {isStoryboardAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.storyboard.settings")}
-                icon={<ImageIcon size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi("ui.agents.storyboard.settingsDescription")}
-              >
-                <StoryboardAgentSettingsPanel
-                  settings={localStoryboardSettings}
-                  defaults={storyboardDefaultSettings}
-                  plannerPrompt={localPrompt}
-                  defaultPlannerPrompt={defaultPrompt ?? ""}
-                  plannerTemplates={localPromptTemplates}
-                  onChange={setLocalStoryboardSettings}
-                  onPlannerPromptChange={setLocalPrompt}
-                  onPlannerTemplatesChange={setLocalPromptTemplates}
-                  onDirty={markDirty}
-                />
-              </FieldGroup>
-            )}
-
-            {/* Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) */}
-            {isWardrobeAgent && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.wardrobe")}
-                icon={<Shirt size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi(
-                  isWardrobePersonaAgent
-                    ? "ui.agents.agenteditor.wardrobeHelpPersona"
-                    : "ui.agents.agenteditor.wardrobeHelp",
-                )}
-              >
-                <EditorSwitchRow
-                  label={localizeUi("ui.agents.agenteditor.changeOutfitsFromStory")}
-                  description={localizeUi(
-                    isWardrobePersonaAgent
-                      ? "ui.agents.agenteditor.changeOutfitsFromStoryPersonaDescription"
-                      : "ui.agents.agenteditor.changeOutfitsFromStoryDescription",
-                  )}
-                  checked={localChangeOutfitsFromStory}
-                  onChange={(checked) => {
-                    setLocalChangeOutfitsFromStory(checked);
-                    markDirty();
-                  }}
-                />
-                {(localChangeOutfitsFromStory || localWardrobeInstruction.trim()) && (
-                  <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
-                      </span>
-                      {isCustomTrackerWardrobeInstruction(localWardrobeInstruction, defaultWardrobeInstruction) ? (
-                        <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
-                          <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 rounded-lg bg-[var(--background)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                          <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
-                        </span>
-                      )}
-                      <div className="flex-1" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLocalWardrobeInstruction(
-                            localWardrobeInstruction.trim() ? "" : defaultWardrobeInstruction,
-                          );
-                          markDirty();
-                        }}
-                        className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-                      >
-                        {localWardrobeInstruction.trim() ? (
-                          <>
-                            <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
-                          </>
-                        ) : (
-                          <>
-                            <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.copyDefaultToEdit")}
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <textarea
-                      aria-label={localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
-                      value={localWardrobeInstruction}
-                      onChange={(event) => {
-                        setLocalWardrobeInstruction(event.target.value);
-                        markDirty();
-                      }}
-                      placeholder={defaultWardrobeInstruction}
-                      rows={5}
-                      className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
-                    />
-                  </div>
-                )}
-              </FieldGroup>
-            )}
-
-            {/* ── NPC Avatar Generation (Character Tracker only) ── */}
-            {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
-              <FieldGroup
-                label={localizeUi("ui.agents.agenteditor.autoGenerateNpcAvatars")}
-                icon={<Sparkles size="0.875rem" className="text-[var(--primary)]" />}
-                help={localizeUi(
-                  "ui.agents.agenteditor.whenEnabledTheCharacterTrackerWillAutomaticallyGeneratePortrait",
-                )}
-              >
-                <EditorSwitchRow
-                  label={localizeUi("ui.agents.agenteditor.generateAvatarPortraitsForNewNpcs")}
-                  checked={localAutoGenerateAvatars}
-                  onChange={(checked) => {
-                    setLocalAutoGenerateAvatars(checked);
-                    markDirty();
-                  }}
-                />
-                {localAutoGenerateAvatars && (
-                  <EditorSwitchRow
-                    label={localizeUi("ui.agents.agenteditor.includeOutfitInNpcPortraits")}
-                    description={localizeUi("ui.agents.agenteditor.includeOutfitInNpcPortraitsDescription")}
-                    checked={localIncludeOutfitInAvatars}
-                    onChange={(checked) => {
-                      setLocalIncludeOutfitInAvatars(checked);
-                      markDirty();
-                    }}
-                  />
-                )}
-                {localAutoGenerateAvatars && (
-                  <EditorSwitchRow
-                    label={localizeUi("ui.agents.agenteditor.useCardReferenceInPortraits")}
-                    description={localizeUi("ui.agents.agenteditor.useCardReferenceInPortraitsDescription")}
-                    checked={localUseCardReferenceInPortraits}
-                    onChange={(checked) => {
-                      setLocalUseCardReferenceInPortraits(checked);
-                      markDirty();
-                    }}
-                  />
-                )}
-                <div className="grid gap-2">
-                  <EditorSwitchRow
-                    label={localizeUi("ui.agents.agenteditor.rewritePortraitPrompts")}
-                    description={localizeUi("ui.agents.agenteditor.rewritePortraitPromptsDescription")}
-                    checked={localRewritePortraitPrompts}
-                    onChange={(checked) => {
-                      setLocalRewritePortraitPrompts(checked);
-                      markDirty();
-                    }}
-                  />
-                  {showPortraitRewritePromptEditor && (
-                    <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-medium text-[var(--foreground)]">
-                          {localizeUi("ui.agents.agenteditor.portraitRewritePrompt")}
-                        </span>
-                        {hasCustomPortraitRewritePrompt ? (
-                          <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
-                            <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1 rounded-lg bg-[var(--background)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                            <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
-                          </span>
-                        )}
-                        <div className="flex-1" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditingPortraitRewritePrompt) {
-                              setPortraitRewritePromptDraft("");
-                              setEditingPortraitRewritePrompt(false);
-                            } else {
-                              setPortraitRewritePromptDraft(DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT);
-                              setEditingPortraitRewritePrompt(true);
-                            }
-                            markDirty();
-                          }}
-                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-                        >
-                          {isEditingPortraitRewritePrompt ? (
-                            <>
-                              <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
-                            </>
-                          ) : (
-                            <>
-                              <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.copyDefaultToEdit")}
-                            </>
-                          )}
-                        </button>
-                      </div>
-                      {isEditingPortraitRewritePrompt ? (
-                        <textarea
-                          aria-label={localizeUi("ui.agents.agenteditor.portraitRewritePrompt")}
-                          value={localPortraitRewritePrompt}
-                          onChange={(event) => {
-                            setPortraitRewritePromptDraft(event.target.value);
-                            markDirty();
-                          }}
-                          placeholder={DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
-                          rows={7}
-                          className="min-h-[7rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
-                        />
-                      ) : (
-                        <pre className="w-full max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--muted-foreground)] whitespace-pre-wrap">
-                          {DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
-                        </pre>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {localAutoGenerateAvatars && (
-                  <div className="mt-2">
-                    <label className="block text-xs text-[var(--muted-foreground)] mb-1">
-                      {localizeUi("ui.agents.agenteditor.imageGenerationConnection")}
-                    </label>
-                    <ConnectionSelect
-                      job={localizeUi("connections.picker.job.agentImages")}
-                      kind="image"
-                      value={localImageConnectionId || null}
-                      onChange={(id) => {
-                        setLocalImageConnectionId(id ?? "");
-                        markDirty();
-                      }}
-                      defaultLabel={localizeUi("ui.agents.agenteditor.noneSelectAConnection")}
-                      inherits="main"
-                      className="rounded-xl px-3 py-2.5 text-sm"
-                    />
-                  </div>
-                )}
               </FieldGroup>
             )}
           </EditorSection>
