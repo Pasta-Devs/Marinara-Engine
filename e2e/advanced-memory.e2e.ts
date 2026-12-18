@@ -356,8 +356,8 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
     const recalled = toolbar.getByRole("button", { name: "Recalled Scenes", exact: true });
     await expect(recalled).toHaveCount(1);
-    // The existing legacy section's toggle and the menu option both use the new accessible name.
-    await expect(editor.getByRole("button", { name: "Recalled Scenes", exact: true })).toHaveCount(2);
+    const toggle = editor.locator("[data-preset-section-toggle]");
+    await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
     await captureThemes(page, info, "combined-memory-marker", recalled.locator(".."));
     await recalled.click();
