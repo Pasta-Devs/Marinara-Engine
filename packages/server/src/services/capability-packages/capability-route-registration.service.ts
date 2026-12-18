@@ -459,12 +459,14 @@ export async function registerCapabilityWebRoutes(
           const answer = await route.handler(toWebRequest(request, reply, limit), { params, query, body });
           const response =
             answer instanceof Response ? answer : answer === undefined ? new Response(null) : Response.json(answer);
-          if (!response.body || !/^application\/json\b/iu.test(response.headers.get("content-type") ?? "")) {
-            return response;
-          }
+          const json = !!response.body && /^application\/json\b/iu.test(response.headers.get("content-type") ?? "");
+          if (!json && request.method !== "HEAD") return response;
           reply.code(response.status);
           for (const [name, value] of response.headers) reply.header(name, value);
-          return reply.send(new Uint8Array(await response.arrayBuffer()));
+          if (json) return reply.send(new Uint8Array(await response.arrayBuffer()));
+          // Fastify's HEAD route measures the payload before it unwraps a Response, and answers 500 (#11068). Given a
+          // stream it cancels it and adds no Content-Length, so the answer keeps the Response's own headers.
+          return reply.send(response.body ?? new ReadableStream());
         };
         webRouteHandlers.add(handler);
         if (route.media === true) {
