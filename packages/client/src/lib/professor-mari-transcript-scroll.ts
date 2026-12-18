@@ -96,16 +96,13 @@ export function followTranscriptGrowth(
   // pins to the newest line for a reader who was following, whatever position the hidden scroll left.
   let shown = scroller.clientHeight > 0;
   let height = scroller.scrollHeight;
-  // Growth the reader causes - a disclosure in her reply they open (her steps, her reasoning, "Why", "Show
-  // all") - lands in the frame after their click, and they read it from where they opened it. The
-  // before-the-growth test below skips that frame, so a long one does not scroll its start away. A frame
-  // runs its animation callbacks before its ResizeObserver, so the flag clears in the frame after. Only a
-  // disclosure counts: a click on her reply text just before a picture loads must not stop the follow.
-  let readerClicked = false;
+  // The reasoning and steps mount their bodies on toggle, sometimes several frames after the click.
+  // Wait for that panel to grow so a picture loading elsewhere in the meantime still follows.
+  let disclosure: { control: Element; height: number } | null = null;
   const noteReaderClick = (event: Event) => {
-    if (!stack.contains((event.target as Element).closest("summary, [aria-expanded]"))) return;
-    readerClicked = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => (readerClicked = false)));
+    const control = (event.target as Element).closest("summary, [aria-expanded]");
+    if (!control?.parentElement || !stack.contains(control)) return;
+    disclosure = { control, height: control.parentElement.offsetHeight };
   };
   stack.addEventListener("click", noteReaderClick, true);
   // The scroll event of a pin arrives a frame later. When a second picture grew in between, the scroll handler
@@ -131,6 +128,16 @@ export function followTranscriptGrowth(
     shown = scroller.clientHeight > 0;
     const stillPinned = atPin();
     const following = isFollowing() || stillPinned;
+    let readerOpened = false;
+    if (disclosure) {
+      const { control, height: before } = disclosure;
+      if (!stack.contains(control) || !control.matches('details[open] > summary, [aria-expanded="true"]')) {
+        disclosure = null;
+      } else if (control.parentElement && control.parentElement.offsetHeight > before) {
+        readerOpened = true;
+        disclosure = null;
+      }
+    }
     // #9821: a picture in one of her replies loads after she landed and grows the transcript by its whole
     // height at once, so the reader is never "near the bottom" of the new height. Where they were is measured
     // against the height before this growth, at the live scroll position, so a reader who scrolled away still
@@ -145,13 +152,13 @@ export function followTranscriptGrowth(
     height = scroller.scrollHeight;
     const { scrollTo } = transcriptScrollAction({
       event: "grow",
-      nearBottom: revealed || (wasNearBottom && !readerClicked) || isProfessorMariTranscriptNearBottom(scroller),
+      nearBottom: revealed || (wasNearBottom && !readerOpened) || isProfessorMariTranscriptNearBottom(scroller),
       following,
     });
     if (scrollTo === "bottom") {
       scrollProfessorMariTranscriptToBottom(scroller);
       pin = { top: scroller.scrollTop, newest: newestInView() };
-    } else if (readerClicked && wasNearBottom) {
+    } else if (readerOpened && wasNearBottom) {
       // The growth below fires no scroll event, so the pin would still match the position and the next picture
       // would scroll the disclosure they opened away. They read it from here: the pin no longer marks the bottom.
       pin = null;

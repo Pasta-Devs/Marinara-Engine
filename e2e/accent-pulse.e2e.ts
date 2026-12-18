@@ -570,6 +570,37 @@ test("fresh installs and Appearance reset keep accent animation off", async ({ p
   await expect(page.locator("html")).not.toHaveAttribute("data-marinara-accent-animation");
 });
 
+// Let startup timers run normally. The pause target stays ahead of the entire 60 s test,
+// even when WebKit takes more than a second between reading the clock and pausing it.
+async function installAccentClock(page: Page) {
+  const pauseAt = Date.now();
+  // At 90 s the rainbow is changing. At 120 s its last and first stops are both red.
+  await page.clock.install({ time: pauseAt - 90_000 });
+  return pauseAt;
+}
+
+async function waitForSidebarMotion(page: Page) {
+  // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
+  // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === "width" &&
+              (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
+              ((animation.effect as KeyframeEffect).target as Element).matches(
+                ".mari-shell-panel-slot, .mari-dock-space",
+              ),
+          ),
+      ),
+    )
+    .toBe(false);
+}
+
 for (const panel of ["chats", "resources", "tracker"] as const) {
   for (const opening of [true, false]) {
     test(`accent ticks wait for ${panel} sidebar ${opening ? "opening" : "closing"} and resume afterward`, async ({
@@ -579,7 +610,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
         width: panel === "resources" ? 1440 : panel === "tracker" ? 768 : 390,
         height: 844,
       });
-      await page.clock.install();
+      const pauseAt = await installAccentClock(page);
       await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
       await page.addInitScript((appVersion) => {
         localStorage.setItem("marinara:whats-new:seen-version", appVersion);
@@ -595,7 +626,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       });
       await page.goto("/");
       await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+      await page.clock.pauseAt(pauseAt);
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setAppAccentRgbMode(true);
@@ -619,23 +650,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       // The next 500 ms accent tick lands 100 ms into the slide. A root-token write here restyles the app.
       await page.clock.runFor(100);
       expect(await liveAccent()).toBe(before);
-      // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
-      // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            document
-              .getAnimations()
-              .some(
-                (animation) =>
-                  animation instanceof CSSTransition &&
-                  animation.transitionProperty === "width" &&
-                  (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
-                  ((animation.effect as KeyframeEffect).target as Element).classList.contains("mari-shell-panel-slot"),
-              ),
-          ),
-        )
-        .toBe(false);
+      await waitForSidebarMotion(page);
       await page.clock.runFor(1100);
       expect(await liveAccent()).not.toBe(before);
       await page.clock.resume();
@@ -662,7 +677,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
 
 test("accent ticks wait throughout a sidebar resize drag and resume after release", async ({ page }, info) => {
   test.skip(!info.project.name.includes("desktop"), "Desktop sidebar resize handle.");
-  await page.clock.install();
+  const pauseAt = await installAccentClock(page);
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
   await page.addInitScript(
     (appVersion) => localStorage.setItem("marinara:whats-new:seen-version", appVersion),
@@ -681,7 +696,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
   const handle = page.getByRole("separator", { name: "Resize sidebar", exact: true });
   await expect(handle).toBeVisible();
   await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+  await page.clock.pauseAt(pauseAt);
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().setAppAccentRgbMode(true);
@@ -706,6 +721,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
     await page.mouse.up();
   }
   await expect(page.locator("html")).not.toHaveAttribute("data-marinara-resizing", "col");
+  await waitForSidebarMotion(page);
   await page.clock.runFor(1100);
   expect(await liveAccent()).not.toBe(before);
   await page.clock.resume();
