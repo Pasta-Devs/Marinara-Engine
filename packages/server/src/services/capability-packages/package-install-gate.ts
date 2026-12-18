@@ -9027,6 +9027,11 @@ function capabilityPackageInstallIssueFor(
   ) {
     return 'A ruleset whose walking costs an action ("economy.movementCosts") requires schemaVersion 2 and capabilityApi 1.864 or newer';
   }
+  // Gathering and recipes for the world map, 1.870: strict keys on `items`, which only the ruleset itself writes.
+  const items870 = plainRecord(plainRecord(ruleset)?.items);
+  if (!declaresApi(870) && (items870?.gathering !== undefined || items870?.recipes !== undefined)) {
+    return 'A ruleset with gathering lines ("items.gathering") or recipes ("items.recipes") requires schemaVersion 2 and capabilityApi 1.870 or newer';
+  }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
   }

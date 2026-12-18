@@ -11269,6 +11269,43 @@ const lootTableSchema = z
   })
   .strict();
 
+/** The kinds of gathering spot the Engine's world map lays out (Capability API 1.870). */
+export const RULESET_GATHER_KINDS = ["herb", "ore", "timber", "salvage", "fish"] as const;
+
+/** What a gathering spot on the world map gives (Capability API 1.870): the loot table it rolls, on
+ *  which of the map's lands (the names bestiary `habitats` use), and, when it says, only at which kinds of
+ *  spot. A spot takes the first line that fits it. */
+const gatheringLineSchema = z
+  .object({
+    table: sheetId,
+    habitats: z.array(z.enum(RULESET_WILD_HABITATS)).min(1).max(RULESET_WILD_HABITATS.length),
+    kinds: z.array(z.enum(RULESET_GATHER_KINDS)).min(1).max(RULESET_GATHER_KINDS.length).optional(),
+  })
+  .strict();
+
+/** The places the party makes things at (Capability API 1.870): a camp out on the land, or a town's
+ *  workshop. */
+export const RULESET_RECIPE_STATIONS = ["camp", "workshop"] as const;
+
+/** So many of one of the ruleset's items, in a recipe. */
+const recipePartSchema = z
+  .object({ item: rulesetItemRefSchema, count: z.number().int().min(1).max(99).default(1) })
+  .strict();
+
+/** Something the party can make (Capability API 1.870): where, from which of the ruleset's items, what
+ *  it makes and how long it takes. What the made thing does is its own item's `use`, as for any item. */
+const recipeSchema = z
+  .object({
+    id: sheetId,
+    label: label.optional(),
+    station: z.enum(RULESET_RECIPE_STATIONS),
+    inputs: z.array(recipePartSchema).min(1).max(6),
+    output: recipePartSchema,
+    /** Game minutes the making takes; the Engine's own default when left out. */
+    minutes: z.number().int().min(1).max(1440).optional(),
+  })
+  .strict();
+
 /** Which of the ruleset's items a rule or a seller means: every word it names must match. */
 const itemFilterSchema = z
   .object({ rarity: sheetId.optional(), category: sheetId.optional(), tag: sheetId.optional() })
@@ -11449,6 +11486,11 @@ const itemsSchema = z
     /** Tables a won fight's creatures and the Game Master's `[loot:]` roll. A ruleset that declares
      *  any drops its own items instead of Game Mode's native loot. */
     lootTables: z.array(lootTableSchema).max(24).optional(),
+    /** What the world map's gathering spots give (Capability API 1.870): each line a loot table for some
+     *  of the map's lands. A spot no line fits gives Game Mode's own plain things. */
+    gathering: z.array(gatheringLineSchema).max(40).optional(),
+    /** What the party can make at a camp or a workshop (Capability API 1.870). */
+    recipes: z.array(recipeSchema).max(64).optional(),
     /** What an item the player types in becomes: a plain item, or nothing at all. */
     freeform: z.enum(["plain", "refuse"]).default("plain"),
     market: marketSchema.optional(),
@@ -19451,6 +19493,36 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     });
     unique(items.lootTables ?? [], at("lootTables"), "loot table");
     items.lootTables?.forEach((table, tableIndex) => checkLootTable(table, at("lootTables", tableIndex)));
+    // Gathering and recipes (1.870): a line's table is one of the block's loot tables; a recipe's items
+    // are the ruleset's own.
+    items.gathering?.forEach((line, lineIndex) => {
+      if (!items.lootTables?.some((table) => table.id === line.table)) {
+        issue(at("gathering", lineIndex, "table"), `No loot table "${line.table}"`);
+      }
+    });
+    unique(items.recipes ?? [], at("recipes"), "recipe");
+    items.recipes?.forEach((recipe, recipeIndex) => {
+      const parts: Array<[{ item: string }, PropertyKey[]]> = [
+        ...recipe.inputs.map((part, partIndex): [{ item: string }, PropertyKey[]] => [
+          part,
+          at("recipes", recipeIndex, "inputs", partIndex, "item"),
+        ]),
+        [recipe.output, at("recipes", recipeIndex, "output", "item")],
+      ];
+      for (const [part, path] of parts) {
+        const [catalogId, entryId] = part.item.split("/") as [string, string];
+        const catalog = def.catalogs?.find((each) => each.id === catalogId);
+        if (!catalog || catalog.holds !== "items") issue(path, `No item catalog "${catalogId}"`);
+        else if (
+          !layersApplied &&
+          catalog.entries &&
+          !catalog.from &&
+          !catalog.entries.some((each) => each.id === entryId && each.item)
+        ) {
+          issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
+        }
+      }
+    });
     // What is drawn as it is used (1.808): categories and tags the block declares.
     (["categories", "tags"] as const).forEach((key) => {
       const known = key === "categories" ? items.categories : (items.tags ?? []);

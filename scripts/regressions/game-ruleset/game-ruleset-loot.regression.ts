@@ -1,5 +1,5 @@
 /**
- * Loot (#6894, #6758, Capability API 1.63).
+ * Loot (#6894, #6758, Capability API 1.63), and gathering lines and recipes on loot tables (#11108, 1.870).
  *
  *   - A won fight drops loot in every Game Mode game, once, into the party's bags: the native tables
  *     without a ruleset (or with one that leaves native items on and declares no tables), the table
@@ -21,7 +21,10 @@ import {
   refuseGameInventoryTags,
   resolveRulesetLayers,
   rollRulesetLootTable,
+  rulesetGatherTable,
   rulesetItemBook,
+  rulesetRecipeReady,
+  rulesetRecipesAt,
   stripGmTags,
   type DirectedCombatView,
   type GameInventoryStack,
@@ -258,6 +261,28 @@ try {
       ["catalogs/night.json", { entries: catalogOf(variant(lootText), "night").entries }],
     ]);
     assert.match(issue(62, inFile, paths, files) ?? "", gateIssue, "a creature in a catalog file");
+    // Gathering lines and recipes are 1.870's (#11108).
+    for (const [what, edit] of [
+      [
+        "gathering lines",
+        (doc: Record<string, any>) => void (doc.items.gathering = [{ table: "grave_goods", habitats: ["ruins"] }]),
+      ],
+      [
+        "recipes",
+        (doc: Record<string, any>) =>
+          void (doc.items.recipes = [
+            {
+              id: "tonic",
+              station: "camp",
+              inputs: [{ item: "kit/litany-page" }],
+              output: { item: "kit/warming-tonic" },
+            },
+          ]),
+      ],
+    ] as const) {
+      assert.match(issue(869, variant(lootText, edit)) ?? "", /capabilityApi 1\.870/, `${what} are gated`);
+      assert.equal(issue(870, variant(lootText, edit)), null, `${what} install at 1.870`);
+    }
     assert.equal(issue(63, inFile, paths, files), null);
   }
 
@@ -650,6 +675,82 @@ try {
       "",
     );
     assert.doesNotMatch(reminder(plain), /\[loot:/);
+  }
+
+  // ── Gathering lines and recipes (#11108, Capability API 1.870) ──
+  {
+    const crafted = (doc: Record<string, any>) => {
+      doc.items.gathering = [
+        { table: "smiths_odd_lot", habitats: ["ruins"], kinds: ["salvage"] },
+        { table: "grave_goods", habitats: ["ruins", "underground"] },
+      ];
+      doc.items.recipes = [
+        {
+          id: "tonic",
+          label: "Brew a warming tonic",
+          station: "camp",
+          inputs: [{ item: "kit/litany-page", count: 2 }],
+          output: { item: "kit/warming-tonic" },
+          minutes: 30,
+        },
+        {
+          id: "nails",
+          station: "workshop",
+          inputs: [{ item: "kit/grave-spade" }],
+          output: { item: "kit/silver-nail", count: 3 },
+        },
+      ];
+    };
+    const definition = parsedOrThrow(variant(gravewatchText, crafted), "gathering lines and recipes");
+    assert.equal(rulesetGatherTable(definition, "ruins", "salvage"), "smiths_odd_lot", "the first line that fits");
+    assert.equal(rulesetGatherTable(definition, "ruins", "herb"), "grave_goods", "a line without kinds fits any");
+    assert.equal(rulesetGatherTable(definition, "forest", "herb"), undefined, "no line: Game Mode's own");
+    assert.deepEqual(
+      rulesetRecipesAt(definition, "camp").map((recipe) => recipe.id),
+      ["tonic"],
+    );
+    const tonic = rulesetRecipesAt(definition, "camp")[0]!;
+    assert.equal(tonic.output.count, 1, "a count left out is one");
+    assert.equal(
+      rulesetRecipeReady(tonic, (item) => (item === "kit/litany-page" ? 1 : 0)),
+      false,
+    );
+    assert.equal(
+      rulesetRecipeReady(tonic, (item) => (item === "kit/litany-page" ? 2 : 0)),
+      true,
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.gathering[0].table = "nowhere";
+      },
+      /No loot table "nowhere"/,
+      "a line's unknown table",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.recipes[0].output.item = "kit/moon-dust";
+      },
+      /No item "moon-dust"/,
+      "a recipe's unknown item",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.recipes[1].id = "tonic";
+      },
+      /tonic/,
+      "two recipes with one id",
+    );
+    refused(
+      (doc) => {
+        crafted(doc);
+        doc.items.gathering[0].habitats = ["moon"];
+      },
+      /habitats/,
+      "an unknown land",
+    );
   }
 
   // ── What a won fight dropped is not added again by the reply to its recap ("Found: Staff, gold pieces ×15", then the gold earned again and a second Staff) ──
