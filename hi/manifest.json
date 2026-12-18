@@ -349,8 +349,8 @@
     },
     {
       "path": "development/game-combat-ai.md",
-      "sha256": "d4fb8bd8c4964f5ea430426bd7ce1106d9f03a921c4328819faa009696aebdab",
-      "bytes": 210304
+      "sha256": "fc89462166e4f50ef17d3124402d737276931ef607b0c9533b3aa707476c897d",
+      "bytes": 210305
     },
     {
       "path": "development/game-mode-architecture.md",
