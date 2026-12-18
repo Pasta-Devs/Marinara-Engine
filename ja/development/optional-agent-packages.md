@@ -550,7 +550,7 @@ export async function activate({ api }) {
 
 #### Webルート
 
-`api.registerRoutes(routes, { prefix })`には`routes`権限と、`/api/<package id>`またはその下のパスのプレフィックスが必要です。`registerPrivilegedRoutes`と同じコードで登録するので、そのルートにはサインインと管理者シークレットの確認、CSRFの確認、ボディサイズの上限、エラー応答、`runInternalRoute`の呼び出し、再起動のルールがすべて同じように適用されます。クリーンアップ関数のPromiseを返し、Engineはパッケージの停止時にもその関数を呼び出します。各ルートは次のフィールドを持つオブジェクトです。
+`api.registerRoutes(routes, { prefix })`には`routes`権限と、`/api/<package id>`またはその下のパスのプレフィックスが必要です。`registerPrivilegedRoutes`と同じコードで登録するので、そのルートにはサインインと管理者シークレットの確認、CSRFの確認、ボディサイズの上限、エラー応答、`runInternalRoute`の呼び出し、再起動のルールがすべて同じように適用されます。1.869以降、メディアルートには代わりにEngine自身のメディアファイルと同じアクセスが適用されます([Capability API 1.869](#capability-api-1869-media-routes)を参照)。クリーンアップ関数のPromiseを返し、Engineはパッケージの停止時にもその関数を呼び出します。各ルートは次のフィールドを持つオブジェクトです。
 
 | フィールド | 意味 |
 | --- | --- |
@@ -663,6 +663,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: メディアルート
+
+`api.registerRoutes`のルートには、Marinaraのログインでサインインしたブラウザー、このコンピューター、または管理者シークレットが必要です。ページはAPI呼び出しに管理者シークレットを付けて送りますが、`<video>`、`<audio>`、`new Audio()`、`<img>`は、シークレットも、記憶された管理者アクセスに必要なCSRFヘッダーも送りません。そのため、管理者シークレットだけを入力したデバイスや、ログインを設定していない信頼済みネットワーク上では、そのようなルートが送るファイルに`403`応答が返ります。一方、Engine自身のアバター、ギャラリーの画像、動画はそこでも読み込まれます。
+
+そのようなファイルを送る`GET`ルートに`media: true`を設定してください。するとルートには、`/api/avatars/file/<name>`などEngine自身のメディアファイルのルートと同じアクセスが適用されます。アプリを開けるデバイスならどれでも読み込めて、アプリを開けないデバイスはこれまでどおり拒否されます。このルートへの`HEAD`リクエストにも同じアクセスが適用されます。
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- ページが読み込むファイルを送るルートにだけ使ってください。デバイスで開いたどのページからでも読み込めるので、ルートは何も変更してはいけません。
+- ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
+- パッケージはどのEngineでも設定できます。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
 
 <a id="compatibility-migration"></a>
 

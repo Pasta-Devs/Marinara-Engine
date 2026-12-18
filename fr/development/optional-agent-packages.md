@@ -553,7 +553,7 @@ Les serveurs des packages s'exécutent comme du code de confiance, donc cette r�
 
 #### Routes web
 
-`api.registerRoutes(routes, { prefix })` demande la permission `routes` et un préfixe `/api/<package id>` ou un chemin en dessous. Elle enregistre ses routes par le même code que `registerPrivilegedRoutes`, si bien qu'elles reçoivent les mêmes vérifications de connexion et de secret d'administration, la même vérification CSRF, les mêmes limites de corps, les mêmes réponses d'erreur, les mêmes appels `runInternalRoute` et les mêmes règles de redémarrage. Elle renvoie une promesse d'une fonction de nettoyage, qu'Engine appelle aussi quand le package s'arrête. Chaque route est un objet :
+`api.registerRoutes(routes, { prefix })` demande la permission `routes` et un préfixe `/api/<package id>` ou un chemin en dessous. Elle enregistre ses routes par le même code que `registerPrivilegedRoutes`, si bien qu'elles reçoivent les mêmes vérifications de connexion et de secret d'administration, la même vérification CSRF, les mêmes limites de corps, les mêmes réponses d'erreur, les mêmes appels `runInternalRoute` et les mêmes règles de redémarrage. Depuis 1.869, une route média reçoit à la place l'accès des fichiers média propres à Engine (voir [Capability API 1.869](#capability-api-1869-media-routes)). Elle renvoie une promesse d'une fonction de nettoyage, qu'Engine appelle aussi quand le package s'arrête. Chaque route est un objet :
 
 | Champ | Signification |
 | --- | --- |
@@ -666,6 +666,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869 : routes média
+
+Une route de `api.registerRoutes` demande un navigateur qui s'est connecté avec la connexion de Marinara, cet ordinateur ou le secret d'administration. Une page envoie le secret d'administration avec ses appels d'API, mais `<video>`, `<audio>`, `new Audio()` et `<img>` n'envoient ni le secret ni l'en-tête CSRF dont l'accès d'administration mémorisé a besoin. Sur un appareil qui n'a saisi que le secret d'administration, ou sur un réseau de confiance sans connexion configurée, un fichier envoyé par une telle route reçoit une réponse `403`, alors que les avatars, les images de galerie et les vidéos propres à Engine s'y chargent.
+
+Mets `media: true` sur une route `GET` qui envoie un tel fichier. La route reçoit alors l'accès des routes de fichiers média propres à Engine, comme `/api/avatars/file/<name>` : tout appareil qui peut ouvrir l'application peut la charger, et un appareil qui ne le peut pas est refusé comme avant. Les requêtes `HEAD` vers la route reçoivent le même accès.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Ne l'utilise que pour une route qui envoie un fichier qu'une page charge. La route ne doit rien modifier, car toute page que l'appareil ouvre peut la charger.
+- `media: true` sur une route d'une autre méthode fait lever une erreur à `registerRoutes`.
+- Un package peut le définir sur n'importe quel Engine. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
 
 <a id="compatibility-migration"></a>
 

@@ -553,7 +553,7 @@ export async function activate({ api }) {
 
 #### 웹 라우트
 
-`api.registerRoutes(routes, { prefix })`에는 `routes` 권한과 `/api/<package id>` 또는 그 아래 경로인 접두사가 필요합니다. `registerPrivilegedRoutes`와 같은 코드로 등록하므로, 이 라우트에도 로그인과 관리자 시크릿 확인, CSRF 확인, 본문 크기 제한, 오류 응답, `runInternalRoute` 호출, 재시작 규칙이 똑같이 적용됩니다. 정리 함수의 Promise를 반환하며, Engine은 패키지가 멈출 때도 이 함수를 호출합니다. 각 라우트는 객체입니다.
+`api.registerRoutes(routes, { prefix })`에는 `routes` 권한과 `/api/<package id>` 또는 그 아래 경로인 접두사가 필요합니다. `registerPrivilegedRoutes`와 같은 코드로 등록하므로, 이 라우트에도 로그인과 관리자 시크릿 확인, CSRF 확인, 본문 크기 제한, 오류 응답, `runInternalRoute` 호출, 재시작 규칙이 똑같이 적용됩니다. 1.869부터는 미디어 라우트에 대신 Engine 자체 미디어 파일과 같은 접근 권한이 적용됩니다([Capability API 1.869](#capability-api-1869-media-routes) 참고). 정리 함수의 Promise를 반환하며, Engine은 패키지가 멈출 때도 이 함수를 호출합니다. 각 라우트는 객체입니다.
 
 | 필드 | 의미 |
 | --- | --- |
@@ -666,6 +666,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: 미디어 라우트
+
+`api.registerRoutes`의 라우트에는 Marinara 로그인으로 로그인한 브라우저, 이 컴퓨터 또는 관리자 시크릿이 필요합니다. 페이지는 API 호출에 관리자 시크릿을 함께 보내지만, `<video>`, `<audio>`, `new Audio()`, `<img>`는 시크릿도, 기억된 관리자 접근에 필요한 CSRF 헤더도 보내지 않습니다. 그래서 관리자 시크릿만 입력한 기기나 로그인을 설정하지 않은 신뢰할 수 있는 네트워크에서는 이런 라우트가 보내는 파일에 `403` 응답이 가지만, Engine 자체의 아바타, 갤러리 이미지, 동영상은 그곳에서도 로드됩니다.
+
+이런 파일을 보내는 `GET` 라우트에 `media: true`를 설정하세요. 그러면 라우트에 `/api/avatars/file/<name>` 같은 Engine 자체 미디어 파일 라우트와 같은 접근 권한이 적용됩니다. 앱을 열 수 있는 기기는 모두 이 라우트를 로드할 수 있고, 앱을 열 수 없는 기기는 이전처럼 거부됩니다. 이 라우트로 가는 `HEAD` 요청에도 같은 접근 권한이 적용됩니다.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- 페이지가 로드할 파일을 보내는 라우트에만 사용하세요. 기기에서 연 어떤 페이지든 이 라우트를 로드할 수 있으므로, 라우트는 아무것도 바꾸면 안 됩니다.
+- 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
+- 패키지는 어떤 Engine에서든 이 값을 설정할 수 있습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
 
 <a id="compatibility-migration"></a>
 

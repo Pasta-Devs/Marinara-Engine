@@ -557,7 +557,7 @@ Los servidores de los paquetes se ejecutan como código de confianza, así que e
 
 #### Rutas web
 
-`api.registerRoutes(routes, { prefix })` necesita el permiso `routes` y un prefijo `/api/<package id>` o una ruta debajo de él. Registra con el mismo código que `registerPrivilegedRoutes`, así que sus rutas reciben las mismas comprobaciones de inicio de sesión y de secreto de administrador, la misma comprobación CSRF, los mismos límites de cuerpo, las mismas respuestas de error, las mismas llamadas `runInternalRoute` y las mismas reglas de reinicio. Devuelve una promesa de una función de limpieza, que el Engine también llama cuando el paquete se detiene. Cada ruta es un objeto:
+`api.registerRoutes(routes, { prefix })` necesita el permiso `routes` y un prefijo `/api/<package id>` o una ruta debajo de él. Registra con el mismo código que `registerPrivilegedRoutes`, así que sus rutas reciben las mismas comprobaciones de inicio de sesión y de secreto de administrador, la misma comprobación CSRF, los mismos límites de cuerpo, las mismas respuestas de error, las mismas llamadas `runInternalRoute` y las mismas reglas de reinicio. Desde 1.869, una ruta de medios recibe en cambio el acceso de los archivos multimedia propios del Engine (consulta [Capability API 1.869](#capability-api-1869-media-routes)). Devuelve una promesa de una función de limpieza, que el Engine también llama cuando el paquete se detiene. Cada ruta es un objeto:
 
 | Campo | Significado |
 | --- | --- |
@@ -670,6 +670,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: rutas de medios
+
+Una ruta de `api.registerRoutes` necesita un navegador con la sesión iniciada en Marinara, este equipo o el secreto de administrador. Una página envía el secreto de administrador con sus llamadas a la API, pero `<video>`, `<audio>`, `new Audio()` y `<img>` no envían ni el secreto ni el encabezado CSRF que necesita el acceso de administrador recordado. En un dispositivo que solo introdujo el secreto de administrador, o en una red de confianza sin inicio de sesión, un archivo que envía una ruta así recibe una respuesta `403`, mientras que los avatares, las imágenes de galería y los videos propios del Engine sí cargan allí.
+
+Pon `media: true` en una ruta `GET` que envía un archivo así. La ruta recibe entonces el acceso que tienen las rutas de archivos multimedia propias del Engine, como `/api/avatars/file/<name>`: cualquier dispositivo que pueda abrir la app puede cargarla, y un dispositivo que no puede abrir la app se rechaza como antes. Las solicitudes `HEAD` a la ruta reciben el mismo acceso.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Úsalo solo en una ruta que envía un archivo para que lo cargue una página. La ruta no debe cambiar nada, porque cualquier página que abra el dispositivo puede cargarla.
+- `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
+- Un paquete puede ponerlo en cualquier Engine. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
 
 <a id="compatibility-migration"></a>
 

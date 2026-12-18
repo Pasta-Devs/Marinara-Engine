@@ -551,7 +551,7 @@ Serwery pakietów działają jako zaufany kod, więc ta reguła wyłapuje pomył
 
 #### Trasy webowe
 
-`api.registerRoutes(routes, { prefix })` wymaga uprawnienia `routes` i prefiksu `/api/<package id>` albo ścieżki pod nim. Rejestruje trasy tym samym kodem co `registerPrivilegedRoutes`, więc dostają te same sprawdzenia logowania i sekretu administratora, to samo sprawdzenie CSRF, te same limity treści żądania, te same odpowiedzi o błędach, te same wywołania `runInternalRoute` i te same zasady ponownego uruchamiania. Zwraca obietnicę funkcji sprzątającej, którą Engine wywołuje także wtedy, gdy pakiet się zatrzymuje. Każda trasa jest obiektem:
+`api.registerRoutes(routes, { prefix })` wymaga uprawnienia `routes` i prefiksu `/api/<package id>` albo ścieżki pod nim. Rejestruje trasy tym samym kodem co `registerPrivilegedRoutes`, więc dostają te same sprawdzenia logowania i sekretu administratora, to samo sprawdzenie CSRF, te same limity treści żądania, te same odpowiedzi o błędach, te same wywołania `runInternalRoute` i te same zasady ponownego uruchamiania. Od wersji 1.869 trasa multimediów dostaje zamiast tego dostęp własnych plików multimedialnych Engine (zobacz [Capability API 1.869](#capability-api-1869-media-routes)). Zwraca obietnicę funkcji sprzątającej, którą Engine wywołuje także wtedy, gdy pakiet się zatrzymuje. Każda trasa jest obiektem:
 
 | Pole | Znaczenie |
 | --- | --- |
@@ -664,6 +664,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: trasy multimediów
+
+Trasa z `api.registerRoutes` wymaga przeglądarki, w której zalogowano się w aplikacji Marinara Engine, tego komputera albo sekretu administratora. Strona wysyła sekret administratora ze swoimi wywołaniami API, ale `<video>`, `<audio>`, `new Audio()` i `<img>` nie wysyłają ani sekretu, ani nagłówka CSRF, którego potrzebuje zapamiętany dostęp administratora. Na urządzeniu, na którym wpisano tylko sekret administratora, albo w zaufanej sieci bez logowania plik wysyłany przez taką trasę dostaje odpowiedź `403`, a własne awatary, obrazy z galerii i filmy Engine się tam wczytują.
+
+Ustaw `media: true` na trasie `GET`, która wysyła taki plik. Trasa dostaje wtedy dostęp, jaki mają własne trasy plików multimedialnych Engine, na przykład `/api/avatars/file/<name>`: każde urządzenie, które może otworzyć aplikację, może ją wczytać, a urządzenie, które nie może otworzyć aplikacji, jest odrzucane jak dotąd. Żądania `HEAD` do tej trasy dostają ten sam dostęp.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Używaj tego tylko na trasie, która wysyła plik wczytywany przez stronę. Trasa nie może niczego zmieniać, bo każda strona otwarta na urządzeniu może ją wczytać.
+- `media: true` na trasie z inną metodą sprawia, że `registerRoutes` zgłasza błąd.
+- Pakiet może to ustawić w każdej wersji Engine. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
 
 <a id="compatibility-migration"></a>
 

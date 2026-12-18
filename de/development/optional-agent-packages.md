@@ -558,7 +558,7 @@ Paket-Server laufen als vertrauenswürdiger Code, daher fängt diese Regel Fehle
 
 #### Web-Routen
 
-`api.registerRoutes(routes, { prefix })` braucht die Berechtigung `routes` und ein Präfix `/api/<package id>` oder einen Pfad darunter. Die Methode registriert über denselben Code wie `registerPrivilegedRoutes`, daher bekommen ihre Routen dieselben Prüfungen für Anmeldung und Admin-Secret, dieselbe CSRF-Prüfung, dieselben Größenlimits für den Body, dieselben Fehlerantworten, dieselben `runInternalRoute`-Aufrufe und dieselben Neustartregeln. Sie gibt ein Promise auf eine Aufräumfunktion zurück, die die Engine auch aufruft, wenn das Paket stoppt. Jede Route ist ein Objekt:
+`api.registerRoutes(routes, { prefix })` braucht die Berechtigung `routes` und ein Präfix `/api/<package id>` oder einen Pfad darunter. Die Methode registriert über denselben Code wie `registerPrivilegedRoutes`, daher bekommen ihre Routen dieselben Prüfungen für Anmeldung und Admin-Secret, dieselbe CSRF-Prüfung, dieselben Größenlimits für den Body, dieselben Fehlerantworten, dieselben `runInternalRoute`-Aufrufe und dieselben Neustartregeln. Seit 1.869 bekommt eine Medienroute stattdessen den Zugriff der eigenen Mediendateien der Engine (siehe [Capability API 1.869](#capability-api-1869-media-routes)). Sie gibt ein Promise auf eine Aufräumfunktion zurück, die die Engine auch aufruft, wenn das Paket stoppt. Jede Route ist ein Objekt:
 
 | Feld | Bedeutung |
 | --- | --- |
@@ -671,6 +671,32 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: Medienrouten
+
+Eine Route aus `api.registerRoutes` braucht einen Browser, in dem du dich bei Marinara angemeldet hast, diesen Computer oder das Admin-Secret. Eine Seite sendet das Admin-Secret mit ihren API-Aufrufen, aber `<video>`, `<audio>`, `new Audio()` und `<img>` senden weder das Secret noch den CSRF-Header, den der gemerkte Admin-Zugriff braucht. Auf einem Gerät, das nur das Admin-Secret eingegeben hat, oder in einem vertrauenswürdigen Netzwerk ohne Anmeldung bekommt eine Datei, die eine solche Route sendet, eine `403`-Antwort, während die eigenen Avatare, Galerie-Bilder und Videos der Engine dort laden.
+
+Setze `media: true` auf einer `GET`-Route, die eine solche Datei sendet. Die Route bekommt dann den Zugriff, den die eigenen Mediendatei-Routen der Engine haben, etwa `/api/avatars/file/<name>`: Jedes Gerät, das die App öffnen darf, darf sie laden, und ein Gerät, das die App nicht öffnen darf, wird wie bisher abgewiesen. `HEAD`-Anfragen an die Route bekommen denselben Zugriff.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Nutze es nur für eine Route, die eine Datei sendet, die eine Seite lädt. Die Route darf nichts verändern, denn jede Seite, die das Gerät öffnet, kann sie laden.
+- `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
+- Ein Paket kann es auf jeder Engine setzen. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
 
 <a id="compatibility-migration"></a>
 
