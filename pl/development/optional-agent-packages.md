@@ -530,11 +530,15 @@ Metoda zgłasza błąd dla ścieżki, która jest bezwzględna, ma pustą częś
 
 Wywołanie zwraca `{ status, files, bytes, skipped }`:
 
-- `copied`: skopiowało każdy zwykły plik, zachowało datę każdego pliku i porównało rozmiar oraz SHA-256 każdej kopii z oryginałem. Linków i innych wpisów nigdy nie śledzi ani nie kopiuje; ich ścieżki są w `skipped`.
-- `nothing-to-copy`: folder nie istnieje.
-- `already-done`: wcześniejsze wywołanie skopiowało folder albo nie znalazło nic do skopiowania. Engine zapisuje wynik w folderze pakietu, więc kopiowanie odbywa się raz, a kopia zapasowa zabiera ten zapis ze sobą.
+- `copied` oznacza, że silnik zakończył kopiowanie. Dla każdej kopii zachował datę pliku i porównał rozmiar oraz SHA-256 z oryginałem. Wartości `files` i `bytes` dotyczą tylko skopiowanych plików.
+- `nothing-to-copy` oznacza, że stary folder nie istnieje.
+- `already-done` oznacza, że poprzednie wywołanie zakończyło się pomyślnie. Silnik zapisuje wynik w folderze pakietu.
 
-Stary folder zostaje na miejscu. O jego usunięciu decyduje pakiet, gdy zaufa kopii. `into` musi być pusty, nie licząc zapisów Engine: kopia nigdy nie łączy się z plikami, które pakiet już ma. Gdy kopia nie przejdzie sprawdzenia albo pliku nie da się odczytać, wywołanie usuwa to, co skopiowało, i swój zapis, zostawia stary folder bez zmian i zgłasza błąd. Zgłasza błąd, zanim cokolwiek skopiuje, także wtedy, gdy plik trafiłby na ścieżkę odrzucaną przez `api.files`, czyli z nazwą zawierającą `\` lub `:` albo z folderem `.marinara` na najwyższym poziomie folderu pakietu. Przejęcie z `into` pozwala uniknąć tego drugiego przypadku. Kolejne wywołanie zaczyna od nowa. Jeśli Engine zatrzyma się w trakcie kopiowania, następne wywołanie najpierw usuwa niepełną kopię.
+Przed usunięciem starych plików sprawdź `skipped`. Lista zawiera pominięte ścieżki, w tym dowiązania. Silnik pozostawia stary folder bez zmian.
+
+Zwykle folder `into` musi być pusty poza danymi silnika. Jeśli zaimportujesz profil z instalacji, w której pakiet już skopiował swój folder, następne wywołanie doda brakujące pliki lokalne. Pominie pliki, które już istnieją w miejscu docelowym, oraz niezmienione kopie pozostawione przez poprzednią instalację. Obie grupy trafią do `skipped`, nawet jeśli nie udało się dodać ani jednego pliku. Kolejne wywołanie zwróci tę samą listę.
+
+Jeśli odczyt lub weryfikacja się nie powiedzie, wywołanie zgłosi błąd. Usuń przyczynę i spróbuj ponownie. Silnik zachowa przywrócone pliki i ponowi próbę skopiowania brakujących. Odrzuci ścieżki, których nie obsługuje `api.files`, na przykład nazwy zawierające `\` lub `:` albo folder `.marinara` w katalogu głównym pakietu. Aby uniknąć tego ostatniego konfliktu, wskaż podfolder w `into`.
 
 Pakiet może przejąć folder tylko wtedy, gdy spełnione są wszystkie te warunki:
 

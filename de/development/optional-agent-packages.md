@@ -537,11 +537,15 @@ Eine Methode wirft einen Fehler bei einem Pfad, der absolut ist, einen leeren Te
 
 Der Aufruf gibt `{ status, files, bytes, skipped }` zurück:
 
-- `copied`: Er hat jede normale Datei kopiert, das Datum jeder Datei beibehalten und Größe und SHA-256 jeder Kopie mit dem Original verglichen. Links und andere Einträge werden nie verfolgt oder kopiert; ihre Pfade stehen in `skipped`.
-- `nothing-to-copy`: Den Ordner gibt es nicht.
-- `already-done`: Ein früherer Aufruf hat den Ordner kopiert oder nichts zu kopieren gefunden. Die Engine hält das Ergebnis im Ordner des Pakets fest, daher läuft die Kopie nur einmal, und ein Backup nimmt den Eintrag mit.
+- `copied` bedeutet, dass die Engine den Kopiervorgang abgeschlossen hat. Sie hat bei jeder kopierten Datei das Datum beibehalten und Größe und SHA-256-Prüfsumme mit dem Original verglichen. `files` und `bytes` zählen nur die tatsächlich kopierten Dateien und Bytes.
+- `nothing-to-copy` bedeutet, dass der alte Ordner nicht existiert.
+- `already-done` bedeutet, dass ein früherer Aufruf abgeschlossen ist. Die Engine speichert das Ergebnis im Paketordner.
 
-Der alte Ordner bleibt, wo er ist. Ihn zu löschen entscheidet das Paket, sobald es der Kopie vertraut. `into` muss leer sein, abgesehen von den Einträgen der Engine: Die Kopie wird nie mit Dateien zusammengeführt, die das Paket schon hat. Wenn eine Kopie ihre Prüfung nicht besteht oder eine Datei nicht lesbar ist, entfernt der Aufruf, was er kopiert hat, und seinen Eintrag, lässt den alten Ordner, wie er war, und wirft einen Fehler. Er wirft auch einen Fehler, bevor er etwas kopiert, wenn eine Datei auf einem Pfad landen würde, den `api.files` ablehnt: ein Name mit `\` oder `:` oder ein `.marinara`-Ordner auf der obersten Ebene des Paketordners. Eine Übernahme mit `into` vermeidet den letzten Fall. Ein späterer Aufruf beginnt von vorn. Stoppt die Engine während einer Kopie, entfernt der nächste Aufruf zuerst die halbe Kopie.
+Prüf `skipped`, bevor du alte Dateien löschst. Dort stehen die Pfade, die die Engine ausgelassen hat, darunter auch Links. Die Engine lässt den alten Ordner unverändert.
+
+Normalerweise muss `into` bis auf die Einträge der Engine leer sein. Wenn du ein Profil aus einer Installation importiert hast, in der das Paket seinen Ordner bereits kopiert hatte, ergänzt der nächste Aufruf die fehlenden lokalen Dateien. Die Engine überspringt Dateien, die am Ziel schon vorhanden sind, und unveränderte Kopien, die die andere Installation hinterlassen hat. Beide stehen in `skipped`, selbst wenn der Aufruf keine einzige Datei kopiert hat. Ein späterer Aufruf gibt dieselbe Liste zurück.
+
+Schlägt das Lesen oder eine Prüfung fehl, wirft der Aufruf einen Fehler. Beheb die Ursache und versuch es erneut. Die Engine behält die wiederhergestellten Dateien und versucht erneut, die fehlenden zu kopieren. Sie lehnt Pfade ab, die `api.files` nicht verwenden kann, etwa Namen mit `\` oder `:` oder einen Ordner namens `.marinara` auf der obersten Ebene. Wähl für `into` einen Unterordner, um den letzten Konflikt zu vermeiden.
 
 Ein Paket darf einen Ordner nur übernehmen, wenn alles Folgende zutrifft:
 

@@ -532,11 +532,15 @@ Une méthode lève une erreur pour un chemin absolu, qui a une partie vide, `.` 
 
 L'appel renvoie `{ status, files, bytes, skipped }` :
 
-- `copied` : il a copié chaque fichier ordinaire, gardé la date de chaque fichier, et comparé la taille et le SHA-256 de chaque copie à l'original. Les liens et les autres entrées ne sont jamais suivis ni copiés ; leurs chemins sont dans `skipped`.
-- `nothing-to-copy` : le dossier n'existe pas.
-- `already-done` : un appel précédent a copié le dossier ou n'a rien trouvé à copier. Engine enregistre le résultat dans le dossier du package, si bien que la copie ne se fait qu'une fois et qu'une sauvegarde emporte l'enregistrement.
+- `copied` signifie qu'Engine a terminé la copie. Pour chaque fichier copié, Engine a conservé la date et comparé la taille et l'empreinte SHA-256 à celles de l'original. `files` et `bytes` ne comptent que les fichiers et les octets effectivement copiés.
+- `nothing-to-copy` signifie que l'ancien dossier n'existe pas.
+- `already-done` signifie qu'un appel précédent est arrivé à son terme. Engine conserve le résultat dans le dossier du package.
 
-L'ancien dossier reste où il est. Le supprimer est la décision du package, une fois qu'il fait confiance à la copie. `into` doit être vide, hormis les enregistrements d'Engine : la copie ne se mélange jamais aux fichiers que le package garde déjà. Quand une copie échoue à sa vérification ou qu'un fichier ne peut pas être lu, l'appel retire ce qu'il a copié et son enregistrement, laisse l'ancien dossier tel quel et lève une erreur. Il lève aussi une erreur, avant de copier quoi que ce soit, quand un fichier arriverait sur un chemin que `api.files` refuse : un nom avec `\` ou `:`, ou un dossier `.marinara` au niveau supérieur du dossier du package. Reprendre avec `into` évite ce dernier cas. Un appel ultérieur recommence. Si Engine s'arrête pendant une copie, l'appel suivant retire d'abord la copie partielle.
+Consulte `skipped` avant de supprimer des fichiers de l'ancien dossier. Cette liste indique les chemins qu'Engine a ignorés, y compris les liens. Engine laisse l'ancien dossier intact.
+
+En temps normal, `into` doit être vide, à l'exception des enregistrements d'Engine. Si tu as importé un profil depuis une installation où le package avait déjà copié son dossier, l'appel suivant ajoute les fichiers locaux manquants. Il ignore les fichiers déjà présents à destination et les copies non modifiées laissées par l'autre installation. Les deux figurent dans `skipped`, même si l'appel n'a copié aucun fichier. Un appel ultérieur renvoie la même liste.
+
+Si une lecture ou une vérification échoue, l'appel lève une erreur. Corrige le problème, puis réessaie. Engine conserve les fichiers restaurés et tente à nouveau de copier les fichiers manquants. Il refuse les chemins que `api.files` ne peut pas utiliser, par exemple un nom contenant `\` ou `:` ou un dossier `.marinara` à la racine du dossier du package. Choisis un sous-dossier pour `into` afin d'éviter ce dernier conflit.
 
 Un package ne peut reprendre un dossier que si toutes ces conditions sont remplies :
 

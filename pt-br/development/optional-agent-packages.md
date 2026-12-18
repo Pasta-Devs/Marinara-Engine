@@ -528,11 +528,15 @@ Um método lança um erro para um caminho absoluto, com uma parte vazia, `.` ou 
 
 A chamada retorna `{ status, files, bytes, skipped }`:
 
-- `copied`: ela copiou todos os arquivos comuns, manteve a data de cada arquivo e comparou o tamanho e o SHA-256 de cada cópia com o original. Links e outras entradas nunca são seguidos nem copiados; os caminhos deles ficam em `skipped`.
-- `nothing-to-copy`: a pasta não existe.
-- `already-done`: uma chamada anterior copiou a pasta ou não encontrou nada para copiar. O Engine registra o resultado dentro da pasta do pacote, então a cópia roda uma vez e um backup leva o registro junto.
+- `copied` significa que o Engine concluiu a cópia. Ele manteve a data de cada arquivo copiado e comparou o tamanho e o hash SHA-256 com os do original. `files` e `bytes` contam apenas os arquivos e os bytes que foram copiados.
+- `nothing-to-copy` significa que a pasta antiga não existe.
+- `already-done` significa que uma chamada anterior foi concluída. O Engine guarda o resultado na pasta do pacote.
 
-A pasta antiga fica onde está. Excluí-la é decisão do pacote, quando ele confiar na cópia. `into` precisa estar vazia, exceto pelos registros do Engine: a cópia nunca se mistura com arquivos que o pacote já guarda. Quando uma cópia falha na verificação ou um arquivo não pode ser lido, a chamada remove o que copiou e o próprio registro, deixa a pasta antiga como estava e lança um erro. Também lança um erro, antes de copiar qualquer coisa, quando um arquivo iria parar em um caminho que `api.files` recusa: um nome com `\` ou `:`, ou uma pasta `.marinara` no nível mais alto da pasta do pacote. Adotar com `into` evita esse último caso. Uma chamada posterior começa de novo. Se o Engine parar durante uma cópia, a próxima chamada remove a cópia parcial primeiro.
+Confira `skipped` antes de excluir arquivos da pasta antiga. A lista mostra os caminhos que o Engine ignorou, inclusive os links. O Engine mantém a pasta antiga intacta.
+
+Normalmente, `into` precisa estar vazia, exceto pelos registros do Engine. Se você importou um perfil de uma instalação em que o pacote já tinha copiado a própria pasta, a próxima chamada adiciona os arquivos locais que faltam. Ela ignora os arquivos que já existem no destino e as cópias que a outra instalação deixou e que continuam sem alterações. Ambos aparecem em `skipped`, mesmo que a chamada não tenha copiado nenhum arquivo. Uma chamada posterior retorna a mesma lista.
+
+Se uma leitura ou verificação falhar, a chamada lança um erro. Corrija o problema e tente de novo. O Engine mantém os arquivos restaurados e tenta copiar novamente os que faltam. Ele recusa caminhos que `api.files` não pode usar, como um nome com `\` ou `:` ou uma pasta `.marinara` na raiz da pasta do pacote. Para evitar esse último conflito, use uma subpasta como valor de `into`.
 
 Um pacote só pode adotar uma pasta quando tudo isto vale:
 
