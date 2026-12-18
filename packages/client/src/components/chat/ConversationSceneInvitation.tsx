@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clapperboard } from "lucide-react";
 import type { ConversationSceneRequest } from "@marinara-engine/shared";
-import { chatKeys } from "../../hooks/use-chats";
+import { invalidateChatRecords } from "../../lib/chat-keys";
 import { startSceneWithPromptPreferences } from "../../lib/scene-generation";
 import { Spinner } from "../ui/Spinner";
 
@@ -25,7 +25,7 @@ export function ConversationSceneInvitation({
       await startSceneWithPromptPreferences({
         ...request,
         chatId,
-        onCreated: () => void qc.invalidateQueries({ queryKey: chatKeys.all }),
+        onCreated: () => void invalidateChatRecords(qc, [chatId]),
       });
     } finally {
       setPending(false);

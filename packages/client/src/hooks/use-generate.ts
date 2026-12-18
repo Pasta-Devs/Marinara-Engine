@@ -55,7 +55,7 @@ import { translate } from "../localization/i18n";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
-import { advancedMemoryKeys } from "../lib/chat-keys";
+import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
@@ -3328,8 +3328,8 @@ export function useGenerate() {
                 initiatorCharName: string;
               };
               toast(`${sceneData.initiatorCharName} started a scene: ${sceneData.sceneChatName}`, { icon: "🎬" });
-              // Invalidate chat list so the new scene chat appears
-              qc.invalidateQueries({ queryKey: chatKeys.all });
+              // The new scene chat appears in the list, and this chat now points at it
+              invalidateChatRecords(qc, [params.chatId]);
               // Apply background if the scene chose one
               if (sceneData.background) {
                 useUIStore
@@ -3398,12 +3398,13 @@ export function useGenerate() {
                 // A Roleplay DM that opened a new chat also wrote its Text from record onto this reply.
                 if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
                 toast(`Started ${actionData.mode} chat with ${actionData.characterName}`, { icon: "💬" });
-                qc.invalidateQueries({ queryKey: chatKeys.all });
-                if (typeof actionData.chatId === "string") {
-                  if (actionData.chatId === params.chatId) {
+                const createdChatId = typeof actionData.chatId === "string" ? actionData.chatId : null;
+                invalidateChatRecords(qc, [createdChatId]);
+                if (createdChatId) {
+                  if (createdChatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
                   } else {
-                    qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
+                    invalidateChatMessages(qc, createdChatId);
                   }
                 }
               } else if (
@@ -3430,11 +3431,11 @@ export function useGenerate() {
                   invalidateCurrentMessagesIfSafe();
                 }
                 if (typeof actionData.chatId === "string") {
-                  qc.invalidateQueries({ queryKey: chatKeys.all });
+                  invalidateChatRecords(qc, [actionData.chatId]);
                   if (actionData.chatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
                   } else {
-                    qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
+                    invalidateChatMessages(qc, actionData.chatId);
                   }
                   qc.invalidateQueries({ queryKey: lorebookKeys.active(actionData.chatId) });
                 }

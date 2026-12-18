@@ -1,5 +1,6 @@
 import { resolveConnectionHeaderPlaceholders } from "../utils/stored-secrets.js";
-import { fetchProviderModels, resolveAudioConfig, TTS_CONNECTION_UNAVAILABLE } from "./tts.routes.js";
+import { fetchProviderModels } from "../services/audio/tts-provider.js";
+import { resolveAudioConfig, TTS_CONNECTION_UNAVAILABLE } from "../services/audio/tts-settings.js";
 import { z } from "zod";
 import { partialInput } from "@marinara-engine/shared";
 import { migrateGenerativeAudioConnections } from "../services/connections/generative-audio-connection-migration.js";

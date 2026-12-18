@@ -53,8 +53,9 @@ const { combatBlueprintCutOff } =
 const { encounterRoutes } = await import("../../../packages/server/src/routes/encounter.routes.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
-const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =
-  await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { COMBAT_DIRECTOR_NAMESPACE } =
+  await import("../../../packages/server/src/services/game/combat-director-session.js");
 
 let replyText = "{}";
 let replyFinish = "stop";

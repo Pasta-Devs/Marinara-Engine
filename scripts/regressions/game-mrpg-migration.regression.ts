@@ -14,7 +14,7 @@ import {
   marinaraLegacyGearOffers,
   MARINARA_LEGACY_NOTE,
 } from "../../packages/server/src/services/game/marinara-legacy-upgrade.service.js";
-import { applyGeneratedGameCharacterCards } from "../../packages/server/src/routes/game.routes.js";
+import { applyGeneratedGameCharacterCards } from "../../packages/server/src/services/game/game-party-roster.js";
 import { mrpgCheckModifier, mrpgStatForSkill } from "../../packages/server/src/services/game/skill-check.service.js";
 import { marinaraFightStart } from "../../packages/server/src/services/game/marinara-fight-start.service.js";
 import { roomAwayCharacters, roomMrpgRoster } from "../../packages/server/src/services/multiplayer/fight-players.js";

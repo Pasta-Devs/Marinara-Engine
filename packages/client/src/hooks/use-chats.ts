@@ -3,6 +3,7 @@ import { create } from "zustand";
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -417,19 +418,28 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
-/** `mode` loads only that mode's chats (`GET /chats?mode=`), in the list's order. */
+// The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+export const fetchChatList = () => api.get<Chat[]>("/chats?view=list");
+
+/** The chat list, for `useChats` and for callers that read it once. */
+export const chatListQuery = queryOptions({
+  queryKey: chatKeys.list(),
+  queryFn: fetchChatList,
+  staleTime: 10_000,
+});
+
+/** `mode` loads only that mode's chats (`GET /chats?view=list&mode=`), in the list's order. */
 export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always"; mode?: ChatMode } = {}) {
   const pendingNames = usePendingChatNames();
   const { mode } = options;
   return useQuery({
-    queryKey: mode ? chatKeys.listInMode(mode) : chatKeys.list(),
-    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-    queryFn: () => api.get<Chat[]>(mode ? `/chats?view=list&mode=${mode}` : "/chats?view=list"),
+    queryKey: mode ? chatKeys.listInMode(mode) : chatListQuery.queryKey,
+    queryFn: mode ? () => api.get<Chat[]>(`/chats?view=list&mode=${mode}`) : fetchChatList,
+    staleTime: 10_000,
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     // Another mode's chats are never shown in place of these.
     placeholderData: mode ? undefined : (previousData) => previousData,
-    staleTime: 10_000,
     refetchOnMount: options.refetchOnMount ?? "always",
     refetchOnReconnect: true,
     retry: (failureCount, error) => {

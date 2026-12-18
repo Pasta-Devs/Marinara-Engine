@@ -46,11 +46,13 @@ import {
   buildDynamicGameImagePromptMessages,
   dynamicGameImagePromptRequestOptions,
   resolveDynamicGameImagePromptConnection,
-  resolveNpcPortraitAppearance,
-  sanitizeNpcPortraitAppearanceText,
   selectLatestGameTurnNarration,
   shouldUseDynamicGameImagePromptGenerator,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/game-image-prompts.js";
+import {
+  resolveNpcPortraitAppearance,
+  sanitizeNpcPortraitAppearanceText,
+} from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
   listPromptOverrideKeys,
@@ -783,12 +785,12 @@ const cases: RegressionCase[] = [
       );
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-videos.ts", import.meta.url),
         "utf8",
       );
       assert.match(galleryRouteSource, /!promptDraft && chat\.mode === "roleplay"/u);
       // Roleplay planning goes through the shared clip writer, which uses the Prompt Model and the director messages.
-      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(app\.db/u);
+      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(db/u);
       const clipWriterSource = readFileSync(
         new URL("../../../packages/server/src/services/video/roleplay-clip-writer.ts", import.meta.url),
         "utf8",
@@ -1764,7 +1766,7 @@ const cases: RegressionCase[] = [
       });
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-image-requests.ts", import.meta.url),
         "utf8",
       );
       const compilerStart = galleryRouteSource.indexOf("async function compileGalleryImageRequest");

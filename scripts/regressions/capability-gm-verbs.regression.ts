@@ -649,7 +649,7 @@ function chatMetadataMutationKeys(source: string): string[] {
  *  `parseChatMetadata(chat.metadata).key`, and the far more common local binding
  *  (`const meta = parseChatMetadata(chat.metadata)`) read later as `meta.key`. Bindings are matched
  *  by name file-wide rather than by scope, so a helper taking the parsed metadata as a parameter of
- *  the same name is swept too — which is how `gallery.routes.ts` reaches `scenario`. */
+ *  the same name is swept too — which is how `services/gallery/gallery-videos.ts` reaches `scenario`. */
 function parseChatMetadataReadKeys(source: string): string[] {
   const keys: string[] = [];
   const bound = new Set<string>();

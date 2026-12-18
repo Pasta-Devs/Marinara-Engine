@@ -102,7 +102,7 @@ const markerExpanderSource = readFileSync(
   "utf8",
 );
 const extensionSource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/personal-extensions.routes.ts"),
+  join(repositoryRoot, "packages/server/src/services/extensions/personal-extension-sources.ts"),
   "utf8",
 );
 const chatAreaSource = readFileSync(join(repositoryRoot, "packages/client/src/components/chat/ChatArea.tsx"), "utf8");

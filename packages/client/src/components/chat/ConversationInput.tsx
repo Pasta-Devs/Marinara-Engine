@@ -23,6 +23,7 @@ import { useConversationGamesStore } from "../../stores/conversation-games.store
 import { useGenerate } from "../../hooks/use-generate";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, useChat, chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
 import {
@@ -754,7 +755,10 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidate: (linkedChatIds = []) => {
+          invalidateChatRecords(qc, [activeChatId]);
+          for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+        },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,
@@ -957,7 +961,10 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidate: (linkedChatIds = []) => {
+          invalidateChatRecords(qc, [submittingChatId]);
+          for (const chatId of [submittingChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+        },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,

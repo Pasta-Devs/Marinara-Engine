@@ -27,7 +27,7 @@ import type { SkillCheckModifierContext } from "./skill-check-resolution.service
 import { storyPartyMembers } from "./story-exposure-saves.service.js";
 import { gameStorySpends } from "./story-item-uses.service.js";
 
-/** The fight director's saves, as combat-director.routes keeps them. */
+/** The fight director's saves, as combat-director-session.ts keeps them. */
 const COMBAT_DIRECTOR_SCOPE = "experience:marinara-engine.combat";
 
 /** What the game keeps of a release a fight made: which ground, and how many replies the game had then,

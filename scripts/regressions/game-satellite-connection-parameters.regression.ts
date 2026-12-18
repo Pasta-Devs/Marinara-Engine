@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {
   inheritsChatGenerationParameters,
   resolveStoredGameGenerationParameters,
-} from "../../packages/server/src/routes/game.routes.js";
+} from "../../packages/server/src/services/game/game-generation-runtime.js";
 
 // Chat-wide parameters carry a main-connection-only OpenRouter routing object.
 const meta = {

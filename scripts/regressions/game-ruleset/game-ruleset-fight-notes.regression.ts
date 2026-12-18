@@ -77,7 +77,7 @@ const expand = (literal: string, chosen: Record<string, number> = {}): string[] 
 };
 const sources = [
   "packages/server/src/services/game/ruleset-combat-director.service.ts",
-  "packages/server/src/routes/combat-director.routes.ts",
+  "packages/server/src/services/game/combat-director-session.ts",
   "packages/shared/src/features/ruleset-combat/creatures.ts",
   "packages/shared/src/features/ruleset-combat/hold.ts",
   "packages/shared/src/features/ruleset-combat/resolve.ts",

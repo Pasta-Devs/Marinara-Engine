@@ -49,6 +49,9 @@ export interface SlashCommand {
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
 
+/** PATCH /chats/:id/messages/bulk-hidden names the Roleplays whose "Text from" cards it rewrote. */
+type BulkHiddenResult = { syncedStoryChatIds?: string[] };
+
 export interface SlashCommandContext {
   chatId: string;
   mode?: "conversation" | "roleplay";
@@ -90,8 +93,8 @@ export interface SlashCommandContext {
   prepareUserMessage: (text: string) => Promise<string>;
   /** Whether the composer had files attached, which a posted user message carries (/send, and /as). */
   hasComposerAttachments?: boolean;
-  /** Invalidate chat queries to refresh the UI */
-  invalidate: () => void;
+  /** Refresh this chat after a command changed it, and the messages of linked chats the change rewrote. */
+  invalidate: (linkedChatIds?: readonly string[]) => void;
   /** Invalidate the character detail cache after character-owned changes. */
   invalidateCharacter?: (characterId: string) => void;
   /** Clears a command's feedback note if it still shows this text, such as a reminder's once it fires. */
@@ -1874,14 +1877,15 @@ const COMMANDS: SlashCommand[] = [
             (message) =>
               !isMessageHidden(message) && !readHiddenFromAICharacterIds(message.extra).includes(parsed.character.id),
           );
-        await Promise.all(
+        const results = await Promise.all(
           targets.map((message) =>
-            api.patch(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
+            api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
               hiddenFromAICharacterIds: [...readHiddenFromAICharacterIds(message.extra), parsed.character.id],
             }),
           ),
         );
-        ctx.invalidate();
+        // A reply's "Text from" card in a Roleplay is rewritten with it.
+        ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
         toast.success(
           await translateSlash("ui.chat.slash.hiddenFromCharacter", {
             count: targets.length,
@@ -1895,11 +1899,15 @@ const COMMANDS: SlashCommand[] = [
       const targetIds = parsed.indices
         .filter((idx) => !isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
-      if (targetIds.length > 0) {
-        await api.patch(`/chats/${ctx.chatId}/messages/bulk-hidden`, { messageIds: targetIds, hidden: true });
-      }
+      const hidden =
+        targetIds.length > 0
+          ? await api.patch<BulkHiddenResult>(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
+              messageIds: targetIds,
+              hidden: true,
+            })
+          : null;
 
-      ctx.invalidate();
+      ctx.invalidate(hidden?.syncedStoryChatIds);
       toast.success(`Hidden ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} from AI context`);
       return { handled: true };
     },
@@ -1933,14 +1941,15 @@ const COMMANDS: SlashCommand[] = [
         .filter((idx) => isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
 
-      if (targetIds.length > 0) {
-        await api.patch(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
-          messageIds: targetIds,
-          hidden: false,
-        });
-      }
+      const shown =
+        targetIds.length > 0
+          ? await api.patch<BulkHiddenResult>(`/chats/${ctx.chatId}/messages/bulk-hidden`, {
+              messageIds: targetIds,
+              hidden: false,
+            })
+          : null;
 
-      ctx.invalidate();
+      ctx.invalidate(shown?.syncedStoryChatIds);
       toast.success(`Restored ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} to AI context`);
       return { handled: true };
     },
