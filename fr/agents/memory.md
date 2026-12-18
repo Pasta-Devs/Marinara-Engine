@@ -166,7 +166,7 @@ Déplie une entrée pour lire ses notes. Dans **Edit**, change le texte d'une no
 
 Quand des entrées sont combinées, seul le texte de résumé est raccourci. Leurs notes passent telles quelles, chacune étiquetée avec l'entrée d'où elle vient, par exemple `Messages #12–#20 — The harbor`. Des entrées qui contiennent ensemble plus de 50 notes ne peuvent pas être combinées ; supprime d'abord quelques notes.
 
-Désactiver **Private notes** arrête les nouvelles notes. Les notes déjà enregistrées restent dans leurs entrées et continuent d'atteindre leurs personnages ; supprime-les dans **Edit** pour les retirer. Avec Advanced Memory activé, les entrées de Chat Summary n'entrent pas dans les réponses : les notes privées n'atteignent donc personne.
+Désactiver **Private notes** arrête les nouvelles notes. Les notes déjà enregistrées restent dans leurs entrées et continuent d'atteindre leurs personnages ; supprime-les dans **Edit** pour les retirer. Avec Advanced Memory activé, les réponses reçoivent les résumés par Advanced Memory, qui n'utilise que leur texte partagé : les notes privées n'atteignent donc personne.
 
 ### Semantic retrieval
 
@@ -180,6 +180,20 @@ Pour comparer les résumés à la conversation, Marinara transforme chacun en ve
 
 - **Vectorize N missing** crée maintenant les vecteurs manquants. Utilise-le après avoir activé Semantic retrieval dans un chat qui a déjà des résumés.
 - **Re-vectorize all** (tout revectoriser) recrée tous les vecteurs. Utilise-le après un changement du modèle d'embeddings.
+
+<a id="see-which-summaries-a-reply-used"></a>
+
+### Voir quels résumés une réponse a utilisés
+
+**Active Context** (contexte actif) dans **Chat Settings** liste, sous **Chat Summary**, les résumés que la dernière réponse a reçus, comme il liste les entrées de lorebook. La ligne de décompte indique combien il y en a et environ combien de tokens ils occupent. **Chat Summary** dans la liste du haut ouvre le panneau Chat Summary.
+
+- **RECALLED** (rappelé) : un résumé plus ancien que Semantic retrieval a rappelé, avec son score de correspondance, par exemple `Vector 0.312`.
+- **RECENT** (récent) : l'un des résumés les plus récents, que Semantic retrieval garde toujours.
+- **ALWAYS** (toujours) : envoyé parce que Semantic retrieval est désactivé, ou activé mais incapable de choisir (par exemple, sans source d'embeddings).
+
+Les résumés rappelés viennent en premier, puis les récents, comme dans le prompt. Chaque ligne indique les messages qu'elle couvre, par exemple `#12–#40`, et une ligne `Known only to …` pour chaque groupe de personnages que ses notes privées nomment. Sélectionne une ligne pour lire son texte et ses notes. **Open** (ouvrir) mène à cette entrée dans le panneau Chat Summary.
+
+Une réponse écrite par une ancienne version de Marinara n'a pas cet enregistrement. Jusqu'à la réponse suivante, Active Context montre les résumés que reçoit toute réponse et marque la liste comme une estimation ; les résumés rappelés apparaissent après cette réponse. Avec Advanced Memory activé, Active Context montre une seule ligne au lieu de plusieurs lignes, car Advanced Memory décide de ce que reçoit chaque réponse.
 
 <a id="when-messages-change"></a>
 

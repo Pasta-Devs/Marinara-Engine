@@ -59,7 +59,7 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 - **Connected Chats**(关联聊天)：把一个聊天和另一个聊天关联起来。见[关联聊天](connected-chats.md)。
 - **Lorebooks**(世界书)：挂上世界设定。见[世界书总览](../lorebooks/overview.md)。
 - **Chat Summary**(聊天摘要)：查看和生成摘要。见[记忆功能与聊天摘要](../agents/memory.md#chat-summary-roleplay)。（适用摘要的聊天）
-- **Active Context**(活动上下文)：显示这个聊天里启用的世界书和上下文。见 [Token 预算与递归](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)。
+- **Active Context**(活动上下文)：显示这个聊天里启用的世界书、Chat Summary 条目和其他上下文。见 [Token 预算与递归](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)和[查看回复用了哪些摘要](../agents/memory.md#see-which-summaries-a-reply-used)。
 - **Agents**(智能体)：开启帮手。见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。
 - **Agent activity**(智能体活动)：显示智能体做了什么。可以重新运行追踪器、重试或停止智能体，以及清空追踪器。见[智能体活动](../roleplay/getting-started.md#agent-activity)。（Roleplay，开启了智能体或 Advanced Memory 时）
 - **Author's Notes**(作者注释)：模型每轮都会读取的一段笔记。见 [Author's Notes](../roleplay/getting-started.md#authors-notes)。（Roleplay）

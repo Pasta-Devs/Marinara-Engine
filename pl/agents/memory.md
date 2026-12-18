@@ -168,7 +168,7 @@ Rozwiń wpis, żeby przeczytać jego notatki. W **Edit** zmień tekst notatki, w
 
 Gdy wpisy są łączone, skracany jest tylko tekst podsumowania. Ich notatki przechodzą bez zmian, każda z etykietą wpisu, z którego pochodzi, na przykład `Messages #12–#20 — The harbor`. Wpisów, które razem mają ponad 50 notatek, nie da się połączyć; najpierw usuń część notatek.
 
-Wyłączenie **Private notes** zatrzymuje nowe notatki. Zapisane już notatki zostają w swoich wpisach i nadal trafiają do swoich postaci; usuń je w **Edit**, żeby się ich pozbyć. Przy włączonym Advanced Memory wpisy Chat Summary nie trafiają do odpowiedzi, więc prywatne notatki nie docierają do nikogo.
+Wyłączenie **Private notes** zatrzymuje nowe notatki. Zapisane już notatki zostają w swoich wpisach i nadal trafiają do swoich postaci; usuń je w **Edit**, żeby się ich pozbyć. Przy włączonym Advanced Memory odpowiedzi dostają podsumowania przez Advanced Memory, które używa tylko ich wspólnego tekstu, więc prywatne notatki nie docierają do nikogo.
 
 ### Semantic retrieval
 
@@ -182,6 +182,20 @@ Długie czaty zbierają wiele podsumowań. Gdy **Semantic retrieval** jest włą
 
 - **Vectorize N missing** tworzy teraz brakujące wektory. Użyj tego po włączeniu Semantic retrieval w czacie, który ma już podsumowania.
 - **Re-vectorize all** tworzy wszystkie wektory od nowa. Użyj tego po zmianie modelu embeddingów.
+
+<a id="see-which-summaries-a-reply-used"></a>
+
+### Sprawdzanie, których podsumowań użyła odpowiedź
+
+**Active Context** (aktywny kontekst) w **Chat Settings** wylicza pod **Chat Summary** podsumowania, które dostała ostatnia odpowiedź, tak jak wylicza wpisy lorebooka. Wiersz z liczbą mówi, ile ich jest i ile mniej więcej tokenów zajmują. **Chat Summary** na liście u góry otwiera panel Chat Summary.
+
+- **RECALLED** (przywołane): starsze podsumowanie, które przywołało Semantic retrieval, razem z wynikiem dopasowania, na przykład `Vector 0.312`.
+- **RECENT** (najnowsze): jedno z najnowszych podsumowań, które Semantic retrieval zawsze zachowuje.
+- **ALWAYS** (zawsze): wysłane, bo Semantic retrieval jest wyłączone albo jest włączone, ale nie mogło wybrać (na przykład bez źródła embeddingów).
+
+Przywołane podsumowania są na początku, potem najnowsze, tak jak w prompcie. Każdy wiersz pokazuje wiadomości, które obejmuje, na przykład `#12–#40`, oraz wiersz `Known only to …` dla każdej grupy postaci wymienionej w jego prywatnych notatkach. Wybierz wiersz, żeby przeczytać jego tekst i notatki. **Open** (otwarcie) przechodzi do tego wpisu w panelu Chat Summary.
+
+Odpowiedź napisana przez starszą wersję aplikacji Marinara nie ma takiego zapisu. Do następnej odpowiedzi Active Context pokazuje podsumowania, które dostaje każda odpowiedź, i oznacza listę jako oszacowanie; przywołane podsumowania pojawią się po tej odpowiedzi. Przy włączonym Advanced Memory Active Context pokazuje jeden wiersz zamiast wielu wierszy, bo o tym, co dostaje każda odpowiedź, decyduje Advanced Memory.
 
 <a id="when-messages-change"></a>
 

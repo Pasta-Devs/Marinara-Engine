@@ -59,7 +59,7 @@ To, które sekcje widać, zależy od trybu czatu. Sekcję **Impersonate** opisuj
 - **Connected Chats** (połączone czaty): łączy czat z innym czatem. Zobacz [Łączenie czatu Conversation z czatem Roleplay lub Game](connected-chats.md).
 - **Lorebooks** (lorebooki): podpina informacje o świecie. Zobacz [Lorebooki – przegląd](../lorebooks/overview.md).
 - **Chat Summary** (podsumowanie czatu): przeglądanie i tworzenie podsumowań. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md#chat-summary-roleplay). (Tam, gdzie działają podsumowania.)
-- **Active Context** (aktywny kontekst): pokazuje lorebooki i kontekst aktywne w tym czacie. Zobacz [Limity tokenów i rekurencja w lorebookach](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active Context** (aktywny kontekst): pokazuje lorebooki, wpisy Chat Summary i pozostały kontekst aktywne w tym czacie. Zobacz [Limity tokenów i rekurencja w lorebookach](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) oraz [Sprawdzanie, których podsumowań użyła odpowiedź](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents** (agenci): włącza pomocników. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md).
 - **Agent activity** (aktywność agentów): pokazuje, co zrobili agenci. Pozwala ponownie uruchomić trackery, ponowić lub zatrzymać agentów i wyczyścić trackery. Zobacz [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, z włączonymi agentami lub funkcją Advanced Memory.)
 - **Author's Notes** (notatki autora): notatka, którą model czyta w każdej turze. Zobacz [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)

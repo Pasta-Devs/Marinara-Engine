@@ -58,7 +58,7 @@ Welche Abschnitte du siehst, hängt vom Chat-Modus ab. Den Abschnitt **Impersona
 - **Connected Chats** (verknüpfte Chats): Verknüpft einen Chat mit einem anderen. Siehe [Verknüpfte Chats](connected-chats.md).
 - **Lorebooks**: Hängt Weltwissen an. Siehe [Lorebooks – Überblick](../lorebooks/overview.md).
 - **Chat Summary** (Chat-Zusammenfassung): Zeigt Zusammenfassungen zur Prüfung an und erstellt neue. Siehe [Memory Recall und Chat-Zusammenfassungen](../agents/memory.md#chat-summary-roleplay). (Wo Zusammenfassungen gelten.)
-- **Active Context** (aktiver Kontext): Zeigt die Lorebooks und den Kontext, die in diesem Chat aktiv sind. Siehe [Token-Budgets und Rekursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active Context** (aktiver Kontext): Zeigt die Lorebooks, die Chat-Summary-Einträge und den übrigen Kontext, die in diesem Chat aktiv sind. Siehe [Token-Budgets und Rekursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) und [Sehen, welche Zusammenfassungen eine Antwort verwendet hat](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents** (Agenten): Schaltet Helfer ein. Siehe [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md).
 - **Agent activity** (Agentenaktivität): Zeigt, was Agenten getan haben. Tracker neu ausführen, Agenten erneut versuchen oder stoppen, Tracker leeren. Siehe [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, mit eingeschalteten Agenten oder Advanced Memory.)
 - **Author's Notes** (Autorennotizen): Eine Notiz, die das Modell in jedem Zug liest. Siehe [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)

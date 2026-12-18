@@ -58,7 +58,7 @@
 - **Connected Chats** (связанные чаты): связывает чат с другим чатом. См. [Связанные чаты](connected-chats.md).
 - **Lorebooks** (лорбуки): привязывает к чату факты о мире. См. [Обзор лорбуков](../lorebooks/overview.md).
 - **Chat Summary** (сводка чата): просмотр и создание сводок. См. [Memory Recall и сводки чата](../agents/memory.md#chat-summary-roleplay). (Там, где используются сводки.)
-- **Active Context** (активный контекст): показывает лорбуки и контекст, активные в этом чате. См. [Лимиты токенов и рекурсия](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active Context** (активный контекст): показывает лорбуки, записи Chat Summary и другой контекст, активные в этом чате. См. [Лимиты токенов и рекурсия](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) и [Как увидеть, какие сводки использовал ответ](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents** (агенты): включает помощников. См. [Агенты: помощники ИИ в чатах](../agents/agents-overview.md).
 - **Agent activity** (активность агентов): показывает, что сделали агенты. Повторно запускайте трекеры, повторяйте или останавливайте агентов, очищайте трекеры. См. [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay с включенными агентами или Advanced Memory.)
 - **Author's Notes** (заметки автора): заметка, которую модель читает каждый раз. См. [Заметки Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)

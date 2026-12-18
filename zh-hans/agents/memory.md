@@ -168,7 +168,7 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 
 合并条目时，只有摘要文本会被压缩。它们的备注原样带过去，每条都标上来源条目，例如 `Messages #12–#20 — The harbor`。合计超过 50 条备注的条目不能合并；请先删掉一些备注。
 
-关闭 **Private notes** 只会停止生成新备注。已保存的备注仍留在条目里，并继续送到对应角色那里；要移除它们，请在 **Edit** 中删除。开启 Advanced Memory 后，Chat Summary 条目不会进入回复，所以私密备注不会送达任何人。
+关闭 **Private notes** 只会停止生成新备注。已保存的备注仍留在条目里，并继续送到对应角色那里；要移除它们，请在 **Edit** 中删除。开启 Advanced Memory 后，回复通过 Advanced Memory 获得摘要，而它只使用摘要的共享文本，所以私密备注不会送达任何人。
 
 ### Semantic retrieval
 
@@ -182,6 +182,20 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 
 - **Vectorize N missing**(向量化缺失的 N 个条目) 会立即补上缺失的向量。在已有摘要的聊天里开启 Semantic retrieval 后用它。
 - **Re-vectorize all**(全部重新向量化) 会重新生成所有向量。更换嵌入模型后用它。
+
+<a id="see-which-summaries-a-reply-used"></a>
+
+### 查看回复用了哪些摘要
+
+**Chat Settings** 中的 **Active Context**(活动上下文) 会在 **Chat Summary** 下列出发送给最新回复的摘要，列法和列出世界书条目一样。计数行会说明共有多少条，以及大约占用多少 Token。顶部列表里的 **Chat Summary** 会打开 Chat Summary 面板。
+
+- **RECALLED**(已回忆)：Semantic retrieval 回忆起的较早摘要，附带匹配分数，例如 `Vector 0.312`。
+- **RECENT**(最新)：最新的几条摘要之一，Semantic retrieval 始终会保留。
+- **ALWAYS**(始终)：之所以发送，是因为 Semantic retrieval 已关闭，或已开启却无法做出选择（例如没有嵌入来源）。
+
+回忆出的摘要排在前面，然后是最新的摘要，顺序与提示词一致。每一行会显示它覆盖的消息，例如 `#12–#40`，并且对它的私密备注指明的每组角色，各显示一行 `Known only to …`。选择某一行即可阅读它的文本和备注。**Open**(打开) 会跳转到 Chat Summary 面板中的对应条目。
+
+由旧版 Marinara 写出的回复没有这类记录。在下一条回复之前，Active Context 会显示每条回复都会带上的摘要，并把列表标为估计值；回忆出的摘要要等那条回复之后才会出现。开启 Advanced Memory 时，Active Context 只显示一行，而不是多行，因为每条回复该带上什么由 Advanced Memory 决定。
 
 <a id="when-messages-change"></a>
 
