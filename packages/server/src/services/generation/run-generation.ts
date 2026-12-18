@@ -12181,6 +12181,14 @@ export function createGenerationRunner(
                     { lorebookTimingChanges: anchorTimingChanges },
                   );
               }
+              // Active Context reads the latest reply, which this hidden anchor now is (#11136).
+              if (anchoredMsg?.id && chatSummaryScanSnapshot && !input.impersonate) {
+                await chats.updateMessageExtraForSwipe(
+                  anchoredMsg.id,
+                  typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0,
+                  { chatSummaryScan: chatSummaryScanSnapshot },
+                );
+              }
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
               await regeneratedSwipeSaved(anchoredMsg, anchoredMsg?.activeSwipeIndex);
               if (sceneRequest && anchoredMsg?.id) {

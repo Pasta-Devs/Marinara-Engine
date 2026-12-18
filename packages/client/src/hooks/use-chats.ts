@@ -1826,6 +1826,7 @@ export function useRollingSummaryBackfill() {
             });
           }
           qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+          qc.invalidateQueries({ queryKey: lorebookKeys.activeSummaries(chatId) });
 
           if (debugMode) {
             console.warn(`[Backfill] Batch ${i + 1} complete`);
@@ -2478,6 +2479,7 @@ export function useGenerateSummary() {
         });
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.activeSummaries(vars.chatId) });
       // The server may have hidden the tail-excluded subset; refresh the message
       // list so the hidden state shows without a manual reload.
       if (data.hideMessageIds.length > 0) {

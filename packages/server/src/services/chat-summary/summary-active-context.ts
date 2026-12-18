@@ -44,7 +44,9 @@ export async function chatSummaryActiveContext(
   if (chat.mode !== "roleplay") return none;
 
   const meta = parseJsonRecord(chat.metadata);
-  const entries = normalizeChatSummaryEntries(await storage.getSummaryEntries(chat.id, chat.metadata));
+  const entries = normalizeChatSummaryEntries(await storage.getSummaryEntries(chat.id, chat.metadata), {
+    legacySummary: typeof meta.summary === "string" ? meta.summary : null,
+  });
   const enabledCount = entries.filter((entry) => entry.enabled).length;
   // Advanced Memory keeps the enabled entries as its own constant summaries and decides per reader what each says.
   if (normalizeAdvancedMemorySettings(meta.advancedMemory).enabled) {

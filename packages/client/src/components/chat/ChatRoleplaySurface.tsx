@@ -701,9 +701,11 @@ function ActiveContextLinksPanel({
           <button type="button" className={itemClassName} onClick={() => requestChatSummaryOpen(chat.id)}>
             <ScrollText size="0.8125rem" className={iconClassName} />
             <span className="min-w-0 flex-1 truncate">{t("chat.settings.summary")}</span>
-            <span className="shrink-0 text-[0.625rem] text-foreground/45">
-              {t("chat.toolbar.summaryInUse", { count: activeChatSummaryCount(activeChatSummaries) })}
-            </span>
+            {(activeChatSummaries.status !== "estimate" || activeChatSummaries.entries.length > 0) && (
+              <span className="shrink-0 text-[0.625rem] text-foreground/45">
+                {t("chat.toolbar.summaryInUse", { count: activeChatSummaryCount(activeChatSummaries) })}
+              </span>
+            )}
           </button>
         )}
         {(activeLorebookScanLoading || visibleLorebookIds.length > 0) && (

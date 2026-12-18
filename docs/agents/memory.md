@@ -183,7 +183,7 @@ To compare summaries with the conversation, Marinara turns each one into a vecto
 
 - **RECALLED**: an older summary that Semantic retrieval brought back, with its match score, for example `Vector 0.312`.
 - **RECENT**: one of the newest summaries, which Semantic retrieval always keeps.
-- **ALWAYS**: every enabled summary was sent, because Semantic retrieval is off, or it is on but couldn't choose (for example, with no embedding source).
+- **ALWAYS**: sent because Semantic retrieval is off, or it is on but couldn't choose (for example, with no embedding source).
 
 Recalled summaries come first, then the recent ones, as in the prompt. Each row shows the messages it covers, such as `#12–#40`, and a `Known only to …` line for each group of characters its private notes name. Select a row to read its text and notes. **Open** goes to that entry in the Chat Summary panel.
 

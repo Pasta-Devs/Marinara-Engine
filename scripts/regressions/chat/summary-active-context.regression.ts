@@ -23,7 +23,8 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { resolveRoleplayChatSummaryForPrompt, resolveRoleplayChatSummaryPromptSource } =
   await import("../../../packages/server/src/services/generation/roleplay-summary-retrieval.js");
-const { characterDataSchema, createChatSummaryEntry } = await import("../../../packages/shared/dist/index.js");
+const { characterDataSchema, createChatSummaryEntry, createLegacyChatSummaryEntry } =
+  await import("../../../packages/shared/dist/index.js");
 
 type Pick = { id: string; reason: string; score?: number };
 type ActiveContext = {
@@ -150,6 +151,12 @@ const entry = (id: string, content: string, rest: Record<string, unknown> = {}) 
     ).picks,
     [],
     "not Roleplay: nothing recorded",
+  );
+  // A chat with only the old single-string summary sends that text, listed as the entry the panel shows for it.
+  assert.deepEqual(
+    await select({ summaryEntries: [], summary: "The old summary." }),
+    [{ id: createLegacyChatSummaryEntry("The old summary.")!.id, reason: "always" }],
+    "the old single-string summary is one always-sent entry",
   );
 }
 
@@ -351,6 +358,24 @@ try {
   for (const extra of await newMessagesAfter({ impersonate: true })) {
     assert.equal(extra.chatSummaryScan, undefined, "an impersonated turn saves no list");
   }
+
+  // The old single-string summary counts and joins like the panel's entry for it.
+  const legacy = await chats.create({ name: "Legacy", mode: "roleplay", characterIds: [] });
+  assert(legacy);
+  await chats.patchMetadata(legacy.id, { summary: "The old summary." });
+  const legacyId = createLegacyChatSummaryEntry("The old summary.")!.id;
+  await chats.createMessage({
+    chatId: legacy.id,
+    role: "assistant",
+    characterId: null,
+    content: "Reply.",
+    extra: { chatSummaryScan: { entries: [{ id: legacyId, reason: "always" }] } },
+  });
+  const legacyActive = await active(legacy.id);
+  assert.deepEqual(
+    [legacyActive.status, legacyActive.enabledCount, legacyActive.entries.map((row) => row.id)],
+    ["recorded", 1, [legacyId]],
+  );
 
   const conversation = await chats.create({ name: "Conversation", mode: "conversation", characterIds: [] });
   assert(conversation);

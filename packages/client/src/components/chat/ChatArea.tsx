@@ -937,6 +937,16 @@ const LocalChatArea = memo(function LocalChatArea({
       const listener = (event: Event) => {
         const chatId = (event as CustomEvent<{ chatId?: string }>).detail?.chatId;
         if (chatId !== useChatStore.getState().activeChatId) return;
+        // Chat Summary is Roleplay's; popped out into its own window, that window opens instead (#11136).
+        if (initialSection === "summary") {
+          const windows = useFloatingWindowStore.getState();
+          const summaryWindowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "roleplay-chat-summary");
+          if (windows.detached[summaryWindowId]) {
+            void preloadChatSettingsDrawer();
+            windows.openWindow(summaryWindowId);
+            return;
+          }
+        }
         handleOpenSettingsPanel(undefined, { initialSection });
       };
       window.addEventListener(eventName, listener);

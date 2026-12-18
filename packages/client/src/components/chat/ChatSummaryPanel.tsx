@@ -829,21 +829,33 @@ export function ChatSummaryPanel({
   }, [shownDraftEntry, visiblePersistedEntries]);
   // Active Context's Open (#11136): show the asked-for entry opened, also when this panel was already open.
   const summaryEntryRequest = useUIStore((s) => s.chatSummaryEntryRequest);
+  const summaryEntryScrollTimer = useRef<number | null>(null);
   useEffect(() => {
     if (summaryEntryRequest?.chatId !== chatId) return;
-    useUIStore.getState().consumeChatSummaryEntryRequest();
     const entry = displayEntries.find((candidate) => candidate.id === summaryEntryRequest.entryId);
+    // Entries still loading: wait for them. Loaded without it (deleted since): drop the request.
+    if (!entry && displayEntries.length === 0) return;
+    useUIStore.getState().consumeChatSummaryEntryRequest();
     if (!entry) return;
     if (!entry.enabled) setShowInactiveSummaries(true);
     setExpandedEntryIds((current) => new Set(current).add(entry.id));
     // After the drawer has scrolled to this section and the row has rendered opened. The request is already
-    // consumed, so a re-render must not cancel this.
-    window.setTimeout(() => {
+    // consumed, so a re-render must not cancel this; a newer request or leaving the panel does.
+    if (summaryEntryScrollTimer.current !== null) window.clearTimeout(summaryEntryScrollTimer.current);
+    summaryEntryScrollTimer.current = window.setTimeout(() => {
+      summaryEntryScrollTimer.current = null;
       summaryEntryListRef.current
         ?.querySelector(`[data-summary-entry-id="${CSS.escape(entry.id)}"]`)
         ?.scrollIntoView({ block: "start", behavior: "smooth" });
     }, 250);
   }, [chatId, displayEntries, summaryEntryRequest]);
+  useEffect(
+    () => () => {
+      if (summaryEntryScrollTimer.current !== null) window.clearTimeout(summaryEntryScrollTimer.current);
+      summaryEntryScrollTimer.current = null;
+    },
+    [chatId],
+  );
   const enabledTokenEstimate = displayEntries.reduce(
     (total, entry) => (entry.enabled ? total + entry.tokenEstimate : total),
     0,

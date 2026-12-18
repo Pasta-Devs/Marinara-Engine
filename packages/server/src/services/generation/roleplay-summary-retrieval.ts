@@ -1,6 +1,7 @@
 import {
   compileChatSummaryEntries,
   estimateTextTokens,
+  createLegacyChatSummaryEntry,
   normalizeChatSummaryEntries,
   normalizeSemanticSummaryRetrievalSettings,
   normalizeSummaryTailMessages,
@@ -399,10 +400,15 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
   );
   const enabledEntries = entries.filter((entry) => entry.enabled);
   const fallbackEntries = args.chatMode === "roleplay" && enabledEntries.length > 0 ? enabledEntries : null;
+  // A chat with only the old single-string summary sends that text; it is listed as the entry the panel shows for it.
+  const legacyEntry =
+    !fallbackEntries && fallbackSummary && normalizeChatSummaryEntries(args.chatMetadata.summaryEntries).length === 0
+      ? createLegacyChatSummaryEntry(fallbackSummary)
+      : null;
   const fallback: RoleplaySummarySelection = {
     text: fallbackSummary,
     entries: fallbackEntries,
-    picks: picksOf(fallbackEntries, "always"),
+    picks: legacyEntry ? picksOf([legacyEntry], "always") : picksOf(fallbackEntries, "always"),
   };
   // Entries of private notes alone add no text but still go through the selection (#10960).
   if (!fallback.entries || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
