@@ -92,6 +92,38 @@ for (const mode of ["roleplay", "conversation"] as const) {
         .click();
       await requestEntry(page, book.id, next.id);
       await expectEntryOpen(page, next.id);
+      // An open entry whose edits don't save stays open with them instead of losing them to the jump,
+      const nextRow = page.locator(`[data-lorebook-entry-row-id="${next.id}"]`);
+      const content = nextRow.getByPlaceholder(
+        "The content that will be injected into the prompt when this entry activates…",
+        { exact: true },
+      );
+      const entryUrl = `**/api/lorebooks/${book.id}/entries/${next.id}`;
+      let failedSaves = 0;
+      await page.route(entryUrl, (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        failedSaves++;
+        return route.fulfill({ status: 500, json: { error: "Save failed" } });
+      });
+      await content.fill("Edited before the jump");
+      await requestEntry(page, book.id, target.id);
+      await expect.poll(() => failedSaves).toBeGreaterThan(0);
+      await page.waitForTimeout(500);
+      await expect(nextRow.getByRole("button", { name: "Collapse entry", exact: true })).toBeVisible();
+      await expect(content).toHaveValue("Edited before the jump");
+      // and once they save, the jump goes ahead,
+      await page.unroute(entryUrl);
+      await requestEntry(page, book.id, target.id);
+      await expectEntryOpen(page, target.id);
+      await expect
+        .poll(async () => {
+          const saved = (await (await request.get(`/api/lorebooks/${book.id}/entries`)).json()) as Array<{
+            id: string;
+            content: string;
+          }>;
+          return saved.find((entry) => entry.id === next.id)?.content;
+        })
+        .toBe("Edited before the jump");
       // and an entry in another lorebook.
       await requestEntry(page, other.id, otherEntries[26]!.id);
       await expectEntryOpen(page, otherEntries[26]!.id);
