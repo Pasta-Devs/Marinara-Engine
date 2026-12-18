@@ -645,6 +645,13 @@ assert.equal(
 );
 assert.equal(resolveRoleplayNoteOwner(mergedCommands[1] as { character?: string }, characters), "bob");
 assert.equal(resolveRoleplayNoteOwner({ character: "Nobody" }, characters), null);
+for (const overlong of [
+  `[notes: character="${"x".repeat(201)}" content="LOST"]`,
+  `[dismiss_notes: character="${"x".repeat(201)}"]`,
+  `[memory: character="${"x".repeat(201)}" id="k" content="LOST"]`,
+  `[dismiss_memory: character="${"x".repeat(201)}" id="k"]`,
+])
+  assert.equal(parseRoleplayCommands(overlong).invalid, 1, "an overlong owner is invalid, never the narrator's note");
 const mergedReply = (commands: Array<{ command: unknown; owner: string }>) => ({
   role: "assistant",
   // Merged replies are saved under the first character; the saved owner decides whose notes they are.

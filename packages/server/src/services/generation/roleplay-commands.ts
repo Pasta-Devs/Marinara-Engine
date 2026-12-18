@@ -84,22 +84,30 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
   };
   const content = field("content", type === "notes" ? 8_000 : type === "memory" ? 1_000 : 16_000);
   // Only the Merged narrator's notes name a character; the save loop resolves it (resolveRoleplayNoteOwner).
-  const noteCharacter = () => {
-    const character = field("character", 200);
+  // An overlong name is invalid rather than unnamed, so it can't turn into the narrator's own note.
+  const noteCharacter = (): { character?: string } | null => {
+    const character = parseQuotedParam(body, "character")?.trim() ?? "";
+    if (character.length > 200) return null;
     return character ? { character } : {};
   };
   switch (type) {
-    case "notes":
-      return content ? { type, content, ...noteCharacter() } : null;
-    case "dismiss_notes":
-      return { type, ...noteCharacter() };
+    case "notes": {
+      const target = noteCharacter();
+      return content && target ? { type, content, ...target } : null;
+    }
+    case "dismiss_notes": {
+      const target = noteCharacter();
+      return target ? { type, ...target } : null;
+    }
     case "memory": {
       const id = field("id", 80);
-      return id && content ? { type, id, content, ...noteCharacter() } : null;
+      const target = noteCharacter();
+      return id && content && target ? { type, id, content, ...target } : null;
     }
     case "dismiss_memory": {
       const id = field("id", 80);
-      return id ? { type, id, ...noteCharacter() } : null;
+      const target = noteCharacter();
+      return id && target ? { type, id, ...target } : null;
     }
     case "illustrate": {
       const subject = field("subject", 4_000);
@@ -870,7 +878,7 @@ export function buildRoleplayPersonalContext(args: {
   const activeCharacters = args.characters.filter((character) => !inactive.has(character.id));
   const narratorId = args.metadata.roleplayCommandNarratorId;
   const narrator =
-    args.characters.length > 1 &&
+    (merged || args.individual) &&
     typeof narratorId === "string" &&
     activeCharacters.some((character) => character.id === narratorId)
       ? narratorId
