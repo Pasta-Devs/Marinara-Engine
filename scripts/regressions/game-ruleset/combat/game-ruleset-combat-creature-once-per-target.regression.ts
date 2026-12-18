@@ -10,12 +10,17 @@
  */
 import assert from "node:assert/strict";
 
-import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetOptionTargets,
@@ -86,8 +91,8 @@ const use = (state: RulesetEncounterState, id: string, face: number) => {
     { actorId: id, optionId: option.id, targetIds: ["hero"] },
     (sides) => (sides === 20 ? face : 3),
   );
-  const refused = step.events.find((one) => one.type === "refused");
-  assert.equal(refused, undefined, JSON.stringify(refused));
+  const refusal = step.events.find((one) => one.type === "refused");
+  assert.equal(refusal, undefined, JSON.stringify(refusal));
   return step.state;
 };
 const holds = (state: RulesetEncounterState) => rulesetCombatant(state, "hero")!.tracked.map((one) => one.condition);
@@ -134,11 +139,6 @@ const holds = (state: RulesetEncounterState) => rulesetCombatant(state, "hero")!
     const doc = document();
     doc.catalogs.find((one: { holds?: string }) => one.holds === "creatures").entries[0].creature.actions.push(action);
     return doc;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   refused(withCreature(presence({ until: "nosuch" })), /Unknown rest "nosuch"/);
   const { save: _save, ...unsaved } = presence({ whenSaved: true });

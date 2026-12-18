@@ -14,7 +14,6 @@ import assert from "node:assert/strict";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatOptions,
@@ -28,7 +27,13 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { rulesetOptionLabel } from "../../../../packages/client/src/lib/ruleset-combat-menu.js";
 
-import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused as refusedDoc,
+} from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 const store = makeTempStore("pact-weapon");
 const { createCombatDirector } =
@@ -95,11 +100,6 @@ try {
     doc.catalogs.push({ id: "features", label: "Features", feeds: ["features"], entries: structuredClone(features) });
     edit(doc);
     return doc;
-  };
-  const refusedDoc = (document: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(document);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const definition = parsed(fiveE());
   const flameTongue: RulesetSheetItem = {
@@ -359,22 +359,8 @@ try {
     );
     const gate =
       "A ruleset with hiding that needs camouflage or a wall, attacks unhindered by not seeing, surprise from a hidden start, or a weapon bound out of the fight requires schemaVersion 2 and capabilityApi 1.309 or newer";
-    const manifest = (minor: number) =>
-      ({
-        schemaVersion: 2,
-        capabilityApi: { major: 1, minor },
-        id: "fivee",
-        name: "5e",
-        version: "1.0.0",
-        kind: ["ruleset"],
-        entrypoints: {},
-        contributions: { assets: { paths: ["ruleset.json"] } },
-        files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-        permissions: [],
-        restartRequired: false,
-      }) as never;
-    assert.equal(getCapabilityPackageInstallIssue(manifest(308), ritualDoc), gate);
-    assert.notEqual(getCapabilityPackageInstallIssue(manifest(309), ritualDoc), gate);
+    assert.equal(getCapabilityPackageInstallIssue(manifest(308) as never, ritualDoc), gate);
+    assert.notEqual(getCapabilityPackageInstallIssue(manifest(309) as never, ritualDoc), gate);
   }
 
   // ── Lifedrinker and Thirsting Blade ride on it ──
@@ -588,19 +574,6 @@ try {
 
   // ── The gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with weapons put in hand, or amends that add damage of a type or strikes, requires schemaVersion 2 and capabilityApi 1.306 or newer";
     for (const entry of [pact, lifedrinker, thirsting]) {

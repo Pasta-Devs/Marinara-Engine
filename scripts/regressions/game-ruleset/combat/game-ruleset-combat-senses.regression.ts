@@ -3,9 +3,6 @@
  * Target menus, the director and resolution agree; nothing rolls against a target it cannot affect.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -21,7 +18,11 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  parsed as parsedOrThrow,
+} from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
@@ -33,8 +34,7 @@ const { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStag
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-  const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
+  const base = JSON.parse(fiveEText);
   const spell = (id: string, needs?: string[], area = false) => ({
     id: id.toLowerCase(),
     label: id,
@@ -85,11 +85,6 @@ try {
     });
     doc.catalogs.push({ id: "singers", label: "Singers", holds: "creatures", entries: [creature(needs, area)] });
     return doc;
-  };
-  const parsedOrThrow = (doc: unknown): RulesetDefinition => {
-    const parsed = parseRulesetDefinition(doc);
-    assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-    return parsed.definition;
   };
   const definition = parsedOrThrow(document());
   const block: RulesetStatBlock = { health: 80, defense: 12, initiativeModifier: 0, speed: 30, actions: [] };

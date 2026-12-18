@@ -8,11 +8,16 @@
  */
 import assert from "node:assert/strict";
 
-import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
@@ -99,8 +104,8 @@ const use = (name: string, face: number) => {
     { actorId: "mummy", optionId: option.id, targetIds: ["hero"] },
     (sides) => (sides === 20 ? face : 3),
   );
-  const refused = step.events.find((one) => one.type === "refused");
-  assert.equal(refused, undefined, JSON.stringify(refused));
+  const refusal = step.events.find((one) => one.type === "refused");
+  assert.equal(refusal, undefined, JSON.stringify(refusal));
   const save = step.events.find((one): one is Extract<RulesetCombatEvent, { type: "save" }> => one.type === "save")!;
   return {
     save,
@@ -143,11 +148,6 @@ const use = (name: string, face: number) => {
     const creatures = doc.catalogs.find((one: { holds?: string }) => one.holds === "creatures");
     creatures.entries[0].creature.actions.push(action);
     return doc;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   refused(
     withCreature({

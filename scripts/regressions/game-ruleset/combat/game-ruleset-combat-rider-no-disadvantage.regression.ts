@@ -4,9 +4,6 @@
  * share the condition, and the old ally-adjacent condition still allows disadvantage.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -17,14 +14,16 @@ import {
   rulesetSheetBuildSchema,
   type RulesetCombatantInput,
   type RulesetCombatRider,
-  type RulesetDefinition,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  parsed as parsedOrThrow,
+} from "../../fixtures/ruleset-harness.js";
 import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-const example = read("../../../../docs/development/ruleset-5e-2014.example.json");
+const example = JSON.parse(fiveEText);
 const word = "ally-adjacent-no-disadvantage";
 const sneakWhen: RulesetCombatRider["when"] = ["advantage", word];
 const rider = (when: unknown = sneakWhen) => ({ on: "hit", when, oncePer: "turn", amount: { flat: 3 } });
@@ -58,11 +57,6 @@ const document = (kind: "catalog" | "creature", when: unknown = sneakWhen) => {
     entries: [entry(kind, when)],
   });
   return doc;
-};
-const parsedOrThrow = (doc: unknown): RulesetDefinition => {
-  const parsed = parseRulesetDefinition(doc);
-  assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-  return parsed.definition;
 };
 
 // Both rider shapes accept all three conditions, and refuse an unknown word or an empty list.

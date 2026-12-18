@@ -1,8 +1,6 @@
 /** Damage changes by the blow's damage type, and spent once they add (Capability API 1.792): 5e's oil,
  *  5 more fire damage taken only from a blow that deals fire, and only once. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -14,10 +12,9 @@ import {
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
-  type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { fiveEText as fiveE, getCapabilityPackageInstallIssue, parsed as parse } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("damage-on-types");
@@ -25,8 +22,6 @@ const { rulesetEffectWorth } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveE = read("../../../docs/development/ruleset-5e-2014.example.json");
   const modifiers: Record<string, any> = {
     oiled: {
       to: "damage-taken",
@@ -70,11 +65,6 @@ try {
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: structuredClone(spells) });
     edit(doc);
     return doc;
-  };
-  const parse = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parse(document());
   const build = rulesetSheetBuildSchema.parse({
