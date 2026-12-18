@@ -25460,7 +25460,20 @@ function builderChoicesIssues(
   const unreadFiles = (definition.catalogs ?? []).some((catalog) => catalog.asset && !catalog.entries);
   const lentChoice = (ref: string) => {
     const step = steps.find((each) => each.id === ref.slice(0, ref.indexOf("/")));
-    return step?.kind === "catalog" && !!catalogById.get(step.catalog)?.from;
+    if (step?.kind !== "catalog") return false;
+    // The step's catalog, and every catalog its entries' applied grants reach, by id: a lender's
+    // entries may not be here to follow.
+    const reached = new Set([step.catalog]);
+    const queue = [step.catalog];
+    while (queue.length) {
+      for (const entry of catalogById.get(queue.shift()!)?.entries ?? [])
+        for (const given of [...(entry.grants?.entries?.add ?? []), ...(entry.grants?.entries?.choose ?? [])])
+          if (given.applyGrants && !reached.has(given.catalog)) {
+            reached.add(given.catalog);
+            queue.push(given.catalog);
+          }
+    }
+    return [...reached].some((id) => !!catalogById.get(id)?.from);
   };
   const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
   const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
