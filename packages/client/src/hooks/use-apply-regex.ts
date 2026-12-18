@@ -72,6 +72,22 @@ export function parseScript(row: RegexScriptRow) {
   };
 }
 
+type ParsedRegexScript = ReturnType<typeof parseScript>;
+
+// Every message row asks for the scripts and gets the same fetched list, so the list is parsed once per fetch.
+const parsedScriptLists = new WeakMap<readonly RegexScriptRow[], ParsedRegexScript[]>();
+const NO_SCRIPTS: ParsedRegexScript[] = [];
+
+/** The fetched scripts, parsed. The same list gives back the same parsed array, however many rows ask. */
+export function parseScripts(rows: readonly RegexScriptRow[]): ParsedRegexScript[] {
+  let parsed = parsedScriptLists.get(rows);
+  if (!parsed) {
+    parsed = rows.map(parseScript);
+    parsedScriptLists.set(rows, parsed);
+  }
+  return parsed;
+}
+
 // Each script's pattern is checked and compiled once, not once per message it touches. Patterns with
 // macros resolve to a different source per speaker, so the key is the resolved source and its flags.
 const COMPILED_PATTERN_LIMIT = 500;
@@ -211,11 +227,8 @@ export function useApplyRegex() {
   const { data: presets } = usePresets();
   const presetScopedRegexMode = presets?.find((preset) => preset.id === activePromptPresetId)?.scopedRegexMode;
 
-  // Pre-parse all scripts (sorted by order, which is done server-side)
-  const parsedScripts = useMemo(() => {
-    if (!regexScripts) return [];
-    return (regexScripts as RegexScriptRow[]).map(parseScript);
-  }, [regexScripts]);
+  // Parsed once per fetch (sorted by order, which is done server-side)
+  const parsedScripts = regexScripts ? parseScripts(regexScripts) : NO_SCRIPTS;
 
   const applyToAIOutput = useCallback(
     (

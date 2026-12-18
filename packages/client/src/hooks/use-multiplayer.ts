@@ -10,7 +10,7 @@ import {
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { writeStoredText } from "../lib/stored-settings";
-import { chatKeys } from "./use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 
 export const multiplayerKeys = {
   all: ["multiplayer"] as const,
@@ -43,6 +43,31 @@ async function stopMultiplayerQueries(queryClient: QueryClient, notifyOtherTabs 
   if (notifyOtherTabs) writeStoredText(DISABLED_STORAGE_KEY, String(Date.now()));
   queryClient.setQueryData(multiplayerKeys.host, null);
   queryClient.setQueryData(multiplayerKeys.guest, null);
+}
+
+/** The chats whose messages multiplayer writes: the room this tab hosts and the guest's own copy. */
+function multiplayerSessionChatIds(queryClient: QueryClient) {
+  return [
+    queryClient.getQueryData<MultiplayerHostState | null>(multiplayerKeys.host)?.chatId,
+    queryClient.getQueryData<MultiplayerGuestSession | null>(multiplayerKeys.guest)?.localChatId,
+  ];
+}
+
+/**
+ * After a multiplayer call: every chat's record, since a call can change a room's metadata, make a chat or clear saved
+ * rooms in any chat, and the messages of the session chats and of a chat the answer names.
+ */
+export function invalidateMultiplayerChats(queryClient: QueryClient, result: unknown, sessionChatIds: unknown[]) {
+  const named = result && typeof result === "object" ? result : {};
+  const chatIds = new Set(
+    [...sessionChatIds, "chatId" in named && named.chatId, "localChatId" in named && named.localChatId].filter(
+      (id): id is string => typeof id === "string" && id.length > 0,
+    ),
+  );
+  return Promise.all([
+    invalidateChatRecords(queryClient),
+    ...[...chatIds].map((chatId) => invalidateChatMessages(queryClient, chatId)),
+  ]);
 }
 
 /** Only fixed protocol codes may cross into the guest presentation. */
@@ -123,16 +148,19 @@ export function useMultiplayerMutation<TData, TVariables>(path: string, method: 
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: TVariables) => (method === "delete" ? api.delete<TData>(path) : api[method]<TData>(path, data)),
-    onSuccess: async (result, data) => {
+    // Read before the request: a stop clears the sessions, and a poll during it can cache that before onSuccess.
+    onMutate: () => multiplayerSessionChatIds(queryClient),
+    onSuccess: async (result, data, chatIdsBefore) => {
+      const sessionChatIds = [...chatIdsBefore, ...multiplayerSessionChatIds(queryClient)];
       if (path === "/multiplayer/settings" && data && typeof data === "object" && "enabled" in data && !data.enabled) {
         await stopMultiplayerQueries(queryClient, true);
-        await queryClient.invalidateQueries({ queryKey: chatKeys.all });
+        await invalidateMultiplayerChats(queryClient, result, sessionChatIds);
         return;
       }
       if (path === "/multiplayer/host" || path === "/multiplayer/join") {
         const current = queryClient.getQueryData<MultiplayerStatus>(multiplayerKeys.status);
         if (!current?.available || !current.enabled) {
-          await queryClient.invalidateQueries({ queryKey: chatKeys.all });
+          await invalidateMultiplayerChats(queryClient, result, sessionChatIds);
           return;
         }
         if (result) {
@@ -145,7 +173,7 @@ export function useMultiplayerMutation<TData, TVariables>(path: string, method: 
         // Preserve the successful write if its follow-up status read fails, as invalidation does.
         queryClient.fetchQuery({ ...multiplayerStatusQuery, staleTime: 0 }).catch(() => undefined),
         queryClient.invalidateQueries({ queryKey: multiplayerKeys.all }),
-        queryClient.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidateMultiplayerChats(queryClient, result, sessionChatIds),
       ]);
     },
     onError: async (error) => {

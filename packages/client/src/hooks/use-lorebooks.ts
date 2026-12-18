@@ -28,7 +28,7 @@ import {
   LIBRARY_PAGE_SIZE,
   type PaginatedList,
 } from "../lib/list-pagination";
-import { chatKeys } from "../lib/chat-keys";
+import { invalidateChatRecords } from "../lib/chat-keys";
 
 export const lorebookKeys = {
   all: ["lorebooks"] as const,
@@ -268,7 +268,8 @@ export function useDeleteLorebook() {
       qc.removeQueries({ queryKey: lorebookKeys.detail(id) });
       qc.removeQueries({ queryKey: lorebookKeys.entries(id) });
       qc.invalidateQueries({ queryKey: lorebookKeys.all });
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      // The server takes the book out of every chat that used it.
+      invalidateChatRecords(qc);
       // The server clears `character_book` and the
       // `extensions.importMetadata.embeddedLorebook` pointer for any
       // character this lorebook was linked to. We do not know that

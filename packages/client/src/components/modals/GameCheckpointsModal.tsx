@@ -11,7 +11,7 @@ import type { GameCheckpoint, GameState } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { api } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { gameKeys } from "../../hooks/use-game";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
@@ -69,7 +69,8 @@ export function GameCheckpointsModal({ open, onClose, chatId, highlight }: GameC
       }
       // The load landed on the server: whatever the game-state read does, the chat, its messages and the
       // game surface's caches are stale now, so they reload either way.
-      void qc.invalidateQueries({ queryKey: chatKeys.all });
+      void invalidateChatRecords(qc, [chatId]);
+      void invalidateChatMessages(qc, chatId);
       void qc.invalidateQueries({ queryKey: gameKeys.all });
       try {
         // The tracker the game surface draws: it only fetches one when the store holds none for this chat,

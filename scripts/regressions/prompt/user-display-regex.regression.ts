@@ -10,7 +10,7 @@ process.env.LOG_LEVEL = "silent";
 process.env.DISABLE_REQUEST_LOGGING = "true";
 process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
-const { applyScripts, parseScript, userMessageTakesDisplayRegex } =
+const { applyScripts, parseScript, parseScripts, userMessageTakesDisplayRegex } =
   await import("../../../packages/client/src/hooks/use-apply-regex.js");
 
 const row = (applyMode: string, findRegex: string, replaceString: string) => ({
@@ -42,6 +42,13 @@ assert.equal(applyScripts("teh frown grr", scripts, "user_input", { sending: tru
 assert.equal(applyScripts("teh frown grr", scripts, "user_input"), "teh smile hmm");
 // Prompt: Both and Only Prompt reach the model, Only Display does not.
 assert.equal(applyScripts("teh frown grr", scripts, "user_input", { promptOnly: true }), "the frown hmm");
+
+// Every message row reads the same fetched list, which is parsed once; the next fetch is parsed again.
+const fetched = [row("display", "frown", "smile")];
+const parsedOnce = parseScripts(fetched);
+assert.equal(parseScripts(fetched), parsedOnce, "a second row gets the scripts already parsed");
+assert.notEqual(parseScripts([...fetched]), parsedOnce, "a new fetch is parsed again");
+assert.equal(applyScripts("frown", parsedOnce, "user_input"), "smile");
 
 assert.equal(userMessageTakesDisplayRegex({ displayRegexAtRender: true }), true);
 assert.equal(userMessageTakesDisplayRegex('{"displayRegexAtRender":true}'), true);
