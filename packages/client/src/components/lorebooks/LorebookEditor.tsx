@@ -384,7 +384,7 @@ export function LorebookEditor() {
   const lorebooksQuery = useLorebooks();
   const { data: rawLorebooks } = lorebooksQuery;
   const { data: rawEntries, refetch: refetchEntries } = useLorebookEntries(lorebookId);
-  const { data: rawFolders } = useLorebookFolders(lorebookId);
+  const { data: rawFolders, isError: foldersFailed } = useLorebookFolders(lorebookId);
   const { data: rawCharacters } = useCharacters();
   const { data: rawPersonas } = usePersonas();
   const updateLorebook = useUpdateLorebook();
@@ -1194,11 +1194,12 @@ export function LorebookEditor() {
   const requestedEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
   useEffect(() => {
     const target = requestedEntryId ? entries.find((entry) => entry.id === requestedEntryId) : undefined;
-    // An entry in a folder waits for the folders too, or a collapsed parent would keep it hidden.
-    if (!target || isLoading || (target.folderId && !rawFolders)) return;
+    // An entry in a folder waits for the folders too, or a collapsed parent would keep it hidden. If they fail to
+    // load, it jumps anyway rather than leave the request waiting.
+    if (!target || isLoading || (target.folderId && !rawFolders && !foldersFailed)) return;
     useUIStore.setState({ lorebookDetailInitialEntryId: null });
     jumpToEntry(target.id);
-  }, [entries, isLoading, jumpToEntry, rawFolders, requestedEntryId]);
+  }, [entries, foldersFailed, isLoading, jumpToEntry, rawFolders, requestedEntryId]);
   // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field. Watched and
   // cleared like the entry request above, so an editor that is already open still moves to it (#11134).
   const requestedField = useUIStore((s) => s.lorebookDetailInitialField);
