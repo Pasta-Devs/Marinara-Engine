@@ -891,6 +891,11 @@ export function buildRoleplayCommandsReminder(args: {
   availableAgentIds: ReadonlySet<string>;
   format: WrapFormat;
   characterNames: string[];
+  /**
+   * The linked Conversation and its characters: only they text there, anyone else texts privately. Null: no linked
+   * chat, every text is private. Undefined: unknown (not passed, or the read failed), so where texts go is left out.
+   */
+  linkedChat?: { name: string; characterNames: string[] } | null;
   characterId?: string | null;
   interruptAvailable?: boolean;
   /** Set when a clip may be made now: a video connection exists and the Video Run Interval has passed. */
@@ -962,7 +967,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (enabled("dm"))
     lines.push(
-      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration. Add to="private" for a private 1:1 chat with that character instead of the shared one.`,
+      `- [dm: character="${args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ")}" message="short text"] sends the user an in-world direct message from a listed character. Use an appropriate phone, letter or terminal; do not repeat the message in narration.${roleplayDmRouting(args.linkedChat)}`,
     );
   if (!lines.length) return "";
   const body = [
@@ -970,6 +975,15 @@ export function buildRoleplayCommandsReminder(args: {
     ...lines,
   ].join("\n");
   return args.format === "none" ? `Commands:\n${body}` : wrapContent(body, "Commands", args.format);
+}
+
+/** Where the narrator's text lands: the shared chat for its own members, a private 1:1 chat for everyone else. */
+function roleplayDmRouting(linkedChat: { name: string; characterNames: string[] } | null | undefined): string {
+  if (linkedChat === undefined) return "";
+  if (linkedChat === null) return " It arrives in a private 1:1 chat with that character.";
+  const quote = (value: string) => value.replace(/"/g, "'");
+  const members = linkedChat.characterNames.length ? linkedChat.characterNames.map(quote).join(", ") : "no characters";
+  return ` It arrives in the shared chat "${quote(linkedChat.name)}" if the character is in it (${members}); a text from anyone else arrives in a private 1:1 chat with them. Add to="private" for a private 1:1 chat even with a member.`;
 }
 
 export function appendRoleplayPromptTail(

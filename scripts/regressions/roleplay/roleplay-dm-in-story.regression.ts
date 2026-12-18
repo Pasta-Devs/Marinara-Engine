@@ -38,7 +38,10 @@ const { getRoleplayDirectMessages } = await import("../../../packages/shared/src
 
 // --- Delivery: written onto the record at the saved place, and only while it is still this DM.
 type Swipe = { index: number; extra: Record<string, unknown> };
-function store(activity: RoleplayCommandActivity[], options: { failPost?: boolean } = {}) {
+function store(
+  activity: RoleplayCommandActivity[],
+  options: { failPost?: boolean; linkedCast?: string[]; storyCast?: string[] } = {},
+) {
   const swipes = new Map<string, Swipe[]>([["reply", [{ index: 0, extra: { roleplayCommandActivity: activity } }]]]);
   const rows: Array<Record<string, unknown>> = [];
   let nextId = 0;
@@ -48,13 +51,25 @@ function store(activity: RoleplayCommandActivity[], options: { failPost?: boolea
     chats: {
       getById: async (id: string) =>
         (id === "rp"
-          ? { id: "rp", name: "Train RP", mode: "roleplay", connectedChatId: "convo" }
+          ? {
+              id: "rp",
+              name: "Train RP",
+              mode: "roleplay",
+              connectedChatId: "convo",
+              characterIds: options.storyCast ?? ["raven"],
+            }
           : id === "convo"
-            ? { id: "convo", name: "Texts", mode: "conversation", connectedChatId: "rp" }
+            ? {
+                id: "convo",
+                name: "Texts",
+                mode: "conversation",
+                connectedChatId: "rp",
+                characterIds: options.linkedCast ?? ["raven"],
+              }
             : null) as never,
       list: async () => [],
       listMessages: async () => [],
-      create: async () => null,
+      create: async (input: Record<string, unknown>) => ({ id: "private", ...input }) as never,
       createMessage: async (input: Record<string, unknown>) => {
         if (options.failPost && input.role === "assistant") throw new Error("disk full");
         const row = { id: `m${++nextId}`, ...input, createdAt: new Date().toISOString() };
@@ -76,6 +91,10 @@ function store(activity: RoleplayCommandActivity[], options: { failPost?: boolea
       patchMetadata: async () => {},
       markAutonomousUnread: async () => {},
       remove: async () => {},
+      removeMessage: async (id: string) => {
+        const at = rows.findIndex((row) => row.id === id);
+        if (at >= 0) rows.splice(at, 1);
+      },
     },
   };
 }
@@ -88,7 +107,7 @@ const whisperRecord: RoleplayCommandActivity = {
   command: { type: "whisper", character: "Fel", text: "psst" },
   raw: '[whisper: character="Fel" text="psst"]',
 };
-const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
+const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast: string[] = ["raven"]) =>
   handleRoleplayDmCommand({
     command: {
       type: "dm",
@@ -100,7 +119,7 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
       roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
     },
     chatId: "rp",
-    sourceChat: { id: "rp", name: "Train RP" },
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: storyCast },
     messageId: "reply",
     allChatMessages: [],
     chats,
@@ -133,6 +152,187 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
   await send(broken.chats);
   assert.equal(broken.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
   assert.deepEqual(getRoleplayDirectMessages({ roleplayCommandActivity: broken.activity() }), []);
+}
+
+// --- Only the linked chat's own characters text there. Raven is in the story but not the group chat: her text opens a
+// private chat, instead of showing up in the group under another member's name. A stranger to both is refused.
+{
+  const outsider = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  await send(outsider.chats, raw, ["raven", "jubilee"]);
+  const dmRow = outsider.rows.find((row) => row.role === "assistant")!;
+  assert.equal(dmRow.chatId, "private");
+  assert.equal(outsider.activity()[1]!.dm?.chatId, "private");
+
+  const stranger = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
+  await send(stranger.chats, raw, ["jubilee"]);
+  assert.equal(stranger.rows.length, 0);
+  assert.equal(stranger.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
+  // The DM save fails in a private thread: the story line copied in for it is removed again.
+  const failed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], failPost: true });
+  failed.chats.list = async () =>
+    [{ id: "dm-raven", mode: "conversation", characterIds: ["raven"], metadata: { dmOriginChatId: "rp" } }] as never;
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: failed.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(failed.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+  assert.deepEqual(failed.rows, [], "no story line is left in the reused thread");
+
+  // The same in the linked chat, for one of its members.
+  const failedLinked = store([whisperRecord, dmRecord()], { failPost: true });
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: failedLinked.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(failedLinked.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+  assert.deepEqual(failedLinked.rows, [], "no story line is left in the linked chat");
+
+  // The Roleplay can't be read again: the DM fails rather than trusting the copy from the start of the turn.
+  const unreadable = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  const readRoleplay = unreadable.chats.getById;
+  let roleplayReads = 0;
+  unreadable.chats.getById = async (id: string) => {
+    // The link lookup reads the Roleplay first; the read before the cast check is the one that fails.
+    if (id === "rp" && ++roleplayReads > 1) throw new Error("storage busy");
+    return readRoleplay(id);
+  };
+  await send(unreadable.chats, raw, ["raven", "jubilee"]);
+  assert.equal(unreadable.rows.length, 0);
+  assert.equal(unreadable.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
+  // The Roleplay was deleted during the turn: the DM fails rather than using the copy from its start.
+  const deleted = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  const readDeleted = deleted.chats.getById;
+  let deletedReads = 0;
+  deleted.chats.getById = async (id: string) => (id === "rp" && ++deletedReads > 1 ? (null as never) : readDeleted(id));
+  await send(deleted.chats, raw, ["raven", "jubilee"]);
+  assert.equal(deleted.rows.length, 0);
+  assert.equal(deleted.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
+  // Removed from the story during the turn: the Roleplay read when it began still lists Raven, the one now does not.
+  const removed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
+  await send(removed.chats, raw, ["raven", "jubilee"]);
+  assert.equal(removed.rows.length, 0);
+  assert.equal(removed.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+}
+
+// --- The story line copied in with a DM counts as the player's turn at its own time, before the DM: the character
+// stays the last speaker, however long the save took.
+{
+  const { getActivityState, clearChatActivity, recordUserActivity } =
+    await import("../../../packages/server/src/services/conversation/autonomous.service.js");
+  const timed = store([whisperRecord, dmRecord()]);
+  let clock = Date.now() - 10_000;
+  const create = timed.chats.createMessage;
+  timed.chats.createMessage = async (input: Record<string, unknown>) => {
+    const row = (await create(input)) as Record<string, unknown>;
+    row.createdAt = new Date(++clock).toISOString();
+    return row as never;
+  };
+  clearChatActivity("convo");
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: timed.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(timed.rows.filter((row) => row.role === "system").length, 1, "the story line was copied in");
+  assert.equal(getActivityState("convo")?.lastMessageRole, "assistant");
+  clearChatActivity("convo");
+
+  // A player message lands while the DM saves: it is newer than both rows, so the player stays the last speaker.
+  const overtaken = store([whisperRecord, dmRecord()]);
+  const createOvertaken = overtaken.chats.createMessage;
+  overtaken.chats.createMessage = async (input: Record<string, unknown>) => {
+    const row = (await createOvertaken(input)) as Record<string, unknown>;
+    row.createdAt = new Date(++clock).toISOString();
+    if (input.role === "assistant") recordUserActivity("convo");
+    return row as never;
+  };
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: overtaken.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(getActivityState("convo")?.lastMessageRole, "user");
+  clearChatActivity("convo");
+}
+
+// --- The dm command tells the narrator who is in the linked chat, and where everyone else's text goes.
+{
+  const { buildRoleplayCommandsReminder } =
+    await import("../../../packages/server/src/services/generation/roleplay-commands.js");
+  const reminder = (linkedChat?: { name: string; characterNames: string[] } | null) =>
+    buildRoleplayCommandsReminder({
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { dm: true } },
+      privateAvailable: false,
+      availableAgentIds: new Set(),
+      format: "none",
+      characterNames: ["Jubilee", "Bobby Drake"],
+      linkedChat,
+    });
+  const linked = reminder({ name: 'The "Group" Chat', characterNames: ["Jubilee", "Kitty"] });
+  assert.match(linked, /\[dm: character="Jubilee \| Bobby Drake"/u);
+  assert.match(linked, /shared chat "The 'Group' Chat" if the character is in it \(Jubilee, Kitty\)/u);
+  assert.match(linked, /a text from anyone else arrives in a private 1:1 chat/u);
+  assert.match(reminder(null), /It arrives in a private 1:1 chat with that character\./u);
+  assert.doesNotMatch(reminder(null), /shared chat/u);
+  // Unknown (the read failed): nothing about where texts go, rather than a wrong "private".
+  assert.doesNotMatch(reminder(undefined), /It arrives/u);
+  assert.match(
+    reminder(undefined),
+    /do not repeat the message in narration\.\n|do not repeat the message in narration\.$/u,
+  );
 }
 
 // --- The narrator's history keeps a sent DM where its card is, marked so the seeded Clean HTML regex (which strips every
