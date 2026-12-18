@@ -271,6 +271,7 @@ test("a Halloween pick survives stale and older browsers saving unrelated UI set
     // The new browser must recover Safari from the server even without a local copy.
     await page.evaluate(() => {
       localStorage.removeItem("marinara-engine-ui");
+      localStorage.removeItem("marinara-engine-ui:host");
       localStorage.removeItem("marinara-engine-ui-updated-at");
     });
     await page.reload();
@@ -284,6 +285,94 @@ test("a Halloween pick survives stale and older browsers saving unrelated UI set
   });
   await expect.poll(readChoice).toBeNull();
   await expect(portrait("raccoon")).toHaveCount(1);
+});
+
+test("a pick at 4 AM goes straight to After-Party and a failed save survives reload", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-01T03:58:00") });
+  const saves: string[] = [];
+  let fail = true;
+  await page.route("**/api/app-settings/mari-season-*", async (route) => {
+    const request = route.request();
+    const event = request.url().split("mari-season-")[1];
+    if (request.method() === "PUT") {
+      saves.push(`${event}:${JSON.parse(request.postDataJSON().value)?.packId ?? "reset"}`);
+      if (fail) return route.fulfill({ status: 503, json: { error: "Offline" } });
+      return route.fulfill({ json: request.postDataJSON() });
+    }
+    return route.fulfill({
+      json: { value: event === "newyearsday" ? JSON.stringify({ year: 2027, packId: "office" }) : null },
+    });
+  });
+  const portrait = await openSeasonalHome(page, { seasonalGreetingYears: { newyearseve: 2026, newyearsday: 2027 } });
+  await expect(portrait("party")).toHaveCount(1);
+  // Change the wall clock without triggering the next minute callback.
+  await page.clock.setSystemTime(new Date("2027-01-01T04:00:00"));
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setMariAppearancePack("safari");
+  });
+  await expect.poll(() => saves).toEqual(["newyearsday:safari"]);
+  fail = false;
+  await page.reload();
+  await expect(portrait("safari")).toHaveCount(1);
+  await expect.poll(() => saves).toEqual(["newyearsday:safari", "newyearsday:safari"]);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("marinara:pending-mari-season-newyearsday")))
+    .toBeNull();
+});
+
+test("a stalled holiday save cannot block the next manual pick", async ({ page }) => {
+  await page.clock.install({ time: HALLOWEEN_NOON });
+  const saves: string[] = [];
+  await page.route("**/api/app-settings/mari-season-halloween", async (route) => {
+    const request = route.request();
+    if (request.method() !== "PUT") return route.fulfill({ json: { value: null } });
+    saves.push(JSON.parse(request.postDataJSON().value).packId);
+    if (saves.length === 1) return; // Leave this request unanswered until the client aborts it.
+    return route.fulfill({ json: request.postDataJSON() });
+  });
+  const portrait = await openSeasonalHome(page, { seasonalGreetingYears: { halloween: 2026 } });
+  await expect(portrait("raccoon")).toHaveCount(1);
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setMariAppearancePack("office");
+    useUIStore.getState().setMariAppearancePack("safari");
+  });
+  await expect.poll(() => saves).toEqual(["office"]);
+  await page.clock.fastForward(10_100);
+  await expect.poll(() => saves).toEqual(["office", "safari"]);
+  await expect(portrait("safari")).toHaveCount(1);
+});
+
+test("an appearance reset from a June preview clears all holiday picks and retries a failed clear", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 5, 15, 12) });
+  const cleared: string[] = [];
+  await page.route("**/api/app-settings/mari-season-*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "PUT") return route.fulfill({ json: { value: null } });
+    expect(request.postDataJSON().value).toBe("null");
+    const event = request.url().split("mari-season-").at(-1)!;
+    cleared.push(event);
+    if (event === "halloween" && cleared.filter((id) => id === event).length === 1) {
+      return route.fulfill({ status: 503, json: { error: "Offline" } });
+    }
+    return route.fulfill({ json: request.postDataJSON() });
+  });
+  const portrait = await openSeasonalHome(page, { mariAppearancePackId: "office" }, "/?seasonalPreview=halloween");
+  await expect(portrait("office")).toHaveCount(1);
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().resetAppearanceSettings();
+  });
+  await expect.poll(() => [...cleared].sort()).toEqual(["halloween", "newyearsday", "newyearseve"]);
+  await expect(portrait("basic")).toHaveCount(1);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("marinara:pending-mari-season-newyearseve")))
+    .toBeNull();
+  await page.reload();
+  await expect.poll(() => [...cleared].sort()).toEqual(["halloween", "halloween", "newyearsday", "newyearseve"]);
 });
 
 test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved", async ({ page }) => {
