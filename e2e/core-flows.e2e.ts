@@ -10757,7 +10757,7 @@ test("selected prompt indicators escape the avatar clipping frame", async ({ pag
     await page.goto("/");
     await clickTopbarPanel(page, "presets");
     const presetRow = page.locator('[data-touch-drag-card="preset"]').filter({ hasText: presetName });
-    const pictureButton = presetRow.getByRole("button", { name: "Upload preset picture" });
+    const pictureButton = presetRow.getByRole("button", { name: "Upload preset picture", exact: true });
     const indicator = presetRow.locator("[data-preset-selected-indicator]");
     await expect(pictureButton).toBeVisible();
     await expect(indicator).toBeVisible();
@@ -10815,12 +10815,12 @@ test("preset pictures can be uploaded from the panel and replaced in the Overvie
     const presetRow = page.locator('[data-touch-drag-card="preset"]').filter({ hasText: presetName });
     await expect(presetRow).toBeVisible();
 
-    const panelUpload = presetRow.getByRole("button", { name: "Upload preset picture" });
+    const panelUpload = presetRow.getByRole("button", { name: "Upload preset picture", exact: true });
     const panelFileChooserPromise = page.waitForEvent("filechooser");
     await panelUpload.click();
     await (await panelFileChooserPromise).setFiles(imageFile);
 
-    const panelPicture = presetRow.getByRole("button", { name: "Replace preset picture" });
+    const panelPicture = presetRow.getByRole("button", { name: "Replace preset picture", exact: true });
     await expect(panelPicture).toBeVisible();
     await expect(panelPicture.locator("img")).toHaveAttribute("src", /\/api\/prompts\/images\/file\//u);
 

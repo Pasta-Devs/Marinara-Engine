@@ -839,6 +839,13 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
       if (await tab.isVisible()) await tab.click();
     };
 
+    // If the moth goes first, the start of Juno's turn switches a phone back to Actions.
+    // Wait for her turn before opening Board so it stays mounted while we read her starting cell.
+    const move = page.getByRole("button", { name: /^Move/ });
+    await showTab("Actions");
+    await expect(move).toBeVisible({ timeout: 45000 });
+    await expect(move).toBeEnabled();
+
     // The board itself, one focusable square per cell, with the ruleset's own allowance beside it.
     const board = page.getByRole("group", { name: "Battlefield" });
     await showTab("Board");
@@ -849,7 +856,6 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     expect(from).toMatch(/^\d+,\d+$/u);
 
     // Walking: the menu offers it, the squares carry their cost in paces, and one of them is taken.
-    const move = page.getByRole("button", { name: /^Move/ });
     // A phone's "Turn and options" tab is "Actions", beside Board, Turn order and Log, since #8138.
     await showTab("Actions");
     await expect(move).toBeVisible({ timeout: 45000 });

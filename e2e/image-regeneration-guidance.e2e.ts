@@ -170,6 +170,11 @@ for (const owner of ["character", "persona"] as const) {
       await viewer.getByRole("button", { name: "Use as avatar", exact: true }).click();
       expect((await applied).ok()).toBeTruthy();
       await expect.poll(async () => (await (await request.get(path)).json()).avatarPath).not.toBe(before.avatarPath);
+      if (testInfo.project.use.hasTouch) {
+        // A pointer over the stacked save and avatar notices pauses their timers and blocks Close image.
+        await page.mouse.move(0, 0);
+        await expect(page.locator('[data-sonner-toast][data-type="success"]')).toHaveCount(0, { timeout: 12_000 });
+      }
       await viewer.getByRole("button", { name: "Close image", exact: true }).click();
       // Reopening an open Character editor keeps its section, so switch to Basics in the editor.
       await openEditorSection(page, "Basics");
