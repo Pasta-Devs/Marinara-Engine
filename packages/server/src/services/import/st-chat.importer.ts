@@ -879,11 +879,19 @@ async function importSTChatInto(
     indexImportedMemory = ready && recordIds.size > 0;
   } else if (importedMode === "roleplay" && namesSummaryMessages(marinaraMetadata)) {
     // Without Advanced Memory the Chat Summary still follows its messages to their new ids (#11135).
+    const remapped = remapImportedChatSummary(
+      await readImportedMetadata(),
+      sourceToImportedMessageId,
+      importedMessageIds,
+      { advancedMemory: false },
+    );
     await storage.patchMetadata(
       chat.id,
-      remapImportedChatSummary(await readImportedMetadata(), sourceToImportedMessageId, importedMessageIds, {
-        advancedMemory: false,
-      }),
+      {
+        summaryEntries: remapped.summaryEntries,
+        summary: remapped.summary,
+        lastAutomaticSummaryMessageId: remapped.lastAutomaticSummaryMessageId,
+      },
       { touchUpdatedAt: false },
     );
   }
