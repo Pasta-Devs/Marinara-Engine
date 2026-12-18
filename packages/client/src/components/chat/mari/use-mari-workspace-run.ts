@@ -48,7 +48,7 @@ import {
 type MariWorkspaceRunInput = {
   activeChatIdRef: RefObject<string | null>;
   chatId: string | null;
-  effectiveConnectionId: string;
+  effectiveConnectionId: string | null;
   handoffContext: ProfessorMariAskContext | null;
   invalidateActionResult: (result: MariWorkspaceActionResult) => Promise<void>;
   invalidateWorkspaceData: () => Promise<void>;

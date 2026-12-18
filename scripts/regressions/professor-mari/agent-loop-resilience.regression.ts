@@ -203,6 +203,8 @@ try {
 
   // ── The real loops over a scripted provider ──
   const db = await getDB();
+  const { saveRunStart } =
+    await import("../../../packages/server/src/services/professor-mari/workspace-message-store.js");
   const { setSkillGateEnabled } =
     await import("../../../packages/server/src/services/professor-mari/workspace-commands.js");
   setSkillGateEnabled(false);
@@ -239,15 +241,18 @@ try {
   ).chatCompleteWorkspace.bind(service);
   Object.assign(service, {
     ensureMariCliShim: async () => {},
-    resolveConnection: async () => ({
-      id: "mari-loop",
-      name: "Regression",
-      provider: "custom",
-      model: "fake-model",
-      baseUrl: "http://127.0.0.1:1/v1",
-      apiKey: "",
-      maxContext: 32768,
-    }),
+    resolveConnection: async (id?: string) =>
+      id === "missing"
+        ? null
+        : {
+            id: "mari-loop",
+            name: "Regression",
+            provider: "custom",
+            model: "fake-model",
+            baseUrl: "http://127.0.0.1:1/v1",
+            apiKey: "",
+            maxContext: 32768,
+          },
     resolvePermissionsMode: async () => ({ mode: "auto", defaultMode: "auto", source: "chat" }),
     buildPromptMessages: async () => ({
       messages: [
@@ -613,11 +618,41 @@ try {
         content: "First",
         extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
       });
-      const edited = await chats.updateMessageContent(previous!.id, "Edited", {
+      await chats.updateMessageContent(previous!.id, "Edited", {
         authored: true,
         mariPresetId: "safari",
       });
-      for (const row of [edited!, ...(await chats.getSwipes(previous!.id))]) {
+      const retry = {
+        chatId: editedChat.id,
+        existingUserMessageId: previous!.id,
+        text: "Edited",
+        mariPresetId: "office",
+        retrySavedMessage: true,
+        onEvent: () => {},
+      };
+      await assert.rejects(service.prompt({ ...retry, connectionId: "missing" }), /Set up a language connection/);
+      await assert.rejects(
+        saveRunStart(chats, previous!.id, {
+          attachments: [],
+          context: undefined,
+          references: [],
+          runStartedAt: Date.now(),
+          mariPresetId: "office",
+        }),
+        /was edited/,
+      );
+      const readEdited = async () => [
+        (await chats.getMessage(previous!.id))!,
+        ...(await chats.getSwipes(previous!.id)),
+      ];
+      for (const row of await readEdited()) {
+        const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+        assert.equal(saved.mariPresetId, "safari");
+        assert.equal(saved.mariRunError.message, "Connection lost");
+      }
+      script = [final("Ready.")];
+      await service.prompt(retry);
+      for (const row of await readEdited()) {
         const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
         assert.equal(saved.mariPresetId, "safari");
         assert.equal(saved.mariRunError, null);
@@ -663,6 +698,13 @@ try {
         );
       const wrapped = "Your character\nwas updated. I saved your settings.";
       await run(runtime, [final(wrapped)], "office", "Hello", "I can’t verify that I made that change.");
+      await run(
+        runtime,
+        [final("Here is the result:\nYour character was updated.")],
+        "office",
+        "Hello",
+        "I can’t verify that I made that change.",
+      );
       const draft = "I saved the moon. A comet crossed the sky.";
       await run(
         runtime,

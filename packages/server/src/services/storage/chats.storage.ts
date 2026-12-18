@@ -3282,10 +3282,11 @@ export function createChatsStorage(db: DB) {
           ? getRoleplayCommandActivity(prepared.extra).length -
             getRoleplayCommandActivity(parseJsonRecord(existing?.extra)).length
           : 0;
+        const mariEditRevision = existing?.role === "user" && options.mariPresetId ? newId() : undefined;
         const editedExtra = (extra: Record<string, unknown>, before: string) => {
-          // Save the edited turn and its voice together, even if the next connection attempt fails.
-          if (existing?.role === "user" && options.mariPresetId) {
-            extra = { ...extra, mariPresetId: options.mariPresetId, mariRunError: null };
+          // Save both copies together. Keep Retry available until the next run actually starts.
+          if (mariEditRevision) {
+            extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision };
           }
           const activity = getRoleplayCommandActivity(extra);
           if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))

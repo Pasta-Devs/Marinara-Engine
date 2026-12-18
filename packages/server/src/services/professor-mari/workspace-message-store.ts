@@ -54,10 +54,20 @@ export function runStartExtra(run: RunStart) {
 }
 
 /** An existing turn keeps its links and attachments across retries. */
-export async function saveRunStart(chatStorage: ChatStorage, userMessageId: string, run: RunStart) {
-  const userMessageExtra = runStartExtra(run);
-  await chatStorage.updateMessageExtra(userMessageId, userMessageExtra);
-  await chatStorage.updateSwipeExtra(userMessageId, 0, userMessageExtra);
+export async function saveRunStart(
+  chatStorage: ChatStorage,
+  userMessageId: string,
+  run: RunStart,
+  expectedRevision?: unknown,
+) {
+  // Compare and patch under the same queue as Edit and Resend. This also updates the active swipe.
+  const saved = await chatStorage.updateMessageExtra(userMessageId, (existing) => {
+    if (existing.mariEditRevision !== expectedRevision) {
+      throw new Error("This Professor Mari message was edited. Retry the latest version.");
+    }
+    return runStartExtra(run);
+  });
+  if (!saved) throw new Error("The Professor Mari message no longer exists.");
 }
 
 export function createAssistantMessage(chatStorage: ChatStorage, chatId: string, content: string) {

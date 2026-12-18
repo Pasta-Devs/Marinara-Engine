@@ -28,7 +28,7 @@ type MariMessageActionsInput = {
   activeChatIdRef: RefObject<string | null>;
   attachmentRemovalInFlightRef: RefObject<Set<string>>;
   chatId: string | null;
-  effectiveConnectionId: string;
+  effectiveConnectionId: string | null;
   failRun: (
     error: unknown,
     retry: Pick<

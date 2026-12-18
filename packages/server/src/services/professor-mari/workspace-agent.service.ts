@@ -2624,14 +2624,14 @@ const QUOTED_PHRASE = new RegExp(
  * #8711: the words a claim check reads - her own prose, whitespace collapsed and curly apostrophes made straight. A
  * closed code fence, inline code, a blockquote line or a quoted phrase is a draft, an example or a quote, never her claim.
  */
-function workspaceClaimProse(text: string): string {
+function workspaceClaimProse(text: string, keepLines = false): string {
   return text
     .replace(/[’‘]/gu, "'")
     .replace(CLOSED_CODE_FENCE, " ")
     .replace(/`[^`\n]*`/gu, " ")
     .replace(/^[ \t]*>.*$/gmu, " ")
     .replace(QUOTED_PHRASE, " ")
-    .replace(/\s+/gu, " ")
+    .replace(keepLines ? /[^\S\n]+/gu : /\s+/gu, " ")
     .trim();
 }
 
@@ -3262,8 +3262,12 @@ export function unverifiedMariClaim(text: string, userText?: string): string {
   const claimsChange = (part: string) => {
     if (userText?.includes(part.trim())) return false;
     if (workspaceTextClaimsMutationCompletion(part, { selfAttributedOnly: true })) return true;
-    const prose = workspaceClaimProse(part).replace(/^(?:yes|sure|done|okay|ok)[,!.: ]+/iu, "");
-    if (!/^(?:it|that|this|your|the|these|those|i|we|held|staged|queued|changes?|edits?|updates?)\b/iu.test(prose)) {
+    // A report may start under a heading. Keep soft wraps together for the actual predicate check.
+    const prose = workspaceClaimProse(part, true).replace(
+      /^[ \t]*(?:[-*+] |#{1,6} )?(?:\*\*)?(?:(?:yes|sure|done|okay|ok)[,!.: ]+)?/gimu,
+      "",
+    );
+    if (!/^(?:it|that|this|your|the|these|those|i|we|held|staged|queued|changes?|edits?|updates?)\b/imu.test(prose)) {
       return /^(?:done|saved|updated|applied|changed|created|deleted|fixed)[.!]*$/iu.test(part.trim());
     }
     return workspaceTextClaimsMutationCompletion(part) || workspaceTextClaimsHeldChange(part);
@@ -3974,7 +3978,12 @@ export class ProfessorMariWorkspaceService {
       ) {
         args = { ...args, mariPresetId: preset };
       }
-      await saveRunStart(chatStorage, userMessage.id, { ...start, mariPresetId: args.mariPresetId });
+      await saveRunStart(
+        chatStorage,
+        userMessage.id,
+        { ...start, mariPresetId: args.mariPresetId },
+        original.mariEditRevision,
+      );
     } else {
       userMessage = await chatStorage.createMessage({
         chatId: args.chatId,

@@ -813,16 +813,9 @@ export function HomeProfessorMariChat({
       },
     ];
   }, [languageConnections, sidecarModelDisplayName, sidecarModelDownloaded]);
-  const selectedConnection = useMemo(
-    () => connectionOptions.find((connection) => connection.id === selectedConnectionId) ?? null,
-    [connectionOptions, selectedConnectionId],
-  );
-  const effectiveConnection =
-    selectedConnection ??
-    // `/connections` sends isDefault as "true"/"false"; a bare truthy check took "false" too.
-    connectionOptions.find((connection) => String(connection.isDefault) === "true") ??
-    connectionOptions[0] ??
-    null;
+  // Never turn Main or the first available provider into an explicit Mari choice.
+  const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
+  const effectiveConnection = connectionOptions.find((connection) => connection.id === storedConnectionId) ?? null;
   const effectiveConnectionId = effectiveConnection?.id ?? null;
   const noConnection = !connectionsLoading && !effectiveConnection;
   const oneShotContext = handoffContext && !isPersistentProfessorMariContext(handoffContext) ? handoffContext : null;
@@ -1460,16 +1453,13 @@ export function HomeProfessorMariChat({
       return { id, items };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
-    const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
-    const storedConnectionExists =
-      !!storedConnectionId && connectionOptions.some((connection) => connection.id === storedConnectionId);
-    ensureProfessorMariChat(storedConnectionExists ? storedConnectionId : null)
+    ensureProfessorMariChat(effectiveConnectionId)
       .then(async (chat) => {
         // Her messages load beside the routing; it usually keeps the thread she is already in.
         if (prefetched?.id !== chat.id) prefetched = prefetchMessages(chat.id);
         const restoredConnectionId =
           typeof chat.connectionId === "string" && chat.connectionId ? chat.connectionId : null;
-        if (restoredConnectionId) {
+        if (restoredConnectionId && !storedConnectionId && !latestConnectionSelectionRef.current) {
           setSelectedConnectionId(restoredConnectionId);
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
@@ -1488,14 +1478,13 @@ export function HomeProfessorMariChat({
       })
       .finally(() => setLoadingHistory(false));
   }, [
-    connectionOptions,
     connectionsLoading,
-    featureModels,
+    effectiveConnectionId,
     featureModelsLoading,
     ensureProfessorMariChat,
     loadMessages,
     routeArrivalThread,
-    selectedConnectionId,
+    storedConnectionId,
     cachedThread,
     localizeUi,
   ]);

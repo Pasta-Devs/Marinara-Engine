@@ -17,7 +17,7 @@ import { WorkspaceTimelineItem } from "./mari-tool-presentation";
 type MariChatHistoryActionsInput = {
   chatHistory: ProfessorMariChatSummary[];
   chatId: string | null;
-  effectiveConnectionId: string;
+  effectiveConnectionId: string | null;
   ensureProfessorMariChat: (connectionId: string | null) => Promise<Chat>;
   isBusy: boolean;
   loadChatHistory: () => Promise<void>;
