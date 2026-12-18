@@ -59,6 +59,7 @@ import {
   type CapabilityWebRoute,
 } from "./capability-route-registration.service.js";
 import { createCapabilityPackageFiles, type CapabilityPackageFiles } from "./capability-package-files.js";
+import { createCapabilityMedia, type CapabilityMedia } from "./capability-media.service.js";
 import {
   registerCapabilityPromptContext,
   withDeadline,
@@ -93,13 +94,15 @@ type Cleanup = () => void | Promise<void>;
 type CapabilityActivationContext = {
   /** The older way to reach the server. New code uses api.registerRoutes and api.files (Capability API 1.866). */
   app: FastifyInstance;
-  /** The older way to keep files. New code uses api.files (Capability API 1.866). */
+  /** The older way to keep and read files. New code uses api.files (1.866) and api.media (1.867). */
   dataDir: string;
   package: InstalledCapabilityPackage;
   api: {
     runtime: CapabilityRuntimeHost;
     /** Capability API 1.866. This package's own folder in the data folder. Requires the `storage` permission. */
     files: CapabilityPackageFiles;
+    /** Capability API 1.867. The Engine's pictures by URL, read-only, and the pictures a package saves for a chat. */
+    media: CapabilityMedia;
     /** Capability API 1.866. Routes on standard Request and Response under /api/<package id>. Requires `routes`. */
     registerRoutes(routes: readonly CapabilityWebRoute[], options: { prefix: string }): Promise<Cleanup>;
     registerTurnGameEngine(engine: AnyTurnGameEngine): Cleanup;
@@ -326,6 +329,7 @@ class CapabilityModuleRuntime {
         api: {
           runtime: await createCapabilityRuntimeHost(app, installed.id, installed.manifest.permissions ?? []),
           files: createCapabilityPackageFiles(installed, DATA_DIR, () => capabilityPackageManager.installed()),
+          media: createCapabilityMedia(installed.id, installed.manifest.permissions ?? []),
           registerRoutes: (routes, options) =>
             trackRoutes(() => registerCapabilityWebRoutes(app, installed, routes, options)),
           registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),

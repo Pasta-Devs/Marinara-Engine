@@ -279,6 +279,8 @@ export interface CapabilityPersonaUpdateInput {
   comment?: string;
   appearance?: string;
   tags?: string;
+  /** The avatar's URL, such as one `api.media.saveChatAvatar` returned (Capability API 1.867); null clears it. */
+  avatarPath?: string | null;
 }
 /** Lorebook categories the host understands. Spelled out here rather than left as a free string so a
  *  wrong value is a compile error in the package instead of a silent rejection at write time. */

@@ -1775,7 +1775,13 @@ const capabilityPackageManifestBaseSchema = z
 //        checking every copy. `api.registerRoutes` takes routes on standard Request and Response (needs `routes`).
 //        The new members are a soft seam: feature-detect them. `legacyDataFolders` is not: a manifest that lists
 //        any declares 1.866.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 866 } as const);
+// 1.867: the Engine's pictures and private files without node:fs (#10605). `api.media.read(url)` and `stat(url)`
+//        read, read-only, a picture the Engine serves at that URL: a character or persona avatar, a chat's avatar, a
+//        chat, character, persona or Global Gallery picture, or a bundled sprite such as Professor Mari's (a chat's
+//        pictures need `chat-read`). `api.media.saveChatAvatar` and `removeChatAvatar` save and remove a picture in a
+//        chat's avatar folder (needs `storage`). `api.files.write` and `append` take `{ private: true }` for an
+//        owner-only file. A soft seam: feature-detect `api.media`. No new permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 867 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

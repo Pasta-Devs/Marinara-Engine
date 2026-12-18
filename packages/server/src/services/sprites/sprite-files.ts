@@ -27,6 +27,8 @@ const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
 // The client's bundled sprites (/sprites/...), read through stores at their folders.
 const clientPublicSprites = openMediaStore("sprites", resolve(MODULE_DIR, "../../../../client/public/sprites"));
 const clientDistSprites = openMediaStore("sprites", resolve(MODULE_DIR, "../../../../client/dist/sprites"));
+/** The client's bundled sprites (Professor Mari's among them), the source folder before the built copy. */
+export const bundledSpriteStores: readonly MediaStore[] = [clientPublicSprites, clientDistSprites];
 const SPRITE_FILE_RE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/i;
 const CLEANUP_INPUT_FILE_RE = /\.(png|jpg|jpeg|webp|avif)$/i;
 const SPRITE_EXPORT_NAME_RE = /[^a-z0-9._ -]+/gi;
