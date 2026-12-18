@@ -46,11 +46,13 @@ import {
   buildDynamicGameImagePromptMessages,
   dynamicGameImagePromptRequestOptions,
   resolveDynamicGameImagePromptConnection,
-  resolveNpcPortraitAppearance,
-  sanitizeNpcPortraitAppearanceText,
   selectLatestGameTurnNarration,
   shouldUseDynamicGameImagePromptGenerator,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/game-image-prompts.js";
+import {
+  resolveNpcPortraitAppearance,
+  sanitizeNpcPortraitAppearanceText,
+} from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
   listPromptOverrideKeys,

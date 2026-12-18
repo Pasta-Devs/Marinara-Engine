@@ -144,7 +144,14 @@ await app.close();
 
 // Model and provider text stays out of warn lines at the sites that used to include it.
 const read = (path: string) => readFileSync(new URL(`../../packages/server/src/${path}`, import.meta.url), "utf8");
-assert.doesNotMatch(read("routes/game.routes.ts"), /logger\.warn\([^;]*raw\.slice/u);
+for (const path of [
+  "routes/game.routes.ts",
+  "services/game/game-chat-records.ts",
+  "services/game/game-image-prompts.ts",
+  "services/game/session-lorebook-keeper.ts",
+  "services/game/game-storyboards.ts",
+])
+  assert.doesNotMatch(read(path), /logger\.warn\([^;]*raw\.slice/u);
 assert.doesNotMatch(read("services/game/dice.service.ts"), /logger\.warn\(\{ request: request\.slice/u);
 assert.doesNotMatch(read("services/spotify/spotify.service.ts"), /logger\.warn\([^;]*body\.slice/u);
 assert.doesNotMatch(read("services/video/video-generation.ts"), /logger\.warn\([^;]*pollText\.slice/u);

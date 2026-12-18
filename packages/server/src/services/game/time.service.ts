@@ -102,3 +102,7 @@ export function gameClockMinutes(time: unknown): number | undefined {
   const at = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
   return Math.max(0, Math.round(day * 24 * 60 + at(hour) * 60 + at(minute)));
 }
+
+export function isTimeOfDayLabel(action: string): action is TimeOfDay {
+  return ["dawn", "morning", "afternoon", "evening", "night", "midnight"].includes(action);
+}

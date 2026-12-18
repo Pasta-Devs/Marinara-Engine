@@ -3,7 +3,7 @@ import {
   assertCompleteGameJson,
   gameGenOptions,
   resolveStoredGameGenerationParameters,
-} from "../../packages/server/src/routes/game.routes.js";
+} from "../../packages/server/src/services/game/game-generation-runtime.js";
 import { resolveGenerationProviderRuntime } from "../../packages/server/src/services/generation/provider-generation-runtime.js";
 import { resolveModelAccessPolicy } from "../../packages/server/src/services/generation/model-access-policy.js";
 

@@ -37,7 +37,7 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const [{ extractLeadingGmPlanning }, { runGameChatComplete }, { createCombatDirector }, director] = await Promise.all([
   import("../../packages/server/src/services/game/gm-planning.js"),
-  import("../../packages/server/src/routes/game.routes.js"),
+  import("../../packages/server/src/services/game/game-generation-runtime.js"),
   import("../../packages/server/src/services/game/combat-director.service.js"),
   import("../../packages/server/src/services/game/ruleset-combat-director.service.js"),
 ]);

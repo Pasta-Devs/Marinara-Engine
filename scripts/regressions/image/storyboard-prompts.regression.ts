@@ -48,11 +48,13 @@ import { readImageAppearanceOverride } from "../../../packages/shared/src/utils/
 import {
   addChatPersonaIllustrationAssets,
   buildGameIllustratorAppearanceContextBlock,
-  buildIllustrationNarrationSummaryMessages,
-  buildStoryboardIllustratorMessages,
   extractCharacterAppearanceText,
+} from "../../../packages/server/src/services/game/game-illustration-assets.js";
+import { buildIllustrationNarrationSummaryMessages } from "../../../packages/server/src/services/game/game-image-prompts.js";
+import {
+  buildStoryboardIllustratorMessages,
   selectStoryboardAppearanceCharacterNames,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/game-storyboards.js";
 import { listPromptOverrideKeys } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   normalizeIllustratorAppearance,
@@ -1024,10 +1026,10 @@ const cases: RegressionCase[] = [
       const videoPreset = GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES.find(
         (template) => template.id === LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID,
       );
-      const gameRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
-        "utf8",
-      );
+      // The storyboard route and the storyboard helpers it calls (#10605).
+      const gameRouteSource = ["routes/game.routes.ts", "services/game/game-storyboards.ts"]
+        .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
+        .join("\n");
 
       assert.equal(videoPreset?.name, "Narration Passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
@@ -1365,10 +1367,9 @@ const cases: RegressionCase[] = [
 
       // Both Game illustration routes must share the loader, so a fix in one
       // cannot leave the other behind.
-      const gameRoutesSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
-        "utf8",
-      );
+      const gameRoutesSource = ["routes/game.routes.ts", "services/game/game-illustration-assets.ts"]
+        .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
+        .join("\n");
       const listenerCalls = gameRoutesSource.match(/await addChatPersonaIllustrationAssets\(\{/gu) ?? [];
       assert.equal(
         listenerCalls.length,

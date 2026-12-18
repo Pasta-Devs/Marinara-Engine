@@ -466,7 +466,10 @@ assert.equal(clientAudited.resolvedResult, undefined, "the client audit rejects 
 
 // ── 7. The endpoint's rewrite no longer skips a tag for carrying result= ──
 
-const gameRoutes = readFileSync(join(root, "packages/server/src/routes/game.routes.ts"), "utf8");
+// The endpoint lives in the route; the tag rewrite it calls in the skill-check service.
+const gameRoutes = ["routes/game.routes.ts", "services/game/skill-check-resolution.service.ts"]
+  .map((path) => readFileSync(join(root, "packages/server/src", path), "utf8"))
+  .join("\n");
 assert.ok(
   !gameRoutes.includes(String.raw`replaced || /\bresult\s*=/i.test(body)`),
   "the result= skip is the bug: a full tag that failed its audit was never rewritten",

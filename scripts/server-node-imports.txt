@@ -48,6 +48,7 @@ packages/server/src/platform/file-table-disk.ts
 packages/server/src/platform/files.ts
 packages/server/src/platform/folder-file-store.ts
 packages/server/src/platform/game-asset-folder.ts
+packages/server/src/platform/game-illustration-files.ts
 packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/grok-cli.ts
 packages/server/src/platform/gzip-text-file.ts
