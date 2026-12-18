@@ -1193,10 +1193,12 @@ export function LorebookEditor() {
   // for this lorebook or another one, is then a new request it sees (#11134).
   const requestedEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
   useEffect(() => {
-    if (!requestedEntryId || isLoading || !entries.some((entry) => entry.id === requestedEntryId)) return;
+    const target = requestedEntryId ? entries.find((entry) => entry.id === requestedEntryId) : undefined;
+    // An entry in a folder waits for the folders too, or a collapsed parent would keep it hidden.
+    if (!target || isLoading || (target.folderId && !rawFolders)) return;
     useUIStore.setState({ lorebookDetailInitialEntryId: null });
-    jumpToEntry(requestedEntryId);
-  }, [entries, isLoading, jumpToEntry, requestedEntryId]);
+    jumpToEntry(target.id);
+  }, [entries, isLoading, jumpToEntry, rawFolders, requestedEntryId]);
   // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field. Watched and
   // cleared like the entry request above, so an editor that is already open still moves to it (#11134).
   const requestedField = useUIStore((s) => s.lorebookDetailInitialField);
