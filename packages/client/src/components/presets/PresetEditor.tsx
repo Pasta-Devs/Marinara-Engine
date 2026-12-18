@@ -2088,7 +2088,7 @@ function SectionsTab({
                     <button
                       type="button"
                       data-preset-section-toggle
-                      aria-label={sectionName}
+                      aria-label={sectionName || localizeUi("ui.presets.sectionstab.promptBlock")}
                       aria-expanded={isExpanded}
                       onClick={() => toggleExpanded(section.id)}
                       className="shrink-0 rounded p-0.5 hover:bg-[var(--accent)]"

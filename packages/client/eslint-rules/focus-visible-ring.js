@@ -5,10 +5,41 @@
 // field inside a wrapper with a `focus-within:` style pass.
 
 const OUTLINE_NONE = /(?:^|\s)(?:\S+:)?outline-none(?=\s|$)/u;
-const FOCUS_STYLE =
-  /(?:^|\s)\S*focus\S*:(?:ring(?:-(?!0(?:\s|$))\S+)?|outline(?:-(?!none|0(?:\s|$)|hidden)\S+)?|border-\S+|shadow-\S+|bg-\S+|underline|stroke-\S+)(?=\s|$)/u;
-const FOCUS_WITHIN_STYLE =
-  /(?:^|\s)\S*focus-within\S*:(?:ring(?:-(?!0(?:\s|$))\S+)?|outline(?:-(?!none|0(?:\s|$)|hidden)\S+)?|border-\S+|shadow-\S+|bg-\S+)(?=\s|$)/u;
+// The element's own focus (`group-` and `peer-` variants follow another element), and `[&:focus...]` arbitrary variants.
+const FOCUS_VARIANT = /^(?:focus|focus-visible|focus-within|\[&:focus(?:-visible|-within)?(?:[^\]]*)\])$/u;
+const FOCUS_WITHIN_VARIANT = /^(?:focus-within|\[&:focus-within(?:[^\]]*)\])$/u;
+const DRAWS = /^(?:ring|outline|border|shadow|bg|underline|stroke)(?:-|$)/u;
+const WRAPPER_DRAWS = /^(?:ring|outline|border|shadow|bg)(?:-|$)/u;
+// Utilities that change a ring or outline without drawing one, or remove what would show.
+const DRAWS_NOTHING =
+  /^(?:ring-(?:0|inset|offset-\S+)|outline-(?:none|0|hidden|offset-\S+)|border-(?:0|none|transparent)|shadow-(?:none|transparent)|bg-(?:none|transparent)|stroke-(?:0|none|transparent)|underline-offset-\S+)$/u;
+
+/** A class's variants and utility, split on the colons outside brackets: `md:focus-visible:ring-2` → md, focus-visible, ring-2. */
+function splitVariants(name) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    const char = name[index];
+    if (char === "[") depth += 1;
+    else if (char === "]") depth -= 1;
+    else if (char === ":" && depth === 0) {
+      parts.push(name.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(name.slice(start));
+  return parts;
+}
+
+/** Whether a class list has a class that draws something under one of the given focus variants. */
+function hasFocusStyle(text, variant, draws) {
+  return text.split(/\s+/u).some((name) => {
+    const parts = splitVariants(name);
+    const utility = parts.pop().replace(/^!|!$/gu, "");
+    return parts.some((part) => variant.test(part)) && draws.test(utility) && !DRAWS_NOTHING.test(utility);
+  });
+}
 
 /** The class list parts an expression can produce: its strings, and same-file constants it names. */
 function classText(node, sourceCode, seen = new Set()) {
@@ -107,7 +138,12 @@ function insideFocusWithin(element, sourceCode, focusClasses) {
     if (node.type !== "JSXElement") continue;
     const className = attributeOf(node, "className")?.value;
     const text = className ? classText(className, sourceCode) : "";
-    if (FOCUS_WITHIN_STYLE.test(text) || text.split(/\s+/u).some((name) => focusClasses.has(name))) return true;
+    if (
+      hasFocusStyle(text, FOCUS_WITHIN_VARIANT, WRAPPER_DRAWS) ||
+      text.split(/\s+/u).some((name) => focusClasses.has(name))
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -133,7 +169,8 @@ export default {
     const focusClasses = new Set(context.options[0]?.focusClasses ?? []);
     const checked = new Set();
 
-    const drawsFocus = (text) => FOCUS_STYLE.test(text) || text.split(/\s+/u).some((name) => focusClasses.has(name));
+    const drawsFocus = (text) =>
+      hasFocusStyle(text, FOCUS_VARIANT, DRAWS) || text.split(/\s+/u).some((name) => focusClasses.has(name));
     const covered = (root) => {
       if (drawsFocus(classText(root, sourceCode))) return true;
       const element = jsxElementOf(root);

@@ -41,6 +41,21 @@ const cases = [
     },
   },
   {
+    name: "another element's focus, and utilities that draw nothing, are no focus style",
+    run() {
+      assert.equal(problems(`<button className="outline-none group-focus-visible:ring-2" />;`), 1);
+      assert.equal(problems(`<input className="outline-none peer-focus:border-[var(--ring)]" />;`), 1);
+      assert.equal(problems(`<input className="outline-none focus-visible:ring-inset" />;`), 1);
+      assert.equal(problems(`<input className="outline-none focus:shadow-none focus:ring-offset-2" />;`), 1);
+      assert.equal(problems(`<input className="outline-none focus:bg-transparent focus:border-0" />;`), 1);
+      assert.equal(
+        problems(`<input className="outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40" />;`),
+        0,
+      );
+      assert.equal(problems(`<input className="outline-none md:focus-visible:ring-2!" />;`), 0);
+    },
+  },
+  {
     name: "a focus ring, outline, border or background in the same class list passes",
     run() {
       assert.equal(
