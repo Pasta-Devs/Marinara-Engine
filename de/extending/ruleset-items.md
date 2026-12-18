@@ -104,6 +104,8 @@ Der Block steht in `items` auf der obersten Ebene der Datei. Hier der Block aus 
 - `native`: Standardmäßig `true`. `false` schaltet in den Spielen deines Regelsatzes die eigenen untypisierten Gegenstände von Game Mode ab (siehe **Was Gegenstände liest**). Der Game Master kann weiterhin Gegenstände erfinden, geschrieben in den Begriffen deines Regelsatzes.
 - `freeform`: Was aus einem Gegenstand wird, den der Spieler eintippt. `"plain"` (Standard) behält ihn wie bisher als Gegenstand ohne Regeln. `"refuse"` erlaubt nur Gegenstände deines Regelsatzes.
 - `lootTables` (Capability API 1.63): Optional, höchstens 24. Was die Kreaturen eines gewonnenen Kampfes und das `[loot:]` des Game Master fallen lassen (siehe unten „Beute“).
+- `gathering` (Capability API 1.870): Optional, höchstens 40. Welche Beutetabelle eine Sammelstelle auf der Weltkarte würfelt (siehe unten „Sammeln und Rezepte“).
+- `recipes` (Capability API 1.870): Optional, höchstens 64. Was die Gruppe in einem Lager oder einer Werkstatt herstellen kann (siehe unten „Sammeln und Rezepte“).
 
 <a id="an-item"></a>
 
@@ -492,6 +494,33 @@ Ein gewonnener Kampf lässt in jedem Game-Mode-Spiel einmal Beute fallen, direkt
 - Eine Bestiariumkreatur nennt mit `loot` die Tabelle, die sie trägt (siehe [Kreaturen](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). Ein gewonnener Regelsatzkampf würfelt die Tabelle jeder besiegten Kreatur. Ein Kampf, den die Engine nicht nach deinen Regeln auflöst, hat keine Bestiariumkreaturen und lässt daher nichts fallen.
 - Was fällt, kommt wie ein Hinzufügen in die gemeinsame Ansicht, wobei zuerst die Tasche des Spielers gefragt wird, und was niemand tragen kann, bleibt zurück. Die Zusammenfassung für den Game Master nennt, was gefallen ist und dass es schon in den Taschen liegt, das Journal sagt das, und eine Benachrichtigung zeigt es an.
 - Der Game Master würfelt eine Tabelle in der Geschichte mit `[loot: table="grave_goods" who="Ada"]` (`who=` für die Tasche eines einzelnen Charakters), gemessen ab dem Beginn des Zuges wie seine Inventar-Tags, sodass eine neu generierte Antwort nur einmal Beute fallen lässt. Jeder fallende Gegenstand wird wie ein Hinzufügen beantwortet, und seine Anweisungen listen deine Tabellen auf.
+
+## Sammeln und Rezepte
+
+Die Weltkarte von Game Mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare Reste und Angelstellen) und eine Möglichkeit erhalten, mit der die Gruppe in einem Lager draußen im Gelände oder in der Werkstatt einer Stadt Dinge herstellen kann, ohne für jede Aktion das Modell zu fragen. Das ist als separate Arbeit geplant: Capability API 1.870 ergänzt die Deklarationen, die die Weltkarte dafür lesen wird, `gathering` und `recipes` im `items`-Block, damit die Spiele deines Regelsatzes dort deine eigenen Gegenstände nutzen können. Bis die Weltkarte sie liest, werden sie nur beim Import geprüft und von nichts anderem genutzt:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- Eine Zeile unter `gathering` nennt eine deiner `lootTables`, mit `habitats` die Geländearten, für die sie gilt (die Geländenamen der Weltkarte: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, dieselben Namen, die auch die `habitats` einer Kreatur nutzen), und optional mit `kinds` die Arten von Sammelstellen (`herb`, `ore`, `timber`, `salvage`, `fish`). Sobald die Weltkarte diese Angaben liest, wird eine Sammelstelle die erste passende Zeile nehmen und deren Tabelle würfeln. Gewichtungen, Mengen und Würfel werden dann wie bei **Beute** funktionieren, und eine Sammelstelle, zu der keine Zeile passt, wird die eigenen einfachen Gegenstände von Game Mode ergeben.
+- Ein Rezept hat eine `id`, eine optionale `label`, eine `station` (`camp` oder `workshop`), bis zu sechs `inputs` und einen `output`, jeweils einen deiner Gegenstände als `<catalog>/<entry>` mit einem `count` (standardmäßig 1), und optional die `minutes`, die es in der Spielzeit dauert.
+- Was etwas Gesammeltes oder Hergestelltes bewirkt, steht im eigenen `use` des Gegenstands (siehe **Gegenstände außerhalb eines Kampfes nutzen**). Eine rohe Wurzel, die jeden krank macht, der sie isst, und das daraus gebraute Tonikum, das wärmt und heilt, sind zwei Gegenstände: Das `use` der Wurzel schadet oder legt einen Zustand auf, das des Tonikums heilt.
+
+Die Engine lehnt eine Zeile ab, deren Tabelle du nicht deklarierst, einen Rezeptgegenstand, den deine Kataloge nicht enthalten, und zwei Rezepte mit derselben ID. Bei einem Gegenstand in einem Katalog, der aus einem anderen Regelsatz entliehen ist oder in einer eigenen Datei liegt, wird beim Import wie bei der Startausrüstung nur der Katalog geprüft. Was das Rezept umsetzt, muss den Gegenstand also weiterhin finden, bevor es die Taschen ändert. Ein Paket, das einen der beiden Schlüssel mitliefert, deklariert Capability API 1.870.
 
 <a id="money"></a>
 

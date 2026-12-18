@@ -104,6 +104,8 @@ O bloco fica em `items`, no nível superior do arquivo. Este é o de Ember Roads
 - `native`: `true` por padrão. `false` desativa os itens sem tipo próprios do Game Mode nas partidas do seu conjunto (veja **O que lê os itens**). O Game Master ainda pode inventar itens, escritos no vocabulário do seu conjunto.
 - `freeform`: o que vira um item que o jogador digita. `"plain"` (o padrão) o mantém como um item sem regras, como hoje. `"refuse"` permite só itens do seu conjunto.
 - `lootTables` (Capability API 1.63): opcional, até 24. O que as criaturas de uma luta vencida e o `[loot:]` do Game Master deixam cair (veja Loot, abaixo).
+- `gathering` (Capability API 1.870): opcional, até 40. Qual tabela de loot um ponto de coleta no mapa do mundo rola (veja **Coleta e receitas**, abaixo).
+- `recipes` (Capability API 1.870): opcional, até 64. O que o grupo pode fazer num acampamento ou numa oficina (veja **Coleta e receitas**, abaixo).
 
 <a id="an-item"></a>
 
@@ -489,6 +491,33 @@ Uma luta vencida deixa loot em toda partida do Game Mode, uma vez, nas bolsas do
 - Uma criatura de bestiário nomeia a tabela que carrega com `loot` (veja [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). Uma luta do conjunto vencida rola a tabela de cada criatura derrotada, e uma luta que o Engine não resolve pelas suas regras não tem criaturas de bestiário, então não deixa cair nada.
 - O que cai vai para a visão compartilhada como uma adição, começando pela bolsa do jogador, e o que ninguém consegue carregar fica para trás. O resumo que o Game Master recebe diz o que caiu e que isso já está nas bolsas, o diário registra, e uma notificação mostra.
 - O Game Master rola uma tabela na história com `[loot: table="grave_goods" who="Ada"]` (`who=` para a bolsa de um personagem), medida a partir de onde o turno começou, como suas tags de inventário, então uma resposta regenerada deixa cair só uma vez. Cada item que cai é respondido como uma adição, e as instruções dele listam suas tabelas.
+
+## Coleta e receitas
+
+O mapa do mundo do Game Mode vai receber pontos de coleta (ervas, minério, madeira, materiais reaproveitáveis e pontos de pesca) e uma forma de o grupo fazer coisas num acampamento em campo ou na oficina de uma cidade, sem consultar o modelo a cada ação. Isso é um trabalho separado, planejado: a Capability API 1.870 adiciona as declarações que ele lerá, `gathering` e `recipes` no bloco `items`, para que as partidas do seu conjunto de regras possam usar seus próprios itens ali. Até que o mapa do mundo as leia, elas são verificadas na importação e nada mais as usa:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- Uma linha de coleta nomeia uma das suas `lootTables`, os terrenos aos quais ela se aplica com `habitats` (os nomes de terrenos do mapa do mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, os mesmos nomes que os `habitats` de uma criatura usam) e, opcionalmente, os tipos de ponto com `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Quando o mapa do mundo passar a lê-las, um ponto usará a primeira linha que se aplica a ele e rolará essa tabela, então pesos, quantidades e dados funcionarão como no loot, e um ponto ao qual nenhuma linha se aplica dará as coisas simples próprias do Game Mode.
+- Uma receita tem um `id`, um `label` opcional, uma `station` (`camp` ou `workshop`), até seis `inputs` e um `output`, cada um dos seus itens como `<catalog>/<entry>` com um `count` (1 por padrão), e, opcionalmente, os `minutes` de jogo que ela leva.
+- O que uma coisa coletada ou feita faz é o `use` do próprio item (veja **Usar itens fora de uma luta**). Uma raiz crua que faz mal a quem a come e o tônico preparado com ela que aquece e cura são dois itens: o `use` da raiz fere ou impõe uma condição, o do tônico cura.
+
+O Engine recusa uma linha cuja tabela você não declara, um item de receita que seus catálogos não têm e duas receitas com o mesmo ID. Um item num catálogo emprestado de outro conjunto de regras ou mantido num arquivo próprio é verificado só quanto ao catálogo na importação, como o equipamento inicial, então o que quer que execute a receita ainda precisa encontrar o item antes de mudar as bolsas. Um pacote que inclui qualquer uma das chaves declara Capability API 1.870.
 
 <a id="money"></a>
 

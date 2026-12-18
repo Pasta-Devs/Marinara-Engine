@@ -104,6 +104,8 @@ El bloque va en `items`, en el nivel superior del archivo. Este es el de Ember R
 - `native`: `true` de forma predeterminada. `false` desactiva los objetos sin tipo propios de Game Mode en las partidas de tu conjunto (consulta **Dónde se leen los objetos**). El Game Master puede seguir inventando objetos, escritos con las palabras de tu conjunto.
 - `freeform`: en qué se convierte un objeto que escribe el jugador. `"plain"` (predeterminado) lo conserva como objeto sin reglas, como hasta ahora. `"refuse"` solo permite objetos de tu conjunto.
 - `lootTables` (Capability API 1.63): opcional, hasta 24. Lo que sueltan las criaturas de un combate ganado y el `[loot:]` del Game Master (consulta Botín, más abajo).
+- `gathering` (Capability API 1.870): opcional, hasta 40. Qué tabla de botín tira un punto de recolección en el mapa del mundo (consulta Recolección y recetas, más abajo).
+- `recipes` (Capability API 1.870): opcional, hasta 64. Lo que el grupo puede hacer en un campamento o un taller (consulta Recolección y recetas, más abajo).
 
 <a id="an-item"></a>
 
@@ -491,6 +493,33 @@ Un combate ganado suelta botín en toda partida de Game Mode, una vez, en las bo
 - Una criatura del bestiario nombra la tabla que lleva con `loot` (consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). Un combate del conjunto ganado tira la tabla de cada criatura derrotada, y un combate que el motor no resuelve con tus reglas no tiene criaturas del bestiario, así que no suelta nada.
 - Lo que se suelta va a la vista compartida igual que una adición, preguntando primero a la bolsa del jugador, y lo que nadie puede llevar se queda atrás. El resumen que recibe el Game Master indica lo que se soltó y que ya está en las bolsas, el diario lo indica y una notificación lo muestra.
 - El Game Master tira una tabla en la historia con `[loot: table="grave_goods" who="Ada"]` (`who=` para la bolsa de un personaje), medido desde donde empezó el turno, igual que sus etiquetas de inventario, así que una respuesta regenerada suelta una sola vez. Cada objeto que se suelta se responde como una adición, y sus instrucciones enumeran tus tablas.
+
+## Recolección y recetas
+
+Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hierbas, mineral, madera, materiales recuperables y puntos de pesca) y una forma de que el grupo haga cosas en un campamento en el campo o en el taller de una población, sin preguntar al modelo por cada acción. Ese es un trabajo aparte, previsto para más adelante: Capability API 1.870 añade las declaraciones que leerá, `gathering` y `recipes` en el bloque `items`, para que las partidas de tu conjunto de reglas puedan usar allí tus propios objetos. Hasta que el mapa del mundo las lea, se comprueban al importar y nada más las usa:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- Una línea de recolección nombra una de tus `lootTables`, los terrenos a los que se aplica con `habitats` (los nombres de terreno del mapa del mundo: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, los mismos nombres que usa el `habitats` de una criatura) y, opcionalmente, los tipos de punto con `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Una vez que el mapa del mundo las lea, un punto tomará la primera línea que encaje con él y tirará esa tabla, así que los pesos, las cantidades y los dados funcionarán como lo hacen para el botín, y un punto con el que no encaje ninguna línea dará las cosas sin reglas propias de Game Mode.
+- Una receta tiene un `id`, una `label` opcional, una `station` (`camp` o `workshop`), hasta seis `inputs` y un `output`, cada uno de ellos uno de tus objetos como `<catalog>/<entry>` con un `count` (1 de forma predeterminada), y, opcionalmente, los `minutes` de juego que tarda.
+- Lo que hace algo recolectado o elaborado es el `use` de su propio objeto (consulta Usar objetos fuera de un combate). Una raíz cruda que enferma a quien la come y el tónico preparado con ella que da calor y cura son dos objetos: el `use` de la raíz daña o aplica un estado, el del tónico cura.
+
+El Engine rechaza una línea cuya tabla no declares, un objeto de receta que tus catálogos no tengan y dos recetas con un mismo ID. De un objeto en un catálogo tomado de otro conjunto de reglas o guardado en su propio archivo solo se comprueba su catálogo al importar, como ocurre con el equipo inicial, así que lo que elabore la receta deberá encontrar el objeto antes de cambiar las bolsas. Un paquete que incluya cualquiera de las dos claves declara Capability API 1.870.
 
 <a id="money"></a>
 
