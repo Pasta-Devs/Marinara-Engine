@@ -60,6 +60,15 @@ const spellsDoc = () => [
   spell("hold", "Hold", {
     targetCount: 1,
     targetsPerCostStep: 1,
+    targetsPerCostStepsEvery: 2,
+    cost: [{ pool: "slots_1", amount: 1 }],
+    applies: [{ condition: "prone", duration: { rounds: 1 } }],
+  }),
+  // An entry from before 1.872 that also says perCostStepsEvery: its targets still grow each step.
+  spell("seize", "Seize", {
+    targetCount: 1,
+    targetsPerCostStep: 1,
+    perCostStep: { dice: "1d6" },
     perCostStepsEvery: 2,
     cost: [{ pool: "slots_1", amount: 1 }],
     applies: [{ condition: "prone", duration: { rounds: 1 } }],
@@ -279,20 +288,25 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
   assert.equal(of(done.events, "save").length, 2);
 }
 
-// ── Targets every 2 steps: the extra target follows `perCostStepsEvery`, as an amount does ──
+// ── Targets every 2 steps: `targetsPerCostStepsEvery` spaces out the extra targets alone ──
 {
   const state = fight({ a: { x: 3 } });
   const hold = who(state, "hero").actions.find((one) => one.label === "Hold")!;
-  assert.equal(hold.use!.stepsEvery, 2);
+  assert.equal(hold.use!.targetsStepsEvery, 2);
   const paid = (action: typeof hold, payWith: string) =>
     rulesetPaidTargetCount(definition, who(state, "hero"), action, payWith);
   // One step adds nothing, two add one.
   assert.equal(paid(hold, "slots_2"), 1);
   assert.equal(paid(hold, "slots_3"), 2);
   // Without an "every", each step adds one.
-  const each = { ...hold, use: { ...hold.use!, stepsEvery: undefined } };
+  const each = { ...hold, use: { ...hold.use!, targetsStepsEvery: undefined } };
   assert.equal(paid(each, "slots_2"), 2);
   assert.equal(paid(each, "slots_3"), 3);
+  // `perCostStepsEvery` spaces out the amount only, so an older entry's targets still grow each step.
+  const seize = who(state, "hero").actions.find((one) => one.label === "Seize")!;
+  assert.equal(seize.use!.stepsEvery, 2);
+  assert.equal(paid(seize, "slots_2"), 2);
+  assert.equal(paid(seize, "slots_3"), 3);
 }
 
 // ── Confuse: its burst grows 5 feet with each slot level above its own ──
@@ -462,7 +476,8 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
       delete entries[0].mechanics.needsAny;
       delete entries[1].mechanics.targetsWithin;
       delete entries[2].mechanics.area.sizePerCostStep;
-      delete entries[3].mechanics.perCostStepsEvery;
+      // Seize and Hold carry later keys than 1.267's.
+      entries.splice(3);
       keep(doc);
     });
   assert.notEqual(

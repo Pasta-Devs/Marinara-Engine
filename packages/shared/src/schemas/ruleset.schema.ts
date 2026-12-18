@@ -6276,6 +6276,7 @@ const RIDER_ENTRY_FORBIDS = [
   "perCostStep",
   "perCostStepsEvery",
   "targetsPerCostStep",
+  "targetsPerCostStepsEvery",
   "concentration",
   "reaction",
   "targetCount",
@@ -7518,6 +7519,9 @@ const catalogMechanicsObject = z
     /** How many more targets one step of a higher cost lets a use take (Capability API 1.171), up
      *  to 20 in all: 5e's Hold Person, one more creature for each slot level above 2nd. */
     targetsPerCostStep: z.number().int().min(1).max(10).optional(),
+    /** `targetsPerCostStep` adds once for every this many steps (Capability API 1.872): a spell
+     *  taking one more creature for every two slot levels above its own is 2. */
+    targetsPerCostStepsEvery: z.number().int().min(2).max(9).optional(),
     /** What using this entry does to a CHECK the character is about to make, rather than to a
      *  fight. A charm that lets a roll be re-thrown, or that simply hands out successes. Only a
      *  pool ruleset can honour any of it, and the cross-checks say so at import. */
@@ -8888,11 +8892,18 @@ const catalogMechanicsSchema: z.ZodType<
       message: '"perCostStepsMax" caps what "perCostStep" or "targetsPerCostStep" adds, so it has one',
     });
   }
-  if (mechanics.perCostStepsEvery !== undefined && !mechanics.perCostStep && !mechanics.targetsPerCostStep) {
+  if (mechanics.targetsPerCostStepsEvery !== undefined && !mechanics.targetsPerCostStep) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetsPerCostStepsEvery"],
+      message: '"targetsPerCostStepsEvery" spaces out what "targetsPerCostStep" adds, so it has one',
+    });
+  }
+  if (mechanics.perCostStepsEvery !== undefined && !mechanics.perCostStep) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["perCostStepsEvery"],
-      message: '"perCostStepsEvery" spaces out what "perCostStep" or "targetsPerCostStep" adds, so it has one',
+      message: '"perCostStepsEvery" spaces out what "perCostStep" adds, so it has one',
     });
   }
   // Its user's own save against what it puts on them (1.693) is its save.

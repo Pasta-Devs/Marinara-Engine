@@ -7876,24 +7876,15 @@ function carriesGrantChains871(value: unknown, depth = 0): boolean {
   return featureValues(read).some((one) => carriesGrantChains871(one, depth + 1));
 }
 
-/** A catalog entry that spaces out its extra targets alone (1.872): `perCostStepsEvery` with `targetsPerCostStep`
- *  and no `perCostStep`. */
-function carriesTargetsEvery872(value: unknown, depth = 0): boolean {
+/** A catalog entry's `targetsPerCostStepsEvery` (1.872). */
+function carriesTargetsStepsEvery872(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
-  if (Array.isArray(value)) return value.some((one) => carriesTargetsEvery872(one, depth + 1));
+  if (Array.isArray(value)) return value.some((one) => carriesTargetsStepsEvery872(one, depth + 1));
   const record = plainRecord(value);
   if (!record) return false;
-  const mechanics = plainRecord(record.mechanics);
-  if (
-    mechanics &&
-    mechanics.perCostStepsEvery !== undefined &&
-    mechanics.targetsPerCostStep !== undefined &&
-    mechanics.perCostStep === undefined
-  ) {
-    return true;
-  }
+  if (plainRecord(record.mechanics)?.targetsPerCostStepsEvery !== undefined) return true;
   const { $comment: _comment, ...read } = record;
-  return featureValues(read).some((one) => carriesTargetsEvery872(one, depth + 1));
+  return featureValues(read).some((one) => carriesTargetsStepsEvery872(one, depth + 1));
 }
 
 /** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
@@ -9086,9 +9077,9 @@ function capabilityPackageInstallIssueFor(
   ) {
     return 'A ruleset with a combat ability list closed to invented opponents ("invented") requires schemaVersion 2 and capabilityApi 1.872 or newer';
   }
-  // Extra targets spaced out alone, 1.872: `perCostStepsEvery` an older Engine refused without a `perCostStep`.
-  if (!declaresApi(872) && inRulesetOrCatalogs(carriesTargetsEvery872)) {
-    return 'A ruleset whose entry spaces out its extra targets ("perCostStepsEvery" with "targetsPerCostStep" and no "perCostStep") requires schemaVersion 2 and capabilityApi 1.872 or newer';
+  // Extra targets spaced out, 1.872: a strict key on a catalog entry's mechanics, in catalog files too.
+  if (!declaresApi(872) && inRulesetOrCatalogs(carriesTargetsStepsEvery872)) {
+    return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.872 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

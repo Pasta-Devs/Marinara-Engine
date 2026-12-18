@@ -4397,6 +4397,8 @@ function mechanicsAction(
             ...(mechanics.perCostStepsMax ? { stepsMax: mechanics.perCostStepsMax } : {}),
             // Once for every this many steps (1.300): Flame Blade's two slot levels.
             ...(mechanics.perCostStepsEvery ? { stepsEvery: mechanics.perCostStepsEvery } : {}),
+            // The same for the extra targets (1.872).
+            ...(mechanics.targetsPerCostStepsEvery ? { targetsStepsEvery: mechanics.targetsPerCostStepsEvery } : {}),
             // More than one of them at once (1.245): Quivering Palm's 3 ki.
             ...(mechanics.usesSpent ? { count: mechanics.usesSpent } : {}),
           },

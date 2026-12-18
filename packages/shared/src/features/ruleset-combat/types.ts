@@ -1408,6 +1408,8 @@ export interface RulesetCombatAction {
     stepsMax?: number;
     /** `perCostStep` once for every this many steps (1.300). */
     stepsEvery?: number;
+    /** `targetsPerStep` once for every this many steps (1.872). */
+    targetsStepsEvery?: number;
     /** How many of the row's uses one use spends (1.245). */
     count?: number;
     /** `name` is another entry's counter (1.239 `usesOf`): only that counter is spent, and the price

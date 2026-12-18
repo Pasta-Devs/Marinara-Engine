@@ -1816,7 +1816,7 @@ const spellbook = parsedOrThrow(
   );
   assert.equal(getCapabilityPackageInstallIssue(manifest(872), withInvented(false)), null);
 
-  // Extra targets spaced out alone (`perCostStepsEvery` with `targetsPerCostStep`): the same minor.
+  // Extra targets spaced out (`targetsPerCostStepsEvery`): the same minor.
   const withTargetsEvery = variant(fiveEText, (doc) => {
     doc.catalogs.push({
       id: "every",
@@ -1831,14 +1831,14 @@ const spellbook = parsedOrThrow(
             kind: "debuff",
             targetCount: 1,
             targetsPerCostStep: 1,
-            perCostStepsEvery: 2,
+            targetsPerCostStepsEvery: 2,
             cost: [{ pool: "slots_1", amount: 1 }],
           },
         },
       ],
     });
   });
-  assert.equal(issuesOf(withTargetsEvery), "", "targets alone may be spaced out");
+  assert.equal(issuesOf(withTargetsEvery), "", "extra targets may be spaced out");
   assert.match(
     getCapabilityPackageInstallIssue(manifest(871), withTargetsEvery) ?? "",
     /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
