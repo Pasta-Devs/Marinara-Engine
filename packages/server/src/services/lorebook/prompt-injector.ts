@@ -310,7 +310,6 @@ export function processActivatedEntries(
     Array.from(outletParts, ([name, parts]) => [name, joinGroupedLorebookEntries(parts, "\n", wrapFormat)]),
   );
 
-  // Estimate tokens
   const totalTokensEstimate =
     estimateTextTokens(budgeted.map((a) => a.entry.content).join("")) +
     budgeted.reduce((tokens, a) => tokens + estimateLorebookImageTokens(a.entry.images), 0);

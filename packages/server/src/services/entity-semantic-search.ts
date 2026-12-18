@@ -1,4 +1,4 @@
-// Tiered entity resolution for Professor Mari's [fetch:] (#4768 phase 2).
+// Tiered entity resolution for Professor Mari's [fetch:] (#4768).
 //
 // Conversation Mari used to resolve a fetch by EXACT normalized name only, so a
 // buried "Zander" (past the injected name-list cap) or a fuzzy reference ("the

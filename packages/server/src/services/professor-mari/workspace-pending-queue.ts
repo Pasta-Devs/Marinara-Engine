@@ -63,7 +63,7 @@ export function summarizePending(message: MariPendingMessage): MariPendingMessag
 
 /**
  * After a run, sends queued messages one at a time on the same reply. It continues only while the last run
- * "finished" and nobody else holds the slot (Decision 18: a drain never aborts another run, in this chat or
+ * "finished" and nobody else holds the slot (a drain never aborts another run, in this chat or
  * another). A run that throws propagates to the caller; the message it took is already saved as a user row by
  * prompt(), so it stays in the transcript with the normal failure and Retry, and the later ones stay held.
  */

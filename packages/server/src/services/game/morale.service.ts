@@ -12,7 +12,6 @@ export interface MoraleState {
   tier: MoraleTier;
 }
 
-/** Event types that affect morale. */
 export type MoraleEvent =
   | "combat_victory"
   | "combat_defeat"
@@ -51,7 +50,6 @@ const EVENT_MODIFIERS: Record<MoraleEvent, number> = {
   ally_lost: -20,
 };
 
-/** Map morale value to a tier. */
 export function getMoraleTier(value: number): MoraleTier {
   if (value >= 85) return "inspired";
   if (value >= 65) return "high";
@@ -67,7 +65,6 @@ function drift(current: number): number {
   return 0;
 }
 
-/** Apply a morale event and return the updated state. */
 export function applyMoraleEvent(
   current: number,
   event: MoraleEvent,

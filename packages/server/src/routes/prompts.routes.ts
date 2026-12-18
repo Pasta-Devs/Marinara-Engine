@@ -487,7 +487,6 @@ export async function promptsRoutes(app: FastifyInstance) {
       currentWardrobe?: string;
       wardrobeTriggers?: string;
     } = {};
-    // Get active persona
     const activePersona = await resolveChatUserIdentity(charStorage, chat);
     if (activePersona) {
       // A character-backed identity must stay in character scope so lorebook

@@ -55,7 +55,6 @@ export async function turnGamesRoutes(app: FastifyInstance) {
     return { view };
   });
 
-  // Start a game.
   app.post("/:chatId/start", async (req, reply) => {
     const { chatId } = req.params as { chatId: string };
     if (generationInProgress(app, chatId)) {

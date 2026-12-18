@@ -1,8 +1,8 @@
 // Storage: Connection accounts (shared credentials for several Models)
 //
 // An account holds the credential identity (vendor, endpoint origin, key) that several `api_connections`
-// rows (Models) share. One account may hold chat AND image/video/audio Models that use the same key
-// (concept decision 20), so grouping keys on the credential identity, never on the row type.
+// rows (Models) share. One account may hold chat AND image/video/audio Models that use the same key,
+// so grouping keys on the credential identity, never on the row type.
 //
 // Write-through. An account edit is copied onto its linked rows in one transaction, so every row stays a
 // complete, self-sufficient row (key resolution and a downgraded build need no account lookup). Only fields
@@ -455,7 +455,7 @@ export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
 }
 
 /**
- * Connections with the same key here get the same automatic name, so a new one adds its key's end (decision 28):
+ * Connections with the same key here get the same automatic name, so a new one adds its key's end:
  * the service, and for a custom endpoint its address too ("Custom · host" already tells two hosts apart).
  */
 export function accountSiblingKey(row: IdentityRow, keyless: boolean): string {
@@ -481,7 +481,7 @@ function accountFromGroup(rows: ConnectionRow[], plainKey: string, hasSibling = 
   const label = accountLabel(anchor, !plainKey);
   return {
     id: newId(),
-    // Several keys of one provider get distinct names (decision 28); a Connection the user named stays as it is.
+    // Several keys of one provider get distinct names; a Connection the user named stays as it is.
     name: hasSibling ? withKeyTail(label, plainKey) : label,
     provider: anchor.provider,
     // Stored explicitly (default endpoint included) so the account's origin is known without its rows.

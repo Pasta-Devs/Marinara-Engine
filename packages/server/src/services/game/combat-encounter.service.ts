@@ -219,7 +219,6 @@ export function createCombatEncounters(db: DB) {
       );
       const spellbookCtx = await loadSpellbookContext(lbStorage, spellbookId);
 
-      // Get recent chat messages for history
       const chatMessages = await chats.listMessages(chatId);
       const depth = settings.historyDepth || 8;
       const recentMsgs: ChatMessage[] = chatMessages.slice(-depth).map((m: any) => ({
@@ -684,7 +683,7 @@ export function createCombatEncounters(db: DB) {
       return toAnswer({ summary, messageId: msg?.id ?? "" });
     } catch (err) {
       // #9117: the fight this summary belongs to is over either way; a failed write leaves the chat marked in
-      // progress otherwise, and the next attempt would find a fight that never ended (Dottore LOW).
+      // progress otherwise, and the next attempt would find a fight that never ended.
       await chats.patchMetadata(chatId, { encounterActive: false }, { touchUpdatedAt: false }).catch(() => undefined);
       const message = err instanceof Error ? err.message : "Unknown error";
       return toAnswer({ error: `Encounter summary failed: ${message}` }, 500);

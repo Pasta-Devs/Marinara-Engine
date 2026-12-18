@@ -222,7 +222,6 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // List all uploaded sources
   app.get("/", async () => {
     makeFolderSync(sources.root);
     const meta = readMeta();

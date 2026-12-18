@@ -56,7 +56,6 @@ function updateStepTimeout(baseMs: number): number {
 
 export type InstallType = "git" | "docker" | "standalone";
 
-/** Detect whether this install is a git repo. */
 export function isGitInstall(): boolean {
   const monorepoRoot = getMonorepoRoot();
   return existsSync(resolve(monorepoRoot, ".git"));

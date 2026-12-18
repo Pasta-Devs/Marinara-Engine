@@ -47,9 +47,7 @@ export interface CombatantStats extends CombatAttackTraits {
   defense: number;
   speed: number;
   level: number;
-  /** Optional status effects currently active */
   statusEffects?: CombatStatusEffect[];
-  /** Optional combat skills available to this combatant */
   skills?: CombatSkill[];
   /** Element the combatant attacks with (if any) */
   element?: string;
@@ -104,7 +102,6 @@ export interface AttackResult {
   isKo: boolean;
   /** True when the action restored HP instead of damaging the target */
   isHeal?: boolean;
-  /** Skill used, if any */
   skillName?: string;
   /** Elemental reaction triggered (if any) */
   reaction?: ReactionResult | null;
@@ -476,7 +473,6 @@ export function resolveAttack(
   const defenseMod = Math.floor(defender.defense / 3);
   const defenseRoll = rollDice("1d20").total + defenseMod;
 
-  // Miss check
   const isMiss = attackRoll < defenseRoll;
 
   // Critical hit check (natural 20 or attack roll exceeds defense by 10+)
@@ -930,7 +926,6 @@ export function resolveCombatRound(
       : resolveAttack(attacker, target, difficulty, elementPreset, weather);
     actions.push(result);
 
-    // Restore original defense after calculation
     target.defense = originalDefense;
 
     // Collect reactions for narration

@@ -822,7 +822,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const organization = moveBackgroundAssignment(readOrganization(), `user:${filename}`, `user:${newFilename}`);
     writeOrganization(organization);
 
-    // Rebuild game asset manifest
     buildAssetManifest();
 
     // Its picture vector moves with it, so the renamed picture is not read again.
@@ -889,7 +888,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     });
   });
 
-  // Delete a background
   app.delete("/:filename", async (req, reply) => {
     ensureDir();
     const { filename } = req.params as { filename: string };
@@ -906,13 +904,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const meta = readMetaForUpdate();
     backgrounds.removeSync(filename);
 
-    // Remove from metadata
     delete meta[filename];
     writeMeta(meta);
 
     writeOrganization(moveBackgroundAssignment(readOrganization(), `user:${filename}`, null));
 
-    // Rebuild game asset manifest
     buildAssetManifest();
 
     // Its picture vector goes with it.

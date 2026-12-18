@@ -109,7 +109,6 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     selection: await readSelection(),
   }));
 
-  // GET /api/game-tile-packs/builtin/:family
   app.get<{ Params: { family: string } }>(
     "/builtin/:family",
     { config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } },

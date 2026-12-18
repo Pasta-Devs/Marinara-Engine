@@ -50,7 +50,7 @@ export function armShutdownDeadline(
   }, connectionDeadlineMs);
 
   // This timer is deliberately REFERENCED - no handle kept, no unref
-  // (CodeRabbit, #5863): a pending await app.close() does not keep the event
+  // (#5863): a pending await app.close() does not keep the event
   // loop alive, so a never-settling onClose hook that has already released
   // its handles would otherwise let Node exit naturally before this fires -
   // recording a "clean" exit for a close that may have skipped the flush,

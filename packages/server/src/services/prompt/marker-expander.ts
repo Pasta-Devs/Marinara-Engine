@@ -44,7 +44,6 @@ import { currentWardrobeText, resolveChatSummaryMacros } from "./macro-context.j
 /** World-info positions a lorebook marker can place: position 0 (before) and position 1 (after). */
 export type LorebookMarkerPosition = "before" | "after";
 
-/** Context required for expanding markers. */
 export interface MarkerContext {
   db: DB;
   chatId: string;
@@ -157,7 +156,6 @@ export interface MarkerContext {
   cardTexts?: PromptCardTexts;
 }
 
-/** Expanded marker result. */
 export interface ExpandedMarker {
   /** Content to be inserted as the section body */
   content: string;
@@ -440,7 +438,6 @@ async function expandPersona(
     parts.push(...personaCardFieldParts(ctx, macroOptions));
   }
 
-  // Include RPG attributes if enabled
   if (ctx.personaStats?.rpgStats?.enabled) {
     const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
     const statsText = formatRpgStatsForPrompt(rpg, { pools: !ctx.personaPoolsLive });
@@ -662,7 +659,6 @@ export async function expandChatHistory(
   const opts = config.chatHistoryOptions ?? {};
   let messages = [...ctx.chatMessages];
 
-  // Filter system messages if configured
   if (opts.includeSystemMessages === false) {
     messages = messages.filter((m) => m.role !== "system");
   }

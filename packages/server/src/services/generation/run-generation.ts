@@ -1251,7 +1251,6 @@ export function createGenerationRunner(
       logDebugOverride(requestDebug || isDebugAgentsEnabled(), message, ...args);
     };
 
-    // Resolve the chat
     const chat = await chats.getById(input.chatId);
     if (!chat) {
       return rejectGenerationOutput(reply, 404, { error: "Chat not found" });
@@ -1730,7 +1729,7 @@ export function createGenerationRunner(
       : null;
     const fallbackConnectionId = input.connectionId || chat.connectionId;
     let connId = impersonateConnectionOverride || fallbackConnectionId;
-    // Only a selection of the chat's own Model runs its catalog pick (decision 25): not a Random or impersonate pick.
+    // Only a selection of the chat's own Model runs its catalog pick: not a Random or impersonate pick.
     let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
     let memoryRecallConnectionId = connId === "random" ? "random" : undefined;
 
@@ -1891,7 +1890,6 @@ export function createGenerationRunner(
     // Stop also asks a self-hosted server to end the reply; no other service gets that request.
     activeGeneration.backendUrl = localAbortAddress({ ...conn, baseUrl });
 
-    // Set up SSE headers
     startSseReply(reply, { "X-Accel-Buffering": "no" });
     if (currentTurnUserMessage) {
       // Let the client replace its optimistic row before the user can edit it.
@@ -2049,7 +2047,6 @@ export function createGenerationRunner(
         }
       }
 
-      // Get chat messages
       const chatMode = requestChatMode;
       // #9427: Roleplay only, and only for this impersonated turn.
       const impersonatePublicFaces =
@@ -16515,7 +16512,6 @@ export function createGenerationRunner(
                         const renderedByFallback =
                           imageResult.effectiveConnection?.connectionId === providerAwareImageFallback?.connectionId &&
                           !!providerAwareImageFallback;
-                        // Save to gallery
                         const galleryEntry = await galleryStore.create({
                           chatId: input.chatId,
                           filePath,

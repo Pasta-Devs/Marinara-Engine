@@ -1,4 +1,4 @@
-// Persisted-embedding backing store for tiered entity search (#4768 phase 2).
+// Persisted-embedding backing store for tiered entity search (#4768).
 //
 // Provides, per entity type, the candidate list (id/name/embedText/embedding/
 // blurb) and a narrow embedding setter used by the semantic tier. Two deliberate

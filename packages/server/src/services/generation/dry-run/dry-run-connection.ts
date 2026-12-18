@@ -43,7 +43,7 @@ export async function resolveDryRunConnection(
     : null;
   const fallbackConnectionId = asNonEmptyString(body.connectionId) || ((chat.connectionId as string | null) ?? null);
   let connId = impersonateConnectionOverride || fallbackConnectionId;
-  // Only a selection of the chat's own Model runs its catalog pick (decision 25): not a Random or impersonate pick.
+  // Only a selection of the chat's own Model runs its catalog pick: not a Random or impersonate pick.
   let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
 
   if (connId === "random") {

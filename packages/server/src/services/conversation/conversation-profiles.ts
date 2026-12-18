@@ -15,7 +15,6 @@ export interface ConversationProfileParticipant {
   aboutMe: string;
   /** The user's persona vs an AI character. */
   isPersona: boolean;
-  /** Convo behavior directive, if any. */
   behavior?: ConvoBehaviorConfig | null;
   /** The character's post_history_instructions text (for post_history_* strategies). */
   postHistoryInstructions?: string;

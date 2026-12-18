@@ -194,7 +194,6 @@ export function createPartyTurn(db: DB) {
       characterSprites: listPartySprites(partyIdNamePairs),
     });
 
-    // Build user prompt with context
     const userPrompt = [
       `<gm_narration>`,
       input.narration,

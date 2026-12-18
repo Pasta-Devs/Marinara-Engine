@@ -129,7 +129,6 @@ export interface AssemblerInput {
     /** "true" sends a prompt block without the preset wrapper; ignored for markers; missing means wrapped */
     skipWrap?: string;
   }>;
-  /** All groups for this preset */
   groups: Array<{
     id: string;
     presetId: string;
@@ -201,7 +200,6 @@ export interface AssemblerInput {
   agentHistoryMessageId?: string;
   /** Optional scan-only messages for lorebook matching. Keeps synthetic guidance out of chat history. */
   lorebookScanMessages?: ChatMLMessage[];
-  /** Current chat summary text (if any) */
   chatSummary?: string | null;
   /** Chat setting "Drop in steps of" (`historyDropStep`), for Chat History's Max messages. */
   historyDropStep?: number;
@@ -289,7 +287,6 @@ export interface AssemblerInput {
   lorebookDecisions?: LorebookDecisionResolver;
 }
 
-/** Output of the assembler. */
 export interface AssemblerOutput {
   /** Final ChatML messages ready for the LLM */
   messages: ChatMLMessage[];
@@ -734,7 +731,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     }));
   };
 
-  // Build marker context
   const markerCtx: MarkerContext = {
     db: input.db,
     chatId: input.chatId,
@@ -976,7 +972,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         processedSections.add(next.id);
       }
 
-      // Get group info for wrapping
       const group = groupMap.get(section.groupId);
       if (group) {
         let groupMessages = buildGroupMessages(groupSections, group, wrapFormat);

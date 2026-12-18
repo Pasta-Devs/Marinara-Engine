@@ -689,7 +689,6 @@ export async function discoverConnectionModels(
       });
     }
 
-    // Normalize across providers
     const models = normalizeModelsResponse(conn.provider, json);
     return { models };
   } catch (err) {

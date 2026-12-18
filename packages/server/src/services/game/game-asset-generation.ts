@@ -239,7 +239,6 @@ async function gameBackgroundImage(result: ImageGenResult, size: ImageGeneration
   return { buffer, ext: normalizeGeneratedImageExt(stored, buffer) };
 }
 
-/** Build the generated game background file path for a slug and extension. */
 function generatedBackgroundPath(targetDir: string, slug: string, ext: string): string {
   return join(targetDir, `${slug}.${ext}`);
 }
@@ -1276,7 +1275,6 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
   const subcategory = req.family ?? genreToFolder(req.genre);
   const targetDir = join(GAME_ASSETS_DIR, "backgrounds", subcategory);
 
-  // Build asset tag: backgrounds:<category>:<slug>
   const tag = `backgrounds:${subcategory}:${slug}`;
 
   // Skip if already generated

@@ -139,7 +139,7 @@ export async function summaryVectorAutosaveSettled(chatId?: string): Promise<voi
 }
 
 /**
- * Vectorize summaries as they are saved (Ylli, #10957): every save of a chat's summaries queues one job per chat,
+ * Vectorize summaries as they are saved (#10957): every save of a chat's summaries queues one job per chat,
  * which embeds only the texts without a saved vector. Started once with the server; returns the stop function.
  */
 export function startSummaryVectorAutosave(db: DB): () => Promise<void> {

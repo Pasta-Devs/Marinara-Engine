@@ -8721,7 +8721,7 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(76) && (economy || emptyBudget)) {
     return "A ruleset whose conditions change the action economy, or with a budget of no count, requires schemaVersion 2 and capabilityApi 1.76 or newer";
   }
-  // Sheet migrations, 1.77 (C6e-0): a new key on the strict sheet.
+  // Sheet migrations, 1.77: a new key on the strict sheet.
   if (!declaresApi(77) && plainRecord(ruleset?.sheet)?.migrations !== undefined) {
     return "A ruleset whose sheet says how older sheets read on it requires schemaVersion 2 and capabilityApi 1.77 or newer";
   }
@@ -8735,11 +8735,11 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(77) && sharedRest) {
     return "A ruleset whose rest shares a pool group's fraction requires schemaVersion 2 and capabilityApi 1.77 or newer";
   }
-  // Starting gear, 1.78 (P1-6): a new key on the strict items block.
+  // Starting gear, 1.78: a new key on the strict items block.
   if (!declaresApi(78) && plainRecord(ruleset?.items)?.startingGear !== undefined) {
     return "A ruleset with starting gear requires schemaVersion 2 and capabilityApi 1.78 or newer";
   }
-  // Seller honesty, 1.79 (P1-7): risky items and fakes in any catalog, and a seller that is not honest.
+  // Seller honesty, 1.79: risky items and fakes in any catalog, and a seller that is not honest.
   const sellers = plainRecord(plainRecord(ruleset?.items)?.market)?.sellers;
   const dishonest = Array.isArray(sellers) && sellers.some((seller) => plainRecord(seller)?.honest !== undefined);
   if (!declaresApi(79) && (carriesHonesty || dishonest)) return HONESTY_ISSUE;

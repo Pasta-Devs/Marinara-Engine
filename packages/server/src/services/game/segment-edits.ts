@@ -331,7 +331,6 @@ const LEGACY_DIALOGUE_RE = /^\s*Dialogue\s*\[([^\]]+)\]\s*(?:\[([^\]]+)\])?\s*:\
 const NARRATION_PREFIX_RE = /^\s*Narration\s*:\s*(.+)$/i;
 const READABLE_PLACEHOLDER_RE = /^__READABLE_\d+__$/;
 
-/** Check if a dialogue content string has surrounding quotes. */
 function hasQuotes(s: string): boolean {
   if (s.length < 2) return false;
   return (

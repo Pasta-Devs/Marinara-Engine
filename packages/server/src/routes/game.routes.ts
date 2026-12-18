@@ -261,21 +261,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       () => (app as unknown as { activeGenerations?: Map<string, ActiveAgentRun> }).activeGenerations,
     );
 
-  // POST /game/create
   app.post("/create", (req, reply) => executeCreateGame(req.body as CreateGameRequest, reply));
 
-  // POST /game/setup
   app.post("/setup", (req, reply) => {
     const input = gameRouteSetupSchema.parse(req.body);
     return sendGameRouteResult(req, reply, "game/setup", input.chatId, setupGameResult(input));
   });
 
-  // POST /game/setup/apply-json
   app.post("/setup/apply-json", async (req, reply) =>
     applyGameSetupJson(gameRouteJsonRepairApplySchema.parse(req.body), reply),
   );
 
-  // POST /game/start
   app.post("/start", (req) => executeStartGame(gameRouteGameStartSchema.parse(req.body)));
   options.onRoomRuntimeReady?.(
     createRoomGameRuntime(app.db, {
@@ -291,7 +287,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   >();
   const pendingSessionConclusions = new Map<string, Promise<unknown>>();
 
-  // POST /game/session/start
   registerSequentialGameTasks(app, ["/session/start"], async (request) => {
     const { gameId, sourceChatId } = gameRouteStartSessionSchema.parse(request.body);
     const sessions = await createChatsStorage(app.db).listByGroup(gameId);
@@ -329,7 +324,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
-  // POST /game/session/conclude
   app.post("/session/conclude", async (req, reply) => {
     const { chatId, connectionId, streaming, nextSessionRequest } = gameRouteConcludeSessionSchema.parse(req.body);
     const existingConclusion = pendingSessionConclusions.get(chatId);
@@ -349,7 +343,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
-  // POST /game/session/conclude/apply-json
   const conclusionRepairSchema = gameRouteJsonRepairApplySchema.extend({ roundId: z.string().min(1).optional() });
 
   app.post("/session/conclude/apply-json", async (req, reply) => {
@@ -374,38 +367,32 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
-  // POST /game/session/regenerate-lorebook
   app.post("/session/regenerate-lorebook", async (req, reply) => {
     const input = gameRouteRegenerateSessionLorebookSchema.parse(req.body);
     const route = "game/session/regenerate-lorebook";
     return sendGameRouteResult(req, reply, route, input.chatId, regenerateSessionLorebook(input));
   });
 
-  // POST /game/session/lorebook-keeper/apply-json
   app.post("/session/lorebook-keeper/apply-json", async (req, reply) =>
     sendGameServiceResult(reply, await applyLorebookKeeperJson(gameRouteJsonRepairApplySchema.parse(req.body))),
   );
 
-  // POST /game/session/regenerate-conclusion
   app.post("/session/regenerate-conclusion", async (req, reply) => {
     const input = gameRouteRegenerateSessionConclusionSchema.parse(req.body);
     const route = "game/session/regenerate-conclusion";
     return sendGameRouteResult(req, reply, route, input.chatId, regenerateSessionConclusion(input));
   });
 
-  // POST /game/session/regenerate-conclusion/apply-json
   app.post("/session/regenerate-conclusion/apply-json", async (req, reply) =>
     sendGameServiceResult(reply, await applyRegeneratedConclusionJson(gameRouteJsonRepairApplySchema.parse(req.body))),
   );
 
-  // POST /game/session/update-campaign-progression
   app.post("/session/update-campaign-progression", async (req, reply) => {
     const input = gameRouteUpdateCampaignProgressionSchema.parse(req.body);
     const route = "game/session/update-campaign-progression";
     return sendGameRouteResult(req, reply, route, input.chatId, updateCampaignProgression(input));
   });
 
-  // POST /game/session/update-campaign-progression/apply-json
   app.post("/session/update-campaign-progression/apply-json", async (req, reply) =>
     sendGameServiceResult(reply, await applyCampaignProgressionJson(gameRouteJsonRepairApplySchema.parse(req.body))),
   );
@@ -419,19 +406,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     removePartyMember,
   } = createGameParty(app.db);
 
-  // POST /game/character-sheet/regenerate
   app.post("/character-sheet/regenerate", async (req, reply) =>
     regenerateCharacterSheet(gameRouteRegenerateCharacterSheetSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
     ),
   );
 
-  // POST /game/marinara/join
   app.post("/marinara/join", async (req, reply) =>
     sendGameServiceResult(reply, await joinMarinaraGame(gameRouteMarinaraJoinBodySchema.parse(req.body))),
   );
 
-  // GET /game/marinara/upgrade-legacy/preview
   app.get("/marinara/upgrade-legacy/preview", async (req, reply) =>
     sendGameServiceResult(
       reply,
@@ -439,7 +423,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ),
   );
 
-  // POST /game/marinara/upgrade-legacy
   app.post("/marinara/upgrade-legacy", async (req, reply) =>
     sendGameServiceResult(
       reply,
@@ -449,17 +432,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ),
   );
 
-  // POST /game/party/recruit
   app.post("/party/recruit", async (req, reply) =>
     recruitPartyMember(gameRouteRecruitPartyMemberSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
     ),
   );
 
-  // POST /game/party/remove
   app.post("/party/remove", async (req) => removePartyMember(gameRouteRemovePartyMemberSchema.parse(req.body)));
 
-  // POST /game/dice/roll
   app.post("/dice/roll", async (req, reply) => {
     const { chatId, notation } = gameRouteDiceRollSchema.parse(req.body);
     if (isRollableDiceNotation(notation)) return { result: rollDice(notation) };
@@ -474,23 +454,18 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   const { rollSkillCheck, applyMorale, transitionGameState, advanceGameTime, rollGameEncounter, updateReputation } =
     createGameStateActions(app.db);
 
-  // POST /game/skill-check
-
   // ponytail: dc stays capped at 40 here even when a ruleset's ladder reaches further. Generation
   // post-processing already honours the ladder; widen this when a ruleset needs the fallback too.
   app.post("/skill-check", async (req, reply) =>
     sendGameServiceResult(reply, await rollSkillCheck(gameRouteSkillCheckSchema.parse(req.body))),
   );
 
-  // POST /game/morale
   app.post("/morale", async (req) => applyMorale(gameRouteMoraleSchema.parse(req.body)));
 
-  // POST /game/state/transition
   app.post("/state/transition", async (req) => transitionGameState(gameRouteStateTransitionSchema.parse(req.body)));
 
   const { writeWorldKit, writeWorldBrief, readWorldCanon } = createWorldWriting(app.db);
 
-  // POST /game/world-kit
   app.post("/world-kit", async (req, reply) => {
     const input = gameRouteWorldKitWriteSchema.parse(req.body);
     return sendGameRouteResult(
@@ -502,7 +477,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     );
   });
 
-  // POST /game/world-brief
   app.post("/world-brief", async (req, reply) => {
     const input = gameRouteWorldBriefWriteSchema.parse(req.body);
     return sendGameRouteResult(
@@ -514,7 +488,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     );
   });
 
-  // POST /game/world-canon
   app.post("/world-canon", async (req, reply) => {
     const input = gameRouteWorldCanonReadSchema.parse(req.body);
     return sendGameRouteResult(
@@ -528,13 +501,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { generateMap, moveOnMap } = createGameMaps(app.db);
 
-  // POST /game/map/generate
   app.post("/map/generate", async (req, reply) => {
     const input = gameRouteMapGenerateSchema.parse(req.body);
     return sendGameRouteResult(req, reply, "game/map/generate", input.chatId, generateMap(input));
   });
 
-  // POST /game/map/move
   app.post("/map/move", async (req) => moveOnMap(gameRouteMapMoveSchema.parse(req.body)));
 
   const {
@@ -551,7 +522,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     walkOverworld,
   } = createGamePlaces(app.db);
 
-  // PUT /game/map/binding
   app.put("/map/binding", async (req, reply) =>
     sendGameServiceResult(reply, await bindGameMap(gameRouteMapBindingSchema.parse(req.body))),
   );
@@ -570,7 +540,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { playCombatRound, startTacticalCombat, applyTacticalAction } = createGameCombat(app.db);
 
-  // POST /game/combat/round
   app.post("/combat/round", async (req, reply) => {
     const parsed = gameRouteCombatRoundPartySchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message });
@@ -601,7 +570,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // State round-trips through the client exactly like classic combat — no DB
   // table; the client persists the snapshot to chat metadata.
 
-  // POST /game/combat/tactical/start
   app.post("/combat/tactical/start", async (req, reply) => {
     const parsed = gameRouteCombatTacticalStartBodySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -614,7 +582,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await startTacticalCombat(parsed.data, () => randomInt(0, 0x1_0000_0000)));
   });
 
-  // POST /game/combat/tactical/action
   app.post("/combat/tactical/action", async (req, reply) => {
     const parsed = gameRouteCombatTacticalActionBodySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -627,24 +594,18 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await applyTacticalAction(parsed.data));
   });
 
-  // POST /game/time/advance
   app.post("/time/advance", async (req) => advanceGameTime(gameRouteTimeAdvanceBodySchema.parse(req.body)));
 
-  // POST /game/weather/update
   app.post("/weather/update", async (req) => updateWeather(gameRouteWeatherUpdateBodySchema.parse(req.body)));
 
-  // POST /game/encounter/roll
   app.post("/encounter/roll", async (req) => rollGameEncounter(gameRouteEncounterRollBodySchema.parse(req.body)));
 
-  // POST /game/reputation/update
   app.post("/reputation/update", async (req) => updateReputation(gameRouteReputationUpdateBodySchema.parse(req.body)));
 
   const { addJournalEntry, readJournal, editJournalEntry, deleteJournalEntry } = createGameJournal(app.db);
 
-  // POST /game/journal/entry
   app.post("/journal/entry", async (req) => addJournalEntry(gameRouteJournalEntryBodySchema.parse(req.body)));
 
-  // GET /game/:chatId/journal
   app.get<{ Params: { chatId: string } }>("/:chatId/journal", async ({ params: { chatId } }) => readJournal(chatId));
 
   // Whether this server lets players make Overworld games (MARINARA_OVERWORLD_GAMES); the wizard greys the
@@ -669,12 +630,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     giveGameWorld,
   } = createGameWorldMaker(app.db);
 
-  // GET /game/:chatId/world-journal
   app.get<{ Params: { chatId: string } }>("/:chatId/world-journal", async (req, reply) =>
     sendGameServiceResult(reply, await readWorldJournal(req.params.chatId)),
   );
 
-  // GET /game/:chatId/town
   app.get<{ Params: { chatId: string } }>("/:chatId/town", async (req, reply) =>
     sendGameServiceResult(reply, await readTown(req.params.chatId)),
   );
@@ -685,7 +644,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await readTownInterior(req.params.chatId, building));
   });
 
-  // POST /game/:chatId/town/visit
   app.post<{ Params: { chatId: string } }>("/:chatId/town/visit", async (req, reply) =>
     sendGameServiceResult(reply, await visitTown(req.params.chatId, gameRouteTownVisitBodySchema.parse(req.body))),
   );
@@ -838,7 +796,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // its hand edits included) and taken away. What the story has done so far is folded from the replies,
   // so a script changed mid-game never rewrites it.
 
-  // GET /game/:chatId/story
   app.get<{ Params: { chatId: string } }>("/:chatId/story", async (req, reply) =>
     sendGameServiceResult(reply, await readStory(req.params.chatId)),
   );
@@ -851,7 +808,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     sendGameServiceResult(reply, await saveStory(req.params.chatId, req.body)),
   );
 
-  // DELETE /game/:chatId/story
   app.delete<{ Params: { chatId: string } }>("/:chatId/story", async (req, reply) =>
     sendGameServiceResult(reply, await deleteStory(req.params.chatId)),
   );
@@ -887,12 +843,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await giveGameWorld(req.params.chatId, body.data));
   });
 
-  // GET /game/:chatId/overworld
   app.get<{ Params: { chatId: string } }>("/:chatId/overworld", async (req, reply) =>
     sendGameServiceResult(reply, await readOverworld(req.params.chatId)),
   );
 
-  // POST /game/:chatId/overworld/walk
   app.post<{ Params: { chatId: string } }>("/:chatId/overworld/walk", async (req, reply) =>
     sendGameServiceResult(
       reply,
@@ -900,7 +854,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ),
   );
 
-  // PUT /game/:chatId/journal/entries/:entryIndex
   app.put<{ Params: { chatId: string; entryIndex: string } }>(
     "/:chatId/journal/entries/:entryIndex",
     async (req, reply) => {
@@ -910,7 +863,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     },
   );
 
-  // DELETE /game/:chatId/journal/entries/:entryIndex
   app.delete<{ Params: { chatId: string; entryIndex: string } }>(
     "/:chatId/journal/entries/:entryIndex",
     async (req, reply) => {
@@ -919,7 +871,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     },
   );
 
-  // PUT /game/:chatId/notes
   app.put<{ Params: { chatId: string } }>("/:chatId/notes", async (req) => {
     const { notes } = gameRouteNotesBodySchema.parse(req.body);
     const chats = createChatsStorage(app.db);
@@ -940,7 +891,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     importExperienceState,
   } = createExperienceState(app.db);
 
-  // GET /game/:chatId/experience-state
   app.get<{ Params: { chatId: string } }>("/:chatId/experience-state", async (req, reply) =>
     sendGameServiceResult(reply, await readExperienceState(req.params.chatId)),
   );
@@ -971,17 +921,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // onRequest hook treats DELETE and POST as unsafe methods (UNSAFE_METHODS covers
   // POST/PUT/PATCH/DELETE) for every /api/ path, so both are origin-checked already.
 
-  // DELETE /game/:chatId/experience-state
   app.delete<{ Params: { chatId: string } }>("/:chatId/experience-state", async (req, reply) =>
     sendGameServiceResult(reply, await deleteExperienceState(req.params.chatId)),
   );
 
-  // GET /game/:chatId/experience-state/export
   app.get<{ Params: { chatId: string } }>("/:chatId/experience-state/export", async (req, reply) =>
     sendGameServiceResult(reply, await exportExperienceState(req.params.chatId)),
   );
 
-  // POST /game/:chatId/experience-state/import
   app.post<{ Params: { chatId: string } }>(
     "/:chatId/experience-state/import",
     { bodyLimit: EXPERIENCE_STATE_IMPORT_BODY_LIMIT },
@@ -1007,7 +954,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { saveWidgets, editGameData } = createGameHandEdits(app.db);
 
-  // PUT /game/:chatId/widgets
   app.put<{ Params: { chatId: string } }>("/:chatId/widgets", async (req, reply) => {
     const { widgets: rawWidgets, expected } = gameRouteWidgetsBodySchema.parse(req.body);
     const checksBaseline = "expected" in ((req.body ?? {}) as object);
@@ -1017,7 +963,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     );
   });
 
-  // PATCH /game/:chatId/data
   app.patch<{ Params: { chatId: string } }>("/:chatId/data", async (req, reply) => {
     const parsed = gameDataEditRequestSchema.safeParse(req.body);
     if (!parsed.success) return reply.status(400).send({ error: "Invalid game data edit", issues: [] });
@@ -1030,7 +975,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { runPartyTurn } = createPartyTurn(app.db);
 
-  // POST /game/party-turn
   app.post("/party-turn", async (req, reply) =>
     runPartyTurn(gameRoutePartyTurnSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
@@ -1039,19 +983,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { findSceneMusic, playSceneMusic } = createGameSceneMusic(app.db);
 
-  // POST /game/spotify/candidates
   app.post("/spotify/candidates", async (req, reply) =>
     sendGameServiceResult(reply, await findSceneMusic(gameRouteSpotifyCandidatesSchema.parse(req.body))),
   );
 
-  // POST /game/spotify/play
   app.post("/spotify/play", async (req, reply) =>
     sendGameServiceResult(reply, await playSceneMusic(gameRouteSpotifyPlaySchema.parse(req.body))),
   );
 
   const { wrapScene } = createSceneWrap(app.db);
 
-  // POST /game/scene-wrap
   app.post("/scene-wrap", async (req, reply) =>
     wrapScene(gameRouteSceneWrapSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
@@ -1132,7 +1073,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   app.post("/generate-assets/preview", async (req) => previewGameAssets(gameRouteGenerateAssetsSchema.parse(req.body)));
 
-  // POST /game/generate-assets
   app.post("/generate-assets", async (req, reply) =>
     generateGameAssets(gameRouteGenerateAssetsSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
@@ -1141,19 +1081,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { createCheckpoint, loadCheckpoint } = createGameCheckpoints(app.db, options, withExperienceStateWriteLock);
 
-  // POST /game/checkpoint
   app.post("/checkpoint", async (req) => createCheckpoint(gameRouteCheckpointCreateSchema.parse(req.body)));
 
-  // GET /game/:chatId/checkpoints
-  // List all checkpoints for a chat.
   app.get("/:chatId/checkpoints", async (req) => {
     const { chatId } = req.params as { chatId: string };
     const checkpoints = createCheckpointService(app.db);
     return checkpoints.listForChat(chatId);
   });
 
-  // DELETE /game/checkpoint/:id
-  // Delete a specific checkpoint.
   app.delete("/checkpoint/:id", async (req) => {
     const { id } = req.params as { id: string };
     // Optional chatId keeps the lazy store from loading the whole table for a bare-id delete.
@@ -1163,6 +1098,5 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { ok: true };
   });
 
-  // POST /game/checkpoint/load
   app.post("/checkpoint/load", async (req) => loadCheckpoint(gameRouteCheckpointLoadSchema.parse(req.body)));
 }
