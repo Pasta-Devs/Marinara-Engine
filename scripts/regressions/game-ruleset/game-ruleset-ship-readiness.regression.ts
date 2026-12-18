@@ -12,9 +12,6 @@
  *     still gets a card.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetBuilder,
   applyRulesetSheetOp,
@@ -26,11 +23,9 @@ import {
   withRulesetPlanMemo,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
-import { parsed } from "../fixtures/ruleset-harness.js";
+import { fiveEText, parsed } from "../fixtures/ruleset-harness.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const readSource = (path: string) => readFileSync(join(root, path), "utf8");
-const example = () => JSON.parse(readSource("docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const example = () => JSON.parse(fiveEText) as Record<string, any>;
 
 // ── Hit points at their most follow a worn Constitution ──
 {

@@ -8,8 +8,6 @@
  *   refused when the narration names nobody.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -17,6 +15,7 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -39,8 +38,7 @@ try {
     import("../../../packages/server/src/services/game/one-request-dice.js"),
   ]);
 
-  const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-  const parsedExample = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(exampleUrl), "utf8")));
+  const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedExample.ok);
   const fiveE: RulesetDefinition = parsedExample.definition;
   const levelBuild = (level: number, overrides: Partial<RulesetSheetBuild> = {}): RulesetSheetBuild => {
