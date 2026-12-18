@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
+  RULESET_PASS_OPTION,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetOptionTargets,
@@ -205,6 +206,62 @@ const roar = (state: RulesetEncounterState) => {
       id,
     );
   assert.equal(rulesetCombatant(step.state, "sphinx")!.tracked.length, 0);
+}
+
+// ── A part that attacks, held for its target's answer, deals its damage once they have answered ──
+{
+  const slams = [
+    { id: "slams", name: "Slams", budget: "action", uses: { per: "day", count: 3 }, byUse: ["slam", "slam_2"] },
+    { id: "slam", name: "Slam", budget: "action", toHit: 10, damage: { dice: "1d6", type: "bludgeoning" } },
+    { id: "slam_2", name: "Second Slam", budget: "action", toHit: 10, damage: { dice: "2d6", type: "bludgeoning" } },
+  ];
+  const slamDefinition = parsed(withSphinx(slams));
+  const slamCreature = slamDefinition.catalogs!.find((one) => one.id === "creatures")!.entries![0]!.creature!;
+  const brace = {
+    id: "brace",
+    name: "Brace",
+    budget: "reaction",
+    self: true,
+    reaction: { on: "hit" },
+    applies: [{ condition: "prone", duration: { rounds: 1 } }],
+  };
+  const state = createRulesetEncounter({
+    definition: slamDefinition,
+    seed: 1,
+    roller: () => 10,
+    combatants: [
+      {
+        id: "sphinx",
+        name: "Androsphinx",
+        side: "enemy",
+        block: { ...rulesetStatBlockFromCreature(slamDefinition, slamCreature)!, health: 500 },
+      },
+      { id: "hero", name: "Hero", side: "party", block: block([brace]) },
+    ],
+  });
+  state.order = ["sphinx", "hero"];
+  state.turn = 0;
+  const held = applyRulesetCombatChoice(
+    slamDefinition,
+    state,
+    { actorId: "sphinx", optionId: "slams", targetIds: ["hero"] },
+    () => 10,
+  );
+  assert.deepEqual(of(held.events, "refused"), [], JSON.stringify(held.events));
+  assert.equal(held.state.window?.trigger.kind, "hit", JSON.stringify(held.events));
+  const through = applyRulesetCombatChoice(
+    slamDefinition,
+    held.state,
+    { actorId: "hero", optionId: RULESET_PASS_OPTION, targetIds: [], window: held.state.window!.id },
+    () => 10,
+  );
+  assert.deepEqual(of(through.events, "refused"), [], JSON.stringify(through.events));
+  assert.equal(of(through.events, "attack").length, 0, "the held roll is not made again");
+  assert.deepEqual(
+    of(through.events, "damage").map((one) => [one.targetId, one.label]),
+    [["hero", "Slam"]],
+    JSON.stringify(through.events),
+  );
 }
 
 // ── Refusals ──

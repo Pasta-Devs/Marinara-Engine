@@ -25,6 +25,7 @@ import {
   createRulesetEncounter,
   holdRulesetCombatant,
   parseRulesetDefinition,
+  RULESET_PASS_OPTION,
   rulesetCombatant,
   rulesetEncounterOutcome,
   rulesetCombatOptions,
@@ -1420,6 +1421,22 @@ try {
         "the target may answer being harmed",
       );
       assert.equal(tripped(opened(four, [parry, retort]), 8).step.state.window, undefined, "a success deals nothing");
+      // What lasted for the action alone is over once it is, before anybody it hurt is asked, as after a blow.
+      {
+        const state = opened(four, [parry, retort]);
+        who(state, "fighter").tracked.push({ condition: "parrying", rounds: null, thisAction: true });
+        const held = tripped(state, 18, 4).step;
+        assert.equal(held.state.window?.trigger.kind, "harmed");
+        assert.deepEqual(holds(held.state, "fighter", "parrying"), [], "over before the target is asked");
+        const passed = applyRulesetCombatChoice(
+          four,
+          held.state,
+          { actorId: "target", optionId: RULESET_PASS_OPTION, targetIds: [], window: held.state.window!.id },
+          dice(10),
+        );
+        assert.equal(passed.state.window, undefined);
+        assert.deepEqual(holds(passed.state, "fighter", "parrying"), []);
+      }
 
       const stored = opened(four);
       const target = who(stored, "target");

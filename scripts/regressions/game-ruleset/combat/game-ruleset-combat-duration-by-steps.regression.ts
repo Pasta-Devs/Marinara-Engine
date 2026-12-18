@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict";
 import {
+  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   rowsFromCatalogEntry,
@@ -172,6 +173,73 @@ let lastWolf: string[] = [];
     }),
     /atLeast is no more than atMost/,
   );
+  // A lasting area that puts them on again as a turn starts in it picks by the steps it was paid with too.
+  {
+    const zoned = parsed(
+      fiveE(undefined, {
+        applies: keen,
+        concentrationBelowStep: undefined,
+        range: 60,
+        area: { shape: "burst", size: 5 },
+        zone: { rounds: 10, triggers: ["turn-start"] },
+      }),
+    );
+    const entries = zoned.catalogs!.find((catalog) => catalog.id === "ranger")!.entries! as RulesetCatalogEntry[];
+    const state = createRulesetEncounter({
+      definition: zoned,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        {
+          id: "ranger",
+          name: "Ranger",
+          side: "party",
+          build: rulesetSheetBuildSchema.parse({
+            abilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 8 },
+            fields: { level: 9, ac: 15, speed: 30, hp_max: 70, spellcasting_ability: "wis", slots_max_1: 4, slots_max_3: 2 },
+            lists: { spells: entries.flatMap((entry) => rowsFromCatalogEntry("ranger", entry).map((one) => one.row)) },
+          }),
+          live: {},
+          catalogs: { ranger: entries },
+        },
+        {
+          id: "wolf",
+          name: "Wolf",
+          side: "enemy",
+          block: { health: 11, defense: 13, initiativeModifier: 0, speed: 40, actions: [] } as never,
+        },
+      ],
+      board: {
+        grid: { width: 12, height: 5, tiles: Array.from({ length: 5 }, () => Array(12).fill("plains")) },
+        placements: { ranger: { x: 0, y: 2 }, wolf: { x: 6, y: 2 } },
+      },
+    });
+    state.order = ["ranger", "wolf"];
+    state.turn = 0;
+    const option = rulesetCombatOptions(zoned, state, "ranger").find((one) => one.label === "Bestow Curse");
+    assert.ok(option, "the curse is offered as an area");
+    const cast = applyRulesetCombatChoice(
+      zoned,
+      state,
+      { actorId: "ranger", optionId: option.id, targetIds: [], at: { x: 6, y: 2 }, payWith: "slots_3" },
+      () => 10,
+    );
+    assert.deepEqual(of(cast.events, "refused"), [], JSON.stringify(of(cast.events, "refused")));
+    const keenNow = (one: typeof cast.state) =>
+      rulesetCombatant(one, "wolf")!
+        .tracked.map((entry) => entry.condition)
+        .filter((id) => id.startsWith("keen"))
+        .sort()
+        .join(",");
+    assert.equal(keenNow(cast.state), "keen_3", "as it was cast");
+    const started = advanceRulesetTurn(zoned, cast.state, () => 10);
+    assert.equal(started.state.order[started.state.turn], "wolf");
+    assert.ok(
+      of(started.events, "zone").some((event) => event.targetId === "wolf"),
+      `the area strikes as the wolf's turn starts: ${JSON.stringify(started.events)}`,
+    );
+    assert.equal(keenNow(started.state), "keen_3", "only what the steps paid, again");
+  }
   const gate =
     "A ruleset whose entries put conditions on by the steps paid for them (an applies entry's paidSteps) requires schemaVersion 2 and capabilityApi 1.517 or newer";
   const doc = fiveE(undefined, { applies: keen, concentrationBelowStep: undefined });

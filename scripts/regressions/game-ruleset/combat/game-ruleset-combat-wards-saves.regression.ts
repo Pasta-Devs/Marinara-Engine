@@ -82,6 +82,13 @@ const stink = spell("stink", {
   },
   applies: [{ condition: "poisoned", duration: { rounds: 1 } }],
 });
+// A choking smoke that burns: a Con save negates all of it, and what does not breathe passes outright.
+const smoke = spell("smoke", {
+  area: { shape: "burst", size: 10 },
+  range: 90,
+  amount: { flat: 7 },
+  save: { save: "con_save", onSuccess: "negates", succeeds: { is: { tags: ["nonbreathing"] } } },
+});
 const shout = spell("shout", { range: 120, amount: { flat: 5 }, components: ["verbal"] });
 const silence = spell("silence", {
   kind: "utility",
@@ -89,7 +96,7 @@ const silence = spell("silence", {
   range: 120,
   zone: { rounds: 10, triggers: [], forbids: { components: ["verbal"] } },
 });
-const spells = [globe, paidGlobe, sign, bolt2, stink, shout, silence];
+const spells = [globe, paidGlobe, sign, bolt2, stink, smoke, shout, silence];
 const withRules = (doc: Record<string, any>) => {
   doc.items = { categories: [{ id: "gear", label: "Gear" }] };
   doc.combat.components = [
@@ -285,6 +292,20 @@ const actionOf = (state: RulesetEncounterState, label: string) =>
   const construct = cast({ b: { type: "construct", tags: ["nonbreathing"] } });
   assert.equal(saveOf(construct.events, "b").automatic, true);
   assert.equal(saveOf(cast({ b: { type: "beast" } }).events, "b").automatic, undefined, "a beast breathes");
+}
+
+// ── Passed outright, a save that negates spares its damage too ──
+{
+  const state = fight({
+    placements: { a: { x: 10, y: 7 }, b: { x: 11, y: 7 } },
+    b: { type: "construct", tags: ["nonbreathing"] },
+  });
+  const step = use(state, "Smoke", { at: { x: 10, y: 7 } });
+  assert.equal(refused(step), undefined, JSON.stringify(step.events));
+  assert.equal(saveOf(step.events, "b").automatic, true);
+  assert.equal(saveOf(step.events, "a").success, false);
+  assert.equal(hp(step.state, "a"), 93, "the one who failed is burned");
+  assert.equal(hp(step.state, "b"), 100, `the one who passed outright is not: ${JSON.stringify(step.events)}`);
 }
 
 // ── A save against poison, directly ──

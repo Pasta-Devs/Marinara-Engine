@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
+  RULESET_PASS_OPTION,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatOptions,
@@ -55,7 +56,7 @@ const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<stri
   return doc;
 };
 const definition = parsed(fiveE());
-const block = (): RulesetStatBlock =>
+const block = (parries = false): RulesetStatBlock =>
   ({
     health: 80,
     defense: 5,
@@ -63,6 +64,19 @@ const block = (): RulesetStatBlock =>
     speed: 30,
     actions: [
       { id: "claw", name: "Claw", budget: "action", toHit: 0, reach: 5, damage: { count: 0, sides: 0, flat: 1 } },
+      // An answer to being hit, so a blow that lands on them is held for it.
+      ...(parries
+        ? [
+            {
+              id: "brace",
+              name: "Brace",
+              budget: "reaction",
+              self: true,
+              reaction: { on: "hit" },
+              applies: [{ condition: "prone", duration: { rounds: 1 } }],
+            },
+          ]
+        : []),
     ],
   }) as unknown as RulesetStatBlock;
 const grid = (): TacticalGrid => ({
@@ -71,7 +85,7 @@ const grid = (): TacticalGrid => ({
   tiles: Array.from({ length: 15 }, () => Array(30).fill("plains")),
 });
 const roll = (sides: number) => (sides === 20 ? 15 : 3);
-const fight = (level = 11): RulesetEncounterState => {
+const fight = (level = 11, parrying?: string): RulesetEncounterState => {
   const state = createRulesetEncounter({
     definition,
     seed: 1,
@@ -111,7 +125,7 @@ const fight = (level = 11): RulesetEncounterState => {
         id,
         name: id.toUpperCase(),
         side: "enemy" as const,
-        block: block(),
+        block: block(id === parrying),
       })),
     ],
     board: {
@@ -158,6 +172,27 @@ const strikesOf = (step: ReturnType<typeof act>) => of(step.events, "attack").ma
   const whirl = act(fight(), "Whirlwind Attack", {});
   assert.deepEqual(struck(whirl), ["a", "b", "c"], "every foe within 5 feet, never the ally");
   assert.deepEqual(new Set(strikesOf(whirl)), new Set(["Greataxe"]), "with the best melee weapon");
+}
+
+// ── A blow held for its target's answer is made once they have answered, and so are the rest ──
+{
+  const held = act(fight(11, "b"), "Whirlwind Attack", {});
+  const window = held.state.window;
+  assert.equal(window?.trigger.kind, "hit", JSON.stringify(held.events));
+  const through = applyRulesetCombatChoice(
+    definition,
+    held.state,
+    { actorId: "b", optionId: RULESET_PASS_OPTION, targetIds: [], window: window!.id },
+    roll,
+  );
+  assert.equal(of(through.events, "refused").length, 0, JSON.stringify(of(through.events, "refused")));
+  const hurt = [...of(held.events, "damage"), ...of(through.events, "damage")].map((one) => one.targetId).sort();
+  assert.deepEqual(hurt, ["a", "b", "c"], `every foe hurt once: ${JSON.stringify(through.events)}`);
+  assert.deepEqual(
+    [...struck(held), ...struck(through)].sort(),
+    ["a", "b", "c"],
+    "each foe struck once, the held blow not rolled again",
+  );
 }
 
 // ── Volley ──

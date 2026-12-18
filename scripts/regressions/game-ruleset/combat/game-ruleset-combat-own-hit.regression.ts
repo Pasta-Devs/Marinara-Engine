@@ -43,7 +43,16 @@ const smite = {
     addsToBlow: true,
     amount: { dice: "2d8" },
     damageType: "radiant",
-    plus: [{ dice: "1d8", type: "radiant", targetIs: { types: ["fiend", "undead"] } }],
+    plus: [
+      { dice: "1d8", type: "radiant", targetIs: { types: ["fiend", "undead"] } },
+      // A construct may shrug off a part of it with a save of that part's own.
+      {
+        dice: "2d8",
+        type: "radiant",
+        targetIs: { types: ["construct"] },
+        save: { save: "con_save", difficulty: 10, onSuccess: "none" },
+      },
+    ],
     cost: [{ pool: "slots_1", amount: 1 }],
     perCostStep: { dice: "1d8" },
     perCostStepsMax: 3,
@@ -76,7 +85,7 @@ const features = [smite, stun, touch] as unknown as RulesetCatalogEntry[];
 const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
   const doc = JSON.parse(fiveEText) as Record<string, any>;
   doc.combat.creatureTypes = {
-    types: ["humanoid", "fiend", "undead"].map((id) => ({ id, label: id })),
+    types: ["humanoid", "fiend", "undead", "construct"].map((id) => ({ id, label: id })),
     default: "humanoid",
   };
   // Shocking Grasp's: no reactions until its next turn.
@@ -278,6 +287,29 @@ const pass = (state: RulesetEncounterState) => choose(state, RULESET_PASS_OPTION
   d20 = 15;
   const fiend = pass(answer(strike(fight({ type: "fiend" } as never)).state, "Divine Smite", "slots_5").state);
   assert.equal(80 - hp(fiend.state), 7 + 15 + 3, "5d8, then the fiend's 1d8");
+}
+
+// ── A clause of the smite with a save of its own asks for it, and a made save keeps it off ──
+{
+  d20 = 15;
+  const sturdy = pass(
+    answer(strike(fight({ type: "construct", saves: { con_save: 50 } } as never)).state, "Divine Smite", "slots_2")
+      .state,
+  );
+  assert.deepEqual(
+    of(sturdy.events, "save").map((one) => [one.actorId, one.success]),
+    [["foe", true]],
+    JSON.stringify(sturdy.events),
+  );
+  assert.equal(80 - hp(sturdy.state), 7 + 9, "1d8 + 4, then 3d8, and none of the 2d8");
+  const frail = pass(
+    answer(strike(fight({ type: "construct" } as never)).state, "Divine Smite", "slots_2").state,
+  );
+  assert.deepEqual(
+    of(frail.events, "save").map((one) => [one.actorId, one.success]),
+    [["foe", false]],
+  );
+  assert.equal(80 - hp(frail.state), 7 + 9 + 6, "the 2d8 lands on a failed save");
 }
 
 // ── A critical doubles the smite's dice with the weapon's ──

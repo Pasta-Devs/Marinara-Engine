@@ -2916,6 +2916,9 @@ export type RulesetWindowTrigger =
       place?: number;
       targetIds: string[];
       missedIds: string[];
+      /** The part that missed each of them, where the attack is made of parts and it was not
+       *  `optionId` itself: the one an answer sends elsewhere. */
+      missedWith?: Record<string, string>;
       blows: Record<string, RulesetBlowKind>;
       sourceId: string;
       optionId: string;
@@ -2984,6 +2987,8 @@ export interface RulesetAttackedRecord {
   place?: number;
   targetIds: string[];
   missedIds: string[];
+  /** The use that missed each of them: a sequence's own part. */
+  missedWith?: Record<string, string>;
   blows: Record<string, RulesetBlowKind>;
 }
 
