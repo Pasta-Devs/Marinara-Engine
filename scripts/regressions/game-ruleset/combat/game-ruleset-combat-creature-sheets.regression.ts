@@ -1894,6 +1894,63 @@ const spellbook = parsedOrThrow(
     assert.ok(!fight.adjustments.some((line) => /Filled in/.test(line)), fight.adjustments.join("; "));
   }
 
+  // One with no sheet does not answer with a reaction off the closed list either, in plain numbers or
+  // only a tier, and is said to have had it dropped; without the key it casts it once, as before.
+  const plainNumbers = {
+    tier: "cr_1",
+    health: 20,
+    defense: 12,
+    initiativeModifier: 1,
+    actions: [{ id: "jab", name: "Jab", budget: "action", toHit: 4, damage: { dice: "1d6", type: "piercing" } }],
+  };
+  const sheetless = (definition: RulesetDefinition, attacks: RulesetFightOpponent["attacks"], proposed?: unknown) =>
+    started({
+      definition,
+      cards: [card("Brenna", fighterBuild())],
+      party: [{ id: "brenna", name: "Brenna" }],
+      enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, ...(proposed ? { proposed } : {}) }],
+    }).rulesetFight!;
+  for (const proposed of [plainNumbers, undefined]) {
+    const reaction = [{ name: "Hex Counter", reaction: "counter" as const }];
+    const shut = sheetless(closed, reaction, proposed);
+    const mage = who(shut.encounter, "mage");
+    assert.ok(
+      !mage.actions.some((action) => action.label === "Hex Counter"),
+      `no answer off the closed list: ${mage.actions.map((action) => action.label)}`,
+    );
+    assert.ok(
+      shut.adjustments.includes(
+        'Cult Mage: "Hex Counter" is not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      shut.adjustments.join("; "),
+    );
+    assert.ok(!shut.adjustments.some((line) => /is this ruleset's own|no reaction called/.test(line)));
+    const open = who(sheetless(spellbook, reaction, proposed).encounter, "mage");
+    assert.ok(
+      open.actions.some((action) => action.label === "Hex Counter"),
+      "the open ruleset still answers",
+    );
+  }
+
+  // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
+  // is said, and nothing says it was given a sheet for what it lost.
+  for (const proposed of [plainNumbers, undefined]) {
+    const named = sheetless(closed, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed);
+    assert.equal(who(named.encounter, "mage").sheet, undefined, named.adjustments.join("; "));
+    assert.ok(!named.adjustments.some((line) => /given a sheet/.test(line)), named.adjustments.join("; "));
+    assert.ok(
+      named.adjustments.includes(
+        'Cult Mage: "Spark Lash" is not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      named.adjustments.join("; "),
+    );
+    const given = sheetless(spellbook, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed);
+    assert.ok(
+      given.adjustments.some((line) => /given a sheet for Spark Lash/.test(line)),
+      "the open one is given it",
+    );
+  }
+
   // A bestiary creature written with a sheet keeps the list, and so does a party member.
   const caster = build({
     abilities: { str: 8, dex: 14, con: 12, int: 18, wis: 12, cha: 10 },

@@ -441,7 +441,7 @@ export function restrictRulesetSheetEntries(
 }
 
 /** The lists a combat ability source closes to invented opponents (`invented: false`). */
-function uninventedLists(definition: RulesetDefinition): Set<string> {
+export function rulesetUninventedLists(definition: RulesetDefinition): Set<string> {
   return new Set(
     (definition.combat?.abilities ?? []).filter((source) => source.invented === false).map((source) => source.list),
   );
@@ -458,7 +458,7 @@ export function dropRulesetUninventedLists(
 ): { sheet: RulesetSheetBuild; adjusted: string[] } {
   const sheet = structuredClone(proposed);
   const adjusted: string[] = [];
-  for (const listId of uninventedLists(definition)) {
+  for (const listId of rulesetUninventedLists(definition)) {
     const rows = sheet.lists[listId];
     if (!rows?.length) continue;
     const list = definition.sheet.lists.find((candidate) => candidate.id === listId);
@@ -548,7 +548,7 @@ export function fillRulesetSheetChoices(
   const rungOf = (entry: RulesetCatalogEntry) => entry.mechanics?.cost?.[0]?.pool ?? "";
   const payable = (entry: RulesetCatalogEntry) => (entry.mechanics?.cost ?? []).every((term) => has(term.pool));
   const filled: string[] = [];
-  const closed = uninventedLists(definition);
+  const closed = rulesetUninventedLists(definition);
 
   for (const list of definition.sheet.lists) {
     const ready = readyColumnOf(definition, list.id);

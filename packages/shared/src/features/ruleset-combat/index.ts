@@ -122,6 +122,7 @@ export {
   readProposedRulesetSheet,
   restrictRulesetSheetEntries,
   rulesetProposedSheetWithEntries,
+  rulesetUninventedLists,
 } from "./hold.js";
 export {
   clampRulesetStatBlock,
