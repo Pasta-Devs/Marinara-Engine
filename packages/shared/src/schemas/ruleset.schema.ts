@@ -11309,6 +11309,66 @@ const recipeSchema = z
   })
   .strict();
 
+/** When a supply is used up (Capability API 1.873): each day the party spends away from a town or a
+ *  home, each rest taken out on the land, each so many hours spent in the dark (a dungeon, a cave, a
+ *  night road), or each so many map cells a vehicle goes. */
+export const RULESET_SUPPLY_USES = ["day", "rest", "dark", "distance"] as const;
+
+/** Who a supply is counted for (Capability API 1.873): every member of the party, the party as a
+ *  whole, or every vehicle it travels in. */
+export const RULESET_SUPPLY_PER = ["member", "party", "vehicle"] as const;
+
+/** What running out of a supply does (Capability API 1.873), from a fixed menu the Engine knows how to
+ *  play: `no-recovery` (rests out restore nothing), `half-rest` (they restore half), `short-sight` (the
+ *  party sees less far around it), `more-ambush` (ambushes come more often) and `no-travel` (the vehicle
+ *  the supply feeds cannot be used). */
+export const RULESET_SUPPLY_OUTS = ["no-recovery", "half-rest", "short-sight", "more-ambush", "no-travel"] as const;
+
+/** A word a travel means' name holds, matched whole: "horse", "car", "ship". */
+const supplyVehicleWord = z
+  .string()
+  .max(24)
+  .regex(/^[a-z][a-z-]*$/, "A vehicle word is lower-case letters");
+
+/** Something the party carries and uses up as it goes (Capability API 1.873): food and water, light,
+ *  a tent, a vehicle's fodder or fuel. Any of its `items` counts as it, one each. */
+const supplySchema = z
+  .object({
+    id: sheetId,
+    label: label.optional(),
+    items: z.array(rulesetItemRefSchema).min(1).max(8),
+    use: z.enum(RULESET_SUPPLY_USES),
+    per: z.enum(RULESET_SUPPLY_PER).default("member"),
+    /** How many are used each time, for each member, the party or each vehicle. */
+    count: z.number().int().min(1).max(20).default(1),
+    /** For `dark`, the hours of dark one use lasts; for `distance`, the map cells. One when left out. */
+    every: z.number().int().min(1).max(1000).optional(),
+    /** Held, never used up (a tent): a `rest` out needs `count` of it, and without them the rest
+     *  plays `out`. */
+    kept: z.boolean().optional(),
+    /** Lands where it goes faster (deserts and wastelands for food and water): `times` as many. */
+    harsh: z
+      .object({
+        habitats: z.array(z.enum(RULESET_WILD_HABITATS)).min(1).max(RULESET_WILD_HABITATS.length),
+        times: z.number().int().min(2).max(4).default(2),
+      })
+      .strict()
+      .optional(),
+    /** For `per: "vehicle"`: the travel means it feeds, by a word its name holds. */
+    vehicles: z.array(supplyVehicleWord).min(1).max(8).optional(),
+    /** What running out does: effects from the fixed menu, and a condition of the ruleset's that goes
+     *  on once `after` more uses have gone short (0: at once). Having the supply again takes the
+     *  effects off; the condition stays until a rest clears it. */
+    out: z
+      .object({
+        effects: z.array(z.enum(RULESET_SUPPLY_OUTS)).max(RULESET_SUPPLY_OUTS.length).default([]),
+        condition: sheetId.optional(),
+        after: z.number().int().min(0).max(30).default(0),
+      })
+      .strict(),
+  })
+  .strict();
+
 /** Which of the ruleset's items a rule or a seller means: every word it names must match. */
 const itemFilterSchema = z
   .object({ rarity: sheetId.optional(), category: sheetId.optional(), tag: sheetId.optional() })
@@ -11494,6 +11554,9 @@ const itemsSchema = z
     gathering: z.array(gatheringLineSchema).max(40).optional(),
     /** What the party can make at a camp or a workshop (Capability API 1.870). */
     recipes: z.array(recipeSchema).max(64).optional(),
+    /** What the party carries and uses up out on the land (Capability API 1.873): food and water, light,
+     *  tents, a vehicle's upkeep. A ruleset without any leaves the party fed and lit. */
+    supplies: z.array(supplySchema).max(12).optional(),
     /** What an item the player types in becomes: a plain item, or nothing at all. */
     freeform: z.enum(["plain", "refuse"]).default("plain"),
     market: marketSchema.optional(),
@@ -19564,6 +19627,41 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         ) {
           issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
         }
+      }
+    });
+    // Supplies (1.873): their items are the ruleset's own, their condition one of its conditions; a
+    // vehicle's supply names the vehicles and is used by distance, and only a rest needs a kept one.
+    unique(items.supplies ?? [], at("supplies"), "supply");
+    const supplyConditions = new Set((def.sheet?.live?.conditions ?? []).map((one) => one.id));
+    items.supplies?.forEach((supply, supplyIndex) => {
+      supply.items.forEach((ref, refIndex) => {
+        const path = at("supplies", supplyIndex, "items", refIndex);
+        const [catalogId, entryId] = ref.split("/") as [string, string];
+        const catalog = def.catalogs?.find((each) => each.id === catalogId);
+        if (!catalog || catalog.holds !== "items") issue(path, `No item catalog "${catalogId}"`);
+        else if (
+          !layersApplied &&
+          catalog.entries &&
+          !catalog.from &&
+          !catalog.entries.some((each) => each.id === entryId && each.item)
+        ) {
+          issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
+        }
+      });
+      if (supply.out.condition !== undefined && !supplyConditions.has(supply.out.condition)) {
+        issue(at("supplies", supplyIndex, "out", "condition"), `Unknown condition "${supply.out.condition}"`);
+      }
+      if ((supply.per === "vehicle") !== (supply.vehicles !== undefined)) {
+        issue(at("supplies", supplyIndex, "vehicles"), 'Only a supply "per": "vehicle" names vehicles, and it must');
+      }
+      if (supply.per === "vehicle" && supply.use !== "distance") {
+        issue(at("supplies", supplyIndex, "use"), 'A vehicle\'s supply is used by "distance"');
+      }
+      if (supply.kept && supply.use !== "rest") {
+        issue(at("supplies", supplyIndex, "kept"), 'Only a supply used at a "rest" is kept rather than used up');
+      }
+      if (supply.out.effects.length === 0 && supply.out.condition === undefined) {
+        issue(at("supplies", supplyIndex, "out"), "Running out must do something: an effect or a condition");
       }
     });
     // What is drawn as it is used (1.808): categories and tags the block declares.

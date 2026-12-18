@@ -1803,7 +1803,12 @@ const capabilityPackageManifestBaseSchema = z
 //        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
 //        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
 //        a ruleset that uses them declares 1.871. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 871 } as const);
+// 1.873: ruleset supplies (#11130): `items.supplies`, what the party carries and uses up out on the land (food and
+//        water, light, tents, a vehicle's upkeep): which of the ruleset's items count, used per day away from town,
+//        per rest out, per hours in the dark or per map cells a vehicle goes, for each member, the party or each
+//        vehicle, more in harsh lands, and what running out does from a fixed menu plus a ruleset condition. Not a
+//        soft seam: an older Engine refuses the key, so a ruleset that uses it declares 1.873. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 873 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

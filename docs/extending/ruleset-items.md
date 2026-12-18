@@ -104,6 +104,7 @@ The block goes in `items` at the top level of the file. This is Ember Roads', a 
 - `lootTables` (Capability API 1.63): optional, up to 24. What a won fight's creatures and the Game Master's `[loot:]` drop (see Loot, below).
 - `gathering` (Capability API 1.870): optional, up to 40. Which loot table a gathering spot on the world map rolls (see Gathering and recipes, below).
 - `recipes` (Capability API 1.870): optional, up to 64. What the party can make at a camp or a workshop (see Gathering and recipes, below).
+- `supplies` (Capability API 1.873): optional, up to 12. What the party carries and uses up out on the land: food and water, light, tents, a vehicle's upkeep (see Supplies, below).
 
 ## An item
 
@@ -514,6 +515,44 @@ Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage an
 - What a gathered or made thing does is its item's own `use` (see Using items outside a fight). A raw root that sickens whoever eats it and the tonic brewed from it that warms and heals are two items: the root's `use` harms or puts on a condition, the tonic's heals.
 
 The Engine refuses a line whose table you do not declare, a recipe item your catalogs do not have, and two recipes with one id. An item in a catalog that is borrowed from another ruleset or kept in its own file is checked only for its catalog on import, as starting gear is, so whatever makes the recipe must still find the item before it changes the bags. A package that ships either key declares Capability API 1.870.
+
+## Supplies
+
+Some games keep the party counting rations, torches and fodder. Capability API 1.873 adds `supplies` to the `items` block: which of your items the party uses up out on the land, how fast, and what running out does. Like gathering and recipes, they are for Game Mode's world map, which is planned, separate work. Until it reads them, they are checked on import and nothing else uses them:
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "condition": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` lists up to eight of your items as `<catalog>/<entry>`; holding any of them counts as holding the supply, one each.
+- `use` says when it goes: `day` (each day the party spends away from a town or a home, walking or camped), `rest` (each rest taken out on the land), `dark` (each `every` hours spent in the dark: a dungeon, a cave, a night road) or `distance` (each `every` map cells a vehicle goes). `every` is 1 when left out and means nothing for `day` and `rest`.
+- `per` says who it is counted for: `member` (the default; every member of the party), `party`, or `vehicle` (every vehicle the party travels in). A vehicle's supply is used by `distance` and names the travel means it feeds with `vehicles`, words their names hold whole (`horse`, `car`, `ship`).
+- `count` is how many go each time, 1 by default.
+- `harsh` makes it go faster on some lands: `times` as many (2 by default) on its `habitats`, the world map's land names. Food and water in a desert, for instance.
+- `kept: true` is for a supply that is held, never used up, such as a tent: a `rest` out needs `count` of it, and a rest without them plays `out`.
+- `out` is what running short does: `effects` from a fixed menu the Engine knows how to play (`no-recovery`: rests out restore nothing; `half-rest`: they restore half; `short-sight`: the party sees less far around it; `more-ambush`: ambushes come more often; `no-travel`: the vehicle cannot be used), and optionally one of your sheet's live `condition`s, which goes on once `after` more uses (0 by default) have gone short. Having the supply again takes the effects off; the condition stays until something clears it, a rest for instance.
+
+Your recipes can make supplies: a camp recipe that cooks rations from what the party gathered, a workshop one that makes torches. The Engine refuses a supply item your catalogs do not have, a condition your sheet does not declare, a vehicle's supply without `vehicles` or used other than by `distance`, `vehicles` on any other supply, `kept` on a supply that is not a rest's, an `out` that does nothing, and two supplies with one id. A package that ships `supplies` declares Capability API 1.873.
 
 ## Money
 
