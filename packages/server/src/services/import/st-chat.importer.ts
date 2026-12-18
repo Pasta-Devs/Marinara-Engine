@@ -822,18 +822,15 @@ async function importSTChatInto(
   }
   const restoredMemoryChunks = await restoreMemoryChunks(db, chat.id, marinaraMetadata.memoryRecallChunks);
   let indexImportedMemory = false;
-  const readImportedMetadata = async (): Promise<Record<string, unknown>> => {
+  if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
     const existing = await storage.getById(chat.id);
     // The summary entries written above live in their own table (#10629), not in the row.
-    return existing?.metadata
+    const metadata: Record<string, unknown> = existing?.metadata
       ? {
           ...(JSON.parse(existing.metadata) as Record<string, unknown>),
           summaryEntries: await storage.getSummaryEntries(chat.id, existing.metadata),
         }
       : {};
-  };
-  if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
-    const metadata = await readImportedMetadata();
     const remappedMetadata = remapAdvancedMemoryMetadata(
       metadata,
       sourceToImportedMessageId,
@@ -877,21 +874,21 @@ async function importSTChatInto(
     );
     indexImportedMemory = ready && recordIds.size > 0;
   } else if (importedMode === "roleplay" && namesSummaryMessages(marinaraMetadata)) {
-    // Without Advanced Memory the Chat Summary still follows its messages to their new ids (#11135).
-    const remapped = remapImportedChatSummary(
-      await readImportedMetadata(),
-      sourceToImportedMessageId,
-      importedMessageIds,
-      { advancedMemory: false },
-    );
+    // Without Advanced Memory the Chat Summary still follows its messages to their new ids (#11135). Read and written
+    // in one turn of the chat's metadata queue, so an edit made in the new chat meanwhile isn't overwritten.
     await storage.patchMetadata(
       chat.id,
-      {
-        summaryEntries: remapped.summaryEntries,
-        summary: remapped.summary,
-        lastAutomaticSummaryMessageId: remapped.lastAutomaticSummaryMessageId,
+      (current) => {
+        const remapped = remapImportedChatSummary(current, sourceToImportedMessageId, importedMessageIds, {
+          advancedMemory: false,
+        });
+        return {
+          summaryEntries: remapped.summaryEntries,
+          summary: remapped.summary,
+          lastAutomaticSummaryMessageId: remapped.lastAutomaticSummaryMessageId,
+        };
       },
-      { touchUpdatedAt: false },
+      { touchUpdatedAt: false, withSummaryEntries: true },
     );
   }
   const spatialStorage = createSpatialContextStorage();
@@ -1011,13 +1008,15 @@ function remapImportedChatSummary(
     }
     // The whole chat came in order, so the saved range still counts the same messages.
     if (ids.length === 0) return [{ ...entry, messageIds: undefined, hiddenMessageIds: undefined }];
+    // One pass, not a spread: an entry can cover more messages than a call takes arguments.
+    const positions = ids.map((id) => messageIndexes.get(id)!);
     return [
       {
         ...entry,
         messageIds: ids,
         hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => sourceToImportedMessageId.get(id) ?? []),
-        rangeStartIndex: Math.min(...ids.map((id) => messageIndexes.get(id)!)),
-        rangeEndIndex: Math.max(...ids.map((id) => messageIndexes.get(id)!)),
+        rangeStartIndex: positions.reduce((low, position) => Math.min(low, position)),
+        rangeEndIndex: positions.reduce((high, position) => Math.max(high, position)),
       },
     ];
   });
