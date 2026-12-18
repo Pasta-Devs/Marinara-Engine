@@ -1803,14 +1803,19 @@ const capabilityPackageManifestBaseSchema = z
 //        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
 //        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
 //        a ruleset that uses them declares 1.871. No permission.
-// 1.872: `invented: false` (#11119) on a ruleset's `combat.abilities` source closes that list to opponents the
+// 1.873: ruleset supplies (#11130): `items.supplies`, what the party carries and uses up out on the land (food and
+//        water, light, tents, a vehicle's upkeep): which of the ruleset's items count, used per day away from town,
+//        per rest out, per hours in the dark or per map cells a vehicle goes, for each member, the party or each
+//        vehicle, more in harsh lands, and what running out does from a fixed menu plus a ruleset condition. Not a
+//        soft seam: an older Engine refuses the key, so a ruleset that uses it declares 1.873. No permission.
+// 1.874: `invented: false` (#11119) on a ruleset's `combat.abilities` source closes that list to opponents the
 //        Game Master invents, boss or not: they are not shown it, and rows they write to it are dropped. A bestiary
 //        creature's sheet and the party's keep it. Not a soft seam: an older Engine refuses the key, so a ruleset
-//        that uses it declares 1.872. No permission.
-//        Also 1.872: `targetsPerCostStepsEvery` on a catalog entry's mechanics adds `targetsPerCostStep` once for
+//        that uses it declares 1.874. No permission.
+//        Also 1.874: `targetsPerCostStepsEvery` on a catalog entry's mechanics adds `targetsPerCostStep` once for
 //        every this many steps of a higher cost. An older Engine refuses the key, so a ruleset that uses it
-//        declares 1.872. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 872 } as const);
+//        declares 1.874. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 874 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
