@@ -58,7 +58,7 @@ Chat Settingsの上部にある検索欄では、セクションとその中の�
 - **Connected Chats**(接続チャット): チャットを別のチャットにつなぎます。[接続チャット](connected-chats.md)を参照してください。
 - **Lorebooks**(ロアブック): 世界の設定を結び付けます。[ロアブックの概要](../lorebooks/overview.md)を参照してください。
 - **Chat Summary**(チャットの要約): 要約を確認、作成します。[Memory Recallとチャットの要約](../agents/memory.md#chat-summary-roleplay)を参照してください。(要約を使える場合)
-- **Active Context**(有効なコンテキスト): このチャットで有効なロアブックとコンテキストを表示します。[トークン予算と再帰](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)を参照してください。
+- **Active Context**(有効なコンテキスト): このチャットで有効なロアブック、Chat Summaryのエントリー、その他のコンテキストを表示します。[トークン予算と再帰](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)と[返信に使われた要約を確認する](../agents/memory.md#see-which-summaries-a-reply-used)を参照してください。
 - **Agents**(エージェント): 補助機能をオンにします。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。
 - **Agent activity**(エージェントの動作): エージェントが行ったことを表示します。トラッカーの再実行、エージェントの再試行や停止、トラッカーの消去ができます。[エージェントの動作](../roleplay/getting-started.md#agent-activity)を参照してください。(Roleplayで、エージェントまたはAdvanced Memoryがオンの場合)
 - **Author's Notes**(作者ノート): モデルが毎ターン読むメモです。[Author's Notes](../roleplay/getting-started.md#authors-notes)を参照してください。(Roleplay)
