@@ -651,7 +651,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
   });
 
-  // Delete a gallery image
   // Label a chat picture (emoji, sticker or background + place names). Assigning the picture
   // to a character or persona carries the label into their gallery.
   app.patch<{
