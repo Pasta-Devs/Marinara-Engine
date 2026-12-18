@@ -128,6 +128,6 @@ Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 �
 
 - **Discord webhook URL**: 라벨 없이 `https://discord.com/api/webhooks/`로 시작하는 플레이스홀더만 있는 입력란입니다. 웹훅 URL을 붙여 넣으면 채팅의 메시지가 Discord 채널로 미러링됩니다. 이 기능에는 별도의 가이드가 있습니다.
 - **Allow Noodle references**(Noodle 참조 허용): Noodle 타임라인이 이 채팅의 최근 메시지를 가져올 수 있게 합니다. 기본값은 꺼짐이며 Noodle이 설치되어 있을 때만 나타납니다.
-- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다. Roleplay가 Conversation에 연결되어 있으면 메시지는 그곳에 도착합니다. 메시지 위에는 Roleplay 이름이 적힌 **From** 카드가 있어, 그 메시지가 답하는 Roleplay 메시지를 보여 줍니다. 캐릭터는 그 카드를 이야기에서 온 맥락으로 읽으며, DM에 내가 쓴 내용으로는 읽지 않습니다. Roleplay 답변에는 DM이 전송된 위치에 **Text from** 카드가 나타나고, 내레이터는 이후 턴에서도 이를 기억합니다. 내레이터는 연결된 채팅 대신 그 캐릭터와의 비공개 채팅으로 DM을 보낼 수도 있습니다.
+- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다. Roleplay가 Conversation에 연결되어 있고 그 캐릭터가 그 Conversation에 있으면 메시지는 그곳에 도착하며, 그곳에 없는 캐릭터는 비공개 채팅으로 문자를 보냅니다. 메시지 위에는 Roleplay 이름이 적힌 **From** 카드가 있어, 그 메시지가 답하는 Roleplay 메시지를 보여 줍니다. 캐릭터는 그 카드를 이야기에서 온 맥락으로 읽으며, DM에 내가 쓴 내용으로는 읽지 않습니다. Roleplay 답변에는 DM이 전송된 위치에 **Text from** 카드가 나타나고, 내레이터는 이후 턴에서도 이를 기억합니다. 내레이터는 연결된 채팅 대신 그 캐릭터와의 비공개 채팅으로 DM을 보낼 수도 있습니다.
 
 캐릭터의 DM에 답하는 동안 Conversation은 이것이 문자 대화이며, 그 캐릭터를 직접 만나는 일은 Roleplay에서 이어진다는 안내를 받습니다. `<influence>`가 켜져 있으면 `[scene]`으로 장면을 시작하는 대신 이를 통해 전달합니다. 같은 채팅의 다른 캐릭터와 한 약속은 여전히 장면을 시작할 수 있습니다.
