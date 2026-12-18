@@ -281,7 +281,7 @@ async function putPersistentBlob(key: string, blob: Blob, epoch: number, throwOn
     }
     await transactionDone(tx);
     void prunePersistentCache(db).catch(() => {
-      // Pruning runs again after the next save.
+      // A save after the 30-second throttle prunes again.
     });
   } catch (err) {
     if (throwOnError) throw err;

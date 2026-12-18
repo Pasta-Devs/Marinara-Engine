@@ -1353,13 +1353,17 @@ export function ConnectionEditor({
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to save connection";
       // Its error belongs to its own connection, not one picked while it saved.
-      if (useUIStore.getState().connectionDetailId === connectionDetailId) setSaveError(message);
+      // An editor given its connectionId does not follow that pick, so its error is always its own.
+      if (connectionId !== undefined || useUIStore.getState().connectionDetailId === connectionDetailId) {
+        setSaveError(message);
+      }
       throw err instanceof Error ? err : new Error(message);
     }
   }, [
     accountId,
     onSaved,
     t,
+    connectionId,
     connectionDetailId,
     localName,
     localProvider,
@@ -2746,7 +2750,7 @@ export function ConnectionEditor({
           <Button
             onClick={() =>
               void handleSave().catch(() => {
-                // handleSave shows the error under the fields (saveError).
+                // handleSave already put the error in saveError, shown under the fields.
               })
             }
             disabled={editorBusy}

@@ -146,7 +146,7 @@ function persistAndNotify(options?: {
   }
   if (evictedAudioKeys.length > 0) {
     void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {
-      // Evicted takes are unreachable either way; the cache prunes leftovers.
+      // The old audio stays cached until pruning drops it; a later take 1 of the same line may play it.
     });
   }
   snapshotVersion += 1;
