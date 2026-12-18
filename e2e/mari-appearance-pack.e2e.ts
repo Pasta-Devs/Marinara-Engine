@@ -220,21 +220,23 @@ test("Halloween picks Raccoon temporarily and remembers a manual switch for the 
   await expect(homePortrait("office")).toHaveCount(1);
 });
 
-test("turning off Halloween in the greeting restores the usual Mari through reload", async ({ page }) => {
-  await page.clock.install({ time: HALLOWEEN_NOON });
-  const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: "safari" });
-  const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
-  await expect(greeting).toBeVisible();
-  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
-  await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
-  await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
-  await expect(homePortrait("safari")).toHaveCount(1);
-  await page.clock.fastForward(1_500);
-  await expect.poll(async () => (await storedUI(page)).seasonalThemeOffYears).toEqual({ halloween: 2026 });
-  await page.reload();
-  await expect(homePortrait("safari")).toHaveCount(1);
-  await expect(greeting).toHaveCount(0);
-});
+for (const usual of ["raccoon", "safari"]) {
+  test(`turning off Halloween in the greeting keeps the saved ${usual} preset after reload`, async ({ page }) => {
+    await page.clock.install({ time: HALLOWEEN_NOON });
+    const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: usual });
+    const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
+    await expect(greeting).toBeVisible();
+    await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
+    await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
+    await expect(homePortrait(usual)).toHaveCount(1);
+    await page.clock.fastForward(1_500);
+    await expect.poll(async () => (await storedUI(page)).seasonalThemeOffYears).toEqual({ halloween: 2026 });
+    await page.reload();
+    await expect(homePortrait(usual)).toHaveCount(1);
+    await expect(greeting).toHaveCount(0);
+  });
+}
 
 test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });

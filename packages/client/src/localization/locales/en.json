@@ -8622,7 +8622,7 @@
   "settings.controls.diceRollsAsText.label": "Show Dice Rolls as Text",
   "settings.controls.disableInlineNameGradients.help": "Uses the brightest color in each gradient. Requires inline name colors in Chat Settings → Card Theming.",
   "settings.controls.disableInlineNameGradients.label": "Use solid colors for inline names",
-  "settings.controls.disableSeasonalThemes.help": "Turn off holiday decorations and automatic Mari switches. Holiday Maris still unlock on schedule.",
+  "settings.controls.disableSeasonalThemes.help": "Turn off decorations and automatic Mari switches without changing when holiday Maris unlock.",
   "settings.controls.disableSeasonalThemes.label": "Disable seasonal Engine themes",
   "settings.controls.doubleClickEdit.help": "Opens a Roleplay message for editing when you double-click or double-tap it.",
   "settings.controls.doubleClickEdit.label": "Double-click edits messages in Roleplay",
