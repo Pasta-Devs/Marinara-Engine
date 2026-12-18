@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { basename } from "node:path";
+import { basename } from "../platform/host-path.js";
 import { z } from "zod";
 import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";

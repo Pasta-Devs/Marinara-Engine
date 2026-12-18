@@ -12,7 +12,7 @@ import {
   type MultiplayerPeerResponse,
   type MultiplayerErrorCode,
 } from "@marinara-engine/shared";
-import { stripAdventureFields } from "./legacy-snapshot.js";
+import { stripAdventureFields } from "../../services/multiplayer/legacy-snapshot.js";
 
 export const MULTIPLAYER_PEER_SERVER_LIMITS = {
   sockets: 64,

@@ -6,7 +6,7 @@
 //
 // This module deliberately imports only node built-ins so logger.ts can use
 // it without an import cycle.
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../platform/async-context.js";
 
 /** Flat, primitive fields only: they are copied onto every log line. */
 export interface LogContext {
@@ -16,7 +16,7 @@ export interface LogContext {
   [field: string]: string | number | boolean | undefined;
 }
 
-const storage = new AsyncLocalStorage<LogContext>();
+const storage = createAsyncContext<LogContext>();
 
 /** The context of the current async execution, or undefined outside any. */
 export function getLogContext(): LogContext | undefined {

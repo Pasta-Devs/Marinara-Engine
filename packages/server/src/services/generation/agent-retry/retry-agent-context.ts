@@ -22,6 +22,8 @@ import {
 import { listCharacterSprites } from "../../game/sprite.service.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
 import { dataPath } from "../../../platform/data-layout.js";
+import { listFolderSync, pathExists } from "../../../platform/files.js";
+import { extname } from "../../../utils/posix-path.js";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import {
   normalizeAgentContextSize,
@@ -1090,17 +1092,15 @@ export async function buildRetryAgentContext(args: {
     )
   ) {
     try {
-      const { readdirSync, existsSync } = await import("node:fs");
-      const { extname } = await import("node:path");
       const availableBackgrounds: Array<{
         filename: string;
         tags: string[];
         source?: "user" | "game_asset";
       }> = [];
       const bgDir = dataPath(DATA_DIR, "backgrounds");
-      if (existsSync(bgDir)) {
+      if (pathExists(bgDir)) {
         const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
-        const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
+        const files = listFolderSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
         const meta = readBackgroundMeta(bgDir);
         availableBackgrounds.push(
           ...files.map((f: string) => ({

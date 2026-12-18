@@ -7,8 +7,8 @@
 // built-in `board/props`. Icons (1.338) and portraits (1.338) are packs of their own kind, read the same
 // way: the library's `icons` or `portraits` pack, else the built-in one. Saving, importing and removing are administrative acts behind
 // `requirePrivilegedAccess`.
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { readTextFile } from "../platform/files.js";
+import { fileURLToPath } from "../platform/host-path.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {
@@ -49,7 +49,7 @@ async function builtIn(name: string): Promise<BoardPack | null> {
   if (![...TACTICAL_ENVIRONMENTS, "props", ...ART_PACK_KINDS].includes(name)) return null;
   let text: string;
   try {
-    text = await readFile(`${BUILT_IN_DIR}${name}.json`, "utf8");
+    text = await readTextFile(`${BUILT_IN_DIR}${name}.json`);
   } catch {
     return null;
   }

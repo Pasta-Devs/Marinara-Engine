@@ -1,4 +1,4 @@
-import { isIP } from "node:net";
+import { isIP } from "../platform/host-machine.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getCorsConfig, getCsrfTrustedOrigins, getHost, getTrustedHosts } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";

@@ -16,7 +16,7 @@ import {
   type MultiplayerInvite,
   type MultiplayerPeerRequest,
 } from "../../../packages/shared/src/schemas/multiplayer.schema.js";
-import { requestMultiplayerPeer } from "../../../packages/server/src/services/multiplayer/peer-client.js";
+import { requestMultiplayerPeer } from "../../../packages/server/src/platform/multiplayer/peer-client.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-multiplayer-tls-"));
 const previousTrust = getCACertificates("default");

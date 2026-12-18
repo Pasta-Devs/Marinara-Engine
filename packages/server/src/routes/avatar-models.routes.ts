@@ -10,7 +10,7 @@
 //   GET    /:ownerType/:ownerId/files/:kind/:name   a stored file, with a checked content type
 // Bodies are validated with the schemas in packages/shared/src/schemas/avatars.schema.ts; imports go
 // through services/avatars/formats/registry.ts and add no size limit below the global upload cap.
-import { extname } from "node:path";
+import { extname } from "../platform/host-path.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   AVATAR_IMPORT_EXTENSIONS,
