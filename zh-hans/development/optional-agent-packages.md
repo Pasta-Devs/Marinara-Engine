@@ -523,7 +523,7 @@ export async function activate({ api }) {
 
 #### Web 路由
 
-`api.registerRoutes(routes, { prefix })` 需要 `routes` 权限，以及 `/api/<package id>` 或其下路径作为前缀。它通过与 `registerPrivilegedRoutes` 相同的代码注册，所以它的路由获得同样的登录和管理员密钥检查、CSRF 检查、请求体大小限制、错误响应、`runInternalRoute` 调用和重启规则。它返回一个清理函数的 Promise，包停止时 Engine 也会调用该函数。每个路由是一个对象：
+`api.registerRoutes(routes, { prefix })` 需要 `routes` 权限，以及 `/api/<package id>` 或其下路径作为前缀。它通过与 `registerPrivilegedRoutes` 相同的代码注册，所以它的路由获得同样的登录和管理员密钥检查、CSRF 检查、请求体大小限制、错误响应、`runInternalRoute` 调用和重启规则。从 1.869 起，媒体路由改为获得与 Engine 自己的媒体文件相同的访问权限（见 [Capability API 1.869](#capability-api-1869-media-routes)）。它返回一个清理函数的 Promise，包停止时 Engine 也会调用该函数。每个路由是一个对象：
 
 | 字段 | 含义 |
 | --- | --- |
@@ -636,6 +636,33 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869：媒体路由
+
+`api.registerRoutes` 的路由需要用 Marinara 的登录信息登录的浏览器、这台电脑或管理员密钥。页面会在 API 调用中带上管理员密钥，但 `<video>`、`<audio>`、`new Audio()` 和 `<img>` 既不发送密钥，也不发送记住的管理员访问所需的 CSRF 请求头。在只输入了管理员密钥的设备上，或在没有设置登录的受信任网络中，这类路由发送的文件会收到 `403` 响应，而 Engine 自己的头像、图库图片和视频在那里都能加载。
+
+在发送这类文件的 `GET` 路由上设置 `media: true`。这样，路由就获得与 Engine 自己的媒体文件路由（例如 `/api/avatars/file/<name>`）相同的访问权限：任何能打开应用的设备都能加载它，不能打开应用的设备仍像以前一样被拒绝。对该路由的 `HEAD` 请求也获得同样的访问权限。
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- 只在发送供页面加载的文件的路由上使用它。路由不能修改任何内容，因为设备打开的任何页面都能加载它。
+- 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
+- 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
+- 包可以在任何 Engine 上设置它。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
 <a id="compatibility-migration"></a>
 

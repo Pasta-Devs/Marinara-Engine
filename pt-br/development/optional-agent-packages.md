@@ -549,7 +549,7 @@ Os servidores dos pacotes rodam como código confiável, então essa regra pega 
 
 #### Rotas web
 
-`api.registerRoutes(routes, { prefix })` precisa da permissão `routes` e de um prefixo `/api/<package id>` ou de um caminho abaixo dele. Ele registra pelo mesmo código de `registerPrivilegedRoutes`, então suas rotas recebem as mesmas verificações de login e de segredo de administrador, a mesma verificação de CSRF, os mesmos limites de corpo, as mesmas respostas de erro, as mesmas chamadas de `runInternalRoute` e as mesmas regras de reinício. Ele retorna uma promise de uma função de limpeza, que o Engine também chama quando o pacote para. Cada rota é um objeto:
+`api.registerRoutes(routes, { prefix })` precisa da permissão `routes` e de um prefixo `/api/<package id>` ou de um caminho abaixo dele. Ele registra pelo mesmo código de `registerPrivilegedRoutes`, então suas rotas recebem as mesmas verificações de login e de segredo de administrador, a mesma verificação de CSRF, os mesmos limites de corpo, as mesmas respostas de erro, as mesmas chamadas de `runInternalRoute` e as mesmas regras de reinício. Desde a 1.869, uma rota de mídia recebe, em vez disso, o acesso dos arquivos de mídia do próprio Engine (veja [Capability API 1.869](#capability-api-1869-media-routes)). Ele retorna uma promise de uma função de limpeza, que o Engine também chama quando o pacote para. Cada rota é um objeto:
 
 | Campo | Significado |
 | --- | --- |
@@ -662,6 +662,33 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+<a id="capability-api-1869-media-routes"></a>
+
+### Capability API 1.869: rotas de mídia
+
+Uma rota de `api.registerRoutes` precisa de um navegador conectado com o login do Marinara, deste computador ou do segredo de administrador. Uma página envia o segredo de administrador com as chamadas de API, mas `<video>`, `<audio>`, `new Audio()` e `<img>` não enviam nem o segredo nem o cabeçalho CSRF de que o acesso de administrador lembrado precisa. Em um dispositivo que só digitou o segredo de administrador, ou em uma rede confiável sem login, um arquivo enviado por uma rota assim recebe uma resposta `403`, enquanto os avatares, as imagens de galeria e os vídeos do próprio Engine carregam ali.
+
+Defina `media: true` em uma rota `GET` que envia um arquivo assim. A rota passa a ter o acesso das rotas de arquivos de mídia do próprio Engine, como `/api/avatars/file/<name>`: qualquer dispositivo que pode abrir o app pode carregá-la, e um dispositivo que não pode abrir o app é recusado como antes. Requisições `HEAD` para a rota recebem o mesmo acesso.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Use isso só em uma rota que envia um arquivo para uma página carregar. A rota não deve alterar nada, porque qualquer página que o dispositivo abre pode carregá-la.
+- `media: true` em uma rota de qualquer outro método faz `registerRoutes` lançar um erro.
+- Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
+- Um pacote pode definir isso em qualquer Engine. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
 
 <a id="compatibility-migration"></a>
 
