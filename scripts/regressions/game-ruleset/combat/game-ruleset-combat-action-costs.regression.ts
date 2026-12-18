@@ -2220,6 +2220,23 @@ const lichFight = (rule: RulesetDefinition, steady = false) => {
   );
 }
 
+// The missed part's own reach decides who it may be sent at, not the sequence's.
+{
+  const start = heroFight({
+    foes: { foeA: { x: 3, y: 5 }, foeB: { x: 5, y: 5 } },
+    order: ["foeA", "hero", "foeB"],
+    foeActions: [
+      swing("claw", { reach: 10 }),
+      { id: "pair", name: "Pair", budget: "action", sequence: [{ action: "claw", times: 2 }] },
+    ],
+  });
+  const missed = play(rules, start, { actorId: "foeA", optionId: "pair", targetIds: ["hero"] }, 12, 1);
+  assert.equal(missed.state.window?.trigger.kind, "attacked", JSON.stringify(missed.events));
+  const sent = answerWith(rules, missed.state, "hero", "Tide", ["foeB"], 15);
+  const there = attacksIn(sent.events).filter((event) => event.actorId === "foeA" && event.targetId === "foeB");
+  assert.equal(there.length, 1, `the reaching claw goes to the foe two cells off: ${JSON.stringify(sent.events)}`);
+}
+
 // An attack held over to a later turn (a delay, a cast taking rounds) counts once, when it lands (1.856).
 {
   const slow = (state: RulesetEncounterState) => {

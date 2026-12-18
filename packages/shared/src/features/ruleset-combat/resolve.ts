@@ -340,6 +340,7 @@ import {
   rulesetProneCondition,
   rulesetReactionPointsAtSource,
   rulesetReactionTarget,
+  rulesetRedirectedOption,
   rulesetRedirectTargets,
   rulesetHitItem,
   rulesetWindowCause,
@@ -11963,7 +11964,14 @@ function takeReaction(
   // Sent to the one its holder picks (1.422): Stand Against the Tide.
   if (declared.redirects) {
     const open =
-      trigger.kind === "attacked" ? rulesetRedirectTargets(state, actor, trigger.sourceId, trigger.optionId) : [];
+      trigger.kind === "attacked"
+        ? rulesetRedirectTargets(
+            state,
+            actor,
+            trigger.sourceId,
+            rulesetRedirectedOption(trigger.optionId, trigger.missedWith, actor.id),
+          )
+        : [];
     const picked = choice.targetIds[0];
     targets =
       choice.targetIds.length === 1 && picked && open.includes(picked)
@@ -12225,7 +12233,7 @@ function takeReaction(
     const attacker = rulesetCombatant(ctx.state, trigger.sourceId);
     // Only the part of it that missed its holder, where it was made of parts.
     const part = trigger.missedWith?.[taking.id];
-    const missedWith = part?.optionId ?? trigger.optionId;
+    const missedWith = rulesetRedirectedOption(trigger.optionId, trigger.missedWith, taking.id);
     const place = part ? part.place : trigger.place;
     const attack = attacker?.actions.find((one) => one.id === missedWith);
     stirs(ctx, taking, "acted");
@@ -14707,7 +14715,12 @@ function openMoment(
             ...("catalog" in trigger && trigger.catalog ? { catalog: trigger.catalog } : {}),
             ...("entry" in trigger && trigger.entry ? { entry: trigger.entry } : {}),
             ...(trigger.kind === "attacked"
-              ? { missedIds: trigger.missedIds, blows: trigger.blows, attackOption: trigger.optionId }
+              ? {
+                  missedIds: trigger.missedIds,
+                  blows: trigger.blows,
+                  attackOption: trigger.optionId,
+                  ...(trigger.missedWith ? { missedWith: trigger.missedWith } : {}),
+                }
               : {}),
           },
           moment === "used"
@@ -18007,7 +18020,8 @@ function resolveActionBodyIn(
       if (!weapon || target.id === actor.id || (target.defeated && !resuming)) continue;
       if (!resuming) {
         if (target.side === actor.side && action.targets.side !== "any") continue;
-        if (!rulesetShotsAvailable(actor, weapon)) break;
+        // Gone with a blow before it (1.551), or out of shots: no strike after it.
+        if (!actor.actions.some((one) => one.id === weapon.id) || !rulesetShotsAvailable(actor, weapon)) break;
         ctx.events.push({
           type: "added",
           actorId: actor.id,

@@ -216,6 +216,73 @@ const strikesOf = (step: ReturnType<typeof act>) => of(step.events, "attack").ma
   assert.deepEqual(new Set(onB.map((one) => one.label)), new Set(["Greataxe"]), JSON.stringify(onB));
 }
 
+// ── A weapon a blow destroys strikes nobody after it ──
+{
+  const rules = parsed(fiveE((doc) => void (doc.items = { categories: [{ id: "gear", label: "Gear" }] })));
+  const corroding = {
+    ...block(),
+    corrodesWeapons: { tags: ["metal"] },
+  } as unknown as RulesetStatBlock;
+  const state = createRulesetEncounter({
+    definition: rules,
+    seed: 1,
+    roller: roll,
+    combatants: [
+      {
+        id: "ranger",
+        name: "Ranger",
+        side: "party",
+        build: rulesetSheetBuildSchema.parse({
+          abilities: { str: 16, dex: 16, con: 14, int: 8, wis: 14, cha: 8 },
+          fields: { level: 11, ac: 15, speed: 30, hp_max: 90 },
+          lists: {
+            features: features.flatMap((entry) =>
+              rowsFromCatalogEntry("ranger", entry).flatMap((one) => (one.list === "features" ? [one.row] : [])),
+            ),
+          },
+        }),
+        live: {},
+        catalogs: { ranger: features },
+        items: [
+          {
+            name: "Longsword",
+            quantity: 1,
+            worn: true,
+            corroded: 4,
+            item: {
+              category: "gear",
+              tags: ["metal"],
+              attack: {
+                budget: "action",
+                toHit: { abilities: ["str"] },
+                damage: { dice: "1d8", abilities: ["str"], type: "slashing" },
+              },
+            },
+            stack: { id: "longsword", ref: "gear/longsword" },
+          },
+        ],
+      },
+      ...["a", "b"].map((id) => ({ id, name: id.toUpperCase(), side: "enemy" as const, block: corroding })),
+    ],
+    board: { grid: grid(), placements: { ranger: { x: 5, y: 5 }, a: { x: 6, y: 5 }, b: { x: 4, y: 5 } } },
+  });
+  state.order = state.combatants.map((one) => one.id);
+  state.turn = 0;
+  const option = rulesetCombatOptions(rules, state, "ranger").find((one) => one.label === "Whirlwind Attack");
+  assert.ok(option, "Whirlwind Attack on the menu");
+  const whirl = applyRulesetCombatChoice(rules, state, { actorId: "ranger", optionId: option.id, targetIds: [] }, roll);
+  assert.deepEqual(
+    of(whirl.events, "corroded").map((one) => one.destroyed),
+    [true],
+    JSON.stringify(of(whirl.events, "corroded")),
+  );
+  assert.equal(
+    of(whirl.events, "attack").length,
+    1,
+    `one swing, then the sword is gone: ${JSON.stringify(whirl.events)}`,
+  );
+}
+
 // ── Volley ──
 {
   const state = fight();

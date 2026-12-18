@@ -3022,6 +3022,8 @@ export interface RulesetMomentCause {
   blows?: Record<string, RulesetBlowKind>;
   /** The attack's own option, for an answer that sends it elsewhere (1.422). */
   attackOption?: string;
+  /** The part of it that missed each of them, where it was made of parts. */
+  missedWith?: Record<string, RulesetMissedPart>;
 }
 
 /** What opens a moment for one reaction: an action from an entry of one of `catalogs`, or one of

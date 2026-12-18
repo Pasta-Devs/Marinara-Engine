@@ -235,6 +235,7 @@ import type {
   RulesetCombatMove,
   RulesetMoveMode,
   RulesetReachableCell,
+  RulesetMissedPart,
 } from "./types.js";
 
 /** The budget a standard action spends: the first one the economy declares, which is the main one. */
@@ -7415,7 +7416,12 @@ export function rulesetWindowCause(state: RulesetEncounterState, trigger: Rulese
     ...(trigger.kind === "hit" && trigger.budget ? { budget: trigger.budget } : {}),
     ...(trigger.kind === "hit" ? rulesetHitItem(trigger.optionId) : {}),
     ...(trigger.kind === "attacked"
-      ? { missedIds: trigger.missedIds, blows: trigger.blows, attackOption: trigger.optionId }
+      ? {
+          missedIds: trigger.missedIds,
+          blows: trigger.blows,
+          attackOption: trigger.optionId,
+          ...(trigger.missedWith ? { missedWith: trigger.missedWith } : {}),
+        }
       : {}),
   };
 }
@@ -7486,6 +7492,16 @@ function sourceIsOf(
 
 /** Who a missed attack may be sent to instead (1.422): anybody its maker could make it at, other than
  *  its maker and the one it missed, as the menu would let them. */
+/** The attack an answer sends elsewhere (1.422): the part of it that missed the holder, where it was
+ *  made of parts, so the menu, the check on the pick and the attack itself all read the same reach. */
+export function rulesetRedirectedOption(
+  optionId: string | undefined,
+  missedWith: Record<string, RulesetMissedPart> | undefined,
+  holderId: string,
+): string | undefined {
+  return missedWith?.[holderId]?.optionId ?? optionId;
+}
+
 export function rulesetRedirectTargets(
   state: RulesetEncounterState,
   holder: RulesetCombatant,
@@ -7578,7 +7594,15 @@ export function rulesetReactionsAt(
     if ((moment === "aimed" || moment === "hit") && !target) return false;
     // A strike of its own to make (1.422), and somebody else for a missed attack to go to.
     if (action.strikesWith && !rulesetOpportunityAttack(actor)) return false;
-    if (action.redirects && rulesetRedirectTargets(state, actor, sourceId, cause.attackOption).length === 0)
+    if (
+      action.redirects &&
+      rulesetRedirectTargets(
+        state,
+        actor,
+        sourceId,
+        rulesetRedirectedOption(cause.attackOption, cause.missedWith, actor.id),
+      ).length === 0
+    )
       return false;
     if (optionFrom(definition, combat, state, actor, action, true) === null) {
       // Not said for one its holder does not have ready ("held Counterspell, but
