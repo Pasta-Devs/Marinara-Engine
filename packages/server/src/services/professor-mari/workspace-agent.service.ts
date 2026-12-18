@@ -100,6 +100,8 @@ import {
   buildMariChangeExcerpts,
   mariReceiptReason,
   latestMariTodos,
+  PROFESSOR_MARI_ID,
+  type MariReplyReplacement,
   mariQuestionsAsText,
   sanitizeMariQuestions,
   sanitizeMariSuggestionChips,
@@ -3140,7 +3142,12 @@ export function workspaceTextClaimsMutationCompletion(
     /\b(?:before|until|when|whenever|after|once|if|unless|whether)\s+(?:[^\s.,;:!?]+\s+){0,3}$/iu.test(
       prose.slice(0, match.index),
     ) ||
-    /^\s*by default\b/iu.test(prose.slice((match.index ?? 0) + match[0].length));
+    /^\s*by default\b/iu.test(prose.slice((match.index ?? 0) + match[0].length)) ||
+    // A present-tense passive followed by its condition explains a feature. Keep auditing past and first-person reports.
+    (/^(?:it(?:'s| is)|that(?:'s| is)|is|are)\b/iu.test(match[0]) &&
+      /^[^.!?;]{0,120}\b(?:when|whenever|if|unless|once|until|before|after)\b/iu.test(
+        prose.slice((match.index ?? 0) + match[0].length),
+      ));
   const claims = (pattern: RegExp) => [...prose.matchAll(pattern)].some((match) => !describesFeature(match));
   const selfClaim = claims(
     new RegExp(`\\b(?:i(?:'ve| have)?|we(?:'ve| have)?)\\s+${adverbs}(?:${completedMutation})\\b`, "giu"),
@@ -3930,6 +3937,7 @@ export class ProfessorMariWorkspaceService {
     /** What the user linked with `@` in the composer; resolved once, beside this message. */
     references?: MariComposerReference[];
     existingUserMessageId?: string;
+    replacement?: MariReplyReplacement;
     retrySavedMessage?: boolean;
     context?: ProfessorMariAskContext;
     /** The selected appearance and reply voice, captured when this request was sent. */
@@ -3949,6 +3957,9 @@ export class ProfessorMariWorkspaceService {
 
     const attachments = normalizeProfessorMariAttachments(args.attachments);
     let userMessage = args.existingUserMessageId ? await chatStorage.getMessage(args.existingUserMessageId) : null;
+    const replacement = args.replacement;
+    let hasReplacementText = false;
+    if (replacement && !args.existingUserMessageId) throw new Error("Missing Professor Mari message to replace.");
     const runStartedAt = Date.now();
     const start = {
       attachments,
@@ -3963,12 +3974,24 @@ export class ProfessorMariWorkspaceService {
       const chatMessages = await chatStorage.listMessages(args.chatId);
       // A failed run can leave her partial reply after your message, and Retry answers that same message.
       const newerRows = chatMessages.slice(chatMessages.findIndex((row) => row.id === args.existingUserMessageId) + 1);
-      if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
+      const original = parseExtra(userMessage.extra);
+      if (replacement) {
+        // Only replace the exact turn the user confirmed. A newer edit or answer belongs to another request.
+        if (
+          (original.mariEditRevision ?? null) !== replacement.editRevision ||
+          userMessage.content !== args.text ||
+          newerRows.length !== replacement.replyIds.length ||
+          newerRows.some(
+            (row, i) =>
+              row.role !== "assistant" || row.characterId !== PROFESSOR_MARI_ID || row.id !== replacement.replyIds[i],
+          )
+        )
+          throw new Error("This Professor Mari turn changed. Reload the latest version before trying again.");
+      } else if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
         throw new Error("Only the latest Professor Mari user message can be reused.");
       }
       // Retry belongs to the failed request, even after a queued row has left the queue.
       // A fresh edit or regeneration of a successful turn keeps the current selection.
-      const original = parseExtra(userMessage.extra);
       const preset = original.mariPresetId;
       if (
         args.retrySavedMessage &&
@@ -4180,6 +4203,17 @@ export class ProfessorMariWorkspaceService {
         linkedHandbookIds,
       });
       assistantMessagePersisted = true;
+      // Until the replacement and its metadata are saved, Stop or a failed run must leave the old answer recoverable.
+      if (
+        replacement?.replyIds.length &&
+        hasReplacementText &&
+        !runError &&
+        !replyIsFiller &&
+        !controller.signal.aborted &&
+        this.abortController === controller
+      ) {
+        await chatStorage.removeMessages(replacement.replyIds, args.chatId);
+      }
       // #5740: bind the understood-request record to the message it belongs
       // to so the client can anchor the "Acting on" line to that reply. Only
       // the record this run wrote, and only while it is still the latest -
@@ -4358,6 +4392,7 @@ export class ProfessorMariWorkspaceService {
         args.mariPresetId,
         controller.signal,
         args.debugMode === true,
+        replacement?.replyIds,
       );
       linkedHandbookIds = linkedIds;
       const preset = args.mariPresetId;
@@ -5044,6 +5079,7 @@ export class ProfessorMariWorkspaceService {
       // Errors and aborts skip this; the client clears her field text when the run ends.
       endFieldStream();
 
+      hasReplacementText = replyUserMessageId === userMessage.id && !!assistantText.trim();
       if (!assistantText.trim()) {
         const failedTool = workspaceTrace.find((item) => item.type === "tool" && item.tool.status === "error");
         const content =
@@ -5176,6 +5212,7 @@ export class ProfessorMariWorkspaceService {
     mariPresetId?: string,
     signal: AbortSignal = new AbortController().signal,
     debugMode = false,
+    replacedIds?: readonly string[],
   ): Promise<{
     messages: ChatMessage[];
     manualApprovalArmed: boolean;
@@ -5184,7 +5221,8 @@ export class ProfessorMariWorkspaceService {
     linkedHandbookIds: string[];
   }> {
     const chatStorage = createChatsStorage(this.app.db);
-    const allMessages = await chatStorage.listMessages(chatId);
+    const saved = await chatStorage.listMessages(chatId);
+    const allMessages = replacedIds?.length ? saved.filter((row) => !replacedIds.includes(row.id)) : saved;
     const history = mariHistoryWindow(allMessages);
     // #5725 Manual mode: arm silent command frames only when Mari's last
     // persisted turn was a deferral and the user answered it with Accept. The

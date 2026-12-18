@@ -1992,6 +1992,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (mariPresetId !== undefined && !preset)
       return reply.status(400).send({ error: "Unknown Professor Mari preset" });
     if (preset) {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
       const chat = await storage.getById(req.params.chatId);
       const message = await storage.getMessage(req.params.messageId);
       if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
@@ -2096,6 +2097,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         const markPatch = normalizeMessageMarkPatch({ ...(req.body as Record<string, unknown>) });
         if ("error" in markPatch) return reply.status(400).send({ error: markPatch.error });
         const partial = markPatch.patch;
+        if (Object.hasOwn(partial, "mariPresetId") || Object.hasOwn(partial, "mariEditRevision")) {
+          return reply.status(400).send({ error: "Professor Mari manages her voice and edit revision." });
+        }
         if (partial.pinnedToContext === true && !isMessagePinnedToContext(message.extra)) {
           const chatRows = await storage.listMessages(req.params.chatId);
           if (chatRows.filter((row) => isMessagePinnedToContext(row.extra)).length >= MAX_PINNED_CONTEXT_MESSAGES) {

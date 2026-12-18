@@ -1,5 +1,6 @@
 import {
   MariComposerReference,
+  MariReplyReplacement,
   MessageExtra,
   MessageRole,
   ProfessorMariAskContext,
@@ -69,6 +70,7 @@ type MariMessageActionsInput = {
     existingUserMessageId?: string,
     context?: ProfessorMariAskContext | null,
     references?: readonly MariComposerReference[],
+    options?: { replacement: MariReplyReplacement },
   ) => Promise<{ received: boolean; runId: number; hiddenDuringStream: boolean }>;
   setConnectionMenuOpen: Dispatch<SetStateAction<boolean>>;
   setMessages: Dispatch<SetStateAction<Message[]>>;
@@ -199,7 +201,6 @@ export function useMariMessageActions({
 
         messageLoadAbortRef.current?.abort();
         setMessages((current) => current.filter((message) => message.id !== messageId));
-        await api.delete(`/chats/${chatId}/messages/${messageId}?trash=false`);
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           userMessage.content,
@@ -207,6 +208,10 @@ export function useMariMessageActions({
           getProfessorMariAttachments(userMessage),
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,
+          undefined,
+          {
+            replacement: { editRevision: toMessageExtra(userMessage)?.mariEditRevision ?? null, replyIds: [messageId] },
+          },
         );
         if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not return a regenerated response");
         void refreshAfterWorkspaceRun(chatId, runId);
@@ -271,8 +276,12 @@ export function useMariMessageActions({
             .filter((message) => !laterIds.has(message.id))
             .map((message) => (message.id === messageId ? { ...message, content } : message)),
         );
-        await api.patch(`/chats/${chatId}/messages/${messageId}`, { content, mariPresetId: submittedPreset });
-        for (const message of later) await api.delete(`/chats/${chatId}/messages/${message.id}`);
+        const edited = await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, {
+          content,
+          mariPresetId: submittedPreset,
+        });
+        const editRevision = toMessageExtra(edited)?.mariEditRevision;
+        if (!editRevision) throw new Error("Professor Mari could not confirm the saved edit.");
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           content,
@@ -280,6 +289,8 @@ export function useMariMessageActions({
           getProfessorMariAttachments(userMessage),
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,
+          undefined,
+          { replacement: { editRevision, replyIds: [...laterIds] } },
         );
         if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not answer the edited message");
         void refreshAfterWorkspaceRun(chatId, runId);

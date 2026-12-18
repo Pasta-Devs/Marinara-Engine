@@ -6,6 +6,7 @@ import {
   MariSuggestionChip,
   Chat,
   MariComposerReference,
+  MariReplyReplacement,
   sanitizeMariTodos,
 } from "@marinara-engine/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -126,6 +127,7 @@ export function useMariWorkspaceRun({
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
         retrySavedMessage?: boolean;
+        replacement?: MariReplyReplacement;
         /** What you queued after pressing Send: the server holds everything else. */
         queuedSinceSendIds?: string[];
         onQueueNext?: (next: { id: string; text: string }) => Promise<void>;
@@ -223,6 +225,7 @@ export function useMariWorkspaceRun({
             context: context ?? undefined,
             references: references.length > 0 ? references : undefined,
             existingUserMessageId,
+            replacement: queue?.replacement,
             retrySavedMessage: existingUserMessageId ? queue?.retrySavedMessage : undefined,
             pendingMessageId: queue?.pendingMessageId,
             queuedSinceSendIds: queue?.queuedSinceSendIds,

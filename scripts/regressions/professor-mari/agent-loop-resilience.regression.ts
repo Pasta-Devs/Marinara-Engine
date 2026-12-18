@@ -618,10 +618,17 @@ try {
         content: "First",
         extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
       });
-      await chats.updateMessageContent(previous!.id, "Edited", {
+      const firstEdit = await chats.updateMessageContent(previous!.id, "Edited", {
+        authored: true,
+        mariPresetId: "office",
+      });
+      const firstRevision = JSON.parse(String(firstEdit!.extra)).mariEditRevision;
+      const secondEdit = await chats.updateMessageContent(previous!.id, "Edited", {
         authored: true,
         mariPresetId: "safari",
       });
+      const editRevision = JSON.parse(String(secondEdit!.extra)).mariEditRevision;
+      assert.ok(editRevision && firstRevision && firstRevision !== editRevision);
       const retry = {
         chatId: editedChat.id,
         existingUserMessageId: previous!.id,
@@ -631,6 +638,14 @@ try {
         onEvent: () => {},
       };
       await assert.rejects(service.prompt({ ...retry, connectionId: "missing" }), /Set up a language connection/);
+      await assert.rejects(
+        service.prompt({
+          ...retry,
+          retrySavedMessage: false,
+          replacement: { editRevision: firstRevision, replyIds: [] },
+        }),
+        /turn changed/,
+      );
       await assert.rejects(
         saveRunStart(chats, previous!.id, {
           attachments: [],
@@ -657,6 +672,25 @@ try {
         assert.equal(saved.mariPresetId, "safari");
         assert.equal(saved.mariRunError, null);
       }
+      const priorAnswer = (await chats.listMessages(editedChat.id)).at(-1)!;
+      assert.equal(priorAnswer.content, "Ready.");
+      const regenerate = {
+        ...retry,
+        retrySavedMessage: false,
+        replacement: { editRevision, replyIds: [priorAnswer.id] },
+      };
+      await assert.rejects(service.prompt({ ...regenerate, connectionId: "missing" }), /Set up a language connection/);
+      assert.equal((await chats.getMessage(priorAnswer.id))?.content, "Ready.");
+      await assert.rejects(
+        service.prompt({ ...regenerate, replacement: { editRevision, replyIds: [previous!.id] } }),
+        /turn changed/,
+      );
+      script = [final("Revised.")];
+      await service.prompt(regenerate);
+      assert.deepEqual(
+        (await chats.listMessages(editedChat.id)).map((row) => row.content),
+        ["Edited", "Revised."],
+      );
       const queuedChat = await chats.create({ name: "Interrupted handoff", mode: "conversation", characterIds: [] });
       await assert.rejects(
         service.prompt({
@@ -697,6 +731,15 @@ try {
           { path: "help" },
         );
       const wrapped = "Your character\nwas updated. I saved your settings.";
+      const explanation = "## Saving\n- The draft is saved when you press Save.";
+      await run(runtime, [final(explanation)], "office", "How does saving work?", explanation);
+      await run(
+        runtime,
+        [final("## Saving\n- The draft was saved.")],
+        "office",
+        "Hello",
+        "I can’t verify that I made that change.",
+      );
       await run(runtime, [final(wrapped)], "office", "Hello", "I can’t verify that I made that change.");
       await run(
         runtime,

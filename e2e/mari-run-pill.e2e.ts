@@ -304,10 +304,13 @@ test.describe("mobile Professor Mari", () => {
     const original = "Original request before Stop";
     const edited = "Revised request after Stop";
     const answer = "Here is the answer to the revised request.";
+    const replacement = "Here is a second answer.";
+    const releaseReplacement = deferred();
     const { provider, url, prompts } = await startFixtureProvider([
       { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+      { delayMs: 0, waitUntil: releaseReplacement.promise, action: { say: replacement, commands: [], stop: true } },
     ]);
     let connectionId = "";
     try {
@@ -326,6 +329,10 @@ test.describe("mobile Professor Mari", () => {
       const [saved] = await userRows();
       if (!saved) throw new Error("The original message was not saved");
       expect(saved.content).toBe(original);
+      for (const data of [{ mariPresetId: "office" }, { mariEditRevision: "forged" }]) {
+        const patch = await request.patch(messagesPath + "/" + saved.id + "/extra", { data });
+        expect(patch.status()).toBe(400);
+      }
 
       const stop = pane.getByRole("button", { name: "Stop Professor Mari", exact: true });
       await stop.tap();
@@ -365,7 +372,20 @@ test.describe("mobile Professor Mari", () => {
       expect(prompts).toHaveLength(3);
       expect(prompts[2]).toContain(edited);
       expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+      // Regenerate excludes the previous reply from the prompt but keeps it on disk until the new answer arrives.
+      const answers = async () =>
+        ((await (await request.get(messagesPath)).json()) as { role: string; content: string }[])
+          .filter((message) => message.role === "assistant")
+          .map((message) => message.content);
+      await pane.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await page.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await expect.poll(() => prompts.length).toBe(4);
+      expect(prompts[3]).not.toContain(answer);
+      expect(await answers()).toEqual([answer]);
+      releaseReplacement.resolve();
+      await expect.poll(answers).toEqual([replacement]);
     } finally {
+      releaseReplacement.resolve();
       interruptedReplies.resolve();
       releaseStop.resolve();
       provider.closeAllConnections();

@@ -1255,6 +1255,8 @@ export interface MessageExtra {
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;
+  /** Identifies the exact Mari user edit being sent, including edits that only change the voice. */
+  mariEditRevision?: string;
   /** Send now reached her after steps but before any words: the text is a placeholder, shown muted. */
   mariCheckpointFiller?: boolean;
   /**

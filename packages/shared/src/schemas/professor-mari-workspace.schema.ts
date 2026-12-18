@@ -41,12 +41,19 @@ export const mariWorkspaceInstructionUpdateSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
+const mariReplacementSchema = z.object({
+  editRevision: z.string().min(1).max(100).nullable(),
+  replyIds: z.array(z.string().min(1).max(100)).max(100),
+});
+export type MariReplyReplacement = z.infer<typeof mariReplacementSchema>;
+
 export const professorMariPromptSchema = z.object({
   chatId: z.string().min(1),
   message: z.string().min(1),
   connectionId: z.string().optional().nullable(),
   debugMode: z.boolean().optional().default(false),
   existingUserMessageId: z.string().min(1).optional(),
+  replacement: mariReplacementSchema.optional(),
   // Retry keeps the original voice. Edits and regenerations reuse the ID with the current selection.
   retrySavedMessage: z.boolean().optional(),
   // Send on a held queued message: the server takes it from the queue and uses ITS text, attachments, references
