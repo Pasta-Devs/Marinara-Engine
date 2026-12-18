@@ -1596,10 +1596,11 @@ const LocalChatArea = memo(function LocalChatArea({
   const chatHelpMayAutoOpen = useUIStore(
     (s) => !!chatHelpMode && !s.chatHelpButtonHidden && !(s.chatHelpSeenModes ?? []).includes(chatHelpMode),
   );
-  const { data: chatCountsByMode, isFetching: chatCountsFetching } = useChatCounts(
-    "mode",
-    !!chat && chatHelpMayAutoOpen,
-  );
+  const {
+    data: chatCountsByMode,
+    isFetching: chatCountsFetching,
+    isError: chatCountsFailed,
+  } = useChatCounts("mode", !!chat && chatHelpMayAutoOpen);
 
   // The latest saved layout, so edits queued before React commits each build on the one before.
   const localSpriteVisualSettingsRef = useRef({ chatId: chat?.id, settings: localSpriteVisualSettings });
@@ -4332,8 +4333,9 @@ const LocalChatArea = memo(function LocalChatArea({
       <ChatHelpOverlay
         mode={chatHelpMode}
         activeChatId={chat.id}
-        // A count being refetched (a chat was just made) may be the old one, so only a settled count opens the help.
-        isFirstChat={!chatCountsFetching && chatCountsByMode?.[chatMode] === 1}
+        // A count being refetched (a chat was just made), or kept after a failed refetch, may be the old one, so only a
+        // settled, fresh count opens the help.
+        isFirstChat={!chatCountsFetching && !chatCountsFailed && chatCountsByMode?.[chatMode] === 1}
         autoOpenBlocked={
           // Phones keep the chat mounted under editors and panels, so the first-visit help waits, like the
           // chat window intro, until the chat is in view and nothing else is showing.

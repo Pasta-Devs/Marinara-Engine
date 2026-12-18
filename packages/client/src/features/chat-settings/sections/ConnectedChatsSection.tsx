@@ -89,9 +89,10 @@ export function ConnectedChatsSection({
   const isConversation = chatMode === "conversation";
   const picker = LINK_PICKERS[chatMode];
   const linkedChat = useChat(chat.connectedChatId ?? null);
-  const linked = linkedChat.data;
-  // Only a chat the server no longer has is marked as deleted; one still loading or failing to load is not.
-  const linkedMissing = !linked && linkedChat.error instanceof ApiError && linkedChat.error.status === 404;
+  // Only a chat the server no longer has is marked as deleted, even when an earlier load is still cached; one still
+  // loading or failing to load for another reason is not.
+  const linkedMissing = linkedChat.error instanceof ApiError && linkedChat.error.status === 404;
+  const linked = linkedMissing ? undefined : linkedChat.data;
   // A Conversation may be linked to either other mode, so it names the linked chat's mode; the other modes only
   // link to a Conversation.
   const linkedMode: ChatMode = isConversation
