@@ -34,6 +34,12 @@ type ContentTypeParser = Parameters<FastifyInstance["addContentTypeParser"]>;
 const slotsByApp = new WeakMap<FastifyInstance, Map<string, RouteSlot>>();
 const internalRoutesByApp = new WeakMap<FastifyInstance, Map<string, InternalRouteState>>();
 const INTERNAL_ROUTE_HEADER = "x-marinara-internal-route";
+/** The route handlers registerCapabilityWebRoutes made, which take a body of any type. */
+const webRouteHandlers = new WeakSet<RouteHandlerMethod>();
+/** Requests whose body acceptAnyBodyOnWebRoutes let through, unread, for a web route. */
+const anyBodyRequests = new WeakSet<FastifyRequest>();
+// Fastify's hasContentTypeParser("*") never finds the catch-all, so the apps that have it are kept here.
+const appsTakingAnyBody = new WeakSet<FastifyInstance>();
 
 function routeKey(method: RouteMethod, path: string) {
   return `${method} ${path}`;
@@ -46,14 +52,22 @@ function carriesInternalRouteToken(request: FastifyRequest, state: InternalRoute
 }
 
 /**
- * Whether the request is a runCapabilityInternalRoute call to an active package route: the route
- * Fastify matched belongs to a live registration, and the header carries that registration's token.
- * request.server is the Fastify instance the route was registered on, which is its slotsByApp key.
+ * The live package route Fastify matched, if any. request.server is the Fastify instance the route was registered
+ * on, which is its slotsByApp key.
  */
-export function isCapabilityInternalRouteRequest(request: FastifyRequest): boolean {
+function activeSlotFor(request: FastifyRequest) {
   const url = request.routeOptions.url;
   const slot = url ? slotsByApp.get(request.server)?.get(routeKey(request.method as RouteMethod, url)) : undefined;
-  return !!slot?.active && carriesInternalRouteToken(request, slot.internalRouteState);
+  return slot?.active ? slot : undefined;
+}
+
+/**
+ * Whether the request is a runCapabilityInternalRoute call to an active package route: the route
+ * Fastify matched belongs to a live registration, and the header carries that registration's token.
+ */
+export function isCapabilityInternalRouteRequest(request: FastifyRequest): boolean {
+  const slot = activeSlotFor(request);
+  return !!slot && carriesInternalRouteToken(request, slot.internalRouteState);
 }
 
 function normalizeRoute(method: RouteMethod, path: string, optionsOrHandler: unknown, maybeHandler?: unknown) {
@@ -203,7 +217,11 @@ export async function registerCapabilityPrivilegedRoutes(
         method: definition.method,
         url: definition.path,
         onRequest,
-        handler: (request, reply) => slot.handler.call(app, request, reply),
+        handler: (request, reply) => {
+          // A Fastify route that replaced the web route after the body was let through never gets that body.
+          if (anyBodyRequests.has(request) && !webRouteHandlers.has(slot.handler)) throw unsupportedMediaType();
+          return slot.handler.call(app, request, reply);
+        },
       } as RouteOptions);
     }
   } catch (error) {
@@ -246,7 +264,17 @@ export type CapabilityWebRoute = {
   path: string;
   /** The largest request body in bytes; the Engine's own limit when left out. */
   bodyLimit?: number;
-  handler(request: Request, context: { params: Record<string, string> }): Response | Promise<Response>;
+  /** Returns a Response, or since 1.868 any other value, which the Engine sends as JSON (`undefined` as an empty 200). */
+  handler(
+    request: Request,
+    context: {
+      params: Record<string, string>;
+      /** Capability API 1.868. The query string; a name given more than once holds an array of its values. */
+      query: Record<string, string | string[]>;
+      /** Capability API 1.868. A JSON body parsed or a text/plain body's text; undefined for any other body. */
+      body: unknown;
+    },
+  ): unknown;
 };
 
 const ROUTE_METHODS: readonly RouteMethod[] = ["DELETE", "GET", "PATCH", "POST", "PUT"];
@@ -258,19 +286,52 @@ function requestTooLarge() {
   });
 }
 
+/** Fastify's answer for a body no parser takes. */
+function unsupportedMediaType() {
+  return Object.assign(new Error("Unsupported Media Type"), {
+    statusCode: 415,
+    code: "FST_ERR_CTP_INVALID_MEDIA_TYPE",
+  });
+}
+
+/**
+ * Capability API 1.868: a body of a type the Engine has no parser for, such as Slurp's application/zip backups, reaches a
+ * web route unread and streams in within the route's limit. Any other route keeps Fastify's 415 answer, and a request
+ * no route matches keeps its 404. The Engine adds the parser before any package activates, because Fastify takes none
+ * once it has started and a package may move its routes onto web routes while it runs.
+ */
+export function acceptAnyBodyOnWebRoutes(app: FastifyInstance) {
+  if (appsTakingAnyBody.has(app)) return;
+  app.addContentTypeParser("*", (request, payload, done) => {
+    // A request no route matches goes on to its 404 answer, as Fastify sends it when no parser fits.
+    if (request.is404) return done(null, undefined);
+    const slot = activeSlotFor(request);
+    if (!slot || !webRouteHandlers.has(slot.handler)) return done(unsupportedMediaType(), undefined);
+    anyBodyRequests.add(request);
+    done(null, payload);
+  });
+  appsTakingAnyBody.add(app);
+}
+
+const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
+  !!body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function";
+
 // ponytail: the DOM typings the root type check loads do not declare ReadableStream.from, which Node 24 has.
 // Drop the cast once TypeScript's DOM lib declares it.
 const streamFrom = (source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> =>
   (ReadableStream as unknown as { from(source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> }).from(source);
 
-/** The body Fastify already read, or for multipart (whose parser reads nothing) the raw stream within `limit`. */
+/**
+ * The body Fastify already read, or the stream within `limit` when its parser reads nothing: multipart, and a type
+ * only acceptAnyBodyOnWebRoutes takes.
+ */
 function webRequestBody(request: FastifyRequest, limit: number): string | Uint8Array | ReadableStream | null {
   if (request.method === "GET" || request.method === "HEAD") return null;
   const body: unknown = request.body;
-  if (body === undefined) {
-    if (!(request as { isMultipart?: () => boolean }).isMultipart?.()) return null;
+  const multipart = body === undefined && !!(request as { isMultipart?: () => boolean }).isMultipart?.();
+  if (multipart || isStream(body)) {
     let received = 0;
-    return streamFrom(request.raw).pipeThrough(
+    return streamFrom(multipart ? request.raw : (body as AsyncIterable<Uint8Array>)).pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
           received += chunk.byteLength;
@@ -280,25 +341,23 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
       }),
     );
   }
+  if (body === undefined) return null;
   if (body instanceof Uint8Array) return body;
   // Fastify's JSON parser turns the JSON text "\"hi\"" into the string hi, which goes on as JSON again.
   if (typeof body === "string" && !/^\s*application\/json\s*(?:;|$)/iu.test(request.headers["content-type"] ?? "")) {
     return body;
   }
-  if (body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function") {
-    return streamFrom(body as AsyncIterable<Uint8Array>);
-  }
   return JSON.stringify(body);
 }
 
-function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
+function toWebRequest(request: FastifyRequest, reply: FastifyReply, bodyLimit: number): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
     // The internal route token stays with the Engine; HTTP/2 pseudo-headers are not headers.
     if (value === undefined || name.startsWith(":") || name === INTERNAL_ROUTE_HEADER) continue;
     for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item);
   }
-  const body = webRequestBody(request, request.routeOptions.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0);
+  const body = webRequestBody(request, bodyLimit);
   // A parsed JSON body is sent on as new text, whose length may differ.
   if (typeof body === "string" && body !== request.body) headers.delete("content-length");
   let base = "http://localhost";
@@ -326,12 +385,22 @@ function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
  * the same `routes` permission, /api/<package id> prefix, sign-in and admin checks, CSRF check, body limits and error
  * handling. A JSON answer is sent as bytes so the Engine compresses it; any other body streams.
  */
-export function registerCapabilityWebRoutes(
+export async function registerCapabilityWebRoutes(
   app: FastifyInstance,
   installed: InstalledCapabilityPackage,
   routes: readonly CapabilityWebRoute[],
   options: { prefix: string },
 ): Promise<Cleanup> {
+  if (routes.length > 0) {
+    try {
+      acceptAnyBodyOnWebRoutes(app);
+    } catch (error) {
+      if ((error as { code?: unknown }).code !== "FST_ERR_CTP_INSTANCE_ALREADY_STARTED") throw error;
+      throw new Error(
+        `Capability package ${installed.id} must be restarted before new content type parsers can be activated`,
+      );
+    }
+  }
   return registerCapabilityPrivilegedRoutes(
     app,
     installed,
@@ -345,25 +414,25 @@ export function registerCapabilityWebRoutes(
           options: Record<string, unknown>,
           handler: RouteHandlerMethod,
         ) => void;
-        register(
-          route.path,
-          route.bodyLimit === undefined ? {} : { bodyLimit: route.bodyLimit },
-          async (request, reply) => {
-            const params = { ...(request.params as Record<string, string>) };
-            const response = await route.handler(toWebRequest(request, reply), { params });
-            if (!(response instanceof Response)) {
-              throw new Error(
-                `Capability package ${installed.id} route ${route.method} ${route.path} must return a Response`,
-              );
-            }
-            if (!response.body || !/^application\/json\b/iu.test(response.headers.get("content-type") ?? "")) {
-              return response;
-            }
-            reply.code(response.status);
-            for (const [name, value] of response.headers) reply.header(name, value);
-            return reply.send(new Uint8Array(await response.arrayBuffer()));
-          },
-        );
+        const handler: RouteHandlerMethod = async (request, reply) => {
+          const params = { ...(request.params as Record<string, string>) };
+          const query = { ...(request.query as Record<string, string | string[]>) };
+          const body = request.body instanceof Uint8Array || isStream(request.body) ? undefined : request.body;
+          // A package that replaces its routes while the Engine runs keeps the Fastify route, and with it the first
+          // registration's bodyLimit, so a streamed body is held to the limit this route declares.
+          const limit = route.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0;
+          const answer = await route.handler(toWebRequest(request, reply, limit), { params, query, body });
+          const response =
+            answer instanceof Response ? answer : answer === undefined ? new Response(null) : Response.json(answer);
+          if (!response.body || !/^application\/json\b/iu.test(response.headers.get("content-type") ?? "")) {
+            return response;
+          }
+          reply.code(response.status);
+          for (const [name, value] of response.headers) reply.header(name, value);
+          return reply.send(new Uint8Array(await response.arrayBuffer()));
+        };
+        webRouteHandlers.add(handler);
+        register(route.path, route.bodyLimit === undefined ? {} : { bodyLimit: route.bodyLimit }, handler);
       }
     },
     options,

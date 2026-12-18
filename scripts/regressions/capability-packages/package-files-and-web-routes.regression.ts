@@ -36,7 +36,7 @@ const { createCapabilityPackageFiles } =
   await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
 const { createCapabilityMedia } =
   await import("../../../packages/server/src/services/capability-packages/capability-media.service.js");
-const { registerCapabilityWebRoutes } =
+const { acceptAnyBodyOnWebRoutes, registerCapabilityPrivilegedRoutes, registerCapabilityWebRoutes } =
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
@@ -694,6 +694,202 @@ try {
           const streamed = await app.inject({ method: "GET", url: "/api/web-pack/stream", headers });
           assert.equal(streamed.statusCode, 200);
           assert.equal(streamed.body, "part one, part two");
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      // 1.868: what Gacha Forge's and Slurp's Fastify routes still needed.
+      name: "a route reads the parsed body and query, may return a plain value, and takes any other body within its limit",
+      async run() {
+        const app = Fastify();
+        try {
+          await registerCapabilityWebRoutes(
+            app,
+            installed("moved-pack"),
+            [
+              {
+                method: "POST",
+                path: "/state",
+                handler: (_request, { params, query, body }) => ({ params, query, body }),
+              },
+              { method: "POST", path: "/nothing", handler: () => undefined },
+              {
+                method: "POST",
+                path: "/restore",
+                bodyLimit: 16,
+                handler: async (request, { body }) => ({
+                  type: request.headers.get("content-type"),
+                  bytes: [...new Uint8Array(await request.arrayBuffer())],
+                  body: body ?? null,
+                }),
+              },
+            ],
+            { prefix: "/api/moved-pack" },
+          );
+          await registerCapabilityPrivilegedRoutes(
+            app,
+            installed("older-pack"),
+            async (routes) => {
+              routes.post("/restore", async () => ({ ok: true }));
+            },
+            { prefix: "/api/older-pack" },
+          );
+          await app.ready();
+          const headers = { "x-admin-secret": "package-web-route-secret" };
+          const state = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/state?day=1&tag=a&tag=b",
+            headers,
+            payload: { runId: "r1" },
+          });
+          assert.equal(state.statusCode, 200, state.body);
+          assert.match(String(state.headers["content-type"]), /^application\/json/u);
+          assert.deepEqual(state.json(), { params: {}, query: { day: "1", tag: ["a", "b"] }, body: { runId: "r1" } });
+          const text = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/state",
+            headers: { ...headers, "content-type": "text/plain" },
+            payload: "hello",
+          });
+          assert.equal(text.json().body, "hello");
+          const nothing = await app.inject({ method: "POST", url: "/api/moved-pack/nothing", headers });
+          assert.equal(nothing.statusCode, 200);
+          assert.equal(nothing.body, "");
+          const zip = { ...headers, "content-type": "application/zip" };
+          const upload = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/restore",
+            headers: zip,
+            payload: Buffer.from([80, 75, 3, 4]),
+          });
+          assert.equal(upload.statusCode, 200, upload.body);
+          assert.deepEqual(upload.json(), { type: "application/zip", bytes: [80, 75, 3, 4], body: null });
+          const tooLarge = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/restore",
+            headers: zip,
+            payload: Buffer.alloc(17),
+          });
+          assert.equal(tooLarge.statusCode, 413, "the route's body limit holds for a streamed body");
+          // A Fastify route and a request no route matches answer as they did.
+          const older = await app.inject({
+            method: "POST",
+            url: "/api/older-pack/restore",
+            headers: zip,
+            payload: Buffer.from([1]),
+          });
+          assert.equal(older.statusCode, 415);
+          assert.equal(older.json().code, "FST_ERR_CTP_INVALID_MEDIA_TYPE");
+          const missing = await app.inject({ method: "POST", url: "/api/nowhere", headers: zip, payload: "x" });
+          assert.equal(missing.statusCode, 404);
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "a package that moves a route onto a web route while the Engine runs gets any body type and its own limit",
+      async run() {
+        const zip = { "x-admin-secret": "package-web-route-secret", "content-type": "application/zip" };
+        const olderRoute = async (routes: import("fastify").FastifyInstance) => {
+          routes.post("/restore", { bodyLimit: 64 }, async () => ({ older: true }));
+        };
+        const webRoute = {
+          method: "POST" as const,
+          path: "/restore",
+          bodyLimit: 16,
+          handler: async (request: Request) => ({ bytes: (await request.arrayBuffer()).byteLength }),
+        };
+        // Fastify takes no parser once it listens. The Engine adds it before packages activate; without it, the move
+        // waits for a restart instead of answering 415.
+        const unprepared = Fastify();
+        try {
+          const stop = await registerCapabilityPrivilegedRoutes(unprepared, installed("late-pack"), olderRoute, {
+            prefix: "/api/late-pack",
+          });
+          await unprepared.listen({ host: "127.0.0.1", port: 0 });
+          await stop();
+          await assert.rejects(
+            () =>
+              registerCapabilityWebRoutes(unprepared, installed("late-pack"), [webRoute], { prefix: "/api/late-pack" }),
+            /must be restarted/u,
+          );
+        } finally {
+          await unprepared.close();
+        }
+        const app = Fastify();
+        try {
+          acceptAnyBodyOnWebRoutes(app);
+          const pkg = installed("live-pack");
+          const stop = await registerCapabilityPrivilegedRoutes(app, pkg, olderRoute, { prefix: "/api/live-pack" });
+          await app.listen({ host: "127.0.0.1", port: 0 });
+          await stop();
+          await registerCapabilityWebRoutes(app, pkg, [webRoute], { prefix: "/api/live-pack" });
+          const upload = (size: number) =>
+            app.inject({ method: "POST", url: "/api/live-pack/restore", headers: zip, payload: Buffer.alloc(size) });
+          const fits = await upload(16);
+          assert.equal(fits.statusCode, 200, fits.body);
+          assert.deepEqual(fits.json(), { bytes: 16 });
+          assert.equal((await upload(17)).statusCode, 413, "the web route's limit, not the first registration's 64");
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "a body only a web route takes never reaches a Fastify route that replaced it during the request",
+      async run() {
+        const app = Fastify();
+        try {
+          acceptAnyBodyOnWebRoutes(app);
+          const pkg = installed("swap-pack");
+          const prefix = { prefix: "/api/swap-pack" };
+          let parsed!: () => void;
+          let release!: () => void;
+          const reached = new Promise<void>((resolve) => (parsed = resolve));
+          const gate = new Promise<void>((resolve) => (release = resolve));
+          // The first registration's preHandler stays on the Fastify route and holds the request after parsing.
+          const stopOlder = await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              const preHandler = async () => {
+                parsed();
+                await gate;
+              };
+              routes.post("/restore", { preHandler }, async () => ({ older: true }));
+            },
+            prefix,
+          );
+          await stopOlder();
+          const stopWeb = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "POST", path: "/restore", handler: () => ({ web: true }) }],
+            prefix,
+          );
+          await app.ready();
+          const pending = app.inject({
+            method: "POST",
+            url: "/api/swap-pack/restore",
+            headers: { "x-admin-secret": "package-web-route-secret", "content-type": "application/zip" },
+            payload: Buffer.from([80, 75, 3, 4]),
+          });
+          await reached;
+          await stopWeb();
+          await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              routes.post("/restore", async (request) => ({ reachedFastify: typeof request.body }));
+            },
+            prefix,
+          );
+          release();
+          const answer = await pending;
+          assert.equal(answer.statusCode, 415, answer.body);
         } finally {
           await app.close();
         }

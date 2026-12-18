@@ -59,6 +59,7 @@ import { initializeCapabilityAgentRegistry } from "./services/capability-package
 import { capabilityPackageManager } from "./services/capability-packages/package-manager.service.js";
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
 import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
+import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capability-route-registration.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
 import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
@@ -363,7 +364,9 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     await androidLocalLoginRoute(app);
   });
 
-  // Trusted downloaded server capabilities register while Fastify is still mutable.
+  // Trusted downloaded server capabilities register while Fastify is still mutable. Packages' web routes take a body of
+  // any type through one parser, added first because Fastify takes none once it has started (Capability API 1.868).
+  acceptAnyBodyOnWebRoutes(app);
   await startup.phase("capabilities.start", () => capabilityModuleRuntime.start(app));
   // A package can install its own art during activate(), which runs AFTER the boot-time scan above, so
   // without this its assets stay invisible to everything reading the manifest until the NEXT restart.

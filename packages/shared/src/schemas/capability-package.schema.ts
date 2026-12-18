@@ -1781,7 +1781,13 @@ const capabilityPackageManifestBaseSchema = z
 //        pictures need `chat-read`). `api.media.saveChatAvatar` and `removeChatAvatar` save and remove a picture in a
 //        chat's avatar folder (needs `storage`). `api.files.write` and `append` take `{ private: true }` for an
 //        owner-only file. A soft seam: feature-detect `api.media`. No new permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 867 } as const);
+// 1.868: what `registerPrivilegedRoutes` packages still needed Fastify for, on `api.registerRoutes` (#10605). A handler's
+//        second argument adds `query` and `body` (a JSON body parsed, a text/plain body's text), a handler may return
+//        any value instead of a Response and the Engine sends it as JSON, and a body of a type the Engine has no parser
+//        for (such as application/zip) reaches the handler unread, held to the route's `bodyLimit`, instead of a 415.
+//        Not a soft seam: an older Engine passes no `query` or `body`, fails a handler that returns anything but a
+//        Response, and answers 415 for other types, so a package that relies on them declares 1.868. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 868 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
