@@ -3337,7 +3337,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               void updateCustomWidgetMutation
                 .mutateAsync(editingCustomWidget)
                 .then(() => setEditingCustomWidget(null))
-                .catch(() => {});
+                .catch(() => {
+                  // The form shows the failure (isError) and stays open.
+                });
             }}
           >
             <label className="grid gap-1 text-sm">

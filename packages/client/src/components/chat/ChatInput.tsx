@@ -1106,7 +1106,7 @@ export const ChatInput = memo(function ChatInput({
       restoreSubmittedDraft();
       const msg = error instanceof Error ? error.message : "Generation failed";
       toast.error(msg);
-      console.error("Send failed:", error);
+      console.error("[chat-input] Send failed:", error);
     }
   }, [
     contextConnections,

@@ -33,6 +33,8 @@ import {
 import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
 import { api } from "../../lib/api-client";
+import { toastError } from "../../lib/error-text";
+import { translate } from "../../localization/i18n";
 import { downloadJsonFile } from "../../lib/download-json";
 import { useWorldJournal } from "../../hooks/use-game";
 import { toast } from "sonner";
@@ -267,7 +269,7 @@ export function GameJournal({
         setJournal(res.journal);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
-      .catch(() => {});
+      .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
   }, [chatId]);
 
   const saveNotes = useCallback(
@@ -275,7 +277,9 @@ export function GameJournal({
       api
         .put(`/game/${chatId}/notes`, { notes: text })
         .then(() => setNotesSaved(true))
-        .catch(() => {});
+        .catch(() => {
+          // The label stays on Saving…, and the next edit sends the notes again.
+        });
     },
     [chatId],
   );

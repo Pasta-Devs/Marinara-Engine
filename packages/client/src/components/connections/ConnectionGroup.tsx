@@ -323,7 +323,7 @@ export function ConnectionGroup({
         try {
           await each(row);
         } catch (error) {
-          console.warn("Bulk Connection action failed", row.id, error);
+          console.warn("[connections] Bulk Connection action failed", row.id, error);
           failed.push(row);
         }
       }

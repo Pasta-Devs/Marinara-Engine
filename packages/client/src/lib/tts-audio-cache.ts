@@ -243,8 +243,12 @@ async function getPersistentBlob(key: string): Promise<Blob | null> {
     const record = await requestToPromise<CachedVoiceLine | undefined>(store.get(key));
     if (!record?.blob) return null;
 
-    void transactionDone(tx).catch(() => {});
-    void touchPersistentBlobMeta(db, record).catch(() => {});
+    void transactionDone(tx).catch(() => {
+      // A read that fails to settle still returned its blob.
+    });
+    void touchPersistentBlobMeta(db, record).catch(() => {
+      // Only the last-used time is lost; pruning may drop this line a little early.
+    });
 
     return record.blob;
   } catch {
@@ -276,7 +280,9 @@ async function putPersistentBlob(key: string, blob: Blob, epoch: number, throwOn
       } satisfies CachedVoiceLineMeta);
     }
     await transactionDone(tx);
-    void prunePersistentCache(db).catch(() => {});
+    void prunePersistentCache(db).catch(() => {
+      // A save after the 30-second throttle prunes again.
+    });
   } catch (err) {
     if (throwOnError) throw err;
     // Memory cache still protects this runtime even if IndexedDB is unavailable.

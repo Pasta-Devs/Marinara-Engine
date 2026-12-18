@@ -97,7 +97,7 @@ function readGameInputDraft(storageKey: string | null): string {
       return legacy;
     }
   } catch {
-    /* ignore */
+    // Blocked storage: start with an empty draft.
   }
   return "";
 }
@@ -106,7 +106,7 @@ function removeLegacyGameInputDraft(storageKey: string): void {
   try {
     sessionStorage.removeItem(storageKey);
   } catch {
-    /* ignore */
+    // Blocked storage: there is nothing to remove.
   }
 }
 

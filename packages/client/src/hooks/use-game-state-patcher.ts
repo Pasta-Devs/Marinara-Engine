@@ -227,7 +227,7 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
     key,
     setTimeout(() => {
       void flushGameStatePatch(chatId).catch((error) => {
-        console.warn("Failed to flush game-state patch", error);
+        console.warn("[game-state] Failed to flush game-state patch", error);
       });
     }, PATCH_DEBOUNCE_MS),
   );
@@ -385,7 +385,9 @@ function flushGameStatePatchOnUnload() {
           persistPendingPatches();
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // The patch stays in durablePatches, so the next load sends it again.
+      });
   }
   persistPendingPatches();
 }
@@ -394,7 +396,7 @@ function retainBeforeUnloadFlush() {
   restorePendingPatchesFromStorage();
   if (pendingPatches.size > 0) {
     void flushGameStatePatch().catch((error) => {
-      console.warn("Failed to flush restored game-state patches", error);
+      console.warn("[game-state] Failed to flush restored game-state patches", error);
     });
   }
 
@@ -487,7 +489,7 @@ export function useGameStatePatcher(chatId: string | null, registrationId?: stri
     return () => {
       unregister();
       void flushPatch().catch((error) => {
-        console.warn("Failed to flush game-state patch on cleanup", error);
+        console.warn("[game-state] Failed to flush game-state patch on cleanup", error);
       });
     };
   }, [flushPatch, registerFlushPatch, registrationId]);
