@@ -177,6 +177,10 @@ import {
   normalizeChatForResponse,
   omitChatListMetadata,
   chatListQueryError,
+  type ChatListQuery,
+  filterChatModes,
+  isChatCountGroup,
+  countChats,
   pageChatList,
   resolveChatCharacterIds,
   resolveEntryStateOverrides,
@@ -317,9 +321,10 @@ export async function chatsRoutes(app: FastifyInstance) {
   };
 
   // List all chats
-  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, and `?view=list`
-  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS.
-  app.get<{ Querystring: { limit?: string; before?: string; view?: string } }>("/", async (req, reply) => {
+  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, `?view=list`
+  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS, and `?mode=a,b` keeps
+  // only chats in those modes.
+  app.get<{ Querystring: ChatListQuery }>("/", async (req, reply) => {
     const queryError = chatListQueryError(req.query);
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
@@ -327,7 +332,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The full list keeps each chat's summary entries, which live in their own table (#10629); ?view=list omits them.
     const summaryEntryTexts = req.query.view === "list" ? null : await storage.summaryEntryTexts();
     const response = pageChatList(
-      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      filterChatModes(
+        chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+        req.query.mode,
+      ),
       req.query,
     ).map((chat) => {
       // List only public fields; stored embeddings and write counters belong to the database/export.
@@ -356,6 +364,19 @@ export async function chatsRoutes(app: FastifyInstance) {
       } satisfies Omit<Chat, "metadata"> & { metadata: Record<string, unknown> };
     });
     return prepareJsonResponse(req, reply, response);
+  });
+
+  // Counts over the same chats the list shows, for screens that need a number and not every chat.
+  // Static path — Fastify prefers it over GET /:id.
+  app.get<{ Querystring: { by?: string } }>("/counts", async (req, reply) => {
+    if (!isChatCountGroup(req.query.by))
+      return reply.status(400).send({ error: "by must be mode, package or character" });
+    await cleanupEmptyRoleplayDmChats();
+    const chats = await storage.list();
+    return countChats(
+      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      req.query.by,
+    );
   });
 
   // Bounded Home data. This deliberately returns one short visible-message
@@ -514,7 +535,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
   });
 
-  // List chats by group
   app.get<{ Params: { groupId: string } }>("/group/:groupId", async (req) => {
     const chats = await storage.listByGroup(req.params.groupId);
     return chats.filter((chat) => !shouldHideProfessorMariChat(chat)).map(normalizeChatForResponse);
@@ -565,7 +585,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return normalizeChatForResponse(await withSummaryEntries(chat));
   });
 
-  // Create chat
   app.post("/", chatResourceRequestOptions, async (req, reply) => {
     const { playerCardId, ...parsedInput } = createChatSchema.parse(req.body);
     const player = await playerCardWrite(app.db, req.body, playerCardId);
@@ -614,7 +633,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return normalizeChatForResponse(seeded);
   });
 
-  // Update chat
   app.patch<{ Params: { id: string } }>("/:id", chatResourceRequestOptions, async (req, reply) => {
     const { playerCardId, ...parsedData } = partialInput(createChatSchema).parse(req.body);
     const existing = await storage.getById(req.params.id);
@@ -860,14 +878,14 @@ export async function chatsRoutes(app: FastifyInstance) {
     return updated ? normalizeChatForResponse(updated) : updated;
   });
 
-  // The quick switch and Chat Settings pick (decision 26): it applies to this chat only. A catalog model is stored
+  // The quick switch and Chat Settings pick: it applies to this chat only. A catalog model is stored
   // as an override on one of the Connection's Models (its key and endpoint); a model the library already holds
   // points the chat at that saved Model instead. The previous choices are kept for "Recent" and Undo.
   app.put<{ Params: { id: string } }>("/:id/model", async (req, reply) => {
     const pick = chatModelPickSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
     if (!existing || isHomeProfessorMariChat(existing)) return notFound(reply, "Chat not found");
-    // "Use default" (decision 27): no Model of its own, so the chat answers through Main (as an unset chat did).
+    // "Use default": no Model of its own, so the chat answers through Main (as an unset chat did).
     let choice: ChatModelChoice | null = pick.connectionId === null ? null : (pick as ChatModelChoice);
     const special =
       !!choice && (choice.connectionId === "random" || choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID);
@@ -1653,7 +1671,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { deleted: await storage.removeEmptySetupChat(req.params.id, initialChat) };
   });
 
-  // Delete chat
   app.delete<{ Params: { id: string }; Querystring: { force?: string } }>("/:id", async (req, reply) => {
     const force = req.query.force === "true" || req.query.force === "1";
     const guard = await storage.canDeleteChat(req.params.id, { force });
@@ -2534,7 +2551,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  // Update game state fields for a chat
   app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
   });
@@ -2743,7 +2759,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     );
   }
 
-  // Delete all game state for a chat
   app.delete<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
@@ -2765,12 +2780,10 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Swipes
 
-  // List swipes for a message
   app.get<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId/swipes", async (req) => {
     return storage.getSwipes(req.params.messageId);
   });
 
-  // Add a swipe
   app.post<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId/swipes", async (req) => {
     const { content, silent } = req.body as { content: string; silent?: boolean };
     return storage.addSwipe(req.params.messageId, content, silent);

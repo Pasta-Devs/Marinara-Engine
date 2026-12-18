@@ -4,6 +4,7 @@ import { isSpriteImageFile } from "../packages/client/src/lib/sprite-folder-impo
 import { openEditorSection } from "./editor-sections.js";
 import { chooseOption } from "./select-field.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 async function dispatchTouch(
   session: CDPSession,
@@ -263,7 +264,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(frontSection).toBeVisible();
     // Let section navigation settle before opening a menu that closes on page scroll.
     await library.getByRole("button", { name: "Export", exact: true }).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(library.getByRole("button", { name: "Export", exact: true }));
     await library.getByRole("button", { name: "Export", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Full-body only", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -296,13 +297,14 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(emptyText).toBeVisible();
 
     await emptyText.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(emptyText);
     const emptyBounds = (await emptyText.boundingBox())!;
     const emptyX = emptyBounds.x + emptyBounds.width / 2;
     const emptyY = emptyBounds.y + emptyBounds.height / 2;
     if (touchChromium) {
       const touch = await page.context().newCDPSession(page);
       await dispatchTouch(touch, "touchStart", { x: emptyX, y: emptyY });
+      // A fixed wait past the hold: nothing may be picked up in this time.
       await page.waitForTimeout(500);
       await expect(testSection).not.toHaveAttribute("data-drag-source");
       await dispatchTouch(touch, "touchCancel");
@@ -320,10 +322,11 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await testHeader.click();
     await expect(testHeader).toHaveAttribute("aria-expanded", "false");
     await frontSection.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await settled(frontSection);
     await page.mouse.move(1, 400);
-    await page.waitForTimeout(200);
     const reorderHeader = testSection.locator(":scope > div").first();
+    // The hover colour fades out.
+    await settled(reorderHeader);
     const restingFolderColor = await reorderHeader.evaluate((element) => getComputedStyle(element).backgroundColor);
     const from = (await frontSection.boundingBox())!;
     const to = (await testSection.boundingBox())!;
@@ -542,6 +545,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         const root = await loose.boundingBox();
         if (root && root.y < 660) break;
         await dispatchTouch(session, "touchMove", { x, y: 810 });
+        // Held at the edge for a fixed time while the list scrolls.
         await page.waitForTimeout(150);
       }
       const root = await loose.boundingBox();
@@ -569,7 +573,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       );
       const looseTile = loose.locator('[data-sprite-expression="full_idle"]');
       await looseTile.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(looseTile);
       const looseBefore = await loose.boundingBox();
       const looseBox = (await looseTile.boundingBox())!;
       const destination = library.locator(`[data-sprite-folder="${alternate}"]`);
@@ -713,7 +717,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       await expectAlignedGrids();
       const looseTile = looseArea.locator('[data-sprite-expression="full_idle"]');
       await looseTile.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(looseTile);
       const looseBefore = (await looseArea.boundingBox())!;
       const looseBounds = (await looseTile.boundingBox())!;
       await page.mouse.move(looseBounds.x + looseBounds.width / 2, looseBounds.y + looseBounds.height / 2);
@@ -878,7 +882,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         tiles.map((tile) => tile.getAttribute("data-sprite-expression")),
       );
       await selectedCards.first().scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await settled(selectedCards.first());
       const bounds = (await selectedCards.first().boundingBox())!;
       const session = await page.context().newCDPSession(page);
       const x = bounds.x + bounds.width / 2;
@@ -894,6 +898,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         const target = await destination.boundingBox();
         if (target && target.y < 740) break;
         await dispatchTouch(session, "touchMove", { x, y: 810 });
+        // Held at the edge for a fixed time while the list scrolls.
         await page.waitForTimeout(150);
       }
       const target = (await destination.boundingBox())!;

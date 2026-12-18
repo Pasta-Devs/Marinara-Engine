@@ -37,6 +37,7 @@ import {
   gallery,
   isSafeAssetSegment,
   isValidChatId,
+  pageChatAssets,
 } from "../services/gallery/gallery-chat-assets.js";
 import {
   GalleryImageRequestError,
@@ -66,6 +67,7 @@ import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-f
 import { openGameSceneVideoFile } from "../platform/game-scene-video-files.js";
 import { logger, logDebugOverride } from "../lib/logger.js";
 import { notFound } from "../utils/not-found.js";
+import { parseLibraryPageQuery, type LibraryPageQuery } from "../utils/list-pagination.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -184,14 +186,17 @@ export async function galleryRoutes(app: FastifyInstance) {
   });
 
   // List all local assets relevant to a chat: chat gallery, participant card galleries, and sprites.
-  app.get<{ Params: { chatId: string } }>("/assets/:chatId", async (req, reply) => {
+  // With no query, every asset. `search`, `limit` and `offset` page the matches (the gallery's image search).
+  app.get<{ Params: { chatId: string }; Querystring: LibraryPageQuery }>("/assets/:chatId", async (req, reply) => {
     const { chatId } = req.params;
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const chat = await chats.getById(chatId);
     if (!chat) return notFound(reply, "Chat not found");
 
-    return chatAssets.listChatAssets(chat);
+    const assets = await chatAssets.listChatAssets(chat);
+    const page = parseLibraryPageQuery(req.query);
+    return page.hasPaging ? pageChatAssets(assets, chatId, page) : assets;
   });
 
   app.get<{ Params: { chatId: string } }>("/scene-videos/:chatId", async (req, reply) => {
@@ -514,7 +519,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     },
   );
 
-  // List all images for a chat
   app.get<{ Params: { chatId: string } }>("/:chatId", async (req) => {
     const { chatId } = req.params;
     return chatAssets.listChatGalleryImages(chatId);

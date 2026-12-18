@@ -38,12 +38,12 @@ import {
   planCatalogRefresh,
   type CatalogRefreshRow,
 } from "../../../packages/client/src/lib/ruleset-catalog.js";
+import { fiveEText as fiveText } from "../fixtures/ruleset-harness.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 const emberText = readSource("docs/examples/rulesets/ember-roads.json");
-const fiveText = readSource("docs/development/ruleset-5e-2014.example.json");
 
 /** A variant of one of the shipped example files: parse, edit, validate. */
 function parsed(text: string, edit: (doc: Record<string, any>) => void = () => {}): RulesetDefinition {
@@ -350,7 +350,10 @@ const fivePlan = (lists: Lists, entries: readonly RulesetCatalogEntry[] = fiveEn
 
 {
   // Two rows for one list. The counts agree, so they are paired by position.
-  const secondWind = rowsFromCatalogEntry("gear", fiveEntries.find((entry) => entry.id === "second-wind")!);
+  const secondWind = rowsFromCatalogEntry(
+    "gear",
+    fiveEntries.find((entry) => entry.id === "second-wind")!,
+  );
   const both: Lists = {
     features: [
       { ...secondWind[0]!.row, text: "Older first." },

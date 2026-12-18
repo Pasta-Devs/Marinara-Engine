@@ -182,8 +182,8 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/hooks/use-game-storyboards.ts", import.meta.url),
         "utf8",
       );
-      const gameRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
+      const storyboardServiceSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-storyboards.service.ts", import.meta.url),
         "utf8",
       );
 
@@ -216,16 +216,16 @@ const cases: RegressionCase[] = [
         /onClick=\{\(\) => void handleGenerateTurnStoryboard\(\)\}[\s\S]{0,300}manualStoryboardReviewActive/,
       );
       assert.match(storyboardHookSource, /previewOnly: true/);
-      assert.match(gameRouteSource, /if \(input\.previewOnly\)/);
-      assert.match(gameRouteSource, /createStoryboardReviewPlanEnvelope\(\{/);
-      assert.match(gameRouteSource, /plannerWarning: illustratorErrorMessage/);
+      assert.match(storyboardServiceSource, /if \(input\.previewOnly\)/);
+      assert.match(storyboardServiceSource, /createStoryboardReviewPlanEnvelope\(\{/);
+      assert.match(storyboardServiceSource, /plannerWarning: illustratorErrorMessage/);
       assert.match(
-        gameRouteSource,
+        storyboardServiceSource,
         /usedFallbackStoryboardPlanner = reviewedStoryboard\.usedFallbackPlanner \|\| !reviewedPlanHasRenderableKeyframe/u,
       );
       assert.match(gameSurfaceSource, /preview\.plannerWarning/);
-      assert.match(gameRouteSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
-      assert.match(gameRouteSource, /\[debug\/game\/storyboard-image-preview\]/);
+      assert.match(storyboardServiceSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
+      assert.match(storyboardServiceSource, /\[debug\/game\/storyboard-image-preview\]/);
     },
   },
   {

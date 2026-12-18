@@ -8,7 +8,7 @@ import type { ChatImage } from "../packages/client/src/hooks/use-gallery.js";
 import { openChatSettingsTool, closeChatSettings } from "./chat-settings-tools.js";
 import { chooseConnection } from "./connection-picker.js";
 import { openEditorSection } from "./editor-sections.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, prepareApp } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
@@ -261,21 +261,7 @@ async function upload(request: APIRequestContext, chatId: string, prompt: string
 }
 
 async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    editLastMessageOnArrowUp: true,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
+  await prepareApp(page, { chatId, ui: { editLastMessageOnArrowUp: true } });
   await page.goto("/");
 }
 

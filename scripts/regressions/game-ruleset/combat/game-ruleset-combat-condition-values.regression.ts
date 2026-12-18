@@ -3248,7 +3248,9 @@ try {
           () => 1,
         ),
       );
+      // The addition's own save, its clause's, and what it puts on: each moved as the blow lands.
       assert.deepEqual(savesOf(step.events), [
+        ["fighter", 15],
         ["fighter", 15],
         ["fighter", 15],
       ]);

@@ -1,24 +1,16 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const characterWindowId = "drawer:trackers:tracker-characters";
 test.use({ reducedMotion: "reduce" });
 
 async function createChat(request: APIRequestContext) {
-  const response = await request.post("/api/chats", {
-    data: { name: "Tracker routing and readable cards", mode: "roleplay", characterIds: [] },
+  const chat = await createApiChat(request, {
+    name: "Tracker routing and readable cards",
+    mode: "roleplay",
+    metadata: { enableAgents: true, activeAgentIds: ["character-tracker"] },
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = await response.json();
-  expect(
-    (
-      await request.patch(`/api/chats/${chat.id}/metadata`, {
-        data: { enableAgents: true, activeAgentIds: ["character-tracker"] },
-      })
-    ).ok(),
-  ).toBeTruthy();
   expect(
     (
       await request.patch(`/api/chats/${chat.id}/game-state`, {
@@ -52,29 +44,13 @@ async function createChat(request: APIRequestContext) {
       })
     ).ok(),
   ).toBeTruthy();
-  return chat as { id: string };
+  return chat;
 }
 
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown>) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    appAccentPulseMode: false,
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
-}
+const prepare = (page: Page, chatId: string, ui: UIStateSeed) =>
+  prepareApp(page, { chatId, ui: { appAccentPulseMode: false, ...ui } });
 
-for (const theme of ["dark", "light"]) {
+for (const theme of ["dark", "light"] as const) {
   test(`detached characters have one heading and readable cards that reflow (${theme})`, async ({
     page,
     request,

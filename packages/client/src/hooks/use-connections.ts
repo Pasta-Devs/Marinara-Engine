@@ -101,7 +101,7 @@ export function useRefreshLocalContext() {
         void qc.invalidateQueries({ queryKey: connectionKeys.list() });
         for (const id of updated) void qc.invalidateQueries({ queryKey: connectionKeys.detail(id) });
       })
-      .catch((error) => console.warn("Local context refresh failed", error));
+      .catch((error) => console.warn("[connections] Local context refresh failed", error));
   }, [qc]);
 }
 

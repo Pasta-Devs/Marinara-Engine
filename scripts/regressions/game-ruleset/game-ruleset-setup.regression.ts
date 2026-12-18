@@ -6,9 +6,8 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   buildGameSetupShareFile,
@@ -23,11 +22,11 @@ import {
   type InstalledRuleset,
 } from "../../../packages/shared/src/index.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
-const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-const exampleBytes = readFileSync(fileURLToPath(exampleUrl));
-const parsedExample = parseRulesetDefinition(JSON.parse(exampleBytes.toString("utf8")));
+const exampleBytes = Buffer.from(fiveEText);
+const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
 assert.ok(parsedExample.ok);
 const fiveE = parsedExample.definition;
 const installed: InstalledRuleset = { packageId: "ruleset-5e-2014", definition: fiveE };

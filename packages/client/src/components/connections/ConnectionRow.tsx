@@ -26,6 +26,7 @@ import {
 import { useUIStore } from "../../stores/ui.store";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { toastError } from "../../lib/error-text";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
@@ -539,7 +540,8 @@ export function useUseFor(row: ConnectionRowData): ContextMenuItem[] {
       onSelect: () => {
         updateConnection.mutate({ id: row.id, [job.flag]: true });
         // The Voice job is the row saved in the speech settings, not only the audio flag.
-        if (job.key === "voice") void followVoiceJob(row.id).catch(() => {});
+        if (job.key === "voice")
+          void followVoiceJob(row.id).catch((error) => toastError(error, t("connections.defaults.saveFailed")));
       },
     })),
     ...(chatModel ? JOBS.filter((job) => job.feature) : []).map((job) => ({

@@ -4,11 +4,10 @@
 // writePrompt; a writer error and the reference-pictures line come from the stubbed route. The image route is stubbed,
 // so no connection is needed.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
-import { seedUIState } from "./ui-state-fixture.js";
+import type { UIStateSeed } from "./ui-state-fixture.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
 // Under /api like a real gallery picture: the form reads it through the API client.
 const PICTURE_URL = "/api/e2e-fixtures/composer-picture.png";
@@ -157,32 +156,9 @@ async function stubPictures(
   return { requests, deleted };
 }
 
-async function openChat(
-  page: Page,
-  chatId: string,
-  theme: "dark" | "light" = "dark",
-  ui: Parameters<typeof seedUIState>[1] = {},
-) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+async function openChat(page: Page, chatId: string, theme: "dark" | "light" = "dark", ui: UIStateSeed = {}) {
   await mockInstalledIllustrator(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    theme,
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
+  await openSeededChat(page, chatId, { theme, ...ui });
 }
 
 const plusButton = (page: Page) => page.getByRole("button", { name: "Attach and more", exact: true });

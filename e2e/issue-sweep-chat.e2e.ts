@@ -236,7 +236,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
         await expect(composer).toHaveValue("");
         const targetMessage = page.getByText(new RegExp(`^Sweep transcript message ${target}\\.`));
         await expect(targetMessage).toBeInViewport();
-        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back.
+        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back: a fixed wait, since the
+        // snap-back would come in this time.
         await page.waitForTimeout(500);
         await expect(targetMessage).toBeInViewport();
       }

@@ -600,8 +600,8 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/services/game/storyboard-agent-settings.ts", import.meta.url),
         "utf8",
       );
-      const routeSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
+      const storyboardServiceSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-storyboards.service.ts", import.meta.url),
         "utf8",
       );
       const peekPromptSource = readFileSync(
@@ -926,11 +926,11 @@ const cases: RegressionCase[] = [
       assert.match(serviceSource, /meta\.gameSceneConnectionId \?\? config\.connectionId/u);
       assert.match(serviceSource, /meta\.gameImageConnectionId \?\? settings\.imageConnectionId/u);
       assert.match(serviceSource, /meta\.gameVideoConnectionId \?\? settings\.videoConnectionId/u);
-      assert.match(routeSource, /Install the Storyboard Agent before generating Game storyboards/u);
-      assert.match(routeSource, /storyboardAgentImageConnectionId/u);
-      assert.match(routeSource, /storyboardAgentVideoConnectionId/u);
-      assert.match(routeSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
-      assert.match(routeSource, /meta\.storyboardAgentUseAvatarReferences !== false/u);
+      assert.match(storyboardServiceSource, /Install the Storyboard Agent before generating Game storyboards/u);
+      assert.match(storyboardServiceSource, /storyboardAgentImageConnectionId/u);
+      assert.match(storyboardServiceSource, /storyboardAgentVideoConnectionId/u);
+      assert.match(storyboardServiceSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
+      assert.match(storyboardServiceSource, /meta\.storyboardAgentUseAvatarReferences !== false/u);
       assert.match(
         gameSetupSource,
         /setupConfig\.enableSpriteGeneration \? \[BUILT_IN_AGENT_IDS\.ILLUSTRATOR\] : \[\]/u,
@@ -1030,21 +1030,21 @@ const cases: RegressionCase[] = [
       const videoPreset = GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES.find(
         (template) => template.id === LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID,
       );
-      // The storyboard route and the storyboard helpers it calls (#10605).
-      const gameRouteSource = ["routes/game.routes.ts", "services/game/game-storyboards.ts"]
+      // Storyboard generation and the storyboard helpers it calls (#10605).
+      const storyboardSource = ["services/game/game-storyboards.service.ts", "services/game/game-storyboards.ts"]
         .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
         .join("\n");
 
       assert.equal(videoPreset?.name, "Narration Passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
-      assert.doesNotMatch(gameRouteSource, /ltxDirectorPrompt:\s*promptBuild/);
-      assert.match(gameRouteSource, /generateStoryboardVideos && !usedFallbackStoryboardPlanner/);
-      assert.match(gameRouteSource, /if \(storyboardAbortSignal\.aborted\)/);
-      assert.match(gameRouteSource, /completeStoryboardPlan\(\{/);
-      assert.match(gameRouteSource, /Storyboard keyframe is missing its planned animation prompt/);
+      assert.doesNotMatch(storyboardSource, /ltxDirectorPrompt:\s*promptBuild/);
+      assert.match(storyboardSource, /generateStoryboardVideos && !usedFallbackStoryboardPlanner/);
+      assert.match(storyboardSource, /if \(storyboardAbortSignal\.aborted\)/);
+      assert.match(storyboardSource, /completeStoryboardPlan\(\{/);
+      assert.match(storyboardSource, /Storyboard keyframe is missing its planned animation prompt/);
       assert.doesNotMatch(
-        gameRouteSource,
+        storyboardSource,
         /plannedFrame\.narrationBeat[\s\S]{0,160}\|\|[\s\S]{0,80}latestNarrationSummary/,
       );
 
@@ -1371,7 +1371,7 @@ const cases: RegressionCase[] = [
 
       // Both Game illustration routes must share the loader, so a fix in one
       // cannot leave the other behind.
-      const gameRoutesSource = ["routes/game.routes.ts", "services/game/game-illustration-assets.ts"]
+      const gameRoutesSource = ["services/game/game-assets.service.ts", "services/game/game-illustration-assets.ts"]
         .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
         .join("\n");
       const listenerCalls = gameRoutesSource.match(/await addChatPersonaIllustrationAssets\(\{/gu) ?? [];
@@ -1670,8 +1670,12 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/components/game/GameSurface.tsx", import.meta.url),
         "utf8",
       );
-      const gameRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
+      const storyboardServiceSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-storyboards.service.ts", import.meta.url),
+        "utf8",
+      );
+      const gameAssetsSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-assets.service.ts", import.meta.url),
         "utf8",
       );
       for (const path of [
@@ -1696,27 +1700,33 @@ const cases: RegressionCase[] = [
       assert.match(storyboardSettingsSource, /update\(\{ useAvatarReferences: checked \}\)/u);
       assert.doesNotMatch(gameStoryboardChatSettingsSource, /appearanceOverridden/u);
       assert.doesNotMatch(gameSurfaceSource, /useGamePromptTemplate/u);
-      assert.match(gameRouteSource, /characterAppearanceContextBlock:\s*storyboardAppearanceContextBlock/u);
-      assert.equal(gameRouteSource.match(/^\s+characterAppearanceContextBlock,\s*$/gmu)?.length, 2);
-      assert.equal(gameRouteSource.match(/includeCharacterDescriptions:\s*true,/gu)?.length, 1);
-      assert.equal(gameRouteSource.match(/includeCharacterDescriptions:\s*includeCharacterAppearance,/gu)?.length, 4);
+      assert.match(storyboardServiceSource, /characterAppearanceContextBlock:\s*storyboardAppearanceContextBlock/u);
+      assert.equal(gameAssetsSource.match(/^\s+characterAppearanceContextBlock,\s*$/gmu)?.length, 2);
+      assert.equal(storyboardServiceSource.match(/includeCharacterDescriptions:\s*true,/gu)?.length, 1);
+      assert.equal(gameAssetsSource.match(/includeCharacterDescriptions:\s*includeCharacterAppearance,/gu)?.length, 4);
       assert.equal(
-        gameRouteSource.match(
+        storyboardServiceSource.match(
           /includeCharacterDescriptions:\s*includeCharacterAppearanceAtRender && characterPrompts\.length === 0,/gu,
         )?.length,
         1,
       );
       assert.match(
-        gameRouteSource,
+        storyboardServiceSource,
         /const includeCharacterAppearanceAtRender = includeCharacterAppearance && usedFallbackStoryboardPlanner/u,
       );
-      assert.match(gameRouteSource, /Marinara used narration-based fallback keyframes and skipped video generation/u);
-      assert.equal(gameRouteSource.match(/meta\.storyboardAgentIncludeCharacterAppearance !== false/gu)?.length, 1);
-      assert.equal(gameRouteSource.match(/meta\.storyboardAgentUseAvatarReferences !== false/gu)?.length, 1);
-      assert.equal(gameRouteSource.match(/meta\.gameImageIncludeCharacterAppearance !== false/gu)?.length, 2);
-      assert.equal(gameRouteSource.match(/meta\.gameImageUseAvatarReferences !== false/gu)?.length, 2);
+      assert.match(
+        storyboardServiceSource,
+        /Marinara used narration-based fallback keyframes and skipped video generation/u,
+      );
+      assert.equal(
+        storyboardServiceSource.match(/meta\.storyboardAgentIncludeCharacterAppearance !== false/gu)?.length,
+        1,
+      );
+      assert.equal(storyboardServiceSource.match(/meta\.storyboardAgentUseAvatarReferences !== false/gu)?.length, 1);
+      assert.equal(gameAssetsSource.match(/meta\.gameImageIncludeCharacterAppearance !== false/gu)?.length, 2);
+      assert.equal(gameAssetsSource.match(/meta\.gameImageUseAvatarReferences !== false/gu)?.length, 2);
       assert.doesNotMatch(
-        gameRouteSource,
+        storyboardServiceSource,
         /const storyboardAppearanceCharacterNames\s*=\s*includeCharacterAppearance/gu,
       );
     },

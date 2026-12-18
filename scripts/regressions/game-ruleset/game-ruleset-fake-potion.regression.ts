@@ -4,9 +4,6 @@
  * damage and applies what it applies, and a made one costs nothing (or half, where it says so).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -16,12 +13,9 @@ import {
   useRulesetItemOutsideFight,
   type GameInventoryStack,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const doc = JSON.parse(readFileSync(join(root, "docs/development/ruleset-5e-2014.example.json"), "utf8")) as Record<
-  string,
-  any
->;
+const doc = JSON.parse(fiveEText) as Record<string, any>;
 const poison = (onSuccess: "none" | "half" | "negates" | "basic") => ({
   kind: "attack",
   budget: "action",

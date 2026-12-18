@@ -538,6 +538,7 @@ export function ToolEditor() {
                     />
                   </div>
                   <button
+                    aria-label={localizeUi("ui.agents.tooleditor.removeParameter")}
                     onClick={() => {
                       setLocalParams(localParams.filter((_, i) => i !== idx));
                       markDirty();

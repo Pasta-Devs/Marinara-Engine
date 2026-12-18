@@ -930,7 +930,6 @@ export function createSceneSessions(db: DB) {
       origin.chat?.id,
     );
 
-    // Get available backgrounds
     const availableBackgrounds = listAvailableBackgrounds();
     const bgListStr =
       availableBackgrounds.length > 0

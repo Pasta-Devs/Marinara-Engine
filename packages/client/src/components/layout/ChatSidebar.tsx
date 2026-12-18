@@ -140,6 +140,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { Spinner } from "../ui/Spinner";
 import { Button, IconButton } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -2380,20 +2381,6 @@ export function ChatSidebar() {
   );
 }
 
-/**
- * Enter/Space activation for a `role="button"` row. Keys aimed at a button inside the row stay
- * that button's, modified keys stay free for shortcuts, and a held key activates once (its
- * repeats are still prevented, so a held Space does not scroll the list).
- */
-function activateRowFromKey(event: React.KeyboardEvent<HTMLElement>, activate: () => void) {
-  if (event.target !== event.currentTarget) return;
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.key !== "Enter" && event.key !== " ") return;
-  event.preventDefault();
-  if (event.repeat) return;
-  activate();
-}
-
 /** Past this depth a branch still renders, but without another step of indent. */
 const MAX_BRANCH_NESTING = 4;
 /** A nested level: its line sits under the parent branch's name (the row's px-2). */
@@ -2672,7 +2659,7 @@ function FolderRow({
                 onRename(folder.id, renameValue);
                 setRenaming(false);
               }}
-              className="flex-1 bg-transparent text-xs font-medium text-[var(--foreground)] outline-none min-w-0"
+              className="flex-1 rounded bg-transparent text-xs font-medium text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 min-w-0"
             />
           ) : (
             <span className="mari-chrome-text flex-1 min-w-0 cursor-pointer truncate text-xs font-medium">
@@ -2706,6 +2693,7 @@ function FolderRow({
           <FolderInput size="0.75rem" />
         </button>
         <button
+          aria-label={localizeUi("ui.folders.deleteTitle")}
           onClick={(e) => {
             e.stopPropagation();
             onDelete(folder, chatCount);

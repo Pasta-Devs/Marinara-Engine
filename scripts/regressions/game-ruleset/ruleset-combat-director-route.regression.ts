@@ -15,8 +15,6 @@
  *     resolves its own fights, and a malformed proposal costs its opponent the proposal.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   combatInterruptFields,
   parseRulesetDefinition,
@@ -31,6 +29,7 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("ruleset-combat-route");
@@ -53,11 +52,10 @@ const { encounterBlueprintSchema } =
 
 const { buildRulesetCombatBossPrompt } =
   await import("../../../packages/server/src/services/game/combat-boss.service.js");
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 // An imported ruleset keeps its own bare id in the file and is filed under a namespaced one, which
 // is what a game pins. That is the shortest way to give this lane a ruleset with no package.
 const RULESET_ID = "local/5e-fight";
-const document = JSON.parse(read("../../../docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const document = JSON.parse(fiveEText) as Record<string, any>;
 document.id = "5e-fight";
 
 const build = (input: Record<string, unknown>): RulesetSheetBuild => rulesetSheetBuildSchema.parse(input);

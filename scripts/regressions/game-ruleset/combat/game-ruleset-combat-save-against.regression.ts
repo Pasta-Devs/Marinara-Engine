@@ -1,6 +1,5 @@
 /** Save modifiers against conditions, damage or magic (Capability API 1.134). */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
@@ -21,16 +20,14 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed as parse } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("save-against");
 
 try {
-  const original = JSON.parse(
-    readFileSync(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-  );
+  const original = JSON.parse(fiveEText);
   const dwarf = { to: "saves", mode: "advantage", against: { conditions: ["poisoned"], damage: ["poison"] } };
   const fey = { to: "saves", mode: "advantage", against: { conditions: ["charmed"] } };
   const gnome = {
@@ -44,11 +41,6 @@ try {
     doc.sheet.derived.push({ id: "ancestry", label: "Ancestry", op: "sum", of: [{ field: "level" }] });
     doc.combat.levels.push({ derived: "ancestry", at: 1, modifiers: [structuredClone(modifier)] });
     return doc;
-  };
-  const parse = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const build = rulesetSheetBuildSchema.parse({
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },

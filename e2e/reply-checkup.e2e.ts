@@ -4,6 +4,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const shots = fileURLToPath(new URL("../.tmp/omnibar-ux/round9/slice-61/", import.meta.url));
@@ -100,7 +101,8 @@ test("a trimmed reply shows how many older messages were not sent, and Peek lead
     const header = page.locator("[data-peek-checkup]");
     await expect(header).toContainText("Reply checkup");
     await expect(header).toContainText("42 older messages were not sent.");
-    await page.waitForTimeout(400); // the modal fades in; the screenshot is proof for a reviewer
+    // The modal fades in; the screenshot is proof for a reviewer.
+    await settled(header);
     await page.screenshot({ path: `${shots}${info.project.name}-trimmed-peek.png` });
 
     if (info.project.name.includes("mobile")) {

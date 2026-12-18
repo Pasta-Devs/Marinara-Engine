@@ -118,6 +118,7 @@ function CharacterStats({
                 name: localizeUi("ui.characters.metadatatab.name"),
                 poolFallback: localizeUi("ui.characters.statstab.pool"),
                 removePoolFallback: localizeUi("ui.characters.statstab.pool_51a4b13"),
+                removeAttributeFallback: localizeUi("ui.characters.statstab.attributeFallback"),
                 poolAria: {
                   color: (value1) => localizeUi("ui.characters.statstab.value1Color", { value1 }),
                   value: (value1) => localizeUi("ui.characters.statstab.value1Value", { value1 }),
@@ -456,6 +457,9 @@ function PersonaStats({
                       />
                       <button
                         type="button"
+                        aria-label={localizeUi("ui.personas.personastatstab.removeValue1", {
+                          value1: bar.name || localizeUi("ui.personas.personastatstab.barFallback"),
+                        })}
                         onClick={() => removeBar(i)}
                         className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
                       >
@@ -504,6 +508,7 @@ function PersonaStats({
               name: localizeUi("ui.personas.personastatstab.name"),
               poolFallback: localizeUi("ui.personas.personastatstab.pool"),
               removePoolFallback: localizeUi("ui.personas.personastatstab.pool_51a4b13"),
+              removeAttributeFallback: localizeUi("ui.personas.personastatstab.attributeFallback"),
               poolAria: {
                 color: (value1) => localizeUi("ui.personas.personastatstab.value1Color", { value1 }),
                 value: (value1) => localizeUi("ui.personas.personastatstab.value1Value", { value1 }),

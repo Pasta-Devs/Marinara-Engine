@@ -166,7 +166,6 @@ export async function connectionsRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
     if (!conn) return notFound(reply, "Connection not found");
-    // Mask key in response
     return maskConnection(conn);
   });
 

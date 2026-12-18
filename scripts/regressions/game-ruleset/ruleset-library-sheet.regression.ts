@@ -5,21 +5,16 @@
  *     pools a game's sheet starts with.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   listRulesetLivePools,
   parseRulesetDefinition,
 } from "../../../packages/shared/src/index.js";
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const readSource = (path: string) => readFileSync(join(root, path), "utf8");
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 // ── The pools a sheet has, at their most ──
 {
-  const parsed = parseRulesetDefinition(JSON.parse(readSource("docs/development/ruleset-5e-2014.example.json")));
+  const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const build = defaultRulesetSheetBuild(parsed.definition);
   build.fields = { ...build.fields, hp_max: 31 };

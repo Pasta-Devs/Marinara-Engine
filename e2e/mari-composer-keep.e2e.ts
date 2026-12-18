@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
+import { settled } from "./settle.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -286,7 +287,7 @@ for (const theme of ONE_THEME)
     const closeImage = page.getByRole("button", { name: "Close image" });
     await expect(closeImage).toBeVisible();
     // The viewer fades in; the shot waits for it.
-    await page.waitForTimeout(500);
+    await settled(closeImage);
     await page.screenshot({ path: testInfo.outputPath("viewer.png") });
 
     await page.keyboard.press("Escape");
@@ -430,6 +431,7 @@ test("a question waiting for her is not sent once a door changes her box", async
 
     await releaseSlowRead(page);
     await expect(chip(page, "slow.txt")).toBeVisible();
+    // A fixed wait: nothing may be sent in this time.
     await page.waitForTimeout(1_500);
     // A send would have emptied her box before the model sees it.
     await expect(composer(page)).toHaveValue("How do I import a character?");

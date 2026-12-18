@@ -5664,7 +5664,7 @@ export function GameNarration({
                                 ref={editTextareaRef}
                                 value={editingContent}
                                 onChange={(e) => setEditingContent(e.target.value)}
-                                className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--foreground)] outline-none"
+                                className="w-full resize-none rounded bg-transparent text-sm leading-relaxed text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40"
                                 style={narrationFontStyle}
                                 rows={3}
                                 autoFocus
@@ -5769,7 +5769,7 @@ export function GameNarration({
                       ref={editTextareaRef}
                       value={editingContent}
                       onChange={(e) => setEditingContent(e.target.value)}
-                      className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--foreground)] outline-none"
+                      className="w-full resize-none rounded bg-transparent text-sm leading-relaxed text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40"
                       style={narrationFontStyle}
                       rows={3}
                       autoFocus

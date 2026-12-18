@@ -2232,7 +2232,6 @@ export function createChatsStorage(db: DB) {
       return updated[0] ?? null;
     },
 
-    /** List all chats belonging to a group. */
     async listByGroup(groupId: string) {
       await ensureChatLastMessageAtBackfilled();
       return db.select().from(chats).where(eq(chats.groupId, groupId)).orderBy(desc(chats.updatedAt));

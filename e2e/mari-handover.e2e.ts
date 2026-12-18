@@ -166,6 +166,7 @@ for (const [label, width, height] of [
       await composer.fill("Hello there");
       await composer.press("Enter");
       await expect(mariPane.locator(".mari-live-work__sprite")).toBeVisible({ timeout: 20_000 });
+      // The frames are sampled for a fixed time.
       await page.waitForTimeout(800);
       if (sampleFrames) {
         const sampled = await stopFrameSampler(page);
@@ -205,6 +206,7 @@ test("desktop: opening and closing Mari's window never shows a frame without Mar
     await expect(mariPane.locator(SHEET_ONLY).first()).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press("Escape");
     await expect(mariPane).toHaveAttribute("aria-hidden", "true");
+    // The frames are sampled for a fixed time.
     await page.waitForTimeout(500);
     const sampled = await stopFrameSampler(page);
     console.log(`HANDOVER open-close frames=${sampled.frames} fps=${sampled.fps} blank=${sampled.blank}`);

@@ -368,6 +368,7 @@ export * from "./utils/asset-tag-resolver.js";
 export * from "./utils/game-widget-update.js";
 export * from "./utils/gallery-tags.js";
 export * from "./utils/chat-image-variants.js";
+export * from "./utils/chat-assets.js";
 export * from "./utils/gallery-descriptions.js";
 export * from "./utils/location-backgrounds.js";
 export * from "./utils/scene-weather.js";

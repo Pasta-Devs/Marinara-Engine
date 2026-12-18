@@ -35,7 +35,7 @@ import {
   useSetActiveSwipe,
   useUpdateChatMetadata,
   useBranchChat,
-  useChats,
+  useChatCounts,
   useExportChat,
   chatKeys,
   type ChatExportFormat,
@@ -806,11 +806,6 @@ const LocalChatArea = memo(function LocalChatArea({
     isFetched: chatDetailFetched,
     refetch: refetchChatDetail,
   } = useChat(activeChatId);
-  const { data: allChats } = useChats();
-  const listedActiveChat = useMemo(
-    () => (activeChatId ? (allChats?.find((candidate) => candidate.id === activeChatId) ?? null) : null),
-    [activeChatId, allChats],
-  );
   const readFloatingPanelAnchor = useCallback((event?: ReactMouseEvent<HTMLElement>): FloatingPanelAnchor => {
     return readChatToolbarFloatingPanelAnchor(event?.currentTarget ?? null);
   }, []);
@@ -1113,12 +1108,11 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!activeChatId || !allChats) return;
-    if (listedActiveChat) return;
+    if (!activeChatId) return;
     if (chatDetail || !chatDetailFetched) return;
     if (chatError) return;
     setActiveChatId(null);
-  }, [activeChatId, allChats, chatDetail, chatDetailFetched, chatError, listedActiveChat, setActiveChatId]);
+  }, [activeChatId, chatDetail, chatDetailFetched, chatError, setActiveChatId]);
 
   useEffect(() => {
     const handleReviewRequest = (event: Event) => {
@@ -1428,7 +1422,6 @@ const LocalChatArea = memo(function LocalChatArea({
     isStreaming,
     isLoading,
     chatDetail,
-    allChats,
     msgPages: msgData?.pages,
     messages,
     messageCountData,
@@ -1596,6 +1589,18 @@ const LocalChatArea = memo(function LocalChatArea({
     const raw = (chat as unknown as { metadata?: string | Record<string, unknown> }).metadata;
     return parseChatMetadata(raw);
   }, [chat]);
+  const { data: connectedChat } = useChat(chat?.connectedChatId ?? null);
+  const { data: activeSceneChat } = useChat(chatMeta.activeSceneChatId || null);
+  // The first-visit help opens only in a mode's first chat, so the count is asked for only while it still could.
+  const chatHelpMode = readChatHelpMode(chatMode);
+  const chatHelpMayAutoOpen = useUIStore(
+    (s) => !!chatHelpMode && !s.chatHelpButtonHidden && !(s.chatHelpSeenModes ?? []).includes(chatHelpMode),
+  );
+  const {
+    data: chatCountsByMode,
+    isFetching: chatCountsFetching,
+    isError: chatCountsFailed,
+  } = useChatCounts("mode", !!chat && chatHelpMayAutoOpen);
 
   // The latest saved layout, so edits queued before React commits each build on the one before.
   const localSpriteVisualSettingsRef = useRef({ chatId: chat?.id, settings: localSpriteVisualSettings });
@@ -4256,14 +4261,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
   // Unified layout — mode-aware rendering
   const msgPayload = (messages ?? []).map((m) => ({ role: m.role, characterId: m.characterId, content: m.content }));
-  const chatList =
-    (allChats as Array<{ id: string; name: string; metadata?: string | Record<string, unknown> }> | undefined) ?? [];
-  const connectedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(chatList.find((item) => item.id === chat.connectedChatId))
-    : undefined;
-  const activeSceneChat = chatMeta.activeSceneChatId
-    ? chatList.find((item) => item.id === chatMeta.activeSceneChatId)
-    : undefined;
+  const connectedChatName = chat?.connectedChatId ? getConnectedChatDisplayName(connectedChat) : undefined;
   const activeSceneMeta = parseChatMetadata(activeSceneChat?.metadata);
   const hasActiveLinkedScene = activeSceneChat && activeSceneMeta.sceneStatus === "active";
   const isSceneChat =
@@ -4330,13 +4328,14 @@ const LocalChatArea = memo(function LocalChatArea({
       onOpenChange={onChatWindowIntroOpenChange}
     />
   );
-  const chatHelpMode = readChatHelpMode(chatMode);
   const chatHelpOverlay =
     chat && chatHelpMode ? (
       <ChatHelpOverlay
         mode={chatHelpMode}
         activeChatId={chat.id}
-        isFirstChat={(allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1}
+        // A count being refetched (a chat was just made), or kept after a failed refetch, may be the old one, so only a
+        // settled, fresh count opens the help.
+        isFirstChat={!chatCountsFetching && !chatCountsFailed && chatCountsByMode?.[chatMode] === 1}
         autoOpenBlocked={
           // Phones keep the chat mounted under editors and panels, so the first-visit help waits, like the
           // chat window intro, until the chat is in view and nothing else is showing.
@@ -4557,7 +4556,7 @@ const LocalChatArea = memo(function LocalChatArea({
           <ChatRoleplaySurface
             activeChatId={activeChatId}
             chat={chat}
-            allChats={chatList}
+            connectedChatName={connectedChatName}
             chatMeta={chatMeta}
             chatMode={chatMode}
             isRoleplay={isRoleplay}

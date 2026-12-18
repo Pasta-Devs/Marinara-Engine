@@ -8,8 +8,6 @@
  *   - A Dash spends the turn's action: an opponent with one attack has none left after it.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -17,6 +15,7 @@ import {
   rulesetCombatOptions,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("returning-names");
@@ -24,8 +23,7 @@ const store = makeTempStore("returning-names");
 try {
   const { buildInitPrompt, encounterRulesetBrief, encounterReturningNames } =
     await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
-  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
-  const parsed = parseRulesetDefinition(JSON.parse(read("docs/development/ruleset-5e-2014.example.json")));
+  const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition = parsed.definition;
 

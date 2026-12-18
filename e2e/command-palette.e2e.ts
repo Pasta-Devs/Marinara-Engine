@@ -1,24 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
-
-async function prepareFreshClient(page: Page) {
-  await page.addInitScript((appVersion) => {
-    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-  }, APP_VERSION);
-  // The Professor Mari navigation hint would take the first key press.
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    // A test's chat can be the only one of its mode, and the first-chat help would open over Search and take its focus.
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-}
+import { prepareApp } from "./ui-state-fixture.js";
 
 async function openOmnibar(page: Page) {
   // The shortcut needs page focus, which a fresh load or reload does not have.
@@ -40,7 +21,7 @@ const RESULT_ROWS = '[data-command-center-result-row]:not([data-result-id="ask-p
 test.beforeEach(async ({ page }) => {
   const resetUiSettings = await page.request.put("/api/app-settings/ui", { data: { value: "" } });
   expect(resetUiSettings.ok()).toBeTruthy();
-  await prepareFreshClient(page);
+  await prepareApp(page);
   await page.goto("/");
 });
 

@@ -2,47 +2,32 @@
 // over a chat that stays mounted. The chat's buttons and windows must not show through them, and
 // the Trackers button must close the Tracker Panel it opened.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const ANDROID_APP_UA =
   "Mozilla/5.0 (Linux; Android 14; Honor Magic V2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36 MarinaraEngine/Android";
 const AGENTS_PANEL = '[data-component="RightPanelMobile"], [data-component="RightPanelDesktop"]';
 test.use({ reducedMotion: "reduce" });
 
-async function createChat(request: APIRequestContext) {
-  const response = await request.post("/api/chats", {
-    data: { name: "Covered chat controls", mode: "roleplay", characterIds: [] },
+const createChat = (request: APIRequestContext) =>
+  createApiChat(request, {
+    name: "Covered chat controls",
+    mode: "roleplay",
+    metadata: { enableAgents: true, activeAgentIds: [] },
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  expect(
-    (await request.patch(`/api/chats/${chat.id}/metadata`, { data: { enableAgents: true, activeAgentIds: [] } })).ok(),
-  ).toBeTruthy();
-  return chat;
-}
 
 async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    chatSettingsMoveTipDismissed: true,
-    appAccentPulseMode: false,
-    trackerPanelEnabled: true,
-    trackerPanelOpen: true,
-    trackerPanelOpenByChatId: { [chatId]: true },
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
+  await prepareApp(page, {
+    chatId,
+    ui: {
+      chatSettingsMoveTipDismissed: true,
+      appAccentPulseMode: false,
+      trackerPanelEnabled: true,
+      trackerPanelOpen: true,
+      trackerPanelOpenByChatId: { [chatId]: true },
     },
-    { chatId, version },
-  );
+  });
   await page.goto("/");
   await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
 }

@@ -1,23 +1,20 @@
 // Message actions (#10502): a short pinned bar plus More, pins kept per chat mode and across reloads.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const MESSAGE = "The lantern lights a quiet path.";
 
 async function createChat(request: APIRequestContext, mode: "roleplay" | "conversation", content = MESSAGE) {
   const character = await request.post("/api/characters", { data: { data: { name: `Pins ${mode}` } } });
   expect(character.ok()).toBeTruthy();
   const characterId = ((await character.json()) as { id: string }).id;
-  const chat = await request.post("/api/chats", {
-    data: { name: `Message action pins ${mode}`, mode, characterIds: [characterId] },
+  const { id: chatId } = await createApiChat(request, {
+    name: `Message action pins ${mode}`,
+    mode,
+    characterIds: [characterId],
   });
-  expect(chat.ok()).toBeTruthy();
-  const chatId = ((await chat.json()) as { id: string }).id;
   const remove = async () => {
     await request.delete(`/api/chats/${chatId}?force=true`);
     await request.delete(`/api/characters/${characterId}`);
@@ -47,28 +44,16 @@ async function createChat(request: APIRequestContext, mode: "roleplay" | "conver
 }
 
 async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   // "if-missing": a reload keeps the pins the test changed instead of seeding the defaults again.
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  await prepareApp(page, {
+    chatId,
+    ui: {
       showRoleplayThinkingInMessages: false,
       conversationMessageStyle: "classic",
       messageActionPins: DEFAULT_MESSAGE_ACTION_PINS,
     },
-    "if-missing",
-  );
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version: APP_VERSION },
-  );
+    mode: "if-missing",
+  });
   await page.goto("/");
 }
 

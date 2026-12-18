@@ -549,7 +549,6 @@ export function createGameStateStorage(db: DB) {
       return map;
     },
 
-    /** Mark a specific snapshot as committed. */
     async commit(id: string, chatId?: string) {
       const condition = chatId
         ? and(eq(gameStateSnapshots.chatId, chatId), eq(gameStateSnapshots.id, id))

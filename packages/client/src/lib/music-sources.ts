@@ -97,7 +97,7 @@ export function registerMusicSource(packageId: string, source: PackageMusicSourc
       try {
         call(...args);
       } catch (error) {
-        console.warn(`Music source "${playerSource}" failed in ${name}().`, error);
+        console.warn(`[music] Music source "${playerSource}" failed in ${name}().`, error);
       }
     };
   const entry: PackageMusicSourceEntry = {

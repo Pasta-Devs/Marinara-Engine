@@ -123,6 +123,7 @@ export function LibraryFolderHeader({
               if (name) onRename(name);
               setDraftName(null);
             }}
+            // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
             className={`w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ${styles.ring}`}
           />
         ) : (

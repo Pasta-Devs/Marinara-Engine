@@ -12,7 +12,6 @@ const FONT_METADATA_FILE = "font-metadata.json";
 
 const FONT_EXTS = new Set([".ttf", ".otf", ".woff", ".woff2"]);
 
-/** Max font file size: 10 MB */
 const MAX_FONT_BYTES = 10 * 1024 * 1024;
 
 /** Tracks in-progress downloads to prevent duplicate concurrent requests */

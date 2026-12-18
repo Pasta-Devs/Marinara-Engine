@@ -26,7 +26,6 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     params.set("limit", limit);
     params.set("page", page);
 
-    // Include tags
     if (tags) params.set("tags", tags);
 
     // Search query — when searching, omit sort so results are global
@@ -47,7 +46,6 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // Get full character detail from Wyvern
   app.get<{ Params: { id: string } }>("/wyvern/character/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing character id");

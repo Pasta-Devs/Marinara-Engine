@@ -193,7 +193,6 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/tags/faceted?${params}`);
   });
 
-  // Character detail
   app.get<{ Params: { id: string } }>("/datacat/character/:id", async (req) => {
     const { id } = req.params;
     if (!id) throw new Error("Missing character id");

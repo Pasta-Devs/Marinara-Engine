@@ -148,7 +148,6 @@ function readPngTextKeyword(chunkType: string, chunkData: Buffer): string | null
 
 /** Inject a tEXt chunk into an existing PNG buffer, right before the first IDAT. */
 export function injectTextChunk(png: Buffer, keyword: string, text: string): Buffer {
-  // Validate PNG signature
   if (png.subarray(0, 8).compare(PNG_SIGNATURE) !== 0) {
     throw new Error("Invalid PNG signature");
   }

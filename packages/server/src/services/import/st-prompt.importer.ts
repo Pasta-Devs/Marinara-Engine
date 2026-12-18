@@ -195,7 +195,6 @@ export async function importSTPreset(
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
 
-  // Create the preset
   const created = await storage.create(
     {
       name: `Imported: ${guessPresetName(raw, fileName)}`,
@@ -249,7 +248,6 @@ export async function importSTPreset(
     const isBracket = /^[┌└┎┖⌈⌊⌜⌞]/.test(entry.name);
     if (isBracket && !entry.content?.trim()) continue;
 
-    // Map ST marker identifiers to our marker types
     const mappedMarkerConfig = entry.marker ? mapSTMarkerConfig(entry.identifier, worldInfoLayout.split) : null;
 
     // Deduplicate consolidated markers — if we already emitted a marker of
@@ -507,7 +505,6 @@ function guessPresetName(raw: Record<string, unknown>, fileName?: string): strin
     const nameMatch = readme.content.match(/(?:name|title|preset)[:\s]+["']?([^"'\n]+)/i);
     if (nameMatch) return nameMatch[1]!.trim();
   }
-  // Use the file-derived name if provided
   if (fileName) return fileName;
   return "SillyTavern Preset";
 }

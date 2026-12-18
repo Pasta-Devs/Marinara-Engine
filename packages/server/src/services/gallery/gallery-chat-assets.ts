@@ -1,6 +1,11 @@
 // What a chat's gallery holds and who is in the chat: its own pictures, its people's card galleries and sprites, and
 // the card:// links that name them.
-import { readPersonaFields } from "@marinara-engine/shared";
+import {
+  chatAssetMatchesSearch,
+  chatGalleryImageId,
+  readPersonaFields,
+  type ChatAssetBrowserItem,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -15,6 +20,7 @@ import { dataPath } from "../../platform/data-layout.js";
 import { extname } from "../../platform/host-path.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { parseJsonRecord, isRecord } from "../../utils/large-json.js";
+import { toPaginatedList, type PaginatedList } from "../../utils/list-pagination.js";
 
 /** A persona card row read as its fields (null when missing). */
 export const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -24,21 +30,6 @@ export const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 export const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
 export const gallery = openMediaStore("gallery", GALLERY_DIR);
 const sprites = openMediaStore("sprites", SPRITES_DIR);
-
-interface ChatAssetBrowserItem {
-  id: string;
-  kind: "chat-gallery" | "character-gallery" | "persona-gallery" | "sprite";
-  ownerType: "chat" | "character" | "persona";
-  ownerId: string;
-  ownerName: string;
-  name: string;
-  prompt: string;
-  width: number | null;
-  height: number | null;
-  createdAt: string | null;
-  url: string;
-  cardUrl: string;
-}
 
 // Reject any chatId segment that could escape GALLERY_DIR (traversal, absolute
 // path separators, empty, or NUL byte). Mirrors avatars.routes.ts isValidFilename
@@ -149,6 +140,23 @@ function spriteMatchesTarget(
     expression.replace(/^full[_-]/, "") === targetBase ||
     label?.toLowerCase().replace(/^full[_-]/, "") === targetBase
   );
+}
+
+/**
+ * One page of a chat's image search. `total` counts every match, and `chatImageIds` lists the pictures from the chat's
+ * own gallery among them, so the app can count and select them all before every page has loaded.
+ */
+export function pageChatAssets(
+  assets: ChatAssetBrowserItem[],
+  chatId: string,
+  { search, limit, offset }: { search: string; limit: number; offset: number },
+): PaginatedList<ChatAssetBrowserItem> & { total: number; chatImageIds: string[] } {
+  const matches = search ? assets.filter((asset) => chatAssetMatchesSearch(asset, search)) : assets;
+  return {
+    ...toPaginatedList(matches.slice(offset, offset + limit + 1), limit, offset),
+    total: matches.length,
+    chatImageIds: matches.flatMap((asset) => chatGalleryImageId(asset, chatId) ?? []),
+  };
 }
 
 export function createGalleryChatAssets(db: DB) {

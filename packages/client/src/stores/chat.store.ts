@@ -100,7 +100,7 @@ function loadDrafts(): Map<string, string> {
       return new Map(JSON.parse(legacyRaw));
     }
   } catch {
-    /* ignore */
+    // Blocked storage or a damaged entry: start with no drafts.
   }
   return new Map();
 }
@@ -112,7 +112,7 @@ function saveDrafts(m: Map<string, string>) {
     else localStorage.setItem(DRAFTS_KEY, JSON.stringify([...m]));
     sessionStorage.removeItem(DRAFTS_KEY);
   } catch {
-    /* ignore */
+    // Blocked or full storage: drafts last for this visit only.
   }
 }
 
@@ -642,7 +642,9 @@ export const useChatStore = create<ChatState>()(
             ? [streamingChatId]
             : [...abortControllers.keys()];
       for (const targetChatId of new Set(targetIds)) {
-        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {});
+        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
     },
     appendStreamBuffer: (text, chatId) =>
@@ -1124,7 +1126,9 @@ export const useChatStore = create<ChatState>()(
       chatNotificationSources.clear();
       const { abortControllers } = useChatStore.getState();
       for (const [chatId, controller] of abortControllers) {
-        void abortGenerationForChat(chatId, controller).catch(() => {});
+        void abortGenerationForChat(chatId, controller).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
       clearAllNotificationTimers();
       currentInputSnapshot = "";
@@ -1177,7 +1181,7 @@ export const useChatStore = create<ChatState>()(
         localStorage.removeItem(DRAFTS_KEY);
         sessionStorage.removeItem(DRAFTS_KEY);
       } catch {
-        /* ignore */
+        // Blocked storage: there is nothing to remove.
       }
     },
   })),

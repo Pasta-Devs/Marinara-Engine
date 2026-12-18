@@ -10,6 +10,7 @@ import { matchesTagFilter } from "../../lib/tag-filter";
 import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import {
   Bot,
   Copy,
@@ -1460,6 +1461,9 @@ function LorebookRow({
         isDragging && "opacity-50",
       )}
       onClick={onClick}
+      onKeyDown={(event) => activateRowFromKey(event, onClick)}
+      role="button"
+      tabIndex={0}
       onContextMenu={onContextMenu}
       draggable={draggable}
       onDragStart={onDragStart}

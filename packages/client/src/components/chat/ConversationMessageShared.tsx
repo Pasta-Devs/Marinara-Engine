@@ -512,7 +512,7 @@ export function ConversationMessageEditForm({
           el.style.height = "auto";
           el.style.height = `${Math.min(el.scrollHeight, 300)}px`;
         }}
-        className="w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.9375rem] leading-relaxed outline-none"
+        className="w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.9375rem] leading-relaxed outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
         rows={1}
         style={{ overflow: "auto", ...messageTextStyle }}
         onKeyDown={(e) => {

@@ -3,30 +3,15 @@
 // now asks for a reply despite the schedule, after which the row is gone.
 import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { prepareApp } from "./ui-state-fixture.js";
 
 async function openChat(page: Page, chatId: string) {
   page.setDefaultTimeout(10_000);
   page.setDefaultNavigationTimeout(30_000);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation"],
-    enterToSendConvo: true,
-    appAccentPulseMode: false,
+  await prepareApp(page, {
+    chatId,
+    ui: { chatHelpSeenModes: ["conversation"], enterToSendConvo: true, appAccentPulseMode: false },
   });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version },
-  );
   await page.goto("/");
 }
 

@@ -11,15 +11,11 @@ export interface PerceptionContext {
   perceptionMod: number;
   /** Wisdom attribute score (for the attribute modifier) */
   wisdomScore: number;
-  /** Current game state */
   gameState: string;
   /** Current location (may contain keywords) */
   location: string | null;
-  /** Current weather */
   weather: string | null;
-  /** Time of day */
   timeOfDay: string | null;
-  /** NPC names currently in the scene */
   presentNpcNames: string[];
   /** Current danger level (0-1, higher = more dangerous area) */
   dangerLevel?: number;

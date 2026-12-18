@@ -15,17 +15,12 @@ import {
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
-import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed as parse } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("ruleset-contextual");
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-const parse = (doc: unknown): RulesetDefinition => {
-  const parsed = parseRulesetDefinition(doc);
-  assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-  return parsed.definition;
-};
 const issuesOf = (doc: unknown) => {
   const parsed = parseRulesetDefinition(doc);
   return parsed.ok ? "" : parsed.issues.join("; ");
@@ -38,7 +33,7 @@ try {
 
   // ── A summed ruleset: a worked-out score, authored stunts and an entry that costs to apply ──
   const fiveE = () => {
-    const doc = read("../../../docs/development/ruleset-5e-2014.example.json");
+    const doc = JSON.parse(fiveEText);
     doc.sheet.fields.push({
       id: "per_bought",
       label: "Perception bought",

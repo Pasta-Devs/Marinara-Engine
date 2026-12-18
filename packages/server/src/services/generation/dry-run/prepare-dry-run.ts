@@ -77,6 +77,7 @@ import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../conversation/story-link.js";
+import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
 import type { BaseLLMProvider, ChatCompletionResult, ChatMessage } from "../../llm/base-provider.js";
@@ -1700,6 +1701,10 @@ export async function prepareDryRun(
         format: wrapFormat,
         characterNames: personalCharacters.map((character) => character.name),
         noteCharacters: personalCharacters,
+        // As in generation: who is in the linked chat, since anyone else's text arrives privately.
+        linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", allCharacterIds.length === 1 || individual ? target : null)
+          ? await linkedChatForDmPrompt(chats, chars, chatId)
+          : null,
         // As in generation: the characters the reply speaks as offer their Gallery pictures.
         gallery: isRoleplayCommandAllowed(chatMeta, "gallery", null)
           ? await loadGalleryPictureOffers(

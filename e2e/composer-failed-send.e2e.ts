@@ -2,11 +2,9 @@
 // Conversation ConversationInput): a message whose files failed to save is deleted again, so sending once more
 // leaves exactly one message, and the file chips come back whenever that chat is still open.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { seedUIState } from "./ui-state-fixture.js";
+import { openChat as openSeededChat, createChat as createApiChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const EXTRA_SAVE = "**/api/chats/*/messages/*/extra*";
 
 type Fixture = { connectionId: string; characterIds: string[]; chatId: string };
@@ -74,39 +72,19 @@ async function createChat(
     expect(character.ok()).toBeTruthy();
     characterIds.push((await character.json()).id);
   }
-  const chat = await request.post("/api/chats", {
-    data: { name: `Failed send ${mode}`, mode, characterIds, connectionId },
+  const { id: chatId } = await createApiChat(request, {
+    name: `Failed send ${mode}`,
+    mode,
+    characterIds,
+    connectionId,
+    metadata: { enableAgents: false, ...metadata },
   });
-  expect(chat.ok()).toBeTruthy();
-  const chatId = (await chat.json()).id as string;
-  expect(
-    (await request.patch(`/api/chats/${chatId}/metadata`, { data: { enableAgents: false, ...metadata } })).ok(),
-  ).toBeTruthy();
   fixture = { connectionId, characterIds, chatId };
   return fixture;
 }
 
-async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    showQuickReplyPostOnly: true,
-    showQuickRepliesMenu: true,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
-}
+const openChat = (page: Page, chatId: string) =>
+  openSeededChat(page, chatId, { showQuickReplyPostOnly: true, showQuickRepliesMenu: true });
 
 async function attach(page: Page, name: string) {
   await page

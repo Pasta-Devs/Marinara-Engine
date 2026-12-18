@@ -160,7 +160,9 @@ export function useBackgroundAutonomousPolling() {
             backgroundChats.map((chat) =>
               api
                 .post("/conversation/activity/presence", { chatId: chat.id, userStatus: autonomousPresenceStatus })
-                .catch(() => {}),
+                .catch(() => {
+                  // Presence is a hint for the scheduler; the next poll sends it again.
+                }),
             ),
           );
         }
@@ -210,7 +212,9 @@ export function useBackgroundAutonomousPolling() {
                       chatId: chat.id,
                       userStatus: toAutonomousPresenceStatus(currentUserStatus),
                     })
-                    .catch(() => {});
+                    .catch(() => {
+                      // Presence is a hint for the scheduler; the next poll sends it again.
+                    });
                   return;
                 }
 
@@ -441,7 +445,9 @@ export function useBackgroundAutonomousPolling() {
             chatId: lock.chatId,
             startedAt: lock.startedAt,
           })
-          .catch(() => {});
+          .catch(() => {
+            // The server drops a claim after 5 minutes anyway.
+          });
       }
       delayTimers.clear();
     };

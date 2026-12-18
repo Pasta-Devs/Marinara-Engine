@@ -936,7 +936,11 @@ import { handleConversationCallCommand } from "./conversation-call-command-runti
 import { handleConversationMusicCommand } from "./conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "./conversation-react-command-runtime.js";
 import { withLatestMessageReply } from "./message-reply.js";
-import { handleRoleplayDmCommand, syncPersonaDmReplyCard } from "./roleplay-dm-command-runtime.js";
+import {
+  handleRoleplayDmCommand,
+  linkedChatForDmPrompt,
+  syncPersonaDmReplyCard,
+} from "./roleplay-dm-command-runtime.js";
 import { handleConversationScheduleCommand } from "./conversation-schedule-command-runtime.js";
 import { handleConversationCrossPostCommand } from "./conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "./haptic-command-runtime.js";
@@ -1253,7 +1257,6 @@ export function createGenerationRunner(
       logDebugOverride(requestDebug || isDebugAgentsEnabled(), message, ...args);
     };
 
-    // Resolve the chat
     const chat = await chats.getById(input.chatId);
     if (!chat) {
       return rejectGenerationOutput(reply, 404, { error: "Chat not found" });
@@ -1732,7 +1735,7 @@ export function createGenerationRunner(
       : null;
     const fallbackConnectionId = input.connectionId || chat.connectionId;
     let connId = impersonateConnectionOverride || fallbackConnectionId;
-    // Only a selection of the chat's own Model runs its catalog pick (decision 25): not a Random or impersonate pick.
+    // Only a selection of the chat's own Model runs its catalog pick: not a Random or impersonate pick.
     let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
     let memoryRecallConnectionId = connId === "random" ? "random" : undefined;
 
@@ -1893,7 +1896,6 @@ export function createGenerationRunner(
     // Stop also asks a self-hosted server to end the reply; no other service gets that request.
     activeGeneration.backendUrl = localAbortAddress({ ...conn, baseUrl });
 
-    // Set up SSE headers
     startSseReply(reply, { "X-Accel-Buffering": "no" });
     if (currentTurnUserMessage) {
       // Let the client replace its optimistic row before the user can edit it.
@@ -2051,7 +2053,6 @@ export function createGenerationRunner(
         }
       }
 
-      // Get chat messages
       const chatMode = requestChatMode;
       // #9427: Roleplay only, and only for this impersonated turn.
       const impersonatePublicFaces =
@@ -10086,6 +10087,10 @@ export function createGenerationRunner(
                   format: wrapFormat,
                   characterNames: charInfo.map((character) => character.name),
                   noteCharacters: charInfo,
+                  // Who is in the linked chat: anyone else's text arrives privately.
+                  linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", roleplayCallerId)
+                    ? await linkedChatForDmPrompt(chats, chars, input.chatId)
+                    : null,
                   characterId: roleplayCallerId,
                   interruptAvailable: Boolean(roleplayInterruptionTarget),
                   video: roleplayVideoOffer,
@@ -16530,7 +16535,6 @@ export function createGenerationRunner(
                         const renderedByFallback =
                           imageResult.effectiveConnection?.connectionId === providerAwareImageFallback?.connectionId &&
                           !!providerAwareImageFallback;
-                        // Save to gallery
                         const galleryEntry = await galleryStore.create({
                           chatId: input.chatId,
                           filePath,

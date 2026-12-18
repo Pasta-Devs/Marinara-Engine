@@ -15,7 +15,6 @@ import {
   rulesetSheetBuildSchema,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
-  type RulesetCombatEvent,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
@@ -23,6 +22,7 @@ import {
   fiveEText as text,
   getCapabilityPackageInstallIssue,
   manifest,
+  of,
   parsed,
 } from "../../fixtures/ruleset-harness.js";
 
@@ -115,8 +115,6 @@ const fight = (entry: unknown) =>
       placements: { attacker: { x: 0, y: 0 }, ally: { x: 2, y: 0 }, holder: { x: 3, y: 0 } },
     },
   });
-const of = <T extends RulesetCombatEvent["type"]>(es: RulesetCombatEvent[], type: T) =>
-  es.filter((e): e is Extract<RulesetCombatEvent, { type: T }> => e.type === type);
 const attack = (s: RulesetEncounterState, optionId: string, target: string) => {
   s.order = ["attacker", "ally", "holder"];
   s.turn = 0;

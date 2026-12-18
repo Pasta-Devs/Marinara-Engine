@@ -102,7 +102,7 @@ export function AdvancedTab({
                     allowEmpty
                     commitOnValidChange
                     onCommit={(next) => updateExtension("depth_prompt", { ...depthPrompt, depth: next ?? 0 })}
-                    className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none"
+                    className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                   />
                 </label>
                 <div className="flex items-center gap-2 text-xs">
@@ -111,7 +111,7 @@ export function AdvancedTab({
                     label={localizeUi("ui.characters.advancedtab.role")}
                     value={depthPrompt.role}
                     onChange={(next) => updateExtension("depth_prompt", { ...depthPrompt, role: next })}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none"
+                    className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                     options={[
                       { value: "system", label: localizeUi("ui.characters.advancedtab.system") },
                       { value: "user", label: localizeUi("ui.characters.advancedtab.user") },

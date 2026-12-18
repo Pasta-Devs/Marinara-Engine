@@ -45,7 +45,7 @@ export interface GameRepliesBefore {
   /** All of them: what the world's ledger is read from, since a conversation start
    *  scopes what the model reads, not what the story did to the world. */
   all: string[];
-  /** What earlier sessions carried in (W10-0), read first in `all` as one reply; null in a first session. */
+  /** What earlier sessions carried in, read first in `all` as one reply; null in a first session. */
   carried: WorldLedgerCarry | null;
   /** The player's message the reply answers: the last one before it (a fight's recap). */
   player: string | null;

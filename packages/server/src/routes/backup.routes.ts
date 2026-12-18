@@ -313,10 +313,8 @@ export async function backupRoutes(app: FastifyInstance) {
     },
   );
 
-  // List existing backups
   app.get("/", async () => listBackupFolders());
 
-  // Delete a backup
   app.delete<{ Params: { name: string } }>("/:name", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup deletion" })) return;
     const { name } = req.params;

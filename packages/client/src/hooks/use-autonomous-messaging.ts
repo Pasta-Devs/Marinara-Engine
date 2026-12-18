@@ -77,7 +77,7 @@ export function useAutonomousMessaging(
       try {
         await api.post("/conversation/activity/assistant", { chatId, characterId });
       } catch {
-        // non-critical
+        // Activity only tunes when characters reach out; the next message records it again.
       }
     },
     [chatId],
@@ -92,7 +92,7 @@ export function useAutonomousMessaging(
           userStatus: toAutonomousPresenceStatus(userStatus),
         });
       } catch {
-        // non-critical
+        // Presence only tunes when characters reach out; the next poll sends it again.
       }
     },
     [chatId],
@@ -108,9 +108,11 @@ export function useAutonomousMessaging(
     if (!chatId || (!enabled && !exchangesEnabled)) return;
     // Set by cleanup: a check still in flight when the chat or the switches change must not start a generation.
     let cancelled = false;
-    const releaseClaim = (startedAt?: number) => {
+    const releaseClaim = async (startedAt?: number) => {
       if (typeof startedAt !== "number") return;
-      void api.post("/conversation/autonomous/clear-in-progress", { chatId, startedAt }).catch(() => {});
+      await api.post("/conversation/autonomous/clear-in-progress", { chatId, startedAt }).catch(() => {
+        // The server drops a claim after 5 minutes anyway.
+      });
     };
 
     const poll = async () => {
@@ -143,7 +145,7 @@ export function useAutonomousMessaging(
           userStatus: toAutonomousPresenceStatus(userStatus),
         });
         if (cancelled) {
-          releaseClaim(result.generationStartedAt);
+          void releaseClaim(result.generationStartedAt);
           return;
         }
 
@@ -167,7 +169,7 @@ export function useAutonomousMessaging(
             ? 0
             : (await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId, characterId })).delayMs;
           if (cancelled) {
-            releaseClaim(result.generationStartedAt);
+            void releaseClaim(result.generationStartedAt);
             return;
           }
 
@@ -181,21 +183,13 @@ export function useAutonomousMessaging(
               const currentUserStatus = useUIStore.getState().userStatus;
               if (shouldSuppressAutonomousMessages(currentUserStatus)) {
                 void recordClientPresence(currentUserStatus);
-                if (typeof generationStartedAt === "number") {
-                  void api
-                    .post("/conversation/autonomous/clear-in-progress", { chatId, startedAt: generationStartedAt })
-                    .catch(() => {});
-                }
+                void releaseClaim(generationStartedAt);
                 schedulePoll();
                 return;
               }
               // Re-check guards after delay — user may have started a manual generation
               if (generatingRef.current || useChatStore.getState().abortControllers.has(chatId)) {
-                if (typeof generationStartedAt === "number") {
-                  void api
-                    .post("/conversation/autonomous/clear-in-progress", { chatId, startedAt: generationStartedAt })
-                    .catch(() => {});
-                }
+                void releaseClaim(generationStartedAt);
                 schedulePoll();
                 return;
               }
@@ -239,11 +233,7 @@ export function useAutonomousMessaging(
         await recordClientPresence(currentUserStatus);
       }
       if (suppressed || generatingRef.current || useChatStore.getState().abortControllers.has(chatId)) {
-        if (typeof generationStartedAt === "number") {
-          await api
-            .post("/conversation/autonomous/clear-in-progress", { chatId, startedAt: generationStartedAt })
-            .catch(() => {});
-        }
+        await releaseClaim(generationStartedAt);
         schedulePoll();
         return;
       }
@@ -305,7 +295,7 @@ export function useAutonomousMessaging(
             afterUserMessage: afterUser,
           });
           if (cancelled) {
-            releaseClaim(exchange.generationStartedAt);
+            void releaseClaim(exchange.generationStartedAt);
             return;
           }
           if (exchange.shouldTrigger && exchange.characterIds.length > 0) {
@@ -330,14 +320,7 @@ export function useAutonomousMessaging(
                     exchange.chainExchangeReplies,
                   );
                 } else {
-                  if (typeof exchange.generationStartedAt === "number") {
-                    void api
-                      .post("/conversation/autonomous/clear-in-progress", {
-                        chatId,
-                        startedAt: exchange.generationStartedAt,
-                      })
-                      .catch(() => {});
-                  }
+                  void releaseClaim(exchange.generationStartedAt);
                   schedulePoll();
                 }
               },
@@ -345,7 +328,7 @@ export function useAutonomousMessaging(
             );
           }
         } catch {
-          // non-critical
+          // A failed check-in poll waits for the next one.
         }
       }
 
@@ -385,7 +368,7 @@ export function useAutonomousMessaging(
                   afterUserMessage: true,
                 });
                 if (cancelled || userTurnRef.current !== userTurn) {
-                  releaseClaim(exchange.generationStartedAt);
+                  void releaseClaim(exchange.generationStartedAt);
                   return;
                 }
                 if (exchange.shouldTrigger && exchange.characterIds.length > 0) {
@@ -398,7 +381,7 @@ export function useAutonomousMessaging(
                   );
                 }
               } catch {
-                // non-critical
+                // Exchanges are optional; the chat carries on without this one.
               }
             },
             2000 + Math.random() * 3000,
@@ -419,14 +402,7 @@ export function useAutonomousMessaging(
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       if (busyTimerRef.current) {
         clearTimeout(busyTimerRef.current);
-        if (typeof busyGenerationStartedAtRef.current === "number") {
-          void api
-            .post("/conversation/autonomous/clear-in-progress", {
-              chatId,
-              startedAt: busyGenerationStartedAtRef.current,
-            })
-            .catch(() => {});
-        }
+        void releaseClaim(busyGenerationStartedAtRef.current);
         busyTimerRef.current = null;
         busyGenerationStartedAtRef.current = undefined;
       }

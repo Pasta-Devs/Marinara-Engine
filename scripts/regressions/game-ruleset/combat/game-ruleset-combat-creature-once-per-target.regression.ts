@@ -10,12 +10,17 @@
  */
 import assert from "node:assert/strict";
 
-import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+  refused,
+} from "../../fixtures/ruleset-harness.js";
 import {
   advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetOptionTargets,
@@ -24,27 +29,32 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const presence = (oncePerTarget: Record<string, unknown>) => ({
+const presence = (oncePerTarget: Record<string, unknown>, chance?: number) => ({
   id: "presence",
   name: "Frightful Presence",
   budget: "action",
   reach: 5,
   autoHit: true,
   save: { save: "wis_save", difficulty: 15, onSuccess: "negates" },
-  applies: [{ condition: "frightened", duration: { rounds: 1 } }],
+  applies: [{ condition: "frightened", duration: { rounds: 1 }, ...(chance === undefined ? {} : { chance }) }],
   oncePerTarget,
 });
 const document = () => JSON.parse(fiveEText) as Record<string, any>;
 const definition = parsed(document());
-const block = (oncePerTarget: Record<string, unknown>): RulesetStatBlock =>
+const block = (oncePerTarget: Record<string, unknown>, chance?: number): RulesetStatBlock =>
   ({
     health: 50,
     defense: 10,
     initiativeModifier: 0,
     speed: 30,
-    actions: [presence(oncePerTarget)],
+    actions: [presence(oncePerTarget, chance)],
   }) as unknown as RulesetStatBlock;
-const fight = (one: Record<string, unknown>, two: Record<string, unknown> = one, names = ["Mummy", "Mummy"]) => {
+const fight = (
+  one: Record<string, unknown>,
+  two: Record<string, unknown> = one,
+  names = ["Mummy", "Mummy"],
+  chance?: number,
+) => {
   const state = createRulesetEncounter({
     definition,
     seed: 1,
@@ -60,7 +70,7 @@ const fight = (one: Record<string, unknown>, two: Record<string, unknown> = one,
         }),
         live: {},
       },
-      { id: "m1", name: names[0]!, side: "enemy", block: block(one) },
+      { id: "m1", name: names[0]!, side: "enemy", block: block(one, chance) },
       { id: "m2", name: names[1]!, side: "enemy", block: block(two) },
     ],
   });
@@ -86,8 +96,8 @@ const use = (state: RulesetEncounterState, id: string, face: number) => {
     { actorId: id, optionId: option.id, targetIds: ["hero"] },
     (sides) => (sides === 20 ? face : 3),
   );
-  const refused = step.events.find((one) => one.type === "refused");
-  assert.equal(refused, undefined, JSON.stringify(refused));
+  const refusal = step.events.find((one) => one.type === "refused");
+  assert.equal(refusal, undefined, JSON.stringify(refusal));
   return step.state;
 };
 const holds = (state: RulesetEncounterState) => rulesetCombatant(state, "hero")!.tracked.map((one) => one.condition);
@@ -116,6 +126,21 @@ const holds = (state: RulesetEncounterState) => rulesetCombatant(state, "hero")!
   assert.deepEqual(holds(next), [], "it ran out");
   assert.deepEqual(targets(next, "m1"), [], "spared once it ended");
 }
+// ── Not put on at all, it marks nothing: an older fright from the same mummy ends without sparing them ──
+{
+  // Its 1% never comes up (every d100 shows 3).
+  const state = fight({ whenEnds: true }, undefined, undefined, 1);
+  rulesetCombatant(state, "hero")!.tracked.push({ condition: "frightened", rounds: 1, source: "m1" });
+  const next = use(state, "m1", 1);
+  const older = rulesetCombatant(next, "hero")!.tracked.find((one) => one.condition === "frightened");
+  assert.ok(older, "the older fright still holds");
+  assert.equal(older.auraSafeOnEnd, undefined, "the use that failed to frighten marks nothing");
+  let later = next;
+  for (let i = 0; i < 6 && holds(later).includes("frightened"); i++)
+    later = advanceRulesetTurn(definition, later, () => 10).state;
+  assert.deepEqual(holds(later), [], "it ran out");
+  assert.deepEqual(targets(later, "m1"), ["hero"], "not spared by a fright it never put on");
+}
 // ── Without `shared`, each creature is its own source ──
 {
   const state = use(fight({ whenSaved: true }, { whenSaved: true }, ["Red Dragon", "Blue Dragon"]), "m1", 20);
@@ -134,11 +159,6 @@ const holds = (state: RulesetEncounterState) => rulesetCombatant(state, "hero")!
     const doc = document();
     doc.catalogs.find((one: { holds?: string }) => one.holds === "creatures").entries[0].creature.actions.push(action);
     return doc;
-  };
-  const refused = (doc: unknown, pattern: RegExp) => {
-    const result = parseRulesetDefinition(doc);
-    assert.equal(result.ok, false, `should be refused: ${pattern}`);
-    if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   refused(withCreature(presence({ until: "nosuch" })), /Unknown rest "nosuch"/);
   const { save: _save, ...unsaved } = presence({ whenSaved: true });

@@ -1,20 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { syncUISettingsWithServer, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
-
-async function prepare(page: Page, state: Parameters<typeof seedUIState>[1] = {}) {
+async function prepare(page: Page, ui: UIStateSeed = {}) {
   // Clear the synced preferences an earlier spec saved on this server, so this browser's seed is what syncs.
   expect((await page.request.put("/api/app-settings/ui", { data: { value: "" } })).ok()).toBeTruthy();
-  await seedUIState(
-    page,
-    { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, ...state },
-    "if-missing",
-  );
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
+  await prepareApp(page, { ui, mode: "if-missing" });
 }
 
 function seasonalRecords(page: Page) {
@@ -89,6 +79,7 @@ test("on October 31 Halloween greets once and the Settings toggle takes it off @
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect.poll(async () => (await seasonalRecords(page)).ready).toBe(true);
   expect(await seasonalRecords(page)).toMatchObject({ greeted: { halloween: 2026 } });
+  // A fixed wait: the greeting must not come back in this time.
   await page.waitForTimeout(1_000);
   await expect(greeting).toHaveCount(0);
 

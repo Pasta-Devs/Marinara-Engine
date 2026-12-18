@@ -105,7 +105,10 @@ export function useFollowVoiceJob() {
         ? (config.sourceProfiles?.[nextSource] ?? { baseUrl: "", apiKey: "", model: "", voice: "" })
         : {};
     await update.mutateAsync({ ...config, ...profile, source: nextSource, connectionId: connectionId ?? "", enabled });
-    return () => void update.mutateAsync(config).catch(() => {});
+    return () =>
+      void update.mutateAsync(config).catch(() => {
+        // onSettled reads the saved config again, so the screen shows what stuck.
+      });
   };
 }
 
@@ -125,7 +128,9 @@ export function useMigrateVoiceJob() {
     void (async () => {
       if (next.row) await updateConnection.mutateAsync(next.row);
       await update.mutateAsync(next.config);
-    })().catch(() => {});
+    })().catch(() => {
+      // The next launch tries the move again.
+    });
   }, [config, rows, update, updateConnection]);
 }
 

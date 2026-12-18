@@ -105,7 +105,6 @@ export function resolveElementApplication(
     };
   }
 
-  // Look for a reaction
   const rule = reactions.find(
     (r) => r.trigger === idOf(existingAura.element) && r.appliedWith === idOf(incomingElement),
   );

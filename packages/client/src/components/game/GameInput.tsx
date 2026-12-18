@@ -97,7 +97,7 @@ function readGameInputDraft(storageKey: string | null): string {
       return legacy;
     }
   } catch {
-    /* ignore */
+    // Blocked storage: start with an empty draft.
   }
   return "";
 }
@@ -106,7 +106,7 @@ function removeLegacyGameInputDraft(storageKey: string): void {
   try {
     sessionStorage.removeItem(storageKey);
   } catch {
-    /* ignore */
+    // Blocked storage: there is nothing to remove.
   }
 }
 
@@ -758,6 +758,7 @@ export function GameInput({
           }
           disabled={draftDisabled}
           rows={1}
+          // eslint-disable-next-line marinara/focus-visible-ring -- the composer shell (getChatInputShellClass) rings on focus-within
           className="min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm leading-normal text-foreground outline-none placeholder:text-foreground/30 disabled:opacity-50 sm:px-2"
           style={{ minHeight: 36, maxHeight: DESKTOP_INPUT_MAX_HEIGHT }}
         />

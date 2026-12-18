@@ -1,66 +1,27 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { syncUISettingsWithServer, prepareApp } from "./ui-state-fixture.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const TITLE = "Make this chat your own";
 const UI_SETTINGS_PATH = "/api/app-settings/ui";
 
 async function createChat(request: APIRequestContext, mode: ChatMode) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} layout introduction`, mode, characterIds: [] },
+  const chat = await createApiChat(request, {
+    name: `${mode} layout introduction`,
+    mode,
+    metadata: mode === "game" ? activeGame("chat-window-intro-game") : {},
+    messages: [{ role: "assistant", content: "A quiet place to arrange your chat." }],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  if (mode === "game") {
-    expect(
-      (
-        await request.patch(`/api/chats/${chat.id}/metadata`, {
-          data: {
-            gameId: "chat-window-intro-game",
-            gameSessionStatus: "active",
-            gameSessionNumber: 1,
-            gameIntroPresented: true,
-          },
-        })
-      ).ok(),
-    ).toBeTruthy();
-  }
-  expect(
-    (
-      await request.post(`/api/chats/${chat.id}/messages`, {
-        data: { role: "assistant", content: "A quiet place to arrange your chat." },
-      })
-    ).ok(),
-  ).toBeTruthy();
   return { id: chat.id, mode };
 }
 
-async function prepare(target: Page | BrowserContext, chatId: string, theme: "dark" | "light" = "dark") {
-  await seedUIState(
-    target,
-    {
-      theme,
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      chatWindowIntroDismissed: false,
-      chatSettingsMoveTipDismissed: true,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    },
-    "if-missing",
-  );
-  await target.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
-}
+const prepare = (target: Page | BrowserContext, chatId: string, theme: "dark" | "light" = "dark") =>
+  prepareApp(target, {
+    chatId,
+    ui: { theme, chatWindowIntroDismissed: false, chatSettingsMoveTipDismissed: true },
+    mode: "if-missing",
+  });
 
 async function waitForSettingsSync(page: Page) {
   await expect

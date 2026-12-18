@@ -12,14 +12,9 @@
  *   - `/rulesets` lists a community ruleset's stored versions, so the UI can say what goes.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import { RULESET_MAX_BYTES, type GameSetupConfig } from "../../../packages/shared/src/index.js";
+import { fiveEText as exampleText } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
-
-const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-const exampleText = readFileSync(fileURLToPath(exampleUrl), "utf8");
 
 /** A variant of the shipped 5e document: parse, edit, serialize. */
 function ruleset(edit: (doc: Record<string, any>) => void): string {

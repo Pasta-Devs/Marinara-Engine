@@ -87,10 +87,10 @@ try {
 
   // ── Every world request carries the game's settings ──
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-  const routes = read("packages/server/src/routes/game.routes.ts");
+  const worldWriting = read("packages/server/src/services/game/world-writing.service.ts");
   for (const route of ["world-kit", "world-brief", "world-canon"])
     assert.match(
-      routes,
+      worldWriting,
       new RegExp(`generationParameters: input\\.generationParameters,\\s*route: "${route}"`),
       `${route} sends the game's settings`,
     );
