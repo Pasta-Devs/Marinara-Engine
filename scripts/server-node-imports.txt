@@ -59,6 +59,7 @@ packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/grok-cli.ts
 packages/server/src/platform/gzip-text-file.ts
 packages/server/src/platform/host-machine.ts
+packages/server/src/platform/host-path.ts
 packages/server/src/platform/http-client.ts
 packages/server/src/platform/import-files.ts
 packages/server/src/platform/import-folders.ts

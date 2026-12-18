@@ -162,12 +162,13 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
       `${prefix}/gallery/:imageId/regenerate/prompt`,
       rateLimit,
       async (req, reply) => {
-        const { reviseImagePromptDraft, rewriteGalleryImagePromptSchema } = await import("./gallery.routes.js");
+        const { answerImagePromptRevision } = await import("./gallery.routes.js");
+        const { rewriteGalleryImagePromptSchema } = await import("../services/gallery/gallery-schemas.js");
         const entity = await owner(req.params.id);
         const image = await gallery.getById(req.params.imageId);
         if (!entity || !owns(image, entity.id)) return reply.status(404).send({ error: "Gallery image not found" });
         const record = parseChatImageGenerationRecord(await resolveEntityImageGeneration(app.db, image!));
-        return reviseImagePromptDraft(
+        return answerImagePromptRevision(
           app,
           reply,
           { id: entity.id, mode: "roleplay", metadata: {}, connectionId: null },
@@ -181,14 +182,14 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
       `${prefix}/gallery/:imageId/regenerate`,
       rateLimit,
       async (req, reply) => {
+        const { createResponseAbortSignal } = await import("./gallery.routes.js");
+        const { regenerateGalleryImageSchema } = await import("../services/gallery/gallery-schemas.js");
         const {
-          createResponseAbortSignal,
           galleryCaptionLimitError,
-          regenerateGalleryImageSchema,
           resolveGalleryCaptionLimit,
           resolveGalleryImageTarget,
           resolveRegenerationImageConnection,
-        } = await import("./gallery.routes.js");
+        } = await import("../services/gallery/gallery-image-connection.js");
         const signal = createResponseAbortSignal(reply, 10 * 60_000, "Entity image regeneration");
         const entity = await owner(req.params.id);
         const original = await gallery.getById(req.params.imageId);
@@ -198,7 +199,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         const input = regenerateGalleryImageSchema.parse(req.body);
         const record = parseChatImageGenerationRecord(await resolveEntityImageGeneration(app.db, original!));
         const connection = await resolveRegenerationImageConnection(
-          app,
+          app.db,
           connections,
           "roleplay",
           {},

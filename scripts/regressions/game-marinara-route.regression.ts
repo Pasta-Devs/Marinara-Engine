@@ -101,7 +101,8 @@ try {
   {
     const { createGameEngineStateStorage } =
       await import("../../packages/server/src/services/storage/game-engine-state.storage.js");
-    const { COMBAT_DIRECTOR_NAMESPACE } = await import("../../packages/server/src/routes/combat-director.routes.js");
+    const { COMBAT_DIRECTOR_NAMESPACE } =
+      await import("../../packages/server/src/services/game/combat-director-session.js");
     const store = createGameEngineStateStorage(db);
     const row = (await store.getByChatAndMessage(chat.id, anchor.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
     const saved = JSON.parse(row.state);

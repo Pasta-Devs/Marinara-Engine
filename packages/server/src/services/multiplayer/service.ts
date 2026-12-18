@@ -53,7 +53,7 @@ import { roomItemControl, roomItemBook } from "./game-items.js";
 import { projectMultiplayerGame } from "./game-projection.js";
 import { projectMultiplayerFight } from "./fight-projection.js";
 import { withCombatDirectorLock } from "../game/combat-director-queue.js";
-import type { RoomFightBridge } from "../../routes/combat-director.routes.js";
+import type { RoomFightBridge } from "../game/combat-director-session.js";
 import { filterRoomGamePartyCharacterIds, hostsLiveRoom } from "./generation-policy.js";
 
 const deriveKey = promisify(scrypt);
