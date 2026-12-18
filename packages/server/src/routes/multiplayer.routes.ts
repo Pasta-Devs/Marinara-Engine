@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -21,6 +20,7 @@ import { logger } from "../lib/logger.js";
 import { MultiplayerService } from "../services/multiplayer/service.js";
 import { MultiplayerError } from "../services/multiplayer/room-store.js";
 import { multiplayerGuestDocument } from "../services/multiplayer/guest-document.js";
+import { readTextFile } from "../platform/files.js";
 import { parseRoomGameConfig } from "./game.routes.js";
 import { WORLD_SHARE_FILE_MAX_BYTES } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
@@ -146,8 +146,8 @@ export async function multiplayerRoutes(app: FastifyInstance, options: { service
     // The current Android wrapper injects its bridge into every frame, even an opaque sandbox.
     if (request.headers["user-agent"]?.includes("MarinaraEngine/Android")) throw new MultiplayerError("unavailable");
     const [javascript, css] = await Promise.all([
-      readFile(new URL("../../../client/dist/multiplayer/guest.js", import.meta.url), "utf8"),
-      readFile(new URL("../../../client/dist/multiplayer/guest.css", import.meta.url), "utf8"),
+      readTextFile(new URL("../../../client/dist/multiplayer/guest.js", import.meta.url)),
+      readTextFile(new URL("../../../client/dist/multiplayer/guest.css", import.meta.url)),
     ]);
     const document = multiplayerGuestDocument({ javascript, css }, randomBytes(24).toString("base64url"));
     return reply.headers(document.headers).send(document.html);

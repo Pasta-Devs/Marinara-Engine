@@ -3,10 +3,6 @@ import type { FastifyInstance } from "fastify";
 import type { EncounterInitRequest, EncounterActionRequest, EncounterSummaryRequest } from "@marinara-engine/shared";
 import { createCombatEncounters } from "../services/game/combat-encounter.service.js";
 
-// ponytail: re-exported for game-ruleset-room-fight-players.regression.ts, which open PR #10985 edits. Point that
-// import at services/game/combat-encounter-context.ts once #10985 merges, and drop this line.
-export { withRoomCharacters } from "../services/game/combat-encounter-context.js";
-
 export async function encounterRoutes(app: FastifyInstance) {
   const encounters = createCombatEncounters(app.db);
 

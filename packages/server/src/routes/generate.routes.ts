@@ -1149,9 +1149,11 @@ import {
 import {
   filterPromptMessagesForCharacterAudience,
   filterPromptHistoryByMessageIds,
+  insertBeforeFirstTurn,
   scopeIndividualGroupMessagesForTarget,
   scopeLorebookPromptMessagesForCharacter,
   selectHistoryMessagesForRecall,
+  toProviderMessages,
   type GenerationPromptMessage,
 } from "../services/generation/prompt-message-scope.js";
 import {
@@ -5093,9 +5095,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   replaceConversationContextMacro(finalMessages, "lorebook", loreBlock);
                 } else {
                   // Inject before the awareness block (or before first user/assistant message)
-                  const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
-                  const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
-                  finalMessages.splice(insertAt, 0, { role: "system" as const, content: loreBlock });
+                  insertBeforeFirstTurn(finalMessages, { role: "system" as const, content: loreBlock });
                 }
               } else if (conversationContextMacroSlots.lorebook) {
                 replaceConversationContextMacro(finalMessages, "lorebook", "");
@@ -5162,9 +5162,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             .join("\n");
           if (loreContent) {
             const loreBlock = `<lore>\n${loreContent}\n</lore>`;
-            const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
-            const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
-            finalMessages.splice(insertAt, 0, { role: "system" as const, content: loreBlock });
+            insertBeforeFirstTurn(finalMessages, { role: "system" as const, content: loreBlock });
           }
           if (lorebookResult.depthEntries.length > 0) {
             finalMessages = injectAtDepth(finalMessages, lorebookResult.depthEntries);
@@ -5235,9 +5233,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
         if (recentSocialMediaActivityBlock) {
-          const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
-          const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
-          finalMessages.splice(insertAt, 0, {
+          insertBeforeFirstTurn(finalMessages, {
             role: "system" as const,
             content: recentSocialMediaActivityBlock,
             contextKind: "injection",
@@ -6560,9 +6556,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         // Inject cross-chat awareness (after persona info so it appears right before chat history)
         if (convoAwarenessBlock) {
-          const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
-          const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
-          finalMessages.splice(insertAt, 0, { role: "system", content: convoAwarenessBlock });
+          insertBeforeFirstTurn(finalMessages, { role: "system", content: convoAwarenessBlock });
         }
 
         // Memory recall: semantic retrieval of relevant past conversation fragments
@@ -9619,13 +9613,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           );
 
           if (loreBlock && !conversationContextMacroSlots.lorebook) {
-            const firstUserIdx = prepared.findIndex(
-              (message) => message.role === "user" || message.role === "assistant",
-            );
-            prepared.splice(firstUserIdx >= 0 ? firstUserIdx : prepared.length, 0, {
-              role: "system" as const,
-              content: loreBlock,
-            });
+            insertBeforeFirstTurn(prepared, { role: "system" as const, content: loreBlock });
           }
           if (lorebookResult.depthEntries.length > 0) {
             prepared = injectAtDepth(prepared, lorebookResult.depthEntries);
@@ -9794,13 +9782,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             if (responderAwarenessBlock) {
               gameAwareMessagesForGen = [...gameAwareMessagesForGen];
-              const firstUserIdx = gameAwareMessagesForGen.findIndex(
-                (message) => message.role === "user" || message.role === "assistant",
-              );
-              gameAwareMessagesForGen.splice(firstUserIdx >= 0 ? firstUserIdx : gameAwareMessagesForGen.length, 0, {
-                role: "system",
-                content: responderAwarenessBlock,
-              });
+              insertBeforeFirstTurn(gameAwareMessagesForGen, { role: "system", content: responderAwarenessBlock });
             }
           }
           if (turnGameContextForSeat) {
@@ -10074,18 +10056,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             sendSseEvent(reply, { type: "error", data: "Prompt preparation failed before generation" });
             return null;
           }
-
-          const toProviderMessages = (promptMessages: GenerationPromptMessage[]): ChatMessage[] =>
-            promptMessages.map((message) => ({
-              role: message.role,
-              content: message.content,
-              ...(message.contextKind ? { contextKind: message.contextKind } : {}),
-              ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
-              ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
-              ...(message.images?.length ? { images: message.images } : {}),
-              ...(message.files?.length ? { files: message.files } : {}),
-              ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
-            }));
 
           // Agents get their own copy, with every whisper (#7430). The responder's whispers, notes and personal
           // state enter only its own request, after that copy is made.

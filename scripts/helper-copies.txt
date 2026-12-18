@@ -4,7 +4,6 @@ packages/server/src/services/advanced-memory.ts object: differs: also reads JSON
 packages/server/src/services/avatars/generation/generation-context.ts parseRecord: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/chats/chat-export.ts parseExportMetadata: differs: lets an array through, where parseJsonRecord returns {}
 packages/server/src/services/chats/chat-records.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
-packages/server/src/services/conversation/auto-summary.service.ts errorMessage: the open multiplayer pull request #10985 changes this file; replace it once that merges
 packages/server/src/services/conversation/server-autonomous-scheduler.service.ts parseMetadata: differs: returns parsed JSON and objects unchecked, arrays and numbers included
 packages/server/src/services/entity-embedding-store.ts parseJsonObject: differs: reads only JSON text, so an object passed in becomes {}
 packages/server/src/services/game/game-loot.service.ts readMetadata: differs: lets an array through, where parseJsonRecord returns {}
@@ -15,6 +14,4 @@ packages/server/src/services/multiplayer/game-projection.ts record: differs: als
 packages/server/src/services/multiplayer/room-projection.ts record: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/professor-mari/decision-authoring.ts object: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/spotify/spotify.service.ts parseSettings: differs: lets an array through, where parseJsonRecord returns {}
-packages/server/src/services/storage/chats.storage.ts isPlainRecord: the open multiplayer pull request #10985 changes this file; replace it once that merges
-packages/server/src/services/storage/chats.storage.ts parseExtraRecord: the open multiplayer pull request #10985 changes this file; replace it once that merges
 packages/server/src/services/storage/chats.storage.ts parseMetadata: differs: lets an array through, where parseJsonRecord returns {}
