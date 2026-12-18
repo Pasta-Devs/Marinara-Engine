@@ -1926,12 +1926,17 @@ const spellbook = parsedOrThrow(
     initiativeModifier: 1,
     actions: [{ id: "jab", name: "Jab", budget: "action", toHit: 4, damage: { dice: "1d6", type: "piercing" } }],
   };
-  const sheetless = (definition: RulesetDefinition, attacks: RulesetFightOpponent["attacks"], proposed?: unknown) =>
+  const sheetless = (
+    definition: RulesetDefinition,
+    attacks: RulesetFightOpponent["attacks"],
+    proposed?: unknown,
+    more: Partial<RulesetFightOpponent> = {},
+  ) =>
     started({
       definition,
       cards: [card("Brenna", fighterBuild())],
       party: [{ id: "brenna", name: "Brenna" }],
-      enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, ...(proposed ? { proposed } : {}) }],
+      enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, ...(proposed ? { proposed } : {}), ...more }],
     }).rulesetFight!;
   for (const proposed of [plainNumbers, undefined]) {
     const reaction = [{ name: "Hex Counter", reaction: "counter" as const }];
@@ -1953,6 +1958,32 @@ const spellbook = parsedOrThrow(
       open.actions.some((action) => action.label === "Hex Counter"),
       "the open ruleset still answers",
     );
+    // A reaction an open list holds too answers from there: a row of its own entry on an open list,
+    // or another catalog's entry of the same name on one.
+    const alsoOpen = structuredClone(closed);
+    const hex = alsoOpen
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "hex-counter")!;
+    hex.rows = [...hex.rows!, { list: "features", values: { name: "Hex Counter" } }];
+    const elsewhere = structuredClone(closed);
+    const hexAgain = structuredClone(hex);
+    hexAgain.id = "hex-counter-gift";
+    hexAgain.rows = [{ list: "features", values: { name: "Hex Counter" } }];
+    elsewhere.catalogs!.push({ id: "gifts", label: "Gifts", feeds: ["features"], entries: [hexAgain] } as never);
+    for (const [label, definition] of [
+      ["its own row", alsoOpen],
+      ["another catalog", elsewhere],
+    ] as const) {
+      const answered = sheetless(definition, reaction, proposed);
+      assert.ok(
+        who(answered.encounter, "mage").actions.some((action) => action.label === "Hex Counter"),
+        `${label}: ${answered.adjustments.join("; ")}`,
+      );
+      assert.ok(
+        !answered.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+        `${label}: ${answered.adjustments.join("; ")}`,
+      );
+    }
   }
 
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
@@ -1960,6 +1991,20 @@ const spellbook = parsedOrThrow(
   for (const proposed of [plainNumbers, undefined]) {
     const named = sheetless(closed, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed);
     assert.equal(who(named.encounter, "mage").sheet, undefined, named.adjustments.join("; "));
+    // Nor does a tier's numbers strike under the dropped name, boss or not.
+    for (const more of [{}, { boss: true, points: 2, tier: "cr_3" }]) {
+      const struck = proposed
+        ? named
+        : sheetless(closed, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed, more);
+      assert.ok(
+        !who(struck.encounter, "mage").actions.some((action) => action.label === "Spark Lash"),
+        `no strike named Spark Lash: ${who(struck.encounter, "mage").actions.map((action) => action.label)}`,
+      );
+      assert.ok(
+        who(struck.encounter, "mage").actions.some((action) => action.label === "Jab"),
+        `Jab is still struck: ${who(struck.encounter, "mage").actions.map((action) => action.label)}`,
+      );
+    }
     assert.ok(!named.adjustments.some((line) => /given a sheet/.test(line)), named.adjustments.join("; "));
     assert.ok(
       named.adjustments.includes(

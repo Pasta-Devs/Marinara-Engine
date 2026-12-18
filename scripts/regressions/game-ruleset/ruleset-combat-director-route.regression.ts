@@ -977,6 +977,36 @@ try {
       assert.doesNotMatch(closedText, /Mending Light|Sacred Spark/);
       assert.match(closedText, /lists\.features: rows of/);
       assert.match(text, /lists\.features: rows of/, "the open ruleset names it too");
+      // Nor when an attack source or an open ability source reads the same list.
+      const sharedDoc = JSON.parse(JSON.stringify(closedDoc));
+      const spellsSource = sharedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells");
+      sharedDoc.sheet.lists
+        .find((list: Record<string, any>) => list.id === "spells")
+        .columns.push({ id: "damage", label: "Damage dice", type: "dice" });
+      sharedDoc.combat.attacks.push({
+        list: "spells",
+        budget: spellsSource.budget,
+        name: "name",
+        damage: { dice: { column: "damage" } },
+      });
+      sharedDoc.combat.abilities.push({ list: "spells", budget: spellsSource.budget });
+      const sharedParsed = parseRulesetDefinition(sharedDoc);
+      assert.ok(sharedParsed.ok, sharedParsed.ok ? "" : sharedParsed.issues.join("; "));
+      const sharedText = buildInitPrompt(
+        "Ada",
+        "persona",
+        "cards",
+        [],
+        "",
+        "",
+        false,
+        undefined,
+        await encounterRulesetBrief(sharedParsed.definition, null),
+      )
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(sharedText, /lists\.spells/);
+      assert.doesNotMatch(sharedText, /Mending Light|Sacred Spark/);
       const blank = [{ proposed: { tier: "cr_1", sheet: {} } }];
       assert.ok(proposedSheetLists(definition, blank).has("spells"));
       assert.ok(!proposedSheetLists(closedParsed.definition, blank).has("spells"));

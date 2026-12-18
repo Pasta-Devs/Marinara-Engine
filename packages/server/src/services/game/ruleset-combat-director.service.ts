@@ -1277,6 +1277,13 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // defense and saves, with Ray of Frost, Chill Touch and Blight as its spells, only swung its staff),
     // which keeps the numbers it was written with.
     const numbersOnly = proposed?.success && !proposed.data.sheet ? proposed.data : undefined;
+    // Entries whose rows would all go on a list closed to invented opponents, dropped by name: no
+    // strike from a tier's numbers carries one of those names either.
+    const closed: string[] = [];
+    const strikeNames = () =>
+      (opponent.attacks ?? [])
+        .filter((one) => !one.reaction && !one.kind && !closed.includes(one.name))
+        .map((one) => one.name);
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
       const named = (opponent.attacks ?? [])
         .filter((attack) => (attack.kind || attack.spell) && !attack.reaction)
@@ -1291,8 +1298,6 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         ) &&
         !!rulesetBestiaryActionNamed(definition, input.bestiary, name);
       const missing: string[] = [];
-      // Entries whose rows would all go on a list closed to invented opponents, dropped by name.
-      const closed: string[] = [];
       const rowCount = (one: RulesetSheetBuild) => Object.values(one.lists ?? {}).flat().length;
       for (const name of named) {
         const plain = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
@@ -1358,11 +1363,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!proposed?.success && opponent.boss && (opponent.points ?? 0) > 0) {
       if (proposed)
         adjustments.push(`The proposed stat block for ${opponent.name} could not be read, so its tier was used.`);
-      const built = rulesetTierStatBlock(
-        definition,
-        opponent.tier,
-        (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name),
-      );
+      const built = rulesetTierStatBlock(definition, opponent.tier, strikeNames());
       if (built) {
         if (opponent.tier && built.tier.id !== opponent.tier)
           adjustments.push(
@@ -1752,11 +1753,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (proposed && !proposed.success) {
       adjustments.push(`The proposed stat block for ${opponent.name} could not be read, so its tier was used.`);
     }
-    const built = rulesetTierStatBlock(
-      definition,
-      opponent.tier,
-      (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name),
-    );
+    const built = rulesetTierStatBlock(definition, opponent.tier, strikeNames());
     if (!built) {
       return {
         ok: false,
@@ -8479,25 +8476,26 @@ export function rankRulesetChoices(
 }
 
 /** The catalog entry (`catalog/entry`) named `name` that answers a moment (a reaction such as 5e's
- *  Counterspell or Shield), outside the bestiaries, or undefined; `closed` when its rows go on a list
- *  closed to invented opponents. */
+ *  Counterspell or Shield), outside the bestiaries, or undefined; `closed` when every row it has goes
+ *  on a list closed to invented opponents. An entry with a row on an open list is preferred, in any
+ *  catalog, as a sheet's entries are. */
 function rulesetAnsweringEntryRef(
   catalogs: RulesetCatalogEntriesById,
   name: string,
   uninvented: ReadonlySet<string>,
 ): { ref: string; closed: boolean } | undefined {
   const wanted = name.trim().toLowerCase();
+  let closedMatch: { ref: string; closed: boolean } | undefined;
   for (const [catalogId, entries] of Object.entries(catalogs)) {
-    const entry = entries.find(
-      (one) => !one.creature && !!one.mechanics?.reaction && one.label.trim().toLowerCase() === wanted,
-    );
-    if (entry)
-      return {
-        ref: `${catalogId}/${entry.id}`,
-        closed: !!entry.rows?.some((row) => uninvented.has(row.list)),
-      };
+    for (const entry of entries) {
+      if (entry.creature || !entry.mechanics?.reaction || entry.label.trim().toLowerCase() !== wanted) continue;
+      const rows = entry.rows ?? [];
+      const closed = rows.length > 0 && rows.every((row) => uninvented.has(row.list));
+      if (!closed) return { ref: `${catalogId}/${entry.id}`, closed: false };
+      closedMatch ??= { ref: `${catalogId}/${entry.id}`, closed: true };
+    }
   }
-  return undefined;
+  return closedMatch;
 }
 
 /** A unit for a combatant the Engine keeps none for, read afresh from the fight at each pick. */
