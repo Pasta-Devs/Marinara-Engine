@@ -2014,25 +2014,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
         return notFound(reply, "Professor Mari message not found");
       }
-      if (replies.data) {
-        const rows = await storage.listMessages(chat.id);
-        const tail = rows.slice(rows.findIndex((row) => row.id === message.id) + 1);
-        if (
-          tail.length !== replies.data.length ||
-          tail.some(
-            (row, index) =>
-              row.role !== "assistant" || row.characterId !== PROFESSOR_MARI_ID || row.id !== replies.data?.[index],
-          )
-        ) {
-          return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
-        }
-      }
     }
     const updated = await storage.updateMessageContent(req.params.messageId, content, {
       authored: true,
       mariPresetId: preset,
       mariReplyIds: replies.data,
     });
+    if (!updated && replies.data)
+      return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
     if (!updated) return notFound(reply, "Message not found");
     // An edited /dm reply edits its "Text from" card in the story too.
     if (updated.role === "assistant") {

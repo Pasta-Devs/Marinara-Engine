@@ -73,7 +73,7 @@ export async function drainPendingMessages(args: {
   isBusy: () => boolean;
   takeNext: () => Promise<MariPendingMessage | null>;
   runPrompt: (message: MariPendingMessage) => Promise<MariPromptOutcome>;
-  onNext: (message: MariPendingMessage) => void;
+  onNext?: (message: MariPendingMessage) => void;
   /** Called when a run took the slot while the next message was being read; it goes back to the front. */
   putBack?: (message: MariPendingMessage) => Promise<void>;
 }) {
@@ -86,7 +86,7 @@ export async function drainPendingMessages(args: {
       await args.putBack?.(next);
       return;
     }
-    args.onNext(next);
+    args.onNext?.(next);
     outcome = await args.runPrompt(next);
   }
 }

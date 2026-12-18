@@ -34,7 +34,15 @@ type MariMessageActionsInput = {
     error: unknown,
     retry: Pick<
       ProfessorMariRecovery,
-      "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId" | "replacement"
+      | "text"
+      | "attachments"
+      | "context"
+      | "localMessageId"
+      | "references"
+      | "mariPresetId"
+      | "replacement"
+      | "pendingMessageId"
+      | "savedUserMessageId"
     >,
     runChatId?: string | null,
   ) => void;
@@ -72,8 +80,8 @@ type MariMessageActionsInput = {
     references?: readonly MariComposerReference[],
     options?: {
       replacement: MariReplyReplacement;
-      onQueueNext: (next: { text: string }) => Promise<void>;
-      onCheckpoint: (checkpoint: { userMessageId: string }) => Promise<void>;
+      onQueueNext: (next: { id: string; text: string; userMessageId?: string }) => Promise<void>;
+      onCheckpoint: (checkpoint: { userMessageId: string; text?: string }) => Promise<void>;
     },
   ) => Promise<{ received: boolean; runId: number; hiddenDuringStream: boolean }>;
   setConnectionMenuOpen: Dispatch<SetStateAction<boolean>>;
@@ -92,13 +100,14 @@ function trackRetry(
 ) {
   const attempt = {
     current: initial,
-    onQueueNext: async ({ text }: { text: string }) => {
-      attempt.current = { ...retryOf(undefined), text };
+    onQueueNext: async ({ id, text, userMessageId }: { id: string; text: string; userMessageId?: string }) => {
+      if (userMessageId) return attempt.onCheckpoint({ userMessageId, text });
+      attempt.current = { ...retryOf(undefined), text, pendingMessageId: id };
     },
-    onCheckpoint: async ({ userMessageId }: { userMessageId: string }) => {
-      attempt.current = retryOf(undefined);
+    onCheckpoint: async ({ userMessageId, text }: { userMessageId: string; text?: string }) => {
       const rows = await load(chatId, { restoreFocus: false }).catch(() => undefined);
-      attempt.current = retryOf(rows?.find((row) => row.id === userMessageId));
+      const row = rows?.find((item) => item.id === userMessageId);
+      attempt.current = { ...retryOf(row), text: row?.content ?? text ?? "", savedUserMessageId: userMessageId };
     },
   };
   return attempt;
@@ -320,7 +329,8 @@ export function useMariMessageActions({
           mariReplyIds: [...laterIds],
         });
         const editRevision = toMessageExtra(edited)?.mariEditRevision;
-        if (!editRevision) throw new Error("Professor Mari could not confirm the saved edit.");
+        if (!editRevision)
+          throw new Error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotSaveThatEdit"));
         const replacement = { userMessageId: userMessage.id, editRevision, replyIds: [...laterIds] };
         attempt.current.replacement = replacement;
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(

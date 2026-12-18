@@ -687,6 +687,20 @@ try {
       };
       await assert.rejects(service.prompt({ ...regenerate, connectionId: "missing" }), /Set up a language connection/);
       assert.equal((await chats.getMessage(priorAnswer.id))?.content, "Ready.");
+      // Loss of the process after admission, before any reply or error handler, must leave Retry intact.
+      await assert.rejects(
+        service.prompt({
+          ...regenerate,
+          onUserMessageSaved: () => {
+            throw new Error("Interrupted at admission");
+          },
+        }),
+        /Interrupted at admission/,
+      );
+      for (const row of await readEdited()) {
+        const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+        assert.deepEqual(saved.mariFailedReplacement, regenerate.replacement);
+      }
       await assert.rejects(
         service.prompt({ ...regenerate, replacement: { editRevision, replyIds: [previous!.id] } }),
         /turn changed/,
@@ -709,6 +723,18 @@ try {
         ["Edited", "Revised."],
       );
       const revised = (await chats.listMessages(editedChat.id)).at(-1)!;
+      for (const row of await readEdited()) {
+        const saved = typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+        assert.equal(saved.mariFailedReplacement, null);
+        assert.equal(saved.mariRunError, null);
+      }
+      const staleEdit = await chats.updateMessageContent(previous!.id, "Old tab", {
+        authored: true,
+        mariPresetId: "office",
+        mariReplyIds: [priorAnswer.id],
+      });
+      assert.equal(staleEdit, null);
+      assert.equal((await chats.getMessage(previous!.id))?.content, "Edited");
       duringReply = async () => {
         await chats.updateMessageContent(previous!.id, "Other tab", { authored: true, mariPresetId: "safari" });
       };

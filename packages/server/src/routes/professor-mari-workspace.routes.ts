@@ -420,7 +420,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
       const runPrompt = (
         message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context" | "mariPresetId">,
         existingUserMessageId?: string,
-        onUserMessageSaved?: () => void,
+        onUserMessageSaved?: (id: string) => void,
       ) =>
         service.prompt({
           chatId: body.chatId,
@@ -439,14 +439,21 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         });
       // A queued message left the file before it reached the thread. If the run is refused in that gap (no
       // connection, a failed save), it goes back to the front of the queue instead of vanishing.
-      const runQueued = async (message: MariPendingMessage) => {
+      const runQueued = async (message: MariPendingMessage, advancing = false) => {
         let saved = false;
+        const announce = (userMessageId?: string) => {
+          if (advancing) send({ type: "queue_next", data: { id: message.id, text: message.text, userMessageId } });
+        };
         try {
-          return await runPrompt(message, undefined, () => {
+          return await runPrompt(message, undefined, (id) => {
             saved = true;
+            announce(id);
           });
         } catch (err) {
-          if (!saved) await restorePending(body.chatId, message);
+          if (!saved) {
+            announce();
+            await restorePending(body.chatId, message);
+          }
           throw err;
         }
       };
@@ -481,8 +488,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
               logger.warn(err, "[professor-mari] Could not read the queued messages for chat %s", body.chatId);
               return null;
             }),
-          runPrompt: runQueued,
-          onNext: (message) => send({ type: "queue_next", data: { id: message.id, text: message.text } }),
+          runPrompt: (message) => runQueued(message, true),
           putBack: (message) => restorePending(body.chatId, message),
         });
       }

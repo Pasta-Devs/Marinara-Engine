@@ -96,7 +96,15 @@ export function useMariWorkspaceRun({
       error: unknown,
       retry: Pick<
         ProfessorMariRecovery,
-        "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId" | "replacement"
+        | "text"
+        | "attachments"
+        | "context"
+        | "localMessageId"
+        | "references"
+        | "mariPresetId"
+        | "replacement"
+        | "pendingMessageId"
+        | "savedUserMessageId"
       >,
       // The chat this send created or used: the captured `chatId` is still null on a first send.
       runChatId: string | null = chatId,
@@ -130,9 +138,9 @@ export function useMariWorkspaceRun({
         replacement?: MariReplyReplacement;
         /** What you queued after pressing Send: the server holds everything else. */
         queuedSinceSendIds?: string[];
-        onQueueNext?: (next: { id: string; text: string }) => Promise<void>;
+        onQueueNext?: (next: { id: string; text: string; userMessageId?: string }) => Promise<void>;
         /** Send now reached her: the saved rows are in the thread and a new reply begins on the same stream. */
-        onCheckpoint?: (checkpoint: { ids: string[]; userMessageId: string }) => Promise<void>;
+        onCheckpoint?: (checkpoint: { ids: string[]; userMessageId: string; text?: string }) => Promise<void>;
       },
     ) => {
       // A mode change immediately before send must not race its PUTs: the run
@@ -376,10 +384,15 @@ export function useMariWorkspaceRun({
                 await queue?.onCheckpoint?.({
                   ids: data.ids.filter((id): id is string => typeof id === "string"),
                   userMessageId: data.userMessageId,
+                  text: typeof data.text === "string" ? data.text : undefined,
                 });
               }
             } else if (typeof data?.id === "string" && typeof data.text === "string") {
-              await queue?.onQueueNext?.({ id: data.id, text: data.text });
+              await queue?.onQueueNext?.({
+                id: data.id,
+                text: data.text,
+                userMessageId: typeof data.userMessageId === "string" ? data.userMessageId : undefined,
+              });
             }
             // A new turn on the same stream: everything the last one drew starts over, its clock too.
             workspaceTextThrottle.cancel();

@@ -62,6 +62,7 @@ import {
   getChatWindowDefaultSettingsKey,
   parseChatWindowDefault,
   readGameInventoryTurn,
+  PROFESSOR_MARI_ID,
   type CreateChatInput,
   type Chat,
   type CreateMessageInput,
@@ -2779,6 +2780,23 @@ export function createChatsStorage(db: DB) {
       return new Map(rows.map((row) => [row.id, row.content]));
     },
 
+    /** Call while holding the edited question's patch queue. Only the confirmed replies may follow it. */
+    async matchesMariTurn(chatId: string, questionId: string, replyIds: readonly string[]) {
+      const rows = await db
+        .select({ id: messages.id, role: messages.role, characterId: messages.characterId })
+        .from(messages)
+        .where(eq(messages.chatId, chatId))
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(replyIds.length + 1);
+      return (
+        rows[replyIds.length]?.id === questionId &&
+        replyIds.every((id, index) => {
+          const row = rows[replyIds.length - 1 - index];
+          return row?.id === id && row.role === "assistant" && row.characterId === PROFESSOR_MARI_ID;
+        })
+      );
+    },
+
     async listMessages(chatId: string) {
       const rows = await db
         .select()
@@ -3284,11 +3302,10 @@ export function createChatsStorage(db: DB) {
           : 0;
         const mariEditRevision = existing?.role === "user" && options.mariPresetId ? newId() : undefined;
         const editedExtra = (extra: Record<string, unknown>, before: string) => {
-          // Save both copies together. Keep Retry available until the next run actually starts.
+          // Save both copies together. Keep Retry available until a replacement commits.
           if (mariEditRevision) {
             extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision, mariFailedReplacement: null };
             // A closed tab or a refused connection can interrupt Edit and Resend before its prompt arrives.
-            // Run start clears this marker in the same write that records the new attempt.
             if (options.mariReplyIds) {
               extra.mariRunError = { message: "The edited message hasn't been sent yet." };
               extra.mariFailedReplacement = { editRevision: mariEditRevision, replyIds: options.mariReplyIds };
@@ -3334,6 +3351,12 @@ export function createChatsStorage(db: DB) {
         // message while the active swipe still holds the pre-edit text — the
         // tear that used to surface only in exports and branched chats.
         return db.transaction(async () => {
+          if (
+            options.mariReplyIds &&
+            (!existing || !(await this.matchesMariTurn(existing.chatId, id, options.mariReplyIds)))
+          ) {
+            return null;
+          }
           await db.update(messages).set(messagePatch).where(eq(messages.id, id));
           if (existing) {
             await invalidateMemoryChunksFrom(db, existing.chatId, existing.createdAt);

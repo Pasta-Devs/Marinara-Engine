@@ -277,7 +277,7 @@ try {
             if (stop && rows.role === "assistant") {
               interrupted = true;
               void service.abort();
-            } else if (!stop && rows.role === "user") {
+            } else if (!stop && rows.role === "user" && rows.content === "Save this later") {
               interrupted = true;
               throw new Error("Steer insert interrupted");
             }
@@ -291,7 +291,16 @@ try {
           script = [{ say: "Stopped answer." }];
           await service.prompt(regenerate);
         } else {
-          script = [{ say: "Checkpoint answer.", calls: [read], onCall: steer("Save this later") }];
+          script = [
+            {
+              say: "Checkpoint answer.",
+              calls: [read],
+              onCall: async () => {
+                await steer("First in batch")();
+                await steer("Save this later")();
+              },
+            },
+          ];
           await assert.rejects(service.prompt(regenerate), /Steer insert interrupted/);
         }
       } finally {
@@ -304,6 +313,14 @@ try {
           rows.map((row) => row.content),
           ["Do the thing.", "First answer.", "Stopped answer."],
         );
+        const interruptedTurn = JSON.parse(String(rows[2]!.extra)).mariFailedReplacement;
+        assert.deepEqual(interruptedTurn.replyIds, [previous!.id, rows[2]!.id]);
+        script = [{ say: "Resumed." }];
+        await service.prompt({ ...regenerate, retrySavedMessage: true, replacement: interruptedTurn });
+        assert.deepEqual(
+          (await chats.listMessages(before.chatId)).map((row) => row.content),
+          ["Do the thing.", "Resumed."],
+        );
       } else {
         assert.deepEqual(
           rows.map((row) => row.content),
@@ -311,6 +328,7 @@ try {
         );
         const failed = JSON.parse(String(rows[1]!.extra));
         assert.deepEqual(failed.mariFailedReplacement.replyIds, [rows[1]!.id]);
+        assert.equal((await store.takeNextPending(before.chatId))?.text, "First in batch");
         assert.equal((await store.takeNextPending(before.chatId))?.text, "Save this later");
         script = [{ say: "Recovered." }];
         await service.prompt({ ...regenerate, retrySavedMessage: true, replacement: failed.mariFailedReplacement });
@@ -355,6 +373,10 @@ try {
     );
     assert.ok(asked(requests[1], "Use the other file"), `${runtime}: the model reads it in the next round`);
     assert.equal(midWork.events.filter((event) => event.type === "checkpoint").length, 1);
+    assert.deepEqual(
+      (midWork.events.find((event) => event.type === "checkpoint")!.data as { text: string }).text,
+      "Use the other file",
+    );
     assert.ok(
       JSON.stringify(midWork.rows[1]!.extra.mariWorkspaceTimeline).includes("read"),
       `${runtime}: the first reply keeps its steps`,
@@ -547,6 +569,8 @@ try {
 
       mode = "manual";
       const failedSteer = "Keep this queued";
+      const retryDraft = await scenario("regenerated blocked draft", [{ say: "Earlier reply." }]);
+      const [question, priorReply] = await chats.listMessages(retryDraft.chatId);
       const insert = db.insert;
       db.insert = (...args: Parameters<typeof insert>) => {
         const builder = insert.apply(db, args);
@@ -560,6 +584,28 @@ try {
         return builder;
       };
       try {
+        script = [
+          { say: blocked, calls: [{ name: "write", args: { path: "held.txt", content: "x", reason: "Update file" } }] },
+          { say: "", chips: true, onCall: steer(failedSteer) },
+        ];
+        await assert.rejects(
+          service.prompt({
+            chatId: retryDraft.chatId,
+            text: question!.content,
+            existingUserMessageId: question!.id,
+            replacement: { editRevision: null, replyIds: [priorReply!.id] },
+            onEvent: () => {},
+          }),
+          /queued message could not be saved/u,
+        );
+        const partial = await chats.listMessages(retryDraft.chatId);
+        assert.equal(partial.length, 3);
+        assert.equal(partial[1]!.id, priorReply!.id);
+        assert.match(partial[2]!.content, /stopped on an error/u);
+        assert.deepEqual(JSON.parse(String(partial[2]!.extra)).mariFailedReplacement.replyIds, [
+          priorReply!.id,
+          partial[2]!.id,
+        ]);
         await assert.rejects(
           scenario("blocked draft checkpoint write failure", [
             {

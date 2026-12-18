@@ -20,7 +20,7 @@ import type {
   MariWorkspaceTraceItem,
   ProfessorMariAskContext,
 } from "@marinara-engine/shared";
-import type { createChatsStorage } from "../storage/chats.storage.js";
+import { type createChatsStorage, withMessageExtraPatchQueue } from "../storage/chats.storage.js";
 import { handbookTurnFromResults } from "./sticky-handbooks.js";
 import {
   buildWorkspaceContinuitySnapshot,
@@ -61,7 +61,33 @@ export async function saveRunStart(
   userMessageId: string,
   run: RunStart,
   expectedRevision?: unknown,
+  replacement?: MariReplyReplacement,
 ) {
+  if (replacement) {
+    // An interrupted run still owns the saved edit. Retire its Retry marker only with the answer.
+    return withMessageExtraPatchQueue(userMessageId, async () => {
+      const user = await chatStorage.getMessage(userMessageId);
+      if (!user || !(await chatStorage.matchesMariTurn(user.chatId, userMessageId, replacement.replyIds))) {
+        throw new Error("This Professor Mari turn changed. Reload the latest version before trying again.");
+      }
+      const saved = await chatStorage.updateMessageExtraForSwipe(
+        userMessageId,
+        user.activeSwipeIndex,
+        (extra) => {
+          if ((extra.mariEditRevision ?? null) !== replacement.editRevision)
+            throw new Error("This Professor Mari message was edited. Retry the latest version.");
+          return {
+            ...runStartExtra(run),
+            mariRunError: { message: "The previous answer is still here. Its replacement didn't finish." },
+            mariFailedReplacement: replacement,
+          };
+        },
+        undefined,
+        { messageQueueHeld: true },
+      );
+      if (!saved) throw new Error("The Professor Mari message no longer exists.");
+    });
+  }
   // Compare and patch under the same queue as Edit and Resend. This also updates the active swipe.
   const saved = await chatStorage.updateMessageExtra(userMessageId, (existing) => {
     if (existing.mariEditRevision !== expectedRevision) {

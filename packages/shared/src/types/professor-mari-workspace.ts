@@ -1281,9 +1281,9 @@ export type MariWorkspacePromptEvent =
     }
   | { type: "suggestions"; data: MariSuggestionChip[] }
   | { type: "todos"; data: MariTodoItem[] }
-  // A queued message is about to run on this same reply; the client moves it from the pending list into the transcript.
-  | { type: "queue_next"; data: { id: string; text: string } }
+  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner.
+  | { type: "queue_next"; data: { id: string; text: string; userMessageId?: string } }
   // Send now reached her: her reply so far and your message(s) are saved, and the same run carries on with a new reply.
-  | { type: "checkpoint"; data: { ids: string[]; userMessageId: string } }
+  | { type: "checkpoint"; data: { ids: string[]; userMessageId: string; text: string } }
   | { type: "done"; data?: unknown }
   | { type: "error"; data: string };

@@ -3943,7 +3943,7 @@ export class ProfessorMariWorkspaceService {
     /** The selected appearance and reply voice, captured when this request was sent. */
     mariPresetId?: string;
     /** Fires once the user's message is in the thread: a failure before this means it was never saved. */
-    onUserMessageSaved?: () => void;
+    onUserMessageSaved?: (id: string) => void;
     onEvent: PromptEventSink;
   }): Promise<MariPromptOutcome> {
     if (!this.enabled) throw new Error("Professor Mari workspace mode is disabled.");
@@ -4005,6 +4005,7 @@ export class ProfessorMariWorkspaceService {
         userMessage.id,
         { ...start, mariPresetId: args.mariPresetId },
         original.mariEditRevision,
+        replacement,
       );
     } else {
       userMessage = await chatStorage.createMessage({
@@ -4016,7 +4017,7 @@ export class ProfessorMariWorkspaceService {
       });
       if (!userMessage) throw new Error("Professor Mari could not save the user message.");
     }
-    args.onUserMessageSaved?.();
+    args.onUserMessageSaved?.(userMessage.id);
     let promptText = userMessage.content;
     // Send now starts a new reply inside the run: these follow it. `runStartedAt` and the first message name the run.
     let replyStartedAt = runStartedAt;
@@ -4228,24 +4229,37 @@ export class ProfessorMariWorkspaceService {
       const publish = async () => {
         const saved = await chatStorage.getMessage(userMessage.id);
         const extra = parseExtra(saved?.extra);
+        // A failed Send now can turn this run's own "Still working" row into its error trace.
+        const expectedReplies = persistedAssistantMessage
+          ? [...replacement.replyIds, persistedAssistantMessage.id]
+          : replacement.replyIds;
         if (
           !saved ||
           saved.content !== userMessage.content ||
           (extra.mariEditRevision ?? null) !== replacement.editRevision ||
-          extra.mariRunStartedAt !== runStartedAt
+          extra.mariRunStartedAt !== runStartedAt ||
+          !(await chatStorage.matchesMariTurn(args.chatId, userMessage.id, expectedReplies))
         ) {
           throw new Error("This Professor Mari turn changed while she was answering.");
         }
         await writeAssistantMessage();
         if (!assistantMessagePersisted) throw new Error("Professor Mari could not save her answer.");
+        const cleared = await chatStorage.updateMessageExtraForSwipe(
+          userMessage.id,
+          saved.activeSwipeIndex,
+          { mariRunError: null, mariFailedReplacement: null },
+          undefined,
+          { messageQueueHeld: true },
+        );
+        if (!cleared) throw new Error("The Professor Mari message no longer exists.");
       };
-      if (!completed || replyIsFiller || !replacement.replyIds.length || controller.signal.aborted) {
-        return withMessageExtraPatchQueue(userMessage.id, publish);
-      }
       // Lock the request and all confirmed answers together. The insert, its metadata and the
       // retirement of the old answers share one transaction, including at a Send now checkpoint.
       const before = persistedAssistantMessage;
       try {
+        if (!completed || replyIsFiller || !replacement.replyIds.length || controller.signal.aborted) {
+          return await withMessageExtraPatchQueue(userMessage.id, () => this.app.db.transaction(publish));
+        }
         await chatStorage.removeMessages(
           replacement.replyIds,
           args.chatId,
@@ -4309,7 +4323,7 @@ export class ProfessorMariWorkspaceService {
         return [];
       });
       if (steers.length === 0) return null;
-      const savedRows: NonNullable<Awaited<ReturnType<typeof chatStorage.createMessage>>>[] = [];
+      let lastRow: Awaited<ReturnType<typeof chatStorage.createMessage>>;
       try {
         // Keep the timeline with the reply it belongs to even when no answer text passed the guard.
         if (
@@ -4321,24 +4335,31 @@ export class ProfessorMariWorkspaceService {
         }
         await persistAssistantMessage(true);
         const startedAt = Date.now();
-        for (const steer of steers) {
+        // Promote the whole batch or restore it all. A partial insert would leave Retry on the wrong turn.
+        lastRow = await this.app.db.transaction(async () => {
+          let last;
+          for (const steer of steers) {
+            controller.signal.throwIfAborted();
+            const row = await chatStorage.createMessage({
+              chatId: args.chatId,
+              role: "user",
+              characterId: null,
+              content: steer.text,
+              extra: runStartExtra({
+                attachments: [],
+                mariPresetId: args.mariPresetId,
+                context: steer.context,
+                references: [],
+                runStartedAt: startedAt,
+              }),
+            });
+            if (!row) throw new Error("Professor Mari could not save the user message.");
+            last = row;
+          }
+          if (!last) throw new Error("Professor Mari could not save the queued messages.");
           controller.signal.throwIfAborted();
-          const row = await chatStorage.createMessage({
-            chatId: args.chatId,
-            role: "user",
-            characterId: null,
-            content: steer.text,
-            extra: runStartExtra({
-              attachments: [],
-              mariPresetId: args.mariPresetId,
-              context: steer.context,
-              references: [],
-              runStartedAt: startedAt,
-            }),
-          });
-          if (!row) throw new Error("Professor Mari could not save the user message.");
-          savedRows.push(row);
-        }
+          return last;
+        });
         replyStartedAt = startedAt;
       } catch (err) {
         if (replyIsFiller) {
@@ -4347,16 +4368,17 @@ export class ProfessorMariWorkspaceService {
           replyIsFiller = false;
           assistantMessagePersisted = false;
         }
-        // Only the ones that never reached the thread go back; a saved one would then send twice.
-        for (const steer of steers.slice(savedRows.length)) {
+        for (const steer of steers) {
           await restorePending(args.chatId, steer).catch((restoreErr) => {
             logger.warn(restoreErr, "[professor-mari] Could not put a queued message back for chat %s", args.chatId);
           });
         }
         throw err;
       }
-      const lastRow = savedRows[savedRows.length - 1]!;
-      args.onEvent({ type: "checkpoint", data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id } });
+      args.onEvent({
+        type: "checkpoint",
+        data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id, text: lastRow.content },
+      });
       promptText = lastRow.content;
       replyUserMessageId = lastRow.id;
       replyResultsStart = commandResultsForContinuity.length;
@@ -5139,6 +5161,9 @@ export class ProfessorMariWorkspaceService {
         for (const chunk of chunkText(content)) args.onEvent({ type: "token", data: chunk });
       }
 
+      if (!hasReplacementText && replacement && replyUserMessageId === userMessage.id) {
+        throw new Error("Professor Mari returned no replacement. The previous answer is still here.");
+      }
       await persistAssistantMessage(hasReplacementText);
       if (runRuntime === "pi") this.piConsecutiveFailures = 0;
       args.onEvent({ type: "metadata", data: { connection: connectionSummary(connection) ?? undefined } });
@@ -5173,6 +5198,9 @@ export class ProfessorMariWorkspaceService {
         }
         if (!replacedByNewerRun) {
           try {
+            if (replacement && replyUserMessageId === userMessage.id && !assistantMessagePersisted) {
+              runError = { message: "Replacement stopped. The previous answer is still here." };
+            }
             await persistAssistantMessage();
           } catch (saveErr) {
             logger.error(
