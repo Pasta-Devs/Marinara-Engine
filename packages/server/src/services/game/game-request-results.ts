@@ -1,5 +1,7 @@
 // Game: what a long Game request answers with besides its result (#10605): a refusal with its own status and body, or a
-// JSON repair the client can apply by hand. The route sends them.
+// JSON repair the client can apply by hand. The route sends them; world setup sends its own through its GenerationOutput.
+
+import { rejectGenerationOutput, type GenerationOutput } from "../../routes/generate/sse.js";
 
 type JsonRepairKind = "game_setup" | "session_conclusion" | "campaign_progression" | "lorebook_keeper";
 
@@ -61,4 +63,27 @@ export class GameRouteRefusal {
     readonly status: number,
     readonly body: Record<string, unknown>,
   ) {}
+}
+
+export function sendJsonRepairError(
+  reply: GenerationOutput,
+  error: string,
+  repair: JsonRepairPayload,
+  validationError?: string,
+): void {
+  rejectGenerationOutput(reply, 422, jsonRepairErrorBody(error, repair, validationError));
+}
+
+export function sendGameSetupApplyError(reply: GenerationOutput, rawJson: string, chatId: string): void {
+  sendJsonRepairError(
+    reply,
+    "Game setup JSON could not be applied cleanly. Review the setup JSON or try again.",
+    buildJsonRepairPayload({
+      kind: "game_setup",
+      title: "Repair Game Setup JSON",
+      rawJson,
+      applyEndpoint: "/game/setup/apply-json",
+      applyBody: { chatId },
+    }),
+  );
 }

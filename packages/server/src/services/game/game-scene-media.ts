@@ -31,7 +31,8 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 import { stripGmCommandTags } from "./segment-edits.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
-import { parseMeta, parseStoredJson } from "./game-chat-records.js";
+import { parseStoredJson } from "./jsonish.js";
+import { parseMeta } from "./game-chat-records.js";
 
 export async function addGeneratedIllustrationToGallery(opts: {
   db: DB;

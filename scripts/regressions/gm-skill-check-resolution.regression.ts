@@ -466,8 +466,8 @@ assert.equal(clientAudited.resolvedResult, undefined, "the client audit rejects 
 
 // ── 7. The endpoint's rewrite no longer skips a tag for carrying result= ──
 
-// The endpoint lives in the route; the tag rewrite it calls in the skill-check service.
-const gameRoutes = ["routes/game.routes.ts", "services/game/skill-check-resolution.service.ts"]
+// The endpoint's work lives in the game state actions service; the tag rewrite it calls in the skill-check service.
+const gameRoutes = ["services/game/game-state-actions.service.ts", "services/game/skill-check-resolution.service.ts"]
   .map((path) => readFileSync(join(root, "packages/server/src", path), "utf8"))
   .join("\n");
 assert.ok(
@@ -479,7 +479,7 @@ assert.match(
   /const tag = parseSkillCheckTagBody\(body\);\s*\n\s*if \(!tag \|\| tag\.resolvedResult\) return fullTag;/u,
   "the endpoint must decide replaceability with the shared audit, not an attribute grep",
 );
-assert.match(gameRoutes, /resolveChatSkillCheck\(app\.db, input\.chatId, \{/u, "the endpoint is a thin caller now");
+assert.match(gameRoutes, /resolveChatSkillCheck\(db, input\.chatId, \{/u, "the endpoint is a thin caller now");
 assert.match(
   gameRoutes,
   /if \(!tag \|\| tag\.resolvedResult\) return fullTag;\s*\n\s*if \(!isEngineRollableSkillCheckTag\(tag\)\) return fullTag;/u,

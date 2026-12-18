@@ -144,12 +144,38 @@ await app.close();
 
 // Model and provider text stays out of warn lines at the sites that used to include it.
 const read = (path: string) => readFileSync(new URL(`../../packages/server/src/${path}`, import.meta.url), "utf8");
+// The Game route and the services its code moved to (#10605).
 for (const path of [
   "routes/game.routes.ts",
   "services/game/game-chat-records.ts",
+  "services/game/game-combat.service.ts",
+  "services/game/game-data-edit.service.ts",
+  "services/game/game-generation-runtime.ts",
+  "services/game/game-illustration-assets.ts",
   "services/game/game-image-prompts.ts",
-  "services/game/session-lorebook-keeper.ts",
+  "services/game/game-journal.service.ts",
+  "services/game/game-meta-loaders.ts",
+  "services/game/game-party-roster.ts",
+  "services/game/game-party.service.ts",
+  "services/game/game-request-results.ts",
+  "services/game/game-scene-media.ts",
+  "services/game/game-sessions.service.ts",
+  "services/game/game-setup-blueprint.ts",
+  "services/game/game-setup.service.ts",
+  "services/game/game-state-actions.service.ts",
   "services/game/game-storyboards.ts",
+  "services/game/game-world-maker.service.ts",
+  "services/game/game-world.service.ts",
+  "services/game/journal.service.ts",
+  "services/game/map.service.ts",
+  "services/game/scene-asset-npcs.ts",
+  "services/game/session-conclusion.ts",
+  "services/game/session-lorebook-keeper.ts",
+  "services/game/session.service.ts",
+  "services/game/skill-check-resolution.service.ts",
+  "services/game/time.service.ts",
+  "services/multiplayer/game-runtime.ts",
+  "services/spotify/game-spotify-music.service.ts",
 ])
   assert.doesNotMatch(read(path), /logger\.warn\([^;]*raw\.slice/u);
 assert.doesNotMatch(read("services/game/dice.service.ts"), /logger\.warn\(\{ request: request\.slice/u);

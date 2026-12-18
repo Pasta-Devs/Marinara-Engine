@@ -33,7 +33,8 @@ import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { readAvatarBase64 } from "./game-asset-generation.js";
 import { compactStoryboardTextAtWordBoundary } from "./storyboard-planner-fallback.js";
 import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
-import { parseChatCharacterIds, parseStoredJson } from "./game-chat-records.js";
+import { parseStoredJson } from "./jsonish.js";
+import { parseChatCharacterIds } from "./game-chat-records.js";
 
 const ILLUSTRATION_COOLDOWN_TURNS = 2;
 

@@ -3,7 +3,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { GAME_ASSETS_DIR } from "../services/game/asset-manifest.service.js";
-import { GENERATED_GAME_BACKGROUND_EXTS } from "../services/game/game-asset-generation.js";
+
+/** The extensions the Game asset generator saves a background in, in the order a lookup tries them. */
+export const GENERATED_GAME_BACKGROUND_EXTS = ["png", "jpg", "jpeg", "webp", "avif", "gif"] as const;
 
 /** The saved illustration for `slug`, in the first extension the generator saves; null when there is none. */
 export function findGeneratedIllustrationFile(slug: string): string | null {

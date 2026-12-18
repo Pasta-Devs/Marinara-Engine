@@ -70,6 +70,7 @@ import {
   readTextFileSync,
   removeFileSync,
 } from "../../platform/files.js";
+import { GENERATED_GAME_BACKGROUND_EXTS } from "../../platform/game-illustration-files.js";
 import { getSharp, type SharpFn } from "../../utils/sharp.js";
 
 const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
@@ -78,7 +79,6 @@ const CHAT_BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
 const CHAT_BACKGROUND_SCENES_PATH = join(CHAT_BACKGROUND_DIR, "scenes.json");
 export const DEFAULT_GAME_BACKGROUND_SIZE: ImageGenerationSize = { width: 1280, height: 720 };
 export const DEFAULT_GAME_PORTRAIT_SIZE: ImageGenerationSize = { width: 1024, height: 1024 };
-export const GENERATED_GAME_BACKGROUND_EXTS = ["png", "jpg", "jpeg", "webp", "avif", "gif"] as const;
 const GAME_BACKGROUND_EXT_SET = new Set<string>(GENERATED_GAME_BACKGROUND_EXTS);
 const GENERATED_BACKGROUND_MAX_INPUT_PIXELS = 32_000_000;
 const GAME_PORTRAIT_NEGATIVE_PROMPT =

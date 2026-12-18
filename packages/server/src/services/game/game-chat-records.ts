@@ -98,15 +98,3 @@ export function isSessionConclusionMessage(content: string): boolean {
 export function formatGameTranscript(messages: Array<{ role: string; content: string }>): string {
   return messages.map((message) => `[${message.role}] ${message.content}`).join("\n\n");
 }
-
-export function parseStoredJson<T>(raw: unknown): T | null {
-  if (raw == null) return null;
-  if (typeof raw === "string") {
-    try {
-      return JSON.parse(raw) as T;
-    } catch {
-      return null;
-    }
-  }
-  return raw as T;
-}

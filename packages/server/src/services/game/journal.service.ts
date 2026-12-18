@@ -5,7 +5,7 @@
 
 import type { GameMap, GameNpc, QuestProgress } from "@marinara-engine/shared";
 import { getGameMapsFromMeta } from "./map-position.service.js";
-import { parseStoredJson } from "./game-chat-records.js";
+import { parseStoredJson } from "./jsonish.js";
 
 // Types
 

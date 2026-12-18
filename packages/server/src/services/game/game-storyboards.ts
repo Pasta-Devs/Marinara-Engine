@@ -53,7 +53,7 @@ import {
   serializeGameSceneVideo,
 } from "./game-scene-media.js";
 import { GAME_SCENE_VIDEO_GENERATION_TIMEOUT_MS } from "./game-generation-runtime.js";
-import { parseStoredJson } from "./game-chat-records.js";
+import { parseStoredJson } from "./jsonish.js";
 import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
 
 type StoryboardGalleryAnimatePrompt = {

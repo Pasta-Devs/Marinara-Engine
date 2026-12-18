@@ -15,6 +15,7 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { fitMessagesToModelAccessContext } from "../generation/model-access-policy.js";
 import { logger } from "../../lib/logger.js";
+import { parseStoredJson } from "./jsonish.js";
 import {
   type GameTranscriptMessage,
   applyGameSegmentEditsForPrompt,
@@ -22,7 +23,6 @@ import {
   formatGameTranscript,
   type StoredChatRecord,
   parseChatCharacterIds,
-  parseStoredJson,
   parseMeta,
   parseJSON,
 } from "./game-chat-records.js";
