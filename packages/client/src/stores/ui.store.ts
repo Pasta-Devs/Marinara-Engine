@@ -874,6 +874,8 @@ export interface UIState {
   chatSettingsReturn: ChatSettingsReturn | null;
   /** Not saved: reopen Chat Settings once the chat shows again (ChatArea consumes it; the desktop shell remounts it). */
   chatSettingsRequest: ChatSettingsReturn | null;
+  /** One-shot: the Chat Summary entry Active Context's Open asked for (#11136); the Chat Summary panel opens it. */
+  chatSummaryEntryRequest: { chatId: string; entryId: string } | null;
   /** Not saved: the What's New window should open again (see `requestWhatsNew`). */
   whatsNewRequested: boolean;
   modal: { type: string; props?: Record<string, unknown> } | null;
@@ -1587,6 +1589,8 @@ export interface UIState {
   consumeHomeRequest: () => void;
   setChatSettingsReturn: (back: ChatSettingsReturn | null) => void;
   consumeChatSettingsRequest: () => void;
+  requestChatSummaryEntry: (chatId: string, entryId: string) => void;
+  consumeChatSummaryEntryRequest: () => void;
   setHomeTab: (tab: string) => void;
   setHomeBrowserFullscreen: (active: boolean) => void;
   requestWhatsNew: () => void;
@@ -3201,6 +3205,7 @@ export const useUIStore = create<UIState>()(
         homeRequest: null,
         chatSettingsReturn: null,
         chatSettingsRequest: null,
+        chatSummaryEntryRequest: null,
         homeTab: "home",
         homeBrowserFullscreen: false,
         whatsNewRequested: false,
@@ -3682,6 +3687,8 @@ export const useUIStore = create<UIState>()(
         consumeHomeRequest: () => set({ homeRequest: null }),
         setChatSettingsReturn: (chatSettingsReturn) => set({ chatSettingsReturn }),
         consumeChatSettingsRequest: () => set({ chatSettingsRequest: null }),
+        requestChatSummaryEntry: (chatId, entryId) => set({ chatSummaryEntryRequest: { chatId, entryId } }),
+        consumeChatSummaryEntryRequest: () => set({ chatSummaryEntryRequest: null }),
         setHomeTab: (homeTab) => set({ homeTab }),
         setHomeBrowserFullscreen: (homeBrowserFullscreen) => set({ homeBrowserFullscreen }),
         requestWhatsNew: () => set({ whatsNewRequested: true }),

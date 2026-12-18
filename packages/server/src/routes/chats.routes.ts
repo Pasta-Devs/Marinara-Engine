@@ -227,6 +227,7 @@ import {
   chatSummaryBacklog,
 } from "../services/chat-summary/summary-entries.js";
 import { summaryVectorStatus, vectorizeChatSummaries } from "../services/chat-summary/summary-vectors.js";
+import { chatSummaryActiveContext } from "../services/chat-summary/summary-active-context.js";
 import { backfillConversationSummaries, generateChatSummary } from "../services/chat-summary/summary-generation.js";
 import { staleSummaryEntryIds, resummarizeSummaryEntry } from "../services/chat-summary/summary-stale.js";
 import { peekChatPrompt, type PeekPromptBody } from "../services/prompt/peek-prompt.js";
@@ -1771,6 +1772,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/summaries/vector-status", async (req, reply) => {
     return answerChatRequest(reply, () => summaryVectorStatus(app.db, storage, req.params.id));
+  });
+
+  // The summaries the latest reply used, for Active Context (#11136).
+  app.get<{ Params: { id: string } }>("/:id/summaries/active", async (req, reply) => {
+    return answerChatRequest(reply, () => chatSummaryActiveContext(storage, req.params.id));
   });
 
   app.post<{ Params: { id: string }; Body: { onlyMissing?: boolean } }>(

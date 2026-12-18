@@ -372,6 +372,45 @@ export interface ChatSummaryEntry {
   updatedAt: string;
 }
 
+/**
+ * Why a Chat Summary entry went into a Roleplay reply (#11136): every enabled one (Semantic retrieval off, or on but
+ * unable to choose), one of the newest it always keeps, or an older one it recalled.
+ */
+export type ChatSummaryPickReason = "always" | "recent" | "recalled";
+
+/** One Chat Summary entry a reply used, saved on the reply as `extra.chatSummaryScan.entries`. */
+export interface ChatSummaryPick {
+  id: string;
+  reason: ChatSummaryPickReason;
+  /** The calibrated similarity that recalled it; only on recalled entries. */
+  score?: number;
+}
+
+/** The Chat Summary section of a Roleplay chat's Active Context (#11136). */
+export interface ChatSummaryActiveContext {
+  /**
+   * `recorded`: what the latest reply used; `estimate`: no reply recorded it yet, so the summaries the next reply
+   * surely gets; `advanced-memory`: Advanced Memory manages them; `none`: not a Roleplay chat.
+   */
+  status: "recorded" | "estimate" | "advanced-memory" | "none";
+  /** Recalled (older) ones first, then recent, then always-sent ones, each in the Chat Summary list's order. */
+  entries: Array<{
+    id: string;
+    title: string;
+    timeframe?: string;
+    content: string;
+    privateNotes: ChatSummaryPrivateNote[];
+    /** 1-based message positions the entry covers, when known. */
+    range: { start: number; end: number } | null;
+    reason: ChatSummaryPickReason;
+    score?: number;
+    tokens: number;
+  }>;
+  totalTokens: number;
+  /** The chat's enabled summaries (what Advanced Memory manages when it is on). */
+  enabledCount: number;
+}
+
 /** A vectorized recall fragment created from one chat's messages. */
 export interface ChatMemoryChunk {
   id: string;
