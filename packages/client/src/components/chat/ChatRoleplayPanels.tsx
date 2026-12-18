@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { AlertTriangle, ChevronDown, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
-import { type BudgetSkippedLorebookEntry, useActiveLorebookEntries } from "../../hooks/use-lorebooks";
+import {
+  type ActiveLorebookEntry,
+  type BudgetSkippedLorebookEntry,
+  useActiveLorebookEntries,
+} from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
@@ -61,26 +65,7 @@ function formatActivationSource(
   return t(`chat.activeContext.source.${source}`);
 }
 
-function ActiveLorebookEntryRow({
-  entry,
-}: {
-  entry: {
-    name: string;
-    keys: string[];
-    content: string;
-    constant: boolean;
-    selective: boolean;
-    order: number;
-    lorebookId: string;
-    lorebookName: string;
-    activationSources: Array<
-      "current_location" | "keyword" | "semantic" | "constant" | "sticky" | "recursive" | "decision"
-    >;
-    matchedKeys?: string[];
-    matchType?: "keyword" | "semantic" | "constant" | "sticky" | "decision";
-    semanticScore?: number;
-  };
-}) {
+function ActiveLorebookEntryRow({ entry }: { entry: ActiveLorebookEntry }) {
   const { t: localizeUi } = useUiTranslation();
   const [expanded, setExpanded] = useState(false);
   const status = getLorebookEntryStatus(entry);
@@ -132,7 +117,7 @@ function ActiveLorebookEntryRow({
           className="min-h-8 shrink-0 rounded px-1.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-white/10 hover:text-[var(--foreground)]"
           onClick={(event) => {
             event.stopPropagation();
-            useUIStore.getState().openLorebookDetail(entry.lorebookId);
+            useUIStore.getState().openLorebookDetail(entry.lorebookId, { initialTab: "entries", entryId: entry.id });
           }}
           aria-label={localizeUi("chat.activeContext.openEntry", {
             entry: entry.name,

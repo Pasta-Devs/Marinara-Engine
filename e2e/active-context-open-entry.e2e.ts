@@ -1,0 +1,78 @@
+// #11134: Open on an Active Context row lands on that entry, and an editor that is already open moves to the next one.
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { seedUIState } from "./ui-state-fixture.js";
+import { openChatSettingsTool } from "./chat-settings-tools.js";
+
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+async function expectEntryOpen(page: Page, entryId: string) {
+  const row = page.locator(`[data-lorebook-entry-row-id="${entryId}"]`);
+  await expect(row).toBeInViewport();
+  await expect(row.getByRole("button", { name: "Collapse entry", exact: true })).toBeVisible();
+}
+
+for (const mode of ["roleplay", "conversation"] as const) {
+  test(`${mode} Active Context opens the lorebook at the entry`, async ({ page, request }, testInfo) => {
+    const book = await (await request.post("/api/lorebooks", { data: { name: "Open entry lore" } })).json();
+    // Enough constant entries that the target sits below the fold unless the editor scrolls to it.
+    const entries: Array<{ id: string; name: string }> = [];
+    for (let index = 1; index <= 30; index++) {
+      const name = `Fact ${String(index).padStart(2, "0")}`;
+      entries.push(
+        await (
+          await request.post(`/api/lorebooks/${book.id}/entries`, {
+            data: { name, content: "Short.", constant: true, order: index },
+          })
+        ).json(),
+      );
+    }
+    const target = entries[27]!;
+    const next = entries[2]!;
+    const chat = await (
+      await request.post("/api/chats", { data: { name: "Open entry chat", mode, characterIds: [] } })
+    ).json();
+    try {
+      expect(
+        (await request.patch(`/api/chats/${chat.id}/metadata`, { data: { activeLorebookIds: [book.id] } })).ok(),
+      ).toBeTruthy();
+      await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content: "A quiet square." } });
+      await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+      await seedUIState(page, {
+        hasCompletedOnboarding: true,
+        sidebarOpen: false,
+        rightPanelOpen: false,
+        chatHelpSeenModes: [mode],
+      });
+      await page.addInitScript(
+        ({ id, version }) => {
+          localStorage.setItem("marinara-active-chat-id", id);
+          localStorage.setItem("marinara:whats-new:seen-version", version);
+        },
+        { id: chat.id, version },
+      );
+      await page.goto("/");
+
+      const drawer = await openChatSettingsTool(page, "active-context");
+      const open = drawer.getByRole("button", { name: `Open ${target.name} in Open entry lore`, exact: true });
+      await open.scrollIntoViewIfNeeded();
+      await open.click();
+      await expectEntryOpen(page, target.id);
+      await page.screenshot({ path: testInfo.outputPath(`active-context-open-entry-${mode}.png`) });
+
+      // The editor stays mounted, so a second request (from any opener) has to move it.
+      await page.evaluate(
+        async (args) => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          useUIStore.getState().openLorebookDetail(args.bookId, { initialTab: "entries", entryId: args.entryId });
+        },
+        { bookId: book.id, entryId: next.id },
+      );
+      await expectEntryOpen(page, next.id);
+    } finally {
+      await page.close();
+      await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
+      await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
+    }
+  });
+}

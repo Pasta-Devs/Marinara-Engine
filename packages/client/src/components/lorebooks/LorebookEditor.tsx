@@ -1188,14 +1188,15 @@ export function LorebookEditor() {
     [activeTab, entries, folders, lorebookId, scrollToSection],
   );
 
-  // Open the entry an opener asked for once, e.g. one just made from selected chat text (#6899).
-  const initialEntryIdRef = useRef(useUIStore.getState().lorebookDetailInitialEntryId);
+  // Open the entry an opener asked for, e.g. one just made from selected chat text (#6899) or an Active Context row.
+  // The editor stays mounted while it is open, so it watches the request and clears it once handled: asking again,
+  // for this lorebook or another one, is then a new request it sees (#11134).
+  const requestedEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
   useEffect(() => {
-    const entryId = initialEntryIdRef.current;
-    if (!entryId || isLoading || !entries.some((entry) => entry.id === entryId)) return;
-    initialEntryIdRef.current = null;
-    jumpToEntry(entryId);
-  }, [entries, isLoading, jumpToEntry]);
+    if (!requestedEntryId || isLoading || !entries.some((entry) => entry.id === requestedEntryId)) return;
+    useUIStore.setState({ lorebookDetailInitialEntryId: null });
+    jumpToEntry(requestedEntryId);
+  }, [entries, isLoading, jumpToEntry, requestedEntryId]);
   // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field.
   const initialFieldRef = useRef(useUIStore.getState().lorebookDetailInitialField);
   useEffect(() => {
