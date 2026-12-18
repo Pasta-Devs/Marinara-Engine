@@ -18,7 +18,7 @@ const { default: Fastify } = await import("../../packages/server/node_modules/fa
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { chats } = await import("../../packages/server/src/db/schema/chats.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
-const { compressJsonHook } = await import("../../packages/server/src/middleware/compress-json.js");
+const { compressJsonHook } = await import("../../packages/server/src/platform/compress-json.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 
 const db = await getDB();

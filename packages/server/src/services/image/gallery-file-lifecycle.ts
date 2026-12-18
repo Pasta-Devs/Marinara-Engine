@@ -1,4 +1,4 @@
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
 import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";

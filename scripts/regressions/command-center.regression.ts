@@ -1548,7 +1548,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // The omnibar aside's answer cache: an LRU with a short TTL, keyed by connection + query.
+  // The omnibar aside caches by connection, query and preset.
   const cache = new OmnibarAsideAnswerCache(2, 1_000);
   assert.equal(cache.get("conn-a", "how do i export"), undefined, "a miss returns undefined");
   cache.set("conn-a", "how do i export", { answer: "Settings > Export", tier: "remote" });
@@ -1557,6 +1557,12 @@ assert.ok(!("mariDetailId" in mariSession));
     cache.get("conn-b", "how do i export"),
     undefined,
     "the same query on a different connection is a different entry",
+  );
+
+  assert.equal(
+    cache.get("conn-a", "how do i export", "office"),
+    undefined,
+    "another preset cannot reuse Classic’s reply",
   );
 
   // Over capacity evicts the least-recently-used entry, not the newest.
@@ -2278,6 +2284,11 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.deepEqual(splitMariAnswerWhy("**Illustrator** fits.\n\nWhy:\n- It draws scenes.\n- It is installed."), {
     answer: "**Illustrator** fits.",
     why: ["It draws scenes.", "It is installed."],
+  });
+  const linkedWhy = "Lead.\n\nWhy:\n- Because.\n\nSources:\n- docs/chats/managing-chats.md";
+  assert.deepEqual(splitMariAnswerWhy(linkedWhy), {
+    answer: "Lead.\n\nSources:\n- docs/chats/managing-chats.md",
+    why: ["Because."],
   });
   assert.deepEqual(splitMariAnswerWhy("Lead.\n\n**Why**\n1. One").why, ["One"], "bold heading and numbers");
   assert.deepEqual(

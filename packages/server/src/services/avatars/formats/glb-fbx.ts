@@ -4,7 +4,7 @@
 // shapes (morph targets) stand in for the faces, mouth shapes and blink. Only names are read here, as the VRM
 // importer reads only the JSON chunk: a GLB's JSON chunk, or an FBX's object names. The browser loads the model
 // with three's GLTFLoader or FBXLoader and finds the bones by the names stored here.
-import { extname } from "node:path";
+import { extname } from "../../../platform/host-path.js";
 import {
   AVATAR_IMPORT_EXTENSIONS,
   AvatarImportError,

@@ -5,6 +5,7 @@ import { professorMariQuickPromptSchema } from "../../../packages/server/src/rou
 
 const parsed = professorMariQuickPromptSchema.parse({
   message: "Explain this field",
+  mariPresetId: "office",
   context: {
     source: "command-center",
     capability: "explain",
@@ -13,6 +14,7 @@ const parsed = professorMariQuickPromptSchema.parse({
   },
 });
 assert.equal(parsed.message, "Explain this field");
+assert.equal(parsed.mariPresetId, "office");
 assert.equal(parsed.context?.fieldId, "character.description");
 assert.throws(() => professorMariQuickPromptSchema.parse({ message: "x", attachments: [] }));
 assert.throws(() => professorMariQuickPromptSchema.parse({ message: "x".repeat(4_001) }));

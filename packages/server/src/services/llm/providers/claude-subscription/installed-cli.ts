@@ -5,7 +5,7 @@
 // native `claude` install updates itself, so prefer it when it is at least as
 // new as the bundled build, and read the model list Claude Code caches for the
 // signed-in account instead of relying only on the curated list.
-import { delimiter, join } from "node:path";
+import { delimiter, join } from "../../../../platform/host-path.js";
 import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
 import { readAgentSdkPackageFile, readCommandVersionOutput } from "../../../../platform/claude-code-cli.js";

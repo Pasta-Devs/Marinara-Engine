@@ -4,8 +4,7 @@
 // put the id into the log context (log-context.ts) for the whole request, so
 // both kinds of line carry `requestId`, and echo it to the client as
 // `x-request-id` so a bug report can quote it.
-import type { IncomingMessage } from "node:http";
-import { LogController, type FastifyInstance, type FastifyRequest } from "fastify";
+import { LogController, type FastifyInstance, type FastifyRequest, type RawRequestDefaultExpression } from "fastify";
 import { runWithRootLogContext, type LogContext } from "./log-context.js";
 
 export const REQUEST_ID_HEADER = "x-request-id";
@@ -24,7 +23,7 @@ export function sanitizeIncomingRequestId(value: unknown): string | undefined {
  * Fastify genReqId: a well-formed client x-request-id is kept for end-to-end
  * tracing, otherwise a UUID (the default "req-1" counter restarts every boot).
  */
-export function genRequestId(req: IncomingMessage): string {
+export function genRequestId(req: RawRequestDefaultExpression): string {
   return sanitizeIncomingRequestId(req.headers[REQUEST_ID_HEADER]) ?? crypto.randomUUID();
 }
 

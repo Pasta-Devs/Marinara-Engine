@@ -10,7 +10,7 @@ import { api } from "../lib/api-client";
 import { omnibarAsideAnswerCache } from "../lib/omnibar-aside-text";
 import { rafThrottle } from "../lib/raf-throttle";
 import { useSidecarStore } from "../stores/sidecar.store";
-import { useUIStore } from "../stores/ui.store";
+import { shownMariAppearancePack, useUIStore } from "../stores/ui.store";
 
 /** Below this the query is too short to mean anything. Matches message search. */
 const MIN_QUERY_LENGTH = 3;
@@ -93,7 +93,8 @@ export function useOmnibarAside(params: {
   const runQuery = useCallback(
     (options: { bypassCache?: boolean } = {}) => {
       abortRef.current?.abort();
-      const cached = options.bypassCache ? undefined : omnibarAsideAnswerCache.get(connectionId, trimmed);
+      const mariPresetId = shownMariAppearancePack(useUIStore.getState()).id;
+      const cached = options.bypassCache ? undefined : omnibarAsideAnswerCache.get(connectionId, trimmed, mariPresetId);
       if (cached) {
         setState({
           status: "complete",
@@ -120,6 +121,7 @@ export function useOmnibarAside(params: {
       const body: ProfessorMariQuickPromptRequest = {
         message: trimmed,
         connectionId,
+        mariPresetId,
         unasked: true,
         resourceLabel: resourceLabel ?? undefined,
         context: { source, query: trimmed },
@@ -153,7 +155,12 @@ export function useOmnibarAside(params: {
             } else if (event.type === "complete") {
               streamText.cancel();
               if (answer)
-                omnibarAsideAnswerCache.set(connectionId, trimmed, { answer, tier, sources: sourcesRef.current });
+                omnibarAsideAnswerCache.set(
+                  connectionId,
+                  trimmed,
+                  { answer, tier, sources: sourcesRef.current },
+                  mariPresetId,
+                );
               setState({ status: "complete", answer, error: null, query: trimmed, tier, sources: sourcesRef.current });
               return;
             } else if (event.type === "error") {
@@ -172,7 +179,12 @@ export function useOmnibarAside(params: {
             // No words at all is a failed answer, not a finished one: never leave it "thinking" or cache it.
             if (!answer) throw new QuickAnswerFailure("empty", "Professor Mari could not answer.");
             streamText.cancel();
-            omnibarAsideAnswerCache.set(connectionId, trimmed, { answer, tier, sources: sourcesRef.current });
+            omnibarAsideAnswerCache.set(
+              connectionId,
+              trimmed,
+              { answer, tier, sources: sourcesRef.current },
+              mariPresetId,
+            );
             setState({ status: "complete", answer, error: null, query: trimmed, tier, sources: sourcesRef.current });
           }
         } catch (error) {

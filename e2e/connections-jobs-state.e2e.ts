@@ -79,7 +79,7 @@ test("Jobs remain available without accounts and show inherited account warnings
     await openJobsPage(page);
     await expect(row("main")).toBeVisible();
     if (current !== "empty") {
-      const followers = current === "agents" ? ["mari"] : ["agents", "impersonate", "mari"];
+      const followers = current === "agents" ? [] : ["agents", "impersonate"];
       for (const key of followers) {
         await expect(row(key)).toContainText("Warning model");
         // The warning is its own fix button, so the row has no separate "Off" chip.
@@ -97,6 +97,17 @@ test("Jobs remain available without accounts and show inherited account warnings
       }
     }
     await expect(row("quick")).not.toContainText("Follows");
+    await expect(row("mari")).toBeVisible();
+    await expect(row("mari")).not.toContainText(/Follows|Warning model|agents default/i);
+    if (current === "agents") {
+      await row("mari").getByRole("button").first().click();
+      const picker = page.locator(".connection-picker-dialog").filter({ visible: true });
+      await expect(picker).toBeVisible();
+      await expect(picker.locator("[data-switcher-default]")).toHaveCount(0);
+      await expect(picker).not.toContainText(/If it fails|agents default/i);
+      await page.keyboard.press("Escape");
+      await expect(picker).toHaveCount(0);
+    }
     if (info.project.name === "desktop-chromium") {
       for (const width of [390, 768, 1440]) {
         await page.setViewportSize({ width, height: 960 });

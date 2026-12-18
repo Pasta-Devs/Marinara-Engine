@@ -420,6 +420,17 @@ export function useSettingsSync() {
                 }
               }
 
+              // A newer settings snapshot from a different device cannot revoke an earned Mari.
+              const localUnlocks = useUIStore.getState().mariUnlockedPackIds;
+              const remoteUnlocks = parsed.settings.mariUnlockedPackIds;
+              const savedUnlocks = Array.isArray(remoteUnlocks)
+                ? remoteUnlocks.filter((id) => typeof id === "string")
+                : [];
+              const unlocks = [...new Set([...localUnlocks, ...savedUnlocks])];
+              if (unlocks.some((id) => !savedUnlocks.includes(id))) staleSyncedShape = true;
+              parsed.settings.mariUnlockedPackIds = unlocks;
+              if (unlocks.length > localUnlocks.length) useUIStore.setState({ mariUnlockedPackIds: unlocks });
+
               // A loaded image stays loaded: keep approvals from this browser and the server alike.
               const localApprovals = useUIStore.getState().approvedRemoteImageUrls;
               const serverApprovals = normalizeApprovedRemoteImageUrls(parsed.settings.approvedRemoteImageUrls);

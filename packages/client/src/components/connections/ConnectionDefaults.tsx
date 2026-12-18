@@ -429,8 +429,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
       fallbackHint: fallbackRow ? describe(fallbackRow).hint : undefined,
     };
     if (!value) {
-      // What the server runs when unset: Quick answers use the built-in model; Prof. Mari the agents
-      // default, then Main; Impersonate the chat's model, which is Main in a new chat; Image reading nothing.
+      // Professor Mari needs an explicit choice. Quick answers can use the built-in model.
+      if (job.key === "mari") return { ...tile, value: t("connections.defaults.chooseModel"), muted: true };
       if (job.follows === "sidecar") return { ...tile, ...sidecarModel, warning: builtInWarning };
       const from =
         job.follows === "agents"
@@ -445,7 +445,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     if (extra) return { ...tile, value: t(extra.key) };
     if (value === LOCAL_SIDECAR_CONNECTION_ID) return { ...tile, ...sidecarModel, warning: builtInWarning };
     // A blocked model names who answers instead, as the server falls back: Impersonate uses the chat's model,
-    // which is Main in a new chat; Image reading has no fallback; the rest use the agents default, then Main.
+    // which is Main in a new chat. Image reading and Professor Mari have no fallback.
     if (row)
       return {
         ...tile,
@@ -600,7 +600,11 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
                 ),
             }
           : undefined,
-        defaultLabel: t(`connections.defaults.featureDefault.${feature}`),
+        required: job.key === "mari",
+        defaultLabel:
+          job.key === "mari"
+            ? t("connections.defaults.warning.noMainShort")
+            : t(`connections.defaults.featureDefault.${feature}`),
         extraOptions: (FEATURE_EXTRA_OPTIONS[job.key as JobKey] ?? []).map((extra) => ({
           value: extra.value,
           label: t(extra.key),

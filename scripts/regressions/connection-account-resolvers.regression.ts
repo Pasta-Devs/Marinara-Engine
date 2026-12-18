@@ -247,7 +247,7 @@ try {
   );
   await putFeatureModels(chosen);
 
-  // Mari resolver: request id, then the setting, then the defaults; blocked Models are skipped.
+  // Mari uses the Model selected for this request or, if omitted, her saved Model.
   const mari = new ProfessorMariWorkspaceService({ db } as never) as unknown as {
     resolveConnection(id?: string | null, feature?: "mari" | "aside"): Promise<{ id: string; apiKey: string } | null>;
   };
@@ -259,10 +259,19 @@ try {
   await accounts.update(primary.accountId, { enabled: true });
   await connections.update(primary.connectionId, { defaultForAgents: true });
   assert.equal(
-    (await mari.resolveConnection(backup.connectionId))?.id,
+    (await mari.resolveConnection(primary.connectionId))?.id,
     primary.connectionId,
-    "a blocked request id and setting fall through to the agents default",
+    "an explicit switch works",
   );
+  assert.equal(await mari.resolveConnection(undefined), null, "a blocked saved Model cannot use the agents default");
+  await putFeatureModels({ mariConnectionId: primary.connectionId });
+  assert.equal((await mari.resolveConnection(undefined))?.id, primary.connectionId, "the new saved Model is usable");
+  assert.equal(
+    await mari.resolveConnection(backup.connectionId),
+    null,
+    "a blocked explicit choice cannot use the saved Model or the agents default",
+  );
+  await putFeatureModels({ mariConnectionId: backup.connectionId });
   await accounts.update(primary.accountId, { enabled: false });
   assert.equal((await mari.resolveConnection(undefined))?.id ?? null, null, "nothing usable and no sidecar model");
   await accounts.update(backup.accountId, { enabled: true });
@@ -270,6 +279,7 @@ try {
 
   // Deleting a Model clears it from the setting; the others stay.
   await connections.remove(backup.connectionId);
+  assert.equal(await mari.resolveConnection(undefined), null, "deleting Mari's Model cannot select the agents default");
   assert.deepEqual(await getFeatureModels(), {
     mariConnectionId: null,
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,

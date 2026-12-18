@@ -9,7 +9,7 @@ import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import { createHash } from "node:crypto";
 import type { DB } from "../db/connection.js";
 import { logger } from "../lib/logger.js";
-import { isLocalEmbedderAvailable } from "./local-embedder.js";
+import { isLocalEmbedderAvailable } from "../platform/local-models/local-embedder.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "./llm/local-sidecar.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
 import { LLMHttpError } from "./llm/base-provider.js";

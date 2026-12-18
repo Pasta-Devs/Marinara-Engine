@@ -14,7 +14,7 @@
 // never had a verified Windows form), the boot-time orphan sweep, and the
 // read-only-mount fallback — and works identically on every platform.
 
-import { resolve } from "node:path";
+import { resolve } from "../../../../platform/host-path.js";
 import type { SessionKey, SessionStore, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
 import { getDataDir } from "../../../../config/runtime-config.js";
 import { DATA_FOLDERS } from "../../../../platform/data-layout.js";

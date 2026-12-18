@@ -18,8 +18,7 @@
 //     same mechanism Zed and other IDE integrations use.
 //   • SDK docs: https://docs.anthropic.com/en/docs/claude-code/sdk
 //
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, join, resolve } from "../../../platform/host-path.js";
 import {
   isClaudeAdaptiveOnlyNoSamplingModel,
   isClaudeSonnet55Model,

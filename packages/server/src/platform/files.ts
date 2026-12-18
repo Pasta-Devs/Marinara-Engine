@@ -16,7 +16,19 @@ import {
   unlinkSync,
   type Stats,
 } from "node:fs";
-import { appendFile, lstat, mkdir, open, readdir, readFile, rm, stat, statfs, unlink } from "node:fs/promises";
+import {
+  appendFile,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  statfs,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 
 /** What logic reads from a file's stat. `mtimeMs` and `ino` are as Node reports them. */
 export type FileInfo = { isFile: boolean; isDirectory: boolean; size: number; mtimeMs: number; ino: number };
@@ -85,6 +97,11 @@ export function readTextFileSync(path: string): string {
 /** `path` may also be a file URL, such as a bundled file found from `import.meta.url`. */
 export function readTextFile(path: string | URL): Promise<string> {
   return readFile(path, "utf8");
+}
+
+/** Writes the bytes as the whole file in place, creating it or replacing what it held; no temporary name. */
+export function writeFileBytes(path: string, bytes: Uint8Array): Promise<void> {
+  return writeFile(path, bytes);
 }
 
 /** Adds UTF-8 text to the end of the file, creating the file when it is missing. */

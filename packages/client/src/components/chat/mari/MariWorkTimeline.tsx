@@ -7,6 +7,8 @@ import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, use
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ChevronRight, MinusCircle, Pencil, Search, Terminal, type LucideIcon } from "lucide-react";
 import { isDryRunOutput, type MariWorkspaceActionResult } from "@marinara-engine/shared";
+import { mariReadLink, mariSearchLinks } from "../../../lib/mari-doc-links";
+import { MariAnswerMarkdown, MariSearchMatches, MariStepGuide, MariStepSearch } from "./MariDocSources";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
 import { resolveRunAnchorMs, resolveRunSeconds, type RunStepTiming } from "../../../lib/mari-work-card-timing";
 import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
@@ -198,10 +200,12 @@ const PHASE_ICONS: Record<RunPhaseKind, LucideIcon> = { look: Search, change: Pe
  */
 export function MariAnswer({
   restStory,
+  presetId,
   pullTarget = true,
   children,
 }: {
   restStory: MariStoryState | null;
+  presetId?: string;
   /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
   children: ReactNode;
@@ -212,6 +216,7 @@ export function MariAnswer({
         <span className="mari-answer__sprite">
           <MariStorySprite
             key={restStory}
+            presetId={presetId}
             state={restStory}
             settleTo={restStory === "success" ? "idle" : undefined}
             pullTarget={pullTarget}
@@ -342,6 +347,9 @@ function describeStep(
   return {
     verb,
     name,
+    guide: mariReadLink(tool),
+    query:
+      tool.name === "docs_search" && tool.status === "done" && typeof input?.query === "string" ? input.query : null,
     fact,
     face: missed || !name ? null : face,
     missed,
@@ -358,6 +366,7 @@ export function MariWorkTimeline({
   lorebook,
   active = true,
   restStory = null,
+  presetId,
   goal = null,
   pullTarget = true,
   runFailed = false,
@@ -396,6 +405,7 @@ export function MariWorkTimeline({
   goal?: ReactNode;
   /** On the newest finished turn, Mari stands on the "Worked for" line in this story. */
   restStory?: MariStoryState | null;
+  presetId?: string;
   /** The turn holds a change for you, so it does not end on "Done". */
   held?: boolean;
   /** What she made (tiles, references), between her answer and the "Worked for" line. */
@@ -444,6 +454,7 @@ export function MariWorkTimeline({
   const answerStart = tailBlocks.findIndex((block) => block.kind === "text");
   const answerBlocks =
     answerStart < 0 ? [] : tailBlocks.slice(answerStart).filter((block) => block.kind !== "blocked_draft");
+  const finalText = !active ? answerBlocks.findLast((block) => block.kind === "text") : undefined;
   // On the newest finished turn she rests beside her reply, like an avatar beside a bubble.
   const spriteBesideAnswer = !active && Boolean(restStory) && answerBlocks.length > 0;
   const replyLinks =
@@ -465,7 +476,8 @@ export function MariWorkTimeline({
       packId: appearance.id,
     });
   const runningPresentation = runningTool ? inferToolPresentation(runningTool.tool) : null;
-  const replying = lastBlock?.kind === "text";
+  const hasDraft = useChatStore((state) => Boolean(active && draftChatId && state.mariDraftByChatId.has(draftChatId)));
+  const replying = hasDraft || lastBlock?.kind === "text";
   const lastDoneSubject = [...toolItems].reverse().find(({ tool }) => tool.status === "done");
   const lastSubject = lastDoneSubject ? inferToolPresentation(lastDoneSubject.tool).detail : null;
   const phraseGroup: keyof typeof MARI_PHRASE_GROUPS = replying
@@ -489,7 +501,8 @@ export function MariWorkTimeline({
     ? { text: runningPresentation.title, subject: runningPresentation.detail }
     : {
         text: t(`mari.workCard.phrases.${phraseGroup}.p${phraseIndex}`, { subject: lastSubject ?? "" }),
-        subject: null,
+        subject:
+          phraseGroup === "long" || phraseGroup === "veryLong" ? `· ${t("mari.workCard.waitingForModel")}` : null,
       };
   // While she works, one scene plays on the live line: the running step's, or a thinking one between steps.
   const liveScene = !active
@@ -517,12 +530,22 @@ export function MariWorkTimeline({
         </details>
       );
     }
+    if (block.kind === "text" && block === finalText) {
+      return (
+        <MariAnswerMarkdown
+          key={block.id}
+          content={splitMariAnswerWhy(block.content).answer}
+          tools={runTools}
+          links={replyLinks}
+          onOpenLink={onOpenResource}
+        />
+      );
+    }
     if (block.kind !== "steps") {
       return block.kind === "text" ? (
         <CompactMarkdown
           key={block.id}
-          // A finished answer's trailing "Why" list folds into one line under the outcome.
-          content={!active && block === lastBlock ? splitMariAnswerWhy(block.content).answer : block.content}
+          content={block.content}
           streaming={active && block === lastBlock}
           links={answerBlocks.includes(block) ? replyLinks : undefined}
           onOpenLink={onOpenResource}
@@ -625,6 +648,7 @@ export function MariWorkTimeline({
       : null;
   const technicalDetails = (tool: WorkspaceToolCall) => (
     <div className="mari-live-work__step-details-body">
+      {tool.name === "docs_search" && <MariSearchMatches entries={mariSearchLinks(tool)} />}
       <div className="mari-live-work__step-details-label">
         <Terminal size="0.7rem" aria-hidden="true" />
         {t("mari.workCard.technicalDetails")}
@@ -637,9 +661,9 @@ export function MariWorkTimeline({
   const stepText = (described: ReturnType<typeof describeStep>) => (
     <span className="mari-live-work__step-label">
       <span className="mari-step__verb">{described.verb}</span>
-      {described.name ? (
+      {described.name || described.guide || described.query ? (
         <span className="mari-live-work__step-subject">
-          {described.face ? (
+          {described.face && described.name ? (
             <MariFace
               type={described.face.type}
               name={described.name}
@@ -647,7 +671,13 @@ export function MariWorkTimeline({
               avatarCropStyle={described.face.avatarCropStyle}
             />
           ) : null}
-          {described.name}
+          {described.guide ? (
+            <MariStepGuide source={described.guide}>{described.name}</MariStepGuide>
+          ) : described.query ? (
+            <MariStepSearch query={described.query} />
+          ) : (
+            described.name
+          )}
         </span>
       ) : null}
       {described.fact ? <span className="mari-step__fact">· {described.fact}</span> : null}
@@ -799,7 +829,7 @@ export function MariWorkTimeline({
           </LazyDetails>
         )}
         {answerBlocks.length > 0 || children ? (
-          <MariAnswer restStory={spriteBesideAnswer ? restStory : null} pullTarget={pullTarget}>
+          <MariAnswer restStory={spriteBesideAnswer ? restStory : null} presetId={presetId} pullTarget={pullTarget}>
             {renderSegments(answerBlocks)}
             {children}
           </MariAnswer>
@@ -831,6 +861,7 @@ export function MariWorkTimeline({
             {restStory && !spriteBesideAnswer ? (
               <MariStorySprite
                 key={restStory}
+                presetId={presetId}
                 state={restStory}
                 settleTo={restStory === "success" ? "idle" : undefined}
                 pullTarget={pullTarget}

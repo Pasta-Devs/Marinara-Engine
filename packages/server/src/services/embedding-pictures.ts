@@ -1,7 +1,7 @@
 // Pictures for an embedding model that reads them (Nemotron-3.5-Embed): read from disk, checked to be a picture,
 // and shrunk to 768 px. Measured with Nemotron on 4 CPU cores: 768 px takes ~13 s a picture and ranks as well as
 // 1,120 px, which takes ~35 s; 512 px is faster still but leaves small print on a page unreadable.
-import { readFile, stat } from "node:fs/promises";
+import { fileInfo, readFileBytes } from "../platform/files.js";
 import { logger } from "../lib/logger.js";
 import { isAllowedImageBuffer } from "../utils/security.js";
 import { getSharp } from "../utils/sharp.js";
@@ -16,8 +16,8 @@ export async function embeddingPictureFromFile(path: string): Promise<string | n
     const sharp = await getSharp();
     // Without sharp a picture can't be shrunk, and a full-size one takes minutes on a processor: leave it to text.
     if (!sharp) return null;
-    if ((await stat(path)).size > MAX_FILE_BYTES) return null;
-    const buffer = await readFile(path);
+    if ((await fileInfo(path)).size > MAX_FILE_BYTES) return null;
+    const buffer = await readFileBytes(path);
     const validated = isAllowedImageBuffer(buffer);
     if (!validated) return null;
     const out = await sharp(buffer, { animated: false })
