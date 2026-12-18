@@ -227,6 +227,15 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   assert.equal(unreadable.rows.length, 0);
   assert.equal(unreadable.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
 
+  // The Roleplay was deleted during the turn: the DM fails rather than using the copy from its start.
+  const deleted = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  const readDeleted = deleted.chats.getById;
+  let deletedReads = 0;
+  deleted.chats.getById = async (id: string) => (id === "rp" && ++deletedReads > 1 ? (null as never) : readDeleted(id));
+  await send(deleted.chats, raw, ["raven", "jubilee"]);
+  assert.equal(deleted.rows.length, 0);
+  assert.equal(deleted.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
   // Removed from the story during the turn: the Roleplay read when it began still lists Raven, the one now does not.
   const removed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
   await send(removed.chats, raw, ["raven", "jubilee"]);

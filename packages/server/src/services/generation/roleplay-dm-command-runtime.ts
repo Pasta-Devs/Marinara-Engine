@@ -910,7 +910,14 @@ async function runRoleplayDmCommand(
       targetCharId,
       dedupePerTarget,
       hiddenFromAICharacterIds: getMessageHiddenFromAICharacterIds(sourceUserMessage),
+      // Recorded once the DM is saved (recordDmActivity), so a failed DM leaves the check-in state alone.
+      recordActivity: false,
     });
+  };
+  // The player's story line first, then the DM: the character is the last speaker, as before.
+  const recordDmActivity = (chatId: string, contextMessage: unknown, dmMessage: unknown) => {
+    if (contextMessage) recordUserActivity(chatId);
+    recordAssistantActivity(chatId, targetCharId, messageTimestampMsOf(dmMessage));
   };
 
   // The DM row says where it came from, so the Conversation can tell a reply thread to a Roleplay DM (#10825).
@@ -929,9 +936,10 @@ async function runRoleplayDmCommand(
   const linkedRow = await linkedConversationOf(args.chats, args.chatId);
   const linkedConversationId = linkedRow?.id ?? null;
   // The Roleplay as it is now: generation read it when the turn began, and its cast or link may have changed since.
-  // A failed read fails the DM (the activity says so), as a failed link lookup does: the turn's copy may list a
-  // character who has since been removed.
-  const roleplayNow = (await args.chats.getById(args.chatId)) ?? args.sourceChat;
+  // A failed or empty read fails the DM (the activity says so), as a failed link lookup does: the turn's copy may list
+  // a character who has since been removed.
+  const roleplayNow = await args.chats.getById(args.chatId);
+  if (!roleplayNow) throw new PersonaDmError("the Roleplay is gone");
   // Only the linked Conversation's own characters text there; anyone else in the story texts privately, as the
   // persona's /dm does. Posting a stranger's text in the group showed it under another member's name.
   // `to="private"` skips the linked Conversation for anyone (#10937).
@@ -963,7 +971,7 @@ async function runRoleplayDmCommand(
         }
         throw error;
       });
-    recordAssistantActivity(linkedConversationId, targetCharId, messageTimestampMsOf(dmMessage));
+    recordDmActivity(linkedConversationId, contextMessage, dmMessage);
     if (dmMessage) {
       await args.chats.markAutonomousUnread(linkedConversationId, { characterId: targetCharId }).catch((error) => {
         logger.warn(error, "[commands] Could not mark Roleplay DM unread for chat %s", linkedConversationId);
@@ -1017,7 +1025,7 @@ async function runRoleplayDmCommand(
       content: messageText,
       extra: dmOrigin,
     });
-    recordAssistantActivity(targetChat.id, targetCharId, messageTimestampMsOf(dmMessage));
+    recordDmActivity(targetChat.id, contextMessage, dmMessage);
     if (dmMessage) {
       await args.chats.markAutonomousUnread(targetChat.id, { characterId: targetCharId }).catch((error) => {
         logger.warn(error, "[commands] Could not mark Roleplay DM unread for chat %s", targetChat.id);
