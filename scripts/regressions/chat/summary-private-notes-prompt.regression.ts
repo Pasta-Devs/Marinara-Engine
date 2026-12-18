@@ -80,8 +80,15 @@ try {
     vectorizerAvailable: false,
   });
   assert.deepEqual(
-    { text: source.text, layout: source.layout },
-    { text: compiled, layout: null },
+    source,
+    {
+      text: compiled,
+      layout: null,
+      picks: [
+        { id: "harbor", reason: "always" },
+        { id: "ledger", reason: "always" },
+      ],
+    },
     "no names, no notes",
   );
 
