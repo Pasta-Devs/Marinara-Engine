@@ -179,7 +179,7 @@ To compare summaries with the conversation, Marinara turns each one into a vecto
 
 ### See which summaries a reply used
 
-**Active Context** in **Chat Settings** lists the summaries the latest reply was sent under **Chat Summary**, the way it lists lorebook entries. The count line says how many there are and about how many tokens they take. **Chat Summary** in the list at the top opens the Chat Summary panel.
+Under **Chat Summary**, **Active Context** in **Chat Settings** lists the summaries that went into the latest reply, the way it lists lorebook entries. The count line says how many there are and about how many tokens they take. **Chat Summary** in the list at the top opens the Chat Summary panel.
 
 - **RECALLED**: an older summary that Semantic retrieval brought back, with its match score, for example `Vector 0.312`.
 - **RECENT**: one of the newest summaries, which Semantic retrieval always keeps.
