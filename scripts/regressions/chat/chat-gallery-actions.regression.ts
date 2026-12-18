@@ -1,7 +1,7 @@
 // The chat gallery's actions: scene videos delete through the chat-scoped route, and batch select, download and
 // delete, with a guard against a second batch while one runs, and Conversation's custom image-agent illustrate. Reads
 // component source until a test can drive these.
-// The scene-video delete route itself runs for real at the end.
+// The scene-video delete route and the paged image search run for real at the end.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -29,7 +29,6 @@ assert.equal(
   "both chat Gallery batch actions remain disabled while an operation is pending",
 );
 assert.match(chatGallerySource, /ui\.gallery\.batch\.toggleImageNamed/u);
-assert.match(chatGallerySource, /asset\.id\.startsWith\("chat-gallery:"\)[\s\S]{0,120}: asset\.id/u);
 assert.doesNotMatch(chatGallerySource, /bg-red-500/u);
 assert.match(chatGallerySource, /ui\.chat\.chatgallery\.deleteGalleryImage[\s\S]{0,180}mari-chrome-accent-surface/u);
 assert.match(
@@ -50,6 +49,8 @@ const { galleryRoutes } = await import("../../../packages/server/src/routes/gall
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameSceneVideosStorage } =
   await import("../../../packages/server/src/services/storage/game-scene-videos.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { chatGalleryImageId } = await import("../../../packages/shared/src/utils/chat-assets.js");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
@@ -81,6 +82,55 @@ try {
   assert.equal(deleted.statusCode, 200, deleted.body);
   assert.equal(await sceneVideos.getById(video.id), null, "the row is gone");
   assert.equal(existsSync(file), false, "the file is gone");
+
+  // The gallery's image search pages the matches of GET /assets/:chatId, in the order of the full list, and names
+  // every matching chat picture so Select all reaches pages not loaded yet. With no query the reply is the full list.
+  const gallery = createGalleryStorage(db);
+  for (let index = 0; index < 5; index++) {
+    await gallery.create({ chatId: owner.id, filePath: `${owner.id}/pic-${index}.png`, prompt: `A lantern ${index}` });
+  }
+  await gallery.create({ chatId: owner.id, filePath: `${owner.id}/river.png`, prompt: "A river" });
+  const fullReply = await app.inject({ method: "GET", url: `/api/gallery/assets/${owner.id}` });
+  assert.equal(fullReply.statusCode, 200, fullReply.body);
+  const full = fullReply.json() as Array<{ id: string; prompt: string }>;
+  assert.ok(Array.isArray(full) && full.length === 6, "no query still returns every asset as a plain list");
+  const lanterns = full.filter((asset) => asset.prompt.includes("lantern"));
+  const pages = [];
+  for (const offset of [0, 2, 4]) {
+    const reply = await app.inject({
+      method: "GET",
+      url: `/api/gallery/assets/${owner.id}?search=%20LANTERN%20&limit=2&offset=${offset}`,
+    });
+    assert.equal(reply.statusCode, 200, reply.body);
+    pages.push(reply.json());
+  }
+  assert.deepEqual(
+    pages.flatMap((page) => page.items.map((asset: { id: string }) => asset.id)),
+    lanterns.map((asset) => asset.id),
+    "the pages hold every match once, in the full list's order",
+  );
+  assert.deepEqual(
+    pages.map((page) => [page.offset, page.limit, page.hasMore, page.total]),
+    [
+      [0, 2, true, 5],
+      [2, 2, true, 5],
+      [4, 2, false, 5],
+    ],
+  );
+  assert.deepEqual(
+    pages[0].chatImageIds,
+    lanterns.map((asset) => chatGalleryImageId(asset as never, owner.id)),
+    "every page names all matching chat pictures by their gallery id",
+  );
+  assert.ok(pages[0].chatImageIds.every((id: string) => !id.startsWith("chat-gallery:")));
+  const otherChat = await app.inject({ method: "GET", url: `/api/gallery/assets/${other.id}?search=lantern` });
+  assert.deepEqual(
+    otherChat.json(),
+    { items: [], limit: 100, offset: 0, hasMore: false, total: 0, chatImageIds: [] },
+    "another chat's search finds none of these pictures",
+  );
+  const missing = await app.inject({ method: "GET", url: "/api/gallery/assets/no-such-chat?search=lantern" });
+  assert.equal(missing.statusCode, 404, missing.body);
 } finally {
   await app.close();
   await closeDB();
@@ -127,4 +177,4 @@ try {
     "Conversation's Gallery actions must include illustrate with an agent",
   );
 }
-console.info("Chat gallery actions and the scene-video delete route passed.");
+console.info("Chat gallery actions, the scene-video delete route and the paged image search passed.");
