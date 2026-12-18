@@ -250,12 +250,19 @@ function DataBlock({
       return;
     }
     if (selectedText.length > MAX_REWRITE_SELECTION_CHARS) {
-      setError(`Selection too large for AI rewrite (max ${formatNumber(MAX_REWRITE_SELECTION_CHARS)} characters)`);
+      setError(
+        localizeUi("ui.chat.datablock.selectionTooLargeForRewrite", {
+          maxCharacters: formatNumber(MAX_REWRITE_SELECTION_CHARS),
+        }),
+      );
       return;
     }
     if (contextOverLimit) {
       setError(
-        `Attached context is too large (max ${MAX_CONTEXT_SECTIONS} sources / ${formatNumber(MAX_CONTEXT_TOTAL_CHARS)} characters) — deselect some sources`,
+        localizeUi("ui.chat.datablock.attachedContextTooLarge", {
+          maxSources: MAX_CONTEXT_SECTIONS,
+          maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+        }),
       );
       return;
     }
@@ -880,7 +887,10 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
           {localizeUi("ui.chat.agentsuitemodal.attached")}
           {formatNumber(contextTotalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
           {contextOverLimit &&
-            ` — too large (max ${MAX_CONTEXT_SECTIONS} sources / ${formatNumber(MAX_CONTEXT_TOTAL_CHARS)} characters), deselect some sources`}
+            ` ${localizeUi("ui.chat.agentsuitemodal.attachedContextTooLarge", {
+              maxSources: MAX_CONTEXT_SECTIONS,
+              maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+            })}`}
         </p>
       )}
     </div>
