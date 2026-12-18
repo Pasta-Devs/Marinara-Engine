@@ -861,13 +861,24 @@ function shareRepeatedSubschemas(root) {
     });
   count(root);
 
+  // A subschema with a `default` anywhere in it stays in place too, or a validator that fills defaults
+  // in would fill different ones: Ajv's `useDefaults` does not follow a property's `$ref` to its
+  // default, and it fills in the defaults behind a `$ref` that an `anyOf` around it would have skipped.
+  const holdsDefault = (node) => {
+    if (node.default !== undefined) return true;
+    let found = false;
+    forEachSubschema(node, (holder, key) => {
+      found ||= holdsDefault(holder[key]);
+    });
+    return found;
+  };
   const definitions = {};
   const names = new Map();
   const share = (node) =>
     forEachSubschema(node, (holder, key) => {
       const text = JSON.stringify(holder[key]);
       // A `$ref` costs about 30 characters, so a subschema shorter than two of them is left in place.
-      if (counts.get(text) < 2 || text.length <= 60) return share(holder[key]);
+      if (counts.get(text) < 2 || text.length <= 60 || holdsDefault(holder[key])) return share(holder[key]);
       let name = names.get(text);
       if (!name) {
         name = `s${names.size.toString(36)}`;

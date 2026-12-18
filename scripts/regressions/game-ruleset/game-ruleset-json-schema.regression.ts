@@ -436,7 +436,11 @@ console.info("game ruleset JSON Schema regression passed.");
   });
   const names = Object.keys(published.definitions ?? {});
   assert.ok(names.length > 0, "repeated subschemas are shared");
-  for (const name of names) assert.ok(uses.get(`#/definitions/${name}`)! > 1, `${name} is used more than once`);
+  for (const name of names) {
+    assert.ok(uses.get(`#/definitions/${name}`)! > 1, `${name} is used more than once`);
+    // A validator that fills defaults in reads them off the property's own subschema, not through a `$ref`.
+    assert.equal(published.definitions[name].default, undefined, `${name} keeps no default`);
+  }
 
   // Ajv cannot validate against the whole tree written out (the function it builds overflows Node's
   // default stack), so the comparison runs on three parts: the sheet, combat and an entry's mechanics.
@@ -463,23 +467,26 @@ console.info("game ruleset JSON Schema regression passed.");
     ["combat", examples.map((example) => example.combat)],
     ["catalogs/items/properties/entries/items/properties/mechanics", entries.map((entry: any) => entry.mechanics)],
   ] as const) {
-    const fromShared = new Ajv({ strict: false, allErrors: true }).compile({
-      ...part(published, path),
-      definitions: published.definitions,
-    });
-    const fromInline = new Ajv({ strict: false, allErrors: true }).compile(part(inline, path));
+    const options = { strict: false, allErrors: true, useDefaults: true };
+    const fromShared = new Ajv(options).compile({ ...part(published, path), definitions: published.definitions });
+    const fromInline = new Ajv(options).compile(part(inline, path));
     for (const value of values.filter(Boolean)) {
-      // And broken on purpose: a key it does not know, and each of its keys left out or of the wrong type.
+      // And broken on purpose: a key it does not know, and each of its keys left out, of the wrong type
+      // or emptied.
       const variants = [value, { ...value, notAKey: true }];
-      for (const key of Object.keys(value)) {
+      for (const [key, entry] of Object.entries(value)) {
         const without = { ...value };
         delete without[key];
         variants.push(without, { ...value, [key]: 42 });
+        if (entry && typeof entry === "object") variants.push({ ...value, [key]: Array.isArray(entry) ? [] : {} });
       }
       for (const variant of variants) {
-        const valid = fromShared(variant);
-        assert.equal(valid, fromInline(variant), `${path}: ${JSON.stringify(variant).slice(0, 200)}`);
+        const [forShared, forInline] = [structuredClone(variant), structuredClone(variant)];
+        const valid = fromShared(forShared);
+        assert.equal(valid, fromInline(forInline), `${path}: ${JSON.stringify(variant).slice(0, 200)}`);
         assert.deepEqual(errors(fromShared), errors(fromInline));
+        // And the same defaults filled in.
+        assert.deepEqual(forShared, forInline);
         results[valid ? "accepted" : "refused"]++;
       }
     }
