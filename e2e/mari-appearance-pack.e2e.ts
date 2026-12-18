@@ -287,6 +287,38 @@ test("a Halloween pick survives stale and older browsers saving unrelated UI set
   await expect(portrait("raccoon")).toHaveCount(1);
 });
 
+for (const pending of [
+  { year: 2025, packId: "office" },
+  { year: 2026, packId: "unknown-pack" },
+]) {
+  test(`a pending ${pending.year} ${pending.packId} pick cannot replace this Halloween's server choice`, async ({
+    page,
+  }) => {
+    await page.clock.install({ time: HALLOWEEN_NOON });
+    await page.addInitScript((pick) => {
+      localStorage.setItem("marinara:pending-mari-season-halloween", JSON.stringify(pick));
+      localStorage.setItem("marinara:pending-mari-season-newyearseve", JSON.stringify({ year: 2025, packId: null }));
+    }, pending);
+    const writes: string[] = [];
+    let reads = 0;
+    await page.route("**/api/app-settings/mari-season-*", (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") writes.push(request.postDataJSON().value);
+      else if (request.url().endsWith("mari-season-halloween")) reads++;
+      return route.fulfill({ json: { value: JSON.stringify({ year: 2026, packId: "safari" }) } });
+    });
+    const portrait = await openSeasonalHome(page, { seasonalGreetingYears: { halloween: 2026 } });
+    await expect(portrait("safari")).toHaveCount(1);
+    expect(reads).toBeGreaterThan(0);
+    const remaining = await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+      return Object.keys(localStorage).filter((key) => key.startsWith("marinara:pending-mari-season-"));
+    });
+    expect(remaining).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+}
+
 test("a pick at 4 AM goes straight to After-Party and a failed save survives reload", async ({ page }) => {
   await page.clock.install({ time: new Date("2027-01-01T03:58:00") });
   const saves: string[] = [];

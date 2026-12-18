@@ -204,16 +204,42 @@ function parseServerSettingsValue(value: string): {
 
 const pendingSeasonKey = (id: SeasonalThemeId) => `marinara:pending-mari-season-${id}`;
 const seasonPath = (id: SeasonalThemeId) => `/app-settings/mari-season-${id}`;
+type SeasonEdit = { year: number; packId: string | null };
+
+function currentSeasonEdit(id: SeasonalThemeId, value: string): SeasonEdit | undefined {
+  try {
+    const edit = JSON.parse(value) as Partial<SeasonEdit> | null;
+    const year = seasonYear(id, new Date());
+    if (edit?.year !== year) return;
+    if (edit.packId === null) return { year, packId: null };
+    const pack = getMariAppearancePack(edit.packId);
+    if (pack.id === edit.packId) return { year, packId: pack.id };
+  } catch {
+    // A damaged choice cannot replace a valid choice on another device.
+  }
+}
+
+function pendingSeasonEdit(id: SeasonalThemeId) {
+  const key = pendingSeasonKey(id);
+  const value = readStoredText(key);
+  if (value === null) return;
+  const edit = currentSeasonEdit(id, value);
+  if (!edit) removeStoredValue(key);
+  return edit;
+}
 
 // A delayed request must finish before the next pick for that holiday, even across a change of season.
 const seasonWrites = new Map<SeasonalThemeId, Promise<void>>();
-function saveSeasonChoice(id: SeasonalThemeId, value: string) {
+function saveSeasonChoice(id: SeasonalThemeId, edit: SeasonEdit) {
   const key = pendingSeasonKey(id);
-  writeStoredText(key, value);
+  // Date even a pending reset so last year's failed clear cannot erase this year's choice.
+  const pending = JSON.stringify(edit);
+  const value = edit.packId === null ? "null" : pending;
+  writeStoredText(key, pending);
   const task = (seasonWrites.get(id) ?? Promise.resolve())
     .then(() => api.put<void>(seasonPath(id), { value }, { signal: requestTimeoutSignal(10_000) }))
     .then(() => {
-      if (seasonWrites.get(id) === task && readStoredText(key) === value) removeStoredValue(key);
+      if (seasonWrites.get(id) === task && readStoredText(key) === pending) removeStoredValue(key);
     })
     .catch(() => {
       // The pending value survives a reload. Retry when this browser comes online again.
@@ -238,23 +264,16 @@ function useMariSeasonSync() {
       const reset = Object.keys(choices).length === 0;
       for (const { id } of SEASONAL_THEMES) {
         if (reset || choices[id] !== previous.mariSeasonChoices[id]) {
-          saveSeasonChoice(id, JSON.stringify(choices[id] ?? null));
+          saveSeasonChoice(id, choices[id] ?? { year: seasonYear(id, new Date()), packId: null });
         }
       }
     });
 
-    const applyChoice = (value: string) => {
-      if (!event || ignoreRead || !value) return;
-      const choice = JSON.parse(value) as { year?: unknown; packId?: unknown } | null;
+    const applyChoice = (choice: SeasonEdit | undefined) => {
+      if (!event || ignoreRead || !choice) return;
       const choices = { ...useUIStore.getState().mariSeasonChoices };
-      if (choice === null) {
-        delete choices[event];
-      } else {
-        const year = seasonYear(event, new Date());
-        const pack = getMariAppearancePack(choice.packId);
-        if (choice.year !== year || pack.id !== choice.packId) return;
-        choices[event] = { year, packId: pack.id };
-      }
+      if (choice.packId === null) delete choices[event];
+      else choices[event] = { year: choice.year, packId: choice.packId };
       applyingRemote = true;
       try {
         useUIStore.setState({ mariSeasonChoices: choices });
@@ -265,22 +284,21 @@ function useMariSeasonSync() {
 
     const retryPending = () => {
       for (const { id } of SEASONAL_THEMES) {
-        const value = readStoredText(pendingSeasonKey(id));
-        if (value && !seasonWrites.has(id)) saveSeasonChoice(id, value);
+        const pending = pendingSeasonEdit(id);
+        if (pending && !seasonWrites.has(id)) saveSeasonChoice(id, pending);
       }
     };
     if (event) {
-      const pending = readStoredText(pendingSeasonKey(event));
+      const pending = pendingSeasonEdit(event);
       if (pending) {
-        try {
-          applyChoice(pending);
-        } catch {
-          removeStoredValue(pendingSeasonKey(event));
-        }
+        applyChoice(pending);
       } else if (!seasonWrites.has(event)) {
         void api
           .get<AppSettingsResponse>(seasonPath(event), { signal: requestTimeoutSignal(10_000) })
-          .then(({ value }) => applyChoice(value ?? ""))
+          .then(({ value }) => {
+            if (value === "null") applyChoice({ year: seasonYear(event, new Date()), packId: null });
+            else if (value) applyChoice(currentSeasonEdit(event, value));
+          })
           .catch(() => {
             // Keep the local choice if the server is unreachable or the setting is malformed.
           });
