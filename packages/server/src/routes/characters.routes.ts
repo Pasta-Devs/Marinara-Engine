@@ -936,11 +936,6 @@ export async function charactersRoutes(app: FastifyInstance) {
   // Remove the embedded lorebook from this character's card: drop
   // data.character_book and the embeddedLorebook pointer. The user-initiated
   // inverse of embed/import; the linked standalone lorebook (if any) is kept.
-  // Whether the card's embedded book matches its Lorebooks copy, for the editor's state line (panel 4 #49).
-  app.get<{ Params: { id: string } }>("/:id/embedded-lorebook/status", async (req) => {
-    return (await embeddedBookInStep(app.db, req.params.id)) ?? { lorebookId: null, inStep: true };
-  });
-
   app.delete<{ Params: { id: string } }>("/:id/embedded-lorebook", async (req, reply) => {
     const cleared = await clearEmbeddedLorebookFromCharacter(app.db, req.params.id);
     if (!cleared) return notFound(reply, "Character not found");
