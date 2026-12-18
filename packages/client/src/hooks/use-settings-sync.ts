@@ -26,6 +26,9 @@ import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeComposerMenuPins } from "../lib/composer-menu-pins";
 import { normalizeMessageActionPins } from "../lib/message-action-pins";
+import { getMariAppearancePack } from "../lib/mari-work-animations";
+import { seasonalThemeAt, seasonYear } from "../lib/seasonal-themes";
+import { useUIStoreAtMinute } from "./use-seasonal-theme";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import {
@@ -64,6 +67,8 @@ type ServerSettingsPayload = SyncedSettingsObject & { __updatedAt?: number };
 type ParsedSettings = Partial<SyncedSettingsObject> & Record<string, unknown>;
 
 const LOCAL_ONLY_SETTING_KEYS = [
+  // Synced separately. An old UI snapshot must never replace a player's event choice.
+  "mariSeasonChoices",
   "connectionTestFailures",
   "appAccentPulseMode",
   "fontSize",
@@ -197,7 +202,59 @@ function parseServerSettingsValue(value: string): {
   return { settings: payload, updatedAt };
 }
 
+/** Each holiday has its own setting. Only a manual selection or appearance reset writes it. */
+function useMariSeasonSync() {
+  const event = useUIStoreAtMinute((state, now) => (state.seasonalPreview ? null : seasonalThemeAt(now)));
+  useEffect(() => {
+    if (!event) return;
+    const path = `/app-settings/mari-season-${event}`;
+    let ignoreRead = false;
+    let applyingRemote = false;
+    let pending = Promise.resolve();
+    const unsubscribe = useUIStore.subscribe((state, previous) => {
+      if (applyingRemote || state.mariSeasonChoices === previous.mariSeasonChoices) return;
+      // A choice made while the initial request was in flight wins. Queue fast consecutive picks in order.
+      ignoreRead = true;
+      const value = JSON.stringify(state.mariSeasonChoices[event] ?? null);
+      pending = pending
+        .then(() => api.put<void>(path, { value }))
+        .catch(() => {
+          // The browser still has the choice if the server is unreachable.
+        });
+    });
+    void api
+      .get<AppSettingsResponse>(path)
+      .then(({ value }) => {
+        if (ignoreRead || !value) return;
+        const choice = JSON.parse(value) as { year?: unknown; packId?: unknown } | null;
+        const choices = { ...useUIStore.getState().mariSeasonChoices };
+        if (choice === null) {
+          delete choices[event];
+        } else {
+          const year = seasonYear(event, new Date());
+          const pack = getMariAppearancePack(choice.packId);
+          if (choice.year !== year || pack.id !== choice.packId) return;
+          choices[event] = { year, packId: pack.id };
+        }
+        applyingRemote = true;
+        try {
+          useUIStore.setState({ mariSeasonChoices: choices });
+        } finally {
+          applyingRemote = false;
+        }
+      })
+      .catch(() => {
+        // Keep the local choice on an unavailable or malformed setting.
+      });
+    return () => {
+      ignoreRead = true;
+      unsubscribe();
+    };
+  }, [event]);
+}
+
 export function useSettingsSync() {
+  useMariSeasonSync();
   useEffect(() => {
     let disposed = false;
     let ready = false;

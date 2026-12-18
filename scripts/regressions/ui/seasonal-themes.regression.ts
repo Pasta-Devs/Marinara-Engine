@@ -151,9 +151,8 @@ try {
     newyearsday: { year: 2027, packId: "raccoon" },
   };
   useUIStore.setState({ mariSeasonChoices: choices });
-  for (const pick of [pickPersistedUIState, pickSyncedSettings]) {
-    assert.deepEqual(pick(useUIStore.getState()).mariSeasonChoices, choices);
-  }
+  assert.deepEqual(pickPersistedUIState(useUIStore.getState()).mariSeasonChoices, choices);
+  assert.equal("mariSeasonChoices" in pickSyncedSettings(useUIStore.getState()), false, "event picks sync separately");
   assert.equal(shown(local(1, 1, 3, 59, 2027)), "safari");
   assert.equal(shown(local(1, 1, 4, 0, 2027)), "raccoon");
   assert.equal(shown(local(1, 4, 0, 0, 2027)), "office");

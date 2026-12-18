@@ -73,6 +73,9 @@ import {
 
 const ALLOWED_KEYS = new Set([
   "ui",
+  "mari-season-halloween",
+  "mari-season-newyearseve",
+  "mari-season-newyearsday",
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   SCENE_SUMMARY_PROMPT_SETTINGS_KEY,

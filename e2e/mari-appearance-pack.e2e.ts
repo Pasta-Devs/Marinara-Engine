@@ -238,6 +238,54 @@ for (const usual of ["raccoon", "safari"] as const) {
   });
 }
 
+test("a Halloween pick survives stale and older browsers saving unrelated UI settings", async ({ page }) => {
+  const path = "/api/app-settings/mari-season-halloween";
+  const readChoice = async () => {
+    const response = await page.request.get(path);
+    expect(response.ok()).toBeTruthy();
+    return JSON.parse((await response.json()).value || "null");
+  };
+  const put = async (key: string, value: string) => {
+    const response = await page.request.put(key, { data: { value } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  };
+  // Use the real settings endpoint. Keep the rest of Home isolated from other tests' UI snapshots.
+  await syncUISettingsWithServer(page);
+  await put(path, "");
+  await page.clock.install({ time: HALLOWEEN_NOON });
+  const portrait = await openSeasonalHome(page, {
+    mariAppearancePackId: "office",
+    seasonalGreetingYears: { halloween: 2026 },
+  });
+  await expect(portrait("raccoon")).toHaveCount(1);
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setMariAppearancePack("safari");
+  });
+  const choice = { year: 2026, packId: "safari" };
+  await expect.poll(readChoice).toEqual(choice);
+  await page.unroute("**/api/app-settings/ui");
+  for (const stale of [{ mariSeasonChoices: { halloween: { year: 2026, packId: "office" } } }, {}]) {
+    await put("/api/app-settings/ui", JSON.stringify({ notificationsWhenFocused: true, ...stale }));
+    expect(await readChoice()).toEqual(choice);
+    // The new browser must recover Safari from the server even without a local copy.
+    await page.evaluate(() => {
+      localStorage.removeItem("marinara-engine-ui");
+      localStorage.removeItem("marinara-engine-ui-updated-at");
+    });
+    await page.reload();
+    await expect(portrait("safari")).toHaveCount(1);
+    await expect.poll(async () => (await storedUI(page)).notificationsWhenFocused).toBe(true);
+    await expect(portrait("safari")).toHaveCount(1);
+  }
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().resetAppearanceSettings();
+  });
+  await expect.poll(readChoice).toBeNull();
+  await expect(portrait("raccoon")).toHaveCount(1);
+});
+
 test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });
   const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");

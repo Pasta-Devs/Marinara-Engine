@@ -2349,7 +2349,6 @@ export function pickSyncedSettings(state: UIState) {
     omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(state.omnibarWindowWidthRem),
     omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(state.omnibarWindowHeightRem),
     mariAppearancePackId: getMariAppearancePack(state.mariAppearancePackId).id,
-    mariSeasonChoices: state.mariSeasonChoices,
     mariUnlockedPackIds: state.mariUnlockedPackIds,
     achievementsEnabled: state.achievementsEnabled,
     seasonalThemesDisabled: state.seasonalThemesDisabled,

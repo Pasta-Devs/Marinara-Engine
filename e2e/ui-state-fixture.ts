@@ -26,7 +26,7 @@ const silencedContexts = new WeakSet<BrowserContext>();
 const isolatedContexts = new WeakSet<BrowserContext>();
 const syncedContexts = new WeakSet<BrowserContext>();
 
-const UI_SETTINGS_URL = "**/api/app-settings/ui";
+const UI_SETTINGS_URL = /\/api\/app-settings\/(?:ui|mari-season-[a-z]+)$/;
 // One handler for every context, so syncUISettingsWithServer can remove it. A test's own page route still answers
 // first: Playwright tries page routes before context routes.
 const serveNoSavedUISettings = (route: Route) => route.fulfill({ json: { value: "" } });
