@@ -2986,7 +2986,7 @@ function RoleplaySetupWizard({
             )}
 
             <div className="overflow-hidden rounded-lg bg-[var(--secondary)]/50 ring-1 ring-[var(--border)]">
-              <div className="flex items-center gap-2 px-3 py-2">
+              <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                 <Search size="0.75rem" className="text-[var(--muted-foreground)]" />
                 <input
                   value={agentSearch}

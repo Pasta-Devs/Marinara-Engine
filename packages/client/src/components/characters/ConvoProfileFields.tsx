@@ -327,7 +327,7 @@ export function ConvoProfileFields({
                   insertionStrategy: next as ConvoBehaviorInsertionStrategy,
                 })
               }
-              className="max-w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none"
+              className="max-w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
               options={STRATEGY_OPTIONS}
             />
           </div>

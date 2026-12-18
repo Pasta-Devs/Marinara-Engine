@@ -685,6 +685,7 @@ function SpriteInlineFolder({
             <input
               autoFocus
               aria-label={label("folderName")}
+              // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
               className="min-w-0 flex-1 rounded bg-transparent px-1 outline-none ring-1 ring-[var(--border)]"
               maxLength={100}
               value={draft}

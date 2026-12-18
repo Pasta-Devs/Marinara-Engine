@@ -18,6 +18,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import {
   fetchAllCharacterPages,
   useCharacterPanelCatalog,
@@ -1176,16 +1177,12 @@ export function CharactersPanel() {
                   onContextMenu={(event) => {
                     characterContextMenu.open(event, { id: memberId, name: memberName });
                   }}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key !== "Enter" && e.key !== " ") return;
-                    e.preventDefault();
-                    if (selectionMode) {
-                      toggleSelection(memberId);
-                      return;
-                    }
-                    openCharacterDetailFromPanel(memberId);
-                  }}
+                  onKeyDown={(event) =>
+                    activateRowFromKey(event, () => {
+                      if (selectionMode) toggleSelection(memberId);
+                      else openCharacterDetailFromPanel(memberId);
+                    })
+                  }
                   draggable
                   onDragStart={(event) => {
                     const ids = getDraggedCharacterIds(memberId);
@@ -1309,7 +1306,8 @@ export function CharactersPanel() {
                     {memberTags.length > 0 && (
                       <span className="mt-0.5 flex flex-wrap gap-0.5">
                         {memberTags.slice(0, 3).map((tag) => (
-                          <span
+                          <button
+                            type="button"
                             key={tag}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -1318,7 +1316,7 @@ export function CharactersPanel() {
                             className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
                           >
                             {tag}
-                          </span>
+                          </button>
                         ))}
                         {memberTags.length > 3 && (
                           <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
@@ -1653,6 +1651,14 @@ export function CharactersPanel() {
                   openCharacterDetailFromPanel(char.id);
                 }
               }}
+              onKeyDown={(event) =>
+                activateRowFromKey(event, () => {
+                  if (selectionMode) toggleSelection(char.id);
+                  else openCharacterDetailFromPanel(char.id);
+                })
+              }
+              role="button"
+              tabIndex={0}
               onContextMenu={(event) => {
                 characterContextMenu.open(event, { id: char.id, name: charName });
               }}
@@ -1777,7 +1783,8 @@ export function CharactersPanel() {
                 {charTags.length > 0 && (
                   <div data-character-row-tags className="mt-0.5 flex flex-wrap gap-0.5">
                     {charTags.slice(0, 3).map((tag) => (
-                      <span
+                      <button
+                        type="button"
                         key={tag}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1786,7 +1793,7 @@ export function CharactersPanel() {
                         className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
                       >
                         {tag}
-                      </span>
+                      </button>
                     ))}
                     {charTags.length > 3 && (
                       <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">

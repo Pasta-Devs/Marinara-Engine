@@ -599,7 +599,7 @@ export function ChatGallery({
         options={selfieCharacters.map((character) => ({ value: character.id, label: character.name }))}
         onChange={setSelectedSelfieCharacterId}
         disabled={isGeneratingSelfie || isGeneratingVideo}
-        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] disabled:cursor-wait disabled:opacity-70"
+        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-70"
         label={localizeUi("ui.chat.chatgallery.messageCharacter")}
       />
     ) : null;

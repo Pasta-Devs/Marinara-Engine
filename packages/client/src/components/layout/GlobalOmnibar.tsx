@@ -2316,6 +2316,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                           ? t("commandCenter.placeholder", "Search everything, or narrow with faq:, docs:, msg:, char:")
                           : t("commandCenter.placeholderShort", "Search everything")
                     }
+                    // eslint-disable-next-line marinara/focus-visible-ring -- the omnibar's search box holds focus whenever the omnibar is open
                     className="min-w-0 flex-1 bg-transparent text-base font-medium text-[var(--foreground)] outline-none placeholder:font-normal placeholder:text-[var(--muted-foreground)] [&::-webkit-search-cancel-button]:hidden"
                   />
                 </motion.div>

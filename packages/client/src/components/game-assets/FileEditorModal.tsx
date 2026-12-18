@@ -211,7 +211,7 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
               onKeyDown={handleKeyDown}
               spellCheck={false}
               maxLength={MAX_TEXT_LENGTH}
-              className="h-full w-full resize-none bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none"
+              className="h-full w-full resize-none bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40"
             />
           </div>
         )}

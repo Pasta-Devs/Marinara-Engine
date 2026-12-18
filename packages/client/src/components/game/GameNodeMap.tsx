@@ -1,5 +1,6 @@
 import { useState, useCallback, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import type { GameMap } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -151,7 +152,13 @@ export function GameNodeMap({
               return (
                 <g
                   key={node.id}
+                  role="button"
+                  tabIndex={isClickable ? 0 : undefined}
+                  aria-disabled={isClickable ? undefined : true}
+                  aria-label={node.discovered ? node.label : localizeUi("ui.game.gamegridmap.undiscovered")}
                   onClick={() => handleTap(node.id, isClickable)}
+                  onKeyDown={(event) => activateRowFromKey(event, () => isClickable && onNodeClick(node.id))}
+                  onFocus={() => setHoveredNodeId(node.id)}
                   onMouseEnter={() => setHoveredNodeId(node.id)}
                   className={cn(isClickable && "cursor-pointer")}
                 >

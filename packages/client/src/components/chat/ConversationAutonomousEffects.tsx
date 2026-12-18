@@ -135,6 +135,7 @@ export function ConversationAutonomousEffects({
             {notification.name} {localizeUi("ui.chat.conversationautonomouseffects.messagedYou")}
           </span>
           <button
+            aria-label={localizeUi("ui.chat.conversationautonomouseffects.dismiss")}
             onClick={() => setNotification(null)}
             className="ml-1 rounded p-0.5 transition-colors hover:bg-foreground/20"
           >
