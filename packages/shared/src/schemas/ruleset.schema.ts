@@ -25483,9 +25483,12 @@ function builderChoicesIssues(
     if (cached) return cached;
     const entries = catalogById.get(step.catalog)?.entries ?? [];
     const parent = step.within ? steps.find((each) => each.id === step.within!.step) : undefined;
-    // `within` names an earlier step, or the ruleset is refused already: a loop offers everything.
+    // `within` names an earlier step, or the ruleset is refused already: a loop offers everything, and so
+    // does a parent whose entries are not all here yet (a file unread, a lender not yet borrowed from).
+    const parentCatalog = parent?.kind === "catalog" ? catalogById.get(parent.catalog) : undefined;
+    const parentUnread = !!parentCatalog && ((parentCatalog.asset && !parentCatalog.entries) || !!parentCatalog.from);
     const parentIds =
-      parent && !visiting.has(step.id)
+      parent && !parentUnread && !visiting.has(step.id)
         ? new Set(stepOffers(parent, new Set([...visiting, step.id])).map((entry) => entry.id))
         : null;
     const offered = entries.filter(
