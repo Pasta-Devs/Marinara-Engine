@@ -214,9 +214,13 @@ Les réponses rapides sont désactivées tant que tu n'actives pas **Quick answe
 
 Tu peux fermer sa fenêtre pendant qu'elle travaille. Une fine ligne en bas de la barre supérieure ondule pendant qu'elle travaille, devient verte quand elle a terminé, dorée tant qu'une approbation attend, et rouge si la dernière exécution a échoué. Quand sa fenêtre est fermée, une pastille dans la barre supérieure affiche **Working**, **Needs you**, **Done** ou **Failed**. Clique sur la pastille pour revenir à son chat.
 
-### Apparence
+### Choisir l'apparence et le ton de Mari
 
-Sous **Search and Professor Mari settings → Appearance** (réglages de Search et de Professor Mari → apparence), choisis une apparence, par exemple **Basic**, **Prof. Mari loves Dottore** ou **Safari Prof. Mari**. Elle s'affiche dans son chat, dans Search, sur l'accueil et dans la barre supérieure. Certaines apparences se débloquent après assez de temps de jeu, et une apparence verrouillée indique tes heures de jeu jusqu'ici.
+Ouvre **Search and Professor Mari settings → Professor Mari** (réglages de la recherche et de Professor Mari) et choisis une carte. **In use** (en cours d'utilisation) indique ta sélection. Essaie **Office Mari** si tu préfères des réponses courtes et directes. Son apparence change dans sa discussion, la recherche, l'accueil et la barre du haut. Le ton change dès ta prochaine demande. Un message déjà en attente garde le ton choisi au moment de l'envoi.
+
+Toutes les versions de Mari ont les mêmes outils et autorisations. Quand Mari consulte un guide, sélectionne un lien dans **Sources** (sources) sous sa réponse pour ouvrir la section qu'elle a consultée.
+
+**Golden Chad Mari** apparaît après 100 heures de jeu. Tu peux choisir **Feral Raccoon Mari** toute l'année. **Party Mari** apparaît pour la première fois le 29 décembre 2026 et **After-Party Mari** le 1er janvier 2027 à 4 h du matin, heure locale. Toutes deux restent disponibles après les fêtes. Dans **Settings → Appearance** (réglages → apparence), **Disable seasonal Engine themes** (désactiver les thèmes saisonniers) retire les décorations et conserve ton choix de Mari.
 
 ### Skills
 

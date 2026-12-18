@@ -6564,7 +6564,6 @@
   "mari.queue.steering": "Entra en su siguiente paso",
   "mari.queue.textOnly": "En cola. Los archivos, enlaces, un campo, un tema nuevo o un cambio de modo de permisos esperan hasta que ella termine.",
   "mari.queue.waiting": "Se envía cuando ella termine",
-  "mari.reply.nothingChanged": "En esta respuesta no se hizo ni se retuvo ningún cambio. Vuelve a pedírselo a Professor Mari si quieres que haga uno.",
   "mari.reply.openLink": "Abrir {{name}}",
   "mari.runtimeRecovery.classicActive": "Clásico está seleccionado. Puedes volver a probar Pi en cualquier momento.",
   "mari.runtimeRecovery.piFailed": "Pi ha fallado tres veces seguidas. Prueba Clásico para tu próxima solicitud.",

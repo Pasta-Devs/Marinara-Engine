@@ -216,9 +216,13 @@ Las respuestas breves están desactivadas hasta que activas **Quick answers in S
 
 Puedes cerrar su ventana mientras trabaja. Una línea fina a lo largo del borde inferior de la barra superior ondula mientras trabaja, se vuelve verde cuando termina, dorada mientras hay una aprobación pendiente y roja si la última ejecución falló. Mientras su ventana está cerrada, una píldora en la barra superior muestra **Working** (Trabajando), **Needs you** (Te necesita), **Done** (Listo) o **Failed** (Falló). Haz clic en la píldora para volver a su chat.
 
-### Apariencia
+### Elige el aspecto y el estilo de Mari
 
-En **Search and Professor Mari settings → Appearance** (Ajustes de Search y Professor Mari → Apariencia), elige un aspecto como **Basic**, **Prof. Mari loves Dottore** o **Safari Prof. Mari**. Se muestra en su chat, en Search, en la pantalla de inicio y en la barra superior. Algunos aspectos se desbloquean después de suficiente tiempo de juego, y un aspecto bloqueado muestra tus horas hasta ahora.
+Abre **Search and Professor Mari settings → Professor Mari** (ajustes de búsqueda y de Professor Mari) y elige una tarjeta. **In use** (en uso) indica cuál elegiste. Prueba **Office Mari** si prefieres respuestas breves y directas. Su aspecto cambia en su chat, en la búsqueda, en la pantalla de inicio y en la barra superior. El estilo cambia a partir de tu próxima solicitud. Los mensajes en cola conservan el estilo que elegiste al enviarlos.
+
+Todas las versiones de Mari tienen las mismas herramientas y permisos. Cuando Mari consulta una guía, selecciona un enlace en **Sources** (fuentes), debajo de la respuesta, para abrir la sección que consultó.
+
+**Golden Chad Mari** aparece tras 100 horas de juego. Puedes elegir **Feral Raccoon Mari** todo el año. **Party Mari** aparece por primera vez el 29 de diciembre de 2026 y **After-Party Mari** el 1 de enero de 2027 a las 4 de la mañana, hora local. Ambas siguen disponibles después de las fiestas. En **Settings → Appearance** (ajustes → apariencia), **Disable seasonal Engine themes** (desactivar los temas de temporada) quita los adornos y conserva tu elección de Mari.
 
 ### Skills
 

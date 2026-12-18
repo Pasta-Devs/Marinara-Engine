@@ -6564,7 +6564,6 @@
   "mari.queue.steering": "Попадет к ней на следующем шаге",
   "mari.queue.textOnly": "В очереди. Файлы, ссылки, поле, новая тема или смена режима разрешений ждут, пока она закончит.",
   "mari.queue.waiting": "Отправится, когда она закончит",
-  "mari.reply.nothingChanged": "В этом ответе ничего не изменено и не подготовлено. Попросите Professor Mari еще раз, если хотите внести изменение.",
   "mari.reply.openLink": "Открыть {{name}}",
   "mari.runtimeRecovery.classicActive": "Выбран Classic. Вы можете снова попробовать Pi в любой момент.",
   "mari.runtimeRecovery.piFailed": "Pi дал сбой три раза подряд. Попробуйте Classic для следующего запроса.",

@@ -6576,7 +6576,6 @@
   "mari.queue.steering": "تصلها في خطوتها التالية",
   "mari.queue.textOnly": "في قائمة الانتظار. الملفات والروابط وأي حقل وموضوع جديد وتغيير وضع الأذونات تنتظر حتى تنتهي.",
   "mari.queue.waiting": "تُرسل عندما تنتهي",
-  "mari.reply.nothingChanged": "لم يجر أو يعلق أي تغيير في هذا الرد. اسأل Professor Mari مجددا إن أردت إجراء تغيير.",
   "mari.reply.openLink": "فتح {{name}}",
   "mari.runtimeRecovery.classicActive": "تم اختيار وضع كلاسيكي. يمكنك تجربة Pi مرة أخرى في أي وقت.",
   "mari.runtimeRecovery.piFailed": "فشل Pi ثلاث مرات متتالية. جرّب وضع كلاسيكي لطلبك التالي.",

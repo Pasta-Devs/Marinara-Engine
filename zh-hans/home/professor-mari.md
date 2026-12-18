@@ -214,9 +214,13 @@ Send now 只适用于纯文字。带文件、`@` 链接或交给她的某个字�
 
 她干活时，你可以关掉她的窗口。顶栏底部有一条细线：她干活时线条会波动，完成后变成绿色，有批准在等待时变成金色，上一次运行失败则变成红色。她的窗口关着时，顶栏上的一个胶囊会显示 **Working**(工作中)、**Needs you**(需要你)、**Done**(完成) 或 **Failed**(失败)。点击胶囊即可回到她的聊天。
 
-### 外观
+### 选择 Mari 的外观和说话方式
 
-在 **Search and Professor Mari settings → Appearance**(Search 与 Professor Mari 设置 → 外观) 下为她挑一个形象，例如 **Basic**、**Prof. Mari loves Dottore** 或 **Safari Prof. Mari**。这个形象会显示在她的聊天、Search、主页和顶栏里。有些形象要玩够一定时长才会解锁，未解锁的形象会显示你目前已经玩了多少小时。
+打开 **Search and Professor Mari settings → Professor Mari**（搜索与 Professor Mari 设置），选择一张卡片。当前选中的卡片会标有 **In use**（使用中）。如果你喜欢简短直接的回答，可以试试 **Office Mari**。Mari 在聊天、搜索、主页和顶部栏中的外观会随之改变。新的说话方式从下一次请求开始生效。对于已经排队的消息，Mari 会按你发送时选择的风格回答。
+
+每个版本的 Mari 都有相同的工具和权限。Mari 查阅指南后，点击回答下方 **Sources**（来源）中的链接，即可打开她查阅的章节。
+
+游玩满 100 小时后就能选择 **Golden Chad Mari**。**Feral Raccoon Mari** 全年可选。**Party Mari** 首次登场于 2026 年 12 月 29 日，**After-Party Mari** 首次登场于当地时间 2027 年 1 月 1 日凌晨 4 点。节日过后，两者仍可选择。在 **Settings → Appearance**（设置 → 外观）中开启 **Disable seasonal Engine themes**（禁用季节性主题）即可关闭装饰，保留你选中的 Mari。
 
 ### Skill
 

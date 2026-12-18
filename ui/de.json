@@ -6564,7 +6564,6 @@
   "mari.queue.steering": "Wird bei ihrem nächsten Schritt aufgenommen",
   "mari.queue.textOnly": "Eingereiht. Dateien, Links, ein Feld, ein neues Thema oder ein geänderter Berechtigungsmodus warten, bis sie fertig ist.",
   "mari.queue.waiting": "Wird gesendet, wenn sie fertig ist",
-  "mari.reply.nothingChanged": "In dieser Antwort wurde keine Änderung vorgenommen oder vorgemerkt. Frag Professor Mari erneut, wenn du eine möchtest.",
   "mari.reply.openLink": "{{name}} öffnen",
   "mari.runtimeRecovery.classicActive": "Klassisch ist ausgewählt. Du kannst Pi jederzeit erneut ausprobieren.",
   "mari.runtimeRecovery.piFailed": "Pi ist dreimal hintereinander fehlgeschlagen. Probiere für deine nächste Anfrage Klassisch aus.",

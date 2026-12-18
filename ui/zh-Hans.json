@@ -6580,7 +6580,6 @@
   "mari.queue.steering": "在她的下一步送达",
   "mari.queue.textOnly": "已加入队列。文件、链接、字段、新话题或权限模式的更改会等她完成后再处理。",
   "mari.queue.waiting": "她完成后发送",
-  "mari.reply.nothingChanged": "此回复没有作出或暂存任何改动。如果想让 Professor Mari 改动，请再问一次。",
   "mari.reply.openLink": "打开 {{name}}",
   "mari.runtimeRecovery.classicActive": "已选择经典。随时可以再试一次 Pi。",
   "mari.runtimeRecovery.piFailed": "Pi 已连续失败三次。下次请求试试经典。",

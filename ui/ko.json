@@ -6729,7 +6729,6 @@
   "mari.queue.steering": "다음 단계에서 전달됩니다",
   "mari.queue.textOnly": "대기열에 추가했습니다. 파일, 링크, 필드, 새 주제, 권한 모드 변경은 Mari가 끝낼 때까지 기다립니다.",
   "mari.queue.waiting": "작업이 끝나면 전송됩니다",
-  "mari.reply.nothingChanged": "이 답변에서는 변경 사항을 적용하거나 보류하지 않았습니다. 변경을 원하면 Professor Mari에게 다시 요청하세요.",
   "mari.reply.openLink": "{{name}} 열기",
   "mari.runtimeRecovery.classicActive": "Classic이 선택되어 있습니다. 언제든지 Pi를 다시 시도할 수 있습니다.",
   "mari.runtimeRecovery.piFailed": "Pi가 세 번 연속으로 실패했습니다. 다음 요청에는 Classic을 사용해 보세요.",

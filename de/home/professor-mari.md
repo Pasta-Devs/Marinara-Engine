@@ -214,9 +214,13 @@ Schnelle Antworten sind aus, bis du unter **Search and Professor Mari settings**
 
 Du kannst ihr Fenster schließen, während sie arbeitet. Eine dünne Linie am unteren Rand der oberen Leiste bewegt sich in Wellen, während sie arbeitet, wird grün, wenn sie fertig ist, golden, solange eine Freigabe wartet, und rot, wenn der letzte Durchlauf fehlgeschlagen ist. Solange ihr Fenster geschlossen ist, zeigt ein kleines Statusabzeichen in der oberen Leiste **Working**, **Needs you**, **Done** oder **Failed**. Ein Klick auf das Abzeichen bringt dich zurück zu ihrem Chat.
 
-### Aussehen
+### Maris Aussehen und Stimme wählen
 
-Wähl unter **Search and Professor Mari settings → Appearance** (Einstellungen für Suche und Professor Mari → Aussehen) einen Look, etwa **Basic**, **Prof. Mari loves Dottore** oder **Safari Prof. Mari**. Er erscheint in ihrem Chat, in der Suche, auf Home und in der oberen Leiste. Manche Looks werden erst nach genug Spielzeit freigeschaltet, und ein gesperrter Look zeigt deine bisherigen Stunden.
+Öffne **Search and Professor Mari settings → Professor Mari** (Einstellungen für Suche und Professor Mari) und wähle eine Karte. **In use** (aktiv) markiert deine Wahl. Für kurze, direkte Antworten probier **Office Mari** aus. Das neue Aussehen siehst du in ihrem Chat, in der Suche, auf der Startseite und in der oberen Leiste. Der neue Ton gilt ab der nächsten Anfrage. Nachrichten in der Warteschlange behalten die Stimme, die du beim Senden gewählt hast.
+
+Jede Mari hat dieselben Werkzeuge und Berechtigungen. Liest sie einen Leitfaden, öffnest du den verwendeten Abschnitt über einen Link unter **Sources** (Quellen) unter ihrer Antwort.
+
+**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Beide bleiben nach den Feiertagen verfügbar. Mit **Disable seasonal Engine themes** (saisonale Designs deaktivieren) unter **Settings → Appearance** (Einstellungen → Erscheinungsbild) schaltest du die Dekoration aus. Deine Mari bleibt ausgewählt.
 
 ### Skills
 

@@ -6564,7 +6564,6 @@
   "mari.queue.steering": "उनके अगले कदम पर पहुँचेगा",
   "mari.queue.textOnly": "कतार में डाला गया। फ़ाइलें, लिंक, कोई फ़ील्ड, नया विषय या बदला हुआ परमिशन मोड उनके खत्म करने तक रुके रहते हैं।",
   "mari.queue.waiting": "उनके खत्म करने पर भेजा जाएगा",
-  "mari.reply.nothingChanged": "इस जवाब में कोई बदलाव न किया गया, न रोका गया। अगर आप बदलाव चाहते हैं, तो Professor Mari से फिर पूछें।",
   "mari.reply.openLink": "{{name}} खोलें",
   "mari.runtimeRecovery.classicActive": "क्लासिक चुना गया है। आप कभी भी Pi फिर से आज़मा सकते हैं।",
   "mari.runtimeRecovery.piFailed": "Pi लगातार तीन बार विफल हुआ है। अपने अगले अनुरोध के लिए क्लासिक आज़माएँ।",

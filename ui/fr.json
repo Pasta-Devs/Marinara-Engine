@@ -6567,7 +6567,6 @@
   "mari.queue.steering": "Pris en compte à sa prochaine étape",
   "mari.queue.textOnly": "En file d'attente. Les fichiers, liens, un champ, un nouveau sujet ou un changement de mode d'autorisations attendent qu'elle ait terminé.",
   "mari.queue.waiting": "Envoyé quand elle a terminé",
-  "mari.reply.nothingChanged": "Aucun changement n'a été effectué ni mis en attente dans cette réponse. Redemande à Professor Mari si tu en veux un.",
   "mari.reply.openLink": "Ouvrir {{name}}",
   "mari.runtimeRecovery.classicActive": "Classique est sélectionné. Tu peux réessayer Pi à tout moment.",
   "mari.runtimeRecovery.piFailed": "Pi a échoué trois fois de suite. Essaie Classique pour ta prochaine demande.",
