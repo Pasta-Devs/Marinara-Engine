@@ -920,14 +920,19 @@ try {
             /cannot be a media route/u,
           );
           // An Engine-wide preHandler, like the ones in app.ts, holds a request between the gate and the handler.
-          let parsed!: () => void;
-          let release!: () => void;
-          const reached = new Promise<void>((resolve) => (parsed = resolve));
-          const gate = new Promise<void>((resolve) => (release = resolve));
+          const holds = new Map<string, { arrive: () => void; gate: Promise<void> }>();
+          const hold = (id: string) => {
+            let arrive!: () => void;
+            let release!: () => void;
+            const arrived = new Promise<void>((resolve) => (arrive = resolve));
+            holds.set(id, { arrive, gate: new Promise<void>((resolve) => (release = resolve)) });
+            return { arrived, release };
+          };
           app.addHook("preHandler", async (request) => {
-            if (request.headers["x-hold"]) {
-              parsed();
-              await gate;
+            const held = holds.get(String(request.headers["x-hold"]));
+            if (held) {
+              held.arrive();
+              await held.gate;
             }
           });
           // Fastify keeps the hooks of a route's first registration, so a path first served the older way keeps the gate.
@@ -988,13 +993,31 @@ try {
             403,
             "a released media registration leaves no way around the gate",
           );
-          const pending = get("/held", { "x-hold": "1" });
-          await reached;
+          const ending = hold("ended");
+          const ended = get("/held", { "x-hold": "ended" });
+          await ending.arrived;
           await stopMedia();
-          release();
-          const held = await pending;
-          assert.equal(held.statusCode, 403, "the media registration ended, so the gate runs at dispatch");
-          assert.equal(held.body.includes("clip"), false);
+          ending.release();
+          assert.equal((await ended).statusCode, 403, "the media registration ended, so the gate runs at dispatch");
+          const stopHeldMedia = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "GET", path: "/held", media: true, handler: clip }],
+            prefix,
+          );
+          const takeover = hold("taken");
+          const taken = get("/held", { "x-hold": "taken" });
+          await takeover.arrived;
+          await stopHeldMedia();
+          await registerCapabilityWebRoutes(app, pkg, [{ method: "GET", path: "/held", handler: clip }], prefix);
+          takeover.release();
+          const takenOver = await taken;
+          assert.equal(
+            takenOver.statusCode,
+            403,
+            "an ordinary handler took the path over, so the gate runs at dispatch",
+          );
+          assert.equal(takenOver.body.includes("clip"), false);
           await stopGated();
         } finally {
           await app.close();
