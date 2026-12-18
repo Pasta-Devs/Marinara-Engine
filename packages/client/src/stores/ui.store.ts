@@ -15,7 +15,12 @@ import {
   type MessageActionMode,
   type MessageActionPins,
 } from "../lib/message-action-pins";
-import { getMariAppearancePack, resolveMariAppearancePack } from "../lib/mari-work-animations";
+import {
+  getMariAppearancePack,
+  isMariPackReleased,
+  MARI_APPEARANCE_PACKS,
+  resolveMariAppearancePack,
+} from "../lib/mari-work-animations";
 import {
   IMAGE_STYLE_PROFILES_STORAGE_KEY,
   normalizeImageStyleProfileSettings,
@@ -83,6 +88,8 @@ import {
 } from "../lib/snap-dock-layout";
 import {
   readSeasonalPreview,
+  seasonalThemeFor,
+  seasonYear,
   withSeasonalYear,
   type SeasonalPreview,
   type SeasonalThemeId,
@@ -961,8 +968,10 @@ export interface UIState {
   omnibarWindowWidthRem: number;
   /** Search window height in rem; null sizes it to its results, as before. */
   omnibarWindowHeightRem: number | null;
-  /** One preset pairs the look and voice across every Professor Mari surface. */
+  /** The user's usual look and voice, kept through temporary holiday switches. */
   mariAppearancePackId: string;
+  /** A manual choice lasts for this occurrence of the event, including the party's hours past midnight. */
+  mariSeasonChoices: Partial<Record<SeasonalThemeId, { year: number; packId: string }>>;
   /** Permanent play-time unlocks and official event debuts. */
   mariUnlockedPackIds: string[];
   chatBackground: string | null;
@@ -2184,8 +2193,24 @@ function normalizePersistedMainSurface(persisted: Record<string, unknown>) {
   persisted.detailReturnRightPanel = null;
 }
 
+function activeMariSeason(state: UIState, now: Date) {
+  // The decoration preview never changes which Mari the user is talking to.
+  if (state.seasonalPreview) return null;
+  const { themeId } = seasonalThemeFor(state, now);
+  if (!themeId) return null;
+  const pack = MARI_APPEARANCE_PACKS.find((candidate) => candidate.season === themeId);
+  if (!pack || !isMariPackReleased(pack, state.mariUnlockedPackIds, now.getTime())) return null;
+  return { themeId, year: seasonYear(themeId, now), pack };
+}
+
 export function shownMariAppearancePack(state: UIState, playHours: number | null = null, now = new Date()) {
-  return resolveMariAppearancePack(state.mariAppearancePackId, state.mariUnlockedPackIds, playHours, now.getTime());
+  const season = activeMariSeason(state, now);
+  let id = state.mariAppearancePackId;
+  if (season) {
+    const choice = state.mariSeasonChoices?.[season.themeId];
+    id = choice?.year === season.year ? choice.packId : season.pack.id;
+  }
+  return resolveMariAppearancePack(id, state.mariUnlockedPackIds, playHours, now.getTime());
 }
 
 /**
@@ -2882,6 +2907,7 @@ export function pickPersistedUIState(current: UIState) {
     omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(state.omnibarWindowWidthRem),
     omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(state.omnibarWindowHeightRem),
     mariAppearancePackId: getMariAppearancePack(state.mariAppearancePackId).id,
+    mariSeasonChoices: state.mariSeasonChoices,
     mariUnlockedPackIds: state.mariUnlockedPackIds,
     chatBackground: state.chatBackground,
     recentChatBackgrounds: state.recentChatBackgrounds,
@@ -3219,6 +3245,7 @@ export const useUIStore = create<UIState>()(
         omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
         omnibarWindowHeightRem: null,
         mariAppearancePackId: "basic",
+        mariSeasonChoices: {},
         mariUnlockedPackIds: [],
         chatBackground: null,
         recentChatBackgrounds: [],
@@ -3869,7 +3896,18 @@ export const useUIStore = create<UIState>()(
         setMariCompanionRoot: (root) => set({ mariCompanionRoot: root }),
         setOmnibarWindowWidthRem: (width) => set({ omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(width) }),
         setOmnibarWindowHeightRem: (height) => set({ omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(height) }),
-        setMariAppearancePack: (packId) => set({ mariAppearancePackId: getMariAppearancePack(packId).id }),
+        setMariAppearancePack: (packId) =>
+          set((state) => {
+            const season = activeMariSeason(state, new Date());
+            const id = getMariAppearancePack(packId).id;
+            if (!season) return { mariAppearancePackId: id };
+            return {
+              mariSeasonChoices: {
+                ...state.mariSeasonChoices,
+                [season.themeId]: { year: season.year, packId: id },
+              },
+            };
+          }),
         markMariPackUnlocked: (packId) =>
           set((state) =>
             state.mariUnlockedPackIds.includes(packId)
@@ -4519,6 +4557,7 @@ export const useUIStore = create<UIState>()(
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,
             mariAppearancePackId: "basic",
+            mariSeasonChoices: {},
             chatBackground: null,
             defaultRoleplayBackground: DEFAULT_ROLEPLAY_BACKGROUND_URL,
             chatBackgroundBlur: 0,

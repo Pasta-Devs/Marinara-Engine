@@ -56,7 +56,7 @@ export interface MariAppearancePack {
   unlock?: { playHours: number };
   /** One-time release on the device clock, independent of recurring holiday decorations. */
   debut?: { at: number; unlockId: string };
-  /** Holiday trim on the Guide card, shown only when this Engine theme is active. */
+  /** The event that selects this Mari and decorates her Guide card. */
   season?: SeasonalThemeId;
 }
 

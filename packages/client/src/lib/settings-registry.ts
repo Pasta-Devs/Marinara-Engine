@@ -302,9 +302,9 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "app-style",
     labelKey: "settings.controls.disableSeasonalThemes.label",
     label: "Disable seasonal Engine themes",
-    description: "Seasonal decorations and effects for the Engine interface.",
+    description: "Turn off decorations and automatic Mari switches without changing when holiday Maris unlock.",
     descriptionKey: "settings.controls.disableSeasonalThemes.help",
-    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter"],
+    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter", "new year", "holiday Mari"],
     kind: "Toggle",
   },
   {
