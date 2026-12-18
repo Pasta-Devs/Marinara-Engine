@@ -354,8 +354,12 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
     const toolbar = editor.locator(".mari-editor-toolbar");
     await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
-    const recalled = toolbar.getByRole("button", { name: "Recalled Scenes", exact: true });
+    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
+    const recalled = addSection.locator('[data-pick-row][title="Recalled Scenes"]');
     await expect(recalled).toHaveCount(1);
+    // The old Recalled Messages marker is the same section, so the list counts it as placed.
+    await expect(recalled).toContainText("In preset");
+    await expect(addSection.locator('[data-pick-row][title="Recalled Messages"]')).toHaveCount(0);
     const toggle = editor.locator("[data-preset-section-toggle]");
     await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
