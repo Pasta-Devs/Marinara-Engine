@@ -83,7 +83,7 @@ Un échec doit produire exactement une ligne, écrite par le code qui décide de
 - **Emplacement de cette ligne :**
   - erreurs 500 inconnues : `middleware/error-handler.ts`
   - échecs d'agents : `executeAgent` (warn, échec non critique)
-  - génération de chat échouée : catch principal de `generate.routes.ts`
+  - génération de chat échouée : catch principal de `services/generation/run-generation.ts`
   - Le fournisseur correspondant lève sans journaliser. Au plus, il ajoute une ligne debug nommant le modèle avec l'erreur brute, comme Grok CLI et Claude (Subscription). Claude (Subscription) lève un message lisible contenant déjà l'erreur SDK ; il ne joint donc pas aussi cette erreur comme `cause`. L'erreur SSE du chat et le texte d'erreur d'agent ajoutent le message de la cause, ce qui dupliquerait le texte.
 - **Les annulations sont info.** Arrêt utilisateur, onglet fermé ou signal annulé sont attendus. Utilise `failureLevel(err)` ou `failureLevel(err, "warn")` de `lib/log-context.ts`. Il renvoie `"info"` quand `isCancellation(err)` est vrai. Un `TimeoutError` est un véritable échec, pas une annulation.
 

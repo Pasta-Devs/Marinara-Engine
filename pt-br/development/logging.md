@@ -83,7 +83,7 @@ Uma falha deve produzir exatamente uma linha, escrita pelo código que decide o 
 - **Onde fica a linha:**
   - erros 500 desconhecidos: `middleware/error-handler.ts`
   - falhas de agente: `executeAgent` (warn, falha não crítica)
-  - geração de chat com falha: catch principal de `generate.routes.ts`
+  - geração de chat com falha: catch principal de `services/generation/run-generation.ts`
   - O provedor correspondente lança sem registrar. No máximo acrescenta uma linha debug com modelo e erro bruto, como Grok CLI e Claude (Subscription). Claude (Subscription) lança mensagem amigável que já contém o erro do SDK, sem anexá-lo também como `cause`: o erro SSE do chat e o texto do agente acrescentam a mensagem da causa e duplicariam o texto.
 - **Cancelamentos são info.** Parada do usuário, aba fechada ou sinal abortado são resultados esperados. Use `failureLevel(err)` ou `failureLevel(err, "warn")` de `lib/log-context.ts`. Retorna `"info"` quando `isCancellation(err)` é true. Um `TimeoutError` é falha real, não cancelamento.
 

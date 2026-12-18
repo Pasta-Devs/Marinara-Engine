@@ -81,7 +81,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 現在のトップレベルの構成:
 
 - `app.ts`、`index.ts`: アプリのファクトリー、ブートストラップ、静的配信、ファイルストレージのハイドレーション、シーダー。
-- `routes`: 多数のルートファイル。大半は薄いCRUD APIですが、`generate.routes.ts`と`game.routes.ts`は大きなオーケストレーションのファイルです。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
+- `routes`: 多数のルートファイル。大半は薄いCRUD APIですが、`game.routes.ts`は大きなオーケストレーションのファイルです。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
 - `services/storage`: チャット、キャラクター、プロンプト、ロアブック、設定、アセット、テーマ、ゲームの状態に対するストレージのファサード層。
 - `services/llm`: プロバイダーのレジストリー、プロバイダーの基底契約、OpenAI互換プロバイダー、ローカルのsidecarブリッジ。
 - `services/prompt`: Game Mode以外の生成で共通に使うプロンプト組み立て。
@@ -100,7 +100,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 現時点で注意したい依存の交差:
 
 - ルートは、ストレージ、LLM、プロンプト、ロアブック、game、sidecar、各機能のサービスを直接読み込んでいます。
-- `generate.routes.ts`は、ConversationとRoleplayの主要な生成パスに加えて、エージェントのパイプラインも担っています。
+- `services/generation/run-generation.ts`は、`generate.routes.ts`のリクエストを受けて、ConversationとRoleplayの主要な生成パスに加えて、エージェントのパイプラインも担っています。
 - `game.routes.ts`はゲームのオーケストレーションを担当しつつ、LLM、sidecar、ロアブック、画像、ストレージ、Discord webhookの動作にも手を伸ばしています。
 - シーン解析はsidecarのサービスにありますが、Game Modeはsidecar経由でも、選択したLLMの接続経由でも実行できます。
 
@@ -115,7 +115,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
   - チャットのプレイヤーは、どちらかのライブラリーの1つのカードIDです(#10015)。読み取りには`chatPlayerCardId(chat)`を使い、保存された2つのフィールドの片方だけを読まないでください(Charactersから演じるカードは`personaCharacterId`、ペルソナは`personaId`)。もう一方のライブラリーへ移動したカードは、元の所属先のフィールドにIDを保ち、`library`で現在の扱いを示すためです。サーバーは`resolveChatUserIdentity`で解決し、クライアントは`findChatPlayerCard`でカード一覧から探し、ロアブックのリンクは`lorebookLinkedToCards`で照合します。書き込みでは`playerCardId`を送り、サーバーがカードのライブラリーに応じて保存します。パッケージはチャットのレコードの`player`を読みます(Capability API 1.844)。
 - 接続とプロバイダー: 接続のルート、ストレージ、共有のプロバイダー定数、`services/llm`。
 - プロンプトプリセット、ロアブック、正規表現、カスタムツール: 共通の作成基盤とプロンプト挿入の土台。
-- 生成のトランスポート: `packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts`、プロバイダーのレジストリー。
+- 生成のトランスポート: `packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts`、`packages/server/src/services/generation/run-generation.ts`、プロバイダーのレジストリー。
 - TTS、翻訳、ギャラリー、テーマ、設定、インポート、バックアップ。
 
 ### Conversationモード
@@ -164,7 +164,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 | ファイル | セクション | 抱えている関心事 |
 | --- | --- | --- |
-| `packages/server/src/routes/generate.routes.ts` | 生成とエージェントの共通部分 | ルート、ストリーミング、プロンプト、エージェント、ストレージ、副作用が1つのファイルに同居しています。 |
+| `packages/server/src/services/generation/run-generation.ts` | 生成とエージェントの共通部分 | ストリーミング、プロンプト、エージェント、ストレージ、副作用が1つの関数に同居しています。 |
 | `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | APIのハンドラー、GMのフロー、シーン解析、アセット、戦闘、永続化が密結合しています。 |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | 描画、状態のオーケストレーション、アセット、ログ、ナレーション、戦闘、演出が密結合しています。 |
 | `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | チャット設定の混在 | セクションの切り出しを`features/chat-settings/sections`で進めていますが、パネル本体はまだ大きいままです。 |
@@ -291,7 +291,7 @@ packages/shared/src/
 4. `GameNarration.tsx`を、コマンドの解析と整形、および表示コンポーネントに分割する。
 5. `game.routes.ts`をハンドラーのグループごとに分割する。
    - グループの候補: セットアップとセッション、ターンの生成、ダイスとスキルとクイックタイムイベント、ジャーナルとインベントリー、マップと移動と天候、戦闘、アセットとシーン解析。
-6. `generate.routes.ts`を、生成のトランスポート、エージェントのパイプライン処理、リトライのルート、コマンドと後処理のヘルパーに分割する。Issue #7573で着手済みです。トークン出力のチェーン、ツールのラウンド、返信のコマンド、返信テキストの整理、保存メッセージの生成情報、隠しコマンドのアンカー、返信の保存は、それぞれ専用の回帰テスト付きで`routes/generate/`に移りました。
+6. `services/generation/run-generation.ts`を、エージェントのパイプライン処理と、コマンドと後処理のヘルパーに分割する。Issue #7573で着手済みです。トークン出力のチェーン、ツールのラウンド、返信のコマンド、返信テキストの整理、保存メッセージの生成情報、隠しコマンドのアンカー、返信の保存は、それぞれ専用の回帰テスト付きで`routes/generate/`に移りました。
 7. `ChatMetadata`をモードごとのメタデータの契約に分割する。
 8. gameがチャットの内部をこれ以上読み込む前に、共通のRoleplayとGame Modeの視覚要素を`components/chat`の外へ移す。
 

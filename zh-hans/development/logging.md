@@ -83,7 +83,7 @@ const db = await startup.phase("storage.open", () => getDB());
 - **记录位置：**
   - 未知 500：`middleware/error-handler.ts`
   - 智能体失败：`executeAgent`（非关键失败，用 warn）
-  - 聊天生成失败：`generate.routes.ts` 的主 catch
+  - 聊天生成失败：`services/generation/run-generation.ts` 的主 catch
   - 相应服务商代码只抛出，不记录。最多像 Grok CLI 和 Claude (Subscription) 一样，补一行包含模型名和原始错误的 debug。Claude (Subscription) 抛出的友好消息已经包含 SDK 错误文本，因此不会再把 SDK 错误附为 `cause`；聊天 SSE 错误和智能体错误文本会追加原因消息，否则用户会看到重复内容。
 - **取消用 info。**用户停止、关闭标签页或中止信号都是预期结果。使用 `lib/log-context.ts` 中的 `failureLevel(err)` 或 `failureLevel(err, "warn")`。`isCancellation(err)` 为真时返回 `"info"`。`TimeoutError` 是真实失败，不算取消。
 

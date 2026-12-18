@@ -83,7 +83,7 @@ const db = await startup.phase("storage.open", () => getDB());
 - **記録場所：**
   - 不明な500：`middleware/error-handler.ts`
   - エージェント失敗：`executeAgent`(非致命的なのでwarn)
-  - チャット生成失敗：`generate.routes.ts`のメインcatch
+  - チャット生成失敗：`services/generation/run-generation.ts`のメインcatch
   - 対応するプロバイダーは記録せずスローします。追加するとしてもGrok CLIやClaude (Subscription)のように、モデル名と生のエラーをdebugで出すだけです。Claude (Subscription)はSDKのエラー文を含む分かりやすいメッセージをスローするため、SDKエラーをさらに`cause`へ付けません。チャットのSSEエラーとエージェントのエラー文は原因のメッセージを追記するので、付けると同じ文が2回表示されます。
 - **キャンセルはinfoです。**ユーザーによる停止、タブの終了、シグナルの中断は想定内です。`lib/log-context.ts`の`failureLevel(err)`または`failureLevel(err, "warn")`を使います。`isCancellation(err)`がtrueなら`"info"`を返します。`TimeoutError`は本当の失敗で、キャンセル扱いしません。
 

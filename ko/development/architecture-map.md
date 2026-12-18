@@ -81,7 +81,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 현재 최상위 구성:
 
 - `app.ts`, `index.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
-- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API지만 `generate.routes.ts`와 `game.routes.ts`는 덩치 큰 오케스트레이션 파일입니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
+- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API지만 `game.routes.ts`는 덩치 큰 오케스트레이션 파일입니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
 - `services/storage`: 채팅, 캐릭터, 프롬프트, 로어북, 설정, 에셋, 테마, 세계 상태를 위한 저장소 파사드 계층.
 - `services/llm`: 제공자 레지스트리, 기본 제공자 계약, OpenAI 호환 제공자, 로컬 사이드카 브리지.
 - `services/prompt`: 게임 외 생성에 쓰는 공통 프롬프트 조립.
@@ -100,7 +100,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 지금 경계를 넘나드는 지점:
 
 - 라우트가 저장소, LLM, 프롬프트, 로어북, 게임, 사이드카, 기능 서비스를 직접 가져다 씁니다.
-- `generate.routes.ts`는 conversation과 roleplay의 주 생성 경로를 처리하면서 에이전트 파이프라인까지 맡습니다.
+- `services/generation/run-generation.ts`는 `generate.routes.ts`를 위해 conversation과 roleplay의 주 생성 경로를 처리하면서 에이전트 파이프라인까지 맡습니다.
 - `game.routes.ts`는 게임 오케스트레이션을 담당하는 동시에 LLM, 사이드카, 로어북, 이미지, 저장소, Discord 웹훅 동작까지 손을 뻗습니다.
 - 장면 분석은 사이드카 서비스에 있지만, Game Mode는 사이드카로도 돌릴 수 있고 선택한 LLM 연결로도 돌릴 수 있습니다.
 
@@ -115,7 +115,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
   - 채팅의 플레이어는 두 라이브러리 중 하나에 있는 카드 ID 하나입니다(#10015). 저장된 필드 둘 중 하나만 읽지 말고 `chatPlayerCardId(chat)`으로 읽으세요(`personaCharacterId`는 Characters에서 플레이하는 카드, `personaId`는 페르소나). 다른 라이브러리로 이동한 카드는 원래 속했던 필드에 ID를 유지하며, `library`가 현재 어떻게 읽히는지 나타냅니다. 서버는 `resolveChatUserIdentity`로 찾고, 클라이언트는 `findChatPlayerCard`로 카드 목록에서 찾으며, 로어북 연결은 `lorebookLinkedToCards`로 일치시킵니다. 쓰기는 `playerCardId`를 보내며 서버는 카드의 라이브러리에 맞는 필드에 넣습니다. 패키지는 채팅 레코드의 `player`를 읽습니다(Capability API 1.844).
 - 연결과 제공자: 연결 라우트, 저장소, 공통 제공자 상수, `services/llm`.
 - 프롬프트 프리셋, 로어북, 정규식, 사용자 지정 도구: 공통 저작 기반과 프롬프트 주입 기반.
-- 생성 전송: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, 제공자 레지스트리.
+- 생성 전송: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts`, 제공자 레지스트리.
 - TTS, 번역, 갤러리, 테마, 설정, 가져오기, 백업.
 
 ### Conversation 모드
@@ -164,7 +164,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 | 파일 | 섹션 | 문제점 |
 | --- | --- | --- |
-| `packages/server/src/routes/generate.routes.ts` | 공통 생성 및 에이전트 | 라우트, 스트리밍, 프롬프트, 에이전트, 저장소, 부수 효과가 한 파일에 있습니다. |
+| `packages/server/src/services/generation/run-generation.ts` | 공통 생성 및 에이전트 | 스트리밍, 프롬프트, 에이전트, 저장소, 부수 효과가 한 함수에 있습니다. |
 | `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | API 핸들러, GM 흐름, 장면 분석, 에셋, 전투, 영속화가 얽혀 있습니다. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | 렌더링, 상태 조율, 에셋, 로그, 나레이션, 전투, 이펙트가 얽혀 있습니다. |
 | `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | 채팅 설정 혼재 | `features/chat-settings/sections`로 섹션을 떼어내는 작업이 진행 중이지만 드로어는 아직 큽니다. |
@@ -291,7 +291,7 @@ packages/shared/src/
 4. `GameNarration.tsx`를 명령 파싱 및 서식 처리와 표시 컴포넌트로 나눕니다.
 5. `game.routes.ts`를 핸들러 묶음별로 나눕니다.
    - 묶음 후보: 설정과 세션, 턴 생성, 주사위와 스킬 판정과 퀵타임 이벤트, 저널과 인벤토리, 지도와 이동과 날씨, 전투, 에셋과 장면 분석.
-6. `generate.routes.ts`를 생성 전송, 에이전트 파이프라인 처리, 재시도 라우트, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
+6. `services/generation/run-generation.ts`를 에이전트 파이프라인 처리, 명령 및 후처리 헬퍼로 나눕니다. 이슈 #7573에서 이 작업을 시작했습니다. 토큰 출력 체인, 도구 라운드, 답변 명령, 답변 텍스트 정리, 저장된 메시지의 생성 정보, 숨은 명령 앵커, 답변 저장이 이제 `routes/generate/`에 있으며 각각 자체 회귀 테스트가 있습니다.
 7. `ChatMetadata`를 모드별 메타데이터 계약으로 나눕니다.
 8. 게임 쪽이 채팅 내부를 더 많이 가져다 쓰기 전에, 공통으로 쓰는 roleplay 및 게임 시각 요소를 `components/chat` 밖으로 옮깁니다.
 

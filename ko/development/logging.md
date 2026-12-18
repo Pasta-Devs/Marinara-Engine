@@ -83,7 +83,7 @@ const db = await startup.phase("storage.open", () => getDB());
 - **한 줄을 기록할 위치:**
   - 알 수 없는 500: `middleware/error-handler.ts`
   - 에이전트 실패: `executeAgent`(비치명적 실패이므로 warn)
-  - 채팅 생성 실패: `generate.routes.ts`의 주요 catch
+  - 채팅 생성 실패: `services/generation/run-generation.ts`의 주요 catch
   - 해당 제공자 코드는 기록하지 않고 던집니다. 많아야 Grok CLI, Claude (Subscription)처럼 모델명과 원시 오류를 debug로 더합니다. Claude (Subscription)는 SDK 오류 텍스트가 이미 포함된 친절한 메시지를 던지므로 SDK 오류를 `cause`에 또 붙이지 않습니다. 채팅 SSE 오류와 에이전트 오류 텍스트가 원인 메시지를 덧붙여 같은 텍스트를 두 번 보게 되기 때문입니다.
 - **취소는 info입니다.** 사용자 중지, 탭 닫힘, 신호 취소는 예상된 결과입니다. `lib/log-context.ts`의 `failureLevel(err)` 또는 `failureLevel(err, "warn")`를 사용하세요. `isCancellation(err)`가 true이면 `"info"`를 반환합니다. `TimeoutError`는 실제 실패이며 취소로 보지 않습니다.
 

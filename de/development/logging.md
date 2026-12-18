@@ -83,7 +83,7 @@ Ein Fehler soll genau eine Zeile erzeugen, geschrieben von dem Code, der über d
 - **Ort der einen Zeile:**
   - unbekannte 500er: `middleware/error-handler.ts`
   - Agentenfehler: `executeAgent` (warn, da nicht kritisch)
-  - fehlgeschlagene Chat-Generierung: der Haupt-catch in `generate.routes.ts`
+  - fehlgeschlagene Chat-Generierung: der Haupt-catch in `services/generation/run-generation.ts`
   - Der zugehörige Anbieter-Code wirft und protokolliert nicht. Höchstens ergänzt er eine debug-Zeile mit Modellname und rohem Fehler, wie die Anbieter Grok CLI und Claude (Subscription). Claude (Subscription) wirft eine verständliche Meldung, die den SDK-Fehlertext bereits enthält; der SDK-Fehler wird deshalb nicht zusätzlich als `cause` angehängt. SSE-Fehler des Chats und Agentenfehlertexte hängen die Ursache an und würden denselben Text sonst doppelt zeigen.
 - **Abbrüche sind info.** Nutzer-Stopp, geschlossener Tab oder abgebrochenes Signal sind erwartete Ergebnisse. Nutze `failureLevel(err)` oder `failureLevel(err, "warn")` aus `lib/log-context.ts`. Bei `isCancellation(err)` gleich true liefert es `"info"`. Ein `TimeoutError` ist ein echter Fehler, kein Abbruch.
 
