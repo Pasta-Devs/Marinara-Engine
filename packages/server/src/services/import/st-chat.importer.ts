@@ -12,7 +12,6 @@ import {
   compileChatSummaryEntries,
   SPATIAL_CONTEXT_LIMITS,
   type ChatMode,
-  type ChatSummaryEntry,
   type GroupChatMode,
   type GroupResponseOrder,
   readWorldSnapshot,
@@ -981,8 +980,8 @@ function namesSummaryMessages(metadata: Record<string, unknown>): boolean {
  * range, and the automatic summary's last message. Only the ids change, so an entry's `sourceFingerprint`, a hash of
  * its messages' text, still matches. When an entry's messages didn't all come along, Advanced Memory, which writes its
  * own summaries again, drops an automatic entry and turns a manual one off. Without it the entry keeps its text and
- * on/off state and covers the messages that came along, or none when none did: exports from before September 2026
- * name no message ids (#11135).
+ * on/off state and covers the messages that came along. When none did (exports from before September 2026 name no
+ * message ids), it keeps only its range (#11135).
  */
 function remapImportedChatSummary(
   metadata: Record<string, unknown>,
@@ -991,22 +990,27 @@ function remapImportedChatSummary(
   options: { advancedMemory: boolean },
 ) {
   const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
-  const withoutCoverage = (entry: ChatSummaryEntry) => ({
-    ...entry,
-    messageIds: undefined,
-    hiddenMessageIds: undefined,
-    rangeStartIndex: undefined,
-    rangeEndIndex: undefined,
-  });
   const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
     legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
   }).flatMap((entry) => {
     if (!entry.messageIds?.length) return [entry];
     const ids = entry.messageIds.flatMap((id) => sourceToImportedMessageId.get(id) ?? []);
     if (options.advancedMemory && ids.length < entry.messageIds.length) {
-      return entry.origin === "automated" ? [] : [{ ...withoutCoverage(entry), enabled: false }];
+      return entry.origin === "automated"
+        ? []
+        : [
+            {
+              ...entry,
+              enabled: false,
+              messageIds: undefined,
+              hiddenMessageIds: undefined,
+              rangeStartIndex: undefined,
+              rangeEndIndex: undefined,
+            },
+          ];
     }
-    if (ids.length === 0) return [withoutCoverage(entry)];
+    // The whole chat came in order, so the saved range still counts the same messages.
+    if (ids.length === 0) return [{ ...entry, messageIds: undefined, hiddenMessageIds: undefined }];
     return [
       {
         ...entry,

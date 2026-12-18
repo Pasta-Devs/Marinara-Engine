@@ -165,12 +165,18 @@ try {
   const old = await entriesOf(oldId);
   assert.deepEqual([...old.keys()].sort(), ["Ending", "Middle", "Opening"], "no entry is lost");
   for (const [title, imported] of old) {
+    const exported = sourceEntries.get(title)!;
     assert.equal(imported.content, `${title} of the story.`);
     assert.equal(imported.enabled, true, `${title} stays on`);
     assert.deepEqual(
-      [imported.messageIds, imported.hiddenMessageIds, imported.rangeStartIndex, imported.rangeEndIndex],
-      [undefined, undefined, undefined, undefined],
+      [imported.messageIds, imported.hiddenMessageIds],
+      [undefined, undefined],
       `${title} no longer claims messages it can't find`,
+    );
+    assert.deepEqual(
+      [imported.rangeStartIndex, imported.rangeEndIndex],
+      [exported.rangeStartIndex, exported.rangeEndIndex],
+      `${title} keeps its range: the whole chat came in order`,
     );
   }
   assert.equal((await metadataOf(oldId)).lastAutomaticSummaryMessageId, null);
