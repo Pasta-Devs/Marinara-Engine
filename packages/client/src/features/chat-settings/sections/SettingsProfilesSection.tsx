@@ -266,6 +266,7 @@ export function SettingsProfilesSection({
             }}
             autoFocus
             maxLength={120}
+            // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
             className="flex-1 min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--primary)]/40"
           />
         ) : (

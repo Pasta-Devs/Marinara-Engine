@@ -2672,7 +2672,7 @@ function FolderRow({
                 onRename(folder.id, renameValue);
                 setRenaming(false);
               }}
-              className="flex-1 bg-transparent text-xs font-medium text-[var(--foreground)] outline-none min-w-0"
+              className="flex-1 rounded bg-transparent text-xs font-medium text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 min-w-0"
             />
           ) : (
             <span className="mari-chrome-text flex-1 min-w-0 cursor-pointer truncate text-xs font-medium">

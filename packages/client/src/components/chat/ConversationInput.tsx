@@ -2030,6 +2030,7 @@ export function ConversationInput({
             if (mobilePickerOpen) setMobilePickerOpen(false);
             ensureInputVisible();
           }}
+          // eslint-disable-next-line marinara/focus-visible-ring -- the composer shell (getChatInputShellClass) rings on focus-within
           className="max-h-[12.5rem] min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] leading-tight text-foreground outline-none placeholder:text-foreground/30 sm:min-h-0 sm:px-0 sm:py-0 sm:leading-normal"
         />
 

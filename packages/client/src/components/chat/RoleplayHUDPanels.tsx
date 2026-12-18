@@ -1827,7 +1827,7 @@ function StatBarEditable({
             value={value}
             onChange={(e) => onUpdateValue(Number(e.target.value))}
             className={cn(
-              "w-12 rounded bg-transparent text-right outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
+              "w-12 rounded bg-transparent text-right outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               valueLocked && HUD_LOCKED_FIELD_CLASS,
             )}
           />
@@ -1844,7 +1844,7 @@ function StatBarEditable({
             value={max}
             onChange={(e) => onUpdateMax(Number(e.target.value))}
             className={cn(
-              "w-12 rounded bg-transparent outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
+              "w-12 rounded bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               maxLocked && HUD_LOCKED_FIELD_CLASS,
             )}
           />
@@ -2123,7 +2123,7 @@ function WorldFieldRow({
             }}
             onBlur={commit}
             className={cn(
-              "w-full rounded bg-transparent px-1 py-0.5 text-[0.6875rem] font-medium outline-none placeholder:text-[var(--muted-foreground)]/40",
+              "w-full rounded bg-transparent px-1 py-0.5 text-[0.6875rem] font-medium outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 placeholder:text-[var(--muted-foreground)]/40",
               locked && HUD_LOCKED_FIELD_CLASS,
               accent,
             )}

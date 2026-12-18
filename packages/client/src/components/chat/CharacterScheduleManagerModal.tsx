@@ -332,7 +332,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           <p className="text-xs leading-relaxed text-[var(--muted-foreground)] max-sm:text-sm">
             {localizeUi("ui.characters.schedulemanager.description")}
           </p>
-          <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2">
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 focus-within:border-[var(--primary)]/40 focus-within:ring-1 focus-within:ring-[var(--primary)]/20">
             <Search className="h-4 w-4 text-[var(--muted-foreground)]" />
             <input
               value={query}
