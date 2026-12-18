@@ -26,6 +26,7 @@ import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
   if (!isJsonRecord(value) || value.type !== "marinara_memory_recall" || value.version !== 1) return false;
@@ -39,7 +40,7 @@ function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {
 }
 
 function formatMemoryChunkCount(count: number): string {
-  return `${count.toLocaleString()} ${count === 1 ? "memory chunk" : "memory chunks"}`;
+  return `${formatNumber(count)} ${count === 1 ? "memory chunk" : "memory chunks"}`;
 }
 
 const MEMORY_CONTENT_CLASS =
@@ -207,7 +208,7 @@ export function MemoryRecallMemoriesModal({
                 {" "}
                 ·{" "}
                 <span className="tabular-nums">
-                  ~{totalTokens.toLocaleString()} {localizeUi("ui.agents.agenteditor.tokens")}
+                  ~{formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
                 </span>
               </>
             )}

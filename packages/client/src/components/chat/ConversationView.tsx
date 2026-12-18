@@ -71,6 +71,7 @@ import {
 } from "../../hooks/use-visual-viewport-chat-bottom";
 import { Spinner } from "../ui/Spinner";
 import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { uiLocale } from "../../lib/format";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -136,7 +137,7 @@ function formatDaySeparator(dateStr: string): string {
 
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(uiLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
 /** Group messages by day for day separators */

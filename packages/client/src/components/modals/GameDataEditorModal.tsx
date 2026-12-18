@@ -45,6 +45,7 @@ import { chatKeys } from "../../hooks/use-chats";
 import { useUpdateGameWidgets } from "../../hooks/use-game";
 import { stalePartySheet, useSavePartySheet } from "../../hooks/use-party-sheet";
 import { Spinner } from "../ui/Spinner";
+import { formatNumber } from "../../lib/format";
 
 interface GameDataEditorModalProps {
   open: boolean;
@@ -147,7 +148,7 @@ export function GameDataEditorModal({ open, onClose, chatId }: GameDataEditorMod
         key: localizeUi(`ui.stateEditor.gameData.keys.${issue.key}`),
         path: issue.path ? readablePath(issue.path) : "",
         name: issue.name ?? "",
-        max: issue.max?.toLocaleString() ?? "",
+        max: issue.max == null ? "" : formatNumber(issue.max),
       };
       // A shape or length problem at the top of the value has no path to point at.
       const reason =

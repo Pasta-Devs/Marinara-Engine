@@ -215,6 +215,7 @@ import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
 import { IS_DEV_BUILD, IS_LITE_BUILD } from "../../lib/build-flags";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 // The 2D and 3D Avatars setup loads only on those agents' pages.
 const AvatarAgentSetup = lazy(() =>
@@ -5095,7 +5096,7 @@ export function AgentEditor() {
                   {localizeUi("ui.agents.agenteditor.eachAgentOnlySeesItsOwnContextSizeWhen")}
                 </p>
                 <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.for8kLocalModelsTry")} {DEFAULT_AGENT_MAX_TOKENS.toLocaleString()}{" "}
+                  {localizeUi("ui.agents.agenteditor.for8kLocalModelsTry")} {formatNumber(DEFAULT_AGENT_MAX_TOKENS)}{" "}
                   {localizeUi("ui.agents.agenteditor.orLowerSoTheAgentPromptKeepsEnoughRoom")}
                 </p>
               </FieldGroup>

@@ -218,6 +218,7 @@ import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { Popover } from "../ui/Popover";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
+import { formatNumber, uiLocale } from "../../lib/format";
 
 const TTSScriptModal = lazy(() => import("./TTSScriptModal").then((m) => ({ default: m.TTSScriptModal })));
 
@@ -2525,10 +2526,10 @@ export const ChatMessage = memo(function ChatMessage({
         );
       }
       if ((genInfo.tokensCachedPrompt ?? 0) > 0) {
-        parts.push(`cache hit ${genInfo.tokensCachedPrompt!.toLocaleString()}`);
+        parts.push(`cache hit ${formatNumber(genInfo.tokensCachedPrompt!)}`);
       }
       if ((genInfo.tokensCacheWritePrompt ?? 0) > 0) {
-        parts.push(`cache write ${genInfo.tokensCacheWritePrompt!.toLocaleString()}`);
+        parts.push(`cache write ${formatNumber(genInfo.tokensCacheWritePrompt!)}`);
       }
       if (genInfo.durationMs != null) parts.push(`${(genInfo.durationMs / 1000).toFixed(1)}s`);
     }
@@ -5989,7 +5990,7 @@ function ActionBtn({
 function formatTime(dateStr: string): string {
   try {
     const date = new Date(dateStr);
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" });
   } catch {
     return "";
   }

@@ -85,6 +85,7 @@ import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
 import { BUILD_COMMIT, IS_LITE_BUILD } from "./lib/build-flags";
+import { customFontKeys } from "./lib/query-keys";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -1282,7 +1283,7 @@ export function App() {
 
   // Register custom font faces without forcing every shard to load at startup.
   const { data: customFonts } = useQuery<CustomFontFace[]>({
-    queryKey: ["custom-fonts"],
+    queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
   });

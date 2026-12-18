@@ -8,6 +8,7 @@ import type {
 } from "@marinara-engine/shared";
 import { api, ApiError, getApiErrorMessage } from "../lib/api-client";
 import { IS_LITE_BUILD } from "../lib/build-flags";
+import { ttsKeys } from "../lib/query-keys";
 
 export const builtinTtsKey = ["builtin-tts", "status"] as const;
 const BASE = "/builtin-tts";
@@ -31,9 +32,9 @@ export function useBuiltinTts(enabled = true) {
 function settle(qc: ReturnType<typeof useQueryClient>, status?: BuiltinTtsStatus) {
   if (status) qc.setQueryData(builtinTtsKey, status);
   void qc.invalidateQueries({ queryKey: builtinTtsKey });
-  void qc.invalidateQueries({ queryKey: ["tts", "voices"] });
+  void qc.invalidateQueries({ queryKey: ttsKeys.voicesRoot });
   // The TTS settings say whether the narrator's own source can still read (#9970), and it can be this model.
-  void qc.invalidateQueries({ queryKey: ["tts", "config"] });
+  void qc.invalidateQueries({ queryKey: ttsKeys.config });
 }
 
 function useBuiltinTtsAction<TInput>(run: (input: TInput) => Promise<BuiltinTtsStatus>) {

@@ -64,6 +64,8 @@ import {
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { pickFiles } from "../../lib/pick-files";
+import { spotifyKeys } from "../../lib/query-keys";
+import { spriteKeys } from "../../hooks/use-characters";
 
 export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
@@ -893,7 +895,7 @@ function ExpressionSetupFields({
   const { t: localizeUi } = useUiTranslation();
   const spriteQueries = useQueries({
     queries: spriteSubjects.map((subject) => ({
-      queryKey: ["sprites", subject.id],
+      queryKey: spriteKeys.list(subject.id),
       queryFn: () => api.get<Array<{ expression: string; filename: string; url: string }>>(`/sprites/${subject.id}`),
       enabled: !!subject.id,
       staleTime: 5 * 60_000,
@@ -1084,7 +1086,7 @@ function MusicDjSetupFields({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{

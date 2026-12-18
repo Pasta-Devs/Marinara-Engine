@@ -122,6 +122,8 @@ export const tilePackKeys = {
   library: ["game", "tile-packs"] as const,
   pack: (family: string, chosen: string | null, version: number | null) =>
     ["game", "tile-packs", "pack", family, chosen, version] as const,
+  dungeon: (set: string | undefined, version: number | null) =>
+    ["game", "tile-packs", "dungeon", set, version] as const,
 };
 
 export function useTilePackLibrary() {
@@ -681,6 +683,6 @@ export function useRemoveTilePack() {
   return useMutation({
     mutationFn: (packId: string) =>
       api.delete<{ removed: number }>(`/game-tile-packs?id=${encodeURIComponent(packId)}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["game", "tile-packs"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: tilePackKeys.library }),
   });
 }

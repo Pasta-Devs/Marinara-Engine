@@ -15,7 +15,7 @@ export interface CustomSticker {
   url: string;
 }
 
-const customStickerKeys = {
+export const customStickerKeys = {
   all: ["custom-stickers"] as const,
 };
 

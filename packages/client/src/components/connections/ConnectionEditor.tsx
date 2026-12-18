@@ -167,6 +167,7 @@ import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -4107,7 +4108,7 @@ export function ConnectionEditor({
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
                     {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: localMaxTokensOverride.toLocaleString(),
+                      value1: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}

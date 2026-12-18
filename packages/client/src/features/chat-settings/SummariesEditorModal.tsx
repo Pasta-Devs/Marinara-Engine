@@ -12,10 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { chatKeys, useBackfillConversationSummaries, useUpdateChatSummaries } from "../../hooks/use-chats";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-function fmtTokens(n: number): string {
-  return n.toLocaleString();
-}
+import { formatNumber } from "../../lib/format";
 
 function entryTokenText(entry: DaySummaryEntry | WeekSummaryEntry): string {
   return [entry.summary, ...entry.keyDetails].join("\n");
@@ -288,7 +285,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
               ? localizeUi("ui.lorebooks.lorebookeditor.entry")
               : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}{" "}
             {localizeUi("ui.chat.peekpromptmodal.middot")}
-            {fmtTokens(totalTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+            {formatNumber(totalTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
             {totalTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
           </span>
         </div>
@@ -425,7 +422,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                 {entry.kind}
               </span>
               <span className="ml-auto shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-                ~{fmtTokens(entryTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+                ~{formatNumber(entryTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
                 {entryTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
               </span>
             </button>

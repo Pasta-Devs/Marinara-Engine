@@ -14,6 +14,8 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { SettingsButton } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
+import { chatKeys } from "../../lib/chat-keys";
+import { backgroundKeys } from "../../lib/query-keys";
 
 const FIELD_CLASS =
   "w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 max-sm:!text-base";
@@ -75,8 +77,8 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
         result.shown !== false && (!onScreen || (useUIStore.getState().chatBackground === shownAtStart && !!url));
       // The same address the picker uses, so its preview names the version that is shown.
       if (shown && onScreen && url) useUIStore.getState().setChatBackground(url);
-      qc.invalidateQueries({ queryKey: ["chats"] });
-      qc.invalidateQueries({ queryKey: ["backgrounds"] });
+      qc.invalidateQueries({ queryKey: chatKeys.all });
+      qc.invalidateQueries({ queryKey: backgroundKeys.all });
       toast.success(
         t(
           !shown

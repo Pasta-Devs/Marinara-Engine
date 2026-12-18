@@ -16,7 +16,7 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { chatKeys } from "../lib/chat-keys";
+import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys } from "../lib/chat-keys";
 import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
@@ -76,6 +76,7 @@ import type {
 
 import { useRollingBackfillStore } from "../stores/backfill.store";
 import { homeFeedKeys } from "./use-home-feed";
+import { generationStatusKeys } from "../lib/query-keys";
 
 export { chatKeys } from "../lib/chat-keys";
 
@@ -472,7 +473,7 @@ export function useChat(id: string | null) {
 
 export function useGenerationStatus(chatId: string | null, enabled = true) {
   return useQuery({
-    queryKey: ["generation-status", chatId ?? ""],
+    queryKey: generationStatusKeys.chat(chatId ?? ""),
     queryFn: ({ signal }) =>
       api.get<{ active: boolean; translating?: boolean }>(`/generate/status/${encodeURIComponent(chatId ?? "")}`, {
         signal,
@@ -1307,7 +1308,7 @@ export function useUpdateChat() {
           existing?.map((chat) => (chat.id === vars.id ? guardedChat : chat)),
         );
       }
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
     },
   });
 }
@@ -1326,7 +1327,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       await qc.cancelQueries({ queryKey: chatKeys.list() });
       const enablesBasicRecall =
         metadata.enableMemoryRecall === true && !normalizeAdvancedMemorySettings(metadata.advancedMemory).enabled;
-      if (enablesBasicRecall) await qc.cancelQueries({ queryKey: ["advanced-memory", id] });
+      if (enablesBasicRecall) await qc.cancelQueries({ queryKey: advancedMemoryKeys.status(id) });
       const previous = qc.getQueryData<Chat>(chatKeys.detail(id));
       const fallback = useChatStore.getState().activeChat?.id === id ? useChatStore.getState().activeChat : null;
       const base = previous ?? fallback;
@@ -1338,7 +1339,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
         );
       }
       const previousAdvancedStatus = enablesBasicRecall
-        ? qc.getQueryData<AdvancedMemoryStatus>(["advanced-memory", id])
+        ? qc.getQueryData<AdvancedMemoryStatus>(advancedMemoryKeys.status(id))
         : undefined;
       let optimisticAdvancedStatus: AdvancedMemoryStatus | undefined;
       if (enablesBasicRecall) {
@@ -1348,7 +1349,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
           ),
           enabled: false,
         };
-        optimisticAdvancedStatus = qc.setQueryData<AdvancedMemoryStatus>(["advanced-memory", id], (status) =>
+        optimisticAdvancedStatus = qc.setQueryData<AdvancedMemoryStatus>(advancedMemoryKeys.status(id), (status) =>
           status ? { ...status, settings: { ...status.settings, enabled: false } } : status,
         );
       }
@@ -1403,12 +1404,12 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       if (context?.enablesBasicRecall) {
         if (
           context.optimisticAdvancedStatus &&
-          qc.getQueryData(["advanced-memory", variables.id]) === context.optimisticAdvancedStatus &&
+          qc.getQueryData(advancedMemoryKeys.status(variables.id)) === context.optimisticAdvancedStatus &&
           shouldAcceptMetadataField(variables.id, "enableMemoryRecall", context.version)
         ) {
-          qc.setQueryData(["advanced-memory", variables.id], context.previousAdvancedStatus);
+          qc.setQueryData(advancedMemoryKeys.status(variables.id), context.previousAdvancedStatus);
         }
-        qc.invalidateQueries({ queryKey: ["advanced-memory", variables.id] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(variables.id) });
         qc.invalidateQueries({ queryKey: chatKeys.detail(variables.id) });
       }
       if (options?.serialize || Object.hasOwn(variables, "background")) {
@@ -1438,10 +1439,10 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
         qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
       }
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.id) });
       if (Object.hasOwn(vars, "enableMemoryRecall") || Object.hasOwn(vars, "advancedMemory")) {
-        qc.invalidateQueries({ queryKey: ["advanced-memory", vars.id] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(vars.id) });
       }
       // The optimistic value asks for the backlog before this save hides anything, so count again now (#8831).
       if (["hideSummarisedMessages", "summaryTailMessages", "summaryEntries"].some((key) => Object.hasOwn(vars, key))) {
@@ -1886,15 +1887,15 @@ export function useDeleteMessage(chatId: string | null) {
             description: translate("ui.chat.messagetrash.movedToTrashHint"),
           });
         }
-        qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] });
+        qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         // The server prunes the chat's Advanced Memory with the messages (#10270).
-        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
-        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(chatId) });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
         for (const affectedId of result.affectedChatIds ?? []) {
           qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
@@ -1934,15 +1935,15 @@ export function useDeleteMessages(chatId: string | null) {
             description: translate("ui.chat.messagetrash.movedToTrashHint"),
           });
         }
-        qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] });
+        qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         // The server prunes the chat's Advanced Memory with the messages (#10270).
-        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
-        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(chatId) });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
         for (const affectedId of result.affectedChatIds ?? []) {
           qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
@@ -1973,7 +1974,7 @@ function invalidateAfterTrashChange(qc: QueryClient, chatId: string) {
     qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) }),
     qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) }),
     qc.invalidateQueries({ queryKey: chatKeys.list() }),
-    qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] }),
+    qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) }),
   ]);
 }
 
@@ -2145,7 +2146,7 @@ export function useUpdateMessageExtra(chatId: string | null) {
       refreshSyncedStory(qc, data);
       if (swipeIndex === undefined) return;
       // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
-      qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>
+      qc.setQueryData<MessageSwipe[]>(chatKeys.swipes(messageId), (old) =>
         old?.map((swipe) =>
           swipe.index === swipeIndex
             ? { ...swipe, extra: { ...parseMessageExtraForCache(swipe.extra), ...extra } as MessageSwipe["extra"] }
@@ -2551,7 +2552,7 @@ export function useClearAllData() {
 /** All swipes of one message, for the greeting switcher. Shares the cache key the swipe mutations update. */
 export function useMessageSwipes(chatId: string, messageId: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...chatKeys.all, "swipes", messageId],
+    queryKey: chatKeys.swipes(messageId),
     queryFn: () => api.get<MessageSwipe[]>(`/chats/${chatId}/messages/${messageId}/swipes`),
     enabled,
   });
@@ -2578,7 +2579,7 @@ export function useSetActiveSwipe(chatId: string | null) {
       if (!chatId) return;
       await qc.cancelQueries({ queryKey: chatKeys.messages(chatId), exact: true });
       const previous = qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
-      const cachedSwipes = qc.getQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId]);
+      const cachedSwipes = qc.getQueryData<MessageSwipe[]>(chatKeys.swipes(messageId));
       const targetSwipe = cachedSwipes?.find((swipe) => swipe.index === index);
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) =>
@@ -2625,7 +2626,7 @@ export function useDeleteSwipe(chatId: string | null) {
       refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
+      qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
       // Deleting the telling that is shown shows another, and a game's inventory follows it.
       qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
     },
@@ -2643,7 +2644,7 @@ export function useDeleteOtherSwipes(chatId: string | null) {
       refreshSyncedStory(qc, data);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
+      qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
     },
   });
 }

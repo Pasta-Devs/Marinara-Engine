@@ -28,6 +28,7 @@ import {
   LIBRARY_PAGE_SIZE,
   type PaginatedList,
 } from "../lib/list-pagination";
+import { chatKeys } from "../lib/chat-keys";
 
 export const lorebookKeys = {
   all: ["lorebooks"] as const,
@@ -42,6 +43,10 @@ export const lorebookKeys = {
   imageChange: (lorebookId: string, entryId: string) =>
     [...lorebookKeys.all, "image-change", lorebookId, entryId] as const,
   folders: (lorebookId: string) => [...lorebookKeys.all, "folders", lorebookId] as const,
+  byCharacter: (characterId: string) => [...lorebookKeys.all, "by-character", characterId] as const,
+  vectorStatusRoot: (lorebookId: string) => [...lorebookKeys.all, lorebookId, "vector-status"] as const,
+  vectorStatus: (lorebookId: string, defaultConnectionId: string | null, storedVectorCount: number) =>
+    [...lorebookKeys.vectorStatusRoot(lorebookId), defaultConnectionId, storedVectorCount] as const,
   active: (chatId?: string | null) =>
     chatId ? ([...lorebookKeys.all, "active", chatId] as const) : ([...lorebookKeys.all, "active"] as const),
 };
@@ -263,7 +268,7 @@ export function useDeleteLorebook() {
       qc.removeQueries({ queryKey: lorebookKeys.detail(id) });
       qc.removeQueries({ queryKey: lorebookKeys.entries(id) });
       qc.invalidateQueries({ queryKey: lorebookKeys.all });
-      qc.invalidateQueries({ queryKey: ["chats"] });
+      qc.invalidateQueries({ queryKey: chatKeys.all });
       // The server clears `character_book` and the
       // `extensions.importMetadata.embeddedLorebook` pointer for any
       // character this lorebook was linked to. We do not know that

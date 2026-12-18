@@ -9,6 +9,7 @@ import { Modal } from "../ui/Modal";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { formatNumber } from "../../lib/format";
 
 const MAX_TEXT_LENGTH = 10_000_000; // ~10 MB char limit
 
@@ -161,7 +162,7 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-xs text-[var(--muted-foreground)]">
-            {content.length.toLocaleString()} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+            {formatNumber(content.length)} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
           </span>
           <div className="flex items-center gap-2">
             <button

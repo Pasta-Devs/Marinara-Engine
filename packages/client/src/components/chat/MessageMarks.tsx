@@ -19,6 +19,7 @@ import { cn } from "../../lib/utils";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { Select } from "../ui/Select";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, useMessageActionMenu } from "./MessageActionButton";
+import { chatMessageSearchKeys } from "../../lib/chat-keys";
 
 type MarkableMessage = { id: string; chatId: string; extra?: unknown };
 
@@ -58,7 +59,7 @@ function useSaveMessageMarks(message: MarkableMessage) {
     updateExtra.mutate(
       { messageId: message.id, extra },
       {
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["chat-message-search", message.chatId] }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(message.chatId) }),
         onError: (error) =>
           toast.error(
             error instanceof ApiError && error.status === 409

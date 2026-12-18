@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { boardPackSchema } from "@marinara-engine/shared";
 import { api } from "./api-client";
 import type { BoardArt } from "./board-art-cells";
+import { gamePackKeys } from "./query-keys";
 
 export { boardCellArt, boardSliceStyle } from "./board-art-cells";
 
@@ -13,7 +14,7 @@ const NONE: BoardArt = { board: null, props: null };
  *  stored and none built in, or a server that does not answer: today's drawing. */
 export function useBoardArt(pack: string | undefined, environment: string | undefined): BoardArt {
   const { data } = useQuery({
-    queryKey: ["game", "board-art", pack ?? "", environment ?? ""],
+    queryKey: gamePackKeys.board(pack ?? "", environment ?? ""),
     queryFn: async (): Promise<BoardArt> => {
       try {
         const query = new URLSearchParams();

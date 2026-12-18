@@ -65,6 +65,7 @@ import {
   useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
+import { formatNumber } from "../../../lib/format";
 
 type RoleplayAgentsSectionProps = Pick<
   UseChatAgentsOptions,
@@ -983,7 +984,7 @@ export function RoleplayAgentsSection({
                 <span className="flex min-w-0 items-center gap-1.5">
                   {agentLoadCost.cost.level === "high" && <AlertTriangle size="0.75rem" className="shrink-0" />}
                   <span className="truncate">
-                    ~{agentLoadCost.cost.instructionTokens.toLocaleString()}{" "}
+                    ~{formatNumber(agentLoadCost.cost.instructionTokens)}{" "}
                     {localizeUi("ui.chat.chatsettingsdrawer.tokensOfAgentInstructions")}
                     {" · "}~{agentLoadCost.cost.extraCalls} {localizeUi("ui.chat.chatsettingsdrawer.extraCall")}
                     {agentLoadCost.cost.extraCalls === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
@@ -993,7 +994,7 @@ export function RoleplayAgentsSection({
                 <HelpTooltip
                   text={localizeUi(
                     "ui.chat.chatsettingsdrawer.approximateEachCallAlsoCarriesChatContextRecentMessages",
-                    { value1: AGENT_COST_HIGH_CALLS, value2: AGENT_COST_HIGH_TOKENS.toLocaleString() },
+                    { value1: AGENT_COST_HIGH_CALLS, value2: formatNumber(AGENT_COST_HIGH_TOKENS) },
                   )}
                   className="-my-2 -mr-2 shrink-0"
                   buttonClassName="h-11 w-11 justify-center"
@@ -1077,10 +1078,10 @@ export function RoleplayAgentsSection({
                                         className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
                                         title={localizeUi(
                                           "ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated",
-                                          { value1: tokenEst.toLocaleString() },
+                                          { value1: formatNumber(tokenEst) },
                                         )}
                                       >
-                                        ~{tokenEst.toLocaleString()}
+                                        ~{formatNumber(tokenEst)}
                                       </span>
                                     ) : null}
                                   </div>
