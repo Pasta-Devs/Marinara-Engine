@@ -34,8 +34,6 @@ export function uniqueMariDocSources(entries: MariDocSource[]): MariDocSource[] 
 }
 
 const sourceLabel = /^(?:#{1,4}\s+)?(?:\*\*)?sources?(?:\*\*)?(?:\s*:(?:\*\*)?|(?=\s*(?:\n|$)))\s*/iu;
-// Keep whitespace on the separator side of each heading boundary.
-const docPath = /^`?(docs\/[\w./-]+\.md)`?(?:\s*(?:[—–→·:-]\s*|,\s*(?=["“]))(\S.*?)|\s+\(([^()\n;]+)\))?\.?$/iu;
 const guideLine = /^(.*?\S)\s+·\s+`(docs\/[\w./-]+\.md)`$/u;
 
 const repeatedLabel =
@@ -126,6 +124,31 @@ function citationText(block: string) {
   return plain.replace(/^([*_])(sources?\s*:[^\n]+)\1$/iu, "$2");
 }
 
+// Older citations put the path first. Read the heading separately so a long run
+// of spaces never has to be divided between a separator and a title.
+function pathFirstSource(line: string): MariDocSource | null {
+  const path = /^`?(docs\/[\w./-]+\.md)`?/iu.exec(line);
+  if (!path) return null;
+  const suffix = line.slice(path[0].length);
+  if (!suffix || suffix === ".") return mariDocSource(path[1]!);
+  const parenthesized = /^\s+\(([^()\n;]+)\)\.?$/u.exec(suffix);
+  if (parenthesized) return mariDocSource(path[1]!, parenthesized[1]);
+
+  const rest = suffix.trimStart();
+  if (!/^[—–→·:,-]/u.test(rest)) return null;
+  const heading = rest.slice(1).trimStart();
+  if (!heading || (rest.startsWith(",") && !/^["“]/u.test(heading))) return null;
+  const title = heading.length > 1 && heading.endsWith(".") ? heading.slice(0, -1) : heading;
+  // Don't treat an additional non-document reference or an aside as part of a heading.
+  if (
+    title.includes(";") ||
+    /^["“].*["”].+/u.test(title) ||
+    (/[.!?]\s+\S/u.test(title) && markedTitle.exec(title)?.[0] !== title)
+  )
+    return null;
+  return mariDocSource(path[1]!, title);
+}
+
 /** Only lift an entire trailing citation block. A path in prose, code or mixed evidence stays literal. */
 export function mariDocSources(content: string): MariDocSources | null {
   const end = content.trimEnd();
@@ -145,21 +168,7 @@ export function mariDocSources(content: string): MariDocSources | null {
   for (const part of citation.replace(sourceLabel, "").split(/\r?\n|(?:[;,]\s*|(?<=\s)and\s+)(?=`?docs\/)/u)) {
     const line = part.trim().replace(/^(?:[-*•]|\d+\.)\s+/u, "");
     const guide = guideLine.exec(line);
-    const pathFirst = labeled ? docPath.exec(line) : null;
-    // Don't treat an additional non-document reference or an aside as part of a heading.
-    const title = pathFirst?.[2];
-    if (
-      title &&
-      (title.includes(";") ||
-        /^["“].*["”].+/u.test(title) ||
-        (/[.!?]\s+\S/u.test(title) && markedTitle.exec(title)?.[0] !== title))
-    )
-      return null;
-    const entry = guide
-      ? mariDocSource(guide[2]!, guide[1])
-      : pathFirst
-        ? mariDocSource(pathFirst[1]!, pathFirst[2] ?? pathFirst[3])
-        : null;
+    const entry = guide ? mariDocSource(guide[2]!, guide[1]) : labeled ? pathFirstSource(line) : null;
     if (!entry) return null;
     entries.push(entry);
   }

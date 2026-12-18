@@ -25,6 +25,11 @@ for (const footer of [
   assert.equal((answer + footer).slice(0, -saved.footer.length), answer);
 }
 const path = "docs/" + first.path;
+for (const separator of ["-", "–", "—", "→", "·", ":"]) {
+  const footer = `Source: ${path}${separator}${tabs}${first.heading}.`;
+  assert.deepEqual(mariDocSources(answer + footer), { footer, entries: [first] });
+}
+assert.deepEqual(mariDocSources(answer + `Source: ${path}.`)?.entries, [{ path: first.path }]);
 assert.equal(
   withoutRepeatedMariSources(`Answer. Docs: ${path}${tabs}and\tdocs/${second.path}`, [first, second]),
   "Answer.",
@@ -36,6 +41,8 @@ assert.deepEqual(
 );
 for (const suffix of [
   `Source: ${path},${tabs}unquoted text`,
+  `Source: ${path}-${tabs}`,
+  `Source: ${path} trailing prose`,
   `${first.heading}${tabs}· \`docs/\``,
   "> A real passage mentioning `docs/chats/managing-chats.md`.",
   "> Fictional narrator · `docs/chats/managing-chats.md`",
