@@ -12,16 +12,18 @@ import { multiplayerActionError, useMultiplayerMutation, useMultiplayerStatus } 
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
+  SettingsButton,
+  SettingsPrimaryButton,
   SettingsSection,
 } from "../../components/panels/settings/SettingControls";
+import { Button } from "../../components/ui/Button";
 import { ChatModeSelectorModal, type ChatLaunchMode } from "../../components/chat/ChatModeSelectorModal";
 import {
   MultiplayerHostingHelp,
   MultiplayerPasswordField,
   MultiplayerPersonaFields,
   MULTIPLAYER_BUTTON_CLASS,
+  MULTIPLAYER_BUTTON_LAYOUT_CLASS,
   MULTIPLAYER_INPUT_CLASS,
 } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
@@ -53,14 +55,9 @@ export function MultiplayerSettings() {
         {!joinOpen && (
           <MultiplayerHostingHelp tlsAvailable={status.data?.enabled ? status.data.tlsAvailable : undefined} />
         )}
-        <button
-          type="button"
-          className={SETTINGS_BUTTON_CLASS}
-          disabled={status.isFetching}
-          onClick={() => void status.refetch()}
-        >
+        <SettingsButton disabled={status.isFetching} onClick={() => void status.refetch()}>
           {t("multiplayer.refreshStatus")}
-        </button>
+        </SettingsButton>
         {status.isLoading ? (
           <p role="status" className="text-xs">
             {t("multiplayer.loading")}
@@ -76,13 +73,13 @@ export function MultiplayerSettings() {
                 {t("multiplayer.consent")}
               </label>
             )}
-            <button
-              type="button"
+            <Button
               role="switch"
               aria-checked={status.data.enabled}
               aria-describedby={id}
               disabled={settings.isPending || (!status.data.enabled && !consent)}
-              className={status.data.enabled ? MULTIPLAYER_BUTTON_CLASS : SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              variant={status.data.enabled ? undefined : "primary"}
+              className={status.data.enabled ? MULTIPLAYER_BUTTON_LAYOUT_CLASS : "text-xs w-full"}
               onClick={() =>
                 settings.mutate(
                   { enabled: !status.data!.enabled, consent: true },
@@ -97,7 +94,7 @@ export function MultiplayerSettings() {
             >
               {status.data.enabled ? <PowerOff size="0.8125rem" /> : <Power size="0.8125rem" />}
               {t(status.data.enabled ? "multiplayer.disable" : "multiplayer.enable")}
-            </button>
+            </Button>
             <p id={id} className="text-xs text-[var(--muted-foreground)]">
               {t("multiplayer.activationHelp")}
             </p>
@@ -258,9 +255,8 @@ function MultiplayerJoin() {
             <Checkbox className="mt-0.5" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             {t("multiplayer.joinConsent")}
           </label>
-          <button
-            type="button"
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          <SettingsPrimaryButton
+            className="w-full"
             disabled={
               join.isPending ||
               !consent ||
@@ -290,7 +286,7 @@ function MultiplayerJoin() {
           >
             <LogIn size="0.8125rem" />
             {t("multiplayer.requestJoin")}
-          </button>
+          </SettingsPrimaryButton>
           {join.isError && (
             <p role="alert" className="text-xs text-[var(--destructive)]">
               {t(

@@ -58,7 +58,7 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 import { ArtIcon } from "./ArtIcon";
 import { cn } from "../../lib/utils";
 import { rulesetHealthTone } from "./RulesetTurnOrder";
-import { COARSE_POINTER_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, matchesMediaQuery, useMatchMedia } from "../../hooks/use-match-media";
 
 /** The tints lasting areas are drawn in, one for each kind (`rulesetZoneTint`), none of them the blue
  *  of water. */
@@ -169,9 +169,7 @@ export function RulesetCombatBoard({
   const sparing = !!step?.alters?.some((id) => step.option.alters?.find((offer) => offer.id === id)?.spares);
   // A touch screen's first tap arms like every later one: before any pointer is seen, a coarse
   // pointer is taken for a finger.
-  const lastPointer = useRef<string>(
-    typeof window !== "undefined" && window.matchMedia?.(COARSE_POINTER_QUERY).matches ? "touch" : "mouse",
-  );
+  const lastPointer = useRef<string>(matchesMediaQuery(COARSE_POINTER_QUERY) ? "touch" : "mouse");
 
   // The keyboard starts on whoever is up, so a player who never touches the pointer is already
   // where the turn is. It follows the turn, and nothing else moves it.

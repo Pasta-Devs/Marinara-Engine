@@ -54,6 +54,8 @@ import {
 // Game: Main Surface (rendered by ChatArea when mode === "game")
 import { chosenGameSetting } from "../../lib/game-setting";
 import { readBlobAsDataUrl } from "../../lib/read-file";
+import { pickFiles } from "../../lib/pick-files";
+import { readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
 import {
@@ -895,19 +897,11 @@ function parseStoredNarrationProgress(raw: string | null): StoredNarrationProgre
 }
 
 function readIntroPresentedFlag(storageKey: string): boolean {
-  try {
-    return localStorage.getItem(storageKey) === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText(storageKey) === "1";
 }
 
 function readStoredNarrationProgress(chatId: string): StoredNarrationProgress | null {
-  try {
-    return parseStoredNarrationProgress(localStorage.getItem(`narration-idx:${chatId}`));
-  } catch {
-    return null;
-  }
+  return parseStoredNarrationProgress(readStoredText(`narration-idx:${chatId}`));
 }
 
 function normalizeSceneAssetName(value: string): string {
@@ -1905,17 +1899,10 @@ function getEffectiveVolume(masterVolume: number, channelVolume: number): number
 }
 
 function readPersistedGameAudioSettings(): GameAudioSettings {
-  const defaults = {
-    ...DEFAULT_GAME_AUDIO_SETTINGS,
-    audioMuted:
-      typeof window !== "undefined"
-        ? localStorage.getItem("game-audio-muted") === "true"
-        : DEFAULT_GAME_AUDIO_SETTINGS.audioMuted,
-  };
-  if (typeof window === "undefined") return defaults;
+  const defaults = { ...DEFAULT_GAME_AUDIO_SETTINGS, audioMuted: readStoredText("game-audio-muted") === "true" };
 
   try {
-    const raw = localStorage.getItem(GAME_AUDIO_SETTINGS_STORAGE_KEY);
+    const raw = readStoredText(GAME_AUDIO_SETTINGS_STORAGE_KEY);
     if (!raw) return defaults;
 
     const parsed = JSON.parse(raw) as Partial<GameAudioSettings>;
@@ -3617,8 +3604,6 @@ function GameSurfaceComponent({
     return null;
   }, [messages]);
   const [introPresented, setIntroPresented] = useState(() => readIntroPresentedFlag(introPresentationStorageKey));
-  const npcPortraitUploadInputRef = useRef<HTMLInputElement>(null);
-  const [pendingNpcPortraitUploadName, setPendingNpcPortraitUploadName] = useState<string | null>(null);
   const [generatingNpcPortraitNames, setGeneratingNpcPortraitNames] = useState<Set<string>>(() => new Set());
 
   // Visible Session or Assets content pauses narration; collapsed docked sections leave it playing.
@@ -4331,11 +4316,8 @@ function GameSurfaceComponent({
   const closeStoryEnding = useCallback(() => {
     if (!storyEndingKey) return;
     setStoryEndingClosed(storyEndingKey);
-    try {
-      localStorage.setItem(`story-ending-closed:${storyEndingKey}`, "1");
-    } catch {
-      // Storage can be unavailable (private mode); the close still holds for this visit.
-    }
+    // Storage can be unavailable (private mode); the close still holds for this visit.
+    writeStoredText(`story-ending-closed:${storyEndingKey}`, "1");
   }, [storyEndingKey]);
   const turnStoryboardsQuery = useGameTurnStoryboards(
     activeChatId,
@@ -5269,14 +5251,10 @@ function GameSurfaceComponent({
   const narrationProgressMessageId = latestAssistantTurnKey;
   const handleSegmentChange = useCallback(
     (index: number) => {
-      try {
-        localStorage.setItem(
-          segmentStorageKey,
-          JSON.stringify({ index, messageId: narrationProgressMessageId } satisfies StoredNarrationProgress),
-        );
-      } catch {
-        /* storage unavailable */
-      }
+      writeStoredJson(segmentStorageKey, {
+        index,
+        messageId: narrationProgressMessageId,
+      } satisfies StoredNarrationProgress);
       if (segmentPersistTimer.current) clearTimeout(segmentPersistTimer.current);
       segmentPersistTimer.current = setTimeout(() => {
         api
@@ -5294,18 +5272,14 @@ function GameSurfaceComponent({
       // Flush any pending segment index persist immediately on unmount
       if (segmentPersistTimer.current) {
         clearTimeout(segmentPersistTimer.current);
-        try {
-          const saved = parseStoredNarrationProgress(localStorage.getItem(segmentStorageKey));
-          if (saved) {
-            api
-              .patch(`/chats/${activeChatId}/metadata`, {
-                gameNarrationIndex: saved.index,
-                gameNarrationMessageId: saved.messageId,
-              })
-              .catch(() => {});
-          }
-        } catch {
-          /* */
+        const saved = parseStoredNarrationProgress(readStoredText(segmentStorageKey));
+        if (saved) {
+          api
+            .patch(`/chats/${activeChatId}/metadata`, {
+              gameNarrationIndex: saved.index,
+              gameNarrationMessageId: saved.messageId,
+            })
+            .catch(() => {});
         }
       }
     };
@@ -5314,13 +5288,9 @@ function GameSurfaceComponent({
   // Read the saved narration index for restore — prefer localStorage (fast, survives
   // browser restarts) for instant restore, fall back to server metadata.
   const restoredNarrationState = useMemo(() => {
-    try {
-      const saved = parseStoredNarrationProgress(localStorage.getItem(segmentStorageKey));
-      if (saved && narrationProgressMatchesTurn(saved.messageId, latestAssistantMsg)) {
-        return { index: saved.index, hasStoredPosition: true };
-      }
-    } catch {
-      /* storage unavailable */
+    const saved = parseStoredNarrationProgress(readStoredText(segmentStorageKey));
+    if (saved && narrationProgressMatchesTurn(saved.messageId, latestAssistantMsg)) {
+      return { index: saved.index, hasStoredPosition: true };
     }
     // Fall back to server-persisted metadata (survives browser restarts)
     const serverIdx = chatMeta.gameNarrationIndex;
@@ -5462,14 +5432,7 @@ function GameSurfaceComponent({
     }
     // Reset persisted narration progress for the new message so reloads cannot
     // inherit the previous turn's saved segment index.
-    try {
-      localStorage.setItem(
-        segmentStorageKey,
-        JSON.stringify({ index: 0, messageId: turnKey } satisfies StoredNarrationProgress),
-      );
-    } catch {
-      /* ignore */
-    }
+    writeStoredJson(segmentStorageKey, { index: 0, messageId: turnKey } satisfies StoredNarrationProgress);
     api
       .patch(`/chats/${activeChatId}/metadata`, { gameNarrationIndex: 0, gameNarrationMessageId: turnKey })
       .catch(() => {});
@@ -7209,21 +7172,14 @@ function GameSurfaceComponent({
 
     applyGameAudioSettings();
 
-    try {
-      localStorage.setItem(
-        GAME_AUDIO_SETTINGS_STORAGE_KEY,
-        JSON.stringify({
-          masterVolume,
-          musicVolume,
-          sfxVolume,
-          ttsVolume,
-          ambientVolume,
-          audioMuted: audioMuted || masterVolume === 0,
-        }),
-      );
-    } catch {
-      // Ignore storage failures and keep the in-memory setting.
-    }
+    writeStoredJson(GAME_AUDIO_SETTINGS_STORAGE_KEY, {
+      masterVolume,
+      musicVolume,
+      sfxVolume,
+      ttsVolume,
+      ambientVolume,
+      audioMuted: audioMuted || masterVolume === 0,
+    });
   }, [
     ambientVolume,
     applyGameAudioSettings,
@@ -7992,24 +7948,6 @@ function GameSurfaceComponent({
     [activeChatId, completePostSetupMapPlan, gameId, queryClient],
   );
 
-  const handleNpcPortraitClick = useCallback(
-    (npcName: string) => {
-      if (!activeChatId) return;
-
-      const displayName = cleanGameNpcDisplayName(npcName).trim();
-      const normalizedName = normalizeNpcAvatarName(displayName);
-      if (!normalizedName) return;
-
-      const targetNpc = useGameModeStore
-        .getState()
-        .npcs.find((npc) => normalizeNpcAvatarName(npc.name) === normalizedName);
-
-      setPendingNpcPortraitUploadName(targetNpc?.name ?? displayName);
-      npcPortraitUploadInputRef.current?.click();
-    },
-    [activeChatId],
-  );
-
   /**
    * One change to a game's NPC list, saved after the game's earlier metadata saves and made to the list as it is when
    * it is sent, so it never sends a list from before one of them: two looks saved at once both stay, and an NPC
@@ -8088,6 +8026,24 @@ function GameSurfaceComponent({
       }
     },
     [activeChatId, clearFailedNpcAvatars, saveGameNpcsChange, localizeUi],
+  );
+
+  const handleNpcPortraitClick = useCallback(
+    (npcName: string) => {
+      if (!activeChatId) return;
+
+      const displayName = cleanGameNpcDisplayName(npcName).trim();
+      const normalizedName = normalizeNpcAvatarName(displayName);
+      if (!normalizedName) return;
+
+      const targetNpc = useGameModeStore
+        .getState()
+        .npcs.find((npc) => normalizeNpcAvatarName(npc.name) === normalizedName);
+
+      const targetName = targetNpc?.name ?? displayName;
+      pickFiles({ accept: "image/*", onSelect: (files) => void handleNpcPortraitUpload(targetName, files[0]!) });
+    },
+    [activeChatId, handleNpcPortraitUpload],
   );
 
   const handlePartyPortraitUpload = useCallback(
@@ -13644,11 +13600,7 @@ function GameSurfaceComponent({
                       onClick={() => {
                         audioManager.unlock();
                         setIntroPresented(true);
-                        try {
-                          localStorage.setItem(introPresentationStorageKey, "1");
-                        } catch {
-                          /* storage unavailable */
-                        }
+                        writeStoredText(introPresentationStorageKey, "1");
                         api.patch(`/chats/${activeChatId}/metadata`, { gameIntroPresented: true }).catch(() => {});
                         setIntroTypewriterDone(false);
                         // Retry any autoplay-blocked audio now that we have a user gesture
@@ -15231,22 +15183,6 @@ function GameSurfaceComponent({
                     </div>
                   )}
                 </div>
-
-                <input
-                  ref={npcPortraitUploadInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const targetName = pendingNpcPortraitUploadName;
-                    const file = e.target.files?.[0];
-                    setPendingNpcPortraitUploadName(null);
-                    e.target.value = "";
-                    if (file && targetName) {
-                      void handleNpcPortraitUpload(targetName, file);
-                    }
-                  }}
-                />
 
                 <PinnedImageOverlay activeChatId={activeChatId} includeSceneVideos />
 
